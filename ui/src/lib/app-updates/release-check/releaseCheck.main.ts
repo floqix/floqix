@@ -1,19 +1,11 @@
-// Runs in the main process (see appUpdates.main.ts): what a release on GitHub is, as the
-// app shows it, whether it's a version of the app other than the one running, and what
-// it says changed. It needs nothing from Electron, so its test runs in Node.
-import type { AppRelease, AppUpdate } from '../bridge.ts';
-import { VersionNumbers } from '../versionNumbers.ts';
+// Runs in the main process (see appUpdates.main.ts): a release on GitHub as the app shows
+// it, and offered as an update when it's a version of the app other than the one running.
+// It needs nothing from Electron, so its test runs in Node.
+import type { AppRelease, AppUpdate } from '../../bridge.ts';
+import { VersionNumbers } from '../../versionNumbers.ts';
+import { ReleaseNotes } from './releaseNotes.main.ts';
 
 export class ReleaseCheck {
-  // A line of a list in Markdown, such as "* Fix the sidebar", and the end that GitHub's
-  // notes give each pull request, " by @someone in https://github.com/…/pull/12".
-  private static readonly LIST_LINE = /^\s*[*-]\s+(.+)$/;
-  private static readonly PULL_REQUEST_END = /\s+by\s+@[\w-]+\s+in\s+https?:\/\/\S+$/;
-
-  // The section of GitHub's notes that welcomes new contributors, which says nothing about
-  // what changed.
-  private static readonly NEW_CONTRIBUTORS = /^#+\s*new contributors/i;
-
   // The name of an update file, which a copy reads to install the release in place of the
   // one running, one for each system: latest.yml for Windows, latest-linux.yml for Linux
   // and latest-mac.yml for macOS (see release.yml, at the repository's root).
@@ -47,7 +39,7 @@ export class ReleaseCheck {
     if (!version) return null;
     return {
       version,
-      changes: typeof body === 'string' ? ReleaseCheck.changes(body) : [],
+      changes: typeof body === 'string' ? ReleaseNotes.changes(body) : [],
       url,
       publishedAt: typeof publishedAt === 'string' ? publishedAt : '',
       hasUpdateFiles: ReleaseCheck.hasUpdateFiles(assets),
@@ -64,24 +56,5 @@ export class ReleaseCheck {
       const name = typeof asset === 'object' && asset !== null ? (asset as Record<string, unknown>).name : undefined;
       return typeof name === 'string' && ReleaseCheck.UPDATE_FILE.test(name);
     });
-  }
-
-  // What a release's notes (body, in Markdown) say changed: the lines of its lists, each
-  // without the author and link GitHub's notes end it with, but for the section that
-  // welcomes new contributors.
-  static changes(body: string): string[] {
-    const changes: string[] = [];
-    let welcoming = false;
-    for (const line of body.split(/\r?\n/)) {
-      if (line.startsWith('#')) {
-        welcoming = ReleaseCheck.NEW_CONTRIBUTORS.test(line);
-        continue;
-      }
-      const item = ReleaseCheck.LIST_LINE.exec(line);
-      if (!item || welcoming) continue;
-      const change = item[1].replace(ReleaseCheck.PULL_REQUEST_END, '').trim();
-      if (change) changes.push(change);
-    }
-    return changes;
   }
 }

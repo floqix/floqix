@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): the claude that's installed, as a
-// ClaudeCli (claudeCli.main.ts), run as ClaudeCommand says (claudeCommand.main.ts beside
-// ClaudeInput.tsx). It needs nothing of Electron's, so the tests beside it can load it.
+// ClaudeCli (claudeCli.main.ts), run as ClaudeCommand says (claudeCommand.main.ts, in
+// src/lib/). It needs nothing of Electron's, so the tests beside it can load it.
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { ClaudeCommand } from '../claudeCommand.main.ts';
 import { ClaudeCli } from './claudeCli.main.ts';

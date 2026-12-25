@@ -32,7 +32,7 @@ export class SessionTask {
 
   // The task as it is now, or undefined once the session no longer works on one: you've
   // deleted the task, or put it in another project and set it to To do there, which has
-  // another session pick it up (see withTabsOn in sessions.ts).
+  // another session pick it up (see TaskTabs.withStarted).
   now(): Task | undefined {
     const saved = this.savedTabs();
     const taskId = saved?.tabs?.find((tab) => tab.id === this.tabId)?.taskId;

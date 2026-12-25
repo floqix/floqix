@@ -1,6 +1,5 @@
-// Tests for what a release on GitHub is as the app shows it, whether it's a version of the
-// app other than the one running, and what it says changed (releaseCheck.main.ts). npm
-// test runs them.
+// Tests for a release on GitHub as the app shows it, and as an update to the version running
+// (releaseCheck.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ReleaseCheck } from './releaseCheck.main.ts';
@@ -27,40 +26,6 @@ const RELEASE = {
   draft: false,
   prerelease: false,
 };
-
-test("the changes are the notes' list lines, without who made them, or the new contributors", () => {
-  // Given
-  const notes = NOTES;
-
-  // When
-  const changes = ReleaseCheck.changes(notes);
-
-  // Then
-  const expected = ['Send the whole queue at once when you stop Claude', "Give each chat's claude the skills installed in its session"];
-  assert.deepEqual(changes, expected);
-});
-
-test('notes written by hand keep their list lines as they are', () => {
-  // Given
-  const notes = 'Fixes:\n- The sidebar keeps its width\n- Pasted images show at once\n\nThanks!';
-
-  // When
-  const changes = ReleaseCheck.changes(notes);
-
-  // Then
-  assert.deepEqual(changes, ['The sidebar keeps its width', 'Pasted images show at once']);
-});
-
-test('empty notes list no changes', () => {
-  // Given
-  const notes = '';
-
-  // When
-  const changes = ReleaseCheck.changes(notes);
-
-  // Then
-  assert.deepEqual(changes, []);
-});
 
 test('a newer release is the update, with its version, page, date and changes', () => {
   // Given

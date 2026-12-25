@@ -4,12 +4,12 @@ import { ErrorBoundary, CrashPage } from '@/components/common/error-boundary/Err
 import { ClaudeModels } from '@/components/claude-input/components/text-box/services/claudeModels';
 import { Sessions } from '@/components/sidebar/services/sessions/sessions';
 import { HostStatuses } from '@/services/hostStatuses';
-import { AccountUsage } from '@/services/accountUsage';
+import { AccountUsage } from '@/services/account-usage/accountUsage';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
 import { HostSignIns } from '@/services/hostSignIns';
 import { SkillSyncs } from '@/services/skillSyncs';
-import { SessionStore } from '@/services/sessionStore';
+import { SessionStore } from '@/services/session-store/sessionStore';
 import { ReviewPage } from '@/pages/ReviewPage';
 import { MainPage } from '@/pages/MainPage';
 import './styles/app.css';

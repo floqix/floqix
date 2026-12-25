@@ -8,7 +8,7 @@ import path from 'node:path';
 
 export class DataFolder {
   // The app's name before it was Floqix.
-  static readonly OLD_NAME = 'agentic-ide';
+  private static readonly OLD_NAME = 'agentic-ide';
 
   // The app's data folder in appData, the system's folder for apps' data (%APPDATA% on
   // Windows): named name, the app's, or name-instance for a copy started with

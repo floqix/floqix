@@ -1,17 +1,8 @@
-// Tests for the tool Claude calls to report a commit it made, a pull request it opened or
-// a page it made for you to look at (reportArtifactTool.main.ts). npm test runs them.
+// Tests for how a report Claude makes of an artifact is checked and read
+// (artifactReport.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Artifact } from '../bridge.ts';
-import { ReportArtifactTool } from './reportArtifactTool.main.ts';
-
-// What the tool answers a call with args, as Claude wrote them, with the artifacts it
-// handed on.
-function report(args: unknown) {
-  const reported: Artifact[] = [];
-  const answer = new ReportArtifactTool((artifact) => reported.push(artifact)).call(args);
-  return { answer, reported };
-}
+import { ArtifactReport } from './artifactReport.main.ts';
 
 // What Claude is told of a preview without a page's file as an absolute path.
 const NO_FILE =
@@ -35,64 +26,49 @@ const WRONG = [
   [{ kind: 'preview', file: '/home/me/project/mock\u0007ups/pricing.html' }, NO_FILE],
 ] as const;
 
-test('it requires only the kind, as which other field it needs depends on that', () => {
+test('a commit is read with its hash in lower case and its title on one line', () => {
   // Given
-  const tool = new ReportArtifactTool(() => {});
-
-  // When
-  const { required } = tool.definition.inputSchema;
-
-  // Then
-  assert.deepEqual(required, ['kind']);
-});
-
-test('a commit Claude reports is handed on, its hash in lower case and its title on one line', () => {
-  // When
-  const { reported } = report({
+  const input = {
     kind: 'commit',
     sha: ' 3F2A9C1 ',
     title: 'Send people back where they were after signing in\n\nThe redirect lost the page.',
     branch: 'fix-sign-in-redirect',
     url: 'https://example.com/not-for-a-commit',
-  });
+  };
+
+  // When
+  const artifact = ArtifactReport.read(input);
 
   // Then
-  const expected = [{ kind: 'commit', sha: '3f2a9c1', title: 'Send people back where they were after signing in', branch: 'fix-sign-in-redirect' }];
-  assert.deepEqual(reported, expected);
+  const expected = { kind: 'commit', sha: '3f2a9c1', title: 'Send people back where they were after signing in', branch: 'fix-sign-in-redirect' };
+  assert.deepEqual(artifact, expected);
 });
 
-test('Claude is told that what it reported is listed in the side panel', () => {
-  // When
-  const { answer } = report({ kind: 'commit', sha: '3f2a9c1' });
-
-  // Then
-  assert.deepEqual(answer, { text: 'Done: it is listed in the side panel beside the chat.' });
-});
-
-test('a pull request Claude reports is handed on, with its number read from its URL', () => {
-  // When
-  const { reported } = report({
+test('a pull request is read with its number read from its URL', () => {
+  // Given
+  const input = {
     kind: 'pull_request',
     url: 'https://github.com/owner/repo/pull/128',
     title: 'Send people back where they were after signing in',
     branch: 'fix-sign-in-redirect',
     base: 'main',
     draft: false,
-  });
+  };
+
+  // When
+  const artifact = ArtifactReport.read(input);
 
   // Then
-  const expected = [
-    {
-      kind: 'pull_request',
-      url: 'https://github.com/owner/repo/pull/128',
-      number: 128,
-      title: 'Send people back where they were after signing in',
-      branch: 'fix-sign-in-redirect',
-      base: 'main',
-      draft: false,
-    },
-  ];
-  assert.deepEqual(reported, expected);
+  const expected = {
+    kind: 'pull_request',
+    url: 'https://github.com/owner/repo/pull/128',
+    number: 128,
+    title: 'Send people back where they were after signing in',
+    branch: 'fix-sign-in-redirect',
+    base: 'main',
+    draft: false,
+  };
+  assert.deepEqual(artifact, expected);
 });
 
 test("a pull request's number is read from GitLab's, Bitbucket's and Azure DevOps' addresses, and from none that has none", () => {
@@ -106,8 +82,8 @@ test("a pull request's number is read from GitLab's, Bitbucket's and Azure DevOp
 
   // When
   const numbers = urls.map((url) => {
-    const [artifact] = report({ kind: 'pull_request', url }).reported;
-    return artifact?.kind === 'pull_request' ? artifact.number : 'not a pull request';
+    const artifact = ArtifactReport.read({ kind: 'pull_request', url });
+    return typeof artifact === 'object' && artifact.kind === 'pull_request' ? artifact.number : 'not a pull request';
   });
 
   // Then
@@ -115,11 +91,14 @@ test("a pull request's number is read from GitLab's, Bitbucket's and Azure DevOp
 });
 
 test('a long title is truncated with an ellipsis, an emoji counting as one character', () => {
+  // Given
+  const input = { kind: 'commit', sha: 'abcdef0', title: `${'🙂'.repeat(299)}xy` };
+
   // When
-  const [artifact] = report({ kind: 'commit', sha: 'abcdef0', title: `${'🙂'.repeat(299)}xy` }).reported;
+  const artifact = ArtifactReport.read(input);
 
   // Then
-  assert.equal(artifact?.title, `${'🙂'.repeat(299)}…`);
+  assert.deepEqual(artifact, { ...input, title: `${'🙂'.repeat(299)}…` });
 });
 
 test("a folder is kept when it's an absolute path, as Linux, macOS or Windows writes one", () => {
@@ -128,28 +107,31 @@ test("a folder is kept when it's an absolute path, as Linux, macOS or Windows wr
 
   // When
   const kept = folders.map((folder) => {
-    const [artifact] = report({ kind: 'commit', sha: 'abcdef0', folder }).reported;
-    return artifact?.kind === 'commit' ? artifact.folder : undefined;
+    const artifact = ArtifactReport.read({ kind: 'commit', sha: 'abcdef0', folder });
+    return typeof artifact === 'object' && artifact.kind === 'commit' ? artifact.folder : undefined;
   });
 
   // Then
   assert.deepEqual(kept, folders);
 });
 
-test('a preview Claude reports is handed on, with its file and its title on one line, and nothing that goes with other kinds', () => {
-  // When
-  const { reported } = report({
+test('a preview is read with its file and its title on one line, and nothing that goes with other kinds', () => {
+  // Given
+  const input = {
     kind: 'preview',
     file: ' /home/me/project/mockups/pricing.html ',
     title: 'Pricing page, three layouts\n\nCards, a table and one plan.',
     sha: '3f2a9c1',
     branch: 'pricing',
     folder: '/home/me/project',
-  });
+  };
+
+  // When
+  const artifact = ArtifactReport.read(input);
 
   // Then
-  const expected = [{ kind: 'preview', file: '/home/me/project/mockups/pricing.html', title: 'Pricing page, three layouts' }];
-  assert.deepEqual(reported, expected);
+  const expected = { kind: 'preview', file: '/home/me/project/mockups/pricing.html', title: 'Pricing page, three layouts' };
+  assert.deepEqual(artifact, expected);
 });
 
 test("a preview's file is kept when it's an absolute path to a page, as Linux, macOS or Windows writes one, ending in .html or .htm in any case", () => {
@@ -158,35 +140,24 @@ test("a preview's file is kept when it's an absolute path to a page, as Linux, m
 
   // When
   const kept = files.map((file) => {
-    const [artifact] = report({ kind: 'preview', file }).reported;
-    return artifact?.kind === 'preview' ? artifact.file : undefined;
+    const artifact = ArtifactReport.read({ kind: 'preview', file });
+    return typeof artifact === 'object' && artifact.kind === 'preview' ? artifact.file : undefined;
   });
 
   // Then
   assert.deepEqual(kept, files);
 });
 
-test("what's wrong with a report is what Claude is told, to fix it", () => {
+test("what's wrong with a report is said in words for Claude, to fix it", () => {
+  // Given
+  const inputs = WRONG.map(([input]) => input);
+
   // When
-  const told = WRONG.map(([args]) => report(args).answer.text);
+  const read = inputs.map((input) => ArtifactReport.read(input));
 
   // Then
   assert.deepEqual(
-    told,
+    read,
     WRONG.map(([, message]) => message),
-  );
-});
-
-test('a report that is wrong is an error, and nothing is handed on', () => {
-  // When
-  const outcomes = WRONG.map(([args]) => {
-    const { answer, reported } = report(args);
-    return { isError: answer.isError, handedOn: reported.length };
-  });
-
-  // Then
-  assert.deepEqual(
-    outcomes,
-    WRONG.map(() => ({ isError: true, handedOn: 0 })),
   );
 });

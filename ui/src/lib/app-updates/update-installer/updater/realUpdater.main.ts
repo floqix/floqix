@@ -12,11 +12,11 @@
 // electron-updater is loaded once the first download starts, so the app starts no slower
 // for it.
 import type { AppUpdater, ProgressInfo } from 'electron-updater';
-import { VersionNumbers } from '../../versionNumbers.ts';
-import type { Updater } from './Updater.main.ts';
-import type { UpdaterName } from './updaterKind.main.ts';
+import { VersionNumbers } from '../../../versionNumbers.ts';
+import { Updater } from './updater.main.ts';
+import type { UpdaterName } from '../updaterKind.main.ts';
 
-export class RealUpdater implements Updater {
+export class RealUpdater extends Updater {
   private readonly kind: UpdaterName;
 
   // electron-updater's updater, once the first download has loaded it.
@@ -32,6 +32,7 @@ export class RealUpdater implements Updater {
 
   // An Updater with electron-updater's updater named kind.
   constructor(kind: UpdaterName) {
+    super();
     this.kind = kind;
   }
 

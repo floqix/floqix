@@ -5,9 +5,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow } from 'electron';
-import type { Chat, SavedChat, SavedSessions, SavedTabs, Task } from '../lib/bridge.ts';
-import { Bridge } from '../lib/bridge/bridge.main.ts';
-import { JsonFile } from '../lib/jsonFile.main.ts';
+import type { Chat, SavedChat, SavedSessions, SavedTabs, Task } from '../../lib/bridge.ts';
+import { Bridge } from '../../lib/bridge/bridge.main.ts';
+import { JsonFile } from '../../lib/jsonFile.main.ts';
 
 export class SessionStore {
   // What else in the main process needs to know once a tab's conversation is saved or
@@ -30,6 +30,7 @@ export class SessionStore {
       if (!Array.isArray(saved?.tabs)) return undefined;
       const chats: SavedSessions['chats'] = {};
       for (const tab of saved.tabs) {
+        // What the file holds is what the page saved there (see sessions:save-chat).
         if (SessionStore.isTabId(tab?.id)) chats[tab.id] = JsonFile.read(SessionStore.chatFile(tab.id)) as SavedChat | undefined;
       }
       return { ...saved, chats };
@@ -59,6 +60,7 @@ export class SessionStore {
   // are yet. The page writes all of it (see SessionStore.saveTabs in sessionStore.ts), but
   // for the status of a task that Claude has just set (see setTaskStatus).
   static savedTabs() {
+    // What the file holds is what the page saved there, and setTaskStatus.
     return JsonFile.read(SessionStore.tabsFile()) as SavedTabs | undefined;
   }
 

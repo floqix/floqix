@@ -21,6 +21,8 @@ function invoke<C extends keyof Requests>(channel: C) {
 // returns a function that stops the calls.
 function subscribe<C extends keyof Events>(channel: C) {
   return (listener: (...args: Events[C]) => void) => {
+    // The main process sends on channel only what Events says of it (see Bridge.send in
+    // src/lib/bridge/bridge.main.ts).
     const handler = (_event: IpcRendererEvent, ...args: unknown[]) => listener(...(args as Events[C]));
     ipcRenderer.on(channel, handler);
     return () => {

@@ -20,24 +20,33 @@ function saved(messages: ChatMessage[], rest: Partial<SavedChat> = {}): SavedCha
 }
 
 test('a conversation that ends with a message you sent is cut short once no claude works on it', () => {
+  // Given
+  const conversation = saved([ASKED]);
+
   // When
-  const chat = RestoredChats.opened(saved([ASKED]), false);
+  const chat = RestoredChats.opened(conversation, false);
 
   // Then
   assert.equal(chat.cutShort, true);
 });
 
 test('a conversation saved with Claude at work, as on work in the background, is cut short once no claude works on it', () => {
+  // Given
+  const conversation = saved([ASKED, ANSWERED], { atWork: true });
+
   // When
-  const chat = RestoredChats.opened(saved([ASKED, ANSWERED], { atWork: true }), false);
+  const chat = RestoredChats.opened(conversation, false);
 
   // Then
   assert.equal(chat.cutShort, true);
 });
 
 test('a conversation Claude still works on, as when the page reloads, is not cut short', () => {
+  // Given
+  const conversations = [saved([ASKED]), saved([ASKED, ANSWERED], { atWork: true })];
+
   // When
-  const chats = [saved([ASKED]), saved([ASKED, ANSWERED], { atWork: true })].map((chat) => RestoredChats.opened(chat, true));
+  const chats = conversations.map((conversation) => RestoredChats.opened(conversation, true));
 
   // Then
   assert.deepEqual(
@@ -47,16 +56,22 @@ test('a conversation Claude still works on, as when the page reloads, is not cut
 });
 
 test('a conversation saved with Claude done is not cut short', () => {
+  // Given
+  const conversation = saved([ASKED, ANSWERED]);
+
   // When
-  const chat = RestoredChats.opened(saved([ASKED, ANSWERED]), false);
+  const chat = RestoredChats.opened(conversation, false);
 
   // Then
   assert.equal(chat.cutShort, false);
 });
 
 test('a conversation cut short opens with Claude no longer at work', () => {
+  // Given
+  const conversation = saved([ASKED, ANSWERED], { atWork: true });
+
   // When
-  const chat = RestoredChats.opened(saved([ASKED, ANSWERED], { atWork: true }), false);
+  const chat = RestoredChats.opened(conversation, false);
 
   // Then
   assert.equal(chat.atWork, false);
@@ -105,8 +120,11 @@ test('a conversation cut short says what the app was closed on, as an error, und
 });
 
 test('a conversation that was not cut short opens with its messages alone', () => {
+  // Given
+  const conversation = saved([ASKED, ANSWERED]);
+
   // When
-  const messages = RestoredChats.messagesOf(saved([ASKED, ANSWERED]));
+  const messages = RestoredChats.messagesOf(conversation);
 
   // Then
   assert.deepEqual(messages, [

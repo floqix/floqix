@@ -27,6 +27,7 @@ async function listener(t: TestContext) {
   t.after(() => server.close());
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
+  // A server that listens at a port has an address object, never a path or null.
   return { server, port: (server.address() as AddressInfo).port };
 }
 
@@ -102,10 +103,11 @@ test('says which account Claude is signed in with on the host', async (t) => {
 
 test("tries at once to reach a host the app can't reach, to ask whether Claude is signed in there", async (t) => {
   // Given
-  let attempts = 0;
+  const attempts: Promise<never>[] = [];
   const open = () => {
-    attempts++;
-    return Promise.reject(new Error('Nothing answered.'));
+    const attempt = Promise.reject(new Error('Nothing answered.'));
+    attempts.push(attempt);
+    return attempt;
   };
   const connection = new HostConnection(HOST, open, NAMES);
   t.after(() => connection.close());
@@ -117,7 +119,7 @@ test("tries at once to reach a host the app can't reach, to ask whether Claude i
   signIn.check();
 
   // Then
-  assert.equal(attempts, 2);
+  assert.equal(attempts.length, 2);
 });
 
 test("installs Claude Code where there's none, then asks whether Claude is signed in", async (t) => {
@@ -173,14 +175,14 @@ test("says why Claude Code couldn't be installed", async (t) => {
 
 test('installs Claude Code once when asked twice', async (t) => {
   // Given
-  let installs = 0;
-  const { signIn } = await signInOn(t, { install: async () => void installs++ });
+  const installs: string[] = [];
+  const { signIn } = await signInOn(t, { install: async () => void installs.push('Claude Code') });
 
   // When
   await Promise.all([signIn.install(), signIn.install()]);
 
   // Then
-  assert.equal(installs, 1);
+  assert.deepEqual(installs, ['Claude Code']);
 });
 
 test('starts installing at once in a chat that has found no Claude Code there', async (t) => {

@@ -33,7 +33,7 @@ import { GetTaskTool } from './getTaskTool.main.ts';
 import { McpErrorOutput } from './mcp-message-handlers/mcpErrorOutput.main.ts';
 import { McpMessageHandlers } from './mcp-message-handlers/mcpMessageHandlers.main.ts';
 import { McpMessageInput } from './mcp-message-handlers/mcpMessageInput.main.ts';
-import { ReportArtifactTool } from './reportArtifactTool.main.ts';
+import { ReportArtifactTool } from './report-artifact-tool/reportArtifactTool.main.ts';
 import { SetTaskStatusTool } from './setTaskStatusTool.main.ts';
 
 export class AppMcpServer {

@@ -18,7 +18,7 @@ import { ReportedArtifacts } from './lib/reportedArtifacts.main.ts';
 import { RewindFiles } from './lib/rewindFiles.main.ts';
 import { SessionSkills } from './lib/session-skills/sessionSkills.main.ts';
 import { TabClaude } from './lib/tab-claude/tabClaude.main.ts';
-import { SessionStore } from '../../services/sessionStore.main.ts';
+import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
 
 // A run forgets the answers its chat's conversation is saved with (see ChatRuns).
 SessionStore.onChatSaved(ChatRuns.forgetSaved);

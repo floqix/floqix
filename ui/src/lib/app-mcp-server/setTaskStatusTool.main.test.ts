@@ -38,8 +38,11 @@ test('its schema offers Claude those five alone', () => {
 });
 
 test("Claude is told the task's status, and what it was", () => {
+  // Given
+  const input = { status: 'Review' };
+
   // When
-  const { answer } = set('doing', { status: 'Review' });
+  const { answer } = set('doing', input);
 
   // Then
   assert.deepEqual(answer, { text: 'T-12 is at Review now. It was at In progress.' });
@@ -61,8 +64,11 @@ test("a status that isn't Claude's to set, or isn't one, is an error, and sets n
 });
 
 test("a task you've set back to To do stays there, for Claude to pick up again, and Claude is told so", () => {
+  // Given
+  const input = { status: 'Review' };
+
   // When
-  const outcome = set('todo', { status: 'Review' });
+  const outcome = set('todo', input);
 
   // Then
   const text = "T-12 stays at To do, as the user has just set it back there. You'll be asked to pick it up again once you end your turn.";

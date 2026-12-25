@@ -16,14 +16,18 @@
 import { BrowserWindow } from 'electron';
 import type { SignInState } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
-import { ExternalLinks } from '../externalLinks.main.ts';
 import { HostConnections } from '../host-connections/hostConnections.main.ts';
 import { MockHosts } from '../mockHosts.main.ts';
-import { SessionStore } from '../../services/sessionStore.main.ts';
+import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
+import type { Browser } from './browser/browser.main.ts';
+import { MockBrowser } from './browser/mockBrowser.main.ts';
+import { RealBrowser } from './browser/realBrowser.main.ts';
 import { ClaudeSignIn } from './claude-sign-in/claudeSignIn.main.ts';
-import { MockBrowser } from './mockBrowser.main.ts';
 
 export class HostSignIns {
+  // Where claude's page opens (see above).
+  private static readonly browser: Browser = MockHosts.ON ? new MockBrowser() : new RealBrowser();
+
   private static readonly signIns = new Map<number, ClaudeSignIn>();
 
   // Answers the page from the moment main.ts imports this file. HostConnections, imported
@@ -60,7 +64,7 @@ export class HostSignIns {
     const now = HostSignIns.signIns.get(id);
     if (now?.connection === connection) return now;
     now?.stop();
-    const signIn = new ClaudeSignIn(connection, HostSignIns.openPage, (state) => HostSignIns.tell(id, state));
+    const signIn = new ClaudeSignIn(connection, (url) => HostSignIns.browser.open(url), (state) => HostSignIns.tell(id, state));
     HostSignIns.signIns.set(id, signIn);
     return signIn;
   }
@@ -72,14 +76,6 @@ export class HostSignIns {
       signIn.stop();
       HostSignIns.signIns.delete(id);
     }
-  }
-
-  // Opens a page of claude's sign-in in the browser. A hidden app logs only which page it
-  // is, as the rest of its address belongs to that one sign-in.
-  private static openPage(url: string) {
-    const { origin, pathname } = new URL(url);
-    if (MockHosts.ON) void MockBrowser.open(url);
-    else ExternalLinks.open(url, `${origin}${pathname}`);
   }
 
   // Tells every window that the sign-in on the host whose ID is id has got to state.

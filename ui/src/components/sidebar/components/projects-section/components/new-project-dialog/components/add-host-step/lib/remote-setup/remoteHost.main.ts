@@ -2,11 +2,12 @@
 // Electron: a remote host, at the address and port you gave Add a container, which the app
 // looks for its container on, and pairs with it, over SSH (see RemoteSetup). Paired with
 // the container, the app trusts the host key it proved, and it alone there, from then on
-// (AppKey.pin).
+// (KnownHosts.pin).
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { AppKey } from '../../../../../../../../../../lib/appKey.main.ts';
+import { KnownHosts } from '../../../../../../../../../../lib/knownHosts.main.ts';
 import type { HostProblem, PairingRequest } from '../../../../../../../../../../lib/bridge.ts';
 import { HostLine } from '../../../../../../../../../../lib/hostLine.ts';
 import { Ssh } from '../../../../../../../../../../lib/ssh.main.ts';
@@ -59,7 +60,7 @@ export class RemoteHost {
     const { address, port } = this.request;
     const target = { kind: 'ssh' as const, user: Ssh.USER, addresses: [{ host: address, port }], hostKey };
     try {
-      await AppKey.pin(this.folder, target);
+      await KnownHosts.pin(this.folder, target);
     } catch (error) {
       return { kind: 'failed', problem: ContainerProblems.ofKeeping(error) };
     }

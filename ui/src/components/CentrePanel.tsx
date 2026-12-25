@@ -12,7 +12,7 @@ import { TasksPage } from '@/components/tasks-page/TasksPage';
 import type { Chat, Host, PermissionRequest, Project, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
-import { SessionStore } from '@/services/sessionStore';
+import { SessionStore } from '@/services/session-store/sessionStore';
 
 // The middle of the panel with the sidebar at its default width and no side panel
 // open: half-way between the sidebar's edge there and the panel's right edge, 8px in

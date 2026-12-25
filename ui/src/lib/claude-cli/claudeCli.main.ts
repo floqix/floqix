@@ -8,6 +8,7 @@
 // there and to sign Claude in there. It needs nothing of Electron's, so the tests can load
 // it.
 import { EventEmitter } from 'node:events';
+import type { HostClaudeProgress } from '../interfaces/HostClaudeProgress.main.ts';
 
 // What a claude tells the app: text it printed on stdout or stderr, as it came, which
 // may end partway through a line; an error, when it couldn't start, with the code ENOENT
@@ -40,6 +41,29 @@ export abstract class ClaudeCli extends EventEmitter<ClaudeCliEvents> {
   // memory usage is measured from (see ChatPerformance.main.ts), or undefined while it has
   // none there, as on a host.
   pid(): number | undefined {
+    return undefined;
+  }
+
+  // Whether it can run on once the app has quit, as one on a host can (see HostClaudeCli):
+  // one on the local machine ends with the app.
+  canOutliveApp() {
+    return false;
+  }
+
+  // Has it run on as the app quits (outlives), or end with it, where it can run on.
+  setOutlivesApp(_outlives: boolean) {}
+
+  // Whether it runs on as the app quits.
+  outlivesApp() {
+    return false;
+  }
+
+  // Leaves it running as the app quits, where it can run on.
+  leave() {}
+
+  // How far the app has got with it, for the app to take it up when it opens again, or
+  // undefined while there's nothing to take up, as with one that can't run on.
+  progress(): HostClaudeProgress | undefined {
     return undefined;
   }
 }

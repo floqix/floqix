@@ -7,10 +7,10 @@
 // all, such as src/components/claude-input/lib/attachments/attachments.main.ts, for the
 // text box and the chat's runs, or in src/lib when no part's folder holds them all (see
 // src/lib/CLAUDE.md), beside the page's own module for it when there is one, such as
-// src/services/sessionStore.main.ts beside sessionStore.ts. Such a file runs here, in Node,
-// not in the page: it answers what the page asks through preload.ts once this file
-// imports it below, and the page's own code never imports it. Only what is about the
-// whole app stays in this file: its window, which opens links outside it (see
+// src/services/session-store/sessionStore.main.ts beside sessionStore.ts. Such a file
+// runs here, in Node, not in the page: it answers what the page asks through preload.ts
+// once this file imports it below, and the page's own code never imports it. Only what is
+// about the whole app stays in this file: its window, which opens links outside it (see
 // src/lib/externalLinks.main.ts).
 //
 // Electron runs this file and the files it imports as they are, TypeScript and all:
@@ -38,7 +38,7 @@ import './src/components/sidebar/components/projects-section/components/new-proj
 import './src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/AddLinuxHostStep.main.ts';
 import './src/components/skills-page/SkillsPage.main.ts';
 import './src/components/claude-input/lib/modelSettings.main.ts';
-import './src/services/sessionStore.main.ts';
+import './src/services/session-store/sessionStore.main.ts';
 import './src/lib/host-connections/hostConnections.main.ts';
 import './src/lib/host-sign-ins/hostSignIns.main.ts';
 import './src/lib/skill-syncs/skillSyncs.main.ts';

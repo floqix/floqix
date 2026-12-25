@@ -120,7 +120,7 @@ import type { ClaudeCli } from '../../../../lib/claude-cli/claudeCli.main.ts';
 import { HostClaudeCli } from '../../../../lib/host-claude-cli/hostClaudeCli.main.ts';
 import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
 import { HostSignIns } from '../../../../lib/host-sign-ins/hostSignIns.main.ts';
-import { SessionStore } from '../../../../services/sessionStore.main.ts';
+import { SessionStore } from '../../../../services/session-store/sessionStore.main.ts';
 import { SessionTask } from '../../../../lib/sessionTask.main.ts';
 import { SkillSyncs } from '../../../../lib/skill-syncs/skillSyncs.main.ts';
 import { SyncTargets } from '../../../../lib/syncTargets.ts';

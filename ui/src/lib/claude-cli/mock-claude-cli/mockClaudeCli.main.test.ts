@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
+import type { MockScript } from './interfaces/MockScript.main.ts';
 import { MockClaudeCli } from './mockClaudeCli.main.ts';
 import { RecordedTurns } from './recordedTurns.main.ts';
 import { RecordingMockClaudeCli } from './recordingMockClaudeCli.main.ts';
@@ -486,11 +487,11 @@ const FAILING: MockMessage[] = [
   ...saying('Never said.', 4000),
 ];
 
-// A mock claude answering with FAILING, whose clock has moved past the whole turn, the
+// A mock claude that does as script says, whose clock has moved past its whole turn, the
 // exit and all. Its clock moves only when the test t moves it.
-async function failed(t: TestContext) {
+async function failed(t: TestContext, script: MockScript) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const cli = new RecordingMockClaudeCli([], { turns: [FAILING], outputs: {} });
+  const cli = new RecordingMockClaudeCli([], script);
   cli.write(messageLine(FIRST, 'Start the dev server'));
   t.mock.timers.tick(3000);
   t.mock.timers.tick(1000);
@@ -499,16 +500,22 @@ async function failed(t: TestContext) {
 }
 
 test("a turn's exit line has it exit there with its code, as claude does when it fails", async (t) => {
+  // Given
+  const script = { turns: [FAILING], outputs: {} };
+
   // When
-  const cli = await failed(t);
+  const cli = await failed(t, script);
 
   // Then
   assert.deepEqual(cli.ended, [{ code: 1, signal: null }]);
 });
 
 test("nothing of a turn comes after its exit line, which isn't printed itself", async (t) => {
+  // Given
+  const script = { turns: [FAILING], outputs: {} };
+
   // When
-  const cli = await failed(t);
+  const cli = await failed(t, script);
 
   // Then
   assert.deepEqual(replies(cli.printed), ['Started the dev server.']);

@@ -37,7 +37,7 @@ import { SidePanelShortcut } from './lib/sidePanelShortcut';
 import { SlashCommand } from './lib/slashCommand';
 import { StopKeys } from './lib/stopKeys';
 import { Subagents } from './lib/subagents';
-import { AccountUsage } from '@/services/accountUsage';
+import { AccountUsage } from '@/services/account-usage/accountUsage';
 import { HostSignIns } from '@/services/hostSignIns';
 import type {
   Answer,
@@ -63,7 +63,7 @@ import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { RestoredChats } from '@/lib/restoredChats';
-import { SessionStore } from '@/services/sessionStore';
+import { SessionStore } from '@/services/session-store/sessionStore';
 import { ColumnArea } from '@/lib/columnArea';
 
 // How the text box glides from the middle of the chat to the bottom on the first send.

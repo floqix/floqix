@@ -30,7 +30,7 @@ function CrashErrorText({ error, place }: CrashErrorTextProps) {
 // What takes the place of a part of the app that crashed: a short message in muted grey,
 // centred, with the error under it (see CrashErrorText), over Try again, which draws the
 // part again (onTryAgain), and Reload, which reloads the page. The app comes through a reload
-// as it was (see src/services/sessionStore.ts). It fills its place, or in the sidebar's
+// as it was (see src/services/session-store/sessionStore.ts). It fills its place, or in the sidebar's
 // (inSidebar) it's the sidebar's default width, 240px, and doesn't shrink.
 interface CrashPanelProps {
   onTryAgain: () => void;

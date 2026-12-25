@@ -18,23 +18,20 @@
 // of what it reads.
 import { createContext, useContext } from 'react';
 import type { Chat, SavedSessions, Task } from '@/lib/bridge';
-import type { OpenTabs } from '../lib/interfaces/OpenTabs';
-import type { ChatUiState } from '../lib/interfaces/ChatUiState';
-import { RestoredChats } from '../lib/restoredChats';
+import type { OpenTabs } from '../../lib/interfaces/OpenTabs';
+import type { ChatUiState } from '../../lib/interfaces/ChatUiState';
+import { RestoredChats } from '../../lib/restoredChats';
+import { ChatUiStates } from './chatUiStates';
 
 export class SessionStore {
-  // What each chat keeps besides its conversation (see ChatUiState), by its name in
-  // sessionStorage (see storageName).
-  private static readonly KEPT_KEYS: (keyof ChatUiState)[] = ['queue', 'heldAnswers', 'draft', 'sidePanel', 'sidePanelTab'];
-
   // Hands the one SessionStore down from renderer.tsx to every part of the page. It holds
   // null outside it, where there's none.
   static readonly Context = createContext<SessionStore | null>(null);
 
   // Each tab's conversation as its chat last saved it, by the tab's ID.
   private readonly chatsNow = new Map<number, Chat>();
-  // What each chat keeps besides its conversation, as kept here while the page is open.
-  private readonly keptNow = new Map<string, unknown>();
+  // What each chat keeps besides its conversation.
+  private readonly uiStates = new ChatUiStates();
 
   // The SessionStore that renderer.tsx made, for a part of the page that saves the
   // sessions or takes them up.
@@ -106,42 +103,19 @@ export class SessionStore {
   // once the tab is deleted.
   deleteChat(id: number) {
     this.chatsNow.delete(id);
-    for (const key of SessionStore.KEPT_KEYS) this.forget(id, key);
+    this.uiStates.delete(id);
     window.sessions.deleteChat(id).catch(SessionStore.reportFailure);
   }
 
-  // What the chat of the tab with the ID id has kept under key, or undefined. What
-  // sessionStorage holds is what keep put there.
+  // What the chat of the tab with the ID id has kept under key, or undefined.
   kept<K extends keyof ChatUiState>(id: number, key: K): ChatUiState[K] | undefined {
-    const name = SessionStore.storageName(id, key);
-    if (this.keptNow.has(name)) return this.keptNow.get(name) as ChatUiState[K];
-    try {
-      return JSON.parse(sessionStorage.getItem(name) ?? 'null') ?? undefined;
-    } catch {
-      return undefined;
-    }
+    return this.uiStates.get(id, key);
   }
 
   // Keeps value under key for the chat of the tab with the ID id (see the top of this
   // file).
   keep<K extends keyof ChatUiState>(id: number, key: K, value: ChatUiState[K]) {
-    const name = SessionStore.storageName(id, key);
-    this.keptNow.set(name, value);
-    try {
-      sessionStorage.setItem(name, JSON.stringify(value, (field, each) => (field === 'preview' ? undefined : each)));
-    } catch {
-      // Too big for sessionStorage: it's kept here, until the page reloads.
-    }
-  }
-
-  private forget(id: number, key: keyof ChatUiState) {
-    const name = SessionStore.storageName(id, key);
-    this.keptNow.delete(name);
-    sessionStorage.removeItem(name);
-  }
-
-  private static storageName(id: number, key: keyof ChatUiState) {
-    return `chat-${id}-${key}`;
+    this.uiStates.set(id, key, value);
   }
 
   private static reportFailure(error: unknown) {

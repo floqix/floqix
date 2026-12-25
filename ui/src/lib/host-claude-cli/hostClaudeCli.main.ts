@@ -107,6 +107,11 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     return { process: this.name, seq: this.lastSeq, inputs: this.inputs.made(), unconfirmed: this.inputs.unconfirmedInputs() };
   }
 
+  // The host server keeps claude running while the app is closed.
+  canOutliveApp() {
+    return true;
+  }
+
   // Has claude run on as the app quits (outlives), or end with it.
   setOutlivesApp(outlives: boolean) {
     this.runsOn = outlives;

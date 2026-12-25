@@ -1,12 +1,13 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import type { PlanUsage } from '@/lib/bridge';
+import { SavedPlanUsage } from './savedPlanUsage';
 
 // How much of your Claude plan is used, as the newest report of it in any chat's answers
 // said (see UsageLimits in src/components/claude-input/lib/tab-claude/usageLimits.main.ts),
 // or undefined until an answer has brought one. One reading for the whole app, as the
 // plan is the account's: the indicator under every chat's text box, the banner over the
-// chat and Settings' Usage tab show the same one. It's kept in the page's localStorage,
-// so it's there again when the app starts, with when claude reported it.
+// chat and Settings' Usage tab show the same one. It's kept in the page's localStorage
+// (SavedPlanUsage), so it's there again when the app starts, with when claude reported it.
 //
 // One AccountUsage keeps it for the whole page, a service that components are handed
 // rather than import: renderer.tsx makes it as the page loads and provides it
@@ -18,13 +19,10 @@ export class AccountUsage {
   // null outside it, where there's none.
   static readonly Context = createContext<AccountUsage | null>(null);
 
-  // Where the newest reading is kept between runs of the app, in the page's localStorage.
-  private static readonly KEY = 'plan-usage';
-
   // The longest a timer can wait, in ms, as setTimeout takes a 32-bit number.
   private static readonly LONGEST_WAIT = 2 ** 31 - 1;
 
-  private current: PlanUsage | undefined = AccountUsage.kept();
+  private current: PlanUsage | undefined = SavedPlanUsage.read();
   private readonly listeners = new Set<() => void>();
 
   // The AccountUsage that renderer.tsx made, for a chat that reports its answers'
@@ -49,7 +47,7 @@ export class AccountUsage {
   report(usage: PlanUsage | undefined) {
     if (!usage || (this.current && usage.readAt <= this.current.readAt)) return;
     this.current = usage;
-    localStorage.setItem(AccountUsage.KEY, JSON.stringify(usage));
+    SavedPlanUsage.write(usage);
     for (const listener of this.listeners) listener();
   }
 
@@ -79,29 +77,5 @@ export class AccountUsage {
   private static nextReset(reading: PlanUsage | undefined, now: number) {
     const coming = (reading?.limits ?? []).flatMap((limit) => (limit.resetsAt && limit.resetsAt > now ? [limit.resetsAt] : []));
     return coming.length > 0 ? Math.min(...coming) : undefined;
-  }
-
-  // The reading kept from an earlier run of the app, if there is one in the shape it was
-  // kept in, as what's in storage comes from outside this run.
-  private static kept(): PlanUsage | undefined {
-    try {
-      const kept: unknown = JSON.parse(localStorage.getItem(AccountUsage.KEY) ?? 'null');
-      return AccountUsage.isReading(kept) ? kept : undefined;
-    } catch {
-      return undefined;
-    }
-  }
-
-  // Whether something read from storage (value) is a reading: { limits, readAt }, each
-  // limit with its window, percent and state.
-  private static isReading(value: unknown): value is PlanUsage {
-    if (typeof value !== 'object' || value === null) return false;
-    if (!('readAt' in value) || typeof value.readAt !== 'number') return false;
-    return 'limits' in value && Array.isArray(value.limits) && value.limits.every(AccountUsage.isLimit);
-  }
-
-  private static isLimit(limit: unknown) {
-    if (typeof limit !== 'object' || limit === null) return false;
-    return 'window' in limit && typeof limit.window === 'string' && 'percent' in limit && typeof limit.percent === 'number' && 'state' in limit && typeof limit.state === 'string';
   }
 }

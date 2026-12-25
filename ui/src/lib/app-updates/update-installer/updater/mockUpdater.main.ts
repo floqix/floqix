@@ -6,9 +6,9 @@
 // halfway, as when the connection drops. Its restart prints what it would install, rather
 // than quit.
 import { setTimeout } from 'node:timers/promises';
-import type { Updater } from './Updater.main.ts';
+import { Updater } from './updater.main.ts';
 
-export class MockUpdater implements Updater {
+export class MockUpdater extends Updater {
   // How much of a download has come after each step, in percent, how long each step
   // takes, and how much has come when a download offline stops.
   private static readonly STEPS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
@@ -25,6 +25,7 @@ export class MockUpdater implements Updater {
 
   // A mock whose downloads stop halfway when offline.
   constructor(offline: boolean) {
+    super();
     this.offline = offline;
   }
 
