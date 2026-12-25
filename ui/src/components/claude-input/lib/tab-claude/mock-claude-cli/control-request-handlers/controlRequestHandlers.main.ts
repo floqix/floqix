@@ -1,0 +1,37 @@
+// The control requests of the app's that the mock claude does something for, as claude does,
+// each with a handler in a folder of its own. It says of any other that it did as asked.
+import type { ControlRequestHandler } from './controlRequestHandler.main.ts';
+import type { ControlRequestInput } from './controlRequestInput.main.ts';
+import { ControlRequestOutput } from './controlRequestOutput.main.ts';
+import { GetSettingsControlRequestHandler } from './get-settings/getSettingsControlRequestHandler.main.ts';
+import { GetTaskOutputControlRequestHandler } from './get-task-output/getTaskOutputControlRequestHandler.main.ts';
+import { InterruptControlRequestHandler } from './interrupt/interruptControlRequestHandler.main.ts';
+import { SetPermissionModeControlRequestHandler } from './set-permission-mode/setPermissionModeControlRequestHandler.main.ts';
+
+export class ControlRequestHandlers {
+  private readonly handlers: ControlRequestHandler[];
+
+  // For a mock claude that works at effort, whose commands in the background printed outputs,
+  // by their task IDs. stop stops its turn, answering the request with the ID it's given, and
+  // setMode has it work in the permission mode it's given, if any, and says which it's in.
+  constructor(
+    effort: string,
+    outputs: Record<string, string>,
+    stop: (id: string, cancelQueued: boolean) => void,
+    setMode: (mode: string | undefined) => string,
+  ) {
+    this.handlers = [
+      new InterruptControlRequestHandler(stop),
+      new GetSettingsControlRequestHandler(effort),
+      new GetTaskOutputControlRequestHandler(outputs),
+      new SetPermissionModeControlRequestHandler(setMode),
+    ];
+  }
+
+  handle(given: ControlRequestInput): ControlRequestOutput {
+    for (const handler of this.handlers) {
+      if (handler.isMatch(given)) return handler.handle(given);
+    }
+    return new ControlRequestOutput({});
+  }
+}
