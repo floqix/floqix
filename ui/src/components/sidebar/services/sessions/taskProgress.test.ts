@@ -93,17 +93,6 @@ test('an error blocks a task that Claude was working on, or waited on you for', 
   assert.deepEqual(moved, ['doing → blocked', 'input → blocked']);
 });
 
-test("deleting a task's session takes the status off a task that nothing works on any more", () => {
-  // Given
-  const event = 'deleted';
-
-  // When
-  const moved = moves(event);
-
-  // Then
-  assert.deepEqual(moved, ['todo → none', 'doing → none', 'input → none']);
-});
-
 test('only the tasks of the sessions it happened in move', () => {
   // Given
   const doing = (id: number): Task => ({ ...TASKS[0], id, status: 'doing' });

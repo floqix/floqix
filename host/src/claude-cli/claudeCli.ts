@@ -9,8 +9,9 @@ export abstract class ClaudeCli {
   protected abstract readonly programArgs: string[];
 
   // Starts it in a process of its own, with the arguments args, in the folder cwd and with
-  // the environment env. When it can't start, the process emits an error, as Node's do.
+  // the environment env, and without a console window on Windows. When it can't start, the
+  // process emits an error, as Node's do.
   start(args: string[], cwd: string, env: NodeJS.ProcessEnv): ChildProcessWithoutNullStreams {
-    return spawn(this.program, [...this.programArgs, ...args], { cwd, env });
+    return spawn(this.program, [...this.programArgs, ...args], { cwd, env, windowsHide: true });
   }
 }

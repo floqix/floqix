@@ -9,11 +9,14 @@ import { TaskStarts } from './taskStarts.ts';
 // A task at each status, in the order the status menu has them, all in one project.
 const TASKS = TaskFields.STATUSES.map(({ value }, index): Task => ({ id: index + 1, name: value, description: '', projectId: 1, status: value, priority: 'none', createdAt: 0 }));
 
+// The same tasks, each with its session deleted.
+const WITHOUT_SESSIONS = TASKS.map((task): Task => ({ ...task, sessionDeleted: true }));
+
 // The statuses that the tasks Claude starts on had before changes, made to every one of
-// TASKS alike.
-function startedFrom(changes: Partial<Task>) {
-  const after = TASKS.map((task): Task => ({ ...task, ...changes }));
-  return TaskStarts.of(TASKS, after).map((task) => task.name);
+// before alike.
+function startedFrom(changes: Partial<Task>, before = TASKS) {
+  const after = before.map((task): Task => ({ ...task, ...changes }));
+  return TaskStarts.of(before, after, before.map((task) => task.id), changes).map((task) => task.name);
 }
 
 test('setting tasks to To do has Claude start on each, but for the one that was there already', () => {
@@ -55,6 +58,40 @@ test('setting tasks to another status has Claude start on none', () => {
 
   // When
   const started = startedFrom(changes);
+
+  // Then
+  assert.deepEqual(started, []);
+});
+
+test('picking To do again has Claude start on a task there whose session was deleted', () => {
+  // Given
+  const changes: Partial<Task> = { status: 'todo' };
+
+  // When
+  const started = startedFrom(changes, WITHOUT_SESSIONS);
+
+  // Then
+  assert.deepEqual(started, ['none', 'todo', 'doing', 'blocked', 'input', 'review', 'done']);
+});
+
+test('picking To do for one task leaves another there whose session was deleted', () => {
+  // Given
+  const [, toDo] = WITHOUT_SESSIONS;
+  const before = [toDo, { ...toDo, id: 20 }];
+
+  // When
+  const started = TaskStarts.of(before, before, [20], { status: 'todo' });
+
+  // Then
+  assert.deepEqual(started.map((task) => task.id), [20]);
+});
+
+test('putting a task at To do whose session was deleted in another project has Claude start on none', () => {
+  // Given
+  const changes: Partial<Task> = { projectId: 2 };
+
+  // When
+  const started = startedFrom(changes, WITHOUT_SESSIONS);
 
   // Then
   assert.deepEqual(started, []);

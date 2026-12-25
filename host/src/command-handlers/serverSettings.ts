@@ -1,7 +1,7 @@
 // Where the host server listens and what it runs with, from its environment, which the tests
 // and linux/floqix set. The container leaves all but UPDATE_CLAUDE to the defaults, here and
 // in Processes.
-import type { HostKind } from '../protocol.ts';
+import { Protocol, type HostKind } from '../protocol.ts';
 
 export class ServerSettings {
   // The socket the server listens at.
@@ -14,7 +14,7 @@ export class ServerSettings {
   static readonly BROWSER = process.env.HOST_SERVER_BROWSER || undefined;
 
   // What the server runs on, which it tells an app that expected the other (see Handshake).
-  static readonly KIND: HostKind = process.env.HOST_SERVER_KIND === 'ssh-host' ? 'ssh-host' : 'container';
+  static readonly KIND: HostKind = Protocol.HOST_KINDS.find((kind) => kind === process.env.HOST_SERVER_KIND) ?? 'container';
 
   // Whether claude and its programs run with the environment of a terminal of the user's
   // (see LoginEnvironment).

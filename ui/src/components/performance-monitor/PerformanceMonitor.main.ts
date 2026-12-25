@@ -10,22 +10,29 @@ import { app } from 'electron';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { BusyMeasures } from '../../lib/busy-measures/busyMeasures.main.ts';
 import { ClaudeCommand } from '../../lib/claudeCommand.main.ts';
+import { TabClaude } from '../claude-input/lib/tab-claude/tabClaude.main.ts';
 
 // Command-line switches that cost the app speed, when it was started with them: copying
 // the page's console to the terminal (enable-logging), a port that a debugger, or a
 // program checking the app, drives it through, the GPU turned off, and flags for V8.
 const COSTLY_SWITCHES = ['enable-logging', 'remote-debugging-port', 'inspect', 'disable-gpu', 'disable-gpu-compositing', 'js-flags'];
 
+// The process IDs of the claudes that run on the local machine: those the app runs itself, and
+// the chats' ones, which the host server there runs.
+function claudes() {
+  return [...ClaudeCommand.running(), ...TabClaude.localProcesses()];
+}
+
 Bridge.handle('performance:traffic', () => Bridge.traffic());
 
 Bridge.handle('performance:read', async (event) => {
-  await BusyMeasures.keepMeasuring(ClaudeCommand.running());
+  await BusyMeasures.keepMeasuring(claudes());
   const page = event.sender;
   const memory = process.memoryUsage();
   return {
     at: Date.now(),
     processes: BusyMeasures.processes(),
-    claude: await BusyMeasures.claudeProcesses(ClaudeCommand.running()),
+    claude: await BusyMeasures.claudeProcesses(claudes()),
     page: page.getOSProcessId(),
     main: { delay: BusyMeasures.eventLoopDelay(), heapUsed: memory.heapUsed, heapTotal: memory.heapTotal, rss: memory.rss },
     traffic: Bridge.traffic(),
