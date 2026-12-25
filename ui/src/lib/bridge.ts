@@ -308,6 +308,10 @@ export type RemoteSetupState =
   | { step: 'connected'; reach: string }
   | { step: 'failed'; problem: HostProblem };
 
+// When the app's command may have run on a Linux host: soon, as the user has just copied it,
+// or by now, as they have come back to the app's window since.
+export type CommandTiming = 'soon' | 'now';
+
 // The steps of setting up a Linux host, in the order they run (see LinuxSetup in
 // add-linux-host-step's lib/linux-setup/): reaching the host; verifying that the app's
 // command ran on it; checking its operating system; installing Node.js, the host server and
@@ -372,6 +376,14 @@ export type { Skill } from './interfaces/Skill.ts';
 export type { FoundSkill } from './interfaces/FoundSkill.ts';
 export type { SkillSearch } from './interfaces/SkillSearch.ts';
 export type { SessionSkill } from './interfaces/SessionSkill.ts';
+
+// How a skill stands in a folder on a host it's synced to (see SkillSync): copied there
+// (synced); being copied (syncing); waiting for the app to reach the host (waiting); or
+// one that couldn't be copied (failed).
+export type SkillSyncState = 'synced' | 'syncing' | 'waiting' | 'failed';
+
+export type { SkillSync } from './interfaces/SkillSync.ts';
+export type { SyncTarget } from './interfaces/SyncTarget.ts';
 
 // ---- MCP servers, on the Skills page (see skills-page/lib/mcpServers.main.ts) ----------
 

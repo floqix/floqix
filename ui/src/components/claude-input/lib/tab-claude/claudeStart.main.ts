@@ -1,10 +1,12 @@
 // Starts the claude that a tab's chat works with (see TabClaude): which one it is, the one
 // that's installed, one on the session's host, or the mock, and what it's started with.
+import path from 'node:path';
 import { app } from 'electron';
 import { AppPlugin } from '../../../../lib/appPlugin.main.ts';
 import type { ClaudeCli } from '../../../../lib/claudeCli.main.ts';
 import { HostClaudeCli } from '../../../../lib/host-claude-cli/hostClaudeCli.main.ts';
 import { MockHosts } from '../../../../lib/mockHosts.main.ts';
+import { SyncTargets } from '../../../../lib/syncTargets.ts';
 import { ClaudeSession } from '../../claudeSession.main.ts';
 import { FileLinks } from '../../components/message-list/components/reply-markdown/fileLinks.main.ts';
 import { Attachments } from '../attachments/attachments.main.ts';
@@ -59,12 +61,12 @@ export class ClaudeStart {
   // the message, when either is (see ModelPicks.args), which holds for a session it
   // resumes too, as claude would otherwise resume it on the model it was saved on. Every
   // claude starts with the app's own MCP server, whose tools Claude reports what it made
-  // with, such as a commit, for the chat's side panel, and reads the task its session
-  // works on and sets its status with, when it works on one, allowed without asking you
-  // (see AppMcpServer in appMcpServer.main.ts). The app answers it through claude's own
-  // input and output, so a claude on a host has it too. claude on the local machine also
-  // starts with the folders it may read without asking and the rest that depends on the
-  // local machine's files (see localArgs), and one on a host without it (see hostArgs).
+  // with, such as a commit, for the chat's side panel, and reads the tasks on the Tasks
+  // page and sets their statuses with, allowed without asking you (see AppMcpServer in
+  // appMcpServer.main.ts). The app answers it through claude's own input and output, so a
+  // claude on a host has it too. claude on the local machine also starts with the folders
+  // it may read without asking and the rest that depends on the local machine's files (see
+  // localArgs), and one on a host without it (see hostArgs).
   private args() {
     const { host, permissionMode, pick, sessionId, forkFrom, appServer } = this.options;
     return [
@@ -103,11 +105,15 @@ export class ClaudeStart {
   }
 
   // What claude on a host starts with, besides what every claude does (see args): the
-  // folders and rules you've allowed for the session, which claude there asked for. What
-  // the rest of localArgs gives is on the local machine, where claude can't reach it.
+  // project's sync folder, whose skills it loads (see SkillSyncs), whether or not it's there
+  // yet, as claude finds the skills that come later too; and the folders and rules you've
+  // allowed for the session, which claude there asked for. What the rest of localArgs gives
+  // is on the local machine, where claude can't reach it.
   private hostArgs() {
-    const folders = this.options.grants.grantedFolders();
-    return [...(folders.length > 0 ? ['--add-dir', ...folders] : []), ...this.options.grants.grantArgs()];
+    const { cwd, grants } = this.options;
+    const synced = cwd === undefined ? [] : [path.posix.join(SyncTargets.projectFolder(cwd), SyncTargets.SYNC_FOLDER)];
+    const folders = [...synced, ...grants.grantedFolders()];
+    return [...(folders.length > 0 ? ['--add-dir', ...folders] : []), ...grants.grantArgs()];
   }
 
   // Starts the claude the chat works with, with args (see args): the mock claude in an app

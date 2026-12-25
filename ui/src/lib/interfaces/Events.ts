@@ -1,6 +1,7 @@
 import type { HostStatus, LocalSetupState, RemoteSetupState, RunEvent, SignInState } from '../bridge.ts';
 import type { ClaudeSettings } from './ClaudeSettings.ts';
 import type { LinuxSetupState } from './LinuxSetupState.ts';
+import type { SkillSync } from './SkillSync.ts';
 import type { SpeechModelStatus } from './SpeechModelStatus.ts';
 import type { Task } from './Task.ts';
 import type { UpdateStatus } from './UpdateStatus.ts';
@@ -19,4 +20,5 @@ export interface Events {
   'hosts:linux-setup': [setupId: string, state: LinuxSetupState];
   'hosts:status': [id: number, status: HostStatus];
   'hosts:sign-in': [id: number, state: SignInState];
+  'skills:syncs': [syncs: SkillSync[]];
 }

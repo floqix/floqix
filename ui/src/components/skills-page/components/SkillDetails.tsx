@@ -1,6 +1,7 @@
 import { Folder, Trash } from '@mynaui/icons-react';
 import { SidePanel, SidePanelSection } from '@/components/common/SidePanel';
-import type { Skill } from '@/lib/bridge';
+import type { Skill, SyncTarget } from '@/lib/bridge';
+import { SyncedTo } from '@/components/skills-page/components/synced-to/SyncedTo';
 import { UnavailableRemoveButton } from '@/components/skills-page/components/UnavailableRemoveButton';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 
@@ -18,7 +19,8 @@ function whereClaudeUsesIt(skill: Skill) {
 // The details of the skill picked in the Skills page's list, in a side panel beside it
 // (SidePanel), whose left edge you drag to resize it: its name and where it is, its ✕
 // (onClose), Show in folder, which opens its folder in the system's file manager, and
-// Remove (onRemove), which asks first; then its description, where Claude uses it, its
+// Remove (onRemove), which asks first; then its description, where Claude uses it, where
+// it's synced, of the containers and hosts it can be (targets; see SyncedTo), its
 // instructions, the rest of its SKILL.md as written, its folder and its supporting files,
 // the other files in it. For a skill whose folder is gone, it says so, with Remove alone.
 // A system skill, which comes with the app, can't be removed: its Remove is disabled,
@@ -29,11 +31,12 @@ function whereClaudeUsesIt(skill: Skill) {
 // 12px monospace, as a code block in a reply.
 interface SkillDetailsProps {
   skill: Skill;
+  targets: SyncTarget[];
   onClose: () => void;
   onRemove: () => void;
 }
 
-export function SkillDetails({ skill, onClose, onRemove }: SkillDetailsProps) {
+export function SkillDetails({ skill, targets, onClose, onRemove }: SkillDetailsProps) {
   function handleShowInFolder() {
     window.skills.showInFolder(skill.path).catch((error: unknown) => console.error("Couldn't show the skill's folder:", error));
   }
@@ -83,6 +86,7 @@ export function SkillDetails({ skill, onClose, onRemove }: SkillDetailsProps) {
           <SidePanelSection title="Where Claude uses it">
             <p className="text-body text-foreground">{whereClaudeUsesIt(skill)}</p>
           </SidePanelSection>
+          {skill.scope !== 'system' && targets.length > 0 && <SyncedTo skill={skill} targets={targets} />}
           {skill.instructions && (
             <SidePanelSection title="Instructions (SKILL.md)">
               <pre className="rounded-lg border border-border bg-card px-3 py-2.5 font-mono text-small-relaxed break-words whitespace-pre-wrap text-foreground">
