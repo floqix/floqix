@@ -1,0 +1,37 @@
+// host-server with no command: runs the server until it's told to stop, as docker stop does,
+// with SIGTERM. Then it ends every process it runs, which records how each ended, before it
+// goes. In the container, it runs the SSH server too, once a key has been authorized, and
+// proves the pairing codes that apps' commands left.
+import { LoginEnvironment } from '../../loginEnvironment.ts';
+import { Pairing } from '../../pairing.ts';
+import { Processes } from '../../processes/processes.ts';
+import { Server } from '../../server/server.ts';
+import { ServerLog } from '../../serverLog.ts';
+import { ServerSettings } from '../../serverSettings.ts';
+import { Ssh } from '../../ssh.ts';
+import { StopSignals } from '../../stopSignals.ts';
+import { CommandHandler } from '../commandHandler.ts';
+import type { CommandInput } from '../commandInput.ts';
+import { ServeCommandOutput } from './serveCommandOutput.ts';
+
+export class ServeCommandHandler extends CommandHandler {
+  isMatch(given: CommandInput) {
+    return given.command === 'serve' && given.args.length === 0;
+  }
+
+  async handle() {
+    const { SOCKET, DATA, BROWSER, LOGIN } = ServerSettings;
+    if (LOGIN) await LoginEnvironment.enter();
+    const processes = new Processes({ dataDir: DATA, browser: BROWSER, log: ServerLog.write });
+    const server = await Server.listen(SOCKET, processes, ServerLog.write, new Pairing(DATA));
+    ServerLog.write(`listening at ${SOCKET}, with its records in ${DATA}`);
+    const ssh = Ssh.start(DATA, ServerLog.write);
+    StopSignals.onStop(async (signal) => {
+      ServerLog.write(`${signal}: ending every process`);
+      ssh?.stop();
+      server.close();
+      await processes.shutdown();
+    });
+    return new ServeCommandOutput();
+  }
+}

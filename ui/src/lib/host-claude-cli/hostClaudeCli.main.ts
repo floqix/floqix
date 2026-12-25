@@ -34,6 +34,7 @@ import type { HostServerConnection } from '../hostServerConnection.main.ts';
 import type { HostProcess } from '../interfaces/HostProcess.main.ts';
 import type { HostClaudeProgress } from './interfaces/HostClaudeProgress.main.ts';
 import { HostInputs } from './hostInputs.main.ts';
+import { ProcessEventHandlers } from './process-event-handlers/processEventHandlers.main.ts';
 
 export class HostClaudeCli extends ClaudeCli implements HostProcess {
   // The folder the projects in the app's container work in, which every container has.
@@ -45,6 +46,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   private readonly cwd: string | undefined;
   private readonly links: boolean;
   private readonly inputs: HostInputs;
+  private readonly events = new ProcessEventHandlers(this, (exit) => this.ended(exit));
   // How far the app that ran before had got with claude, when that app started it.
   private readonly left: HostClaudeProgress | undefined;
   // What's written to a claude that the app that ran before started, until the host says
@@ -180,10 +182,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   take(event: ProcessEvent) {
     if (this.over || event.seq <= this.lastSeq) return;
     this.lastSeq = event.seq;
-    if (event.type === 'exit') this.ended(event);
-    else if (event.type === 'error') this.emit('error', Object.assign(new Error(event.message), event.code === undefined ? {} : { code: event.code }));
-    else if (event.type === 'link') this.emit('link', event.url);
-    else this.emit(event.type, event.data);
+    this.events.handle(event);
     if (event.seq === this.left?.seq) this.emit('caughtUp');
   }
 

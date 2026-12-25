@@ -6,11 +6,12 @@
 // kept out of the runs, on its own with its diff, and so is each subagent, with the steps
 // it takes, both staying in view once the turn is done, as does each command Claude runs
 // in the background.
-import { BackgroundCommands, type BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';
-import { Subagents } from '@/components/claude-input/subagents';
+import type { BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';
 import type { Step, ToolStep } from '@/lib/bridge';
 import { StepLabels } from '../stepLabels';
 import type { AgentItem } from './interfaces/AgentItem';
+import { TurnItemHandlers } from './turn-item-handlers/turnItemHandlers';
+import { TurnItemInput } from './turn-item-handlers/turnItemInput';
 
 // A stretch of text Claude wrote, or a summary of its thinking: a step that isn't a
 // tool call.
@@ -36,27 +37,9 @@ export class TurnItems {
   // join it.
   static of(steps: Step[]) {
     const items: TurnItem[] = [];
-    const agents = new Map<string, AgentItem>();
     for (const step of steps) {
-      if (step.parent) {
-        agents.get(step.parent)?.steps.push(step);
-      } else if (Subagents.isAgentCall(step)) {
-        const item: AgentItem = { kind: 'agent', key: step.id, step, steps: [] };
-        agents.set(step.id, item);
-        items.push(item);
-      } else if (BackgroundCommands.isBackgroundCommandCall(step)) {
-        items.push({ kind: 'background-command', key: step.id, step });
-      } else if (step.type === 'tool' && step.kind === 'question') {
-        items.push({ kind: 'question', key: step.id, step });
-      } else if (step.type === 'tool' && step.kind !== 'write') {
-        const last = items.at(-1);
-        if (last?.kind === 'run') last.steps.push(step);
-        else items.push({ kind: 'run', key: step.id, steps: [step] });
-      } else if (step.type === 'tool') {
-        items.push({ kind: 'write', key: step.id, step });
-      } else {
-        items.push({ kind: step.type, key: step.id, step });
-      }
+      const { item } = TurnItemHandlers.handle(new TurnItemInput(step, items));
+      if (item) items.push(item);
     }
     return items;
   }

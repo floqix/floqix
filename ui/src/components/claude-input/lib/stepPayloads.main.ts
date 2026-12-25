@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts): how much of a tool call the app
-// keeps in its step: what Claude called the tool with, and what came of it.
-import type { CutPayload, ToolStep } from '../../../lib/bridge.ts';
-import { AskedQuestions } from './askedQuestions.main.ts';
+// keeps in its step: what Claude called the tool with, whose fields ToolCallHandlers picks
+// by the tool's kind, and what came of it.
+import type { CutPayload } from '../../../lib/bridge.ts';
 import type { ContentBlock } from './interfaces/StreamMessage.main.ts';
 
 export class StepPayloads {
@@ -11,29 +11,6 @@ export class StepPayloads {
   // permission request keeps as much (see permissionRequests.main.ts).
   static readonly MAX_PAYLOAD = 8 * 1024;
   private static readonly MAX_OUTPUT = 64 * 1024;
-
-  // What a tool was called with, as the step keeps it: a command's command and the
-  // description Claude gave it, a write's file (its diff comes with the result), an
-  // agent's description and the first MAX_PAYLOAD characters of its prompt (promptCut
-  // when that's not all), a question call's questions without their previews (see
-  // AskedQuestions.stepInput), and any other tool's whole input (see of).
-  static inputOf(kind: ToolStep['kind'], input: Record<string, unknown> = {}): Record<string, unknown> {
-    if (kind === 'command') {
-      return { command: String(input.command ?? '').slice(0, StepPayloads.MAX_PAYLOAD), description: input.description };
-    }
-    if (kind === 'write') return { file_path: input.file_path ?? input.notebook_path };
-    if (kind === 'question') return AskedQuestions.stepInput(input);
-    if (kind === 'agent') {
-      const description = StepPayloads.textField(input.description);
-      const prompt = StepPayloads.textField(input.prompt) ?? '';
-      return {
-        ...(description !== undefined && { description }),
-        prompt: prompt.slice(0, StepPayloads.MAX_PAYLOAD),
-        ...(prompt.length > StepPayloads.MAX_PAYLOAD && { promptCut: true }),
-      };
-    }
-    return StepPayloads.of(input);
-  }
 
   // A tool's input or answer as it's kept: itself while it's small enough, or else a
   // placeholder that says it wasn't kept and how big it was ({ cut: true, size }). An

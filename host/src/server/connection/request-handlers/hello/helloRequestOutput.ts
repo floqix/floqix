@@ -1,0 +1,12 @@
+// The version of the protocol the server speaks.
+import type { Requests } from '../../../../interfaces/Requests.ts';
+import { RequestOutput } from '../requestOutput.ts';
+
+export class HelloRequestOutput extends RequestOutput {
+  readonly result: Requests['hello']['result'];
+
+  constructor(result: Requests['hello']['result']) {
+    super();
+    this.result = result;
+  }
+}
