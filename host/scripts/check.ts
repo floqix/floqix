@@ -201,7 +201,7 @@ async function main() {
   await CheckStep.run('logs the app in over SSH with its key, to the host server alone', () => {
     const hello = client.logIn(SETUP_CONTAINER, hostKey, '/tmp/app_a');
     assert.equal(hello.status, 0, hello.stderr);
-    assert.deepEqual(JSON.parse(hello.stdout.split('\n')[0] ?? ''), { id: 1, result: { protocol: Protocol.VERSION } });
+    assert.deepEqual(JSON.parse(hello.stdout.split('\n')[0] ?? ''), { id: 1, result: { protocol: Protocol.VERSION, version: '' } });
     const command = client.logIn(SETUP_CONTAINER, hostKey, '/tmp/app_a', { command: ['id'], input: '' });
     assert.doesNotMatch(command.stdout, /uid=/);
     assert.match(command.stderr, /This is Floqix's container, not an SSH host/);
