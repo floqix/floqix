@@ -3,8 +3,10 @@
 // its chat say, and goes by itself once there's room, or as the app opens again. From its
 // chat you can start it at once, past the limit, change the limit, or take back what waits;
 // and your answer to what Claude asks waits its turn too (see "While a session waits its
-// turn" in ui/src/components/claude-input/CLAUDE.md). Setting the limit, in the project's
-// settings, is in projects.test.ts.
+// turn" in ui/src/components/claude-input/CLAUDE.md). Only a project in a container or on an
+// SSH host can have a limit, so the project here is in a container, or on an SSH host, on a
+// mock host that's ready from the start (--mock-hosts-ready). Setting the limit, in the
+// project's settings, is in projects.test.ts.
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -18,9 +20,11 @@ const TIMEOUT = 300_000;
 // dots beat, a band of light sweeps its words, and its timer counts.
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
-// The project's folder in its settings, an absolute path, which differs from one run to the
-// next.
-const FOLDER = { selector: '[role="dialog"] p', name: /garden$/ };
+// The host the project is on, build-box: a container there, or an SSH host. And its row in
+// the sidebar, which goes once the app has connected to it.
+const CONTAINER = { id: 1, name: 'build-box', address: 'build-box', reach: 'claude@build-box:2222' };
+const SSH_HOST = { id: 1, name: 'build-box', address: 'build-box', reach: 'floqix@build-box:22', linux: { user: 'me', port: 22 } };
+const HOST_ROW = { selector: '[data-host-row]' };
 
 // A turn in which Claude runs the tests, which take a minute, and one that's over in twelve
 // seconds, so that another session is in line by then even where the app is slow, as on
@@ -43,14 +47,23 @@ function sessionRow(title: string) {
   return { selector: '[data-tab-row]', name: new RegExp(`^${title}( |$)`) };
 }
 
-// Folders with a project, Garden, that runs at most one session at a time, and three
-// sessions in it, the first, Watering rota, open.
-function garden(t: TestContext) {
+// Folders with a project, Garden, on host, that runs at most one session at a time, and
+// three sessions in it, the first, Watering rota, open.
+function garden(t: TestContext, host: typeof CONTAINER | typeof SSH_HOST = CONTAINER) {
   const folders = AppFolders.make(t);
   const tabs = ['Watering rota', 'Harvest supper', 'Herb bed'].map((title, index) => ({ id: index + 1, title, projectId: 1, renamed: true }));
-  const project = { id: 1, name: 'Garden', path: folders.folder('garden'), open: true, maxConcurrentSessions: 1 };
-  folders.sessions({ tabs, selectedId: 1, nextId: 4, projects: [project], nextProjectId: 2 });
+  const project = { id: 1, name: 'Garden', path: '/workspace/garden', open: true, hostId: host.id, maxConcurrentSessions: 1 };
+  folders.sessions({ tabs, selectedId: 1, nextId: 4, projects: [project], nextProjectId: 2, hosts: [host], nextHostId: 2 });
   return folders;
+}
+
+// Garden's app, started in folders, whose claudes answer with turn, once it has connected to
+// the host.
+async function startConnected(folders: AppFolders, turn: TurnLine[]) {
+  const app = await folders.startApp({ args: ['--mock-hosts', '--mock-hosts-ready'], claude: [turn] });
+  await app.find({ name: /^Toggle Garden/ });
+  await app.waitUntilGone(HOST_ROW);
+  return app;
 }
 
 // Sends text from the text box, and waits until the box has moved to the bottom of the
@@ -65,7 +78,7 @@ async function sendAndSettle(app: App, text: string) {
 // which is open, waits its turn with a message.
 async function waiting(t: TestContext, turn: TurnLine[] = WORKING) {
   const folders = garden(t);
-  const app = await folders.startApp({ claude: [turn] });
+  const app = await startConnected(folders, turn);
   await sendAndSettle(app, 'Water the beds');
   await app.click(sessionRow('Harvest supper'));
   await sendAndSettle(app, 'Plan the supper');
@@ -75,7 +88,7 @@ async function waiting(t: TestContext, turn: TurnLine[] = WORKING) {
 
 test('a session you send a message in waits its turn while its project runs as many sessions as it may', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await garden(t).startApp({ claude: [WORKING] });
+  const app = await startConnected(garden(t), WORKING);
   await sendAndSettle(app, 'Water the beds');
   await app.click(sessionRow('Harvest supper'));
 
@@ -85,6 +98,20 @@ test('a session you send a message in waits its turn while its project runs as m
 
   // Then
   Screenshots.check({ 'limit-waiting': await app.screenshot() });
+});
+
+test('a session on an SSH host waits its turn as one in a container does', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await startConnected(garden(t, SSH_HOST), WORKING);
+  await sendAndSettle(app, 'Water the beds');
+  await app.click(sessionRow('Harvest supper'));
+
+  // When
+  await sendAndSettle(app, 'Plan the supper');
+  await app.find('Next in line');
+
+  // Then
+  Screenshots.check({ 'limit-waiting-ssh': await app.screenshot() });
 });
 
 test("pointing at a waiting session's hourglass says where it is in line, and why it waits", { timeout: TIMEOUT }, async (t) => {
@@ -134,7 +161,7 @@ test("Change limit, where a session waits, opens the project's settings on the l
   await app.waitForFocus('Max concurrent sessions');
 
   // Then
-  Screenshots.check({ 'limit-change': await app.screenshot({ mask: [FOLDER] }) });
+  Screenshots.check({ 'limit-change': await app.screenshot() });
 });
 
 test('raising the limit starts the session that waits', { timeout: TIMEOUT }, async (t) => {
@@ -169,7 +196,7 @@ test('Stop puts what waits back in the text box, with the message queued after i
 test('your answer to what Claude asks waits its turn too, while another session runs', { timeout: TIMEOUT }, async (t) => {
   // Given
   // Watering rota waits on you, which makes room for Harvest supper, which you allow.
-  const app = await garden(t).startApp({ claude: [ASKING] });
+  const app = await startConnected(garden(t), ASKING);
   await sendAndSettle(app, 'Water the beds');
   await app.find('Allow once');
   await app.click(sessionRow('Harvest supper'));
@@ -192,7 +219,7 @@ test('a session that waited as the app closed goes once it opens again, as nothi
   await app.close();
 
   // When
-  const again = await folders.startApp({ claude: [WORKING] });
+  const again = await startConnected(folders, WORKING);
   await again.find(/^Run the tests/);
 
   // Then

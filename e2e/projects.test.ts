@@ -2,7 +2,8 @@
 // project's menu, which renames and deletes it, its + and chevron, and how it shows the
 // sessions in it that are unread (see ui/src/components/sidebar/components/
 // projects-section/ and the notes in its folders); and its settings, which its menu opens,
-// with the limit on its concurrent sessions (see ui/src/components/project-settings-dialog/).
+// with the limit on its concurrent sessions, which only a project in a container or on an SSH
+// host can have (see ui/src/components/project-settings-dialog/).
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -30,9 +31,28 @@ async function garden(t: TestContext) {
   return { app, folders };
 }
 
+// The same with Garden in a container, on a mock host that's ready from the start.
+async function gardenInContainer(t: TestContext) {
+  const folders = AppFolders.make(t);
+  folders.sessions({
+    tabs: [{ id: 1, title: 'Session 1', projectId: 1 }],
+    selectedId: 1,
+    nextId: 2,
+    projects: [{ id: 1, name: 'Garden', path: '/workspace/garden', open: true, hostId: 1 }],
+    nextProjectId: 2,
+    hosts: [{ id: 1, name: 'build-box', address: 'build-box', reach: 'claude@build-box:2222' }],
+    nextHostId: 2,
+  });
+  const app = await folders.startApp({ args: ['--mock-hosts', '--mock-hosts-ready'] });
+  // The container's own row goes once the app has connected to it.
+  await app.find({ name: /^Toggle Garden/ });
+  await app.waitUntilGone({ selector: '[data-host-row]' });
+  return app;
+}
+
 // Opens the menu of app's project Garden.
 async function openGardenMenu(app: App) {
-  await app.hover({ name: 'Toggle Garden sessions' });
+  await app.hover({ name: /^Toggle Garden/ });
   await app.click('Project actions for Garden');
 }
 
@@ -130,9 +150,23 @@ test("Project settings in a project's menu opens its settings, with Advanced col
   Screenshots.check({ 'projects-settings': await app.screenshot({ mask: [FOLDER] }) });
 });
 
-test("Advanced in a project's settings has the limit on its concurrent sessions, which typing a number sets", { timeout: TIMEOUT }, async (t) => {
+test("the limit on concurrent sessions is disabled for a project on the local machine, and pointing at its badge says why", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await garden(t);
+  await openGardenSettings(app);
+  await app.click('Advanced');
+
+  // When
+  await app.hover('Containers and hosts only');
+  await app.find(/^Only for projects in a container or on an SSH host/);
+
+  // Then
+  Screenshots.check({ 'projects-settings-local': await app.screenshot({ mask: [FOLDER], pointing: true }) });
+});
+
+test("Advanced in the settings of a project in a container has the limit on its concurrent sessions, which typing a number sets", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenInContainer(t);
   await openGardenSettings(app);
   await app.click('Advanced');
 
@@ -141,12 +175,12 @@ test("Advanced in a project's settings has the limit on its concurrent sessions,
   await app.type('2');
 
   // Then
-  Screenshots.check({ 'projects-settings-limit': await app.screenshot({ mask: [FOLDER] }) });
+  Screenshots.check({ 'projects-settings-limit': await app.screenshot() });
 });
 
 test("once it's saved, a project's limit shows beside Advanced in its settings", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await garden(t);
+  const app = await gardenInContainer(t);
   await openGardenSettings(app);
   await app.click('Advanced');
   await app.click('Max concurrent sessions');
@@ -159,12 +193,12 @@ test("once it's saved, a project's limit shows beside Advanced in its settings",
   await app.find('Max 2 concurrent sessions');
 
   // Then
-  Screenshots.check({ 'projects-settings-limited': await app.screenshot({ mask: [FOLDER] }) });
+  Screenshots.check({ 'projects-settings-limited': await app.screenshot() });
 });
 
 test("Save asks for the limit's number when there's none", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await garden(t);
+  const app = await gardenInContainer(t);
   await openGardenSettings(app);
   await app.click('Advanced');
   await app.click('Max concurrent sessions');
@@ -175,7 +209,7 @@ test("Save asks for the limit's number when there's none", { timeout: TIMEOUT },
   await app.find('Enter a number, 1 or more.');
 
   // Then
-  Screenshots.check({ 'projects-settings-no-number': await app.screenshot({ mask: [FOLDER] }) });
+  Screenshots.check({ 'projects-settings-no-number': await app.screenshot() });
 });
 
 test('deleting a project asks first', { timeout: TIMEOUT }, async (t) => {
