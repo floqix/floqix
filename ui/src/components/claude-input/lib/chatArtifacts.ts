@@ -48,16 +48,26 @@ export class ChatArtifacts {
   }
 
   // An earlier report (earlier) with what a later one of the same thing says (later): the
-  // later's fields where it has them, the longer of the two hashes, and the earlier's time;
-  // but a preview takes the later's time, as Claude reports a page again once it has
-  // changed it, so the time says when the page last changed, and the chat shows it anew.
+  // later's fields where it has them, the longer of the two hashes, and the earlier's time,
+  // which is when Claude made it. A preview also takes the later's time as when it was
+  // edited, as Claude reports a page again once it has changed it.
   private static updated(earlier: ReportedArtifact, later: ReportedArtifact): ReportedArtifact {
     if (earlier.kind === 'commit' && later.kind === 'commit') {
       const sha = later.sha.length > earlier.sha.length ? later.sha : earlier.sha;
       return { ...earlier, ...later, sha, reportedAt: earlier.reportedAt };
     }
     if (earlier.kind === 'pull_request' && later.kind === 'pull_request') return { ...earlier, ...later, reportedAt: earlier.reportedAt };
-    if (earlier.kind === 'preview' && later.kind === 'preview') return { ...earlier, ...later };
+    if (earlier.kind === 'preview' && later.kind === 'preview') {
+      return { ...earlier, ...later, reportedAt: earlier.reportedAt, ...ChatArtifacts.edited(earlier, later) };
+    }
     return earlier;
+  }
+
+  // When a preview was last edited (editedAt), going by an earlier report of it (earlier)
+  // and a later one (later), or nothing while it hasn't been: a report the chat already
+  // has comes again as the page reloads (see ReportedArtifacts), and is no edit.
+  private static edited(earlier: ReportedArtifact, later: ReportedArtifact) {
+    const last = Math.max(earlier.editedAt ?? earlier.reportedAt, later.reportedAt);
+    return last > earlier.reportedAt ? { editedAt: last } : {};
   }
 }
