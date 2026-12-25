@@ -30,6 +30,8 @@ class ClaudeRecording {
   readonly lines: unknown[] = [];
   readonly links: string[] = [];
   readonly errors: string[] = [];
+  // How many lines had come when it had caught up with the app that ran before.
+  caughtUpAt: number | undefined;
   ended: [code: number | null, signal: NodeJS.Signals | null] | undefined;
   private readonly printed = new JsonLines<unknown>();
 
@@ -37,6 +39,9 @@ class ClaudeRecording {
     claude.on('stdout', (text) => this.lines.push(...this.printed.read(text)));
     claude.on('link', (url) => this.links.push(url));
     claude.on('error', (error) => this.errors.push(error.message));
+    claude.on('caughtUp', () => {
+      this.caughtUpAt = this.lines.length;
+    });
     claude.on('close', (code, signal) => {
       this.ended = [code, signal];
     });
@@ -273,4 +278,85 @@ test("ends without starting claude when its input ends before the app has reache
 
   // Then
   assert.deepEqual(recording.ended, [null, null]);
+});
+
+// A claude that the app left running as it quit, once it had echoed before, and what the
+// app kept of it; with the connection of the app that opens next, which hasn't connected.
+async function leftClaude(t: TestContext) {
+  const server = await TestHostServer.start();
+  t.after(() => server.stop());
+  const open = async () => HostServerConnection.open(await server.connectCommand());
+  const earlier = new HostConnection(HOST, open, NAMES);
+  earlier.connect();
+  const claude = new HostClaudeCli(earlier, NAMES.newName('tab1'), ['-p'], server.folder);
+  const recording = new ClaudeRecording(claude);
+  claude.write('before\n');
+  await Testing.waitFor(() => recording.echoed().length === 1);
+  const left = claude.progress();
+  assert.ok(left);
+  claude.setOutlivesApp(true);
+  claude.leave();
+  await earlier.quit();
+  const connection = new HostConnection(HOST, open, NAMES);
+  t.after(() => connection.close());
+  return { server, connection, left };
+}
+
+test('takes up a claude the app left running: all it printed comes again, then what it does from there', async (t) => {
+  // Given
+  const { server, connection, left } = await leftClaude(t);
+  server.processes.write(left.process, 2, 'while closed\n');
+
+  // When
+  const claude = HostClaudeCli.takeUp(connection, left);
+  const recording = new ClaudeRecording(claude);
+  claude.write('after\n');
+  connection.connect();
+  await Testing.waitFor(() => recording.echoed().length === 3);
+
+  // Then
+  // How it was started, and before, had come when the app quit.
+  const expected = { echoed: [{ echo: 'before' }, { echo: 'while closed' }, { echo: 'after' }], caughtUpAt: 2 };
+  assert.deepEqual({ echoed: recording.echoed(), caughtUpAt: recording.caughtUpAt }, expected);
+});
+
+test('sends what the host had not confirmed as the app quit, once', async (t) => {
+  // Given
+  const { connection, left } = await leftClaude(t);
+  const unconfirmed = [{ input: 1, data: 'before\n' }, { input: 2, data: 'unsent\n' }];
+
+  // When
+  const recording = new ClaudeRecording(HostClaudeCli.takeUp(connection, { ...left, inputs: 2, unconfirmed }));
+  connection.connect();
+  await Testing.waitFor(() => recording.echoed().length === 2);
+
+  // Then
+  assert.deepEqual(recording.echoed(), [{ echo: 'before' }, { echo: 'unsent' }]);
+});
+
+test('says how a claude the app left running ended while the app was closed', async (t) => {
+  // Given
+  const { server, connection, left } = await leftClaude(t);
+  server.processes.kill(left.process);
+
+  // When
+  const recording = new ClaudeRecording(HostClaudeCli.takeUp(connection, left));
+  connection.connect();
+  await Testing.waitFor(() => recording.ended !== undefined);
+
+  // Then
+  assert.deepEqual(recording.ended, [null, 'SIGTERM']);
+});
+
+test('a claude the app left running that the host no longer has fails, rather than start again', async (t) => {
+  // Given
+  const { connection, left } = await leftClaude(t);
+
+  // When
+  const recording = new ClaudeRecording(HostClaudeCli.takeUp(connection, { ...left, process: NAMES.newName('tab1') }));
+  connection.connect();
+  await Testing.waitFor(() => recording.ended !== undefined);
+
+  // Then
+  assert.match(recording.errors.join(), /^claude is no longer on build-box/);
 });

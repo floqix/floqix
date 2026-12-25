@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { PermissionDecision } from '../../../lib/bridge.ts';
+import type { KeptGrants } from './interfaces/KeptGrants.main.ts';
 import type { ToolPermissionAsk } from './interfaces/ToolPermissionAsk.main.ts';
 import { PermissionAnswers } from './permissionAnswers.main.ts';
 import { PermissionOffers } from './permissionOffers.main.ts';
@@ -29,9 +30,17 @@ export class SessionGrants {
   // works with now, which forgets what its session was allowed when it ends.
   private static readonly byTab = new Map<number, SessionGrants>();
 
-  private readonly calls = new Set<string>();
-  private readonly rules = new Set<string>();
-  private readonly folders = new Set<string>();
+  private readonly calls: Set<string>;
+  private readonly rules: Set<string>;
+  private readonly folders: Set<string>;
+
+  // What you've allowed for a session: nothing yet, or what was kept of it (kept) for a
+  // session the app takes up when it opens again.
+  constructor(kept: KeptGrants = { calls: [], rules: [], folders: [] }) {
+    this.calls = new Set(kept.calls);
+    this.rules = new Set(kept.rules);
+    this.folders = new Set(kept.folders);
+  }
 
   // The grants of the session of the tab with the ID tabId, kept from the first.
   static of(tabId: number) {
@@ -43,10 +52,21 @@ export class SessionGrants {
     return grants;
   }
 
+  // Has the session of the tab with the ID tabId, which the app takes up as it opens again,
+  // allow what was kept of it (kept).
+  static takeUp(tabId: number, kept: KeptGrants) {
+    SessionGrants.byTab.set(tabId, new SessionGrants(kept));
+  }
+
   // Forgets what you've allowed for the session of the tab with the ID tabId, as when the
   // tab is deleted.
   static forget(tabId: number) {
     SessionGrants.byTab.delete(tabId);
+  }
+
+  // What you've allowed for the session, to keep.
+  kept(): KeptGrants {
+    return { calls: [...this.calls], rules: [...this.rules], folders: [...this.folders] };
   }
 
   // Keeps what your answer (decision) to claude's request (ask) allows for the rest of the
