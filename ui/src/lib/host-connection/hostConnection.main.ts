@@ -10,9 +10,9 @@
 // (run): each is told of every connection made (HostProcess.connected), to start its
 // process the first time or take it up again after a drop, and handed its events as they
 // come (HostProcess.take). The host server keeps a process running while the app is away,
-// so each time it connects, it ends those of this copy of the app's there that nothing
-// here runs any more, such as one left when the app last quit while the host couldn't be
-// reached (see sweep).
+// even once the app has quit when the process outlives it (see quit). Each time it
+// connects, it ends those of this copy of the app's there that nothing here runs any more,
+// such as one left when the app last quit while the host couldn't be reached (see sweep).
 import type { Requests } from '../../../../host/src/interfaces/Requests.ts';
 import type { Method } from '../../../../host/src/protocol.ts';
 import type { Host, HostStatus } from '../bridge.ts';
@@ -118,17 +118,27 @@ export class HostConnection {
     if (this.processes.get(process.name) === process) this.processes.delete(process.name);
   }
 
-  // The app no longer has the host, as when it's removed, or the app quits: the app's
-  // processes there end, and then the connection, and the app tries no more. Resolves
+  // The app no longer has the host, as when it's removed: the app's processes there end, and then the connection, and the app tries no more. Resolves
   // once the host server has answered, or the connection has dropped. A process the server
   // couldn't be told of, as while the app can't reach the host, is ended by the next copy
   // of the app that connects there (see sweep).
   async close() {
+    await this.endProcesses([...this.processes.keys()]);
+  }
+
+  // The app quits: as close does, but the processes that outlive the app run on (see
+  // HostProcess.outlivesApp), for the app to take up when it opens again.
+  async quit() {
+    await this.endProcesses([...this.processes.values()].filter((process) => !process.outlivesApp()).map((process) => process.name));
+  }
+
+  // Ends the app's processes named names, and then the connection (see close).
+  private async endProcesses(names: string[]) {
     if (this.closed) return;
     this.closed = true;
     clearTimeout(this.retry);
     const server = this.server;
-    if (server) await Promise.allSettled([...this.processes.keys()].map((name) => server.request('kill', { process: name })));
+    if (server) await Promise.allSettled(names.map((name) => server.request('kill', { process: name })));
     this.processes.clear();
     this.server = undefined;
     server?.close();
