@@ -1,4 +1,5 @@
 import type { Empty, HostKind, PreviewPage, Signal } from '../protocol.ts';
+import type { FolderFound } from '../projectFolder.ts';
 import type { MadeWorktree } from '../worktrees/worktrees.ts';
 import type { ClaudeProgram } from './ClaudeProgram.ts';
 import type { PageResponse } from './PageResponse.ts';
@@ -54,6 +55,12 @@ export interface Requests {
   // the file holds it now (see PreviewPages). A server from before it could read one
   // rejects this as a method it doesn't have, which tells the app that it needs updating.
   previewPage: { params: { file: string }; result: PreviewPage };
+  // What's at folder, an absolute path, which New project asks of a project's folder on an
+  // SSH host before it adds the project, as claude can't start in one that isn't there (see
+  // ProjectFolder). A server from before it could say rejects this as a method it doesn't
+  // have, so Protocol.VERSION didn't change for it, and the app then takes the folder as
+  // typed, as it did before.
+  checkFolder: { params: { folder: string }; result: { found: FolderFound } };
   // Makes the git worktree for a fork of the session that works in folder, an absolute path,
   // or none when folder isn't in a git repository (see Worktrees.make). Answers once git is
   // done.
