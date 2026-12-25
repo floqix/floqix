@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts): the questions Claude asks you
 // through Claude Code's AskUserQuestion tool, which the chat asks in the conversation
 // (see QuestionStep): read from what Claude called the tool with, as claude asks the app
-// to answer the call (see claudePermissions.main.ts) and as the call becomes a step (see
+// to answer the call (see permissionRequests.main.ts) and as the call becomes a step (see
 // claudeSteps.main.ts); and your answers, as the page gives them and as claude reports
 // them beside the call's result.
 //

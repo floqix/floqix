@@ -33,7 +33,7 @@ import type { TaskUsage } from './TaskUsage.main.ts';
 //   ControlResponse).
 // - 'control_request': a request claude makes of the app (request), by its ID
 //   (request_id), such as one to use a tool, which waits on you (see
-//   claudePermissions.main.ts); 'control_cancel_request': claude no longer needs the
+//   permissionRequests.main.ts); 'control_cancel_request': claude no longer needs the
 //   answer to the request with that ID.
 // - 'result': the end of an answer: its text (result), whether it's an error, what went
 //   wrong when claude couldn't start the turn (errors), such as a session to resume that

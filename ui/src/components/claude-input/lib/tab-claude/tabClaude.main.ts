@@ -73,7 +73,7 @@
 //
 // Asking you: where Claude Code would ask you before Claude acts, such as for an edit
 // that an ask rule in the project's settings holds, claude asks the app, and Claude
-// waits (see claudePermissions.main.ts). The run keeps what it waits on (permissions),
+// waits (see permissionRequests.main.ts). The run keeps what it waits on (permissions),
 // tells the page each time that changes, and gives claude your answer as the page sends
 // it (see 'claude:answer-permission' in ClaudeInput.main.ts). Denying stops Claude there,
 // as No does in Claude Code, so the turn's answer is a stopped one. What you've allowed
@@ -113,7 +113,6 @@ import { HostSignIns } from '../../../../lib/host-sign-ins/hostSignIns.main.ts';
 import { SessionStore } from '../../../../lib/sessionStore.main.ts';
 import { SessionTask } from '../../../../lib/sessionTask.main.ts';
 import type { MessageContent } from '../attachments/attachments.main.ts';
-import { ClaudePermissions } from '../../claudePermissions.main.ts';
 import { ClaudeSteps } from '../../claudeSteps.main.ts';
 import { ClaudeStart } from './claudeStart.main.ts';
 import { ForkPoints } from './forkPoints.main.ts';
@@ -125,6 +124,9 @@ import { CommandOutput } from '../commandOutput.main.ts';
 import { ControlRequests } from '../controlRequests.main.ts';
 import { JsonLines } from '../../../../lib/jsonLines.main.ts';
 import { ModelReplies } from '../modelReplies.main.ts';
+import { PermissionAnswers } from '../permissionAnswers.main.ts';
+import { PermissionRequests } from '../permissionRequests.main.ts';
+import { SessionGrants } from '../sessionGrants.main.ts';
 import { ReportedArtifacts } from '../reportedArtifacts.main.ts';
 import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
 import { SignedOutNotice } from './signedOutNotice.main.ts';
@@ -184,19 +186,13 @@ export class TabClaude {
     });
   }
 
-  // What you've allowed for the rest of each tab's session, by the tab's ID (see
-  // ClaudePermissions in claudePermissions.main.ts): it holds for the tab's chat until the
-  // tab is deleted or the app quits, beyond the claude the chat works with now, which
-  // forgets what its session was allowed when it ends.
-  private static readonly grants = new Map<number, ClaudePermissions>();
-
   private readonly tabId: number;
   private readonly cwd: string | undefined;
   // The connection to the host the session is on, for a chat on a host (see the top of
   // this file).
   private readonly host: HostConnection | undefined;
-  // What you've allowed for the tab's session (see grants above).
-  private readonly tabGrants: ClaudePermissions;
+  // What you've allowed for the tab's session (see SessionGrants).
+  private readonly tabGrants: SessionGrants;
   // The app's own MCP server, which this claude starts with (see ClaudeStart).
   private readonly appServer: AppMcpServer;
   // The claude that's installed, the one on the session's host, or the mock (see
@@ -253,7 +249,7 @@ export class TabClaude {
   private toldBusy = false;
   // What claude waits on you to allow or deny, by its ID for each request, the oldest
   // first: the request as claude made it (ask), which the answer goes by, and as the
-  // chat shows it (request; see claudePermissions.main.ts).
+  // chat shows it (request; see permissionRequests.main.ts).
   private readonly asked = new Map<string, { ask: ToolPermissionAsk; request: PermissionRequest }>();
   // The run claude works on now, and the runs waiting their turn, the next first (see
   // ask): one the chat asks for while claude works on a turn it started by itself.
@@ -284,7 +280,7 @@ export class TabClaude {
     this.cwd = cwd;
     this.host = host;
     this.keepRun = keepRun;
-    this.tabGrants = TabClaude.grantsOf(tabId);
+    this.tabGrants = SessionGrants.of(tabId);
     this.appServer = new AppMcpServer(this.reportArtifact, {
       task: SessionTask.of(tabId, SessionStore.savedTabs, SessionStore.setTaskStatus),
       onHost: this.onHost(),
@@ -346,22 +342,6 @@ export class TabClaude {
   // claude to load (see SessionSkills in sessionSkills.main.ts).
   static skillsFolderOf(tabId: number) {
     return path.join(app.getPath('userData'), 'chat-skills', String(tabId));
-  }
-
-  // Forgets what you've allowed for the session of the tab with the ID tabId (see grants
-  // above), as when the tab is deleted.
-  static forgetGrants(tabId: number) {
-    TabClaude.grants.delete(tabId);
-  }
-
-  // The grants of the tab with the ID tabId, kept from the first.
-  private static grantsOf(tabId: number) {
-    let tabGrants = TabClaude.grants.get(tabId);
-    if (!tabGrants) {
-      tabGrants = new ClaudePermissions();
-      TabClaude.grants.set(tabId, tabGrants);
-    }
-    return tabGrants;
   }
 
   // A message for claude to read on stdin, as a line of stream-json: its content is its
@@ -955,7 +935,7 @@ export class TabClaude {
     ClaudeRuns.tell(this.page, this.tabId, { type: 'permissions', runId: now.id, permissions: now.run.permissions });
   }
 
-  // Handles a request claude makes of the app (see claudePermissions.main.ts): one to use
+  // Handles a request claude makes of the app (see permissionRequests.main.ts): one to use
   // a tool waits on you, unless the app answers it itself, as for a call you've allowed
   // for the session; an MCP message for the app's own server, whose tools Claude calls, the
   // server answers (see AppMcpServer in appMcpServer.main.ts); and any other kind is
@@ -968,27 +948,27 @@ export class TabClaude {
       return;
     }
     if (message.request?.subtype !== 'can_use_tool') {
-      this.cli.write(ClaudePermissions.refusal(id, message.request?.subtype));
+      this.cli.write(PermissionAnswers.refusal(id, message.request?.subtype));
       return;
     }
     // claude's request to use a tool, by its subtype: the fields
-    // claudePermissions.main.ts reads are each checked there before use.
+    // permissionRequests.main.ts reads are each checked there before use.
     const ask = message.request as ToolPermissionAsk;
     const granted = this.tabGrants.grantedAnswer(id, ask);
     if (granted) {
       this.cli.write(granted);
       return;
     }
-    this.asked.set(id, { ask, request: ClaudePermissions.requestOf(id, ask) });
+    this.asked.set(id, { ask, request: PermissionRequests.of(id, ask) });
     this.showPermissions();
   }
 
   // Gives claude your answer (decision) to its request with the ID requestId, while it
   // waits on it, and says whether it did. Denying stops Claude, as No does in Claude
-  // Code: as with a stop (see interrupt), its turn ends in an error, which answerOf
-  // takes for the stop, and the call you denied is a stopped one. What you allow for the
-  // session is kept for the tab (see grant), and any other request waiting that it
-  // covers goes ahead with it.
+  // Code: as with a stop (see interrupt), its turn ends in an error, which answerOf takes
+  // for the stop, and the call you denied is a stopped one. What you allow for the
+  // session is kept for the tab (see SessionGrants.grant), and any other request waiting
+  // that it covers goes ahead with it.
   private readonly answerPermission = (requestId: string, decision: PermissionDecision) => {
     const waitingOn = this.asked.get(requestId);
     const now = this.current;
@@ -999,7 +979,7 @@ export class TabClaude {
       this.steps.stop();
     }
     this.tabGrants.grant(waitingOn.ask, decision);
-    this.cli.write(ClaudePermissions.answer(requestId, waitingOn.ask, decision));
+    this.cli.write(PermissionAnswers.answer(requestId, waitingOn.ask, decision));
     this.answerGranted();
     this.showPermissions();
     return true;
@@ -1013,7 +993,7 @@ export class TabClaude {
     const waitingOn = this.asked.get(requestId);
     if (this.ending || !this.current || !waitingOn) return false;
     this.asked.delete(requestId);
-    this.cli.write(ClaudePermissions.answerQuestions(requestId, waitingOn.ask, reply));
+    this.cli.write(PermissionAnswers.answerQuestions(requestId, waitingOn.ask, reply));
     this.showPermissions();
     return true;
   };
@@ -1026,7 +1006,7 @@ export class TabClaude {
   };
 
   // Lets each request still waiting on you that what you've allowed for the session now
-  // covers go ahead (see ClaudePermissions.grantedAnswer).
+  // covers go ahead (see SessionGrants.grantedAnswer).
   private answerGranted() {
     for (const [id, waiting] of this.asked) {
       const granted = this.tabGrants.grantedAnswer(id, waiting.ask);

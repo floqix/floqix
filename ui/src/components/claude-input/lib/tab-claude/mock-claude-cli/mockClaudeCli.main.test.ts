@@ -433,7 +433,7 @@ function replies(printed: Record<string, unknown>[]) {
 }
 
 // The app's answer to claude's request with the ID id, as a line on claude's stdin (see
-// answerLine in claudePermissions.main.ts).
+// PermissionAnswers in permissionAnswers.main.ts).
 function answerLine(id: string, response: object) {
   return `${JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: id, response } })}\n`;
 }

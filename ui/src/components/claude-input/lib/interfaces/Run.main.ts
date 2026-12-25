@@ -7,7 +7,7 @@ import type { QuestionsReply } from '../askedQuestions.main.ts';
 // ClaudeInput.main.ts). tabId is the ID of the tab whose chat it's for; turnStartedAt
 // is when claude started on what it's answering now, and steps what it has done on that
 // so far (see claudeSteps.main.ts); permissions are what it waits on you to allow or
-// deny, the oldest first (see claudePermissions.main.ts); answers are what it has
+// deny, the oldest first (see permissionRequests.main.ts); answers are what it has
 // answered that the tab's conversation hasn't been saved with yet (see
 // SessionStore.onChatSaved in ClaudeInput.main.ts), and answerNumbering gives each of its
 // answers its ID; finished says whether it's done; stopping, whether you've stopped what

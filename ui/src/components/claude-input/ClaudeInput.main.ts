@@ -10,7 +10,8 @@ import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import type { HostConnection } from '../../lib/host-connection/hostConnection.main.ts';
 import { HostConnections } from '../../lib/host-connections/hostConnections.main.ts';
 import { Attachments, type MessageContent } from './lib/attachments/attachments.main.ts';
-import { ClaudePermissions } from './claudePermissions.main.ts';
+import { PermissionAnswers } from './lib/permissionAnswers.main.ts';
+import { SessionGrants } from './lib/sessionGrants.main.ts';
 import { ClaudeSession } from './claudeSession.main.ts';
 import { AskedQuestions } from './lib/askedQuestions.main.ts';
 import { ClaudeRuns } from './lib/claudeRuns.main.ts';
@@ -201,7 +202,7 @@ SessionStore.onChatDeleted((tabId) => {
   for (const [runId, run] of runs) {
     if (run.tabId === tabId) runs.delete(runId);
   }
-  TabClaude.forgetGrants(tabId);
+  SessionGrants.forget(tabId);
   ReportedArtifacts.forget(tabId);
   void (claude?.closed ?? Promise.resolve()).then(() => SessionSkills.remove(TabClaude.skillsFolderOf(tabId)));
 });
@@ -248,7 +249,7 @@ Bridge.handle('claude:stop', (_event, runId) => {
 // once it's on its way, or with { error } when claude no longer waits on it: it has
 // dropped it, as when you stopped Claude, or the run has ended.
 Bridge.handle('claude:answer-permission', (_event, { runId, requestId, decision }) => {
-  if (!ClaudePermissions.DECISIONS.includes(decision)) return { error: `The app doesn't know the answer "${decision}".` };
+  if (!PermissionAnswers.DECISIONS.includes(decision)) return { error: `The app doesn't know the answer "${decision}".` };
   const answered = runs.get(runId)?.answerPermission?.(requestId, decision) ?? false;
   return answered ? {} : { error: 'Claude no longer waits on this.' };
 });

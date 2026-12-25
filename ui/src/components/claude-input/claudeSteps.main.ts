@@ -81,7 +81,7 @@ export class ClaudeSteps {
   // last 64K of what a command printed, which is where a build or test run says how it
   // went, and the first 16K of a file's diff. Past them a step would cost more to send and
   // save than a reader gets from it. A permission request keeps as much (see
-  // claudePermissions.main.ts).
+  // permissionRequests.main.ts).
   static readonly MAX_PAYLOAD = 8 * 1024;
   private static readonly MAX_OUTPUT = 64 * 1024;
   static readonly MAX_PATCH = 16 * 1024;
@@ -108,7 +108,7 @@ export class ClaudeSteps {
   }
 
   // How the chat shows a call to the tool named tool (see kind above). A permission
-  // request for one is shown the same way (see claudePermissions.main.ts).
+  // request for one is shown the same way (see permissionRequests.main.ts).
   static kindOf(tool: string): ToolStep['kind'] {
     if (ClaudeSteps.WRITE_TOOLS.has(tool)) return 'write';
     if (ClaudeSteps.COMMAND_TOOLS.has(tool)) return 'command';
@@ -121,7 +121,7 @@ export class ClaudeSteps {
   // whole file's content, or a notebook cell's, as added lines. Unlike the result's
   // hunks, these have no line numbers and no unchanged lines around them. A permission
   // request for a write shows the change it asks for this way (see
-  // claudePermissions.main.ts).
+  // permissionRequests.main.ts).
   static callPatchLines(call: Record<string, unknown> = {}) {
     const edit = (each: unknown) => {
       const fields = each && typeof each === 'object' ? (each as Record<string, unknown>) : {};
