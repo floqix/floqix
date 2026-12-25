@@ -75,6 +75,8 @@ The page's MCP servers tab lists the MCP servers Claude has in every session, fr
 
 A server's details remove it from Claude Code, for every session, after asking: one in your Claude Code settings is removed from them, and a claude.ai connector, which stays on your account, is blocked in your settings until you put it back. The servers that come with Floqix can't be removed.
 
+The Plugins tab lists the plugins installed in Claude Code, each enabled or disabled, with the ones built into Claude Code folded away. A plugin's details say what it's for and what it gives Claude: its skills, commands, subagents, hooks and MCP servers. From there you can disable or enable it, or uninstall it after Floqix asks, for every session Claude Code starts from then on. A plugin your organization manages can't be changed, and one built into Claude Code can't be uninstalled.
+
 ![The Skills page on its Skills tab, beside the MCP servers tab: five skills in a list, and the details of one, write-tests, with its description, where Claude uses it, and its SKILL.md.](docs/images/skills.png)
 
 ### Tasks
@@ -180,6 +182,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 - Tabs beside each chat for terminals and files, and a board of sessions by status.
 - The CPU and memory usage of each subagent and each command, in the side panel's Performance tab, which shows only the whole session's for now.
 - Adding and signing in to MCP servers from the Skills page, and listing a project's own: for now, Claude Code's `claude mcp` and `/mcp` do those.
+- Installing plugins and adding marketplaces from the Skills page, listing a project's own plugins, and the plugins of Claude in a container or on an SSH host: for now, Claude Code's `claude plugin` and `/plugin` do those.
 - Installing an update, or an earlier version, from inside the app on a Mac, which needs the app signed with an Apple Developer ID: for now, Update and Go back open the release on GitHub there, to download the installer.
 
 ## Acknowledgements
