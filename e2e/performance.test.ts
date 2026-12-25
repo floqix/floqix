@@ -2,14 +2,25 @@
 // find what makes the app slow (see ui/src/components/performance-monitor/). What it
 // shows is what it measures as the test runs, such as how long the click that opened it
 // took, which differs from one run to the next, and with it which rows and tables show,
-// and which of its tabs are marked, so its test checks what it's made of, the sections
-// under each of its tabs, rather than a screenshot.
+// and which of its tabs are marked, so its tests check what it's made of, the sections
+// under each of its tabs, and how they're laid out, rather than a screenshot.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 
 const TIMEOUT = 300_000;
+
+// Slow code in the page, which takes 120 ms over each key, so that every run has slow keys
+// and long animation frames to show.
+const SLOW_KEYS = `addEventListener('keydown', function slowKey() { for (const end = performance.now() + 120; performance.now() < end; ); }) ?? true`;
+
+// What comes last under each of the page's tabs, once its figures are in.
+const LAST = {
+  Responsiveness: { selector: 'table', name: 'The code that ran longest in long animation frames' },
+  Processes: { selector: 'table', name: 'IPC messages between the page and the main process' },
+  Setup: { selector: 'section h2', name: 'Page' },
+};
 
 test("the sidebar's Performance row opens the Performance page, with its sections under three tabs", { timeout: TIMEOUT }, async (t) => {
   // Given
@@ -37,6 +48,28 @@ test("the sidebar's Performance row opens the Performance page, with its section
     setup: ['Setup', 'Page'],
   };
   assert.deepEqual({ responsiveness, processes, setup }, expected);
+});
+
+test("each of the Performance page's tabs is laid out right, in the narrowest window too", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp();
+  await app.until('the page to take its time over each key', SLOW_KEYS);
+  await app.click('Prompt');
+  for (const letter of 'beds') await app.press(letter);
+  await app.click({ selector: 'button', name: 'Performance' });
+
+  // When
+  const problems: Record<string, (string[] | undefined)[]> = {};
+  for (const [tab, last] of Object.entries(LAST)) {
+    await app.click({ selector: '[role="tab"]', name: new RegExp(`^${tab}`) });
+    await app.find(last);
+    // Its figures change all the time, and are painted over, so that the page holds still.
+    const screenshot = await app.screenshot({ mask: [{ selector: 'main' }] });
+    problems[tab] = [screenshot.problems, screenshot.narrowest?.problems];
+  }
+
+  // Then
+  assert.deepEqual(problems, { Responsiveness: [[], []], Processes: [[], []], Setup: [[], []] });
 });
 
 test('opening a session from the Performance page goes back to its chat', { timeout: TIMEOUT }, async (t) => {

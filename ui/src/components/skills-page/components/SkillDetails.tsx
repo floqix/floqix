@@ -17,14 +17,15 @@ function whereClaudeUsesIt(skill: Skill) {
 }
 
 // The details of the skill picked in the Skills page's list, in a side panel beside it
-// (SidePanel), whose left edge you drag to resize it: its name and where it is, its ✕
-// (onClose), Show in folder, which opens its folder in the system's file manager, and
-// Remove (onRemove), which asks first; then its description, where Claude uses it, where
-// it's synced, of the containers and hosts it can be (targets; see SyncedTo), its
-// instructions, the rest of its SKILL.md as written, its folder and its supporting files,
-// the other files in it. For a skill whose folder is gone, it says so, with Remove alone.
-// A system skill, which comes with the app, can't be removed: its Remove is disabled,
-// and says why (see UnavailableRemoveButton).
+// (SidePanel), whose left edge you drag to resize it, or over it where there isn't room
+// for both (covering): its name and where it is, its ✕ (onClose), Show in folder, which
+// opens its folder in the system's file manager, and Remove (onRemove), which asks first;
+// then its description, where Claude uses it, where it's synced, of the containers and
+// hosts it can be (targets; see SyncedTo), its instructions, the rest of its SKILL.md as
+// written, its folder and its supporting files, the other files in it. For a skill whose
+// folder is gone, it says so, with Remove alone. A system skill, which comes with the
+// app, can't be removed: its Remove is disabled, and says why (see
+// UnavailableRemoveButton).
 //
 // Its look is SidePanel's, with a grey Show in folder and a quiet Remove with a trash
 // icon. The instructions are in a white box with the hairline edge and 8px corners, in
@@ -32,11 +33,12 @@ function whereClaudeUsesIt(skill: Skill) {
 interface SkillDetailsProps {
   skill: Skill;
   targets: SyncTarget[];
+  covering: boolean;
   onClose: () => void;
   onRemove: () => void;
 }
 
-export function SkillDetails({ skill, targets, onClose, onRemove }: SkillDetailsProps) {
+export function SkillDetails({ skill, targets, covering, onClose, onRemove }: SkillDetailsProps) {
   function handleShowInFolder() {
     window.skills.showInFolder(skill.path).catch((error: unknown) => console.error("Couldn't show the skill's folder:", error));
   }
@@ -50,6 +52,7 @@ export function SkillDetails({ skill, targets, onClose, onRemove }: SkillDetails
       title={skill.name}
       subtitle={skill.place}
       storageKey={WIDTH_KEY}
+      covering={covering}
       onClose={onClose}
       actions={
         <>

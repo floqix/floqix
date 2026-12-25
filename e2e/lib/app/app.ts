@@ -5,9 +5,11 @@ import type { DevTools } from './dev-tools/devTools.ts';
 import { FilePicker } from './filePicker.ts';
 import type { AppOptions } from '../interfaces/AppOptions.ts';
 import type { Modifiers } from './interfaces/Modifiers.ts';
+import type { Screenshot } from '../interfaces/Screenshot.ts';
 import { Keyboard } from './keyboard.ts';
 import { Mouse } from './mouse.ts';
 import { PageElements, type Target } from './pageElements.ts';
+import { PageLayout } from './page-layout/pageLayout.ts';
 import { PageScreenshots } from './pageScreenshots.ts';
 import { Screenshots } from '../screenshots/screenshots.ts';
 import { Wait, type Check } from './wait.ts';
@@ -22,12 +24,15 @@ export class App {
   // When the app's clock says it is as it starts, in every run, in UTC (see mocks.cts).
   static readonly NOW = Date.parse('2026-12-01T09:41:00Z');
 
-  // The size the page draws at, and where the mouse rests when it's out of the way (see
-  // moveMouseAway): the window's top edge, over the middle of the chat, where nothing
-  // shows a tooltip or lights up.
-  private static readonly WIDTH = 800;
-  private static readonly HEIGHT = 600;
-  private static readonly REST = { x: 560, y: 1 };
+  // The narrowest the app's window gets (minWidth in ui/main.ts).
+  static readonly NARROWEST = 640;
+
+  // The size the page draws at, unless a test resizes it, and where the mouse rests when
+  // it's out of the way (see moveMouseAway): the window's top edge, over the chat and short
+  // of the title bar's buttons, even in the narrowest window, where nothing shows a tooltip
+  // or lights up.
+  private static readonly SIZE = { width: 800, height: 600 };
+  private static readonly REST = { x: 400, y: 1 };
 
   // Whether React has mounted the page: its root element has its container's key. A page
   // that's reloading is marked first (see reload), so it's never taken for the new one.
@@ -39,8 +44,11 @@ export class App {
   private readonly mouse: Mouse;
   private readonly keyboard: Keyboard;
   private readonly screenshots: PageScreenshots;
+  private readonly layout: PageLayout;
   // The test the app is started for, by name, for what a failed one leaves in results/.
   private readonly test: string;
+  // The size the page draws at now.
+  private size = App.SIZE;
 
   private constructor(process: AppProcess, page: DevTools, test: string) {
     this.process = process;
@@ -50,6 +58,7 @@ export class App {
     this.mouse = new Mouse(page);
     this.keyboard = new Keyboard(page);
     this.screenshots = new PageScreenshots(page, this.elements);
+    this.layout = new PageLayout(page);
   }
 
   // Starts the app in folders, as on its first start unless the test has put sessions
@@ -67,15 +76,29 @@ export class App {
 
   // ---- Seeing the page ------------------------------------------------------------------
 
-  // A PNG of the page once it has stopped changing (see PageScreenshots), with the mouse
-  // moved out of the way first, unless pointing says it's pointing at what the screenshot
-  // is of, such as a tooltip. What mask points at is painted over, in every screenshot
-  // taken while waiting too, such as a figure that changes from one run to the next.
-  // withoutScrollbars leaves the scrollbars out, where how long one is depends on what
-  // differs from one machine to the next, such as a path below what shows.
-  async screenshot({ mask = [], pointing = false, withoutScrollbars = false }: { mask?: Target[]; pointing?: boolean; withoutScrollbars?: boolean } = {}) {
+  // A screenshot of the page once it has stopped changing (see PageScreenshots), with the
+  // mouse moved out of the way first, unless pointing says it's pointing at what the
+  // screenshot is of, such as a tooltip, and what's wrong with the page's layout. What mask
+  // points at is painted over, in every screenshot taken while waiting too, such as a figure
+  // that changes from one run to the next. withoutScrollbars leaves the scrollbars out,
+  // where how long one is depends on what differs from one machine to the next, such as a
+  // path below what shows.
+  //
+  // The page is then drawn in the narrowest window too, as high as this one, for the same of
+  // it there, so every screen a test reaches is checked at that width, and then as it was.
+  async screenshot({ mask = [], pointing = false, withoutScrollbars = false }: { mask?: Target[]; pointing?: boolean; withoutScrollbars?: boolean } = {}): Promise<Screenshot> {
     if (!pointing) await this.moveMouseAway();
-    return this.waitFor('the page to stop changing', 500, this.screenshots.stillScreenshot(mask, withoutScrollbars));
+    const png = await this.waitFor('the page to stop changing', 500, this.screenshots.stillScreenshot(mask, withoutScrollbars));
+    const problems = await this.layout.problems();
+    const { width, height } = this.size;
+    if (width === App.NARROWEST) return { png, problems };
+    await this.resize(App.NARROWEST, height);
+    const narrowest = {
+      png: await this.waitFor('the page to stop changing in the narrowest window', 100, this.screenshots.stillScreenshot(mask, withoutScrollbars)),
+      problems: await this.layout.problems(),
+    };
+    await this.resize(width, height);
+    return { png, problems, narrowest };
   }
 
   // Waits until target shows on the page, and says where it is.
@@ -262,7 +285,7 @@ export class App {
   // of the page's, with React mounted, and its text drawn in its own fonts once they've
   // loaded.
   private async waitUntilReady() {
-    await this.drawAt(App.WIDTH, App.HEIGHT);
+    await this.drawAt(App.SIZE.width, App.SIZE.height);
     // For the page's events, such as its file picker opening (see FilePicker).
     await this.page.send('Page.enable');
     await this.until('React to mount the page', App.MOUNTED);
@@ -271,6 +294,7 @@ export class App {
 
   // Has the page draw at width by height from its next frame on.
   private async drawAt(width: number, height: number) {
+    this.size = { width, height };
     await this.page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   }
 

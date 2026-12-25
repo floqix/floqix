@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Message, Play } from '@mynaui/icons-react';
+import { DeletedSessionNote } from '@/components/DeletedSessionNote';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { TaskEditor } from '@/components/task-editor/TaskEditor';
 import { TaskText } from '@/components/task-editor/lib/taskText';
@@ -22,7 +23,8 @@ import { SavedNote } from './components/SavedNote';
 // (see StatusCell), which sets it to To do, so Claude starts on it. Once the task has a
 // status, Open session takes its place, and the focus with it, which opens the chat of the
 // session that works on the task (session), if one does, through onOpenSession, with the
-// session's ID.
+// session's ID. Once you've deleted that session, the page says so there
+// (DeletedSessionNote).
 //
 // Its look: the editor, with the button at a page's size, 12px after Saved: Start in
 // near-black, as the page's one main action, and Open session in light grey.
@@ -73,13 +75,13 @@ export function TaskPage({ task, session, projects, onChange, onOpenSession, onB
               <Play size={16} aria-hidden="true" className="-mx-px" />
               Start
             </button>
+          ) : session ? (
+            <button type="button" onClick={handleOpenSession} className={PageButtons.SECONDARY_SM}>
+              <Message size={14} aria-hidden="true" />
+              Open session
+            </button>
           ) : (
-            session && (
-              <button type="button" onClick={handleOpenSession} className={PageButtons.SECONDARY_SM}>
-                <Message size={14} aria-hidden="true" />
-                Open session
-              </button>
-            )
+            task.sessionDeleted && <DeletedSessionNote look="page" />
           )}
         </div>
       }

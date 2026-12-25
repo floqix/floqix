@@ -1,22 +1,23 @@
 // Containers and hosts, the app's container on the local machine or a remote host, and an
 // SSH host, where Claude runs directly, which a project's sessions can run on: New
 // project's first step, where they run; Add a container or host, from there, which asks
-// which kind to add; Add a container, from its Container tile, one page which asks for the
-// host's address, the local machine's or a remote host's, gets the container running there,
-// connects to it, installs Claude Code in it and signs Claude in; the project in it that New
-// project goes on to; a chat in a container, which installs Claude Code and signs Claude in
-// when they aren't yet, and a fork of it; a project in a container the app can't reach, in
-// the sidebar and in its chat; a skill synced to the container, from the + menu there and on
-// the Skills page; and Add a host, from the SSH host tile, which sets a Linux host up, signs
-// Claude in there and goes on to a project there (see
+// which kind to add; Add a container, from its Container tile, one page which asks for
+// the host's address, the local machine's or a remote host's, gets the container running
+// there, connects to it, installs Claude Code in it and signs Claude in; the project in
+// it that New project goes on to; a chat in a container, which installs Claude Code and
+// signs Claude in when they aren't yet, and a fork of it; a project in a container the
+// app can't reach, in the sidebar and in its chat; a skill synced to the container, from
+// the + menu there and on the Skills page; Add a host, from the SSH host tile, which
+// sets a Linux host up, signs Claude in there and goes on to a project there; and what
+// each says when that fails (see
 // ui/src/components/sidebar/components/projects-section/ and the notes in its folders).
-// Docker, the remote host, the host server and the browser are mocks (--mock-hosts), and a
-// test can hold back what happens in them, to check what the app shows until it does
-// (HeldEvents). So is the Linux host, a new one, which Add a host sets up a step at a time.
-// A chat in a container works with the mock claude, as any chat in the tests does. Adding
-// containers and hosts is a feature in development, off until it's turned on in Settings'
-// In development tab, which the tests that add one turn it on in, as a user does (see
-// FeaturesInDevelopment in ui/src/services/features-in-development/).
+// Docker, the remote host, the host server and the browser are mocks (--mock-hosts), and
+// a test can hold back what happens in them, to check what the app shows until it does
+// (HeldEvents). So is the Linux host, a new one, which Add a host sets up a step at a
+// time. A chat in a container works with the mock claude, as any chat in the tests does.
+// Adding containers and hosts is a feature in development, off until it's turned on in
+// Settings' In development tab, which the tests that add one turn it on in, as a user
+// does (see FeaturesInDevelopment in ui/src/services/features-in-development/).
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -49,6 +50,10 @@ const USE_CODE_BUTTON = { selector: 'button:enabled', name: 'Use a code instead'
 // last time, in a test that has it fail.
 const INSTALL_BUTTON = { selector: 'button:enabled', name: 'Install Claude Code' };
 const INSTALL_PROBLEM = 'curl: (6) Could not resolve host: claude.ai';
+
+// The address of a mock host that can't be set up (see MockHosts.fails in
+// ui/src/lib/mockHosts.main.ts).
+const FAILING_HOST = '198.51.100.10';
 
 // The arrow before New project's title, which goes back a step.
 const BACK_ARROW = { selector: '[role="dialog"] button', name: 'Back' };
@@ -135,20 +140,20 @@ async function remoteAddress(t: TestContext, options: HostOptions = {}) {
   return { app, events };
 }
 
-// Gives New project's Add a host, in app, with Containers and hosts turned on, the address
-// of the mock Linux host build-box.
-async function enterLinuxHost(app: App) {
+// Gives New project's Add a host, in app, with Containers and hosts turned on, the
+// address of a mock Linux host.
+async function enterLinuxHost(app: App, address: string) {
   await app.click('New project');
   await app.click(ADD_HOST_ROW);
   await app.click(SSH_HOST_TILE);
-  await enterAddress(app, 'build-box');
+  await enterAddress(app, address);
 }
 
-// Sets that host up, up to where it waits for Claude to be signed in there. The app's
-// command has run there already, unless a test holds that back, so it connects at once, and
-// the setup takes about 10 seconds.
+// Sets the mock Linux host build-box up, up to where it waits for Claude to be signed in
+// there. The app's command has run there already, unless a test holds that back, so it
+// connects at once, and the setup takes about 10 seconds.
 async function setUpLinuxHost(app: App) {
-  await enterLinuxHost(app);
+  await enterLinuxHost(app, 'build-box');
   await app.find(SIGN_IN_BUTTON);
 }
 
@@ -199,6 +204,7 @@ async function previewedChat(t: TestContext) {
   await createSite(app);
   await app.send('Draw the pricing page');
   await app.find(PREVIEWED);
+  await app.click('Open side panel');
   await app.click('Open');
   await app.until("the preview's page", `document.querySelector('aside iframe[title="Pricing page"]') !== null`);
   return app;
@@ -486,6 +492,18 @@ test('Add a container connects to the container on a remote host by itself, once
   Screenshots.check({ 'hosts-remote-connected': await app.screenshot({ mask: [COMMAND] }) });
 });
 
+test("Add a container says why it can't connect to the container on a remote host, with Try again", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await addingContainer(t);
+
+  // When
+  await enterAddress(app, FAILING_HOST);
+  await app.find({ selector: '[role="dialog"] button', name: 'Try again' });
+
+  // Then
+  Screenshots.check({ 'hosts-remote-failed': await app.screenshot({ mask: [COMMAND] }) });
+});
+
 test('SSH host, in Add a container or host, goes on to Add a host once Containers and hosts is turned on, in a copy started as a user starts it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsOn(t, { args: [] });
@@ -505,7 +523,7 @@ test('Add a host looks for the Linux host as soon as it has its address, and wai
   const { app } = await hostsOn(t, { held: ['command-ran'] });
 
   // When
-  await enterLinuxHost(app);
+  await enterLinuxHost(app, 'build-box');
   await app.find('Waiting for the command to run');
 
   // Then
@@ -515,7 +533,7 @@ test('Add a host looks for the Linux host as soon as it has its address, and wai
 test("Add a host connects to the Linux host by itself, once you've copied the command and it has run there", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app, events } = await hostsOn(t, { held: ['command-ran'] });
-  await enterLinuxHost(app);
+  await enterLinuxHost(app, 'build-box');
   await app.find('Waiting for the command to run');
 
   // When
@@ -535,6 +553,18 @@ test('Add a host sets the Linux host up by itself, and goes on to signing Claude
 
   // Then
   Screenshots.check({ 'hosts-ssh-sign-in': await app.screenshot({ mask: [SETUP_TIME] }) });
+});
+
+test('a step of Add a host that failed says why, and shows what it ran there, with Try again', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsOn(t);
+
+  // When
+  await enterLinuxHost(app, FAILING_HOST);
+  await app.find({ selector: '[role="dialog"] button', name: 'Try again' });
+
+  // Then
+  Screenshots.check({ 'hosts-ssh-failed': await app.screenshot({ mask: [SETUP_TIME] }) });
 });
 
 test("Add a host says what each part of the setup achieved, once you've signed in on Claude's page", { timeout: TIMEOUT }, async (t) => {
@@ -567,7 +597,7 @@ test("a host that Add a host has set up goes on to a project there, which asks f
 test("the back arrow, once Add a host sets the host up, goes back to the command, with the address you typed, and stops", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsOn(t);
-  await enterLinuxHost(app);
+  await enterLinuxHost(app, 'build-box');
   await app.find({ selector: 'button', name: 'Stop' });
 
   // When
@@ -753,6 +783,8 @@ test("a skill picked in the + menu of a session in a container is synced to its 
 test("a skill that can't be synced to a container says why in its details, with Retry", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await signedInSession(t, { skill: { 'SKILL.md': COMPOST, 'photos.bin': Buffer.alloc(21 * 1024 * 1024) } });
+  // Wide enough for the list beside the details, as the skill's row there says so too.
+  await app.resize(1100, 600);
   await app.click({ selector: 'button', name: 'Skills' });
   await app.click({ selector: 'button', name: /^compost/ });
 

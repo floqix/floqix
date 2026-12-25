@@ -1,6 +1,7 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import type { BrowserLinks } from '../browserLinks.ts';
 import type { EventLog } from '../event-log/eventLog.ts';
+import type { ClaudeProgram } from '../../interfaces/ClaudeProgram.ts';
 import type { Exit } from '../../interfaces/Exit.ts';
 import type { Listener } from '../../interfaces/Listener.ts';
 import type { StartInfo } from './StartInfo.ts';
@@ -9,6 +10,9 @@ import type { StartInfo } from './StartInfo.ts';
 export interface Process extends StartInfo {
   name: string;
   events: EventLog;
+  // The claude to run, when the app gave one, as it does on the local machine. It isn't kept
+  // on disk, as its environment may hold secrets.
+  claude?: ClaudeProgram;
   child?: ChildProcessWithoutNullStreams;
   exit?: Exit;
   // The sequence number of the last input written to it, and whether its input has ended.

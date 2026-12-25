@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { ClockCircle, X } from '@mynaui/icons-react';
-import { IconButton } from '@/components/common/IconButton';
-import { ColumnArea } from '@/lib/columnArea';
+import { ClockCircle } from '@mynaui/icons-react';
+import { Banner } from '@/components/common/Banner';
 import { PlanLimitWords } from '@/lib/planLimitWords';
 import { AccountUsage } from '@/services/account-usage/accountUsage';
 
@@ -13,11 +12,8 @@ import { AccountUsage } from '@/services/account-usage/accountUsage';
 // limit resets. A limit that usage credits pay past brings no banner, as work goes on:
 // the indicator under the text box says so.
 //
-// Its look is the update banner's (see UpdateBanner): a white card at the top of the
-// panel's column (centre-column), 12px down, 44px tall, with the hairline edge, 10px
-// corners and the small raised button's line under it, fading in over 200ms. In it, 12px
-// in at the start: a 16px clock in the red, the words in 13px near-black, Details as a
-// link, and a quiet ✕ (IconButton).
+// Its look is Banner's, as the update banner's is: a clock in the red, the words, Details
+// as a link, and a ✕.
 interface UsageLimitBannerProps {
   onOpenUsage: () => void;
 }
@@ -43,19 +39,10 @@ export function UsageLimitBanner({ onOpenUsage }: UsageLimitBannerProps) {
   }
 
   return (
-    // In the panel's column, as the chat's conversation and text box are (see
-    // CentrePanel), 16px in at the left and 44px at the right, as the chat keeps them.
-    <div ref={ColumnArea.ref} className="shrink-0 pt-3 pr-11 pl-4">
-      <div
-        role="status"
-        className="centre-column flex h-11 animate-in items-center gap-2.5 rounded-[10px] border border-border bg-card pr-2 pl-3 shadow-elevation-sm duration-200 fade-in-0 motion-reduce:animate-none"
-      >
-        <span className="flex text-destructive">
-          <ClockCircle size={16} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />
-        </span>
-        <p className="min-w-0 flex-1 truncate text-control text-foreground">
-          You've hit your {PlanLimitWords.called(limit.window)}.{resets}
-        </p>
+    <Banner
+      icon={<ClockCircle size={16} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />}
+      tone="problem"
+      actions={
         <button
           type="button"
           onClick={handleOpenDetails}
@@ -63,10 +50,11 @@ export function UsageLimitBanner({ onOpenUsage }: UsageLimitBannerProps) {
         >
           Details
         </button>
-        <IconButton label="Close" tooltip="Hide until a limit is reached again" onClick={handleClose}>
-          <X size={14} aria-hidden="true" />
-        </IconButton>
-      </div>
-    </div>
+      }
+      closeTooltip="Hide until a limit is reached again"
+      onClose={handleClose}
+    >
+      You've hit your {PlanLimitWords.called(limit.window)}.{resets}
+    </Banner>
   );
 }

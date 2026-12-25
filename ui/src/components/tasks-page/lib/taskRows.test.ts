@@ -126,6 +126,17 @@ test('sorting by session starts with what waits on you, then what Claude works o
   assert.deepEqual(ids(sorted), [7, 6, 5, 4, 3, 2, 1]);
 });
 
+test('sorting by session puts the tasks whose session was deleted between those with one and those that never had one', () => {
+  // Given
+  const tasks = [task(1, 'A'), task(2, 'B', { sessionDeleted: true }), task(3, 'C')];
+
+  // When
+  const sorted = TaskRows.sorted(tasks, { column: 'session', ascending: true }, PROJECTS, among([session(3)]));
+
+  // Then
+  assert.deepEqual(ids(sorted), [3, 2, 1]);
+});
+
 test('sorting by session the other way starts with the tasks that no session has', () => {
   // Given
   const tasks = [task(1, 'A'), task(2, 'B'), task(3, 'C')];

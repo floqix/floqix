@@ -26,6 +26,9 @@ export class AppEnvironment {
       // otherwise (see ui/src/lib/skill-folders/skillFolders.main.ts), out of the
       // home folder the app gets.
       CLAUDE_CONFIG_DIR: undefined,
+      // Set, as in a session of Claude Code that works at an effort level of its own, it
+      // would set the level in the app too, whose effort menu then lets you pick none.
+      CLAUDE_CODE_EFFORT_LEVEL: undefined,
       NODE_OPTIONS: AppEnvironment.nodeOptions(),
       E2E_NOW: String(now),
       E2E_LATEST_RELEASE: options.release ? JSON.stringify(options.release) : undefined,
