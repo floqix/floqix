@@ -16,9 +16,8 @@ export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'tasks' | 't
 // The sidebar: its two sections, Sessions, then Projects, and under them the Tasks row
 // (TasksRow), which opens the Tasks page through onOpenPage('tasks'), and is selected
 // while it or a page it opened is open. The Hosts row (HostsRow), under it, opens the Hosts
-// page in the same way, and shows only while Containers and hosts, a feature in
-// development, is turned on (see FeaturesInDevelopment). Sessions (SessionsSection) holds
-// the sessions in no project, and its + asks for a new one through onAddTab(null).
+// page in the same way. Sessions (SessionsSection) holds the sessions in no project, and
+// its + asks for a new one through onAddTab(null).
 // Projects (ProjectsSection) holds the projects (projects), each with its sessions under
 // it, and adds, folds, renames and deletes them, and saves their settings, through
 // onAddProject, onToggleProject, onRenameProject, onDeleteProject and
