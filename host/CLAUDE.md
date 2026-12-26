@@ -228,6 +228,7 @@ docker exec floqix bash -c 'curl -fsSL https://claude.ai/install.sh | bash'
 docker exec -it floqix claude
 ```
 
+- The user's own container and volumes have these names, with Claude's sign-in in `floqix-claude`. So to try a change, put `test-` before each name, the image's too, such as `test-floqix-claude` (see "Testing beside the user" in the repository's `CLAUDE.md`).
 - The third command installs Claude Code, as the image comes without it. The app does that itself (see "Installing Claude Code").
 - The volume `floqix-home` is the `claude` user's home folder, so what's kept there, such as Claude Code, git's settings, keys Claude makes, and tools installed there for that user alone, isn't lost when the container is recreated, as the user asked that nothing be. A new one starts with what the image has there. Docker mounts it before `floqix-claude`, the folder in it.
 - The volume `floqix-claude` is Claude Code's own folder: the sign-in, the settings and every session's history. `CLAUDE_CONFIG_DIR` points claude at it, so `.claude.json` is kept there too, and none of it is lost when the container is recreated, from the same image or a newer one. It keeps a volume of its own inside the home folder's, as containers from before had only this one.
