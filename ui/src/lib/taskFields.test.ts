@@ -29,3 +29,14 @@ test("Claude's part in a task is that it created it, or changed one of yours, an
   // Then
   assert.deepEqual(parts, [undefined, { did: 'created', author: CLAUDE }, { did: 'changed', author: CLAUDE }]);
 });
+
+test('a task waits to be picked up at To do, unless its session was deleted, and at no other status', () => {
+  // Given
+  const tasks: Task[] = [{ ...YOURS, status: 'todo' }, { ...YOURS, status: 'todo', sessionDeleted: true }, YOURS, { ...YOURS, status: 'doing' }];
+
+  // When
+  const waiting = tasks.map(TaskFields.waitsToBePickedUp);
+
+  // Then
+  assert.deepEqual(waiting, [true, false, false, false]);
+});

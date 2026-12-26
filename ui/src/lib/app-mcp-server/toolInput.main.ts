@@ -12,8 +12,14 @@ export class ToolInput {
   // The text Claude gave as name, without the spaces around it, or undefined when it gave
   // none, or something else.
   text(name: string) {
+    return this.textOrEmpty(name) || undefined;
+  }
+
+  // The same, but '' when Claude gave an empty one, as it does to leave nothing of what's
+  // there now.
+  textOrEmpty(name: string) {
     const value = this.input[name];
-    return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+    return typeof value === 'string' ? value.trim() : undefined;
   }
 
   // The whole number Claude gave as name, or undefined when it gave none, or something else.

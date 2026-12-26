@@ -2,8 +2,9 @@ import type { Project, Task, TaskAuthor } from './bridge.ts';
 
 // How a task's fields read, on the Tasks page and to Claude: its ID, its status and its
 // priority, each listed in the order its menu has them, the name of its project, the day it
-// was created, and Claude's part in what it says. Node runs it too, for the main process and
-// the tests, and finds our files by their paths, with .ts.
+// was created, Claude's part in what it says, and whether a session is still to pick it up.
+// Node runs it too, for the main process and the tests, and finds our files by their paths,
+// with .ts.
 export class TaskFields {
   // The longest name a task takes, in characters, as long as a session's.
   static readonly MAX_NAME = 100;
@@ -69,5 +70,12 @@ export class TaskFields {
   static claudesPart({ createdBy, changedBy }: Task): { did: 'created' | 'changed'; author: TaskAuthor } | undefined {
     if (createdBy) return { did: 'created', author: createdBy };
     return changedBy && { did: 'changed', author: changedBy };
+  }
+
+  // Whether you've set task to To do and a session is still to pick it up, as it is then, so
+  // that until it does, Claude changes nothing of the task. Once you've deleted its session,
+  // none is to.
+  static waitsToBePickedUp(task: Task) {
+    return task.status === 'todo' && !task.sessionDeleted;
   }
 }
