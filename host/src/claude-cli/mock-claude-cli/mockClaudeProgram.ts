@@ -1,7 +1,8 @@
 // The program that MockClaudeCli runs in place of claude. It prints how it was started as
 // a line of JSON, and then answers each line it reads: "exit N" ends it with code N,
 // "stderr TEXT" writes TEXT to stderr, "env NAME" says what NAME is in its environment, as
-// {"env": value}, and any other line comes back as {"echo": line}. When its input ends, it
+// {"env": value}, "state STATE" says that its session's state is STATE, in the message claude
+// says it in, and any other line comes back as {"echo": line}. When its input ends, it
 // prints {"bye": true} and ends. Asked for its sign-in as text, `auth status --text`, it says
 // what MockClaudeCli was given and ends with code 0, or with code 1 when that was nothing, as
 // claude does when it isn't signed in. It's an entry point: Node runs this file, and nothing
@@ -43,6 +44,7 @@ class MockClaudeProgram {
     if (word === 'exit') this.exitWith(Number(text));
     else if (word === 'stderr') process.stderr.write(`${text}\n`);
     else if (word === 'env') MockClaudeProgram.print({ env: process.env[text] ?? null });
+    else if (word === 'state') MockClaudeProgram.print({ type: 'system', subtype: 'session_state_changed', state: text, session_id: 'mock-session' });
     else MockClaudeProgram.print({ echo: line });
   }
 

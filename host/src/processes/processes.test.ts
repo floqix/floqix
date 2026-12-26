@@ -3,10 +3,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { SessionStateChangedEvent } from '../bus-events/sessionStateChangedEvent.ts';
 import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { RealClaudeCli } from '../claude-cli/realClaudeCli.ts';
 import { MockClaudeInstaller } from '../claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
 import { EventLog } from './event-log/eventLog.ts';
+import { RecordingEventBus } from './recordingEventBus.ts';
 import { RecordingListener } from './recordingListener.ts';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
 import { Processes } from './processes.ts';
@@ -296,6 +298,59 @@ test('gives claude no browser when the app doesn’t open its links', async (t) 
 
   // Then
   assert.deepEqual(given, [{ env: null }, { env: null }]);
+});
+
+test('asks claude to say its session’s state, one that the app gives too', async (t) => {
+  // Given
+  const { processes } = mockClaudeProcesses(t);
+  const listeners = { own: new RecordingListener(), given: new RecordingListener() };
+  // As on the local machine, where the app says which claude to run and its whole environment,
+  // here Node with a script.
+  const claude = { program: process.execPath, env: Object.fromEntries(Object.entries(process.env).map(([name, value]) => [name, String(value)])) };
+  const script = 'console.log(JSON.stringify({ env: process.env.CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS ?? null }))';
+
+  // When
+  processes.start('own', [], Testing.tempFolder(), listeners.own);
+  processes.write('own', 1, 'env CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS\n');
+  processes.end('own', 2);
+  processes.start('given', ['-e', script], Testing.tempFolder(), listeners.given, { claude });
+  await Promise.all([listeners.own.until(Testing.ended), listeners.given.until(Testing.ended)]);
+  // The mock claude prints how it was started first, and its bye last (see mockClaudeProgram.ts).
+  const asked = [Testing.printed(listeners.own.events)[1], Testing.printed(listeners.given.events)[0]];
+
+  // Then
+  assert.deepEqual(asked, [{ env: '1' }, { env: '1' }]);
+});
+
+test('publishes the states of the session claude works in, until it exits', async (t) => {
+  // Given
+  const eventBus = new RecordingEventBus();
+  const { processes } = mockClaudeProcesses(t, { eventBus });
+  const listener = new RecordingListener();
+  processes.start('chat', [], Testing.tempFolder(), listener);
+
+  // When
+  processes.write('chat', 1, 'state running\nstate idle\n');
+  processes.end('chat', 2);
+  await listener.until(Testing.ended);
+  const published = eventBus.events.map((event) => event instanceof SessionStateChangedEvent && [event.process, event.state]);
+
+  // Then
+  assert.deepEqual(published, [['chat', 'running'], ['chat', 'idle'], ['chat', 'exited']]);
+});
+
+test('publishes nothing for Claude Code’s installer', async (t) => {
+  // Given
+  const eventBus = new RecordingEventBus();
+  const { processes } = mockClaudeProcesses(t, { eventBus });
+  const listener = new RecordingListener();
+
+  // When
+  processes.install('installing', listener);
+  await listener.until(Testing.ended);
+
+  // Then
+  assert.deepEqual(eventBus.events, []);
 });
 
 test('starts claude with the plugin the app gives, from a folder of the process’s own', async (t) => {

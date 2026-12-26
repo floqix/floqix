@@ -170,6 +170,15 @@ async function main() {
     await app.close();
   });
 
+  await CheckStep.run('has claude say its session’s state, for the host server to publish', async () => {
+    const app = await container.connect();
+    // The one of the step before, which answered one message and has ended.
+    await app.request('attach', { process: 'chat', after: 0 });
+    await app.until(Testing.ended, 10000);
+    assert.deepEqual(ProcessOutput.states(app.events), ['running', 'idle']);
+    await app.close();
+  });
+
   await CheckStep.run('starts claude with the plugin the app gives it, and deletes the plugin with the process', async () => {
     const app = await container.connect();
     await app.request('start', { process: 'plugin', args: APP_ARGS, cwd: '/workspace', plugin: PLUGIN });
