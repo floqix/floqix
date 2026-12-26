@@ -1,5 +1,6 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef } from 'react';
 import type { PerformanceReading } from '@/lib/bridge';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 import type { PageMeasures } from '@/lib/interfaces/PageMeasures';
 import type { PageNow } from '@/lib/interfaces/PageNow';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
@@ -24,7 +25,7 @@ export class MonitorReadings {
 
   private readonly pagePerformance: PagePerformance;
   private figures: Figures;
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
 
   private constructor(pagePerformance: PagePerformance) {
     this.pagePerformance = pagePerformance;
@@ -44,7 +45,7 @@ export class MonitorReadings {
     const made = useRef<MonitorReadings | null>(null);
     made.current ??= new MonitorReadings(pagePerformance);
     const readings = made.current;
-    useSyncExternalStore(readings.subscribe, readings.snapshot);
+    ChangeNotifier.useChanges(readings.changes);
     useEffect(() => readings.readEveryInterval(), [readings]);
     return readings;
   }
@@ -114,17 +115,8 @@ export class MonitorReadings {
     }
   }
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly snapshot = () => this.figures;
-
   private change(what: Partial<Figures>) {
     this.figures = { ...this.figures, ...what };
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 }
