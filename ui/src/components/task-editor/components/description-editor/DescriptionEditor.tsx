@@ -12,6 +12,7 @@ import { ChipCaret } from './lib/chipCaret';
 import { ChipContent } from './lib/chipContent';
 import { ChipPieces } from './lib/chipPieces';
 import { EditorPoints } from './lib/editorPoints';
+import type { ChipPiece } from './lib/interfaces/ChipPiece';
 import type { ChipToken } from './lib/interfaces/ChipToken';
 import type { MenuAnchor } from './lib/interfaces/MenuAnchor';
 import type { TextReference } from './lib/interfaces/TextReference';
@@ -31,8 +32,10 @@ import { SkillCompletions } from './lib/skillCompletions';
 // undo each of these. With the cursor just after a chip, or after a click on it, or in a
 // skill named in text, its card opens under it (SkillCard), with a fix for a typo, and a
 // screen reader hears what it says. A chip stays when you pick another project, struck
-// through if that project has no such skill. reveal puts the cursor on a skill, as the
-// list of the task's skills asks; cursor puts it at the end as the page opens.
+// through if that project has no such skill. When description changes other than by your
+// typing, as when Claude changes the task, the new one takes its place. reveal puts the
+// cursor on a skill, as the list of the task's skills asks; cursor puts it at the end as the
+// page opens.
 //
 // Its look: the task editor's description (see TaskEditor), in the 14px body text, ten
 // lines tall at least, with its placeholder in light grey while it's empty, and text
@@ -66,20 +69,25 @@ export function DescriptionEditor({ description, skills, whereLabel, cursor, rev
   const known = skills.known();
   const skillsKey = Array.isArray(list) ? list.map((skill) => skill.name).join(' ') : list;
 
-  // Written as the page opens, and again with chips for the skills that were read, keeping
-  // the cursor where it was, but not as you type.
+  // Written as the page opens, and again with chips for the skills that were read, but not
+  // as you type.
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
     const first = !written.current;
-    const offset = first ? undefined : ChipCaret.offsetIn(root);
-    const pieces = first ? [{ kind: 'text' as const, text: description }] : ChipContent.read(root);
-    ChipContent.write(root, ChipPieces.withChips(pieces, known), known);
+    write(root, first ? [{ kind: 'text', text: description }] : ChipContent.read(root));
     written.current = true;
     if (first) cursor.ref(root);
-    else if (offset !== undefined) ChipCaret.placeAt(root, offset);
     // description is only where it starts, and known changes with skillsKey.
   }, [skillsKey]);
+
+  // Written again once Claude has changed it. What you type is in it already.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root || ChipPieces.toText(ChipContent.read(root)) === description) return;
+    write(root, [{ kind: 'text', text: description }]);
+    setEmpty(description === '');
+  }, [description]);
 
   useEffect(() => {
     function track() {
@@ -110,6 +118,14 @@ export function DescriptionEditor({ description, skills, whereLabel, cursor, rev
   const area = areaRef.current;
   const menuAnchor: MenuAnchor | undefined = completion && shown && area ? EditorPoints.ofToken(shown, area) : undefined;
   const card = focused && !completion && Array.isArray(list) ? cardOf() : undefined;
+
+  // Puts pieces in root in place of what it holds, with each skill they name as a chip,
+  // keeping the cursor where it was.
+  function write(root: HTMLElement, pieces: ChipPiece[]) {
+    const offset = ChipCaret.offsetIn(root);
+    ChipContent.write(root, ChipPieces.withChips(pieces, known), known);
+    if (offset !== undefined) ChipCaret.placeAt(root, offset);
+  }
 
   // What the card is for, and where it opens: the chip just before the cursor, or the
   // skill named in text that it's in.
