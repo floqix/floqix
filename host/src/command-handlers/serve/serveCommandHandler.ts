@@ -1,8 +1,10 @@
 // host-server with no command: runs the server until it's told to stop, as docker stop and
 // systemctl stop do, with SIGTERM. Then it ends every process it runs, which records how each
-// ended, before it goes. It runs the SSH server too, once a key has been authorized, and
-// proves the pairing codes that apps' commands left. What it does as it starts on one kind of
-// host alone is in startup/.
+// ended, before it goes. It runs the SSH server too, once a key has been authorized, proves the
+// pairing codes that apps' commands left, and checks its host's health for the apps that ask.
+// What it does as it starts on one kind of host alone is in startup/.
+import { RealHealthChecks } from '../../health-checks/real-health-checks/realHealthChecks.ts';
+import { HostHealth } from '../../hostHealth.ts';
 import { Pairing } from '../../pairing.ts';
 import { Processes } from '../../processes/processes.ts';
 import { Server } from '../../server/server.ts';
@@ -24,8 +26,9 @@ export class ServeCommandHandler extends CommandHandler {
   async handle() {
     const { SOCKET, DATA, BROWSER, KIND, VERSION, LOGIN, UPDATE_CLAUDE } = ServerSettings;
     if (LOGIN) await LoginEnvironment.enter();
-    const processes = new Processes({ dataDir: DATA, browser: BROWSER, log: ServerLog.write });
-    const server = await Server.listen(SOCKET, processes, ServerLog.write, new Pairing(DATA), KIND, VERSION);
+    const health = new HostHealth(new RealHealthChecks({ dataDir: DATA, memory: true }), ServerLog.write);
+    const processes = new Processes({ dataDir: DATA, browser: BROWSER, log: ServerLog.write, onEventLost: () => health.recheck() });
+    const server = await Server.listen(SOCKET, processes, ServerLog.write, new Pairing(DATA), KIND, VERSION, health);
     ServerLog.write(`listening at ${SOCKET}, with its records in ${DATA}`);
     const ssh = Ssh.start(DATA, ServerLog.write);
     if (UPDATE_CLAUDE) ClaudeUpdate.start(ServerLog.write);

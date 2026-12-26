@@ -17,4 +17,7 @@ export interface ProcessesOptions {
   browser?: string;
   // Told what happens, for the server's log.
   log?: (message: string) => void;
+  // Called when an event of a process couldn't be kept, and so is lost, as when the disk is
+  // full.
+  onEventLost?: () => void;
 }

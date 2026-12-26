@@ -3,6 +3,7 @@
 // What each request asks for is RequestHandlers' to do. It's the listener of the processes
 // it follows, which send it their events.
 import type { Readable, Writable } from 'node:stream';
+import type { HostHealth } from '../../hostHealth.ts';
 import type { Listener } from '../../interfaces/Listener.ts';
 import type { Requests } from '../../interfaces/Requests.ts';
 import type { Pairing } from '../../pairing.ts';
@@ -31,11 +32,21 @@ export class Connection implements Listener {
 
   // Serves one connection: answers the requests that come in on input, a line each, in the
   // order they come (see protocol.ts for those that take longer), on output, which is the same
-  // stream for a socket, on a server that runs on kind, at version.
-  constructor(input: Readable, output: Writable, processes: Processes, log: (message: string) => void, pairing: Pairing | undefined, kind: HostKind, version: string) {
+  // stream for a socket, on a server that runs on kind, at version, and checks its host's
+  // health (health), if it does.
+  constructor(
+    input: Readable,
+    output: Writable,
+    processes: Processes,
+    log: (message: string) => void,
+    pairing: Pairing | undefined,
+    kind: HostKind,
+    version: string,
+    health?: HostHealth,
+  ) {
     this.output = output;
     this.log = log;
-    this.requests = new RequestHandlers(processes, this, log, pairing, kind, version);
+    this.requests = new RequestHandlers(processes, this, log, pairing, kind, version, health);
     log('a connection opened');
 
     input.setEncoding('utf8');
@@ -51,6 +62,7 @@ export class Connection implements Listener {
     });
     input.on('close', () => {
       processes.detachAll(this);
+      health?.leave(this);
       log('a connection closed');
     });
     // A connection that breaks closes, which is all that's done about it.

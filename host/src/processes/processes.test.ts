@@ -6,6 +6,7 @@ import { test, type TestContext } from 'node:test';
 import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { RealClaudeCli } from '../claude-cli/realClaudeCli.ts';
 import { MockClaudeInstaller } from '../claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
+import { EventLog } from './event-log/eventLog.ts';
 import { RecordingListener } from './recordingListener.ts';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
 import { Processes } from './processes.ts';
@@ -384,6 +385,24 @@ test('sends a listener the events after a number, and then each as it comes', as
 
   // Then
   assert.deepEqual(away.events, watcher.events);
+});
+
+test('tells when an event couldn’t be kept', async (t) => {
+  // Given
+  const onEventLost = t.mock.fn();
+  const { processes } = mockClaudeProcesses(t, { onEventLost });
+  // As when the disk is full.
+  t.mock.method(EventLog.prototype, 'append', () => {
+    throw new Error('ENOSPC: no space left on device, write');
+  });
+
+  // When
+  processes.start('chat', [], Testing.tempFolder(), new RecordingListener());
+  // What the mock claude says first (see mockClaudeProgram.ts).
+  await Testing.waitFor(() => onEventLost.mock.callCount() > 0);
+
+  // Then
+  assert.equal(onEventLost.mock.callCount(), 1);
 });
 
 test('keeps a process going while its listener is away', async (t) => {

@@ -35,6 +35,7 @@ export class Processes {
   private readonly claudeInstaller: ClaudeInstaller;
   private readonly browser: string;
   private readonly log: (message: string) => void;
+  private readonly onEventLost: () => void;
 
   // The processes, kept in the folder dataDir: those from before the server last started,
   // from their files, and those started since.
@@ -44,12 +45,14 @@ export class Processes {
     claudeInstaller = new RealClaudeInstaller(),
     browser = '/usr/local/bin/host-server-browser',
     log = () => {},
+    onEventLost = () => {},
   }: ProcessesOptions) {
     this.files = new ProcessFiles(dataDir);
     this.claude = claude;
     this.claudeInstaller = claudeInstaller;
     this.browser = browser;
     this.log = log;
+    this.onEventLost = onEventLost;
     this.addFromBefore();
   }
 
@@ -107,6 +110,7 @@ export class Processes {
       proc.events.append(line);
     } catch (error) {
       this.log(`couldn't keep an event of ${proc.name}: ${error instanceof Error ? error.message : String(error)}`);
+      this.onEventLost();
       return;
     }
     if (body.type === 'exit') proc.exit = { code: body.code, signal: body.signal, ...(body.lost ? { lost: true } : {}) };

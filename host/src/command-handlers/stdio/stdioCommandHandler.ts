@@ -7,6 +7,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { finished } from 'node:stream';
+import { RealHealthChecks } from '../../health-checks/real-health-checks/realHealthChecks.ts';
+import { HostHealth } from '../../hostHealth.ts';
 import { Processes } from '../../processes/processes.ts';
 import { Connection } from '../../server/connection/connection.ts';
 import { ServerLog } from '../../serverLog.ts';
@@ -23,9 +25,11 @@ export class StdioCommandHandler extends CommandHandler {
 
   async handle() {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-host-server-'));
-    const processes = new Processes({ dataDir, browser: ServerSettings.BROWSER, log: ServerLog.write });
+    // It leaves out the memory, which only Linux says enough of (see MemoryCheck).
+    const health = new HostHealth(new RealHealthChecks({ memory: false }), ServerLog.write);
+    const processes = new Processes({ dataDir, browser: ServerSettings.BROWSER, log: ServerLog.write, onEventLost: () => health.recheck() });
     // The app's own host server, so it has no version of its own to tell the app.
-    new Connection(process.stdin, process.stdout, processes, ServerLog.write, undefined, ServerSettings.KIND, '');
+    new Connection(process.stdin, process.stdout, processes, ServerLog.write, undefined, ServerSettings.KIND, '', health);
     StopSignals.onStop(async () => {
       await processes.shutdown();
       fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 10 });
