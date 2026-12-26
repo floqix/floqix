@@ -13,7 +13,7 @@ import { HostVersions } from '@/services/host-versions/hostVersions';
 // Hosts are a feature in development (see FeaturesInDevelopment.HOSTS): until Containers
 // and hosts is turned on in Settings' In development tab, the sidebar has no Hosts row.
 //
-// Its look is the Tasks row's (see TasksRow), 2px under it.
+// Its look is the Tasks row's (see TasksRow).
 interface HostsRowProps {
   hosts: Host[];
   selected: boolean;
@@ -36,7 +36,7 @@ export function HostsRow({ hosts, selected, onOpen }: HostsRowProps) {
       aria-current={selected ? 'page' : undefined}
       onClick={handleClick}
       className={[
-        'mx-2 mt-0.5 flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg pr-1 pl-2.5 text-left text-label font-medium outline-none',
+        'mx-2 flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg pr-1 pl-2.5 text-left text-label font-medium outline-none',
         selected
           ? 'bg-interactive-active text-foreground'
           : 'text-muted-foreground hover:text-foreground focus-visible:bg-interactive-hover [@media(hover:hover)_and_(pointer:fine)]:hover:bg-interactive-hover',

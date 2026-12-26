@@ -84,7 +84,8 @@
 // typed into the Tasks page's last row creates a task there at once (createTaskNamed), in no
 // project, and leaves the draft alone.
 //
-// The Hosts row, under Tasks, opens the Hosts page in the chat's place too (page 'hosts').
+// The All projects row, over Tasks, opens the Projects page in the chat's place too (page
+// 'projects'), and the Hosts row, under Tasks, the Hosts page (page 'hosts').
 //
 // Setting a task to To do has Claude pick it up, as the user asked: it gets a tab of its
 // own, in its project, named after it, whose chat asks Claude to work on it (taskId,
@@ -354,10 +355,10 @@ export class Sessions {
     });
   };
 
-  // A page that opens in the chat's place: the Skills page, the Performance page, the
-  // Settings page, which opens on its Updates tab, or the Tasks page, from the sidebar; the
-  // Tasks page again, from a page it opened in its own place; or the page its New task
-  // opens, with what you've written there so far.
+  // A page that opens in the chat's place: the Projects page, the Tasks page, the Hosts page,
+  // the Skills page, the Performance page or the Settings page, which opens on its Updates
+  // tab, from the sidebar; the Tasks page again, from a page it opened in its own place; or
+  // the page its New task opens, with what you've written there so far.
   readonly openPage = (next: Exclude<Page, 'chat' | 'task'>) => {
     this.change(next === 'settings' ? { page: next, settingsTab: 'updates' } : { page: next });
   };

@@ -24,7 +24,7 @@ export class KeptPage {
   static page(tasks: Task[], taskId: number | null): Page {
     const kept = sessionStorage.getItem(KeptPage.PAGE_KEY);
     if (kept === 'task') return tasks.some((task) => task.id === taskId) ? 'task' : 'tasks';
-    return kept === 'skills' || kept === 'performance' || kept === 'settings' || kept === 'tasks' || kept === 'new-task' || kept === 'hosts' ? kept : 'chat';
+    return kept === 'skills' || kept === 'performance' || kept === 'settings' || kept === 'tasks' || kept === 'new-task' || kept === 'hosts' || kept === 'projects' ? kept : 'chat';
   }
 
   // The ID of the task whose page was open before a reload, or null.

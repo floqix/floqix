@@ -23,7 +23,7 @@
  *
  * In this repo: ClaudeInput.tsx and MessageList.tsx, for the chat; TasksPage.tsx;
  * TaskEditor.tsx; SkillsPage.tsx; PerformanceMonitor.tsx; SettingsPage.tsx;
- * HostsPage.tsx.
+ * HostsPage.tsx; ProjectsPage.tsx.
  */
 @utility centre-column {
   /* Where its place starts, from its container's left edge, and how wide it is there. */

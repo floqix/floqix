@@ -156,7 +156,9 @@
      tabular-nums), and in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
      NumberedStep.tsx (the number on each step, semibold, with tabular-nums) and
-     AddressFields.tsx (what the app found of the host, at its address's end). */
+     AddressFields.tsx (what the app found of the host, at its address's end), and on the
+     Projects page, src/components/projects-page/components/HostName.tsx (that the app
+     can't reach a project's host, after its name). */
   --text-caption: 11px;
   --text-caption--line-height: 16px;
 
@@ -335,7 +337,11 @@
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
      StepLine.tsx (what came of a step, after its line) and
      remote-setup-steps/components/CommandBox.tsx (the systems the command is for, and
-     what it needs there). */
+     what it needs there), and src/components/common/SortButton.tsx (a column's name, over
+     the tables of the Tasks and Projects pages, font-medium), and on the Projects page, in
+     src/components/projects-page/: ProjectsPage.tsx (what a project is, while there's
+     none), and components/HostName.tsx, FolderPath.tsx and LastActive.tsx (a project's
+     host, its folder, and how long ago you were last in it, with tabular-nums). */
   --text-small: 12px;
   --text-small--line-height: 16px;
 
@@ -477,7 +483,11 @@
      (why the session isn't measured), and in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
      NumberedStep.tsx (a step's title, semibold), AddressFields.tsx (a field's label,
-     semibold), and StepLine.tsx (a line for what the app does by itself). */
+     semibold), and StepLine.tsx (a line for what the app does by itself), and on the
+     Projects page, in src/components/projects-page/: components/ProjectTableRow.tsx (a
+     project's name, medium) and ProjectsPage.tsx (that there are no projects, or none that
+     match, medium), and src/components/common/RenameField.tsx (a name in a table as you
+     rename it, medium). */
   --text-control: 13px;
   --text-control--line-height: 20px;
 
@@ -507,6 +517,8 @@
      medium, or semibold while a session under them is unread),
      src/components/sidebar/components/TasksRow.tsx (the "Tasks" row
      under them, medium),
+     src/components/sidebar/components/AllProjectsRow.tsx (the "All
+     projects" row over it, medium),
      src/components/sidebar/components/PerformanceRow.tsx (the Performance
      row at the sidebar's foot, medium),
      src/components/sidebar/components/SkillsRow.tsx (the Skills row over it,
@@ -651,8 +663,9 @@
      In this repo: src/pages/ReviewPage.tsx (a design review's title),
      src/components/performance-monitor/PerformanceMonitor.tsx (the Performance
      page's title), src/components/skills-page/SkillsPage.tsx (the Skills
-     page's title) and src/components/settings-page/SettingsPage.tsx (the
-     Settings page's title). */
+     page's title), src/components/settings-page/SettingsPage.tsx (the
+     Settings page's title) and src/components/projects-page/ProjectsPage.tsx
+     (the Projects page's title). */
   --text-heading: 21px;
   --text-heading--line-height: 1.25;
   --text-heading--letter-spacing: -0.025em;

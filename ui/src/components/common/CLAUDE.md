@@ -7,10 +7,10 @@ The general-purpose pieces (see `src/components/CLAUDE.md`). A piece with a fold
 - `Banner`, across the top of the centre panel, such as the update banner: an icon, a message, what you can do about it and a ✕, on one line, or in a narrow window with the actions under the message, which wraps rather than being cut off.
 - `ReorderList`, in `reorder-list/`, a list whose items you drag into another order, and `ItemReorder`, in `lib/`, how one of its items moves, for an item that can't go in a box, such as a row of the Tasks page's table.
 - `CollapseChevron`, the arrow on something that folds away, such as the queued messages and the sidebar's headings.
-- `RenameField`, a name in the sidebar edited in place. From a design review, the user picked a light selection blue for the selected name, as a Mac shows it, rather than Windows' solid blue, and a long name that stays at its start rather than jumping to its end.
+- `RenameField`, a name edited in place, such as a session's in the sidebar or a project's there and on the Projects page. From a design review, the user picked a light selection blue for the selected name, as a Mac shows it, rather than Windows' solid blue, and a long name that stays at its start rather than jumping to its end.
 - `menuStyles`, how the app's menus look, and in `lib/`, `menuFocus`, where focus goes as one closes, `tabStyles`, how the app's tabs across the top look, such as the Performance page's and the Skills page's, and `pageButtons`, the buttons of a page in the chat's place, such as the Skills page's and the Tasks page's. `formStyles`, in `lib/`, how a dialog's form looks, its fields, their labels, hints and what's wrong, the same wherever something is made or changed, such as in New project and Project settings.
 - `ToolbarSearch`, the search over a page's list, a quiet icon that opens a field, such as the Skills page's and the Tasks page's.
-- `SortButton`, a column's name in a table's column header, such as the Tasks page's, which sorts the table by the column, with an arrow that says which way.
+- `SortButton`, a column's name in a table's column header, such as the Tasks page's and the Projects page's, which sorts the table by the column, with an arrow that says which way.
 - `AddButton`, a round + such as the one under the text box.
 - `EditButton`, `DeleteButton` and `ReorderButton`, such as the buttons on a queued message.
 - `RemoveButton`, the ✕ over the corner of an image or a file you've attached, and in `lib/`, `fileDrop`, the files a drag carries, such as over the text box and a task's page.

@@ -5,6 +5,7 @@ import { CrashPanel, ErrorBoundary } from '@/components/common/error-boundary/Er
 import { HostsPage } from '@/components/hosts-page/HostsPage';
 import { PerformanceMonitor } from '@/components/performance-monitor/PerformanceMonitor';
 import { NewTaskPage } from '@/components/NewTaskPage';
+import { ProjectsPage } from '@/components/projects-page/ProjectsPage';
 import { DEFAULT_WIDTH as SIDEBAR_WIDTH, type Page } from '@/components/sidebar/Sidebar';
 import { SettingsPage, type SettingsTab } from '@/components/settings-page/SettingsPage';
 import { SkillsPage } from '@/components/skills-page/SkillsPage';
@@ -26,15 +27,18 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 // The panel beside the sidebar: the chat of the tab you're in (openTabId), or, in its
 // place, the page the sidebar opened (page), the Skills page (SkillsPage), which lists the
 // skills of the projects (projects) on the hosts there are (hosts), the Hosts page
-// (HostsPage), which lists those hosts and removes one through onRemoveHost, the
-// Performance page (PerformanceMonitor), the Settings page (SettingsPage), on its tab
-// (settingsTab), which picking another changes through onOpenSettings, or the Tasks page
-// (TasksPage), which lists the tasks (tasks) and opens two more in its place: a task's page
-// (TaskPage, openTask), and the page New task opens to write one on (NewTaskPage), with
-// what's written so far (taskDraft). Tasks, on either, goes back to it (onOpenTasks). They
-// report what you do to the tasks, by their IDs, and to the draft through onNewTask and the
-// props after it, show the projects a task can be for (projects), and find the session that
-// works on a task, if one does, with sessionOf. A task's row on the Tasks page and the
+// (HostsPage), which lists those hosts and removes one through onRemoveHost, the Projects
+// page (ProjectsPage), which lists the projects, starts a session in one (onAddTab),
+// and renames it, saves its settings or deletes it (onRenameProject, onSaveProjectSettings
+// and onDeleteProject), the Performance page (PerformanceMonitor), the Settings page
+// (SettingsPage), on its tab (settingsTab), which picking another changes through
+// onOpenSettings, or the Tasks page (TasksPage), which lists the tasks (tasks) and
+// opens two more in its place: a task's page (TaskPage, openTask), and the page New
+// task opens to write one on (NewTaskPage), with what's written so far (taskDraft).
+// Tasks, on either, goes back to it (onOpenTasks). They report what you do to the
+// tasks, by their IDs, and to the draft through onNewTask and the props after it,
+// show the projects a task can be for (projects), and find the session that works
+// on a task, if one does, with sessionOf. A task's row on the Tasks page and the
 // task's own page each have a button that opens the chat of that session, through
 // onOpenTab. Every tab in tabs has its own chat (ClaudeInput), which stays open, hidden,
 // while another shows, so a reply that comes for it is there when you go back. Each picks
@@ -82,6 +86,9 @@ interface CentrePanelProps {
   onOpenTasks: () => void;
   onOpenTab: (id: number) => void;
   onRemoveHost: (id: number) => void;
+  onAddTab: (projectId: number) => void;
+  onRenameProject: (id: number, name: string) => void;
+  onDeleteProject: (id: number) => void;
   restored: SavedSessions['chats'] | undefined;
   folderOf: (tab: Tab) => string | undefined;
   projectOf: (tab: Tab) => Project | undefined;
@@ -132,6 +139,9 @@ export function CentrePanel({
   onOpenTasks,
   onOpenTab,
   onRemoveHost,
+  onAddTab,
+  onRenameProject,
+  onDeleteProject,
   restored,
   folderOf,
   projectOf,
@@ -164,6 +174,9 @@ export function CentrePanel({
   const onTasks = page === 'tasks' || page === 'task' || page === 'new-task';
   const [tasksOpened, setTasksOpened] = useState(onTasks);
   if (onTasks && !tasksOpened) setTasksOpened(true);
+  // Whether the Projects page has.
+  const [projectsOpened, setProjectsOpened] = useState(page === 'projects');
+  if (page === 'projects' && !projectsOpened) setProjectsOpened(true);
 
   return (
     <main style={CENTRE_HOME} className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[12px] bg-background">
@@ -264,6 +277,24 @@ export function CentrePanel({
                   onChangeTasks={onChangeTasks}
                   onMoveTask={onMoveTask}
                   onDeleteTasks={onDeleteTasks}
+                />
+              </Profiler>
+            </ErrorBoundary>
+          </Activity>
+        )}
+        {/* The Projects page is kept in the same way. */}
+        {projectsOpened && (
+          <Activity mode={page === 'projects' ? 'visible' : 'hidden'}>
+            <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
+              <Profiler id="projects" onRender={recordRender}>
+                <ProjectsPage
+                  projects={projects}
+                  hosts={hosts}
+                  tabs={tabs}
+                  onNewSession={onAddTab}
+                  onRenameProject={onRenameProject}
+                  onSaveProjectSettings={onSaveProjectSettings}
+                  onDeleteProject={onDeleteProject}
                 />
               </Profiler>
             </ErrorBoundary>
