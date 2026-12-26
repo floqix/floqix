@@ -2,9 +2,9 @@
 // Electron: where skills' folders are, and reading one, for the Skills page (see
 // SkillsPage.main.ts in src/components/skills-page/) and a chat's session.
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import type { Skill, SkillScope } from '../bridge.ts';
+import { ClaudeConfigFolder } from '../claudeConfigFolder.main.ts';
 import { SkillFile } from './skillFile.main.ts';
 
 export class SkillFolders {
@@ -12,12 +12,9 @@ export class SkillFolders {
   static readonly SKILL_FILE = 'SKILL.md';
 
   // Your personal skills' folder, whose skills Claude Code loads in every session: skills
-  // in its own folder, which is ~/.claude unless CLAUDE_CONFIG_DIR names another. The app
-  // runs in the environment it was started in and passes it on to claude, so this is the
-  // folder claude uses too.
-  static personalSkillsFolder(env: NodeJS.ProcessEnv = process.env, home = os.homedir()) {
-    const config = env.CLAUDE_CONFIG_DIR?.trim() || path.join(home, '.claude');
-    return path.join(config, 'skills');
+  // in its own folder.
+  static personalSkillsFolder() {
+    return path.join(ClaudeConfigFolder.path(), 'skills');
   }
 
   // Where the skill in folder is, given your personal skills' folder (personal): in it; in
