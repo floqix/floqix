@@ -127,6 +127,47 @@ test('a request still waiting as the connection closes rejects with why it ended
   await assert.rejects(listing, /The connection to the container was closed/);
 });
 
+test('says how long nothing has come from the host server', async (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['Date'] });
+  const { connection } = await connected(t);
+
+  // When
+  t.mock.timers.tick(12_000);
+
+  // Then
+  assert.equal(connection.silentFor(), 12_000);
+});
+
+test('anything that comes from the host server ends its silence', async (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['Date'] });
+  const { connection } = await connected(t);
+  t.mock.timers.tick(12_000);
+
+  // When
+  await connection.request('list', {});
+
+  // Then
+  assert.equal(connection.silentFor(), 0);
+});
+
+test("the time that a big request takes to go to the host server over a slow network isn't silence", async (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['Date'] });
+  const { connection } = await connected(t);
+  t.mock.timers.tick(12_000);
+
+  // When
+  // 160 KB, at 16 KB a second. There's no such process to write it to, which it answers.
+  const writing = connection.request('write', { process: 'claude', input: 1, data: 'x'.repeat(160 * 1024) });
+  const silence = connection.silentFor();
+  await writing.catch(() => {});
+
+  // Then
+  assert.equal(silence, 2000);
+});
+
 test('says it has closed once its command has ended, as when the network drops', async (t) => {
   // Given
   const { server, connection } = await connected(t);

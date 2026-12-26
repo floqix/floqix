@@ -4,6 +4,7 @@ The Hosts page, which the sidebar's Hosts row opens in the chat's place, as the 
 
 - From a design review, the user picked this table with a panel over a card for each host, every session listed under its host, and a drawing of each host's memory. The review is in the commit that added it, `d3dd2d61`.
 - The review also showed each host's CPU and memory. The page doesn't have them yet, as the host server doesn't report them.
+- The status goes by the app's connection to the host, and by what claude there says of its sign-in as the page opens. The app knows more than that: whether a session would work there, which each host checks by itself (see "How each host is" in `src/lib/CLAUDE.md`). The page doesn't show it yet, as the user asked for that as a change of its own.
 - What puts a problem right is beside the status that says what's wrong: Retry on one that's offline, Install where Claude Code isn't installed, as in a container whose install failed, and Sign in where Claude is signed out. Install and Sign in start at once, and open the panel, which goes on with them (see ClaudeSignInPanel in `src/components/CLAUDE.md`).
 - A host's sessions aren't counted while the app can't reach it, as it can't tell then what Claude is doing. The panel still lists them, and says they're as the app last had them.
 - In a narrow window, the panel covers the table until you close it, and the table leaves out Sessions, before Version.
