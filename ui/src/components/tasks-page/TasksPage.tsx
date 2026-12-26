@@ -42,8 +42,8 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // Done at first (StatusFilterMenu). While a column sorts the rows, they can't be dragged, as the
 // column says what order they're in, until a third click on it puts them back in yours.
 // The line over the table says so. A click on a row opens its task, a Ctrl- or Cmd-click
-// checks or unchecks it, and a Shift-click on another then selects every row between the
-// two. Selecting rows brings up a bar that
+// checks or unchecks it, as a plain click does once any row is selected, and a Shift-click
+// on another then selects every row between the two. Selecting rows brings up a bar that
 // starts, changes or deletes them all at once (SelectionBar), and the last row creates
 // tasks by name, one after another (CreateTaskRow, onCreateTask). New task opens a page to
 // write one on (onNewTask), and the search keeps the rows its words find (see TasksHeader).
@@ -231,6 +231,7 @@ export function TasksPage({
                           session={session}
                           positionInLine={session && positionInLineOf(session)}
                           selected={selectedIds.includes(task.id)}
+                          selecting={selectedIds.length > 0}
                           onSelect={handleSelect}
                           onSelectRange={handleSelectRange}
                           onOpen={onOpenTask}
