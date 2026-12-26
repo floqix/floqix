@@ -3,24 +3,23 @@
 // every session in the project, for the Skills page to list beside yours. They're read
 // where the project is, by the host server's code (see ProjectSkills in
 // app/host/src/project-skills/): run here for a project on the local machine, as forks'
-// worktrees are, and asked of the host server over the connection the app keeps to a
-// project's container or SSH host (projectSkills).
+// worktrees are, and asked of a project's container or SSH host (see HostClient).
 import path from 'node:path';
-import { ProjectSkills } from '../../../../../host/src/project-skills/projectSkills.ts';
 import type { ProjectSkill } from '../../../../../host/src/interfaces/ProjectSkill.ts';
+import { ProjectSkills } from '../../../../../host/src/project-skills/projectSkills.ts';
 import type { Project, Skill } from '../../../lib/bridge.ts';
+import type { HostClient } from '../../../lib/host-clients/host-client/hostClient.main.ts';
 import { SkillFile } from '../../../lib/skill-folders/skillFile.main.ts';
 
-// What the reader asks of a project's host: the connection the app keeps to it (see
-// HostConnection), which asks its host server.
-type SkillsHost = { request(method: 'projectSkills', params: { folder: string }): Promise<{ skills: ProjectSkill[] }> };
+// What the reader asks of a project's host.
+type SkillsHost = Pick<HostClient, 'projectSkills'>;
 
 export class ProjectSkillsReader {
-  // The skills of every one of projects, project by project, given the connection to the
-  // host with each ID (connectionOf). A project whose host the app can't reach now, or
-  // whose host server is from before it could read them, has none.
-  static async read(projects: Project[], connectionOf: (hostId: number) => SkillsHost | undefined): Promise<Skill[]> {
-    const read = await Promise.all(projects.map((project) => ProjectSkillsReader.readProject(project, connectionOf)));
+  // The skills of every one of projects, project by project, given the host with each ID
+  // (hostOf). A project whose host the app can't reach now, or whose host server is from
+  // before it could read them, has none.
+  static async read(projects: Project[], hostOf: (hostId: number) => SkillsHost | undefined): Promise<Skill[]> {
+    const read = await Promise.all(projects.map((project) => ProjectSkillsReader.readProject(project, hostOf)));
     return read.flat();
   }
 
@@ -42,9 +41,9 @@ export class ProjectSkillsReader {
     };
   }
 
-  private static async readProject(project: Project, connectionOf: (hostId: number) => SkillsHost | undefined) {
+  private static async readProject(project: Project, hostOf: (hostId: number) => SkillsHost | undefined) {
     try {
-      const skills = await ProjectSkillsReader.listed(project, connectionOf);
+      const skills = await ProjectSkillsReader.listed(project, hostOf);
       return skills.map((skill) => ProjectSkillsReader.toSkill(project, skill));
     } catch {
       return [];
@@ -52,11 +51,8 @@ export class ProjectSkillsReader {
   }
 
   // What the host server's code lists of project's skills, where the project is.
-  private static async listed(project: Project, connectionOf: (hostId: number) => SkillsHost | undefined) {
+  private static async listed(project: Project, hostOf: (hostId: number) => SkillsHost | undefined) {
     if (project.hostId === undefined) return ProjectSkills.list(project.path);
-    const connection = connectionOf(project.hostId);
-    if (!connection) return [];
-    const { skills } = await connection.request('projectSkills', { folder: project.path });
-    return skills;
+    return (await hostOf(project.hostId)?.projectSkills(project.path)) ?? [];
   }
 }

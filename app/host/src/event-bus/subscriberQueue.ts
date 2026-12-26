@@ -1,9 +1,10 @@
 // The events that one subscriber to the event bus has still to handle (see EventBus), in the
 // order they were published. It handles one at a time, the next only once it's done with the
-// one before. The event loop gets to go on before each, so however many wait, the server takes
-// in what claude prints and what the app asks for in between. One that the subscriber fails to
-// handle is logged, and it goes on to the next. One that stays on the bus until it's consumed is
-// passed over when another subscriber got to it first (see UnconsumedEvents).
+// one before. The event loop gets to go on before each, so however many wait, the program goes
+// on with the rest of its work in between, as the host server does with what claude prints and
+// what the app asks for. One that the subscriber fails to handle is logged, and it goes on to
+// the next. One that stays on the bus until it's consumed is passed over when another
+// subscriber got to it first (see UnconsumedEvents).
 import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
 import type { BusEvent } from '../bus-events/busEvent.ts';
 import type { UnconsumedEvents } from './unconsumedEvents.ts';

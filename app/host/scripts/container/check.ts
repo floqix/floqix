@@ -161,9 +161,9 @@ async function main() {
     const app = await container.connect();
     const { processes } = await app.request('list', {});
     assert.equal(processes.find((each) => each.process === 'chat')?.running, true);
-    await app.request('write', { process: 'chat', input: 1, data: MESSAGE });
+    await app.request('write', { process: 'chat', input: 1, data: MESSAGE, message: true });
     // Sent again, as the app sends what it isn't sure arrived, and taken once.
-    await app.request('write', { process: 'chat', input: 1, data: MESSAGE });
+    await app.request('write', { process: 'chat', input: 1, data: MESSAGE, message: true });
     await app.request('attach', { process: 'chat', after: 0 });
     await app.until((events) => ProcessOutput.messages(events).some((message) => message.type === 'result'), 60000);
     await app.request('end', { process: 'chat', input: 2 });

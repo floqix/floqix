@@ -2,7 +2,7 @@
 // keeps in its step: what Claude called the tool with, whose fields ToolCallHandlers picks
 // by the tool's kind, and what came of it.
 import type { CutPayload } from '../../../../lib/bridge.ts';
-import type { ContentBlock } from '../interfaces/StreamMessage.main.ts';
+import type { ContentBlock } from '../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
 
 export class StepPayloads {
   // How much of a step is kept, in characters: a tool's input or answer up to 8K, and the

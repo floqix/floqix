@@ -1,13 +1,73 @@
 ---
 name: coding-style
-description: How code in this repository is written. Covers classes rather than loose functions, one responsibility for each file and class, handlers with isMatch and handle rather than a chain of cases, objects made from classes rather than handed back as object literals of functions, methods that say what they're for and leave how it's done to classes named for it, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how to choose names that say what a thing is, how files and folders are named, a class's own folder for the classes only it uses, the base class that a mock and what it mocks both extend, in a folder with them, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, or to name or rename anything in it, and even when the user doesn't mention style.
+description: How code in this repository is written. Covers abstraction, with the code for each unit of work in one folder behind one public class, and what any project could have, such as talking to another process, kept apart from the app's business logic; classes rather than loose functions, one responsibility for each file and class, handlers with isMatch and handle rather than a chain of cases, objects made from classes rather than handed back as object literals of functions, methods that say what they're for and leave how it's done to classes named for it, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how to choose names that say what a thing is, how files and folders are named, a class's own folder for the classes only it uses, the base class that a mock and what it mocks both extend, in a folder with them, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, or to name or rename anything in it, and even when the user doesn't mention style.
 ---
 
 # Coding style
 
 These are the guidelines for how code in this repository is written. Follow them in all code you write or change, and when you review code, point out where it breaks them. Each section says what it covers. Paths are from the repository's root.
 
-The app (`app/ui/`), the host server (`app/host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "One responsibility", "Handlers", "A class's folder", "Mocks", "Object literals", "What a method is for", "Counters", "TypeScript", "Choosing names", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so of these only "Choosing names" covers it.
+The app (`app/ui/`), the host server (`app/host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Abstraction", "Classes", "One responsibility", "Handlers", "A class's folder", "Mocks", "Object literals", "What a method is for", "Counters", "TypeScript", "Choosing names", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so of these only "Choosing names" covers it.
+
+## Abstraction
+
+As the user asked, code that serves one unit of work, such as billing or talking to a host, goes in one folder behind one public class, and nothing outside the folder uses anything else in it. Then whoever works on something else never has to read what's in there. Behind a `Billing` class with `authorize()`, `pay()`, `refund()` and `cancel()` there may be thousands of lines, yet someone changing how tasks are created knows from the folder's name that none of them matter to that change, and someone who takes a payment reads four methods. Without the class, any file in there could be one that a change has to touch, so they'd all have to be read to find out.
+
+Always put this first, when you write code and when you refactor it: which unit of work is this, and what does everyone else need of it? An abstraction is worth as much as its public class lets a reader skip. The app's units of work that several parts of it use, each with its class, are listed in `app/ui/src/lib/CLAUDE.md`. What this section rests on, from Parnas's modules to Ousterhout's deep classes, is in [sources.md](sources.md).
+
+### Business logic, and what any project has
+
+Business logic is what Floqix itself is about: showing the page of an artifact, sending a prompt to Claude's session, starting a task when its turn comes. How that gets to another process and the answer back, with its JSON, IDs, timeouts and reconnects, isn't: any project whose processes talk to each other needs the same, as others need billing. So ask of a piece of code whether another project could use it much as it is. When it could, it isn't part of the business logic around it: it goes in a folder of its own behind a public class, and knows nothing of what Floqix uses it for.
+
+To show the page of a preview made on a host, the app once had this among the code of the side panel's list, so whoever worked on the list had to know about requests, and what an outdated host server answers to one:
+
+```ts
+try {
+  return await connection.request('previewPage', { file });
+} catch (error) {
+  return { unavailable: HostServerConnection.lacksMethod(error) ? 'outdated' : 'offline' };
+}
+```
+
+Now the list says what it wants, and all of that is behind `HostClients`, in `app/ui/src/lib/host-clients/`:
+
+```ts
+const page = await HostClients.of(hostId)?.previewPage(file);
+```
+
+- What any project could have is, among others: processes that send each other requests, and the format of what they send; reaching a machine over SSH or through Docker; the protocol of a program or an API, such as claude's; reading and writing a file format; installing updates; and logging, retrying, queueing and measuring.
+- Dependencies go one way. The business logic calls the public class, and what's behind it never imports the business logic: what it needs from there comes through a method's parameters, or a listener it's given.
+
+### The public class
+
+- First write the line that the business logic should read as, then the class that makes it work: `host.previewPage(file)`, `claude.sendMessage(id, content)`.
+- Name each method for what the caller wants, never for how it's done. `request('previewPage', { file })` hides little, as every caller still has to know the protocol: a message's name, its fields, and what comes back.
+- Hide what's hard, and what's likely to change: a protocol, a file's format, which program does it and with which options, how long to wait, and when to try again. When one of those changes, only this folder should.
+- Take and give the app's own types, and say what went wrong in the caller's terms: that the host server is too old to fork a session, not that it has no such method.
+- Keep it small, with a lot behind it. Everyone who uses the class has to learn each public method, parameter and error, so what only the folder itself needs isn't public.
+- Don't hide what the caller has to act on. A call to another machine takes time and can fail, however well it's wrapped, so that shows in what it gives: a promise, a `status()`, or `{ unavailable: 'offline' }`.
+
+### Its folder
+
+- The folder is named after the public class, and holds everything that serves it (see "A class's folder"). Files outside import only that class, and with `import type`, the types that its methods take and give. TypeScript doesn't check this, so check it yourself.
+- When something outside needs more, give the public class a method for what it wants to do, rather than import a class from behind it.
+- A test in the folder tests what's inside. One outside gets the public class ready-made, from a helper or a mock in the folder, rather than putting it together from its parts.
+- Inside, do the same again, with each layer hiding one decision from the one above. `HostClient`, which `HostClients` has one of for each host, knows what the app asks of a host; `HostConnection`, under it, keeps the connection going; `HostServerConnection` makes lines of JSON of requests; and `HostReach` tells Docker from SSH.
+
+### Where one is missing
+
+- Several files of one folder are imported from outside it.
+- The same protocol, format or command is written out in several folders.
+- Loose files in one folder share a word in their names, as `hostInputs`, `hostProcessNames` and `hostHealths` once did in `app/ui/src/lib/`.
+- A test has to put several objects together to get the one it's about, as the tests of forks on a host once took six classes to connect to one.
+- Code about one thing has another's words in it, such as `stdin` or `JSON.parse` in the code of a chat.
+
+### Where not to add one
+
+- A class whose methods only hand their calls on hides nothing, and is one more to read. A layer earns its place by knowing something that the one above it no longer has to (see "What a method is for").
+- Code that only looks alike stays apart. Once what two callers share needs an option for each of them, put it back in both: "prefer duplication over the wrong abstraction", as Metz says.
+- What has to be read together stays together (see "One responsibility"). Many small classes that are all public leave as much to learn as before, so count how few of them the rest of the code uses, not how short they are.
+- Abstract what the code does now, not what it might do one day.
 
 ## Classes
 
@@ -20,7 +80,7 @@ As the user asked, each TypeScript file is a class with public and private membe
 
 The rest:
 
-- A file holds one exported class, named after the file in PascalCase, without `.main`: `menuStyles.ts` holds `MenuStyles`, and `hostWorktrees.main.ts` holds `HostWorktrees`. A new file is named after its class, whose name says what it is (see "Choosing names"). A class that only the file uses, such as an error it throws, can sit beside it, and classes that only its class uses go in a folder with it (see "A class's folder").
+- A file holds one exported class, named after the file in PascalCase, without `.main`: `menuStyles.ts` holds `MenuStyles`, and `claudeCommand.main.ts` holds `ClaudeCommand`. A new file is named after its class, whose name says what it is (see "Choosing names"). A class that only the file uses, such as an error it throws, can sit beside it, and classes that only its class uses go in a folder with it (see "A class's folder").
 - Everything the file defines goes in its class: its constants as `static readonly` fields, its functions as methods, and its hooks as static methods, which keep a hook's name, `use` and a capital letter, as React's tools tell a hook by it: `FollowEnd.useFollowEnd()`. Only its types stay outside the class, as TypeScript takes no types in a class: each interface in a file of its own (see "TypeScript"), and a type alias above the class.
 - What other files use is public, TypeScript's default, so it's written without `public`; everything else is `private`. That's TypeScript's `private`, not JavaScript's `#`, as Google's TypeScript style guide says.
 - A helper that keeps nothing between calls has only static members and is never made: `Attachments.isImageFile(name)`. Its methods reach the class's other static members through its name, not `this`, so each still works when it's handed on, such as to `map`.
@@ -117,13 +177,13 @@ e2e/lib/
 ```
 
 - The folder takes the class's name in kebab-case, as every folder's is (see "Naming files and folders"): `png/` for `Png`, `tab-claude/` for `TabClaude`. The files keep their names in it, and in the app, a class with a file for the page and one for the main process, such as `appUpdates.ts` and `appUpdates.main.ts`, has both there.
-- TypeScript has no package-private, so the classes in the folder stay exported, for its class alone: nothing outside the folder imports them, only the class it's named after. When something outside needs one, move that one out, as below, rather than reach into the folder for it.
+- TypeScript has no package-private, so the classes in the folder stay exported, for its class alone: nothing outside the folder imports them, only the class it's named after. When something outside needs what one does, give the folder's class a method for it (see "Abstraction"), rather than reach into the folder.
 - The same goes for a class that several of the folder's classes use, and nothing outside it: it goes in the folder of the closest class whose folder holds every class that uses it, as a component that several others use goes in the folder of the closest component that holds them all (see `app/ui/src/components/CLAUDE.md`). So folders nest: `app/host/src/processes/` holds `event-log/`, as only `EventLog` uses `LineReader` and `FileRange`, and nothing outside `processes/` uses `EventLog`.
 - A test belongs to what it tests and sits beside it, in its folder. So a class that only one class's test uses, such as `RecordingConnection`, which `server.test.ts` connects to the server with, goes in that class's folder too. Any other test that uses a class, such as an end-to-end test that drives `App`, uses it from outside.
 - So does an interface that only the folder's classes use, with each interface in a file of its own, in an `interfaces/` folder inside it when there's more than one (see "TypeScript").
 - Only a class gets a folder, or a mock with what it mocks (see "Mocks"), or each case of a list of handlers (see "Handlers"), or in `app/host/`, each kind of host, for what's that kind's alone (see "Where containers and SSH hosts differ" in `app/host/CLAUDE.md`, which says where those go, whatever uses them). What only a component uses goes in the component's `lib/` (see "Where files go" in `app/ui/CLAUDE.md`), what only an entry point uses stays beside it, and an interface that only another interface uses stays beside that one.
 - In the app, the folder goes where its class belongs, in the `lib/` or `services/` of what uses it (see "Where files go" in `app/ui/CLAUDE.md`), such as `app/ui/src/components/claude-input/lib/tab-claude/`.
-- When anything outside the folder starts using one of its classes, move that class out, to the folder of the closest class that holds both, or when no class's folder does, to where a new file that both use would go. When only the folder's own class is left in it, move that back out too, and remove the folder.
+- When something outside the folder has a use of its own for one of its classes, which has nothing to do with what the folder's class is for, move that class out, to the folder of the closest class that holds both, or when no class's folder does, to where a new file that both use would go. When only the folder's own class is left in it, move that back out too, and remove the folder.
 
 ## Mocks
 

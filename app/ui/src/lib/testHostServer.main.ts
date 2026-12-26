@@ -11,27 +11,41 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MockClaudeCli } from '../../../host/src/claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../../../host/src/claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
+import { EventBus } from '../../../host/src/event-bus/eventBus.ts';
 import type { HostServerUpdate } from '../../../host/src/host-server-update/hostServerUpdate.ts';
+import { MessageDispatcher } from '../../../host/src/messageDispatcher.ts';
+import { Pairing } from '../../../host/src/pairing.ts';
 import { Processes } from '../../../host/src/processes/processes.ts';
 import { Server } from '../../../host/src/server/server.ts';
+import { SshKeys } from '../../../host/src/sshKeys.ts';
 import { Testing } from '../../../host/src/testing.ts';
 
 export class TestHostServer {
   // The host-server command, whose connect joins a connection to the server.
   private static readonly HOST_SERVER = fileURLToPath(new URL('../../../host/src/main.ts', import.meta.url));
 
-  // The server's processes, which a test can start and list as the server does.
+  // The host key of the server's SSH server, which its proof of a pairing code is tied to. It
+  // runs none here.
+  static readonly HOST_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHostKeyOfTheContainersOwnSshServerForTests';
+
+  // The server's processes, which a test can start and list as the server does, and its event
+  // bus, which a test can subscribe to.
   readonly processes: Processes;
+  readonly eventBus: EventBus;
   // A folder of the test's own, which claude can start in.
   readonly folder: string;
+  // The pairing codes kept for apps, as the command that sets a host up leaves them.
+  readonly pairing: Pairing;
   private readonly socketPath: string;
   private readonly server: net.Server;
   // The connect commands started, for the test to drop their connections.
   private readonly commands: ChildProcessWithoutNullStreams[] = [];
 
-  private constructor(folder: string, processes: Processes, socketPath: string, server: net.Server) {
+  private constructor(folder: string, processes: Processes, eventBus: EventBus, pairing: Pairing, socketPath: string, server: net.Server) {
     this.folder = folder;
     this.processes = processes;
+    this.eventBus = eventBus;
+    this.pairing = pairing;
     this.socketPath = socketPath;
     this.server = server;
   }
@@ -40,10 +54,14 @@ export class TestHostServer {
   // itself with update, if it does.
   static async start(claudeInstaller = new MockClaudeInstaller(), update?: HostServerUpdate) {
     const folder = Testing.tempFolder();
-    const processes = new Processes({ dataDir: path.join(folder, 'data'), claude: new MockClaudeCli(), claudeInstaller });
+    const dataDir = path.join(folder, 'data');
+    const eventBus = new EventBus();
+    const processes = new Processes({ dataDir, claude: new MockClaudeCli(), claudeInstaller, eventBus });
+    new MessageDispatcher(processes, eventBus);
+    const pairing = TestHostServer.pairingIn(dataDir);
     const socketPath = Testing.socketPath();
-    const server = await Server.listen(socketPath, processes, undefined, undefined, undefined, undefined, undefined, update);
-    return new TestHostServer(folder, processes, socketPath, server);
+    const server = await Server.listen(socketPath, processes, undefined, pairing, undefined, undefined, undefined, update);
+    return new TestHostServer(folder, processes, eventBus, pairing, socketPath, server);
   }
 
   // host-server connect, started, joined to the server: what docker exec or ssh runs on a
@@ -63,6 +81,15 @@ export class TestHostServer {
     const running = this.commands.splice(0).filter((command) => command.exitCode === null && command.signalCode === null);
     for (const command of running) command.kill();
     await Promise.all(running.map((command) => once(command, 'close')));
+  }
+
+  // The pairing codes kept in the server's data (dataDir), beside HOST_KEY, as setup leaves
+  // both there.
+  private static pairingIn(dataDir: string) {
+    const hostKeyFile = SshKeys.hostKeyFile(dataDir);
+    fs.mkdirSync(path.dirname(hostKeyFile), { recursive: true });
+    fs.writeFileSync(`${hostKeyFile}.pub`, `${TestHostServer.HOST_KEY} floqix-host\n`);
+    return new Pairing(dataDir);
   }
 
   // Stops the server, its processes and its connect commands, and deletes its folder.

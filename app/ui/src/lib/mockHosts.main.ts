@@ -121,7 +121,7 @@ export class MockHosts {
   }
 
   // A mock of the host server on the local machine, in an app started with --mock-claude,
-  // whose chats there need none (see HostConnections): Claude Code is installed there, and
+  // whose chats there need none (see HostClients): Claude Code is installed there, and
   // Claude signed in, as where the app is in use.
   static localMachine(): ConnectCommand {
     const account = new MockAccount();

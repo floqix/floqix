@@ -53,7 +53,7 @@ test("the project's MCP servers are its own and yours for it alone, by name, but
   ];
 
   // When
-  const { project } = CustomizationReplies.customizations({ commands: [] }, undefined, { mcpServers }, undefined);
+  const { project } = CustomizationReplies.customizations({ commands: [] }, undefined, mcpServers, undefined);
 
   // Then
   const expected = [
@@ -84,7 +84,7 @@ test("the skills are those a message can use, not Claude Code's own commands or 
 
 test("answers that aren't as claude gives them say that Claude has nothing", () => {
   // When
-  const customizations = CustomizationReplies.customizations({}, { sources: 3 }, { mcpServers: ['inventory', null] }, { plugins: {} });
+  const customizations = CustomizationReplies.customizations({}, { sources: 3 }, [{}, { name: 3, scope: 'project' }], { plugins: {} });
 
   // Then
   assert.deepEqual(customizations, { skills: [], project: { skills: [], mcpServers: [], plugins: [] } });

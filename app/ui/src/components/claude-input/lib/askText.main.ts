@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): what claude says in a request to use a
 // tool (see ToolPermissionAsk), as text the chat can show.
-import type { ToolPermissionAsk } from './interfaces/ToolPermissionAsk.main.ts';
+import type { ToolPermissionAsk } from '../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 
 export class AskText {
   // text without the terminal's colour codes and the other control characters claude may
