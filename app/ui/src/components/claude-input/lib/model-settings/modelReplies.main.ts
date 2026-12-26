@@ -2,10 +2,10 @@
 // Electron: what claude's answers say of the model it works with and the models it offers,
 // to its get_settings and initialize requests (see ModelSettings in
 // modelSettings.main.ts, and TabClaude in tabClaude.main.ts).
-import type { ClaudeSettings, ModelChoice } from '../../../lib/bridge.ts';
-import { ModelName } from './modelName.main.ts';
-import type { InitializeReply } from '../../../lib/claude-client/interfaces/InitializeReply.main.ts';
-import type { SettingsReply } from '../../../lib/claude-client/interfaces/SettingsReply.main.ts';
+import type { ClaudeSettings, ModelChoice } from '../../../../lib/bridge.ts';
+import { ModelName } from '../modelName.main.ts';
+import type { InitializeReply } from '../../../../lib/claude-client/interfaces/InitializeReply.main.ts';
+import type { SettingsReply } from '../../../../lib/claude-client/interfaces/SettingsReply.main.ts';
 
 export class ModelReplies {
   // The environment variable that sets the effort level, which outranks a level picked in a

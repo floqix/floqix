@@ -145,7 +145,7 @@ import { ChatRuns } from '../chatRuns.main.ts';
 import { ClaudeRuns } from '../claudeRuns.main.ts';
 import { ClaudeProblems } from './claude-problems/claudeProblems.main.ts';
 import { CommandOutputReader } from './commandOutputReader.main.ts';
-import { ModelReplies } from '../modelReplies.main.ts';
+import { ModelSettings } from '../model-settings/modelSettings.main.ts';
 import { HostClaudeRecorder } from './hostClaudeRecorder.main.ts';
 import { HostClaudeRecords } from './hostClaudeRecords.main.ts';
 import { HostHealthSignals } from './hostHealthSignals.main.ts';
@@ -612,7 +612,7 @@ export class TabClaude implements ClaudeListener {
   // has picked neither, as they're then what Claude Code's settings give, which the page shows
   // for every chat that hasn't picked them; a chat that has shows its picks.
   private async tellSettings() {
-    const settings = ModelReplies.settingsOf(await this.claude.settings());
+    const settings = await ModelSettings.inUse(this.claude);
     if (settings && this.settings.hasNoPick()) Bridge.send(this.page, 'claude:settings', settings);
   }
 

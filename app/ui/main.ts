@@ -36,7 +36,6 @@ import './src/components/performance-monitor/PerformanceMonitor.main.ts';
 import './src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.main.ts';
 import './src/components/host-setup-steps/HostSetupSteps.main.ts';
 import './src/components/skills-page/SkillsPage.main.ts';
-import './src/components/claude-input/lib/modelSettings.main.ts';
 import './src/components/task-editor/TaskEditor.main.ts';
 import './src/services/session-store/sessionStore.main.ts';
 import './src/lib/host-clients/hostClients.main.ts';
