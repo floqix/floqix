@@ -24,7 +24,7 @@ const TIMEOUT = 420_000;
 type FailedDownload = { site: string; fault: Fault; exitCode: number; said: string };
 
 const NO_SERVER = 'Floqix: Its server could not be downloaded from floqix.com. Check the internet connection of this host, then run the command again.';
-const NO_NODE = "Floqix: Node.js didn't download from nodejs.org. Check this host's internet connection, then run the command again.";
+const NO_NODE = "Floqix: Node.js didn't download from nodejs.org. Check this host's internet connection, then try again.";
 const CLAUDE_CODE_DOES_NOT_FIT = "Couldn't install Claude Code there: the host's disk is full. Make some room on it, then try again.";
 
 // The script that the command downloads is about 9 KB, the server about 80 KB, and Node.js
@@ -100,7 +100,7 @@ describe('what the command downloads', { concurrency: true }, () => {
     await dialog.done(HostSetupDialog.INSTALL);
 
     // Then
-    const said = "Floqix: This host's disk is full. Make some room on it, then run the command again.";
+    const said = "Floqix: This host's disk is full. Make some room on it, then try again.";
     assert.deepEqual({ forNode, forClaude }, { forNode: { exitCode: 1, said }, forClaude: CLAUDE_CODE_DOES_NOT_FIT });
   });
 

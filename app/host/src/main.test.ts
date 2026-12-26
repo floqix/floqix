@@ -54,7 +54,7 @@ test('host-server connect joins the app to the server, which answers it', async 
 
   // Then
   const expected = [
-    { id: 1, result: { protocol: Protocol.VERSION, version: '' } },
+    { id: 1, result: { protocol: Protocol.VERSION, version: '', updatesItself: true } },
     { id: 2, result: { processes: [] } },
   ];
   assert.deepEqual(answers, expected);
@@ -172,6 +172,18 @@ test('host-server stdio answers the app over its own input and output', async (t
   // When
   server.child.stdin.write(`${JSON.stringify({ id: 1, method: 'hello', params: { protocol: Protocol.VERSION, kind: 'local-machine' } })}\n`);
   await Testing.waitFor(() => server.output().includes('\n'));
+
+  // Then
+  assert.deepEqual(JSON.parse(server.output()), { id: 1, result: { protocol: Protocol.VERSION, version: '' } });
+});
+
+test('host-server stdio answers what came in before its input ended, as an update that tries it out asks it', async () => {
+  // Given
+  const server = new HostServerCommand(['stdio'], place());
+
+  // When
+  server.child.stdin.end(`${JSON.stringify(REQUESTS[0])}\n`);
+  await server.ended();
 
   // Then
   assert.deepEqual(JSON.parse(server.output()), { id: 1, result: { protocol: Protocol.VERSION, version: '' } });

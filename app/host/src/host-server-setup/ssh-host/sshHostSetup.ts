@@ -2,7 +2,8 @@
 // command has put its files there (see site/host.sh and packaging/ssh-host/install.sh), and
 // runs setup from them. The service's unit names the version of those files (build) and the
 // port, so a service that runs with the unit it would get now is left as it is, with every
-// claude that runs on it, as a container from the same image is.
+// claude that runs on it, as a container from the same image is. A server that updates itself
+// has its service given the unit of its new files (installService).
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -37,10 +38,10 @@ export class SshHostSetup extends HostServerSetup {
   async start(port: number) {
     if (port < 1024) throw new SetupProblem(`The Floqix server can't listen on port ${port}, as it doesn't run as root. Enter a port from 1024 up in the app, then run the command it shows.`);
     this.asked = port;
-    const unit = SshHostSetup.unitOf(fs.readFileSync(SshHostSetup.UNIT, 'utf8'), this.build, port);
+    const unit = this.unitOn(port);
     const before = this.service.isRunning() ? this.service.unit() : null;
     const isUpToDate = before === unit;
-    const hasPort = isUpToDate ? SshPidFile.exists(ServerSettings.DATA) : SshHostSetup.listensOn(before, port);
+    const hasPort = isUpToDate ? SshPidFile.exists(ServerSettings.DATA) : SshHostSetup.portOf(before) === port;
     if (!hasPort && !(await PortCheck.isFree(port))) throw HostServerSetup.portInUse(port);
     if (isUpToDate) return;
     console.log(before === null ? 'Starting the Floqix server, now and each time this host boots…' : 'Restarting the Floqix server…');
@@ -48,9 +49,20 @@ export class SshHostSetup extends HostServerSetup {
     this.service.restart();
   }
 
-  // Whether a service that runs with unit, or none (null), is to have its SSH server on port.
-  static listensOn(unit: string | null, port: number) {
-    return unit?.split(/\s/).includes(`HOST_SERVER_SSH_PORT=${port}`) ?? false;
+  // Gives the service the unit that goes with these files, on the port it has, without
+  // restarting it: the server that runs, which has just updated itself to them, does that once
+  // it has told the app.
+  installService() {
+    const port = SshHostSetup.portOf(this.service.unit());
+    if (port === null) throw new SetupProblem("The Floqix server hasn't been set up on this host. Run the command that the app shows, which sets it up.");
+    this.service.install(this.unitOn(port));
+  }
+
+  // The port that a service whose unit is unit has its SSH server on, or null when it has no
+  // unit (null).
+  static portOf(unit: string | null) {
+    const port = unit && /\sHOST_SERVER_SSH_PORT=(\d+)\s/.exec(unit)?.[1];
+    return port ? Number(port) : null;
   }
 
   // When the SSH server doesn't start because another program has its port, that's what's wrong.
@@ -65,6 +77,11 @@ export class SshHostSetup extends HostServerSetup {
 
   async port() {
     return this.asked;
+  }
+
+  // The unit that goes with these files, for the service to have its SSH server on port.
+  private unitOn(port: number) {
+    return SshHostSetup.unitOf(fs.readFileSync(SshHostSetup.UNIT, 'utf8'), this.build, port);
   }
 
   // The service's unit, from the one in the files (template), with the version of the files

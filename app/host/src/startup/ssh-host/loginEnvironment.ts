@@ -34,6 +34,7 @@ export class LoginEnvironment {
     'HOST_SERVER_BUILD',
     'HOST_SERVER_UPDATE_CLAUDE',
     'HOST_SERVER_VERSION',
+    'HOST_SERVER_ARCHIVE',
   ];
 
   // Takes on the user's environment in place of this program's own, for all it runs from now
