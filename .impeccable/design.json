@@ -454,7 +454,7 @@
       "kind": "custom",
       "refersTo": "code-well",
       "description": "Commands to run, in Martian Mono on a recessed well darker than the void, ringed by a hairline; the prompts are Soft and cannot be selected.",
-      "html": "<div class=\"ds-stage\"><pre class=\"ds-pre\"><code><span class=\"ds-pr\" aria-hidden=\"true\">$ </span>git clone https://github.com/floqix/floqix.git\n<span class=\"ds-pr\" aria-hidden=\"true\">$ </span>cd floqix/ui\n<span class=\"ds-pr\" aria-hidden=\"true\">$ </span>npm install\n<span class=\"ds-pr\" aria-hidden=\"true\">$ </span>npm start</code></pre></div>",
+      "html": "<div class=\"ds-stage\"><pre class=\"ds-pre\"><code><span class=\"ds-pr\" aria-hidden=\"true\">$ </span>git clone https://github.com/floqix/floqix.git\n<span class=\"ds-pr\" aria-hidden=\"true\">$ </span>cd floqix/app/ui\n<span class=\"ds-pr\" aria-hidden=\"true\">$ </span>npm install\n<span class=\"ds-pr\" aria-hidden=\"true\">$ </span>npm start</code></pre></div>",
       "css": ".ds-stage { background: var(--void, #060918); color: var(--paper, #F3F4FA); padding: 32px; font: 400 16px/1.5 var(--text, \"Sofia Sans\", system-ui, sans-serif); } .ds-pre { margin: 0; overflow-x: auto; padding: 22px 26px; border-radius: 6px; background: rgb(3 5 16 / .7); box-shadow: 0 0 0 1px rgb(142 156 230 / .22); font: 400 14px/1.75 var(--mono, \"Martian Mono\", ui-monospace, \"Cascadia Mono\", Menlo, monospace); color: var(--mist, #D2D7EE); } .ds-pre code { font: inherit; font-variant-ligatures: none; } .ds-pr { color: var(--soft, #AEB8E6); user-select: none; }"
     },
     {
