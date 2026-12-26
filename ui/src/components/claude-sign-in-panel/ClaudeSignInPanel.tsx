@@ -30,9 +30,10 @@ import { CodeForm } from './components/CodeForm';
 // buttons are disabled; while it signs in, there's nothing to press, and they go. The
 // button that goes on, Sign in with your browser or Install Claude Code, takes the focus as
 // it comes up, when asked to (focusOnArrival), so Enter goes on, but never from a field
-// you're typing in. It takes it too when it comes back after an install or a sign-in,
-// unless you've moved on to something else since. A screen reader hears the line each time
-// it changes. In a chat too narrow for a button, its label is truncated.
+// you're typing in, when it only comes into view. It takes it too when it comes back after
+// an install or a sign-in, unless you've moved on to something else since. A screen
+// reader hears the line each time it changes. In a chat too narrow for a button, its label
+// is truncated.
 interface ClaudeSignInPanelProps {
   hostId: number | undefined;
   about?: string;
@@ -63,6 +64,9 @@ export function ClaudeSignInPanel({
     const cameBack = (lastStep.current === 'finishing' || lastStep.current === 'installing') && focused === document.body;
     const goesOn = step === 'signed-out' || step === 'not-installed';
     if (goesOn && (cameBack || (focusOnArrival && !typing))) goOnRef.current?.focus();
+    // Scrolled into view as it comes up, even from a field, as the steps above it can push
+    // it past the bottom of what scrolls.
+    else if (goesOn && focusOnArrival) goOnRef.current?.scrollIntoView({ block: 'nearest' });
     lastStep.current = step;
   }, [step, focusOnArrival]);
 
