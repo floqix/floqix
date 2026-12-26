@@ -3,10 +3,9 @@
 // user; or stopped on a problem.
 export type SetupStepState = 'pending' | 'running' | 'done' | 'found' | 'needs' | 'failed';
 
-// How a step's line looks by where it has got to, beside its icon (StepStatusIcon), in
-// Add a container and Add a host: grey before it starts, medium-weight while it runs, and
-// medium-weight in the amber or red of what it asks of you. Kept whole for Tailwind to
-// find.
+// How a step's line looks by where it has got to, beside its icon (StepStatusIcon): grey
+// before it starts, medium-weight while it runs, and medium-weight in the amber or red of
+// what it asks of you. Kept whole for Tailwind to find.
 export class SetupStepStyles {
   static readonly TITLE: Record<SetupStepState, string> = {
     pending: 'text-muted-foreground',

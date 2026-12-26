@@ -7,11 +7,10 @@
 import { once } from 'node:events';
 import net, { type AddressInfo } from 'node:net';
 import type { PageResponse } from '../../../../host/src/interfaces/PageResponse.ts';
-import type { ProcessEvent, ProcessEventBody } from '../../../../host/src/protocol.ts';
-import type { MockHost } from '../interfaces/MockHost.main.ts';
 import { MockAccount } from '../mockAccount.main.ts';
+import { MockHostClaude } from './mockHostClaude.main.ts';
 
-export class MockClaudeAuth {
+export class MockClaudeAuth extends MockHostClaude {
   // The state that shows a callback comes from claude's page, and a code that claude's
   // page is to have shown, which signs no one in anywhere.
   private static readonly STATE = 'mock';
@@ -24,27 +23,13 @@ export class MockClaudeAuth {
   // The page that says you've signed in.
   private static readonly SIGNED_IN_PAGE = 'https://platform.claude.com/oauth/code/success?app=claude-code';
 
-  private readonly name: string;
-  private readonly host: MockHost;
-  private readonly onEvent: (event: ProcessEvent) => void;
-  // How many events it has had.
-  private events = 0;
-
-  // The claude the app started on host as the process named name. onEvent is told each thing
-  // it does.
-  constructor(name: string, host: MockHost, onEvent: (event: ProcessEvent) => void) {
-    this.name = name;
-    this.host = host;
-    this.onEvent = onEvent;
-  }
-
   // Whether it mocks a claude started with args.
   static takes(args: string[]) {
     return args[0] === 'auth' && (args[1] === 'status' || args[1] === 'login');
   }
 
-  // Does what claude does with args. With links, it hands on the page it opens in a
-  // browser.
+  // Says whether Claude is signed in, or signs it in. With links, it hands on the page it
+  // opens in a browser.
   start(args: string[], links: boolean) {
     if (args[1] === 'status') this.sayStatus();
     else void this.openPages(links);
@@ -61,14 +46,10 @@ export class MockClaudeAuth {
 
   // Answers the page's OAuth callback, at url, and signs Claude in when it comes from
   // claude's page.
-  visit(url: string): PageResponse {
+  override visit(url: string): PageResponse {
     if (new URL(url).searchParams.get('state') !== MockClaudeAuth.STATE) return { status: 400, type: 'text/plain', text: 'Invalid state parameter' };
     this.signIn();
     return { status: 302, location: MockClaudeAuth.SIGNED_IN_PAGE, text: '' };
-  }
-
-  kill() {
-    this.tell({ type: 'exit', code: null, signal: 'SIGTERM' });
   }
 
   private sayStatus() {
@@ -104,10 +85,6 @@ export class MockClaudeAuth {
       data: "Couldn't log in: That code wasn't accepted. It may be incomplete, expired, already used, or from an earlier sign-in attempt. Sign in again to get a new code.\n",
     });
     this.tell({ type: 'exit', code: 1, signal: null });
-  }
-
-  private tell(body: ProcessEventBody) {
-    this.onEvent({ process: this.name, seq: ++this.events, ...body });
   }
 
   // A port on localhost that nothing listens on.

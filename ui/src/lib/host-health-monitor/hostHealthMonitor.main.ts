@@ -14,9 +14,9 @@
 //
 // The one thing a host can't find out by itself is that Anthropic refuses its sign-in, as claude
 // there still says it's signed in. A chat finds out (signInRefused), and the host is unhealthy
-// from then on, whatever its own checks say, until Claude answers in a chat there or you've
-// signed in there again (signInWorks). The app remembers it when it's opened again too (see
-// RefusedSignIns).
+// from then on, whatever its own checks say, until Claude answers in a chat there
+// (signInWorks), or its sign-in there is found to work, as once you've signed in again (see
+// ClaudeSignIn). The app remembers it when it's opened again too (see RefusedSignIns).
 import type { HostHealth, HostHealthStatus } from '../bridge.ts';
 import { ClaudeCommand } from '../claudeCommand.main.ts';
 import type { HostConnection } from '../host-connection/hostConnection.main.ts';
@@ -84,8 +84,7 @@ export class HostHealthMonitor {
     this.tell();
   }
 
-  // Claude has just answered in a chat there, or you've just signed in there again, so a
-  // refusal from before no longer holds.
+  // Claude has just answered in a chat there, so a refusal from before no longer holds.
   signInWorks() {
     this.refused.remove(this.connection.host.id);
     this.tell();

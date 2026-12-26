@@ -1,4 +1,4 @@
-import { ClaudeSignInPanel } from '@/components/claude-sign-in-panel/ClaudeSignInPanel';
+import { useRef, type RefObject } from 'react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { SidePanel, SidePanelSection } from '@/components/common/SidePanel';
 import { StatusIndicator } from '@/components/status-indicator/StatusIndicator';
@@ -7,35 +7,41 @@ import { ConcurrencyLimitWords } from '@/lib/concurrencyLimitWords';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { SessionStates } from '@/lib/sessionStates';
 import { SessionWords } from '@/lib/sessionWords';
+import { HostStatuses } from '@/services/hostStatuses';
 import type { HostListing } from '../lib/HostListing';
 import { HostStatusCell } from './HostStatusCell';
 
-// The statuses that signing Claude in puts right, or is putting right.
-const SIGN_IN_STATUSES: HostListing['status'][] = ['not-installed', 'installing', 'signed-out', 'signing-in'];
-
 // The panel beside the Hosts page's table, for the host whose name you clicked (listing): its
-// status, with Retry while it's offline (onRetry), and where Claude Code isn't installed or
-// Claude is signed out there, what installs it and signs Claude in (ClaudeSignInPanel); its sessions, each with its indicator, its project and
-// what Claude is doing in it, or where it is in line (positionInLineOf), which a click opens
-// (onOpenSession); and its projects, with New project to start another (onNewProject). While
-// the app can't reach the host, it says that this is as the app last had it. Where the page
-// hasn't room for both, it covers the table (covering; see SidePanel).
+// status, with Reconnect while it's offline (onReconnect); its sessions, each with its
+// indicator, its project and what Claude is doing in it, or where it is in line
+// (positionInLineOf), which a click opens (onOpenSession); and its projects, with New project
+// to start another (onNewProject), but on a host that was never set up, where one couldn't
+// run. While the app can't reach the host, it says that this is as the app last had it.
+// onReconnect takes New project's button, which has the focus once the host is reconnected
+// and Reconnect has gone. Where the page hasn't room for both, it covers the table (covering;
+// see SidePanel).
 interface HostPanelProps {
   listing: HostListing;
   covering: boolean;
   positionInLineOf: (tab: Tab) => PositionInLine | undefined;
   onOpenSession: (id: number) => void;
   onNewProject: () => void;
-  onRetry: () => void;
+  onReconnect: (returnFocusTo: RefObject<HTMLElement | null>) => void;
   onClose: () => void;
 }
 
-export function HostPanel({ listing, covering, positionInLineOf, onOpenSession, onNewProject, onRetry, onClose }: HostPanelProps) {
-  const { host, name, where, status, projects, sessions } = listing;
-  const kind = listing.kind === 'ssh' ? 'host' : 'container';
+export function HostPanel({ listing, covering, positionInLineOf, onOpenSession, onNewProject, onReconnect, onClose }: HostPanelProps) {
+  const statuses = HostStatuses.useHostStatuses();
+  const newProjectRef = useRef<HTMLButtonElement>(null);
+  const { host, name, where, kind, status, projects, sessions } = listing;
+  const reached = !host || statuses.statusOf(host.id) === 'connected';
 
   function handleNewProject() {
     onNewProject();
+  }
+
+  function handleReconnect() {
+    onReconnect(newProjectRef);
   }
 
   return (
@@ -46,25 +52,20 @@ export function HostPanel({ listing, covering, positionInLineOf, onOpenSession, 
       covering={covering}
       onClose={onClose}
       actions={
-        status !== 'not-set-up' && (
-          <button type="button" onClick={handleNewProject} className={PageButtons.SECONDARY_SM}>
+        (!host || !HostStatuses.neverSetUp(host)) && (
+          <button ref={newProjectRef} type="button" onClick={handleNewProject} className={PageButtons.SECONDARY_SM}>
             New project
           </button>
         )
       }
     >
       <SidePanelSection title="Status">
-        <HostStatusCell name={name} status={status} onRetry={onRetry} />
+        <HostStatusCell name={name} status={status} onReconnect={handleReconnect} />
         {status === 'offline' && (
-          <p className="text-small text-muted-foreground">The app can't reach this {kind}. What's below is as the app last had it.</p>
-        )}
-        {status === 'not-set-up' && (
-          <p className="text-small text-muted-foreground">Add it again, at the same address, to set it up. That keeps its projects.</p>
-        )}
-        {host && SIGN_IN_STATUSES.includes(status) && (
-          <div className="pt-1">
-            <ClaudeSignInPanel hostId={host.id} />
-          </div>
+          <p className="text-small text-muted-foreground">
+            Claude can't work {kind === 'ssh' ? 'on this host' : 'in this container'} until it's reconnected.
+            {!reached && " What's below is as the app last had it."}
+          </p>
         )}
       </SidePanelSection>
       <SidePanelSection title="Sessions">

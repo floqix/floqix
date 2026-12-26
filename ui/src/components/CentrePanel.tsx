@@ -27,20 +27,20 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 // The panel beside the sidebar: the chat of the tab you're in (openTabId), or, in its
 // place, the page the sidebar opened (page), the Skills page (SkillsPage), which lists the
 // skills of the projects (projects) on the hosts there are (hosts), the Hosts page
-// (HostsPage), which lists those hosts and removes one through onRemoveHost, the Projects
-// page (ProjectsPage), which lists the projects, starts a session in one (onAddTab),
-// and renames it, saves its settings or deletes it (onRenameProject, onSaveProjectSettings
-// and onDeleteProject), the Performance page (PerformanceMonitor), the Settings page
-// (SettingsPage), on its tab (settingsTab), which picking another changes through
-// onOpenSettings, or the Tasks page (TasksPage), which lists the tasks (tasks) and
-// opens two more in its place: a task's page (TaskPage, openTask), and the page New
-// task opens to write one on (NewTaskPage), with what's written so far (taskDraft).
-// Tasks, on either, goes back to it (onOpenTasks). They report what you do to the
-// tasks, by their IDs, and to the draft through onNewTask and the props after it,
-// show the projects a task can be for (projects), and find the session that works
-// on a task, if one does, with sessionOf. A task's row on the Tasks page and the
-// task's own page each have a button that opens the chat of that session, through
-// onOpenTab. Every tab in tabs has its own chat (ClaudeInput), which stays open, hidden,
+// (HostsPage), which lists those hosts, reconnects one through onReconnectHost and removes
+// one through onRemoveHost, the Projects page (ProjectsPage), which lists the projects, starts
+// a session in one (onAddTab), and renames it, saves its settings or deletes it
+// (onRenameProject, onSaveProjectSettings and onDeleteProject), the Performance page
+// (PerformanceMonitor), the Settings page (SettingsPage), on its tab (settingsTab), which
+// picking another changes through onOpenSettings, or the Tasks page (TasksPage), which lists
+// the tasks (tasks) and opens two more in its place: a task's page (TaskPage, openTask), and
+// the page New task opens to write one on (NewTaskPage), with what's written so far
+// (taskDraft). Tasks, on either, goes back to it (onOpenTasks). They report what you do to the
+// tasks, by their IDs, and to the draft through onNewTask and the props after it, show the
+// projects a task can be for (projects), and find the session that works on a task, if one
+// does, with sessionOf. A task's row on the Tasks page and the task's own page each have a
+// button that opens the chat of that session, through onOpenTab. Every tab in tabs has its own
+// chat (ClaudeInput), which stays open, hidden,
 // while another shows, so a reply that comes for it is there when you go back. Each picks
 // up its conversation where it was saved (restored), works in its tab's folder (folderOf)
 // on its host (hostOf), asks Claude to pick up its tab's task when it's at To do
@@ -85,6 +85,7 @@ interface CentrePanelProps {
   onDeleteTasks: (ids: number[]) => void;
   onOpenTasks: () => void;
   onOpenTab: (id: number) => void;
+  onReconnectHost: (id: number, host: Pick<Host, 'address' | 'reach' | 'linux'>) => void;
   onRemoveHost: (id: number) => void;
   onAddTab: (projectId: number) => void;
   onRenameProject: (id: number, name: string) => void;
@@ -138,6 +139,7 @@ export function CentrePanel({
   onDeleteTasks,
   onOpenTasks,
   onOpenTab,
+  onReconnectHost,
   onRemoveHost,
   onAddTab,
   onRenameProject,
@@ -253,6 +255,7 @@ export function CentrePanel({
                 tabs={tabs}
                 positionInLineOf={positionInLineOf}
                 onOpenSession={onOpenTab}
+                onReconnectHost={onReconnectHost}
                 onRemoveHost={onRemoveHost}
               />
             </Profiler>

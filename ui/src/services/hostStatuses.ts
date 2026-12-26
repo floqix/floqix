@@ -2,9 +2,9 @@
 // chats, which both show it. The main process keeps a connection to each host (see
 // HostConnections in hostConnections.main.ts), and says how each one is, then each time
 // that changes, which this keeps for the page. Retry has the main process try a host
-// again now (retry). A host that Add a host has just reached counts as connected while the
-// main process makes its connection (reached), so its row doesn't show it offline for the
-// moment that takes.
+// again now (retry). A host that Add a host or Reconnect has just reached counts as connected
+// while the main process makes its connection (reached), so its row doesn't show it offline
+// for the moment that takes.
 //
 // One HostStatuses keeps it for the whole page, a service that components are handed
 // rather than import: renderer.tsx makes it as the page loads and provides it
@@ -20,8 +20,8 @@ export class HostStatuses {
 
   // Each host's status as the main process last said, by the host's ID.
   private readonly statuses = new Map<number, HostStatus>();
-  // The hosts Add a host has just reached, which count as connected until the main process
-  // has tried to reach them.
+  // The hosts Add a host or Reconnect has just reached, which count as connected until the
+  // main process has tried to reach them.
   private readonly justReached = new Set<number>();
   private readonly listeners = new Set<() => void>();
   // Goes up with each change, for React to tell one state from the next.
@@ -57,8 +57,9 @@ export class HostStatuses {
     return this.statuses.get(id) ?? 'offline';
   }
 
-  // Add a host has just reached the host with the ID id, which the main process is asked
-  // to connect to now. It counts as connected until that attempt ends, however it ends.
+  // Add a host or Reconnect has just reached the host with the ID id, which the main process
+  // is asked to connect to now. It counts as connected until that attempt ends, however it
+  // ends.
   reached(id: number) {
     this.justReached.add(id);
     this.changed();
@@ -71,7 +72,7 @@ export class HostStatuses {
   }
 
   // What the main process says of the host with the ID id: its status now. A try that
-  // ends ends what Add a host's reaching it stood in for.
+  // ends ends what reaching it stood in for (see reached).
   private readonly take = (id: number, status: HostStatus) => {
     this.statuses.set(id, status);
     if (status !== 'connecting') this.justReached.delete(id);

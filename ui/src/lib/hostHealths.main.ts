@@ -40,6 +40,12 @@ export class HostHealths {
     return HostHealths.monitors.get((connection?.host ?? HostConnection.LOCAL_MACHINE).id);
   }
 
+  // The hosts where Claude's sign-in was refused, and hasn't worked since.
+  static refused() {
+    HostHealths.refusedSignIns ??= new RefusedSignIns(app.getPath('userData'));
+    return HostHealths.refusedSignIns;
+  }
+
   // Has the host whose ID is id check itself now, as the page asks. The local machine's host
   // server is started for it, which shows as connecting until it has.
   private static checkNow(id: number) {
@@ -47,11 +53,10 @@ export class HostHealths {
     HostHealths.monitors.get(id)?.checkNow();
   }
 
-  // Watches the host that connection, just made, is to reach, in place of what watched it on
-  // the app's connection to it before, if any, whose last word the page still has.
+  // Watches the host that connection, just made, is to reach, also once the host has moved,
+  // as its connection moves with it (see HostConnection.moveTo).
   private static watch(connection: HostConnection) {
     const { id } = connection.host;
-    HostHealths.monitors.get(id)?.stop();
     const monitor = new HostHealthMonitor(connection, HostHealths.refused(), (health) => HostHealths.tell(id, health));
     HostHealths.monitors.set(id, monitor);
     HostHealths.tell(id, monitor.health());
@@ -65,11 +70,6 @@ export class HostHealths {
       HostHealths.monitors.delete(id);
       HostHealths.refused().remove(id);
     }
-  }
-
-  private static refused() {
-    HostHealths.refusedSignIns ??= new RefusedSignIns(app.getPath('userData'));
-    return HostHealths.refusedSignIns;
   }
 
   // Tells every window how the host whose ID is id is now.

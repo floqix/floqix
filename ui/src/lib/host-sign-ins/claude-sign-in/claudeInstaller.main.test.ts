@@ -107,3 +107,47 @@ test('a container too old to install Claude Code says how to update it', async (
   // Then
   assert.equal(problem, 'The container build-box is too old to install Claude Code. To update it, recreate the container from the latest image.');
 });
+
+test("is downloading Anthropic's installer until the host server says it has", () => {
+  // Given
+  const printed = '';
+
+  // When
+  const stage = ClaudeInstaller.stageOf(printed);
+
+  // Then
+  assert.equal(stage, 'installer');
+});
+
+test('is downloading Claude Code once the host server says it has downloaded the installer', () => {
+  // Given
+  const printed = "Downloaded Anthropic's installer.\n";
+
+  // When
+  const stage = ClaudeInstaller.stageOf(printed);
+
+  // Then
+  assert.equal(stage, 'claude-code');
+});
+
+test('is setting the claude command up once the installer says so', () => {
+  // Given
+  const printed = `Downloaded Anthropic's installer.\n${SETTING_UP}`;
+
+  // When
+  const stage = ClaudeInstaller.stageOf(printed);
+
+  // Then
+  assert.equal(stage, 'set-up');
+});
+
+test('goes from the installer straight to setting Claude Code up on a host server from before it said it had downloaded the installer', () => {
+  // Given
+  const printed = SETTING_UP;
+
+  // When
+  const stage = ClaudeInstaller.stageOf(printed);
+
+  // Then
+  assert.equal(stage, 'set-up');
+});

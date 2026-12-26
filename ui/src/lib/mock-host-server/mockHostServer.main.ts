@@ -3,10 +3,11 @@
 // would join it (see ConnectCommand), for an app started with --mock-hosts (see MockHosts),
 // and for the tests of signing Claude in on a host. It answers hello, installs Claude Code
 // where the host has none yet (see MockClaudeInstaller), and runs a claude that's asked
-// about its sign-in (see MockClaudeAuth). It refuses to run any other: a chat on a mock host
-// works with the mock claude (--mock-claude), which needs no host. Any page Claude previews
-// there is the same one, and none of its folders is in a git repository, so a fork there
-// gets no worktree. Each request it answers has a handler (see MockRequestHandlers).
+// about its sign-in or its plan's usage (see MockHostClaude). It refuses to run any other: a
+// chat on a mock host works with the mock claude (--mock-claude), which needs no host. Any
+// page Claude previews there is the same one, and none of its folders is in a git
+// repository, so a fork there gets no worktree. Each request it answers has a handler (see
+// MockRequestHandlers).
 import { setTimeout as sleep } from 'node:timers/promises';
 import { PassThrough } from 'node:stream';
 import type { ProcessEvent } from '../../../../host/src/protocol.ts';
@@ -14,8 +15,8 @@ import { JsonLines } from '../jsonLines.main.ts';
 import type { MockHost } from '../interfaces/MockHost.main.ts';
 import type { MockRequest } from './interfaces/MockRequest.main.ts';
 import { MockRequestHandlers } from './mock-request-handlers/mockRequestHandlers.main.ts';
-import type { MockClaudeAuth } from './mockClaudeAuth.main.ts';
 import type { MockClaudeInstaller } from './mockClaudeInstaller.main.ts';
+import type { MockHostClaude } from './mockHostClaude.main.ts';
 
 export class MockHostServer {
   // Where the app writes its requests, where the answers come back, and the errors, as a
@@ -27,7 +28,7 @@ export class MockHostServer {
   private readonly requests = new JsonLines<MockRequest>();
   private readonly host: MockHost;
   // The claudes and the installers running, by the names the app gave them.
-  private readonly claudes = new Map<string, MockClaudeAuth>();
+  private readonly claudes = new Map<string, MockHostClaude>();
   private readonly installers = new Map<string, MockClaudeInstaller>();
   private readonly handlers: MockRequestHandlers;
 

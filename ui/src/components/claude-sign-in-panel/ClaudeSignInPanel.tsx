@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { ExternalLink } from '@mynaui/icons-react';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
+import { SetupStepSummary } from '@/components/setup-step-summary/SetupStepSummary';
 import type { SignInState } from '@/lib/bridge';
+import { InstallSteps } from '@/lib/installSteps';
 import { HostSignIns } from '@/services/hostSignIns';
 import { BusyLine } from './components/BusyLine';
 import { CodeForm } from './components/CodeForm';
@@ -15,8 +17,10 @@ import { CodeForm } from './components/CodeForm';
 // HostSignIns keeps, so another panel for the same host shows the same.
 //
 // Where Claude Code isn't installed yet, as in a new container, that comes first: the panel
-// says so, or in red, why it couldn't be installed, over a button that installs it, and
-// goes on to the sign-in by itself once it's there.
+// says so, over a button that installs it, and goes on to the sign-in by itself once it's
+// there. While it installs, the panel shows a step for each thing the installer does
+// (InstallSteps), as the steps that set a host up do, and when the install fails, at which
+// step, why and Try again.
 //
 // It keeps two rows, a line of text and its buttons, so what's around it stays where it
 // is: the line says before you press what will happen (about), or in red, what came of
@@ -26,9 +30,10 @@ import { CodeForm } from './components/CodeForm';
 // buttons are disabled; while it signs in, there's nothing to press, and they go. The
 // button that goes on, Sign in with your browser or Install Claude Code, takes the focus as
 // it comes up, when asked to (focusOnArrival), so Enter goes on, but never from a field
-// you're typing in. It takes it too when it comes back after an install or a sign-in,
-// unless you've moved on to something else since. A screen reader hears the line each time
-// it changes. In a chat too narrow for a button, its label is truncated.
+// you're typing in, when it only comes into view. It takes it too when it comes back after
+// an install or a sign-in, unless you've moved on to something else since. A screen
+// reader hears the line each time it changes. In a chat too narrow for a button, its label
+// is truncated.
 interface ClaudeSignInPanelProps {
   hostId: number | undefined;
   about?: string;
@@ -47,6 +52,9 @@ export function ClaudeSignInPanel({
   const step = state?.step;
   // Whether Claude's page is open in your browser, so it's there that you go on.
   const opened = step === 'browser';
+  const installSteps = InstallSteps.useInstallSteps(state);
+  // Whether Claude Code is being installed, or failed to install, which the panel shows as steps.
+  const installing = step === 'installing' || (step === 'not-installed' && state?.problem !== undefined);
   // Nothing can be pressed until claude there has said that it isn't signed in.
   const waiting = step === undefined || step === 'checking' || step === 'installing';
 
@@ -56,6 +64,9 @@ export function ClaudeSignInPanel({
     const cameBack = (lastStep.current === 'finishing' || lastStep.current === 'installing') && focused === document.body;
     const goesOn = step === 'signed-out' || step === 'not-installed';
     if (goesOn && (cameBack || (focusOnArrival && !typing))) goOnRef.current?.focus();
+    // Scrolled into view as it comes up, even from a field, as the steps above it can push
+    // it past the bottom of what scrolls.
+    else if (goesOn && focusOnArrival) goOnRef.current?.scrollIntoView({ block: 'nearest' });
     lastStep.current = step;
   }, [step, focusOnArrival]);
 
@@ -75,6 +86,8 @@ export function ClaudeSignInPanel({
   function handleCode(code: string) {
     if (hostId !== undefined) signIns.giveCode(hostId, code);
   }
+
+  if (installing) return <SetupStepSummary steps={installSteps} label="Installing Claude Code" onRetry={handleInstall} />;
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -125,7 +138,6 @@ function SignInLine({ state, about, onOpenAgain }: SignInLineProps) {
   }
 
   if (state?.step === 'checking') return <BusyLine>Checking whether Claude is signed in there…</BusyLine>;
-  if (state?.step === 'installing') return <BusyLine>Installing Claude Code with Anthropic's installer. This can take a minute.</BusyLine>;
   if (state?.step === 'opening') return <BusyLine>Opening Claude's page in your browser…</BusyLine>;
   if (state?.step === 'browser') return <BusyLine>Waiting for your browser. This goes on by itself once you've signed in there.</BusyLine>;
   if (state?.step === 'finishing') return <BusyLine>Signing Claude in…</BusyLine>;
@@ -150,7 +162,7 @@ function SignInLine({ state, about, onOpenAgain }: SignInLineProps) {
       </p>
     );
   }
-  if (state?.problem !== undefined) return <span className="text-destructive">{state.problem}</span>;
+  if (state && 'problem' in state && state.problem !== undefined) return <span className="text-destructive">{state.problem}</span>;
   if (state?.step === 'not-installed') return "Claude Code isn't installed there yet. Install it with Anthropic's installer, then sign in.";
   return about;
 }

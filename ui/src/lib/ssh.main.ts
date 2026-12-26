@@ -6,7 +6,7 @@
 // (see Worktrees in host/src/worktrees/worktrees.ts). Windows 10 and later come with
 // OpenSSH's client (C:\Windows\System32\OpenSSH\ssh.exe), macOS has always had it, and most
 // Linux systems have it, in openssh-client. Where there's none, it fails to start with
-// ENOENT, which Add a container and Add a host say (see SetupProblems). Every system's ssh is
+// ENOENT, which the steps that set a host up say (see SetupProblems). Every system's ssh is
 // OpenSSH, so it takes the same options everywhere and prints the same errors.
 import { spawn } from 'node:child_process';
 import { AppKey } from './appKey.main.ts';

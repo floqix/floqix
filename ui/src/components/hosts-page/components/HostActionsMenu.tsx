@@ -6,6 +6,7 @@ import { IconButton } from '@/components/common/IconButton';
 import { MenuFocus } from '@/components/common/lib/menuFocus';
 import { MenuStyles } from '@/components/common/lib/menuStyles';
 import { RemoveHostDialog } from '@/components/RemoveHostDialog';
+import { HostStatuses } from '@/services/hostStatuses';
 import type { HostListing } from '../lib/HostListing';
 
 // The ⋮ at the end of a host's row on the Hosts page (listing) and its menu: New project,
@@ -22,7 +23,8 @@ interface HostActionsMenuProps {
 export function HostActionsMenu({ listing, onNewProject, onRemove }: HostActionsMenuProps) {
   const [confirming, setConfirming] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const { name, kind, status, projects } = listing;
+  const { host, name, kind, projects } = listing;
+  const canRunProjects = !host || !HostStatuses.neverSetUp(host);
 
   function handleNewProject() {
     onNewProject();
@@ -58,13 +60,13 @@ export function HostActionsMenu({ listing, onNewProject, onRemove }: HostActions
             onCloseAutoFocus={handleCloseAutoFocus}
             className={`${MenuStyles.PANEL} origin-(--radix-dropdown-menu-content-transform-origin)`}
           >
-            {status !== 'not-set-up' && (
+            {canRunProjects && (
               <DropdownMenu.Item onSelect={handleNewProject} className={`${MenuStyles.ROW} ${MenuStyles.ROW_GREY}`}>
                 <FolderPlus size={15} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />
                 <span className="min-w-0 truncate">New project</span>
               </DropdownMenu.Item>
             )}
-            {kind !== 'local' && status !== 'not-set-up' && <DropdownMenu.Separator className={MenuStyles.SEPARATOR} />}
+            {kind !== 'local' && canRunProjects && <DropdownMenu.Separator className={MenuStyles.SEPARATOR} />}
             {kind !== 'local' && (
               <DropdownMenu.Item onSelect={handleRemoveRequest} className={`${MenuStyles.ROW} ${MenuStyles.ROW_RED}`}>
                 <Trash size={15} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />

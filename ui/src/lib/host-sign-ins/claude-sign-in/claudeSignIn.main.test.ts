@@ -4,7 +4,10 @@
 // Code, as a new container does, with an installer that goes as the test says (install).
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import fs from 'node:fs';
 import net, { type AddressInfo } from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import { Testing } from '../../../../../host/src/testing.ts';
@@ -15,6 +18,7 @@ import { HostServerConnection } from '../../hostServerConnection.main.ts';
 import type { MockHost } from '../../interfaces/MockHost.main.ts';
 import { MockAccount } from '../../mockAccount.main.ts';
 import { MockHostServer } from '../../mock-host-server/mockHostServer.main.ts';
+import { RefusedSignIns } from '../../refusedSignIns.main.ts';
 import { ClaudeSignIn } from './claudeSignIn.main.ts';
 
 const HOST: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
@@ -39,10 +43,18 @@ async function freePort(t: TestContext) {
   return port;
 }
 
+// The hosts where Claude's sign-in was refused in a chat, none yet, kept in a folder of the
+// test's own, which is deleted once the test is done.
+function refusedSignIns(t: TestContext) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-refused-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  return new RefusedSignIns(folder);
+}
+
 // Signing Claude in on a mock host (options says how it differs from one that's just been
 // set up), with the pages it opened and each state it told, all ended once the test is
-// done.
-async function signInOn(t: TestContext, options: Partial<MockHost> = {}) {
+// done. refused has the hosts where the sign-in was refused in a chat before.
+async function signInOn(t: TestContext, options: Partial<MockHost> = {}, refused = refusedSignIns(t)) {
   const host: MockHost = { account: new MockAccount(), port: options.port ?? (await freePort(t)), ...options };
   const servers: MockHostServer[] = [];
   const open = () => {
@@ -55,7 +67,7 @@ async function signInOn(t: TestContext, options: Partial<MockHost> = {}) {
   connection.connect();
   const opened: string[] = [];
   const states: SignInState[] = [];
-  const signIn = new ClaudeSignIn(connection, (url) => opened.push(url), (state) => states.push(state));
+  const signIn = new ClaudeSignIn(connection, refused, (url) => opened.push(url), (state) => states.push(state));
   t.after(() => signIn.stop());
   return { host, servers, opened, states, signIn };
 }
@@ -101,23 +113,122 @@ test('says which account Claude is signed in with on the host', async (t) => {
   assert.deepEqual(signIn.state(), { step: 'signed-in', account: MockAccount.EMAIL });
 });
 
-test('tells the state it was in before with each new one', async (t) => {
+test('says that Claude is signed out once Anthropic has rejected its sign-in, though claude still says otherwise', async (t) => {
   // Given
-  const connection = new HostConnection(HOST, () => Promise.reject(new Error('Nothing answered.')), NAMES);
-  t.after(() => connection.close());
-  const told: SignInState[][] = [];
-  const signIn = new ClaudeSignIn(connection, () => {}, (state, before) => told.push([before, state]));
+  const account = MockAccount.signedIn();
+  account.reject();
+  const { signIn } = await signInOn(t, { account });
 
   // When
-  signIn.notInstalled();
+  signIn.check();
+  await Testing.waitFor(() => signIn.state().step !== 'checking');
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'signed-out' });
+});
+
+test("takes claude's word that it's signed in while it can't reach Anthropic", async (t) => {
+  // Given
+  const { signIn } = await signInOn(t, { account: MockAccount.signedIn(), noInternet: true });
+
+  // When
+  signIn.check();
+  await Testing.waitFor(() => signIn.state().step !== 'checking');
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'signed-in', account: MockAccount.EMAIL });
+});
+
+test("counts Claude as signed out where its sign-in was refused in a chat, while Anthropic can't be asked about it", async (t) => {
+  // Given
+  const refused = refusedSignIns(t);
+  refused.add(HOST.id);
+  const { signIn } = await signInOn(t, { account: MockAccount.signedIn(), noInternet: true }, refused);
+
+  // When
+  signIn.check();
+  await Testing.waitFor(() => signIn.state().step !== 'checking');
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'signed-out' });
+});
+
+test('says that Claude is signed in once Anthropic accepts a sign-in that was refused in a chat', async (t) => {
+  // Given
+  const refused = refusedSignIns(t);
+  refused.add(HOST.id);
+  const { signIn } = await signInOn(t, { account: MockAccount.signedIn() }, refused);
+
+  // When
+  signIn.check();
+  await Testing.waitFor(() => signIn.state().step !== 'checking');
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'signed-in', account: MockAccount.EMAIL });
+});
+
+test('forgets that a chat was refused once Anthropic accepts the sign-in', async (t) => {
+  // Given
+  const refused = refusedSignIns(t);
+  refused.add(HOST.id);
+  const { signIn } = await signInOn(t, { account: MockAccount.signedIn() }, refused);
+
+  // When
+  signIn.check();
+  await Testing.waitFor(() => signIn.state().step !== 'checking');
+
+  // Then
+  assert.equal(refused.has(HOST.id), false);
+});
+
+test('says at once that Claude is signed out when a chat finds that it is', async (t) => {
+  // Given
+  const { signIn } = await signInOn(t);
+
+  // When
   signIn.signedOut();
 
   // Then
-  const expected = [
-    [{ step: 'checking' }, { step: 'not-installed' }],
-    [{ step: 'not-installed' }, { step: 'signed-out' }],
-  ];
-  assert.deepEqual(told, expected);
+  assert.deepEqual(signIn.state(), { step: 'signed-out' });
+});
+
+test('says that Claude is signed in once it answers in a chat, though nothing has asked yet', async (t) => {
+  // Given
+  const { signIn } = await signInOn(t);
+
+  // When
+  signIn.works();
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'signed-in' });
+});
+
+test('says that Claude is signed in once it answers in a chat again', async (t) => {
+  // Given
+  const { signIn } = await signInOn(t);
+  signIn.signedOut();
+
+  // When
+  signIn.works();
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'signed-in' });
+});
+
+test('a new sign-in counts, though the one before was refused in a chat', async (t) => {
+  // Given
+  const refused = refusedSignIns(t);
+  refused.add(HOST.id);
+  const { signIn } = await signInOn(t, { account: MockAccount.signedIn(), noInternet: true }, refused);
+  signIn.signIn('code');
+  await reaches(signIn, 'code');
+
+  // When
+  signIn.giveCode('whole#code');
+  await reaches(signIn, 'signed-in');
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'signed-in', account: MockAccount.EMAIL });
 });
 
 test("tries at once to reach a host the app can't reach, to ask whether Claude is signed in there", async (t) => {
@@ -132,7 +243,7 @@ test("tries at once to reach a host the app can't reach, to ask whether Claude i
   t.after(() => connection.close());
   connection.connect();
   await setImmediate();
-  const signIn = new ClaudeSignIn(connection, () => {}, () => {});
+  const signIn = new ClaudeSignIn(connection, refusedSignIns(t), () => {}, () => {});
 
   // When
   signIn.check();
@@ -150,7 +261,13 @@ test("installs Claude Code where there's none, then asks whether Claude is signe
   await reaches(signIn, 'signed-out');
 
   // Then
-  assert.deepEqual(states, [{ step: 'checking' }, { step: 'installing' }, { step: 'signed-out' }]);
+  assert.deepEqual(states, [
+    { step: 'checking' },
+    { step: 'installing', stage: 'installer' },
+    { step: 'installing', stage: 'claude-code' },
+    { step: 'installing', stage: 'set-up' },
+    { step: 'signed-out' },
+  ]);
 });
 
 test('installs nothing where Claude Code is installed already', async (t) => {
@@ -189,7 +306,7 @@ test("says why Claude Code couldn't be installed", async (t) => {
 
   // Then
   const problem = "Couldn't install Claude Code there: curl: (22) The requested URL returned error: 503";
-  assert.deepEqual(signIn.state(), { step: 'not-installed', problem });
+  assert.deepEqual(signIn.state(), { step: 'not-installed', problem, failedAt: 'claude-code' });
 });
 
 test('installs Claude Code once when asked twice', async (t) => {
@@ -213,7 +330,13 @@ test('starts installing at once in a chat that has found no Claude Code there', 
   await signIn.install();
 
   // Then
-  assert.deepEqual(states, [{ step: 'not-installed' }, { step: 'installing' }, { step: 'signed-out' }]);
+  assert.deepEqual(states, [
+    { step: 'not-installed' },
+    { step: 'installing', stage: 'installer' },
+    { step: 'installing', stage: 'claude-code' },
+    { step: 'installing', stage: 'set-up' },
+    { step: 'signed-out' },
+  ]);
 });
 
 test('neither a chat that finds no Claude Code nor a press to sign in changes an install under way', async (t) => {
@@ -227,7 +350,7 @@ test('neither a chat that finds no Claude Code nor a press to sign in changes an
   signIn.signIn('browser');
 
   // Then
-  assert.deepEqual(signIn.state(), { step: 'installing' });
+  assert.equal(signIn.state().step, 'installing');
 });
 
 test('an install stopped on the way leaves Claude Code not installed', async (t) => {
@@ -477,6 +600,19 @@ test("the browser finds nothing to come back to once you've stopped signing in",
 
   // Then
   await assert.rejects(coming);
+});
+
+test('a chat that Claude answers in leaves a sign-in under way as it is', async (t) => {
+  // Given
+  const { signIn } = await signInOn(t);
+  signIn.signIn('browser');
+  await reaches(signIn, 'browser');
+
+  // When
+  signIn.works();
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'browser' });
 });
 
 test('a chat that finds Claude signed out leaves a sign-in under way as it is', async (t) => {

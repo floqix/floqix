@@ -171,8 +171,8 @@ The server answers `health` with the names of the checks that fail (`HealthCheck
 
 How it goes:
 
-- As the user asked, no check sends Claude a message, and nothing finds out why claude doesn't work. The reasons that the checks do give go to the server's log, once each. So whether Anthropic accepts the sign-in, only a chat can tell, as `claude auth status` reads the one that's saved.
-- Don't add a check that uses the sign-in, such as one that asks for the usage: claude renews one that's about to expire, and until Claude Code 2.1.352, stopping it as it did could sign the host out. For the same reason, the server never stops a `claude auth status`, however long it takes.
+- As the user asked, no check sends Claude a message, and nothing finds out why claude doesn't work. The reasons that the checks do give go to the server's log, once each. So they can't tell whether Anthropic accepts the sign-in, as `claude auth status` reads the one that's saved. A chat can, and so can the app, which asks as you open the Hosts page or reconnect (see "Signing Claude in").
+- Don't add a check that uses the sign-in, such as one that asks for the usage: claude renews one that's about to expire, and until Claude Code 2.1.352, stopping it as it did could sign the host out. For the same reason, the server never stops a `claude auth status`, however long it takes, nor does the app the claude it asks for the usage.
 - The checks run in rounds, while an app that has asked is connected. A round that fails is tried again after five seconds, and counts once three in a row have failed, so that a blip changes nothing. While the host is unhealthy, there's one a minute, and one that passes puts it right.
 - A round that the app asks for (`now`) counts by itself. The server also has one run, once a minute at most, when it can't store an event of a claude (`ProcessEventLostEvent`), as on a full disk, as the chat only goes quiet then.
 - `health` is answered at once, with what was last found, whatever the checks are doing. So when no answer comes, the server hangs, or it's gone.
@@ -191,7 +191,7 @@ What differs, and why it can't be shared (where each is in the code is in "Where
 
 When you design or change anything here:
 
-- Write it once, in what the two share: `setup`, `authorize`, `Ssh`, `SshKeys`, `Pairing` and `sshd_config`, and in the app, `AddHostStep`, which adds either. What differs in `packaging/ssh-host/floqix` and the Dockerfile is only what they set in the server's environment (see `ServerSettings`).
+- Write it once, in what the two share: `setup`, `authorize`, `Ssh`, `SshKeys`, `Pairing` and `sshd_config`, and in the app, `HostSetupSteps`, which sets either up. What differs in `packaging/ssh-host/floqix` and the Dockerfile is only what they set in the server's environment (see `ServerSettings`).
 - Before you add another difference, say what makes it impossible to share, and ask the user. Write each they agree to here, with why, and put it in a folder for its kind, as "Where containers and SSH hosts differ" says.
 
 ## Setting a host up
@@ -345,6 +345,7 @@ As the user asked, the image doesn't have Claude Code in it: the app installs it
 - The host server runs Anthropic's own installer (`src/claude-installer/realClaudeInstaller.ts`) for the app's `install`, as a process like any claude, so an install goes on through a dropped connection, and the app hears how it ended.
 - The installer runs as `claude`, not root, and puts Claude Code in `~/.local`, about 300 MB, in the `floqix-home` volume, so it's still there once the container is recreated. It needs about 512 MB of free memory.
 - When it can't install Claude Code, it says why on stdout, under a line that starts with ✘, and when a download fails, curl says why on stderr. So the app reads both.
+- The installer prints nothing while it downloads Claude Code, so once the host server has downloaded the installer, it prints a line that says so (`RealClaudeInstaller.DOWNLOADED`), and the app shows that, and the installer's own "Setting up Claude Code", as steps of their own (see "ClaudeSignInPanel" in the app's `src/components/CLAUDE.md`). The app looks for that line, so it can't change without the app.
 - The managed settings name Claude Code's stable release channel (`autoUpdatesChannel`), about a week behind the latest release, which the installer and each update then install from.
 - Claude Code looks for updates by itself only while it runs in a terminal, which it doesn't for the app, and recreating the container keeps the one it has. So the host server runs `claude update` each time the container starts (`src/startup/container/claudeUpdate.ts`), and `docker logs` shows what that said. `docker run` given `-e HOST_SERVER_UPDATE_CLAUDE=` leaves Claude Code as it is.
 - On an SSH host, Add a host installs it in the same way, through `install`, unless the user has it there, and so does a chat that finds none. The host server never updates it there, as it's the user's own. It updates itself while they use it in a terminal, but not for the app, so `claude update` there gets a newer one.
@@ -361,13 +362,18 @@ As the user asked, that takes no terminal: the app runs claude's own sign-in the
 
 The terms don't say whether an app may pass that code on, so ask Anthropic before a version that signs Claude in this way goes out.
 
+`claude auth status` says that Claude is signed in for as long as claude has a sign-in, also once Anthropic has rejected it. So the app has claude there find out (`SignInVerification`, in `ui/src/lib/host-sign-ins/claude-sign-in/`): asked how much of the plan is used, claude asks Anthropic with its sign-in, which calls no model, and it removes a sign-in that's rejected and that it can't renew, so asking `claude auth status` again tells. The app never stops that claude before it's done, not even as it quits, as it could be renewing the sign-in, which would be lost. A chat that Anthropic refuses for the sign-in tells the app too, which counts Claude as signed out there from then on, whatever claude says, until a new sign-in, Anthropic or an answer in a chat shows that it works (see "How each host is" in `ui/src/lib/CLAUDE.md`).
+
+- A claude that's running takes up a new sign-in by itself with its next message, so signing in again stops no session.
+- A token or an API key in the environment (see below) can't be checked this way, as claude knows no plan of it, and signing Claude in doesn't replace it, as claude goes by the environment first. Once Anthropic rejects one, it has to be replaced where it was set.
+
 Any one of these signs it in without the app, in a container with Claude Code installed:
 
 - Run `docker exec -it floqix claude` and follow its sign-in. Open the link it prints in a browser on any machine, sign in, and paste the code the browser shows into claude's prompt.
 - Make a long-lived token with `claude setup-token`, and pass it to `docker run` as `-e CLAUDE_CODE_OAUTH_TOKEN=…`.
 - Pass an API key to `docker run` as `-e ANTHROPIC_API_KEY=…`.
 
-On an SSH host, Claude runs as the user, so if they've signed in to Claude Code there, there's nothing to do. Otherwise the app signs it in there in the same way, as Add a host's last step or from a chat, or they run `claude auth login` there themselves.
+On an SSH host, Claude runs as the user, so if they've signed in to Claude Code there, there's nothing to do. Otherwise the app signs it in there in the same way, as the last step of Add a host and of Reconnect, or from a chat, or they run `claude auth login` there themselves.
 
 ## Keep in mind
 

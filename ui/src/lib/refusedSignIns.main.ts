@@ -1,8 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the hosts where Claude's sign-in was refused, and hasn't worked since, by their IDs,
-// the local machine's 0 (see HostHealthMonitor). They're kept in a file in the app's data
-// folder, as such a host can't find it out by itself: an app that opened without them would take
-// it for a healthy one until a chat there fails again.
+// the local machine's 0. Each is unhealthy for it (see HostHealthMonitor), and Claude counts as
+// signed out there (see ClaudeSignIn). They're kept in a file in the app's data folder, as such
+// a host can't find it out by itself: an app that opened without them would take it for a
+// healthy one until a chat there fails again.
 import path from 'node:path';
 import { JsonFile } from './jsonFile.main.ts';
 

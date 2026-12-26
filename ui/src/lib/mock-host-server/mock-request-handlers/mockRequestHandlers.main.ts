@@ -1,12 +1,12 @@
 // The requests that the host server of a mock host answers, each with a handler in a folder of
-// its own. It refuses any other, such as one to run a claude that isn't asked about its
-// sign-in.
+// its own. It refuses any other, such as one to run a chat's claude.
 import type { ProcessEvent } from '../../../../../host/src/protocol.ts';
 import type { MockHost } from '../../interfaces/MockHost.main.ts';
 import type { MockRequest } from '../interfaces/MockRequest.main.ts';
-import { MockClaudeAuth } from '../mockClaudeAuth.main.ts';
 import type { MockClaudeInstaller } from '../mockClaudeInstaller.main.ts';
+import type { MockHostClaude } from '../mockHostClaude.main.ts';
 import { CheckFolderMockRequestHandler } from './check-folder/checkFolderMockRequestHandler.main.ts';
+import { EndMockRequestHandler } from './end/endMockRequestHandler.main.ts';
 import { HealthMockRequestHandler } from './health/healthMockRequestHandler.main.ts';
 import { HelloMockRequestHandler } from './hello/helloMockRequestHandler.main.ts';
 import { InstallMockRequestHandler } from './install/installMockRequestHandler.main.ts';
@@ -19,19 +19,18 @@ import { NothingToDoMockRequestHandler } from './nothing-to-do/nothingToDoMockRe
 import { PreviewPageMockRequestHandler } from './preview-page/previewPageMockRequestHandler.main.ts';
 import { ProjectSkillsMockRequestHandler } from './project-skills/projectSkillsMockRequestHandler.main.ts';
 import { StartMockRequestHandler } from './start/startMockRequestHandler.main.ts';
-
 import { UnknownMethodMockRequestHandler } from './unknown-method/unknownMethodMockRequestHandler.main.ts';
 import { VisitMockRequestHandler } from './visit/visitMockRequestHandler.main.ts';
 import { WriteMockRequestHandler } from './write/writeMockRequestHandler.main.ts';
 
 export class MockRequestHandlers {
   // The claudes running, by the names the app gave them.
-  private readonly claudes: Map<string, MockClaudeAuth>;
+  private readonly claudes: Map<string, MockHostClaude>;
   private readonly handlers: MockRequestHandler[];
 
   // For the host server on host, where claudes and installers run. tell sends the app what
   // one of them did.
-  constructor(host: MockHost, claudes: Map<string, MockClaudeAuth>, installers: Map<string, MockClaudeInstaller>, tell: (event: ProcessEvent) => void) {
+  constructor(host: MockHost, claudes: Map<string, MockHostClaude>, installers: Map<string, MockClaudeInstaller>, tell: (event: ProcessEvent) => void) {
     this.claudes = claudes;
     this.handlers = [
       new HelloMockRequestHandler(host),
@@ -40,6 +39,7 @@ export class MockRequestHandlers {
       new StartMockRequestHandler(host, claudes, tell),
       new VisitMockRequestHandler(),
       new WriteMockRequestHandler(),
+      new EndMockRequestHandler(),
       new KillMockRequestHandler(installers),
       new UnknownMethodMockRequestHandler(host),
       new PreviewPageMockRequestHandler(host),
