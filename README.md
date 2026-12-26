@@ -85,7 +85,7 @@ Write down what you want done as tasks, tickets for Claude to work on. Tasks in 
 
 Press Start on a task, or set it to To do, and Claude picks it up in a session of its own, in the task's project, and keeps its status up to date as it works: In progress, Blocked, User input when it needs you, Review or Done. Open, in the task's row, takes you to that session. Delete the session and the task keeps its status, and its row says the session was deleted.
 
-In any session, you can ask Claude about your tasks, such as which to do next, or have it mark those that are finished as done, as it can list them all, read each one and set its status. It can also create one for you, such as for work it came across on the way, which waits at No status until you start it, and change a task's name, description, priority or project. A task that Claude created, or whose words it has changed, says in which session.
+In any session, you can ask Claude about your tasks, such as which to do next, or have it mark those that are finished as done, as it can list them all, read each one and set its status. It can also create one for you, such as for work it came across on the way, which waits at No status until you start it, and change a task's name, description, priority or project. A task that Claude created, or whose words it has changed, says in which session. It can delete tasks too, but Floqix asks you first, each time, with a list of those that would go.
 
 ### And more
 

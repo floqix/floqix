@@ -11,6 +11,7 @@ import type { Task } from '../../bridge.ts';
 import type { ClaudeTaskChanges, SavedTasks } from '../../savedTasks.main.ts';
 import type { SessionTask } from '../../sessionTask.main.ts';
 import { TaskFields } from '../../taskFields.ts';
+import { DeleteTasksTool } from '../delete-tasks-tool/deleteTasksTool.main.ts';
 import { GetTaskTool } from '../getTaskTool.main.ts';
 import type { AppMcpTool } from '../interfaces/AppMcpTool.main.ts';
 import { ProjectFinder } from '../projectFinder.main.ts';
@@ -26,7 +27,7 @@ export class UpdateTaskTool implements AppMcpTool {
 
   // What Claude reads of when to call the tool, which the Skills page shows too. Like
   // ListTasksTool's, it says that these aren't Claude's own todos.
-  static readonly DESCRIPTION = `Changes a task on the user's Tasks page in Floqix, not one of your own todos: its name, description, priority or project. What you leave out stays as it is. Change one when the user asks you to, or has agreed to it. A session that already works on the task isn't told of the change. ${SetTaskStatusTool.NAME} sets a task's status.`;
+  static readonly DESCRIPTION = `Changes a task on the user's Tasks page in Floqix, not one of your own todos: its name, description, priority or project. What you leave out stays as it is. Change one when the user asks you to, or has agreed to it. A session that already works on the task isn't told of the change. ${SetTaskStatusTool.NAME} sets a task's status, and ${DeleteTasksTool.NAME} deletes tasks.`;
 
   // The tool, as the server gives it to claude (see ReportArtifactTool, whose _meta says
   // why it's loaded from the start). The same call again changes nothing (see call).

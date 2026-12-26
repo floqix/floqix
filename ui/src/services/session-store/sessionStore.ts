@@ -98,6 +98,16 @@ export class SessionStore {
     });
   }
 
+  // Calls listener each time Claude deletes tasks, once you've allowed it in a chat, with
+  // their IDs (taskIds), which the main process has saved. It returns a function that stops
+  // the calls.
+  onTasksDeleted(listener: (taskIds: number[]) => void) {
+    return window.sessions.onTasksDeleted((taskIds, number) => {
+      this.lastTaken = number;
+      listener(taskIds);
+    });
+  }
+
   // Calls listener each time you let the sessions in one project read those in another, as
   // Claude asked you to in a chat, with what you allowed (access), which the main process has
   // saved. It returns a function that stops the calls.

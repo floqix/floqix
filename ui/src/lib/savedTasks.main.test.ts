@@ -1,5 +1,6 @@
 // Tests for the tasks on the Tasks page, as any session's Claude reads them, sets their
-// statuses, adds to them and changes them (savedTasks.main.ts). npm test runs them.
+// statuses, adds to them, changes them and deletes them (savedTasks.main.ts). npm test runs
+// them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MockSavedTabs } from './mockSavedTabs.main.ts';
@@ -69,7 +70,7 @@ test('there are no tasks before any session is saved, or while you have written 
   const savedTabs = [undefined, { ...saved, tasks: undefined }, { ...saved, tasks: [] }];
 
   // When
-  const all = savedTabs.map((each) => new SavedTasks(() => each, () => {}, () => {}).all());
+  const all = savedTabs.map((each) => new SavedTasks(() => each, () => {}, () => {}, () => {}).all());
 
   // Then
   assert.deepEqual(all, [[], [], []]);
@@ -158,6 +159,21 @@ test('a task whose words stay yours, or were never yours, keeps no session that 
 
   // Then
   assert.deepEqual([yours, claudes].map((sessions) => sessions.saved.tasks?.[0].changedBy), [undefined, undefined]);
+});
+
+test('the tasks Claude deletes are gone, the others keep their order, and a new one still gets an ID that none has had', () => {
+  // Given
+  const sessions = new MockSavedTabs();
+  for (const [id, name] of [[4, 'Mulch the beds'], [7, 'Sow the peas'], [9, 'Stake the beans']] as const) sessions.addTask({ id, name });
+  const tasks = sessions.savedTasks();
+  const [first, , third] = tasks.all();
+
+  // When
+  tasks.delete([first, third]);
+  tasks.create({ name: 'Prune the roses', description: '', projectId: null }, MockSavedTabs.ON_NO_TASK);
+
+  // Then
+  assert.deepEqual(tasks.all().map((task) => task.id), [4, 9, 13]);
 });
 
 test("setting a task's status saves it, and leaves the others as they are", () => {

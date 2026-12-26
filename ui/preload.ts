@@ -63,6 +63,7 @@ expose('sessions', {
   deleteChat: invoke('sessions:delete-chat'),
   onTaskChanged: subscribe('sessions:task-changed'),
   onTaskCreated: subscribe('sessions:task-created'),
+  onTasksDeleted: subscribe('sessions:tasks-deleted'),
   onAccessAllowed: subscribe('sessions:access-allowed'),
 });
 

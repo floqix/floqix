@@ -13,6 +13,7 @@ export interface Events {
   'claude:slash-commands': [tabId: number, commands: SlashCommand[]];
   'sessions:task-changed': [taskId: number, changes: Partial<Omit<Task, 'id'>>, number: number];
   'sessions:task-created': [task: Task, number: number];
+  'sessions:tasks-deleted': [taskIds: number[], number: number];
   'sessions:access-allowed': [access: ProjectAccess, number: number];
   'notifications:open': [tabId: number];
   'window:maximized': [maximized: boolean];

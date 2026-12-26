@@ -63,7 +63,7 @@ function send(message: JsonRpcMessage, session: ConstructorParameters<typeof App
   return { reply: answer.response?.response?.mcp_response, reported };
 }
 
-test('claude starts with the server declared as one the app runs, whose calls time out after ten seconds, and its tools allowed but for the one that asks you', () => {
+test('claude starts with the server declared as one the app runs, whose calls time out after ten seconds, and its tools allowed but for those that ask you', () => {
   // Given
   const server = new AppMcpServer(() => {}, onNoTask());
 
@@ -76,16 +76,16 @@ test('claude starts with the server declared as one the app runs, whose calls ti
   assert.deepEqual(args, ['--mcp-config', config, '--allowedTools', ...allowed.map((name) => `mcp__floqix__${name}`)]);
 });
 
-test("only the server's own tool that needs your permission each time says what the chat asks you", () => {
+test("only the server's own tools that need your permission each time say what the chat asks you", () => {
   // Given
   const server = new AppMcpServer(() => {}, onTask());
-  const names = ['mcp__floqix__request_access', 'mcp__floqix__read_session', 'request_access', 'mcp__other__request_access', undefined];
+  const names = ['mcp__floqix__request_access', 'mcp__floqix__delete_tasks', 'mcp__floqix__read_session', 'request_access', 'mcp__other__request_access', undefined];
 
   // When
   const tools = names.map((name) => server.toolThatAsks(name)?.name);
 
   // Then
-  assert.deepEqual(tools, ['request_access', undefined, undefined, undefined, undefined]);
+  assert.deepEqual(tools, ['request_access', 'delete_tasks', undefined, undefined, undefined, undefined]);
 });
 
 test('only an MCP message is for the server', () => {
@@ -147,7 +147,7 @@ test('it speaks a version of MCP of its own when claude names none', () => {
   assert.equal(reply?.result?.protocolVersion, '2025-06-18');
 });
 
-test('it lists its tools, with report_artifact and those for the tasks loaded from the start', () => {
+test('it lists its tools, with report_artifact and those for the tasks loaded from the start, but for the one that deletes them', () => {
   // Given
   const list = { jsonrpc: '2.0', id: 1, method: 'tools/list' };
 
@@ -167,6 +167,7 @@ test('it lists its tools, with report_artifact and those for the tasks loaded fr
     { name: 'set_task_status', meta },
     { name: 'create_task', meta },
     { name: 'update_task', meta },
+    { name: 'delete_tasks', meta: { 'anthropic/requiresUserInteraction': true } },
   ]);
 });
 
@@ -440,5 +441,5 @@ test('claude connects to the server and lists its tools, without calling the mod
   const connected = (await status).response?.response?.mcpServers?.find((each) => each.name === AppMcpServer.NAME);
 
   // Then
-  assert.deepEqual({ status: connected?.status, tools: connected?.tools?.map((tool) => tool.name) }, { status: 'connected', tools: ['report_artifact', 'list_sessions', 'read_session', 'request_access', 'list_tasks', 'get_task', 'set_task_status', 'create_task', 'update_task'] });
+  assert.deepEqual({ status: connected?.status, tools: connected?.tools?.map((tool) => tool.name) }, { status: 'connected', tools: ['report_artifact', 'list_sessions', 'read_session', 'request_access', 'list_tasks', 'get_task', 'set_task_status', 'create_task', 'update_task', 'delete_tasks'] });
 });

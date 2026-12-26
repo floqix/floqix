@@ -96,6 +96,13 @@ export class SessionStore {
     SessionStore.tellPage('sessions:task-created', task, number);
   }
 
+  // Deletes the tasks whose IDs are taskIds, as you've just allowed Claude to in a chat (see
+  // DeleteTasksTool there), for the page to show without them.
+  static deleteTasks(taskIds: number[]) {
+    const number = SessionStore.change((saved) => SavedTasks.without(saved, taskIds));
+    SessionStore.tellPage('sessions:tasks-deleted', taskIds, number);
+  }
+
   // Lets the sessions in one project read those in another (access), as you've just allowed in
   // a chat (see RequestAccessTool in app-mcp-server/), for the page to list in Settings.
   static allowAccess(access: ProjectAccess) {

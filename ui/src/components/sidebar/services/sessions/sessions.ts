@@ -202,6 +202,9 @@ export class Sessions {
     store.onTaskCreated((task) => {
       this.change({ tasks: [...this.now.tasks, this.items.taskFromClaude(task, this.now.projects)] });
     });
+    // Tasks Claude deletes, once you've allowed it in a chat (see DeleteTasksTool there), go as
+    // those you delete yourself do.
+    store.onTasksDeleted(this.deleteTasks);
     // What you let the sessions in a project read, as Claude asks you to in a chat (see
     // RequestAccessTool there), holds until you revoke it, unless either project has been
     // deleted since Claude asked.

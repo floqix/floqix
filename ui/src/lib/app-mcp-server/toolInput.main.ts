@@ -22,6 +22,13 @@ export class ToolInput {
     return typeof value === 'string' ? value.trim() : undefined;
   }
 
+  // The texts Claude gave as name, in an array, each as text has it, without any that's empty
+  // or something else. One given by itself counts too, as a model sometimes writes a single one
+  // so.
+  texts(name: string) {
+    return [this.input[name]].flat().flatMap((value) => (typeof value === 'string' && value.trim() ? [value.trim()] : []));
+  }
+
   // The whole number Claude gave as name, or undefined when it gave none, or something else.
   // Digits in a string count too, as a model sometimes writes a number so.
   integer(name: string) {
