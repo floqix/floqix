@@ -1,11 +1,12 @@
-import type { SlashCommand } from '../../../../../lib/bridge.ts';
+import type { SlashCommand } from './bridge.ts';
 import type { SlashMatch } from './interfaces/SlashMatch.ts';
 
 // Which slash commands match what's typed after the slash, for the text box's menu (see
-// SlashMenu), as Claude Code's own menu matches them: from the start of the name, or of a
-// word in it, ignoring : - and _, so adddir finds add-dir and deploy finds a plugin's
-// deploy-app, or of an alias, so cost finds usage; and, failing those, anywhere in the
-// name or the description, which lists the command without picking it.
+// SlashMenu) and a task's skill menu (see SkillMenu), as Claude Code's own menu matches
+// them: from the start of the name, or of a word in it, ignoring : - and _, so adddir finds
+// add-dir and deploy finds a plugin's deploy-app, or of an alias, so cost finds usage;
+// and, failing those, anywhere in the name or the description, which lists the command
+// without picking it.
 export class SlashMatches {
   private static readonly SEPARATOR = /[:_-]/;
   private static readonly SEPARATORS = /[:_-]/g;

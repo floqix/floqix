@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { SlashCommand } from '../../../../../lib/bridge.ts';
+import type { SlashCommand } from './bridge.ts';
 import { SlashMatches } from './slashMatches.ts';
 
 function command(name: string, rest: Partial<SlashCommand> = {}): SlashCommand {

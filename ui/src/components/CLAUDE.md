@@ -78,3 +78,7 @@ Update, or Go back, wherever the app offers another version: the update banner a
 ## What setting a host up and updating it share
 
 New project's Add a container and Add a host (see `add-host-step/CLAUDE.md` under `src/components/sidebar/components/projects-section/components/new-project-dialog/components/`) and a host's Update on the Hosts page (see `src/components/hosts-page/CLAUDE.md`) draw the same parts, so they're here: `CommandBox`, the command to run on a host, with Copy; `StepLine` and its `StepStatusIcon`, a line for each thing the app does by itself; `TryAgain`, under one that failed; and `LocalSetupSteps`, in `local-setup-steps/`, getting the container on the local machine running.
+
+## SlashCommandRow: a row of a menu of commands or skills
+
+A row of the text box's slash menu and of a task's skill menu, so the two read alike: /name, what it takes after its name in grey, its description, and what it is at its end (see `SlashMenu` in `claude-input/components/text-box/CLAUDE.md` and `task-editor/CLAUDE.md`).

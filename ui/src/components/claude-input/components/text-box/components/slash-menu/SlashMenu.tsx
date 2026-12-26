@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import type { SlashCommand } from '@/lib/bridge';
 import type { SlashMenuView } from '../../lib/interfaces/SlashMenuView';
-import { SlashCommandRow } from './components/SlashCommandRow';
+import { SlashCommandRow } from '@/components/SlashCommandRow';
 import { RoomAbove } from './lib/roomAbove';
 
 // The menu of slash commands that typing a slash in the text box opens (see SlashMenuState

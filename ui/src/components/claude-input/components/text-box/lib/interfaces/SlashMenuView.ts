@@ -1,4 +1,4 @@
-import type { SlashMatch } from './SlashMatch.ts';
+import type { SlashMatch } from '../../../../../../lib/interfaces/SlashMatch.ts';
 import type { TypedCommand } from './TypedCommand.ts';
 
 // What the text box's menu shows now (see SlashMenuState.view): the slash command being
