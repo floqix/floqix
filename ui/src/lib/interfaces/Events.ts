@@ -10,7 +10,7 @@ export interface Events {
   'claude:run-event': [tabId: number, event: RunEvent];
   'claude:settings': [settings: ClaudeSettings];
   'claude:slash-commands': [tabId: number, commands: SlashCommand[]];
-  'sessions:task-status': [taskId: number, status: Task['status']];
+  'sessions:task-status': [taskId: number, status: Task['status'], number: number];
   'notifications:open': [tabId: number];
   'window:maximized': [maximized: boolean];
   'updates:status': [status: UpdateStatus];

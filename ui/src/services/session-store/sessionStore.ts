@@ -32,6 +32,10 @@ export class SessionStore {
   private readonly chatsNow = new Map<number, Chat>();
   // What each chat keeps besides its conversation.
   private readonly uiStates = new ChatUiStates();
+  // The number of the last change of Claude's tools that the page has taken in, which goes
+  // with each save, so that the main process knows which changes the save has (see
+  // PendingChanges in pendingChanges.main.ts).
+  private lastTaken = 0;
 
   // The SessionStore that renderer.tsx made, for a part of the page that saves the
   // sessions or takes them up.
@@ -71,14 +75,17 @@ export class SessionStore {
   // turn to run is saved, as it waits again then.
   saveTabs({ tabs, ...rest }: OpenTabs) {
     const kept = tabs.map(({ working: _working, asking: _asking, taskStartedAt: _taskStartedAt, ...tab }) => tab);
-    window.sessions.saveTabs({ tabs: kept, ...rest }).catch(SessionStore.reportFailure);
+    window.sessions.saveTabs({ tabs: kept, ...rest }, this.lastTaken).catch(SessionStore.reportFailure);
   }
 
   // Calls listener each time Claude sets a task's status, with the task's ID (taskId) and
   // the status, which the main process has saved. It returns a function that stops the
   // calls.
   onTaskStatus(listener: (taskId: number, status: Task['status']) => void) {
-    return window.sessions.onTaskStatus(listener);
+    return window.sessions.onTaskStatus((taskId, status, number) => {
+      this.lastTaken = number;
+      listener(taskId, status);
+    });
   }
 
   // Saves the conversation of the tab with the ID id, as ClaudeInput reports it (see
