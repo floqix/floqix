@@ -324,12 +324,18 @@ export type HostStatus = 'connected' | 'connecting' | 'offline';
 // empty for one built by hand, which has none; or null for one from before hosts said.
 export type HostVersion = string | null;
 
+// Where Claude Code's installer on a host has got to, as what it prints says (see
+// ClaudeInstaller in claudeInstaller.main.ts): downloading Anthropic's installer
+// ('installer'); downloading Claude Code and verifying its checksum ('claude-code'); and
+// setting up the claude command, with claude install ('set-up').
+export type InstallStage = 'installer' | 'claude-code' | 'set-up';
+
 // Where signing Claude in on a host has got to, with Claude Code installed there first, as a
 // new container comes without it (see ClaudeSignIn in claudeSignIn.main.ts):
 // - 'checking': claude there is being asked whether it's signed in.
 // - 'not-installed': there's no claude there to ask, as Claude Code isn't installed, with why
-//   the last attempt to install it failed (problem).
-// - 'installing': Claude Code's installer is running there.
+//   the last attempt to install it failed (problem), and the stage it failed at (failedAt).
+// - 'installing': Claude Code's installer is running there, at stage (see InstallStage).
 // - 'signed-out': it isn't signed in, with why the last attempt to sign it in failed
 //   (problem).
 // - 'opening': claude's sign-in is starting there, and its page is about to open.
@@ -341,8 +347,8 @@ export type HostVersion = string | null;
 //   (account), which it doesn't for a token or an API key.
 export type SignInState =
   | { step: 'checking' }
-  | { step: 'not-installed'; problem?: string }
-  | { step: 'installing' }
+  | { step: 'not-installed'; problem?: string; failedAt?: InstallStage }
+  | { step: 'installing'; stage: InstallStage }
   | { step: 'signed-out'; problem?: string }
   | { step: 'opening' }
   | { step: 'browser' }

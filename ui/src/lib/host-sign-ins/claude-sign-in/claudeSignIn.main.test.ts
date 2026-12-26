@@ -131,7 +131,13 @@ test("installs Claude Code where there's none, then asks whether Claude is signe
   await reaches(signIn, 'signed-out');
 
   // Then
-  assert.deepEqual(states, [{ step: 'checking' }, { step: 'installing' }, { step: 'signed-out' }]);
+  assert.deepEqual(states, [
+    { step: 'checking' },
+    { step: 'installing', stage: 'installer' },
+    { step: 'installing', stage: 'claude-code' },
+    { step: 'installing', stage: 'set-up' },
+    { step: 'signed-out' },
+  ]);
 });
 
 test('installs nothing where Claude Code is installed already', async (t) => {
@@ -170,7 +176,7 @@ test("says why Claude Code couldn't be installed", async (t) => {
 
   // Then
   const problem = "Couldn't install Claude Code there: curl: (22) The requested URL returned error: 503";
-  assert.deepEqual(signIn.state(), { step: 'not-installed', problem });
+  assert.deepEqual(signIn.state(), { step: 'not-installed', problem, failedAt: 'claude-code' });
 });
 
 test('installs Claude Code once when asked twice', async (t) => {
@@ -194,7 +200,13 @@ test('starts installing at once in a chat that has found no Claude Code there', 
   await signIn.install();
 
   // Then
-  assert.deepEqual(states, [{ step: 'not-installed' }, { step: 'installing' }, { step: 'signed-out' }]);
+  assert.deepEqual(states, [
+    { step: 'not-installed' },
+    { step: 'installing', stage: 'installer' },
+    { step: 'installing', stage: 'claude-code' },
+    { step: 'installing', stage: 'set-up' },
+    { step: 'signed-out' },
+  ]);
 });
 
 test('neither a chat that finds no Claude Code nor a press to sign in changes an install under way', async (t) => {
@@ -208,7 +220,7 @@ test('neither a chat that finds no Claude Code nor a press to sign in changes an
   signIn.signIn('browser');
 
   // Then
-  assert.deepEqual(signIn.state(), { step: 'installing' });
+  assert.equal(signIn.state().step, 'installing');
 });
 
 test('an install stopped on the way leaves Claude Code not installed', async (t) => {

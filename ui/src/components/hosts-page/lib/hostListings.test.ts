@@ -44,7 +44,7 @@ test('a host says what keeps Claude from working there, being offline before bei
     rows([CONTAINER]),
     rows([CONTAINER], 'connected', { step: 'checking' }),
     rows([CONTAINER], 'connected', { step: 'not-installed' }),
-    rows([CONTAINER], 'connected', { step: 'installing' }),
+    rows([CONTAINER], 'connected', { step: 'installing', stage: 'claude-code' }),
     rows([CONTAINER], 'connected', signedOut),
     rows([CONTAINER], 'connected', { step: 'browser' }),
     rows([CONTAINER], 'connecting', signedOut),

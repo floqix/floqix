@@ -47,10 +47,11 @@ const COMMAND = { selector: 'code' };
 const SIGN_IN_BUTTON = { selector: 'button:enabled', name: 'Sign in with your browser' };
 const USE_CODE_BUTTON = { selector: 'button:enabled', name: 'Use a code instead' };
 
-// The button that installs Claude Code, where it isn't, and the Hosts page's for a container
-// on the local machine; and why it couldn't be installed the last time, in a test that has it
-// fail.
+// The button that installs Claude Code, where it isn't, in a chat's card; what tries again,
+// at the step of an install that failed; the Hosts page's button for a container on the local
+// machine; and why it couldn't be installed the last time, in a test that has it fail.
 const INSTALL_BUTTON = { selector: 'button:enabled', name: 'Install Claude Code' };
+const TRY_AGAIN = { selector: 'button:enabled', name: 'Try again' };
 const INSTALL_ON_LOCALHOST = { selector: 'button', name: 'Install Claude Code on localhost' };
 const INSTALL_PROBLEM = 'curl: (6) Could not resolve host: claude.ai';
 
@@ -274,7 +275,7 @@ async function containerWithoutClaude(t: TestContext) {
   const { app, events } = await addingContainer(t, { held: ['installed'] });
   events.failInstall(INSTALL_PROBLEM);
   await enterAddress(app, 'localhost');
-  await app.find(INSTALL_BUTTON);
+  await app.find(TRY_AGAIN);
   await app.click({ selector: 'button', name: 'Sign in later' });
   await createSite(app);
   return { app, events };
@@ -568,7 +569,7 @@ test('Add a container installs Claude Code in the container by itself, as it com
 
   // When
   await enterAddress(app, 'localhost');
-  await app.find(/^Installing Claude Code/);
+  await app.find('Downloading Claude Code and verifying its checksum');
 
   // Then
   Screenshots.check({ 'hosts-installing': await app.screenshot() });
@@ -581,7 +582,7 @@ test("Add a container says why Claude Code couldn't be installed in the containe
 
   // When
   await enterAddress(app, 'localhost');
-  await app.find(INSTALL_BUTTON);
+  await app.find(TRY_AGAIN);
 
   // Then
   Screenshots.check({ 'hosts-install-failed': await app.screenshot() });
@@ -958,7 +959,7 @@ test("Install Claude Code, in a chat's card, installs it in the container and go
   const { app, events } = await addingContainer(t, { claude: [TURN], held: ['installed'] });
   events.failInstall(INSTALL_PROBLEM);
   await enterAddress(app, 'localhost');
-  await app.find(INSTALL_BUTTON);
+  await app.find(TRY_AGAIN);
   await app.click({ selector: 'button', name: 'Sign in later' });
   await createSite(app);
   await app.send('How does the site build?');
