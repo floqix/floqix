@@ -7,6 +7,7 @@ import type { MockRequest } from '../interfaces/MockRequest.main.ts';
 import { MockClaudeAuth } from '../mockClaudeAuth.main.ts';
 import type { MockClaudeInstaller } from '../mockClaudeInstaller.main.ts';
 import { CheckFolderMockRequestHandler } from './check-folder/checkFolderMockRequestHandler.main.ts';
+import { HealthMockRequestHandler } from './health/healthMockRequestHandler.main.ts';
 import { HelloMockRequestHandler } from './hello/helloMockRequestHandler.main.ts';
 import { InstallMockRequestHandler } from './install/installMockRequestHandler.main.ts';
 import { KillMockRequestHandler } from './kill/killMockRequestHandler.main.ts';
@@ -45,6 +46,7 @@ export class MockRequestHandlers {
       new CheckFolderMockRequestHandler(host),
       new NothingToDoMockRequestHandler(host),
       new ProjectSkillsMockRequestHandler(host),
+      new HealthMockRequestHandler(host),
     ];
   }
 
