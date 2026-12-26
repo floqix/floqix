@@ -223,6 +223,9 @@ After Electron, Chromium and web.dev.
 | publish, subscribe, unsubscribe; publisher, subscriber | emit, fire, listen; producer, consumer | What the parts of the host server do with the events on the event bus, and what they are to it. |
 | retention: none, until consumed | lifetime, persistence, durability | What removes an event from the event bus: all its subscribers having handled it, or the first having consumed it. |
 | consume | acknowledge, process | Handle an event that stays on the event bus until then, which removes it. Who does is still a subscriber. |
+| event store | event log, history | Where the host server keeps every event that the event bus has received, those it has removed too. |
+| event type, metadata | kind; payload, data | What an event is, by its class's name, such as `SessionStateChangedEvent`, and the details that only its type has, as JSON. |
+| received; on the bus, removed | sent, arrived; pending, deleted, expired | When the event bus got an event, and whether it still has it. A removed one is still in the event store, so nothing deleted it. |
 | exit, exit code; terminated by a signal | end with, stop with | How a process ends: "claude exited with code 1", "claude was terminated by SIGKILL". |
 | reject, refuse | turn down | What a function does with input it can't take, and a server with a connection. |
 | attempt, retry, exponential backoff | try, go | Doing what failed again, and waiting longer after each failure. |
@@ -262,6 +265,7 @@ These hold even where other products say something else:
 - **Blocked**, **User input** and **Review**, for where a task stands, where GitHub says In review for the last.
 - **System** skills, for those the app comes with.
 - **Early development**, for the whole app (see "Early development" in the repository's `CLAUDE.md`).
+- **Metadata**, for the details that only an event's type has, where CloudEvents says data, or payload.
 - **Agents**, in the agents pill and the agent map, which are as the Claude Code extension for VS Code has them, for what are subagents everywhere else.
 
 ## What keeps its name
