@@ -1,7 +1,7 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo } from 'react';
 import type { MouseEvent, WheelEvent } from 'react';
 import { ArrowDown, ArrowUp } from '@mynaui/icons-react';
-import type { PromptNavigation } from '@/components/claude-input/components/message-list/lib/prompt-navigation/promptNavigation';
+import { PromptNavigation } from '@/components/claude-input/components/message-list/lib/prompt-navigation/promptNavigation';
 import { IconButton } from '@/components/common/IconButton';
 import type { ChatMessage } from '@/lib/bridge';
 import { RollingPrompt } from './components/RollingPrompt';
@@ -33,8 +33,8 @@ interface LastPromptBarProps {
 }
 
 export function LastPromptBar({ navigation, messages }: LastPromptBarProps) {
-  const previous = useSyncExternalStore(navigation.subscribe, navigation.getPrevious);
-  const furtherDown = useSyncExternalStore(navigation.subscribe, navigation.getFurtherDown);
+  const previous = PromptNavigation.usePrevious(navigation);
+  const furtherDown = PromptNavigation.useFurtherDown(navigation);
   const prompts = useMemo(() => PromptTexts.of(messages), [messages]);
   // There's none either once a rollback takes it away, until the conversation is measured
   // again.

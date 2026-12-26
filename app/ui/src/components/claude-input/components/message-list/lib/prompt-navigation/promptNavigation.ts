@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 import { FollowEnd } from '../followEnd';
 import type { TurnPlaces } from '../turnPlaces';
 import { NearestTurn } from './nearestTurn';
@@ -23,13 +24,13 @@ export type FurtherDown = 'message' | 'end' | 'nothing';
 //
 // One PromptNavigation watches one list, made by usePromptNavigation for the component
 // that calls it, which calls measure as the list scrolls. LastPromptBar reads it with
-// useSyncExternalStore.
+// usePrevious and useFurtherDown.
 export class PromptNavigation {
   private readonly getList: () => HTMLElement | null;
   // Where the messages you sent are in the list, and what moves it.
   private readonly turns: TurnPlaces;
   private readonly follow: FollowEnd;
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
   private previous = -1;
   private furtherDown: FurtherDown = 'nothing';
 
@@ -60,6 +61,18 @@ export class PromptNavigation {
     return navigation.current;
   }
 
+  // The previous message, by its index among those you sent, or -1 when there's none, for
+  // the component that calls it, drawn again when it's another one.
+  static usePrevious(navigation: PromptNavigation) {
+    return ChangeNotifier.useValue(navigation.changes, () => navigation.previous);
+  }
+
+  // What there is further down, for the component that calls it, drawn again when that
+  // changes.
+  static useFurtherDown(navigation: PromptNavigation) {
+    return ChangeNotifier.useValue(navigation.changes, () => navigation.furtherDown);
+  }
+
   // Finds the messages before and after what the list shows, and tells its readers when
   // they've changed.
   readonly measure = () => {
@@ -71,7 +84,7 @@ export class PromptNavigation {
     if (previous === this.previous && furtherDown === this.furtherDown) return;
     this.previous = previous;
     this.furtherDown = furtherDown;
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   };
 
   // To the previous message.
@@ -101,16 +114,6 @@ export class PromptNavigation {
     this.follow.pause();
     list.scrollTop += px;
   }
-
-  readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  };
-
-  // The previous message, by its index among those you sent, or -1 when there's none.
-  readonly getPrevious = () => this.previous;
-
-  readonly getFurtherDown = () => this.furtherDown;
 
   // Measures whenever the list or its content changes size, until the returned function is
   // called.
