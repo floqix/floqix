@@ -37,6 +37,8 @@ A project can have a limit on how many of its sessions run at the same time, und
 
 Each session keeps one Claude Code process running from one message to the next, so what you've allowed, the tools it has loaded and the commands it left running in the background are still there for your next message.
 
+In any session, you can ask Claude about the others, such as which ones are waiting for you, as it can list them all, whether they run on your local machine, in a container or on an SSH host.
+
 ### Every step in view
 
 Claude's tool calls show as they happen, and fold under one line, such as "Worked for 12m", once it answers. Each file it changed stays in view with its diff, and each subagent gets a timeline of its own. A command Claude leaves running in the background, such as a dev server or a test run, stays in view too, with the last line it printed and then how it ended, and a pill under the text box opens a list of them, each with its output as it prints and a button to stop it. Messages you send while Claude works are queued, or you can steer one into the turn it's on. Escape or Ctrl+C stops Claude, then sends it the messages still waiting, all together as one.
@@ -167,7 +169,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 ## Repository layout
 
 - [`ui/`](ui/): the desktop app, in Electron, React and TypeScript.
-- [`host/`](host/): what runs on a host: the app's container, which is a Docker image with the host server, and what installs the same host server on an SSH host, with the toolbox, a container for testing, building and checking them the same way on any machine. Where the two differ, as in [`packaging/`](host/packaging/), each has a folder of its own, `container/` or `ssh-host/`.
+- [`host/`](host/): what runs on a host: the app's container, which is a Docker image with the host server, and what installs the same host server on an SSH host, with the toolbox, a container for testing, building and checking them the same way on any machine. Where a container and an SSH host differ, as in [`packaging/`](host/packaging/), each has a folder of its own, `container/` or `ssh-host/`.
 - [`e2e/`](e2e/): the end-to-end tests, which start the whole app and check it from outside.
 - [`site/`](site/): the website, [floqix.com](https://floqix.com), in plain HTML, CSS and JavaScript.
 - [`docs/images/`](docs/images/): the screenshots in this README.

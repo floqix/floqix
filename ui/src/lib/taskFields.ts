@@ -29,7 +29,7 @@ export class TaskFields {
   private static readonly DAY_AND_YEAR = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 
   // The ID the app shows for a task, such as T-12, as Linear does for an issue.
-  static displayId(task: Task) {
+  static displayId(task: Pick<Task, 'id'>) {
     return `T-${task.id}`;
   }
 

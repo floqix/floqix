@@ -106,10 +106,7 @@ jobs:
         run: |
           git fetch --depth=1 origin "$REVISION"
           git worktree add "$RUNNER_TEMP/image-source" FETCH_HEAD
-          # pack.sh was in scripts/ before, so that commit may have it in either.
-          pack="$RUNNER_TEMP/image-source/host/packaging/ssh-host/pack.sh"
-          [ -f "$pack" ] || pack="$RUNNER_TEMP/image-source/host/scripts/pack.sh"
-          sh "$pack" _site/host-server.tar.gz "$VERSION"
+          sh "$RUNNER_TEMP/image-source/host/packaging/ssh-host/pack.sh" _site/host-server.tar.gz "$VERSION"
           protocol=$(sed -n 's/.*static readonly VERSION = \([0-9]*\);.*/\1/p' "$RUNNER_TEMP/image-source/host/src/protocol.ts")
           printf '{"version":"%s","protocol":%s}\n' "$VERSION" "$protocol" > _site/host-server.json
 

@@ -9,8 +9,6 @@ import type { Artifact } from '../bridge.ts';
 import { ClaudeCommand } from '../claudeCommand.main.ts';
 import type { JsonRpcMessage } from './interfaces/JsonRpcMessage.main.ts';
 import { MockSavedTabs } from '../mockSavedTabs.main.ts';
-import type { SavedTasks } from '../savedTasks.main.ts';
-import type { SessionTask } from '../sessionTask.main.ts';
 import { AppMcpServer } from './appMcpServer.main.ts';
 
 // How long claude has to connect to the server and say so, as it reads its settings
@@ -44,39 +42,40 @@ type Printed = {
   };
 };
 
-// What a session has of the tasks: all of them, in one that works on none (anyTask), and
-// the one it works on too, in one that works on a task (onTask).
+// What the server is given for a session: what every one has, with no task written down
+// (noTasks); all of the tasks too, in one that works on none (anyTask); and the one it works
+// on too, in one that works on a task (onTask).
+function noTasks() {
+  return { tabId: MockSavedTabs.ON_NO_TASK, sessions: new MockSavedTabs().allSessions() };
+}
 function anyTask() {
-  return { tasks: new MockSavedTabs().savedTasks() };
+  return { ...noTasks(), tasks: new MockSavedTabs().savedTasks() };
 }
 function onTask() {
-  const sessions = new MockSavedTabs();
-  return { tasks: sessions.savedTasks(), task: sessions.sessionTask() };
+  const saved = new MockSavedTabs();
+  return { tabId: MockSavedTabs.ON_TASK, sessions: saved.allSessions(), tasks: saved.savedTasks(), task: saved.sessionTask() };
 }
 
-// The answer to message, sent under the name server, from the server of a session that has
-// the tasks (tasks) and works on task, or has none, as claude would read it, with the
-// artifacts it handed on.
-function send(
-  message: JsonRpcMessage,
-  { server = AppMcpServer.NAME, ...options }: { server?: string; tasks?: SavedTasks; task?: SessionTask; onHost?: boolean } = {},
-) {
+// The answer to message, sent under the name server, from the server of session, or of one
+// with no task written down, as claude would read it, with the artifacts it handed on.
+function send(message: JsonRpcMessage, session: ConstructorParameters<typeof AppMcpServer>[1] = noTasks(), server = AppMcpServer.NAME) {
   const reported: Artifact[] = [];
-  const line = new AppMcpServer((artifact) => reported.push(artifact), options).answer('request-1', { subtype: 'mcp_message', server_name: server, message });
+  const line = new AppMcpServer((artifact) => reported.push(artifact), session).answer('request-1', { subtype: 'mcp_message', server_name: server, message });
   // The app's own line, which the test only reads.
   const answer = JSON.parse(line) as { response?: { response?: { mcp_response?: Reply } } };
   return { reply: answer.response?.response?.mcp_response, reported };
 }
 
-test('claude starts with the server declared as one the app runs, and its tool allowed, with no task written down', () => {
+test('claude starts with the server declared as one the app runs, whose calls time out after ten seconds, and its tools allowed', () => {
   // Given
-  const server = new AppMcpServer(() => {});
+  const server = new AppMcpServer(() => {}, noTasks());
 
   // When
   const args = server.args();
 
   // Then
-  assert.deepEqual(args, ['--mcp-config', '{"mcpServers":{"floqix":{"type":"sdk","name":"floqix"}}}', '--allowedTools', 'mcp__floqix__report_artifact']);
+  const config = '{"mcpServers":{"floqix":{"type":"sdk","name":"floqix","timeout":10000}}}';
+  assert.deepEqual(args, ['--mcp-config', config, '--allowedTools', 'mcp__floqix__report_artifact', 'mcp__floqix__list_sessions']);
 });
 
 test('the tools for the tasks are allowed too, once there are tasks', () => {
@@ -87,7 +86,7 @@ test('the tools for the tasks are allowed too, once there are tasks', () => {
   const args = server.args();
 
   // Then
-  const allowed = ['mcp__floqix__report_artifact', 'mcp__floqix__list_tasks', 'mcp__floqix__get_task', 'mcp__floqix__set_task_status'];
+  const allowed = ['report_artifact', 'list_sessions', 'list_tasks', 'get_task', 'set_task_status'].map((name) => `mcp__floqix__${name}`);
   assert.deepEqual(args.slice(args.indexOf('--allowedTools')), ['--allowedTools', ...allowed]);
 });
 
@@ -104,7 +103,7 @@ test('only an MCP message is for the server', () => {
 
 test("the answer is one line of claude's control_response, with the request's ID", () => {
   // Given
-  const server = new AppMcpServer(() => {});
+  const server = new AppMcpServer(() => {}, noTasks());
   const ping = { subtype: 'mcp_message' as const, server_name: AppMcpServer.NAME, message: { jsonrpc: '2.0', id: 3, method: 'ping' } };
 
   // When
@@ -150,7 +149,7 @@ test('it speaks a version of MCP of its own when claude names none', () => {
   assert.equal(reply?.result?.protocolVersion, '2025-06-18');
 });
 
-test('it lists its tool, loaded from the start, with no task written down', () => {
+test('it lists its tools, with only report_artifact loaded from the start, with no task written down', () => {
   // Given
   const list = { jsonrpc: '2.0', id: 1, method: 'tools/list' };
 
@@ -159,7 +158,10 @@ test('it lists its tool, loaded from the start, with no task written down', () =
 
   // Then
   const tools = (reply?.result?.tools ?? []).map((tool) => ({ name: tool.name, meta: tool._meta }));
-  assert.deepEqual(tools, [{ name: 'report_artifact', meta: { 'anthropic/alwaysLoad': true } }]);
+  assert.deepEqual(tools, [
+    { name: 'report_artifact', meta: { 'anthropic/alwaysLoad': true } },
+    { name: 'list_sessions', meta: undefined },
+  ]);
 });
 
 test('it lists the tools for the tasks too, loaded from the start, once there are tasks', () => {
@@ -175,6 +177,7 @@ test('it lists the tools for the tasks too, loaded from the start, once there ar
   const meta = { 'anthropic/alwaysLoad': true };
   assert.deepEqual(tools, [
     { name: 'report_artifact', meta },
+    { name: 'list_sessions', meta: undefined },
     { name: 'list_tasks', meta },
     { name: 'get_task', meta },
     { name: 'set_task_status', meta },
@@ -192,6 +195,17 @@ test("every session's Claude is told from the start to ask you with a question w
   assert.match(reply?.result?.instructions ?? '', /^Floqix, the app you run in, tells the user when you end a turn, but not while .* in the background is still running.* ask with AskUserQuestion/);
 });
 
+test("every session's Claude is told from the start of the tool that lists your sessions, wherever they run", () => {
+  // Given
+  const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
+
+  // When
+  const { reply } = send(initialize);
+
+  // Then
+  assert.match(reply?.result?.instructions ?? '', /\n\nlist_sessions lists the user's sessions in Floqix wherever they run: .* ListAgents lists only those on the machine you run on\.$/);
+});
+
 test("the Claude of a session on a task is told that it works on one too, and to keep the task's status true", () => {
   // Given
   const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
@@ -201,19 +215,31 @@ test("the Claude of a session on a task is told that it works on one too, and to
   const { reply } = send(initialize, session);
 
   // Then
-  assert.match(reply?.result?.instructions ?? '', /ask with AskUserQuestion.*\n\nThis session works on a task from the user's Tasks page in Floqix.* keep the status true: call set_task_status /);
+  assert.match(reply?.result?.instructions ?? '', /\n\nThis session works on a task from the user's Tasks page in Floqix.* keep the status true: call set_task_status /);
 });
 
 test('the Claude of a session on a host is told to run commands itself, as you may have no terminal there', () => {
   // Given
   const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
-  const session = { onHost: true };
+  const session = { ...noTasks(), onHost: true };
 
   // When
   const { reply } = send(initialize, session);
 
   // Then
-  assert.match(reply?.result?.instructions ?? '', /ask with AskUserQuestion.*\n\nThis session is remote: .* may have no terminal there .* run commands yourself /);
+  assert.match(reply?.result?.instructions ?? '', /\n\nThis session is remote: .* may have no terminal there .* run commands yourself /);
+});
+
+test('only the Claude of a session on a host is told that a tool times out while the app is closed, as no other goes on then', () => {
+  // Given
+  const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
+  const sessions = [{ ...noTasks(), onHost: true }, noTasks()];
+
+  // When
+  const told = sessions.map((session) => send(initialize, session).reply?.result?.instructions?.includes('times out, the app is closed or out of reach: go on without it.'));
+
+  // Then
+  assert.deepEqual(told, [true, false]);
 });
 
 test('a session on a host that works on a task is told of both', () => {
@@ -228,7 +254,7 @@ test('a session on a host that works on a task is told of both', () => {
   assert.match(reply?.result?.instructions ?? '', /\n\nThis session is remote: .*\n\nThis session works on a task /);
 });
 
-test("what Claude is told fits in the 2,048 characters claude takes of a server's instructions", () => {
+test("what Claude is told fits in the 2,048 characters that an older claude takes of a server's instructions", () => {
   // Given
   const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
   const session = { ...onTask(), onHost: true };
@@ -273,7 +299,7 @@ test("a tool's images follow its text, as MCP has them", (t) => {
   const file = path.join(folder, 'image.png');
   const png = Buffer.from('\x89PNG\r\n\x1a\nbeds', 'latin1');
   fs.writeFileSync(file, png);
-  const server = new AppMcpServer(() => {}, { tasks: new MockSavedTabs({ images: [{ name: 'beds.png', size: png.length, path: file }] }).savedTasks() });
+  const server = new AppMcpServer(() => {}, { ...noTasks(), tasks: new MockSavedTabs({ images: [{ name: 'beds.png', size: png.length, path: file }] }).savedTasks() });
   const message = { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'get_task', arguments: { id: 'T-12' } } };
 
   // When
@@ -293,6 +319,22 @@ test('a session on a host reads the tasks as one on the local machine does', () 
 
   // Then
   const text = 'ID: name | status | priority | project\nT-12: Water the tomatoes | In progress | High | Garden';
+  assert.deepEqual(reply?.result, { content: [{ type: 'text', text }] });
+});
+
+test('a session on a host lists the sessions as one on the local machine does', () => {
+  // Given
+  const call = { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'list_sessions', arguments: { project: 'Garden' } } };
+
+  // When
+  const { reply } = send(call, { ...noTasks(), onHost: true });
+
+  // Then
+  const text = [
+    "This session is S-2. 1 of the user's 2 sessions matches.",
+    'ID: title | state | last message or answer | task',
+    "Garden | the user's local machine\nS-3: Water the tomatoes | Not started yet | never | T-12",
+  ].join('\n\n');
   assert.deepEqual(reply?.result, { content: [{ type: 'text', text }] });
 });
 
@@ -335,7 +377,7 @@ test("a message for a server the app doesn't run is an error, and calls no tool"
   const call = { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'report_artifact', arguments: { kind: 'commit', sha: 'abcdef0' } } };
 
   // When
-  const { reply, reported } = send(call, { server: 'another' });
+  const { reply, reported } = send(call, noTasks(), 'another');
 
   // Then
   assert.deepEqual({ code: reply?.error?.code, reported }, { code: -32601, reported: [] });
@@ -412,5 +454,5 @@ test('claude connects to the server and lists its tools, without calling the mod
   const connected = (await status).response?.response?.mcpServers?.find((each) => each.name === AppMcpServer.NAME);
 
   // Then
-  assert.deepEqual({ status: connected?.status, tools: connected?.tools?.map((tool) => tool.name) }, { status: 'connected', tools: ['report_artifact', 'list_tasks', 'get_task', 'set_task_status'] });
+  assert.deepEqual({ status: connected?.status, tools: connected?.tools?.map((tool) => tool.name) }, { status: 'connected', tools: ['report_artifact', 'list_sessions', 'list_tasks', 'get_task', 'set_task_status'] });
 });
