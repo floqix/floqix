@@ -1,15 +1,15 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { PathEndings } from './pathEndings';
 
-// As much of a folder's path as an element has room for: all of it, or its longest ending that
-// fits (see PathEndings), where an ellipsis at its end would leave only how it starts.
+// As much of a path as an element has room for: all of it, or its longest ending that fits (see
+// PathEndings), where an ellipsis at its end would leave only how it starts.
 export class FittedPath {
   // Measures the paths, for every element, once there's one.
   private static readonly measure = document.createElement('canvas').getContext('2d');
 
-  // A ref for the element, which has the path on one line, and what to show in it (shown):
-  // fitted before the window paints, again as the element changes width, and once the app's
-  // fonts have loaded.
+  // A ref for the element, which has all of the path on one line and cuts off what it has no
+  // room for, and what to show in its place (shown): fitted before the window paints, again as
+  // the element changes width, and once the app's fonts have loaded.
   static useFittedPath(path: string) {
     const ref = useRef<HTMLSpanElement>(null);
     const [shown, setShown] = useState(path);
@@ -31,11 +31,12 @@ export class FittedPath {
     return { ref, shown };
   }
 
-  // What of path fits in element, in its font. A pixel is left to spare, as the canvas and the
-  // page round a text's width differently.
+  // What of path fits in element: all of it while nothing is cut off, or the longest ending that
+  // fits, in its font. That leaves a pixel to spare, as the canvas and the page round a text's
+  // width differently.
   private static fit(path: string, element: HTMLElement) {
     const { measure } = FittedPath;
-    if (!measure) return path;
+    if (!measure || element.scrollWidth <= element.clientWidth) return path;
     const { font, letterSpacing } = getComputedStyle(element);
     measure.font = font;
     measure.letterSpacing = letterSpacing;

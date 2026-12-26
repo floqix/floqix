@@ -4,6 +4,7 @@ import { LineCounts } from '@/components/claude-input/components/LineCounts';
 import { PermissionButtons } from '@/components/claude-input/components/permission-buttons/PermissionButtons';
 import { ProposedDiff } from '@/components/claude-input/components/proposed-diff/ProposedDiff';
 import { StopKeys } from '@/components/claude-input/lib/stopKeys';
+import { PathLine } from '@/components/common/path-line/PathLine';
 import type { PermissionDecision, PermissionRequest } from '@/lib/bridge';
 import type { AskedChange } from '@/lib/interfaces/AskedChange';
 import { AnswerNote } from './components/AnswerNote';
@@ -11,9 +12,9 @@ import { AnswerNote } from './components/AnswerNote';
 // The side panel's Changes tab, as the user picked from a design review: all of the change to a
 // file that Claude last asked you to allow (asked; see LatestChange), which Open diff on the
 // permission prompt opens. Under the panel's title, Changes, with what came of it (see
-// AnswerNote), are the file's path and how many lines the change adds and deletes, and then the
-// diff, whose box boxRef gets (see ProposedDiff). It stays there once you've answered, until
-// Claude asks about another change, whose diff fades in over 200ms in its place.
+// AnswerNote), are the file's path (see PathLine) and how many lines the change adds and deletes,
+// and then the diff, whose box boxRef gets (see ProposedDiff). It stays there once you've
+// answered, until Claude asks about another change, whose diff fades in over 200ms in its place.
 //
 // Escape or Ctrl+C in it denies the change while it waits for your answer (request, what Claude
 // waits on you for), as on the prompt, unless an answer is on its way (answering), and it's the
@@ -66,9 +67,9 @@ export function ChangeView({ asked, request, answering, error, shown, covering, 
           <AnswerNote state={state} />
         </div>
         <div className="flex h-4 items-baseline gap-2">
-          <p title={change.path} className="min-w-0 truncate text-small text-muted-foreground">
-            {change.path}
-          </p>
+          <div className="min-w-0">
+            <PathLine path={change.path} />
+          </div>
           <LineCounts additions={change.additions} deletions={change.deletions} />
         </div>
       </header>

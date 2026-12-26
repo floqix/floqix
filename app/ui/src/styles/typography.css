@@ -292,9 +292,8 @@
      src/components/claude-input/components/permission-buttons/PermissionButtons.tsx
      (Deny and Allow once),
      src/components/claude-input/components/chat-side-panel/components/change-view/ChangeView.tsx
-     (on the side panel's Changes tab, the path of the file Claude asks to change, under
-     the title, and why an answer couldn't go, in red) and its components/AnswerNote.tsx
-     (what you answered, beside the title),
+     (the same, on the side panel's Changes tab) and its components/AnswerNote.tsx (what you
+     answered, beside the tab's title),
      src/components/claude-input/components/message-list/components/question-step/components/question-card/QuestionCard.tsx
      (a question's chip, Skip, Next and Send answers, and why your answers
      couldn't go, in red),
@@ -342,10 +341,12 @@
      after its line), src/components/setup-step-summary/SetupStepSummary.tsx (how many of a
      part's steps are done, with tabular-nums) and src/components/CommandBox.tsx (the systems
      the command is for, and what it needs there), and src/components/common/SortButton.tsx
-     (a column's name, over the tables of the Tasks and Projects pages, font-medium), and on
-     the Projects page, in src/components/projects-page/: ProjectsPage.tsx (what a project
-     is, while there's none), and components/HostName.tsx, FolderPath.tsx and LastActive.tsx
-     (a project's host, its folder, and how long ago you were last in it, with
+     (a column's name, over the tables of the Tasks and Projects pages, font-medium) and
+     src/components/common/path-line/PathLine.tsx (a path on one line, such as a project's
+     folder on the Projects page and the file Claude asks to change on the side panel's
+     Changes tab), and on the Projects page, in src/components/projects-page/:
+     ProjectsPage.tsx (what a project is, while there's none), and components/HostName.tsx
+     and LastActive.tsx (a project's host, and how long ago you were last in it, with
      tabular-nums), and under a task's project, in
      src/components/task-editor/components/project-field/components/: CustomizationsLine.tsx
      (how many skills, MCP servers and plugins the project gives Claude) and, in
