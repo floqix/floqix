@@ -1,6 +1,8 @@
 // A skill to show in a task's description (name), asked for at a moment (at), so the same
-// one can be asked for again, as clicking it in the list of the task's skills asks (see
-// SkillList): the description puts the cursor on it, which opens its card.
+// one can be asked for again, as clicking it in the list of the skills the description names
+// asks (see SkillList), or the button on the card of one of the project's skills (see
+// SkillPill): the description puts the cursor on it, which opens its card, or adds it when
+// the description doesn't name it yet.
 export class SkillReveal {
   readonly name: string;
   readonly at: number;

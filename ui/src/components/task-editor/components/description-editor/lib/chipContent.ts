@@ -5,10 +5,11 @@ import type { ChipPiece } from './interfaces/ChipPiece';
 // from it and written to it: text, and skills as chips, each an element you can't type
 // into, which Backspace deletes whole. A chip for a skill the project has is in the link
 // blue on a faint blue fill, 4px corners and 2px in at its sides; one the project has no
-// skill for, as after you pick another project, is grey and struck through.
+// skill for, as after you pick another project, is grey and struck through. One that's
+// scrolled to has 128px under it, for its card (see SkillCard).
 export class ChipContent {
-  private static readonly CHIP = 'rounded-[4px] bg-drop-target px-0.5 text-link';
-  private static readonly CHIP_MISSING = 'rounded-[4px] bg-muted px-0.5 text-passive line-through';
+  private static readonly CHIP = 'scroll-mb-32 rounded-[4px] bg-drop-target px-0.5 text-link';
+  private static readonly CHIP_MISSING = 'scroll-mb-32 rounded-[4px] bg-muted px-0.5 text-passive line-through';
   private static readonly NO_BREAK_SPACE = /\u00a0/g;
 
   // The pieces root holds now. A line break the browser leaves last, to keep an empty

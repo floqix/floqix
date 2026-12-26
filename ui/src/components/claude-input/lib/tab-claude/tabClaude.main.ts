@@ -117,7 +117,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app, type WebContents } from 'electron';
-import type { AnswerContent, Artifact, ForkPoint, ModelPick, PermissionDecision, PermissionMode, SlashCommand, Step, TaskOutput } from '../../../../lib/bridge.ts';
+import type { AnswerContent, Artifact, ForkPoint, ModelPick, PermissionDecision, PermissionMode, SlashCommand, Step, TaskCustomizations, TaskOutput } from '../../../../lib/bridge.ts';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { AllSessions } from '../../../../lib/allSessions.main.ts';
 import { AppMcpServer } from '../../../../lib/app-mcp-server/appMcpServer.main.ts';
@@ -155,6 +155,8 @@ import { SessionGrants } from '../sessionGrants.main.ts';
 import { ReportedArtifacts } from '../reportedArtifacts.main.ts';
 import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
 import { SettingsSwitcher } from './settingsSwitcher.main.ts';
+import { CustomizationsLookup } from './customizations-lookup/customizationsLookup.main.ts';
+import { LookupClaude } from './lookupClaude.main.ts';
 import { SlashCommandLookup } from './slashCommandLookup.main.ts';
 import { SlashCommandReplies } from './slashCommandReplies.main.ts';
 import { StepList } from '../stepList.ts';
@@ -378,15 +380,12 @@ export class TabClaude implements StreamMessageListener {
     return SlashCommandLookup.list(`commands${tabId}`, cwd, host, TabClaude.skillsFolderOf(tabId)).then((commands) => commands ?? []);
   }
 
-  // The skills a session that works on a task would have, for the task's page to name and
-  // check them by (see TaskEditor), working in the folder cwd, on the host the connection
-  // host reaches when the task's project is on one: its skills and plugins' skills, but
-  // not Claude Code's own commands or MCP servers' prompts, which a message can't use, read
-  // as the text box's menu reads them before a chat's claude has started, with no skills
-  // installed in the session, as a new one has none. undefined when claude couldn't say.
-  static async skillsForTask(cwd: string | undefined, host: HostConnection | undefined) {
-    const commands = await SlashCommandLookup.list('task-skills', cwd, host, TabClaude.taskSkillsFolder());
-    return commands?.filter((command) => command.kind === 'skill' || command.kind === 'plugin');
+  // What Claude would have in a session that works on a task, for the task's page (see
+  // TaskEditor), working in the folder cwd, on the host the connection host reaches when
+  // the task's project is on one, with no skills installed in the session, as a new one has
+  // none (see TaskCustomizations). undefined when claude couldn't say.
+  static customizationsForTask(cwd: string | undefined, host: HostConnection | undefined): Promise<TaskCustomizations | undefined> {
+    return CustomizationsLookup.read(new LookupClaude(ClaudeStart.startForLookup('task-skills', cwd, host, TabClaude.taskSkillsFolder())));
   }
 
   // Starts a claude for the chat of the tab with the ID tabId (see the top of this file),
@@ -468,7 +467,7 @@ export class TabClaude implements StreamMessageListener {
   // What has been said in the chat of the tab with the ID tabId, as it is now.
   private static readonly conversationOf = (tabId: number) => ChatRuns.conversationNow(tabId, SessionStore.savedChat(tabId)?.messages ?? []);
 
-  // The folder a task's page reads its skills with (see skillsForTask), which has no
+  // The folder a task's page reads its skills with (see customizationsForTask), which has no
   // skills linked into it, as a new session has none installed.
   private static taskSkillsFolder() {
     return path.join(app.getPath('userData'), 'chat-skills', 'task');

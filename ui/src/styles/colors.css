@@ -356,8 +356,9 @@
      Claude Code extension for VS Code darkens its pills, as the user asked for subagents
      to show as they do there, and the pills that take its look.
      In this repo: src/components/claude-input/components/text-box/components/AgentsPill.tsx,
-     src/components/claude-input/components/text-box/components/CommandsPill.tsx
-     and src/components/claude-input/components/text-box/components/add-menu/components/SkillsPill.tsx. */
+     src/components/claude-input/components/text-box/components/CommandsPill.tsx,
+     src/components/claude-input/components/text-box/components/add-menu/components/SkillsPill.tsx
+     and src/components/task-editor/components/project-field/components/customization-rows/components/CustomizationPill.tsx. */
   --color-agents-pill-hover: color-mix(in oklch, var(--color-foreground) 10%, transparent);
 
   /* The question mark in a circle on a tab whose agent needs your input, such as to
