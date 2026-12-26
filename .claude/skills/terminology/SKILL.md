@@ -222,6 +222,8 @@ After Electron, Chromium and web.dev.
 | sequence number | | An event's place in the order it was sent. |
 | event bus | message broker, event queue | What parts of the host server publish events on, for others to subscribe to. A message broker, such as RabbitMQ, is a program of its own. |
 | publish, subscribe, unsubscribe; publisher, subscriber | emit, fire, listen; producer, consumer | What the parts of the host server do with the events on the event bus, and what they are to it. |
+| retention: none, until consumed | lifetime, persistence, durability | What removes an event from the event bus: all its subscribers having handled it, or the first having consumed it. |
+| consume | acknowledge, process | Handle an event that stays on the event bus until then, which removes it. Who does is still a subscriber. |
 | exit, exit code; terminated by a signal | end with, stop with | How a process ends: "claude exited with code 1", "claude was terminated by SIGKILL". |
 | reject, refuse | turn down | What a function does with input it can't take, and a server with a connection. |
 | attempt, retry, exponential backoff | try, go | Doing what failed again, and waiting longer after each failure. |
