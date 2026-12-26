@@ -13,6 +13,7 @@ import { StepText } from './components/step-text/StepText';
 import { RollbackDialog } from './components/RollbackDialog';
 import { TextBox } from './components/text-box/TextBox';
 import { ProjectSettingsDialog } from '@/components/project-settings-dialog/ProjectSettingsDialog';
+import type { SwitchedMode } from './lib/interfaces/SwitchedMode';
 import type { TakenBackMessage } from './lib/interfaces/TakenBackMessage';
 import { BackgroundCalls } from './lib/backgroundCalls';
 import { BackgroundCommands, type BackgroundCommandCall } from './lib/backgroundCommands';
@@ -44,6 +45,7 @@ import type {
   Chat,
   Host,
   ModelPick,
+  PermissionDecision,
   PermissionMode,
   PermissionRequest,
   Project,
@@ -360,6 +362,9 @@ export function ClaudeInput({
   // did, or null (see giveBack).
   const takenBackIds = IdSource.useIdSource();
   const [takenBack, setTakenBack] = useState<TakenBackMessage | null>(null);
+  // The permission mode that allowing something for the session switched Claude to, the last
+  // time it did, for the text box to take, or null (see answerPermission).
+  const [switchedMode, setSwitchedMode] = useState<SwitchedMode | null>(null);
   // Whether the project's settings are open, to change its limit on concurrent sessions
   // (see WaitingRow).
   const [limitOpen, setLimitOpen] = useState(false);
@@ -452,6 +457,7 @@ export function ClaudeInput({
   const toAsk = useMemo(() => givenAnswers.toAsk(permissions), [givenAnswers, permissions]);
   const questionRequests = useMemo(() => toAsk.filter((request) => request.questions), [toAsk]);
   const permissionRequests = useMemo(() => toAsk.filter((request) => !request.questions), [toAsk]);
+  const [askedFirst] = permissionRequests;
   // The subagents the conversation has started, for the pill under the text box and the
   // map of them it opens (see AgentMap), and what the map says of the conversation: its
   // first message, as its title, whether Claude works on it, and its context.
@@ -964,6 +970,16 @@ export function ClaudeInput({
     void giveAnswer({ answer: { runId: id, requestId, reply }, message });
   }
 
+  // Your answer (decision) to what Claude asks you to allow (request), from the permission
+  // prompt. When allowing it for the session switches Claude to another permission mode, such
+  // as Accept Edits for every edit, the chat's later messages go in it too. If the answer can't
+  // go, the prompt says why (see GivenAnswers.errorOf).
+  async function answerPermission(request: PermissionRequest, decision: PermissionDecision) {
+    if (!runId || givenAnswers.isOnItsWay(request.id)) return;
+    const { error } = await giveAnswer({ answer: { runId, requestId: request.id, decision } });
+    if (!error && decision === 'allow-session' && request.sessionMode) setSwitchedMode({ id: request.id, mode: request.sessionMode });
+  }
+
   // Your answer to something Claude waits on you for (given), from the card that asks you,
   // or in your own words from the text box: it goes to claude at once, unless Claude would
   // go on from it while the session has to wait its turn to run. Then it's held until it's
@@ -989,7 +1005,8 @@ export function ClaudeInput({
       'decision' in answer ? window.claude.answerPermission(answer) : window.claude.answerQuestions(answer),
     );
     if (!result.error || !alive.current) return result;
-    setGivenAnswers((now) => now.notSent(answer.requestId));
+    const { error } = result;
+    setGivenAnswers((now) => now.notSent(answer.requestId, error));
     if (message) setQueue((list) => [...list, { id: crypto.randomUUID(), ...message }]);
     return result;
   }
@@ -1154,6 +1171,9 @@ export function ClaudeInput({
                     editing={queue.find((message) => message.id === editingId) ?? null}
                     takenBack={takenBack}
                     permissions={permissionRequests}
+                    answering={askedFirst !== undefined && givenAnswers.isOnItsWay(askedFirst.id)}
+                    answerError={askedFirst && givenAnswers.errorOf(askedFirst.id)}
+                    switchedMode={switchedMode}
                     signingIn={signInHost !== undefined}
                     covered={sidePanelCovers}
                     dictation={dictation}
@@ -1164,7 +1184,7 @@ export function ClaudeInput({
                     onOpenCommands={() => setCommandsOpen(true)}
                     onSend={send}
                     onStop={messageWaits ? stopWaiting : stop}
-                    onAnswer={(given) => giveAnswer({ answer: given })}
+                    onAnswer={answerPermission}
                     onSteered={addSteered}
                     onEditQueued={setEditingId}
                     onDeleteQueued={deleteQueued}

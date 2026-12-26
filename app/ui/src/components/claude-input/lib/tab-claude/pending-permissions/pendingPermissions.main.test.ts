@@ -2,12 +2,14 @@
 // npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Testing } from '../../../../../../../host/src/testing.ts';
 import { AppMcpServer } from '../../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import { MockSavedTabs } from '../../../../../lib/mockSavedTabs.main.ts';
 import type { ToolPermissionAsk } from '../../interfaces/ToolPermissionAsk.main.ts';
 import { SampleAsks } from '../../sampleAsks.main.ts';
 import { SessionGrants } from '../../sessionGrants.main.ts';
 import { WrittenClaudeCli } from '../../writtenClaudeCli.main.ts';
+import { HeldProposedChanges } from './heldProposedChanges.main.ts';
 import { PendingPermissions } from './pendingPermissions.main.ts';
 
 // What the tests read of the app's answer to a request.
@@ -24,13 +26,17 @@ const ACCESS: ToolPermissionAsk = {
 };
 
 // What the claude of the session on T-12, in Garden, waits on you for: nothing yet. shop-api is
-// another project.
+// another project. shown is what the chat has been told to show you, each time it was, by the IDs
+// of the requests, and changes compares what Claude would write once the test says so.
 function pending() {
   const saved = new MockSavedTabs();
   saved.addProject({ id: 2, name: 'shop-api' });
   const cli = new WrittenClaudeCli<Answer>();
   const server = new AppMcpServer(() => {}, { tabId: MockSavedTabs.ON_TASK, sessions: saved.allSessions(), access: saved.projectAccess(), tasks: saved.savedTasks() });
-  return { saved, cli, permissions: new PendingPermissions(cli, new SessionGrants(), server) };
+  const changes = new HeldProposedChanges();
+  const shown: string[][] = [];
+  const permissions = new PendingPermissions(cli, new SessionGrants(), server, changes, () => shown.push(permissions.requests().map(({ id }) => id)));
+  return { saved, cli, permissions, changes, shown };
 }
 
 // The answers claude has been given, by the IDs of its requests.
@@ -40,14 +46,58 @@ function answers(cli: WrittenClaudeCli<Answer>) {
 
 test("a call that needs your permission waits on you, in claude's words", () => {
   // Given
-  const { cli, permissions } = pending();
+  const { cli, permissions, shown } = pending();
 
   // When
-  const waits = permissions.add('r1', SampleAsks.COMMAND);
+  permissions.add('r1', SampleAsks.COMMAND);
 
   // Then
   const [request] = permissions.requests();
-  assert.deepEqual({ waits, question: request.question, answers: answers(cli) }, { waits: true, question: 'Do you want to run this command?', answers: [] });
+  assert.deepEqual({ shown, question: request.question, answers: answers(cli) }, { shown: [['r1']], question: 'Do you want to run this command?', answers: [] });
+});
+
+test('a change to a file waits on you once it has been compared with the file', async () => {
+  // Given
+  const { permissions, changes, shown } = pending();
+  permissions.add('r1', SampleAsks.MANUAL_EDIT);
+  const before = [...shown];
+
+  // When
+  changes.compare();
+  await Testing.waitFor(() => shown.length > 0);
+
+  // Then
+  const [request] = permissions.requests();
+  assert.deepEqual({ before, shown, path: request.change?.path }, { before: [], shown: [['r1']], path: 'notes.md' });
+});
+
+test('a request made after a change is shown after it, however long the change takes to compare', async () => {
+  // Given
+  const { permissions, changes, shown } = pending();
+  permissions.add('r1', SampleAsks.MANUAL_EDIT);
+  permissions.add('r2', SampleAsks.COMMAND);
+
+  // When
+  changes.compare();
+  await Testing.waitFor(() => permissions.requests().length > 0);
+
+  // Then
+  assert.deepEqual(shown, [[], ['r1', 'r2']]);
+});
+
+test("a change that claude no longer waits for by the time it's compared isn't shown", async () => {
+  // Given
+  const { permissions, changes, shown } = pending();
+  permissions.add('r1', SampleAsks.MANUAL_EDIT);
+  permissions.add('r2', SampleAsks.RULED_EDIT);
+  permissions.cancel('r1');
+
+  // When
+  changes.compare();
+  await Testing.waitFor(() => shown.length > 0);
+
+  // Then
+  assert.deepEqual(shown, [['r2']]);
 });
 
 test("a request of the app's own tool waits on you in the tool's words, with nothing to allow beyond it", () => {
@@ -95,14 +145,14 @@ test('your Deny does nothing but tell claude', () => {
 
 test("the app's own tool that has nothing to ask you goes ahead at once, to tell Claude why", () => {
   // Given
-  const { cli, permissions } = pending();
+  const { cli, permissions, shown } = pending();
   const wrong: ToolPermissionAsk = { ...ACCESS, input: { project: 'no such project', reason: 'To see it.' } };
 
   // When
-  const waits = permissions.add('r1', wrong);
+  permissions.add('r1', wrong);
 
   // Then
-  assert.deepEqual({ waits, answers: answers(cli) }, { waits: false, answers: [['r1', 'allow']] });
+  assert.deepEqual({ shown, answers: answers(cli) }, { shown: [], answers: [['r1', 'allow']] });
 });
 
 test('a second request for what you have just allowed goes ahead with the first', () => {
@@ -126,8 +176,8 @@ test("a call you've allowed for the session goes ahead the next time, and so doe
 
   // When
   permissions.answer('r1', 'allow-session');
-  const waits = permissions.add('r3', SampleAsks.COMMAND);
+  permissions.add('r3', SampleAsks.COMMAND);
 
   // Then
-  assert.deepEqual({ waits, answers: answers(cli) }, { waits: false, answers: [['r1', 'allow'], ['r2', 'allow'], ['r3', 'allow']] });
+  assert.deepEqual({ waiting: permissions.ids(), answers: answers(cli) }, { waiting: [], answers: [['r1', 'allow'], ['r2', 'allow'], ['r3', 'allow']] });
 });

@@ -151,6 +151,7 @@ import { HostClaudeRecords } from './hostClaudeRecords.main.ts';
 import { HostHealthSignals } from './hostHealthSignals.main.ts';
 import { PermissionAnswers } from '../permissionAnswers.main.ts';
 import { PendingPermissions } from './pending-permissions/pendingPermissions.main.ts';
+import { ProposedChanges } from './proposed-changes/proposedChanges.main.ts';
 import { SessionGrants } from '../sessionGrants.main.ts';
 import { ReportedArtifacts } from '../reportedArtifacts.main.ts';
 import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
@@ -352,7 +353,8 @@ export class TabClaude implements StreamMessageListener {
           });
     this.requests = new ControlRequests(this.cli);
     this.settings = new SettingsSwitcher(this.requests, host, left?.mode ?? SettingsSwitcher.claudeMode(permissionMode), pick);
-    this.permissions = new PendingPermissions(this.cli, this.tabGrants, this.appServer);
+    const changes = new ProposedChanges(cwd ?? process.cwd(), host);
+    this.permissions = new PendingPermissions(this.cli, this.tabGrants, this.appServer, changes, () => this.showPermissions());
     this.recorder = new HostClaudeRecorder(tabId, this.cli, TabClaude.records, () => this.record());
     this.problems = new ClaudeProblems(host);
     this.healthSignals = new HostHealthSignals(
@@ -1158,7 +1160,7 @@ export class TabClaude implements StreamMessageListener {
     // claude's request to use a tool, by its subtype: the fields
     // permissionRequests.main.ts reads are each checked there before use.
     const ask = request as ToolPermissionAsk;
-    if (this.permissions.add(id, ask)) this.showPermissions();
+    this.permissions.add(id, ask);
   }
 
   // claude no longer needs the answer to its request with the ID id, so you're no longer
