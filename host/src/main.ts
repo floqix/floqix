@@ -24,7 +24,7 @@
 //                               the environment a terminal of the user's has
 //
 // On an SSH host, which runs the server itself rather than in the container, the command is
-// linux/floqix, which takes the same commands.
+// packaging/ssh-host/floqix, which takes the same commands.
 import { CommandHandlers } from './command-handlers/commandHandlers.ts';
 import { CommandInput } from './command-handlers/commandInput.ts';
 import { ServerLog } from './serverLog.ts';

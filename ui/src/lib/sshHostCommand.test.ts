@@ -1,6 +1,6 @@
 // Tests for the command Add a host gives you to run on an SSH host (sshHostCommand.ts), which
 // runs floqix.com's script with the app's key and a pairing code. npm test runs them.
-// host/scripts/checkSshHost.ts runs the script itself, as the command does.
+// host/scripts/ssh-host/check.ts runs the script itself, as the command does.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HostLine } from './hostLine.ts';
