@@ -9,6 +9,7 @@ import { AddressFields } from './components/AddressFields';
 import { NumberedStep } from './components/NumberedStep';
 import { RemoteSetupSteps } from './components/RemoteSetupSteps';
 import type { HostSetupRun } from './lib/host-setup-run/hostSetupRun';
+import { KeptScroll } from './lib/keptScroll';
 import { WaitingWords } from './lib/waitingWords';
 
 // The numbered steps that set a container or an SSH host up, as run goes through them, which
@@ -33,7 +34,8 @@ import { WaitingWords } from './lib/waitingWords';
 // asked whether it's signed in. addressRef is the address, for the dialog to focus.
 //
 // Its look: the steps 20px in from the dialog's sides, scrolling with a thin scrollbar when
-// they're taller than the dialog has room for.
+// they're taller than the dialog has room for. Where they were scrolled stays while they're
+// hidden (KeptScroll).
 interface HostSetupStepsProps {
   run: HostSetupRun;
   hostId: number | undefined;
@@ -43,6 +45,7 @@ interface HostSetupStepsProps {
 
 export function HostSetupSteps({ run, hostId, addressRef, onReached }: HostSetupStepsProps) {
   const signIns = HostSignIns.useHostSignIns();
+  const stepsRef = KeptScroll.useKeptScroll();
   const host = run.host();
   const name = WaitingWords.nameOf(host);
   const lookup = WaitingWords.lookup(host);
@@ -63,7 +66,7 @@ export function HostSetupSteps({ run, hostId, addressRef, onReached }: HostSetup
   }
 
   return (
-    <div className="min-h-0 overflow-y-auto px-5 pt-1 pb-2 outline-none [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
+    <div ref={stepsRef} className="min-h-0 overflow-y-auto px-5 pt-1 pb-2 outline-none [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
       <ol className="flex flex-col">
         <NumberedStep number={1} title="Enter the host's address" done={lookup === 'found'}>
           <AddressFields
