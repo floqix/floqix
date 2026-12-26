@@ -1,0 +1,88 @@
+// For the tests of HostHealthMonitor: a mock host server in the test's process, joined to the
+// app as MockHostServer is, which says how its host is as the test has it (report), says
+// nothing while it hangs (hang), or can't say, as one from before the health checks (old). It
+// keeps what the app asked it about that (asked).
+import { PassThrough } from 'node:stream';
+import type { EventMessage } from '../../../../host/src/interfaces/EventMessage.ts';
+import type { HealthReport } from '../../../../host/src/interfaces/HealthReport.ts';
+import type { Requests } from '../../../../host/src/interfaces/Requests.ts';
+import type { Method, Response } from '../../../../host/src/protocol.ts';
+import { HostServerConnection } from '../hostServerConnection.main.ts';
+import { JsonLines } from '../jsonLines.main.ts';
+
+// A request of the app's: hello, list or health, the last of which has the params given here.
+type AppRequest = { id: string; method: Method; params: Requests['health']['params'] };
+
+export class HealthReportingHostServer {
+  // Where the app writes its requests, where the answers come back, and the errors, as a
+  // command's stdin, stdout and stderr are.
+  readonly stdin = new PassThrough();
+  readonly stdout = new PassThrough();
+  readonly stderr = new PassThrough();
+  // What the health checks last found there, or undefined while they haven't run yet.
+  report: HealthReport | undefined;
+  // What came with each request for that, in order.
+  readonly asked: Requests['health']['params'][] = [];
+  private readonly requests = new JsonLines<AppRequest>();
+  // Whether it's from before the health checks.
+  private isOld = false;
+  // Whether it hangs, and the requests that came since.
+  private hangs = false;
+  private readonly unanswered: AppRequest[] = [];
+
+  constructor(report: HealthReport | undefined) {
+    this.report = report;
+    this.stdin.setEncoding('utf8');
+    this.stdin.on('data', (chunk: string) => {
+      for (const request of this.requests.read(chunk)) this.take(request);
+    });
+  }
+
+  // One from before the health checks, which knows no request for them.
+  static old() {
+    const server = new HealthReportingHostServer(undefined);
+    server.isOld = true;
+    return server;
+  }
+
+  // Ends it, as ending the command would: its output ends.
+  kill() {
+    this.stdout.end();
+    this.stderr.end();
+    return true;
+  }
+
+  // From now on, it answers nothing, though the app stays connected to it.
+  hang() {
+    this.hangs = true;
+  }
+
+  // It hangs no more, and answers what the app asked meanwhile.
+  recover() {
+    this.hangs = false;
+    for (const request of this.unanswered.splice(0)) this.answer(request);
+  }
+
+  // Sends the app something that a claude there printed, as the part of it that isn't asked for
+  // its host's health does while the rest hangs.
+  print() {
+    this.send({ method: 'event', params: { process: 'claude', seq: 1, type: 'stdout', data: 'Working on it.\n' } });
+  }
+
+  private take(request: AppRequest) {
+    if (request.method === 'health') this.asked.push(request.params);
+    if (this.hangs) this.unanswered.push(request);
+    else this.answer(request);
+  }
+
+  private answer({ id, method }: AppRequest) {
+    if (method === 'hello') this.send({ id, result: { protocol: HostServerConnection.PROTOCOL_VERSION, version: '' } });
+    else if (method === 'list') this.send({ id, result: { processes: [] } });
+    else if (this.isOld) this.send({ id, error: { message: `The host server has no method called ${method}.` } });
+    else this.send({ id, result: { report: this.report } });
+  }
+
+  private send(message: Response | EventMessage) {
+    this.stdout.write(`${JSON.stringify(message)}\n`);
+  }
+}

@@ -1,5 +1,6 @@
-import type { HostStatus, HostVersion, LocalSetupState, RemoteSetupState, RunEvent, SignInState } from '../bridge.ts';
+import type { HostHealth, HostStatus, HostVersion, LocalSetupState, RemoteSetupState, RunEvent, SignInState } from '../bridge.ts';
 import type { ClaudeSettings } from './ClaudeSettings.ts';
+import type { ProjectAccess } from './ProjectAccess.ts';
 import type { SlashCommand } from './SlashCommand.ts';
 import type { SpeechModelStatus } from './SpeechModelStatus.ts';
 import type { Task } from './Task.ts';
@@ -10,7 +11,9 @@ export interface Events {
   'claude:run-event': [tabId: number, event: RunEvent];
   'claude:settings': [settings: ClaudeSettings];
   'claude:slash-commands': [tabId: number, commands: SlashCommand[]];
-  'sessions:task-status': [taskId: number, status: Task['status']];
+  'sessions:task-status': [taskId: number, status: Task['status'], number: number];
+  'sessions:task-created': [task: Task, number: number];
+  'sessions:access-allowed': [access: ProjectAccess, number: number];
   'notifications:open': [tabId: number];
   'window:maximized': [maximized: boolean];
   'updates:status': [status: UpdateStatus];
@@ -18,6 +21,7 @@ export interface Events {
   'hosts:local-setup': [setup: string, state: LocalSetupState];
   'hosts:remote-setup': [setup: string, state: RemoteSetupState];
   'hosts:status': [id: number, status: HostStatus];
+  'hosts:health': [id: number, health: HostHealth];
   'hosts:version': [id: number, version: HostVersion];
   'hosts:latest-version': [version: string | null];
   'hosts:sign-in': [id: number, state: SignInState];

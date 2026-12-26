@@ -101,6 +101,25 @@ test('says which account Claude is signed in with on the host', async (t) => {
   assert.deepEqual(signIn.state(), { step: 'signed-in', account: MockAccount.EMAIL });
 });
 
+test('tells the state it was in before with each new one', async (t) => {
+  // Given
+  const connection = new HostConnection(HOST, () => Promise.reject(new Error('Nothing answered.')), NAMES);
+  t.after(() => connection.close());
+  const told: SignInState[][] = [];
+  const signIn = new ClaudeSignIn(connection, () => {}, (state, before) => told.push([before, state]));
+
+  // When
+  signIn.notInstalled();
+  signIn.signedOut();
+
+  // Then
+  const expected = [
+    [{ step: 'checking' }, { step: 'not-installed' }],
+    [{ step: 'not-installed' }, { step: 'signed-out' }],
+  ];
+  assert.deepEqual(told, expected);
+});
+
 test("tries at once to reach a host the app can't reach, to ask whether Claude is signed in there", async (t) => {
   // Given
   const attempts: Promise<never>[] = [];

@@ -16,6 +16,14 @@ export class ToolInput {
     return typeof value === 'string' && value.trim() ? value.trim() : undefined;
   }
 
+  // The whole number Claude gave as name, or undefined when it gave none, or something else.
+  // Digits in a string count too, as a model sometimes writes a number so.
+  integer(name: string) {
+    const value = this.input[name];
+    const number = typeof value === 'string' && /^\d+$/.test(value.trim()) ? Number(value) : value;
+    return typeof number === 'number' && Number.isSafeInteger(number) ? number : undefined;
+  }
+
   // Whether Claude set name to true.
   flag(name: string) {
     return this.input[name] === true;

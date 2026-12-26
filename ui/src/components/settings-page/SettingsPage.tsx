@@ -1,16 +1,18 @@
 import { ColumnArea } from '@/lib/columnArea';
 import { InDevelopmentTab } from './components/in-development-tab/InDevelopmentTab';
+import { ProjectAccessTab } from './components/project-access-tab/ProjectAccessTab';
 import { SettingsTabs } from './components/SettingsTabs';
 import { UpdatesTab } from './components/updates-tab/UpdatesTab';
 import { UsageTab } from './components/usage-tab/UsageTab';
 
 // The Settings page's tabs.
-export type SettingsTab = 'updates' | 'usage' | 'in-development';
+export type SettingsTab = 'updates' | 'usage' | 'project-access' | 'in-development';
 
 // The Settings page, which the sidebar's Settings row opens in the chat's place, as the
 // Skills and Performance rows open theirs: "Settings", then its tabs, listed down its left
 // (SettingsTabs), and beside them the one open (tab): Updates (UpdatesTab), Usage
-// (UsageTab), or In development (InDevelopmentTab), the features still being built. With
+// (UsageTab), Project access (ProjectAccessTab), what you've let the sessions in a project
+// read in another, or In development (InDevelopmentTab), the features still being built. With
 // under 448px for the two, as in a narrow window, the open tab is under the list instead,
 // as what's left beside it would fit little more than a word to a line. Picking a tab
 // opens it through onOpenTab.
@@ -41,7 +43,10 @@ export function SettingsPage({ tab, onOpenTab }: SettingsPageProps) {
             <SettingsTabs open={tab} onOpen={onOpenTab} />
           </div>
           <div className="min-w-0 flex-1">
-            {tab === 'updates' ? <UpdatesTab /> : tab === 'usage' ? <UsageTab /> : <InDevelopmentTab />}
+            {tab === 'updates' && <UpdatesTab />}
+            {tab === 'usage' && <UsageTab />}
+            {tab === 'project-access' && <ProjectAccessTab />}
+            {tab === 'in-development' && <InDevelopmentTab />}
           </div>
         </div>
       </div>

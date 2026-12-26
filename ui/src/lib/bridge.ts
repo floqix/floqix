@@ -34,9 +34,11 @@ import type { UserMessage } from './interfaces/UserMessage.ts';
 // ---- Sessions: the tabs and projects -------------------------------------------------
 
 export type { Project } from './interfaces/Project.ts';
+export type { ProjectAccess } from './interfaces/ProjectAccess.ts';
 export type { Host } from './interfaces/Host.ts';
 export type { Tab } from './interfaces/Tab.ts';
 export type { Task } from './interfaces/Task.ts';
+export type { TaskCreator } from './interfaces/TaskCreator.ts';
 export type { TaskImage } from './interfaces/TaskImage.ts';
 export type { TaskDraft } from './interfaces/TaskDraft.ts';
 
@@ -318,6 +320,20 @@ export type RemoteSetupState =
 // connected while it can; connecting while it tries because you asked, as with Retry; and
 // offline otherwise.
 export type HostStatus = 'connected' | 'connecting' | 'offline';
+
+export type { HostHealth } from './interfaces/HostHealth.ts';
+
+// The status in how a host is (see HostHealth):
+// - 'healthy': every health check passed there when they last ran, and Claude hasn't been
+//   refused in a chat there since.
+// - 'unhealthy': the app can reach it, but a session wouldn't work there: a health check
+//   fails, or Claude was refused.
+// - 'connecting': the app tries to reach it because you asked, or has just reached it, and the
+//   health checks there haven't run yet.
+// - 'offline': the app can't reach it, or it no longer answers.
+// - 'unknown': the app can reach it, which is all it knows, as its host server is from before
+//   the health checks. Updating the container or the SSH host puts that right.
+export type HostHealthStatus = 'healthy' | 'unhealthy' | 'connecting' | 'offline' | 'unknown';
 
 // The version of a host's host server, as it said as the app last connected to it (see
 // HostServerConnection.version): such as 1.6.7, the same for a container and an SSH host;

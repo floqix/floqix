@@ -15,6 +15,17 @@ test('a text comes without the spaces around it, and one that is missing, empty 
   assert.deepEqual(texts, ['shop-api', undefined, undefined, undefined, undefined]);
 });
 
+test('a whole number comes as one, written in digits in a string too, and anything else is none', () => {
+  // Given
+  const input = new ToolInput({ turn: 12, before: ' 7 ', half: 1.5, below: '-3', word: 'last', empty: '' });
+
+  // When
+  const numbers = ['turn', 'before', 'half', 'below', 'word', 'empty', 'missing'].map((name) => input.integer(name));
+
+  // Then
+  assert.deepEqual(numbers, [12, 7, undefined, undefined, undefined, undefined, undefined]);
+});
+
 test('a flag is on only when it is true', () => {
   // Given
   const input = new ToolInput({ all: true, off: false, word: 'true' });

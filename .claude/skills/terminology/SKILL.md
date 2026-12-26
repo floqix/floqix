@@ -86,6 +86,7 @@ After Docker, OpenSSH, VS Code's Remote - SSH and Dev Containers, JetBrains' rem
 | allow inbound connections, inbound rule | let the port in | What a firewall does: "allow inbound connections on port 2222". |
 | listen on a port, accept or refuse a connection | take connections, turn down | What a server does. |
 | connect, disconnect, reconnect; offline | | The state of the app's connection to a host. |
+| health check; healthy, unhealthy | working, broken, ok, not well | What a host runs to tell whether a session would work on it, and what it's found to be. A check passes or fails. |
 
 ### Claude Code
 
@@ -102,6 +103,7 @@ After Claude Code's own documentation. VS Code, Codex, Zed and opencode agree on
 | tool call | | One use of a tool. |
 | todos | plan, task list | What Claude writes down for itself to do as it works. A task is one on the Tasks page. |
 | permission mode, permission prompt, allow, deny | permission card | How Claude asks before it acts. What claude sends the app to ask with is a permission request. |
+| project access; request access, revoke | share, take back | What lets the sessions in one project read those in another. Claude requests it, you allow it, and it holds until you revoke it. |
 | context window, compaction | memory, room | What Claude can keep in mind, and what happens as it fills up: "The context window is almost full". |
 | effort level | | How much Claude reasons. |
 | fork | copy, duplicate | A new session from a point in another. A branch is Git's. |

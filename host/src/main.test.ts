@@ -227,6 +227,35 @@ test('host-server updates Claude Code as it starts, when it’s told to', { skip
   assert.match(server.errors(), /claude update: ran claude update$/m);
 });
 
+test('host-server checks its host for the app, which passes but for a Claude Code that isn’t there', async (t) => {
+  // Given
+  const where = place();
+  await serving(t, where, { PATH: Testing.tempFolder() });
+  const app = new HostServerCommand(['connect'], where);
+  t.after(() => app.child.kill());
+
+  // When
+  app.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n${JSON.stringify({ id: 2, method: 'health', params: { now: true } })}\n`);
+  await Testing.waitFor(() => app.output().includes('"id":2'));
+
+  // Then
+  assert.match(app.output(), /"failed":\["claude"\]/);
+});
+
+test('host-server stdio checks the local machine, and the claude that the app gives', async (t) => {
+  // Given
+  const server = new HostServerCommand(['stdio'], place(), { HOST_SERVER_KIND: 'local-machine' });
+  t.after(() => server.child.stdin.end());
+  const claude = { program: 'a-claude-that-is-not-there', env: {} };
+
+  // When
+  server.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n${JSON.stringify({ id: 2, method: 'health', params: { now: true, claude } })}\n`);
+  await Testing.waitFor(() => server.output().includes('"id":2'));
+
+  // Then
+  assert.match(server.output(), /"failed":\["claude"\]/);
+});
+
 test('host-server says nothing of an update where there’s no Claude Code yet', async (t) => {
   // Given
   const where = place();

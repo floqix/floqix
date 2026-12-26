@@ -5,7 +5,9 @@
 // checking one, installing Claude Code, signing in, and giving claude the code its page
 // showed; and it tells the page each time one moves on ('hosts:sign-in'), for whatever
 // shows it (see HostSignIns in hostSignIns.ts). A chat's run tells it when the claude there
-// says it isn't signed in (signedOut), and when there's none (notInstalled).
+// says it isn't signed in (signedOut), and when there's none (notInstalled). Once claude
+// there says it's signed in, the host has itself checked again (see HostHealths), as it may
+// have been unhealthy for want of that.
 //
 // Each works over the app's connection to its host (HostConnections), so one is made the
 // first time it's asked for, and again once the app reaches the host another way, and
@@ -16,7 +18,9 @@
 import { BrowserWindow } from 'electron';
 import type { SignInState } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
+import type { HostConnection } from '../host-connection/hostConnection.main.ts';
 import { HostConnections } from '../host-connections/hostConnections.main.ts';
+import { HostHealths } from '../hostHealths.main.ts';
 import { MockHosts } from '../mockHosts.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
 import type { Browser } from './browser/browser.main.ts';
@@ -64,7 +68,7 @@ export class HostSignIns {
     const now = HostSignIns.signIns.get(id);
     if (now?.connection === connection) return now;
     now?.stop();
-    const signIn = new ClaudeSignIn(connection, (url) => HostSignIns.browser.open(url), (state) => HostSignIns.tell(id, state));
+    const signIn = new ClaudeSignIn(connection, (url) => HostSignIns.browser.open(url), (state, before) => HostSignIns.tell(connection, state, before));
     HostSignIns.signIns.set(id, signIn);
     return signIn;
   }
@@ -78,8 +82,14 @@ export class HostSignIns {
     }
   }
 
-  // Tells every window that the sign-in on the host whose ID is id has got to state.
-  private static tell(id: number, state: SignInState) {
-    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'hosts:sign-in', id, state);
+  // Tells every window that the sign-in on the host that connection reaches has got to state,
+  // and what watches the host once claude there says it's signed in: when you've just signed in
+  // (before), a sign-in that was refused no longer counts.
+  private static tell(connection: HostConnection, state: SignInState, before: SignInState) {
+    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'hosts:sign-in', connection.host.id, state);
+    if (state.step !== 'signed-in') return;
+    const health = HostHealths.of(connection);
+    if (before.step === 'finishing') health?.signInWorks();
+    health?.checkNow();
   }
 }

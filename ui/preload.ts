@@ -62,6 +62,8 @@ expose('sessions', {
   saveChat: invoke('sessions:save-chat'),
   deleteChat: invoke('sessions:delete-chat'),
   onTaskStatus: subscribe('sessions:task-status'),
+  onTaskCreated: subscribe('sessions:task-created'),
+  onAccessAllowed: subscribe('sessions:access-allowed'),
 });
 
 expose('notifications', {
@@ -86,6 +88,9 @@ expose('hosts', {
   statuses: invoke('hosts:statuses'),
   connect: invoke('hosts:connect'),
   onStatus: subscribe('hosts:status'),
+  healths: invoke('hosts:healths'),
+  checkHealth: invoke('hosts:check-health'),
+  onHealth: subscribe('hosts:health'),
   versions: invoke('hosts:versions'),
   onVersion: subscribe('hosts:version'),
   latestVersion: invoke('hosts:latest-version'),

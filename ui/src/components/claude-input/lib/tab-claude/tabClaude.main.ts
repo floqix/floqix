@@ -110,6 +110,9 @@
 // started, which is read again only for what it says of claude (see readAgain) up to where
 // the app had got, and from there on as it always is. One with nothing to do ends as the app
 // quits, and the chat's next message starts another.
+//
+// What claude runs into that says something of how the host it's on is, or the local machine,
+// such as a request that the API refuses, goes to what watches that (see HostHealthSignals).
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -122,6 +125,8 @@ import type { ClaudeCli } from '../../../../lib/claude-cli/claudeCli.main.ts';
 import { HostClaudeCli } from '../../../../lib/host-claude-cli/hostClaudeCli.main.ts';
 import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
 import { HostConnections } from '../../../../lib/host-connections/hostConnections.main.ts';
+import { HostHealths } from '../../../../lib/hostHealths.main.ts';
+import { SavedProjectAccess } from '../../../../lib/savedProjectAccess.main.ts';
 import { SavedTasks } from '../../../../lib/savedTasks.main.ts';
 import { SessionStore } from '../../../../services/session-store/sessionStore.main.ts';
 import { SessionTask } from '../../../../lib/sessionTask.main.ts';
@@ -142,6 +147,7 @@ import { JsonLines } from '../../../../lib/jsonLines.main.ts';
 import { ModelReplies } from '../modelReplies.main.ts';
 import { HostClaudeRecorder } from './hostClaudeRecorder.main.ts';
 import { HostClaudeRecords } from './hostClaudeRecords.main.ts';
+import { HostHealthSignals } from './hostHealthSignals.main.ts';
 import { PermissionAnswers } from '../permissionAnswers.main.ts';
 import { PendingPermissions } from './pending-permissions/pendingPermissions.main.ts';
 import { SessionGrants } from '../sessionGrants.main.ts';
@@ -236,6 +242,8 @@ export class TabClaude implements StreamMessageListener {
   private readonly recorder: HostClaudeRecorder;
   // What the chat is told when it can't start, or a turn goes wrong.
   private readonly problems: ClaudeProblems;
+  // Tells what watches the host it runs on, or the local machine, what it runs into there.
+  private readonly healthSignals: HostHealthSignals;
   // Where a turn claude starts by itself is kept as a run of its own (see adopt), as the
   // chat keeps the runs it asks for.
   private readonly keepRun: (runId: string, run: Run) => void;
@@ -315,12 +323,13 @@ export class TabClaude implements StreamMessageListener {
     this.host = host;
     this.keepRun = keepRun;
     this.tabGrants = SessionGrants.of(tabId);
-    const tasks = SavedTasks.of(SessionStore.savedTabs, SessionStore.setTaskStatus);
+    const tasks = new SavedTasks(SessionStore.savedTabs, SessionStore.setTaskStatus, SessionStore.addTask);
     this.appServer = new AppMcpServer(this.reportArtifact, {
       tabId,
-      sessions: new AllSessions(SessionStore.savedTabs, TabClaude.activityOf, HostConnections.of),
+      sessions: new AllSessions(SessionStore.savedTabs, TabClaude.activityOf, HostConnections.of, TabClaude.conversationOf),
+      access: new SavedProjectAccess(SessionStore.savedTabs, SessionStore.allowAccess),
       tasks,
-      task: tasks && SessionTask.of(tabId, tasks),
+      task: SessionTask.of(tabId, tasks),
       onHost: this.onHost(),
     });
     this.cli =
@@ -340,9 +349,10 @@ export class TabClaude implements StreamMessageListener {
           });
     this.requests = new ControlRequests(this.cli);
     this.settings = new SettingsSwitcher(this.requests, host, left?.mode ?? SettingsSwitcher.claudeMode(permissionMode), pick);
-    this.permissions = new PendingPermissions(this.cli, this.tabGrants);
+    this.permissions = new PendingPermissions(this.cli, this.tabGrants, this.appServer);
     this.recorder = new HostClaudeRecorder(tabId, this.cli, TabClaude.records, () => this.record());
     this.problems = new ClaudeProblems(host);
+    this.healthSignals = new HostHealthSignals(() => HostHealths.of(host));
     this.page = sender;
     this.session = sessionId ?? undefined;
     this.outputReader = new CommandOutputReader(
@@ -450,6 +460,9 @@ export class TabClaude implements StreamMessageListener {
     working: ChatRuns.atWork(tabId) || (TabClaude.of(tabId)?.busy() ?? false),
     asking: ChatRuns.asking(tabId),
   });
+
+  // What has been said in the chat of the tab with the ID tabId, as it is now.
+  private static readonly conversationOf = (tabId: number) => ChatRuns.conversationNow(tabId, SessionStore.savedChat(tabId)?.messages ?? []);
 
   // The folder a task's page reads its skills with (see skillsForTask), which has no
   // skills linked into it, as a new session has none installed.
@@ -902,7 +915,8 @@ export class TabClaude implements StreamMessageListener {
   // SessionStore.load).
   private gone(problem: { error: string; signIn?: true }, why: string) {
     if (this.exited) return;
-    const cutOff = !this.ending && !this.current && this.busy();
+    const byItself = !this.ending;
+    const cutOff = byItself && !this.current && this.busy();
     this.exited = true;
     this.ending = true;
     clearTimeout(this.idle);
@@ -911,6 +925,7 @@ export class TabClaude implements StreamMessageListener {
     this.leaveTab();
     this.requests.end();
     if (TabClaude.quitting) return;
+    if (byItself) this.healthSignals.claudeExited();
     this.catchingUp = undefined;
     const now = this.current;
     if (now) {
@@ -1029,6 +1044,23 @@ export class TabClaude implements StreamMessageListener {
     clearTimeout(this.stall);
   }
 
+  // Whether the API answers claude says how the host is (see HostHealthSignals).
+  claudeWrote() {
+    this.healthSignals.claudeWrote();
+  }
+
+  requestUnanswered() {
+    this.healthSignals.requestUnanswered();
+  }
+
+  requestRejected(error: string | undefined, attempt: number) {
+    this.healthSignals.requestRejected(error, attempt);
+  }
+
+  requestFailed(error: string) {
+    this.healthSignals.requestFailed(error);
+  }
+
   // claude has ended its turn on the run it works on with result: the run ends with its
   // answer, unless claude goes on, to the messages steered into the run that it hasn't taken
   // in, or to tell Claude that a task in the background ended.
@@ -1036,6 +1068,7 @@ export class TabClaude implements StreamMessageListener {
     if (!this.current) return;
     const { id: runId, run } = this.current;
     const answer = this.answerOf(run, result);
+    this.healthSignals.turnEnded(answer.error !== undefined);
     if (!this.started) {
       // claude ends after a turn it couldn't start.
       this.close();

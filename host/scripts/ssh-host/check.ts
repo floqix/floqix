@@ -19,6 +19,10 @@ import { SshClient } from '../sshClient.ts';
 
 const HOST_KEY = '/home/dev/.floqix/data/ssh/host_ed25519_key.pub';
 
+// What an app asks the host server first, and what it asks for the host's health, checked now.
+const HELLO = JSON.stringify({ id: 1, method: 'hello', params: { protocol: Protocol.VERSION } });
+const CHECK_NOW = JSON.stringify({ id: 2, method: 'health', params: { now: true } });
+
 function newCode() {
   return randomBytes(16).toString('hex');
 }
@@ -64,6 +68,12 @@ async function main(name: string, distribution: string) {
     client.generateAppKey('/tmp/app_b');
     assert.match(client.logIn(name, hostKey, '/tmp/app_b').stderr, /Permission denied \(publickey\)/);
     for (const user of ['root', 'dev']) assert.match(client.logIn(name, hostKey, '/tmp/app_a', { user }).stderr, /Permission denied/, user);
+  });
+
+  await CheckStep.run('checks its own health, which only claude fails, as there’s no Claude Code yet', () => {
+    // The connection stays open for a while after them, as the last answer takes a moment.
+    const printed = host.as('dev', `(printf '%s\\n' '${HELLO}' '${CHECK_NOW}'; sleep 5) | ~/.floqix/bin/floqix connect`);
+    assert.deepEqual(JSON.parse(printed.split('\n')[1] ?? 'null'), { id: 2, result: { report: { failed: ['claude'], secondsAgo: 0 } } });
   });
 
   await CheckStep.run('goes on as it was when it’s set up again, for a second app, which it pairs with once', () => {

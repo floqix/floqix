@@ -17,15 +17,24 @@ export class SessionFields {
     return `S-${session.id}`;
   }
 
+  // The ID of the session that Claude knows by displayId, such as 12 for S-12, in capitals or
+  // not, or undefined when displayId is no such ID.
+  static idOf(displayId: string) {
+    const digits = /^S-(\d+)$/i.exec(displayId)?.[1];
+    return digits === undefined ? undefined : Number(digits);
+  }
+
   // A session by its ID and its title, such as "S-12: Water the new beds".
   static idAndTitle(session: Pick<Tab, 'id' | 'title'>) {
     return `${SessionFields.displayId(session)}: ${session.title}`;
   }
 
   // What Claude is doing in a session, in the words the app shows you (see SessionWords), as
-  // Claude is told them.
-  static state(session: Tab) {
-    return SessionFields.toClaude(SessionWords.of(session));
+  // Claude is told them. What the app last knew of Claude's work on a host it can't reach
+  // (offline) may have changed since.
+  static state(session: Tab, offline = false) {
+    const state = SessionFields.toClaude(SessionWords.of(session));
+    return offline && SessionStates.of(session) === 'working' ? `${state} when last connected` : state;
   }
 
   // All that state may say.
