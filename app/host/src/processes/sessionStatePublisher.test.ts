@@ -53,7 +53,7 @@ test('publishes whose state it is, and when it changed', () => {
   const [event] = eventBus.events;
 
   // Then
-  const expected = { occurredAt: event.occurredAt, process: 'chat', sessionId: SESSION, state: 'running', previousState: undefined };
+  const expected = { occurredAt: event.occurredAt, retention: 'none', process: 'chat', sessionId: SESSION, state: 'running', previousState: undefined };
   assert.deepEqual({ ...event }, expected);
 });
 

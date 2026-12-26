@@ -5,8 +5,9 @@ import { BusEvent } from '../bus-events/busEvent.ts';
 import { Testing } from '../testing.ts';
 import { EventBus, type EventClass } from './eventBus.ts';
 
-// The events these tests publish: one with a number of its own, to tell it from the others, one
-// of a class that extends that one, and one that has nothing to do with either.
+// The events these tests publish: one with a number of its own, to tell it from the others, two
+// of classes that extend that one, the second of which stays on the bus until a subscriber has
+// consumed it, and one that has nothing to do with any of them.
 class NumberedEvent extends BusEvent {
   readonly number: number;
 
@@ -17,6 +18,10 @@ class NumberedEvent extends BusEvent {
 }
 
 class SpecialNumberedEvent extends NumberedEvent {}
+
+class RetainedNumberedEvent extends NumberedEvent {
+  override readonly retention = 'until-consumed';
+}
 
 class OtherEvent extends BusEvent {}
 
@@ -217,4 +222,135 @@ test('gives nothing more to one that has unsubscribed, even what it had still to
 
   // Then
   assert.deepEqual(handled, [1]);
+});
+
+test('gives an event that stays until consumed to one subscriber alone', async () => {
+  // Given
+  const bus = new EventBus();
+  const first = received(bus, NumberedEvent);
+  const second = received(bus, NumberedEvent);
+
+  // When
+  bus.publish(new RetainedNumberedEvent(1));
+  // Both get this one, once they've had their turn at the one before.
+  bus.publish(new NumberedEvent(2));
+  await Testing.waitFor(() => [first, second].every((events) => events.at(-1)?.number === 2));
+
+  // Then
+  assert.deepEqual([first, second].map((events) => events.map(({ number }) => number)), [[1, 2], [2]]);
+});
+
+test('keeps the events that stay until consumed for one that subscribes later, in the order they were published', async () => {
+  // Given
+  const bus = new EventBus();
+  for (const number of [1, 2, 3]) bus.publish(new RetainedNumberedEvent(number));
+
+  // When
+  const events = received(bus, NumberedEvent);
+  await Testing.waitFor(() => events.length === 3);
+
+  // Then
+  assert.deepEqual(events.map(({ number }) => number), [1, 2, 3]);
+});
+
+test("doesn't keep an event once a subscriber has consumed it", async () => {
+  // Given
+  const bus = new EventBus();
+  const before = received(bus, RetainedNumberedEvent);
+  bus.publish(new RetainedNumberedEvent(1));
+  await Testing.waitFor(() => before.length === 1);
+
+  // When
+  const after = received(bus, NumberedEvent);
+  bus.publish(new NumberedEvent(2));
+  await Testing.waitFor(() => after.length > 0);
+
+  // Then
+  assert.deepEqual(after.map(({ number }) => number), [2]);
+});
+
+test("has a subscriber that's free consume an event, rather than one that's still at another", async () => {
+  // Given
+  const bus = new EventBus();
+  // Never done with its first event.
+  bus.subscribe(NumberedEvent, () => new Promise(() => {}));
+  const events = received(bus, RetainedNumberedEvent);
+  bus.publish(new NumberedEvent(1));
+
+  // When
+  bus.publish(new RetainedNumberedEvent(2));
+  await Testing.waitFor(() => events.length > 0);
+
+  // Then
+  assert.deepEqual(events.map(({ number }) => number), [2]);
+});
+
+test('gives an event that a subscriber failed to consume to one that passed it over meanwhile', async () => {
+  // Given
+  const bus = new EventBus();
+  const attempt = Promise.withResolvers<void>();
+  bus.subscribe(RetainedNumberedEvent, () => attempt.promise);
+  const events = received(bus, NumberedEvent);
+  bus.publish(new RetainedNumberedEvent(1));
+  bus.publish(new NumberedEvent(2));
+  await Testing.waitFor(() => events.length > 0);
+
+  // When
+  attempt.reject(new Error('nothing answered'));
+  await Testing.waitFor(() => events.length === 2);
+
+  // Then
+  assert.deepEqual(events.map(({ number }) => number), [2, 1]);
+});
+
+test("doesn't give a subscriber an event again that it failed to consume", async () => {
+  // Given
+  const bus = new EventBus();
+  const taken: number[] = [];
+  bus.subscribe(NumberedEvent, ({ number }) => {
+    taken.push(number);
+    if (number === 1) throw new Error('nothing answered');
+  });
+
+  // When
+  bus.publish(new RetainedNumberedEvent(1));
+  await Testing.waitFor(() => taken.length > 0);
+  // By its turn, the one before would have been given again.
+  bus.publish(new NumberedEvent(2));
+  await Testing.waitFor(() => taken.includes(2));
+
+  // Then
+  assert.deepEqual(taken, [1, 2]);
+});
+
+test('keeps an event that every subscriber failed to consume for one that subscribes later', async () => {
+  // Given
+  const logged: string[] = [];
+  const bus = new EventBus((message) => logged.push(message));
+  bus.subscribe(RetainedNumberedEvent, () => Promise.reject(new Error('nothing answered')));
+  bus.subscribe(RetainedNumberedEvent, () => Promise.reject(new Error('nothing answered either')));
+  bus.publish(new RetainedNumberedEvent(1));
+  await Testing.waitFor(() => logged.length === 2);
+
+  // When
+  const events = received(bus, RetainedNumberedEvent);
+  await Testing.waitFor(() => events.length > 0);
+
+  // Then
+  assert.deepEqual(events.map(({ number }) => number), [1]);
+});
+
+test("keeps an event for others when a subscriber unsubscribes before it's its turn", async () => {
+  // Given
+  const bus = new EventBus();
+  const unsubscribe = bus.subscribe(RetainedNumberedEvent, () => {});
+  bus.publish(new RetainedNumberedEvent(1));
+
+  // When
+  unsubscribe();
+  const events = received(bus, RetainedNumberedEvent);
+  await Testing.waitFor(() => events.length > 0);
+
+  // Then
+  assert.deepEqual(events.map(({ number }) => number), [1]);
 });
