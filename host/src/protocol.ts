@@ -32,6 +32,13 @@ export type Response =
   | { id: number | string; result: Requests[Method]['result'] }
   | { id: number | string | null; error: { message: string } };
 
+// What a host server checks of its host (see HealthChecks): that there's room on the disks that
+// claude and the server use, and files can be written to them (disk); that there's memory left
+// (memory); that a program can start and end there (process); and that claude is installed and
+// signed in, and the host can connect to the server that claude uses (claude). A newer server
+// may check more.
+export type HealthCheckName = 'disk' | 'memory' | 'process' | 'claude';
+
 // What a process did: wrote to stdout or to stderr; couldn't start, or couldn't be sent a
 // signal (error, with Node's code for it, such as ENOENT when Claude Code isn't installed,
 // which install in Requests does);
