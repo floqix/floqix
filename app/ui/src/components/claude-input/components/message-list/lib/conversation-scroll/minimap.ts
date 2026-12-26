@@ -22,16 +22,16 @@ import type { TurnPlaces } from './turnPlaces';
 // - The turn you're reading is the last one whose message has reached that same place,
 //   so the tick you pressed marks it, or the first turn before any has. At the end of
 //   the list it's the last turn.
+// - All of these are your own scrolling, so they stop the list following its end (see
+//   FollowEnd.pause), and pressing a tick, a jump (see FollowEnd.jumping).
 // - The minimap gets out of the way when it would come within 16px of the text: the
 //   list is then too narrow for both.
 //
-// MessageList measures again on every scroll (measure); a ResizeObserver measures when
-// the list, its content or the minimap change size. The measurements are kept here
-// rather than in MessageList's state, so a scroll redraws the minimap and not every
-// message. TurnMinimap reads them with useGeometry.
+// It's measured again on every scroll (measure), and by a ResizeObserver when the list,
+// its content or the minimap change size.
 
-// The measurements of one list's minimap, which TurnMinimap reads with useGeometry, and
-// what scrolls the list from the minimap. useTurnMinimap makes one for each list.
+// The measurements of one list's minimap, which useGeometry reads, and what scrolls the
+// list from the minimap. useTurnMinimap makes one for each list.
 export class Minimap {
   private static readonly TICK_PITCH_PX = 8;
   private static readonly TICK_ENDS_PX = 12;
@@ -60,26 +60,34 @@ export class Minimap {
   readonly trackRef: RefObject<HTMLDivElement | null> = { current: null };
   private readonly getList: () => HTMLElement | null;
   private readonly getContent: () => HTMLElement | null;
-  // Where each turn's message is in the list.
+  // Where each turn's message is in the list, and what keeps the list at its end.
   private readonly turns: TurnPlaces;
+  private readonly follow: FollowEnd;
   private readonly changes = new ChangeNotifier();
   private snapshot = Minimap.NOTHING;
 
-  private constructor(getList: () => HTMLElement | null, getContent: () => HTMLElement | null, turns: TurnPlaces) {
+  private constructor(getList: () => HTMLElement | null, getContent: () => HTMLElement | null, turns: TurnPlaces, follow: FollowEnd) {
     this.getList = getList;
     this.getContent = getContent;
     this.turns = turns;
+    this.follow = follow;
   }
 
   // The minimap of a list, for the component that calls it, made once for it. listRef is
-  // the scrolling element, contentRef the element inside it that holds the messages, and
-  // turns where the message that starts each turn is.
-  static useTurnMinimap(listRef: RefObject<HTMLElement | null>, contentRef: RefObject<HTMLElement | null>, turns: TurnPlaces) {
+  // the scrolling element, contentRef the element inside it that holds the messages, turns
+  // where the message that starts each turn is, and follow what keeps the list at its end.
+  static useTurnMinimap(
+    listRef: RefObject<HTMLElement | null>,
+    contentRef: RefObject<HTMLElement | null>,
+    turns: TurnPlaces,
+    follow: FollowEnd,
+  ) {
     const minimap = useRef<Minimap | null>(null);
     minimap.current ??= new Minimap(
       () => listRef.current,
       () => contentRef.current,
       turns,
+      follow,
     );
 
     // While the list is shown: in a hidden tab React stops its effects.
@@ -122,24 +130,15 @@ export class Minimap {
     });
   }
 
-  // Scrolls the list, as far as it goes, and measures at once rather than at the scroll
-  // event: a press on the minimap also focuses it, and the focus picks its tick from
-  // where the list now is.
-  scrollTo(top: number) {
-    const list = this.getList();
-    if (!list) return;
-    list.scrollTop = Minimap.clamp(top, 0, Minimap.maxScrollOf(list));
-    this.measure();
-  }
-
   // Scrolls the list so the message that starts the turn at index sits
   // FollowEnd.promptInset below its top, as far as the list goes. The turns are found
   // afresh, so the press finds the message where it is now, whatever has changed size
   // since the last measure.
   scrollToTurn(index: number) {
+    this.follow.jumping();
     const list = this.getList();
     const turn = this.turns.afresh().at(index);
-    if (list && turn) this.scrollTo(turn.top - FollowEnd.promptInset(list));
+    if (list && turn) this.land(turn.top - FollowEnd.promptInset(list));
   }
 
   // Scrolls the list as a scrollbar would for a press on its track at clientY, a place on
@@ -208,6 +207,22 @@ export class Minimap {
     const list = this.getList();
     if (!list) return { scrollTop: 0, maxScroll: 0, clientHeight: 0 };
     return { scrollTop: list.scrollTop, maxScroll: Minimap.maxScrollOf(list), clientHeight: list.clientHeight };
+  }
+
+  // Scrolls the list to top, as far as it goes, as your own scrolling does.
+  private scrollTo(top: number) {
+    this.follow.pause();
+    this.land(top);
+  }
+
+  // Puts the list at top, as far as it goes, and measures at once rather than at the scroll
+  // event: a press on the minimap also focuses it, and the focus picks its tick from
+  // where the list now is.
+  private land(top: number) {
+    const list = this.getList();
+    if (!list) return;
+    list.scrollTop = Minimap.clamp(top, 0, Minimap.maxScrollOf(list));
+    this.measure();
   }
 
   // Measures whenever the list, its content or the minimap changes size, until the

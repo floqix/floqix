@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { MouseEvent, WheelEvent } from 'react';
 import { ArrowDown, ArrowUp } from '@mynaui/icons-react';
-import { PromptNavigation } from '@/components/claude-input/components/message-list/lib/prompt-navigation/promptNavigation';
+import { ConversationScroll } from '@/components/claude-input/components/message-list/lib/conversation-scroll/conversationScroll';
 import { IconButton } from '@/components/common/IconButton';
 import type { ChatMessage } from '@/lib/bridge';
 import { RollingPrompt } from './components/RollingPrompt';
@@ -12,7 +12,7 @@ import { PromptTexts } from './lib/promptTexts';
 // get there, the one before it takes its place, rolling in (RollingPrompt). After it comes
 // which of your messages it is, such as "5 of 6", once you've sent more than one, then an
 // arrow that goes to it too, and one to the next message, or after the last, to the end of
-// the conversation. navigation says which messages those are and takes you to them.
+// the conversation. scroll says which messages those are and takes you to them.
 //
 // An arrow is disabled while it has nowhere to go, and while neither has, as when all of
 // a short conversation is in view, the bar is empty. Pressing anything in it leaves the
@@ -28,13 +28,12 @@ import { PromptTexts } from './lib/promptTexts';
 //
 // messages are the conversation's.
 interface LastPromptBarProps {
-  navigation: PromptNavigation;
+  scroll: ConversationScroll;
   messages: ChatMessage[];
 }
 
-export function LastPromptBar({ navigation, messages }: LastPromptBarProps) {
-  const previous = PromptNavigation.usePrevious(navigation);
-  const furtherDown = PromptNavigation.useFurtherDown(navigation);
+export function LastPromptBar({ scroll, messages }: LastPromptBarProps) {
+  const { previous, furtherDown } = ConversationScroll.useNavigation(scroll);
   const prompts = useMemo(() => PromptTexts.of(messages), [messages]);
   // There's none either once a rollback takes it away, until the conversation is measured
   // again.
@@ -47,15 +46,15 @@ export function LastPromptBar({ navigation, messages }: LastPromptBarProps) {
   }
 
   function handleWheel(event: WheelEvent<HTMLDivElement>) {
-    navigation.scrollBy(event.deltaY);
+    scroll.navigation.scrollBy(event.deltaY);
   }
 
   function handlePrevious() {
-    navigation.goToPrevious();
+    scroll.navigation.goToPrevious();
   }
 
   function handleNext() {
-    navigation.goToNext();
+    scroll.navigation.goToNext();
   }
 
   return (

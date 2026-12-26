@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useRef } from 'react';
-import type { KeyboardEvent, PointerEvent } from 'react';
+import { useCallback, useMemo } from 'react';
+import type { PointerEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Transition } from 'motion/react';
 import { Rollback } from '@/components/claude-input/lib/rollback/rollback';
@@ -16,16 +16,11 @@ import { TurnMinimap } from './components/turn-minimap/TurnMinimap';
 import { TurnSteps } from './components/turn-steps/TurnSteps';
 import { WaitingRow } from './components/WaitingRow';
 import { StepText } from '../step-text/StepText';
-import { EdgeFade } from './lib/edgeFade';
-import { FollowEnd } from './lib/followEnd';
+import { ConversationScroll } from './lib/conversation-scroll/conversationScroll';
 import { LiveStep } from './lib/liveStep';
-import { Minimap } from './lib/minimap';
-import { PromptNavigation } from './lib/prompt-navigation/promptNavigation';
-import { ScrollKeys } from './lib/scrollKeys';
 import { TurnHandlers } from './lib/turnHandlers';
-import type { Asking } from './lib/interfaces/Asking';
+import type { Asking } from './lib/Asking';
 import { TurnItems, type TextOrThinking } from './lib/turn-items/turnItems';
-import { TurnPlaces } from './lib/turnPlaces';
 
 // The conversation, oldest first: what you sent as grey bubbles on the right (see
 // UserMessage), Claude's replies with their Markdown drawn (see ReplyMarkdown), what
@@ -33,7 +28,7 @@ import { TurnPlaces } from './lib/turnPlaces';
 // signed out on the chat's host (see SignInCard), and where you stopped Claude before it
 // answered (see TurnStopped). Its scrollbar is the turn minimap at its right edge (see
 // TurnMinimap), and a bar over it keeps your last message in view once it has scrolled
-// away (see LastPromptBar).
+// away (see LastPromptBar). How it scrolls is ConversationScroll's.
 //
 // Between your message and the answer come the steps Claude took on the way (see
 // TurnItems.of): its tool calls, back-to-back ones folded into one line (StepRun), each
@@ -119,23 +114,12 @@ export function MessageList({
   onOpenCommand,
   onSendAgain,
 }: MessageListProps) {
-  const listRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const spacerRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
   // Whether Claude works on a reply now, rather than wait for the session's turn to run.
   const live = workingSince !== null && !waiting;
-  // Keeps you at the end of the conversation while you're there, with your latest
-  // message near the top, and brings you back to it when you send one (see FollowEnd).
-  const follow = FollowEnd.useFollowEnd(listRef, contentRef, spacerRef, messages, live);
-  // Where each message you sent is in the list.
-  const turns = TurnPlaces.useTurnPlaces(listRef, contentRef);
-  // Where the minimap's ticks go and which turn you're reading.
-  const minimap = Minimap.useTurnMinimap(listRef, contentRef, turns);
-  // Which of your messages the bar over the list shows, and what takes you to one.
-  const navigation = PromptNavigation.usePromptNavigation(listRef, contentRef, turns, follow);
-  // Which edges of the list fade out (see EdgeFade).
-  const fade = EdgeFade.useEdgeFade(listRef, contentRef);
+  // Keeps you at the end of the conversation while you're there, and takes you around it.
+  const scroll = ConversationScroll.useConversationScroll(messages, live);
+  const offersLatest = ConversationScroll.useOffersLatest(scroll);
   // The step the live row names while Claude works on it, if any (see LiveStep). While your
   // answer to what Claude asked waits for the session's turn, the step it's about stays that
   // one, though the row says the session waits, so nothing moves as either row takes the
@@ -146,10 +130,6 @@ export function MessageList({
   const latestAnswer = messages.findLastIndex((message) => message.role !== 'user');
   // The answers the conversation can be rolled back to before.
   const rollbackable = useMemo(() => Rollback.points(messages), [messages]);
-  // The jump-to-latest button shows while the list isn't following and isn't at its
-  // end. Not following isn't enough: the end can come to you, with nowhere to jump.
-  const following = FollowEnd.useFollowing(follow);
-  const atEnd = Minimap.useAtEnd(minimap);
   // The same functions from one render to the next, so a message's Turn isn't drawn
   // again only because the list was: renderText while the folder stays the same, and
   // what a turn's buttons call (see TurnHandlers).
@@ -160,53 +140,40 @@ export function MessageList({
   const asking: Asking = { requests: questions, runId, onAnswer };
   const callless = questions.filter((request) => !steps.some((step) => step.id === request.toolUseId));
 
-  // A key that could take you up the conversation lets the scroll it causes decide
-  // whether you stay at the end, as a wheel does (see ScrollKeys).
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (ScrollKeys.scrollsUp(event)) follow.pause();
-  }
-
   // Pressing something that opens more of the conversation, such as "Show more" under
-  // a long message you sent, stops the following, so the list doesn't pull what you're
+  // a long message you sent, keeps the list where it is, so it doesn't pull what you're
   // opening away from you. A button that opens a menu doesn't, and nor does a press
   // anywhere else.
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
-    if (event.target instanceof Element && event.target.closest('[aria-expanded]:not([aria-haspopup])')) follow.release();
+    if (event.target instanceof Element && event.target.closest('[aria-expanded]:not([aria-haspopup])')) scroll.stay();
   }
 
   return (
     <>
-      <LastPromptBar navigation={navigation} messages={messages} />
+      <LastPromptBar scroll={scroll} messages={messages} />
       {/* The conversation reaches out over ClaudeInput's side padding, 16px on the left and
           44px on the right, to the chat's edges, so the minimap sits 4px in from the edge;
           the list puts the padding back for the messages, which keeps the minimap's room at
           the right clear of them. Nothing paints outside it. */}
       <div className="relative -mr-11 -ml-4 flex min-h-0 flex-1 flex-col [contain:layout_paint]">
         <div
-          ref={listRef}
+          ref={scroll.listRef}
           // The conversation, for screen readers: a log, whose new messages they announce.
           // Focusable from a click, so the keyboard can scroll it.
           role="log"
           aria-live="polite"
           aria-label="Conversation"
           tabIndex={-1}
-          onScroll={() => {
-            follow.scrolled();
-            minimap.measure();
-            navigation.measure();
-            fade.sync();
-          }}
-          onScrollEnd={follow.scrollEnded}
-          // A wheel or swipe that could take you up lets the scroll it causes decide
-          // whether you stay at the end.
-          onWheel={(event) => follow.wheeled(event.deltaY)}
-          onTouchMove={follow.pause}
-          onKeyDown={handleKeyDown}
+          onScroll={scroll.scrolled}
+          onScrollEnd={scroll.scrollEnded}
+          onWheel={(event) => scroll.wheeled(event.deltaY)}
+          onTouchMove={scroll.swiped}
+          onKeyDown={scroll.keyPressed}
           onPointerDown={handlePointerDown}
           // It never scrolls sideways: wide tables and code scroll in their own frames.
           // Its own scrollbar is hidden: the minimap takes its place. The browser's
-          // scroll anchoring is off, so only FollowEnd moves the list when its content
-          // changes. It's positioned, so the minimap can measure the messages' places
+          // scroll anchoring is off, so only ConversationScroll moves the list when its
+          // content changes. It's positioned, so the minimap can measure the messages' places
           // in it. Its edges fade (conversation-list, in MessageList.css).
           className="conversation-list relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto pr-11 pl-4 outline-none [overflow-anchor:none] [scrollbar-width:none]"
         >
@@ -214,7 +181,7 @@ export function MessageList({
               it change. Positioned, so the thinking row fades where it was once it leaves
               the layout, and scrolls with the conversation while it does. The first message
               starts 20px down. */}
-          <div ref={contentRef} className="centre-column relative flex flex-col gap-2.5 pt-5 pb-4.5">
+          <div ref={scroll.contentRef} className="centre-column relative flex flex-col gap-2.5 pt-5 pb-4.5">
             {messages.map((message, index) => (
               <Turn
                 key={index}
@@ -280,16 +247,16 @@ export function MessageList({
             </AnimatePresence>
           </div>
           {/* Room under the conversation, so your latest message can sit near the top
-              when the list is at its end (FollowEnd sizes it). */}
-          <div ref={spacerRef} aria-hidden="true" className="pointer-events-none" />
+              when the list is at its end (ConversationScroll sizes it). */}
+          <div ref={scroll.spacerRef} aria-hidden="true" className="pointer-events-none" />
         </div>
-        <TurnMinimap minimap={minimap} messages={messages} onUserScroll={follow.pause} onJump={follow.jumping} />
+        <TurnMinimap scroll={scroll} messages={messages} />
         {/* Over the middle of the conversation's column, wherever the column sits: a row
             as wide as the list inside its padding, at its foot, holding the column. */}
-        {!following && !atEnd && (
+        {offersLatest && (
           <div className="absolute right-11 bottom-0 left-4">
             <div className="centre-column relative">
-              <JumpToLatest onJump={follow.jumpToLatest} />
+              <JumpToLatest onJump={scroll.jumpToLatest} />
             </div>
           </div>
         )}

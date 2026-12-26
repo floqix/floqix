@@ -11,8 +11,8 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 // has overflowed and held for two frames, or for a second at most, the fades apply at
 // once (data-fade-instant).
 //
-// MessageList calls sync from the list's scroll handler; a ResizeObserver catches the
-// list or its content changing size, a frame later, once layout has settled.
+// They're marked again on every scroll (sync); a ResizeObserver catches the list or its
+// content changing size, a frame later, once layout has settled.
 //
 // One EdgeFade fades one list, made by useEdgeFade for the component that calls it.
 export class EdgeFade {

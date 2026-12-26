@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from 'react';
 
-// The keys that scroll the conversation as the browser scrolls a list with them, so
-// MessageList can tell when one is about to take you up it.
+// The keys that scroll the conversation as the browser scrolls a list with them, to tell
+// when one is about to take you up it.
 export class ScrollKeys {
   // What takes the keys pressed in it for itself rather than scrolling the list: a field
   // to type in, or a menu.

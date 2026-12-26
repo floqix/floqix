@@ -3,8 +3,8 @@ import type { ChatMessage } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 
 // Keeps a scrolling list at its end while you're reading there, so the newest thing in
-// it holds its distance from what sits under the list. MessageList uses it for the
-// conversation, which ends a fixed distance above the text box. It moves like this:
+// it holds its distance from what sits under the list, as the conversation ends a fixed
+// distance above the text box. It moves like this:
 //
 // - While you're at the end, the list stays there as its content grows or the list is
 //   resized. A move of up to 48px happens at once. A longer one glides with the
@@ -103,10 +103,7 @@ export class FollowEnd {
   // the messages, and spacerRef the empty element after that; the list follows when the
   // list or its content changes size. A message you sent carries data-turn-start, and
   // one that joins the conversation (messages) brings you back to the end. live says
-  // whether Claude is working on a reply. The list's own scroll, wheel, touch, key and
-  // pointer handlers call the returned scrolled, scrollEnded, wheeled, pause and release,
-  // the minimap pause and jumping, the jump-to-latest button jumpToLatest, and the bar
-  // over the conversation goTo, jumpToLatest and pause (see PromptNavigation).
+  // whether Claude is working on a reply.
   static useFollowEnd(
     listRef: RefObject<HTMLElement | null>,
     contentRef: RefObject<HTMLElement | null>,

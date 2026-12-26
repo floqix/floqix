@@ -23,8 +23,8 @@ export type FurtherDown = 'message' | 'end' | 'nothing';
 //   than through each one on the way.
 //
 // One PromptNavigation watches one list, made by usePromptNavigation for the component
-// that calls it, which calls measure as the list scrolls. LastPromptBar reads it with
-// usePrevious and useFurtherDown.
+// that calls it. It's measured again on every scroll (measure), and read with usePrevious
+// and useFurtherDown.
 export class PromptNavigation {
   private readonly getList: () => HTMLElement | null;
   // Where the messages you sent are in the list, and what moves it.

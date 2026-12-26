@@ -1,4 +1,4 @@
-import type { PermissionAnswer, PermissionRequest, QuestionsAnswer, SendResult } from '../../../../../../lib/bridge.ts';
+import type { PermissionAnswer, PermissionRequest, QuestionsAnswer, SendResult } from '../../../../../lib/bridge.ts';
 
 // What Claude waits on you to answer in the run working now (requests: claude's
 // requests for the questions it asks you; see QuestionStep), and the run's ID, for the
