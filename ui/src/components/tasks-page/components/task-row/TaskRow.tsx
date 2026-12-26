@@ -29,7 +29,8 @@ const NEW_FOR_MS = 1200;
 //
 // As the user asked, a click on the row itself, such as on its ID or the empty space in a
 // cell, rather than on one of its buttons, opens the task, as its name does (onOpen). With
-// Ctrl or Cmd held, it checks or unchecks the row instead (onSelect). A Shift-click
+// Ctrl or Cmd held, or while any row is selected (selecting), it checks or unchecks the row
+// instead (onSelect), so once one row is checked, a click adds others to it. A Shift-click
 // anywhere on it, its buttons included, selects every row from the one last checked or
 // unchecked to this one (onSelectRange), and does nothing else.
 //
@@ -61,6 +62,7 @@ interface TaskRowProps {
   session: Tab | undefined;
   positionInLine: PositionInLine | undefined;
   selected: boolean;
+  selecting: boolean;
   onSelect: (id: number, selected: boolean) => void;
   onSelectRange: (id: number) => void;
   onOpen: (id: number) => void;
@@ -75,6 +77,7 @@ export function TaskRow({
   session,
   positionInLine,
   selected,
+  selecting,
   onSelect,
   onSelectRange,
   onOpen,
@@ -139,7 +142,7 @@ export function TaskRow({
   function handleClick(event: MouseEvent<HTMLTableRowElement>) {
     if (!isInRow(event)) return;
     if (event.target instanceof Element && event.target.closest('button')) return;
-    if (event.ctrlKey || event.metaKey) onSelect(task.id, !selected);
+    if (selecting || event.ctrlKey || event.metaKey) onSelect(task.id, !selected);
     else onOpen(task.id);
   }
 
