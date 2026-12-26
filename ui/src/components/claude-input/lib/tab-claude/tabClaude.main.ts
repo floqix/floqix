@@ -119,10 +119,12 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { app, type WebContents } from 'electron';
 import type { AnswerContent, Artifact, ForkPoint, ModelPick, PermissionDecision, PermissionMode, SlashCommand, Step, TaskOutput } from '../../../../lib/bridge.ts';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
+import { AllSessions } from '../../../../lib/allSessions.main.ts';
 import { AppMcpServer } from '../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import type { ClaudeCli } from '../../../../lib/claude-cli/claudeCli.main.ts';
 import { HostClaudeCli } from '../../../../lib/host-claude-cli/hostClaudeCli.main.ts';
 import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
+import { HostConnections } from '../../../../lib/host-connections/hostConnections.main.ts';
 import { HostHealths } from '../../../../lib/hostHealths.main.ts';
 import { SavedTasks } from '../../../../lib/savedTasks.main.ts';
 import { SessionStore } from '../../../../services/session-store/sessionStore.main.ts';
@@ -134,6 +136,7 @@ import { ForkPoints } from './forkPoints.main.ts';
 import { ModelSettings } from '../modelSettings.main.ts';
 import { contextOf } from '../../components/text-box/components/context-meter/ContextMeter.main.ts';
 import type { QuestionsReply } from '../askedQuestions.main.ts';
+import { ChatRuns } from '../chatRuns.main.ts';
 import { ClaudeRuns } from '../claudeRuns.main.ts';
 import { ClaudeProblems } from './claude-problems/claudeProblems.main.ts';
 import { CommandOutput } from './commandOutput.main.ts';
@@ -321,6 +324,8 @@ export class TabClaude implements StreamMessageListener {
     this.tabGrants = SessionGrants.of(tabId);
     const tasks = SavedTasks.of(SessionStore.savedTabs, SessionStore.setTaskStatus);
     this.appServer = new AppMcpServer(this.reportArtifact, {
+      tabId,
+      sessions: new AllSessions(SessionStore.savedTabs, TabClaude.activityOf, HostConnections.of),
       tasks,
       task: tasks && SessionTask.of(tabId, tasks),
       onHost: this.onHost(),
@@ -445,6 +450,14 @@ export class TabClaude implements StreamMessageListener {
   static of(tabId: number) {
     return TabClaude.claudes.get(tabId);
   }
+
+  // What Claude is doing in the chat of the tab with the ID tabId, as the page has it (see
+  // Tab): whether it's at work, on a message of yours, on a turn it started by itself or on
+  // something in the background, and whether it waits on you there.
+  private static readonly activityOf = (tabId: number) => ({
+    working: ChatRuns.atWork(tabId) || (TabClaude.of(tabId)?.busy() ?? false),
+    asking: ChatRuns.asking(tabId),
+  });
 
   // The folder a task's page reads its skills with (see skillsForTask), which has no
   // skills linked into it, as a new session has none installed.

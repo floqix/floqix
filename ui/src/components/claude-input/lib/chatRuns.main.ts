@@ -31,6 +31,12 @@ export class ChatRuns {
     return [...ChatRuns.runs.values()].some((run) => run.tabId === tabId && !run.finished);
   }
 
+  // Whether claude waits on you, in a run of the tab with the ID tabId, to allow or deny
+  // something, or to answer its questions.
+  static asking(tabId: number) {
+    return [...ChatRuns.runs.values()].some((run) => run.tabId === tabId && !run.finished && run.permissions.length > 0);
+  }
+
   // The ID of the tab of each run kept, once for each run.
   static tabIds() {
     return [...ChatRuns.runs.values()].map((run) => run.tabId);
