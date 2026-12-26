@@ -1,5 +1,5 @@
 // Tests for how host-server setup (containerSetup.ts) finds the container it runs in.
-// scripts/check.ts runs it, with Docker, as the app's command does.
+// scripts/container/check.ts runs it, with Docker, as the app's command does.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ContainerSetup } from './containerSetup.ts';

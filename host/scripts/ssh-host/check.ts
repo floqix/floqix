@@ -1,20 +1,21 @@
 // Checks setting an SSH host up, end to end, with Docker (see "Checking a change" in CLAUDE.md,
 // beside scripts/): site/host.sh, run as the app's command runs it, on a host that is a
-// container with systemd (see CheckSshHost), and then an app's key logging in, as check.ts
-// checks for the container. It runs on each distribution, or on the ones named:
+// container with systemd (see CheckSshHost), and then an app's key logging in, as the
+// container's check (container/check.ts) does for the container. It runs on each
+// distribution, or on the ones named:
 //
-//   node scripts/checkSshHost.ts [ubuntu] [fedora]
+//   node scripts/ssh-host/check.ts [ubuntu] [fedora]
 //
 // It can't check SELinux, which a container doesn't enforce. What it makes in Docker goes when
-// it ends, as check.ts's does.
+// it ends, as what the container's check makes does.
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { Pairing } from '../src/pairing.ts';
-import { Protocol } from '../src/protocol.ts';
+import { Pairing } from '../../src/pairing.ts';
+import { Protocol } from '../../src/protocol.ts';
 import { CheckSshHost } from './check-ssh-host/checkSshHost.ts';
-import { CheckResources } from './checkResources.ts';
-import { CheckStep } from './checkStep.ts';
-import { SshClient } from './sshClient.ts';
+import { CheckResources } from '../checkResources.ts';
+import { CheckStep } from '../checkStep.ts';
+import { SshClient } from '../sshClient.ts';
 
 const HOST_KEY = '/home/dev/.floqix/data/ssh/host_ed25519_key.pub';
 

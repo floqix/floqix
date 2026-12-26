@@ -9,7 +9,7 @@
 // So every system takes the same command, needing only Docker, and nothing on the host's own
 // system changes but its containers. FLOQIX_CONTAINER and FLOQIX_PORT name the container and
 // its port on the host in place of floqix and 2222, as the app's command sets the port the
-// app was given, and scripts/check.ts both, with 0 for any free port.
+// app was given, and scripts/container/check.ts both, with 0 for any free port.
 import fs from 'node:fs';
 import os from 'node:os';
 import { SetupProblem } from '../../setupProblem.ts';

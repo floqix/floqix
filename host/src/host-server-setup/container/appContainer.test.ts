@@ -1,5 +1,6 @@
 // Tests for the app's container on a host (appContainer.ts): its name, what Docker creates it
-// with, and when the one there before is kept. scripts/check.ts starts one, with Docker.
+// with, and when the one there before is kept. scripts/container/check.ts starts one, with
+// Docker.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AppContainer } from './appContainer.ts';

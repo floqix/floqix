@@ -20,19 +20,19 @@ import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Pairing } from '../src/pairing.ts';
-import { Protocol, type ProcessEvent } from '../src/protocol.ts';
-import { Testing } from '../src/testing.ts';
+import { Pairing } from '../../src/pairing.ts';
+import { Protocol, type ProcessEvent } from '../../src/protocol.ts';
+import { Testing } from '../../src/testing.ts';
 import { CheckContainer } from './check-container/checkContainer.ts';
-import { CheckResources } from './checkResources.ts';
-import { CheckStep } from './checkStep.ts';
-import { DockerCli } from './dockerCli.ts';
+import { CheckResources } from '../checkResources.ts';
+import { CheckStep } from '../checkStep.ts';
+import { DockerCli } from '../dockerCli.ts';
 import { ProcessOutput } from './process-output/processOutput.ts';
 import { SetupCommand } from './setupCommand.ts';
-import { SshClient } from './sshClient.ts';
+import { SshClient } from '../sshClient.ts';
 
-// The folder the image builds from: host/, beside scripts/, and its Dockerfile in it.
-const HOST_FOLDER = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+// The folder the image builds from, host/, which scripts/ is in, and its Dockerfile there.
+const HOST_FOLDER = fileURLToPath(new URL('../..', import.meta.url));
 const DOCKERFILE = path.join(HOST_FOLDER, 'packaging', 'container', 'Dockerfile');
 const NAME = CheckResources.newName();
 

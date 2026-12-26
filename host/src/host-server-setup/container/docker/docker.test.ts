@@ -1,6 +1,6 @@
 // Tests for how setup reads what Docker sends (docker.ts). The calls it makes of Docker's
-// API need Docker, so scripts/check.ts makes them, as it runs setup as the app's command
-// does.
+// API need Docker, so scripts/container/check.ts makes them, as it runs setup as the app's
+// command does.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Docker } from './docker.ts';

@@ -1,5 +1,5 @@
 // Tests for the systemd service that host-server setup gives an SSH host (sshHostSetup.ts).
-// scripts/checkSshHost.ts runs setup itself, on hosts that run systemd.
+// scripts/ssh-host/check.ts runs setup itself, on hosts that run systemd.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SshHostSetup } from './sshHostSetup.ts';

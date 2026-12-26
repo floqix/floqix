@@ -1,6 +1,6 @@
 // What a process on the host server printed and opened, read from its events, for the
-// image's check (check.ts, in scripts/).
-import type { ProcessEvent } from '../../src/protocol.ts';
+// image's check (check.ts, in the folder above).
+import type { ProcessEvent } from '../../../src/protocol.ts';
 import type { ClaudeMessage } from './ClaudeMessage.ts';
 
 export class ProcessOutput {

@@ -18,8 +18,8 @@
     "test": "node --test \"src/**/*.test.ts\"",
     "typecheck": "tsc",
     "build": "docker build -t floqix -f packaging/container/Dockerfile .",
-    "check": "node scripts/check.ts",
-    "check:ssh-host": "node scripts/checkSshHost.ts"
+    "check": "node scripts/container/check.ts",
+    "check:ssh-host": "node scripts/ssh-host/check.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

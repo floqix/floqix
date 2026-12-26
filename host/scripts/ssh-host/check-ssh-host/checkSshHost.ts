@@ -1,4 +1,4 @@
-// An SSH host for the check of one (checkSshHost.ts, in the folder above): a container that
+// An SSH host for the check of one (check.ts, in the folder above): a container that
 // runs systemd, as a Linux host does, with OpenSSH's server installed and a user, dev, who may
 // use sudo. site/host.sh runs there as the app's command runs it, but for where it downloads
 // the host server from, which is this checkout's own.
@@ -7,13 +7,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CheckResources } from '../checkResources.ts';
-import { DockerCli } from '../dockerCli.ts';
+import { CheckResources } from '../../checkResources.ts';
+import { DockerCli } from '../../dockerCli.ts';
 import type { Distribution } from './Distribution.ts';
 
 export class CheckSshHost {
-  private static readonly PACK = fileURLToPath(new URL('../../packaging/ssh-host/pack.sh', import.meta.url));
-  private static readonly HOST_SCRIPT = fileURLToPath(new URL('../../../site/host.sh', import.meta.url));
+  private static readonly PACK = fileURLToPath(new URL('../../../packaging/ssh-host/pack.sh', import.meta.url));
+  private static readonly HOST_SCRIPT = fileURLToPath(new URL('../../../../site/host.sh', import.meta.url));
 
   // The distributions it can run: their packages and their OpenSSH differ.
   static readonly DISTRIBUTIONS: Record<string, Distribution> = {

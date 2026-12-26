@@ -1,10 +1,10 @@
-// The container that the image's check (check.ts, in scripts/) starts from the image it
+// The container that the image's check (check.ts, in the folder above) starts from the image it
 // built, with its volumes, each named after the run.
 import assert from 'node:assert/strict';
-import { Protocol } from '../../src/protocol.ts';
-import { Testing } from '../../src/testing.ts';
-import { CheckResources } from '../checkResources.ts';
-import { DockerCli } from '../dockerCli.ts';
+import { Protocol } from '../../../src/protocol.ts';
+import { Testing } from '../../../src/testing.ts';
+import { CheckResources } from '../../checkResources.ts';
+import { DockerCli } from '../../dockerCli.ts';
 import { ContainerConnection } from './containerConnection.ts';
 
 export class CheckContainer {
