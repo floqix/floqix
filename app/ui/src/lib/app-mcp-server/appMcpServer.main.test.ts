@@ -7,7 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import type { Artifact } from '../bridge.ts';
 import { ClaudeCommand } from '../claudeCommand.main.ts';
-import type { JsonRpcMessage } from './interfaces/JsonRpcMessage.main.ts';
+import type { JsonRpcMessage } from '../claude-client/interfaces/JsonRpcMessage.main.ts';
 import { MockSavedTabs } from '../mockSavedTabs.main.ts';
 import { AppMcpServer } from './appMcpServer.main.ts';
 

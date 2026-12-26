@@ -1,6 +1,6 @@
-import type { ControlResponse } from '../../interfaces/ControlResponse.main.ts';
-import type { RateLimitInfo } from '../../interfaces/RateLimitInfo.main.ts';
-import type { StreamMessage } from '../../interfaces/StreamMessage.main.ts';
+import type { ControlResponse } from '../interfaces/ControlResponse.main.ts';
+import type { RateLimitInfo } from '../interfaces/RateLimitInfo.main.ts';
+import type { StreamMessage } from '../interfaces/StreamMessage.main.ts';
 
 // What hears of what claude prints, from the handlers of its messages (see
 // StreamMessageHandlers): TabClaude. The methods that end in Earlier are for what claude

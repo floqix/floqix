@@ -5,7 +5,7 @@
 // on the host hears of it (see HostSignIns).
 import type { HostClient } from '../../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { HostSignIns } from '../../../../../lib/host-sign-ins/hostSignIns.main.ts';
-import type { StreamMessage } from '../../interfaces/StreamMessage.main.ts';
+import type { StreamMessage } from '../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
 import { SignedOutNotice } from './signedOutNotice.main.ts';
 
 export class ClaudeProblems {

@@ -11,7 +11,7 @@
 // in place of answering them, which Claude reads as "The user responded: ...". It reports
 // the same beside the call's result (its tool_use_result).
 import type { AskedQuestion, QuestionOption, QuestionsAnswer, ToolStep } from '../../../lib/bridge.ts';
-import type { ToolUseResult } from './interfaces/ToolUseResult.main.ts';
+import type { ToolUseResult } from '../../../lib/claude-client/interfaces/ToolUseResult.main.ts';
 
 // Your answer to Claude's questions, as the page gives it (see QuestionsAnswer).
 export type QuestionsReply = Pick<QuestionsAnswer, 'answers' | 'reply'>;

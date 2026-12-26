@@ -6,7 +6,7 @@ import type { ToolPermission } from '../../../../../lib/app-mcp-server/interface
 import type { PermissionDecision, PermissionRequest } from '../../../../../lib/bridge.ts';
 import type { ClaudeCli } from '../../../../../lib/claude-cli/claudeCli.main.ts';
 import type { QuestionsReply } from '../../askedQuestions.main.ts';
-import type { ToolPermissionAsk } from '../../interfaces/ToolPermissionAsk.main.ts';
+import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import { PermissionAnswers } from '../../permissionAnswers.main.ts';
 import type { SessionGrants } from '../../sessionGrants.main.ts';
 import { PermissionRequests } from './permissionRequests.main.ts';

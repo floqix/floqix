@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { SampleAsks } from './sampleAsks.main.ts';
 import { SessionGrants } from './sessionGrants.main.ts';
-import type { ToolPermissionAsk } from './interfaces/ToolPermissionAsk.main.ts';
+import type { ToolPermissionAsk } from '../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 
 // What you've allowed for a chat's session, once you've allowed the call ask for it.
 function allowedForSession(ask: ToolPermissionAsk) {

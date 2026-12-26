@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AppMcpServer } from '../../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import { MockSavedTabs } from '../../../../../lib/mockSavedTabs.main.ts';
-import type { ToolPermissionAsk } from '../../interfaces/ToolPermissionAsk.main.ts';
+import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import { SampleAsks } from '../../sampleAsks.main.ts';
 import { SessionGrants } from '../../sessionGrants.main.ts';
 import { WrittenClaudeCli } from '../../writtenClaudeCli.main.ts';

@@ -2,7 +2,7 @@
 // handler of its own, in a folder with its input. A message of any other kind says nothing
 // that TabClaude needs, but for what ClaudeSteps, ForkPoints and BackgroundTaskTracker read
 // of it themselves.
-import type { StreamMessage } from '../../interfaces/StreamMessage.main.ts';
+import type { StreamMessage } from '../interfaces/StreamMessage.main.ts';
 import { ApiRetryMessageHandler } from './api-retry/apiRetryMessageHandler.main.ts';
 import { AssistantMessageHandler } from './assistant/assistantMessageHandler.main.ts';
 import { BackgroundTasksMessageHandler } from './background-tasks/backgroundTasksMessageHandler.main.ts';

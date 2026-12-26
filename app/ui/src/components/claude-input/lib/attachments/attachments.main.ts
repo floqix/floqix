@@ -11,7 +11,7 @@ import path from 'node:path';
 import { ImageKinds } from '../../../../lib/imageKinds.main.ts';
 import { NameCandidates } from '../../../../lib/nameCandidates.main.ts';
 import { ImageRoom } from './imageRoom.main.ts';
-import type { ImageBlock } from './ImageBlock.main.ts';
+import type { ImageBlock } from '../../../../lib/claude-client/interfaces/ImageBlock.main.ts';
 
 // What a message says to claude (see Attachments.messageContent): its text alone, or its
 // images and then its text.

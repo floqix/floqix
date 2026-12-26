@@ -6,7 +6,7 @@
 // for ever.
 import type { PermissionDecision } from '../../../lib/bridge.ts';
 import { AskedQuestions, type QuestionsReply } from './askedQuestions.main.ts';
-import type { ToolPermissionAsk } from './interfaces/ToolPermissionAsk.main.ts';
+import type { ToolPermissionAsk } from '../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import { PermissionOffers } from './permissionOffers.main.ts';
 
 export class PermissionAnswers {

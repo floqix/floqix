@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CommandOutput } from './commandOutput.main.ts';
-import type { ControlResponse } from '../interfaces/ControlResponse.main.ts';
+import type { ControlResponse } from '../../../../lib/claude-client/interfaces/ControlResponse.main.ts';
 
 test("claude's answer gives the end of the output, how much was printed and whether it's cut", () => {
   // Given

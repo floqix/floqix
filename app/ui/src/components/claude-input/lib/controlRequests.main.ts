@@ -5,7 +5,7 @@
 // It needs nothing of Electron's.
 import crypto from 'node:crypto';
 import type { ClaudeCli } from '../../../lib/claude-cli/claudeCli.main.ts';
-import type { ControlResponse } from './interfaces/ControlResponse.main.ts';
+import type { ControlResponse } from '../../../lib/claude-client/interfaces/ControlResponse.main.ts';
 
 export class ControlRequests {
   private readonly cli: ClaudeCli;

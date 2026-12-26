@@ -6,7 +6,7 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
 import { test } from 'node:test';
 import { ClaudeCommand } from '../../../../../lib/claudeCommand.main.ts';
-import type { StreamMessage } from '../../interfaces/StreamMessage.main.ts';
+import type { StreamMessage } from '../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
 import { ClaudeSession } from './claudeSession.main.ts';
 
 const SESSION = '098f1c0a-4483-4dca-9ac9-46470b514f0a';

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ControlRequests } from './controlRequests.main.ts';
-import type { ControlResponse } from './interfaces/ControlResponse.main.ts';
+import type { ControlResponse } from '../../../lib/claude-client/interfaces/ControlResponse.main.ts';
 import { WrittenClaudeCli } from './writtenClaudeCli.main.ts';
 
 // What the tests read of a control request.

@@ -160,15 +160,15 @@ import { SlashCommandLookup } from './slashCommandLookup.main.ts';
 import { SlashCommandReplies } from './slashCommandReplies.main.ts';
 import { StepList } from '../stepList.ts';
 import { BackgroundTaskTracker } from './backgroundTaskTracker.main.ts';
-import { StreamMessageHandlers } from './stream-message-handlers/streamMessageHandlers.main.ts';
-import type { StreamMessageListener } from './stream-message-handlers/StreamMessageListener.main.ts';
+import { StreamMessageHandlers } from '../../../../lib/claude-client/stream-message-handlers/streamMessageHandlers.main.ts';
+import type { StreamMessageListener } from '../../../../lib/claude-client/stream-message-handlers/StreamMessageListener.main.ts';
 import { UsageLimits } from './usageLimits.main.ts';
-import type { ControlResponse } from '../interfaces/ControlResponse.main.ts';
+import type { ControlResponse } from '../../../../lib/claude-client/interfaces/ControlResponse.main.ts';
 import type { HostClaudeRecord } from '../interfaces/HostClaudeRecord.main.ts';
-import type { RateLimitInfo } from '../interfaces/RateLimitInfo.main.ts';
+import type { RateLimitInfo } from '../../../../lib/claude-client/interfaces/RateLimitInfo.main.ts';
 import type { Run } from '../interfaces/Run.main.ts';
-import type { StreamMessage } from '../interfaces/StreamMessage.main.ts';
-import type { ToolPermissionAsk } from '../interfaces/ToolPermissionAsk.main.ts';
+import type { StreamMessage } from '../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
+import type { ToolPermissionAsk } from '../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 
 // A run waiting its turn (see ask): the page that asked for it (from), its ID, the run,
 // and its message (content), the permission mode it goes in (wanted), and the model and

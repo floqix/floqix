@@ -34,7 +34,7 @@
 // rather than with TabClaude.
 import type { AllSessions } from '../allSessions.main.ts';
 import type { Artifact, McpTool } from '../bridge.ts';
-import type { McpMessageRequest } from './interfaces/McpMessageRequest.main.ts';
+import type { McpMessageRequest } from '../claude-client/interfaces/McpMessageRequest.main.ts';
 import type { SavedProjectAccess } from '../savedProjectAccess.main.ts';
 import type { SavedTasks } from '../savedTasks.main.ts';
 import type { SessionTask } from '../sessionTask.main.ts';

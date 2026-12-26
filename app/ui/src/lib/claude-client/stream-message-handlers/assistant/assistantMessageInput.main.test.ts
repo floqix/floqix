@@ -2,7 +2,7 @@
 // (assistantMessageInput.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { StreamMessage } from '../../../interfaces/StreamMessage.main.ts';
+import type { StreamMessage } from '../../interfaces/StreamMessage.main.ts';
 import { StreamMessageInput } from '../streamMessageInput.main.ts';
 import { AssistantMessageInput } from './assistantMessageInput.main.ts';
 

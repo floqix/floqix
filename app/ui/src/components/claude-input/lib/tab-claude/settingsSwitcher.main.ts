@@ -4,7 +4,7 @@
 import type { ModelPick, PermissionMode } from '../../../../lib/bridge.ts';
 import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import type { ControlRequests } from '../controlRequests.main.ts';
-import type { ControlResponse } from '../interfaces/ControlResponse.main.ts';
+import type { ControlResponse } from '../../../../lib/claude-client/interfaces/ControlResponse.main.ts';
 import { ModelReplies } from '../modelReplies.main.ts';
 import { ModelSettings } from '../modelSettings.main.ts';
 

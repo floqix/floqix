@@ -3,7 +3,7 @@
 // see TabClaude.taskOutput in tabClaude.main.ts). It needs nothing of Electron's, so the test beside it can
 // load it.
 import type { TaskOutput } from '../../../../lib/bridge.ts';
-import type { ControlResponse } from '../interfaces/ControlResponse.main.ts';
+import type { ControlResponse } from '../../../../lib/claude-client/interfaces/ControlResponse.main.ts';
 
 export class CommandOutput {
   // The escape sequences a terminal reads as colours and cursor moves, which would show

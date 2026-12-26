@@ -5,10 +5,10 @@
 import type { ProjectMcpServer, ProjectPlugin, SlashCommand, TaskCustomizations } from '../../../../../lib/bridge.ts';
 import type { ClaudeMcpServer } from '../../../../../lib/interfaces/ClaudeMcpServer.main.ts';
 import { McpServerConfig } from '../../../../../lib/mcpServerConfig.main.ts';
-import type { InitializeReply } from '../../interfaces/InitializeReply.main.ts';
-import type { McpStatusReply } from '../../interfaces/McpStatusReply.main.ts';
-import type { PluginsReply } from '../../interfaces/PluginsReply.main.ts';
-import type { SettingsReply } from '../../interfaces/SettingsReply.main.ts';
+import type { InitializeReply } from '../../../../../lib/claude-client/interfaces/InitializeReply.main.ts';
+import type { McpStatusReply } from '../../../../../lib/claude-client/interfaces/McpStatusReply.main.ts';
+import type { PluginsReply } from '../../../../../lib/claude-client/interfaces/PluginsReply.main.ts';
+import type { SettingsReply } from '../../../../../lib/claude-client/interfaces/SettingsReply.main.ts';
 import { SlashCommandReplies } from '../slashCommandReplies.main.ts';
 
 export class CustomizationReplies {

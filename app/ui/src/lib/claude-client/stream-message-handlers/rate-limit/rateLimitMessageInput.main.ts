@@ -1,5 +1,5 @@
 // How close the account is to its usage limit.
-import type { RateLimitInfo } from '../../../interfaces/RateLimitInfo.main.ts';
+import type { RateLimitInfo } from '../../interfaces/RateLimitInfo.main.ts';
 import { StreamMessageInput } from '../streamMessageInput.main.ts';
 
 export class RateLimitMessageInput extends StreamMessageInput {

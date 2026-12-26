@@ -1,5 +1,5 @@
 // The request's ID, and what it asks.
-import type { StreamMessage } from '../../../interfaces/StreamMessage.main.ts';
+import type { StreamMessage } from '../../interfaces/StreamMessage.main.ts';
 import { StreamMessageInput } from '../streamMessageInput.main.ts';
 
 export class ControlRequestMessageInput extends StreamMessageInput {

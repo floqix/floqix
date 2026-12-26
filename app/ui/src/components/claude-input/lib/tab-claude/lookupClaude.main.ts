@@ -7,8 +7,8 @@
 import type { ClaudeCli } from '../../../../lib/claude-cli/claudeCli.main.ts';
 import { JsonLines } from '../../../../lib/jsonLines.main.ts';
 import { ControlRequests } from '../controlRequests.main.ts';
-import type { ControlResponse } from '../interfaces/ControlResponse.main.ts';
-import type { StreamMessage } from '../interfaces/StreamMessage.main.ts';
+import type { ControlResponse } from '../../../../lib/claude-client/interfaces/ControlResponse.main.ts';
+import type { StreamMessage } from '../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
 
 export class LookupClaude {
   // How long claude has to answer everything it's asked: it answers at once, once it has

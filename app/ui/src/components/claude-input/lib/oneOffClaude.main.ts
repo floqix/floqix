@@ -8,8 +8,8 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { ClaudeCommand } from '../../../lib/claudeCommand.main.ts';
 import { ControlRequests } from './controlRequests.main.ts';
 import { JsonLines } from '../../../lib/jsonLines.main.ts';
-import type { ControlResponse } from './interfaces/ControlResponse.main.ts';
-import type { StreamMessage } from './interfaces/StreamMessage.main.ts';
+import type { ControlResponse } from '../../../lib/claude-client/interfaces/ControlResponse.main.ts';
+import type { StreamMessage } from '../../../lib/claude-client/interfaces/StreamMessage.main.ts';
 
 // Why a one-off claude gave no answer: it didn't answer in time (late), it couldn't start
 // (failed, with the error, whose code is ENOENT when claude isn't installed), or it ended

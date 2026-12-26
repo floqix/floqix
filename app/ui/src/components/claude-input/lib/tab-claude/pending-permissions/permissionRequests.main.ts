@@ -26,8 +26,8 @@ import { ToolKinds } from '../../toolKinds.main.ts';
 import { WriteDiff } from '../writeDiff.main.ts';
 import { AskedQuestions } from '../../askedQuestions.main.ts';
 import { AskText } from '../../askText.main.ts';
-import type { PermissionUpdate } from '../../interfaces/PermissionUpdate.main.ts';
-import type { ToolPermissionAsk } from '../../interfaces/ToolPermissionAsk.main.ts';
+import type { PermissionUpdate } from '../../../../../lib/claude-client/interfaces/PermissionUpdate.main.ts';
+import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import { PermissionOffers } from '../../permissionOffers.main.ts';
 
 export class PermissionRequests {

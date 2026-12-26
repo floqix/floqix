@@ -1,5 +1,5 @@
 // What claude answered.
-import type { ControlResponse } from '../../../interfaces/ControlResponse.main.ts';
+import type { ControlResponse } from '../../interfaces/ControlResponse.main.ts';
 import { StreamMessageInput } from '../streamMessageInput.main.ts';
 
 export class ControlResponseMessageInput extends StreamMessageInput {
