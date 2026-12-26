@@ -29,6 +29,12 @@ export class ProcessOutput {
       });
   }
 
+  // The names of the slash commands claude has, its skills among them, which it answers
+  // initialize with.
+  static commands(events: ProcessEvent[]) {
+    return ProcessOutput.messages(events).flatMap((message) => (message.response?.response?.commands ?? []).flatMap((command) => command.name ?? []));
+  }
+
   // The pages it opened in a browser, which the app is to open.
   static pages(events: ProcessEvent[]) {
     return events.flatMap((event) => (event.type === 'link' ? [event.url] : []));

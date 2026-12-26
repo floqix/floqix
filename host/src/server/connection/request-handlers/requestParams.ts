@@ -2,6 +2,7 @@
 // come in on a connection. An invalid one is rejected, saying why.
 import path from 'node:path';
 import type { ClaudeProgram } from '../../../interfaces/ClaudeProgram.ts';
+import { PathInFolder } from '../../../pathInFolder.ts';
 import { Protocol } from '../../../protocol.ts';
 import { Refusal } from '../../../refusal.ts';
 
@@ -53,6 +54,16 @@ export class RequestParams {
       return { program: value.program, env: value.env };
     }
     throw new Refusal(`${name} has to have a program, a string, and env, an object of strings.`);
+  }
+
+  // The files called name, the text of each by its path in their folder, or undefined when
+  // the request leaves them out. A path that leads out of the folder is refused.
+  filesIfAny(name: string) {
+    const value = this.params[name];
+    if (value === undefined) return undefined;
+    if (!RequestParams.isTexts(value)) throw new Refusal(`${name} has to be an object of strings.`);
+    for (const file of Object.keys(value)) PathInFolder.check(file);
+    return value;
   }
 
   private static isTexts(value: unknown): value is Record<string, string> {

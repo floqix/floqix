@@ -1,5 +1,6 @@
-// The path of a file in a folder that the app gives the files of, such as a synced skill's
-// (see SyncedSkills), with a slash between its parts whatever the system.
+// The path of a file in a folder that the app gives the files of, such as a synced skill's (see
+// SyncedSkills) or its plugin's (see ProcessFiles), with a slash between its parts whatever
+// the system.
 import { Refusal } from './refusal.ts';
 
 export class PathInFolder {

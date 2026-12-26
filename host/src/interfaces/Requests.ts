@@ -20,10 +20,16 @@ export interface Requests {
   // user the server runs as, as a new process with the given name. The connection gets its
   // events from the first on, as if it had attached. With links, each page that claude
   // opens in a browser comes as an event, for the app to open on the local machine, where
-  // you are. On the local machine, the app also gives the claude to run (claude), its program
-  // and the environment it runs in, as the app finds them. A server anywhere else rejects
-  // that.
-  start: { params: { process: string; args: string[]; cwd?: string; links?: boolean; claude?: ClaudeProgram }; result: StartedProcess };
+  // you are. With plugin, claude starts with the app's own plugin too, whose folder on the
+  // local machine it can't reach: the text of each of the plugin's files, by its path in that
+  // folder. A server from before that leaves the plugin out, so Protocol.VERSION didn't
+  // change for it. On the local machine, the app also gives the claude to run (claude), its
+  // program and the environment it runs in, as the app finds them. A server anywhere else
+  // rejects that.
+  start: {
+    params: { process: string; args: string[]; cwd?: string; links?: boolean; plugin?: Record<string, string>; claude?: ClaudeProgram };
+    result: StartedProcess;
+  };
   // Installs Claude Code where the server runs, for the user it runs as, with Anthropic's own
   // installer (see RealClaudeInstaller), as a new process with the given name. The connection
   // gets its events as it does claude's: what the installer prints, and its end, with code 0
