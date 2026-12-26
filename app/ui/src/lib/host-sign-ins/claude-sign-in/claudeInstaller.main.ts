@@ -24,6 +24,9 @@ export class ClaudeInstaller extends HostClaudeCli {
   // What the installer prints when Claude Code can't be installed: a line that says so, and
   // why under it.
   private static readonly FAILED = /✘.*\s+(.+)/;
+  // What it prints when the host's disk is full: curl's error when it couldn't write what it
+  // downloaded, or the system's.
+  private static readonly DISK_FULL = /curl: \(23\)|no space left/i;
   // What the host server prints once it has downloaded Anthropic's installer
   // (RealClaudeInstaller.DOWNLOADED in app/host/src/), and what the installer prints as it
   // starts setting the claude command up.
@@ -70,10 +73,12 @@ export class ClaudeInstaller extends HostClaudeCli {
     return server.request('install', { process: this.name });
   }
 
-  // Why the installer failed, as it says: a download that failed on stderr, in its last line,
-  // and anything else on stdout.
+  // Why the installer failed, as it says: a download that failed on stderr, in its last two
+  // lines, as the one before "Download failed" says why, and anything else on stdout.
   private why() {
-    const said = this.errors.trim().split('\n').at(-1) || ClaudeInstaller.FAILED.exec(this.printed)?.[1];
+    if (ClaudeInstaller.DISK_FULL.test(this.errors + this.printed)) return "the host's disk is full. Make some room on it, then try again.";
+    const lines = this.errors.trim().split('\n').slice(-2);
+    const said = lines.join('. ').replace('.. ', '. ') || ClaudeInstaller.FAILED.exec(this.printed)?.[1];
     return said?.trim() || 'its installer ended before it had finished.';
   }
 
