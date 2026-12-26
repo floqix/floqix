@@ -77,7 +77,7 @@ test("tells a host the command puts right, whose key or version isn't the app's 
     'floqix@192.168.1.20: Permission denied (publickey).',
     "The app speaks version 2 of the container's protocol, and this container speaks 1: update the container.",
     'Connection closed by 192.168.1.20 port 2222',
-    "The container didn't answer.",
+    "The host server didn't answer.",
   ];
 
   // When

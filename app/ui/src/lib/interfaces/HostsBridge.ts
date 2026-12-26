@@ -52,8 +52,8 @@ export interface HostsBridge {
   // server.
   healths(): Promise<[id: number, health: HostHealth][]>;
   // Has the host whose ID is id, or the local machine for 0, check itself now, rather than
-  // when it next would by itself, as when you open what shows how it is. What it finds comes
-  // to onHealth's listener, when it differs from before.
+  // when it next would by itself, as when you open its page. onHealth's listener hears that it
+  // does, and what it found.
   checkHealth(id: number): Promise<void>;
   // Calls listener with a host's ID and how it is each time that changes, and as the app
   // comes to have the host.

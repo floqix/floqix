@@ -19,8 +19,11 @@ export class HealthReportingHostServer {
   readonly stdin = new PassThrough();
   readonly stdout = new PassThrough();
   readonly stderr = new PassThrough();
-  // What the health checks last found there, or undefined while they haven't run yet.
-  report: HealthReport | undefined;
+  // What the health checks last found there, or undefined while they haven't run yet (see
+  // report).
+  private lastReport: HealthReport | undefined;
+  // When they last ran, or the test last said what they found, as a Date.now() time.
+  private reportedAt = 0;
   // What came with each request for that, in order.
   readonly asked: Requests['health']['params'][] = [];
   private readonly requests = new JsonLines<AppRequest>();
@@ -36,6 +39,12 @@ export class HealthReportingHostServer {
     this.stdin.on('data', (chunk: string) => {
       for (const request of this.requests.read(chunk)) this.take(request);
     });
+  }
+
+  // The health checks find report from now on, which says how long before now they ran.
+  set report(report: HealthReport | undefined) {
+    this.lastReport = report;
+    this.reportedAt = Date.now();
   }
 
   // One from before the health checks, which knows no request for them.
@@ -75,11 +84,19 @@ export class HealthReportingHostServer {
     else this.answer(request);
   }
 
-  private answer({ id, method }: AppRequest) {
+  private answer({ id, method, params }: AppRequest) {
     if (method === 'hello') this.send({ id, result: { protocol: HostServerConnection.PROTOCOL_VERSION, version: '' } });
     else if (method === 'list') this.send({ id, result: { processes: [] } });
     else if (this.isOld) this.send({ id, error: { message: `The host server has no method called ${method}.` } });
-    else this.send({ id, result: { report: this.report } });
+    else this.send({ id, result: { report: this.latest(params.now === true) } });
+  }
+
+  // What the health checks last found, with how long ago that is now, or as they find it now,
+  // when they're to run first (now).
+  private latest(now: boolean) {
+    if (now) this.reportedAt = Date.now();
+    const { lastReport } = this;
+    return lastReport && { ...lastReport, secondsAgo: lastReport.secondsAgo + Math.round((Date.now() - this.reportedAt) / 1000) };
   }
 
   private send(message: Response | EventMessage) {

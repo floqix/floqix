@@ -166,6 +166,43 @@ test("a host the app hasn't reached yet doesn't say since when it's offline", as
   assert.equal(connection.offlineSince(), undefined);
 });
 
+test("says why it couldn't reach the host, once an attempt has failed", async (t) => {
+  // Given
+  const connection = new HostConnection(HOST, () => Promise.reject(new Error('Nothing answered at build-box.')), OWN);
+  t.after(() => connection.close());
+  const why: (string | undefined)[] = [connection.whyOffline()];
+  connection.onUnreached(() => why.push(connection.whyOffline()));
+
+  // When
+  connection.connect();
+  await Testing.waitFor(() => why.length === 2);
+
+  // Then
+  assert.deepEqual(why, [undefined, 'Nothing answered at build-box.']);
+});
+
+test("doesn't say why it was offline once it has connected", async (t) => {
+  // Given
+  const server = await TestHostServer.start();
+  t.after(() => server.stop());
+  // The first attempt fails, and the next one connects.
+  const failures = [new Error('Nothing answered at build-box.')];
+  const open = async () => {
+    const failure = failures.shift();
+    if (failure) throw failure;
+    return HostServerConnection.open(await server.connectCommand(), 'container');
+  };
+  const connection = new HostConnection(HOST, open, OWN);
+  t.after(() => connection.close());
+
+  // When
+  connection.connect();
+  await connection.untilConnected();
+
+  // Then
+  assert.equal(connection.whyOffline(), undefined);
+});
+
 test("as it connects, ends this copy of the app's processes there that nothing runs any more, and leaves other apps' alone", async (t) => {
   // Given
   const { server, connection } = await hostConnection(t);

@@ -6,12 +6,12 @@
 // (see ReconnectDelay), and at once when you ask (connect), as Retry does.
 //
 // It says whether the app can reach the host (status), since when it can't (offlineSince),
-// and which version its host server said it runs as the app last connected (version), asks
-// the host server for what the app needs there, such as a fork's worktree (request), and
-// runs the app's processes there (run): each is told of every connection made
-// (HostProcess.connected), to start its process the first time or take it up again after a
-// drop, and handed its events as they come (HostProcess.take). The host server keeps a
-// process running while the app is away, even once the app has quit when the process
+// and why (whyOffline), and which version its host server said it runs as the app last
+// connected (version), asks the host server for what the app needs there, such as a fork's
+// worktree (request), and runs the app's processes there (run): each is told of every
+// connection made (HostProcess.connected), to start its process the first time or take it up
+// again after a drop, and handed its events as they come (HostProcess.take). The host server
+// keeps a process running while the app is away, even once the app has quit when the process
 // outlives it (see quit). Each time it connects, it ends those of this copy of the app's
 // there that nothing here runs any more, such as one left when the app last quit while the
 // host couldn't be reached (see sweep).
@@ -21,12 +21,13 @@ import type { Host, HostStatus, HostVersion } from '../bridge.ts';
 import type { HostProcessNames } from '../hostProcessNames.main.ts';
 import type { HostServerConnection } from '../hostServerConnection.main.ts';
 import type { HostProcess } from '../interfaces/HostProcess.main.ts';
+import { LocalMachine } from '../localMachine.ts';
 import { ReconnectDelay } from './reconnectDelay.main.ts';
 
 export class HostConnection {
   // The local machine, as the host of the host server that the app runs there (see
   // LocalHostServer), which the page has none for.
-  static readonly LOCAL_MACHINE: Host = { id: 0, name: 'your local machine', address: 'localhost' };
+  static readonly LOCAL_MACHINE: Host = { id: LocalMachine.ID, name: 'your local machine', address: 'localhost' };
 
   // The host, and what opens a connection to its server, or rejects with what kept it from
   // opening, until the host moves (see moveTo).
@@ -37,6 +38,7 @@ export class HostConnection {
   // The processes the app runs on the host, by their names there.
   private readonly processes = new Map<string, HostProcess>();
   private readonly statusListeners = new Set<(status: HostStatus) => void>();
+  private readonly unreachedListeners = new Set<() => void>();
   // The connection, while the app has one.
   private server: HostServerConnection | undefined;
   // Whether an attempt to reach the host is under way, and whether you asked for it.
@@ -50,6 +52,8 @@ export class HostConnection {
   private told: HostStatus = 'offline';
   // When the connection last dropped, until the app has another (see offlineSince).
   private droppedAt: number | undefined;
+  // Why the last attempt to reach the host failed, until the app connects (see whyOffline).
+  private failure: string | undefined;
   // The version the host server said it runs, as the app last connected, until it has.
   private serverVersion: HostVersion | undefined;
 
@@ -81,6 +85,13 @@ export class HostConnection {
     return this.droppedAt;
   }
 
+  // Why the app couldn't reach the host the last time it tried, in the words of what kept it
+  // from doing so, such as ssh's. It's undefined while the app has a connection, and until an
+  // attempt has failed.
+  whyOffline(): string | undefined {
+    return this.failure;
+  }
+
   // The version of the host's host server, as it said as the app last connected to it, which
   // stays while the app can't reach it, or undefined until the app has connected.
   version(): HostVersion | undefined {
@@ -108,6 +119,11 @@ export class HostConnection {
     this.statusListeners.add(listener);
   }
 
+  // Calls listener each time an attempt to reach the host has failed (see whyOffline).
+  onUnreached(listener: () => void) {
+    this.unreachedListeners.add(listener);
+  }
+
   // Tries to reach the host now, unless the app has a connection to it, or an attempt is
   // under way already. One you ask for (asked), as with Retry, shows as connecting until
   // it ends, and so does one under way when you ask.
@@ -128,6 +144,7 @@ export class HostConnection {
     this.now = host;
     this.open = open;
     this.server = undefined;
+    this.failure = undefined;
     if (server) this.droppedAt = Date.now();
     this.trying = false;
     server?.close();
@@ -230,6 +247,8 @@ export class HostConnection {
   // later. An attempt you asked for says why in the app's log.
   private unreached(why: string) {
     if (this.asked) console.error(`Couldn't reach ${this.host.name}: ${why}`);
+    this.failure = why;
+    for (const listener of this.unreachedListeners) listener();
     for (const process of [...this.processes.values()]) process.unreached?.(why);
     this.retryLater();
   }
@@ -238,6 +257,7 @@ export class HostConnection {
   // events, and the app's processes there that nothing runs any more end (see sweep).
   private connected(server: HostServerConnection) {
     this.server = server;
+    this.failure = undefined;
     this.droppedAt = undefined;
     this.serverVersion = server.version();
     this.delay.reset();

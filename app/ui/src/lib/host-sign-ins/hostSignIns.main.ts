@@ -7,8 +7,9 @@
 // shows it (see HostSignIns in hostSignIns.ts). A chat's run tells it when the claude there
 // says it isn't signed in (signedOut), when there's none (notInstalled), and through the
 // sign-in itself (of), when Anthropic refuses the sign-in there, and when Claude has answered
-// (see HostHealthSignals). Once Claude is signed in there, the host has itself checked again
-// (see HostHealths), as it may have been unhealthy for want of that.
+// (see HostHealthSignals). Once it's known how the sign-in there stands, the host has itself
+// checked again (see HostHealths), as it may have been unhealthy for want of it, or healthy
+// until it went.
 //
 // Each works over the app's connection to its host (HostConnections), made the first time
 // it's asked for, and stopped once the host goes.
@@ -31,6 +32,9 @@ import { ClaudeSignIn } from './claude-sign-in/claudeSignIn.main.ts';
 export class HostSignIns {
   // Where claude's page opens (see above).
   private static readonly browser: Browser = MockHosts.ON ? new MockBrowser() : new RealBrowser();
+
+  // Where a sign-in stays once it has got there, until it's asked about or signed in again.
+  private static readonly SETTLED: SignInState['step'][] = ['signed-in', 'signed-out', 'not-installed'];
 
   private static readonly signIns = new Map<number, ClaudeSignIn>();
 
@@ -82,9 +86,9 @@ export class HostSignIns {
   }
 
   // Tells every window that the sign-in on the host that connection reaches has got to state,
-  // and once Claude is signed in there, has the host check itself.
+  // and once it stays there, has the host check itself.
   private static tell(connection: HostConnection, state: SignInState) {
     for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'hosts:sign-in', connection.host.id, state);
-    if (state.step === 'signed-in') HostHealths.of(connection)?.checkNow();
+    if (HostSignIns.SETTLED.includes(state.step)) HostHealths.of(connection)?.checkNow();
   }
 }

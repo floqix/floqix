@@ -21,11 +21,17 @@ const NAMES = new HostProcessNames('0123abcd');
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
+const MB = 1024 * 1024;
 
 // What the health checks of a host can have found.
 const ALL_PASS: HealthReport = { failed: [], secondsAgo: 0 };
 const DISK_FULL: HealthReport = { failed: ['disk'], secondsAgo: 0 };
 const SIGNED_OUT: HealthReport = { failed: ['claude'], secondsAgo: 0 };
+
+// What most tests check of health: the status, and the checks that fail.
+function inShort({ status, failed }: HostHealth) {
+  return { status, failed };
+}
 
 // Lets ms pass in the test t, a second at a time, with what each second brings done before the
 // next one.
@@ -78,7 +84,7 @@ test('a host whose health checks all pass is healthy', async (t) => {
   const health = monitor.health();
 
   // Then
-  assert.deepEqual(health, { status: 'healthy', failed: [] });
+  assert.deepEqual(inShort(health), { status: 'healthy', failed: [] });
 });
 
 test('a host with a health check that fails is unhealthy, and which one is said', async (t) => {
@@ -89,7 +95,7 @@ test('a host with a health check that fails is unhealthy, and which one is said'
   const health = monitor.health();
 
   // Then
-  assert.deepEqual(health, { status: 'unhealthy', failed: ['disk'] });
+  assert.deepEqual(inShort(health), { status: 'unhealthy', failed: ['disk'] });
 });
 
 test("a host the app can't reach is offline", async (t) => {
@@ -102,7 +108,7 @@ test("a host the app can't reach is offline", async (t) => {
   const health = monitor.health();
 
   // Then
-  assert.deepEqual(health, { status: 'offline', failed: [] });
+  assert.deepEqual(inShort(health), { status: 'offline', failed: [] });
 });
 
 test("a host whose health checks haven't run yet is connecting", async (t) => {
@@ -113,7 +119,7 @@ test("a host whose health checks haven't run yet is connecting", async (t) => {
   const health = monitor.health();
 
   // Then
-  assert.deepEqual(health, { status: 'connecting', failed: [] });
+  assert.deepEqual(inShort(health), { status: 'connecting', failed: [] });
 });
 
 test("a host whose health checks hadn't run yet is asked again a second later", async (t) => {
@@ -125,7 +131,7 @@ test("a host whose health checks hadn't run yet is asked again a second later", 
   await pass(t, SECOND);
 
   // Then
-  assert.deepEqual(monitor.health(), { status: 'healthy', failed: [] });
+  assert.deepEqual(inShort(monitor.health()), { status: 'healthy', failed: [] });
 });
 
 test('a host whose host server is from before the health checks is unknown', async (t) => {
@@ -136,7 +142,44 @@ test('a host whose host server is from before the health checks is unknown', asy
   const health = monitor.health();
 
   // Then
-  assert.deepEqual(health, { status: 'unknown', failed: [] });
+  assert.deepEqual(inShort(health), { status: 'unknown', failed: [] });
+});
+
+test('a host says what each of its health checks found, and when they ran', async (t) => {
+  // Given
+  const results: HealthReport['results'] = [{ check: 'process' }, { check: 'disk', folder: '/home/claude', free: 400 * MB, total: 64 * 1024 * MB, problem: 'low-space', why: 'under 1024 MB is free in /home/claude' }];
+  const { monitor } = await reporting(t, { failed: ['disk'], secondsAgo: 90, results });
+
+  // When
+  const health = monitor.health();
+
+  // Then
+  const expected: HostHealth = { status: 'unhealthy', failed: ['disk'], results, checkedAt: Date.now() - 90 * SECOND, checking: false, signInRefused: false, whyOffline: undefined };
+  assert.deepEqual(health, expected);
+});
+
+test("a host whose host server is from before the health checks says nothing of them, and isn't checking", async (t) => {
+  // Given
+  const { monitor } = await watched(t, HOST, () => HealthReportingHostServer.old());
+
+  // When
+  const { results, checkedAt, checking } = monitor.health();
+
+  // Then
+  assert.deepEqual({ results, checkedAt, checking }, { results: undefined, checkedAt: undefined, checking: false });
+});
+
+test("a host the app can't reach says why", async (t) => {
+  // Given
+  const { monitor } = await watched(t, HOST, () => {
+    throw new Error('Nothing answered at build-box.');
+  });
+
+  // When
+  const { whyOffline } = monitor.health();
+
+  // Then
+  assert.equal(whyOffline, 'Nothing answered at build-box.');
 });
 
 test('a host is asked how it is every 30 seconds', async (t) => {
@@ -161,12 +204,39 @@ test('how a host is is told each time that changes, and only then', async (t) =>
   await pass(t, MINUTE);
 
   // Then
-  const expected: HostHealth[] = [
+  const expected = [
     { status: 'connecting', failed: [] },
     { status: 'healthy', failed: [] },
     { status: 'unhealthy', failed: ['claude'] },
   ];
-  assert.deepEqual(told, expected);
+  assert.deepEqual(told.map(inShort), expected);
+});
+
+test('nothing is told when the host says a second later or earlier than before that the same checks ran', async (t) => {
+  // Given
+  const { server, told } = await reporting(t, { failed: [], secondsAgo: 10 });
+  server.report = { failed: [], secondsAgo: 11 };
+
+  // When
+  await pass(t, MINUTE);
+
+  // Then
+  assert.deepEqual(told.map(({ status }) => status), ['connecting', 'healthy']);
+});
+
+test('when the health checks ran is told once they have run again', async (t) => {
+  // Given
+  const { server, told } = await reporting(t, { failed: [], secondsAgo: 10 });
+  const first = Date.now() - 10 * SECOND;
+  await pass(t, MINUTE);
+  server.report = { failed: [], secondsAgo: 0 };
+  const second = Date.now();
+
+  // When
+  await pass(t, MINUTE);
+
+  // Then
+  assert.deepEqual(told.map(({ checkedAt }) => checkedAt), [undefined, first, second]);
 });
 
 test('on the local machine, the host server is told which claude to check', async (t) => {
@@ -203,7 +273,7 @@ test('a host that nothing comes from any more is offline, half a minute after it
   await pass(t, MINUTE);
 
   // Then
-  assert.deepEqual(monitor.health(), { status: 'offline', failed: [] });
+  assert.deepEqual(inShort(monitor.health()), { status: 'offline', failed: [] });
 });
 
 test('the app connects anew to a host that nothing comes from any more', async (t) => {
@@ -256,7 +326,7 @@ test('the local machine is healthy again once its host server answers after all'
   await pass(t, SECOND);
 
   // Then
-  assert.deepEqual(monitor.health(), { status: 'healthy', failed: [] });
+  assert.deepEqual(inShort(monitor.health()), { status: 'healthy', failed: [] });
 });
 
 test('what a host said before the connection to it dropped no longer counts', async (t) => {
@@ -270,7 +340,7 @@ test('what a host said before the connection to it dropped no longer counts', as
   await pass(t, 3 * SECOND);
 
   // Then
-  assert.deepEqual(monitor.health(), { status: 'connecting', failed: [] });
+  assert.deepEqual(inShort(monitor.health()), { status: 'connecting', failed: [] });
 });
 
 test("a host whose host server couldn't say how it is does once that has been updated", async (t) => {
@@ -310,7 +380,33 @@ test('what checkNow finds is told at once', async (t) => {
   await setImmediate();
 
   // Then
-  assert.deepEqual(monitor.health(), { status: 'unhealthy', failed: ['claude'] });
+  assert.deepEqual(inShort(monitor.health()), { status: 'unhealthy', failed: ['claude'] });
+});
+
+test('a host is checking until its first checks have run, and while it runs those that checkNow asks for', async (t) => {
+  // Given
+  const { monitor, told } = await reporting(t, ALL_PASS);
+
+  // When
+  monitor.checkNow();
+  await setImmediate();
+
+  // Then
+  assert.deepEqual(told.map(({ status, checking }) => [status, checking]), [['connecting', true], ['healthy', false], ['healthy', true], ['healthy', false]]);
+});
+
+test('a host that disconnects while it runs the checks that checkNow asked for is no longer checking', async (t) => {
+  // Given
+  const { servers, monitor } = await reporting(t, ALL_PASS);
+  servers[0].hang();
+  monitor.checkNow();
+
+  // When
+  servers[0].kill();
+  await setImmediate();
+
+  // Then
+  assert.deepEqual([monitor.health().status, monitor.health().checking], ['offline', false]);
 });
 
 test("checkNow tries at once to reach a host the app can't reach", async (t) => {
@@ -369,7 +465,22 @@ test('a host where Claude was refused is unhealthy, though its health checks pas
   await pass(t, MINUTE);
 
   // Then
-  assert.deepEqual(monitor.health(), { status: 'unhealthy', failed: ['claude'] });
+  assert.deepEqual(inShort(monitor.health()), { status: 'unhealthy', failed: ['claude'] });
+});
+
+test('a host says whether Claude was refused there, which its health checks cannot tell', async (t) => {
+  // Given
+  const { monitor } = await reporting(t, SIGNED_OUT);
+  const said = [monitor.health().signInRefused];
+
+  // When
+  monitor.signInRefused();
+  said.push(monitor.health().signInRefused);
+  monitor.signInWorks();
+  said.push(monitor.health().signInRefused);
+
+  // Then
+  assert.deepEqual(said, [false, true, false]);
 });
 
 test("a host where Claude was refused is unhealthy even when its host server can't say how it is", async (t) => {
@@ -380,7 +491,7 @@ test("a host where Claude was refused is unhealthy even when its host server can
   monitor.signInRefused();
 
   // Then
-  assert.deepEqual(monitor.health(), { status: 'unhealthy', failed: ['claude'] });
+  assert.deepEqual(inShort(monitor.health()), { status: 'unhealthy', failed: ['claude'] });
 });
 
 test('a host where Claude was refused is unhealthy still once the app has been opened again', async (t) => {
@@ -393,7 +504,7 @@ test('a host where Claude was refused is unhealthy still once the app has been o
   const health = monitor.health();
 
   // Then
-  assert.deepEqual(health, { status: 'unhealthy', failed: ['claude'] });
+  assert.deepEqual(inShort(health), { status: 'unhealthy', failed: ['claude'] });
 });
 
 test('a host where Claude was refused is remembered for the app that opens next, until its sign-in works', async (t) => {
@@ -420,7 +531,7 @@ test('the check of claude is named once where it fails and Claude was refused to
   monitor.signInRefused();
 
   // Then
-  assert.deepEqual(monitor.health(), { status: 'unhealthy', failed: ['claude'] });
+  assert.deepEqual(inShort(monitor.health()), { status: 'unhealthy', failed: ['claude'] });
 });
 
 test('a host where Claude was refused is healthy again once its sign-in works', async (t) => {
@@ -432,7 +543,7 @@ test('a host where Claude was refused is healthy again once its sign-in works', 
   monitor.signInWorks();
 
   // Then
-  assert.deepEqual(monitor.health(), { status: 'healthy', failed: [] });
+  assert.deepEqual(inShort(monitor.health()), { status: 'healthy', failed: [] });
 });
 
 test('a host watched no more is asked nothing', async (t) => {
