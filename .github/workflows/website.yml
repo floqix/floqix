@@ -1,11 +1,11 @@
 # Publishes the website, site/, with GitHub Pages at https://floqix.com/ (see "Publishing"
 # in site/CLAUDE.md). It deploys what the page loads, and what the app's command for an SSH
 # host runs there: host.sh, and the host server that it downloads, host-server.tar.gz, packed
-# from host/ as it was for the latest image of the container, with that image's version, so a
-# container and an SSH host have one version between them; and host-server.json, which says
-# that version, for the app to tell whether a host has an update. The notes and the images'
-# provenance files stay in the repository. A pull request that changes any of it has the
-# setup of an SSH host checked, and deploys nothing.
+# from app/host/ as it was for the latest image of the container, with that image's version,
+# so a container and an SSH host have one version between them; and host-server.json, which
+# says that version, for the app to tell whether a host has an update. The notes and the
+# images' provenance files stay in the repository. A pull request that changes any of it has
+# the setup of an SSH host checked, and deploys nothing.
 name: website
 
 on:
@@ -25,7 +25,7 @@ permissions:
 
 jobs:
   # Sets an SSH host up with this host.sh and host server, on each distribution the check has
-  # (see "Checking a change" in host/CLAUDE.md), so what doesn't work isn't published.
+  # (see "Checking a change" in app/host/CLAUDE.md), so what doesn't work isn't published.
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

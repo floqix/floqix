@@ -23,7 +23,7 @@ jobs:
   # The host's container image, which host-image.yml checks, then publishes as this
   # version, 1.5.0 for v1.5.0, as it publishes each merge that changes the host as the
   # newest version's next patch version, such as 1.4.1 after v1.4.0 (see "Versions" in
-  # host/CLAUDE.md).
+  # app/host/CLAUDE.md).
   image:
     if: github.ref_type == 'tag'
     # Enough for host-image.yml to read the repository, publish its images, and start
@@ -35,7 +35,7 @@ jobs:
     uses: ./.github/workflows/host-image.yml
 
   # The app's installers, each made on the system it's for, as electron-builder makes a
-  # .dmg only on macOS (see "Installers" in ui/CLAUDE.md). The Windows one is signed with
+  # .dmg only on macOS (see "Installers" in app/ui/CLAUDE.md). The Windows one is signed with
   # Microsoft's Artifact Signing, as Windows' Smart App Control runs nothing unsigned.
   installers:
     # The release environment holds, as variables, what signing takes: the Azure app the
@@ -110,9 +110,9 @@ jobs:
           if ($unsigned) { $unsigned | Format-List Path, Status, StatusMessage; exit 1 }
 
       # The installers, and beside them the update files that electron-builder writes (see
-      # publish in ui/electron-builder.ts), which an installed copy reads to install the
+      # publish in app/ui/electron-builder.ts), which an installed copy reads to install the
       # version in place of its own (see UpdateInstaller, in
-      # ui/src/lib/app-updates/update-installer/): each system's update file, such as
+      # app/ui/src/lib/app-updates/update-installer/): each system's update file, such as
       # latest.yml for Windows and latest-linux.yml for Linux, which names its installers
       # with their SHA-512, and the block maps, with which a later update downloads only
       # what changed.
@@ -132,10 +132,10 @@ jobs:
   # that GitHub writes from what changed since the release before, under a paragraph that
   # says Floqix is in early development (--notes, which gh puts above the notes it has
   # GitHub write). It's a paragraph, not a list item, as the app's What's new lists only
-  # the notes' list items (see ui/src/lib/app-updates/release-check/releaseNotes.main.ts). As the user
-  # chose, the release's title says so too, such as "v1.4.0 (early development)", which the
-  # Releases list shows, while its tag stays the version alone, as the app and the website
-  # read the tag, and an installed copy finds the version's update files under it.
+  # the notes' list items (see app/ui/src/lib/app-updates/release-check/releaseNotes.main.ts).
+  # As the user chose, the release's title says so too, such as "v1.4.0 (early development)",
+  # which the Releases list shows, while its tag stays the version alone, as the app and the
+  # website read the tag, and an installed copy finds the version's update files under it.
   release:
     needs: [image, installers]
     if: github.ref_type == 'tag'

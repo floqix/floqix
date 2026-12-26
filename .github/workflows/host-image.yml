@@ -1,5 +1,5 @@
 # Publishes the host's container image to GitHub's container registry, named after the
-# repository, as ghcr.io/floqix/floqix (see "Versions" in host/CLAUDE.md). As the user
+# repository, as ghcr.io/floqix/floqix (see "Versions" in app/host/CLAUDE.md). As the user
 # asked, each merge that changes the host publishes it as a release of the container
 # alone, with the newest version's number and its patch version incremented each time:
 # 1.4.1, then 1.4.2, after v1.4.0, and so does a run started by hand on main, when the
@@ -31,11 +31,11 @@ permissions:
   contents: read
 
 jobs:
-  # It checks the image first, in the toolbox, as on any machine (see host/toolbox/CLAUDE.md),
-  # and publishes nothing if that fails. Then it builds the image for both CPU
-  # architectures a host may have, x86 (amd64) and ARM (arm64), and pushes it, tagged with
-  # its version, its major and minor version, its major version, and latest, such as
-  # 1.4.1, 1.4, 1 and latest: a host can stay on that one image, or follow the latest that
+  # It checks the image first, in the toolbox, as on any machine (see
+  # app/host/toolbox/CLAUDE.md), and publishes nothing if that fails. Then it builds the image
+  # for both CPU architectures a host may have, x86 (amd64) and ARM (arm64), and pushes it,
+  # tagged with its version, its major and minor version, its major version, and latest, such
+  # as 1.4.1, 1.4, 1 and latest: a host can stay on that one image, or follow the latest that
   # goes with the app's 1.4, the latest 1.x.x, or the latest of all, which the app and its
   # command pull.
   image:
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v7
 
       # Builds the image under a name of its own, checks it end to end, and runs the host
-      # server's tests in it (see "Checking a change" in host/CLAUDE.md).
+      # server's tests in it (see "Checking a change" in app/host/CLAUDE.md).
       - name: Check the image
         run: docker compose -f app/host/toolbox/compose.yaml run --rm toolbox check
 
@@ -120,7 +120,7 @@ jobs:
             type=raw,value=latest
 
       # Built without the build cache, so Debian's packages in it, such as the SSH server,
-      # have the latest fixes (see "Keep in mind" in host/CLAUDE.md), and with its version,
+      # have the latest fixes (see "Keep in mind" in app/host/CLAUDE.md), and with its version,
       # which the host server tells the app.
       - uses: docker/build-push-action@v7
         with:
