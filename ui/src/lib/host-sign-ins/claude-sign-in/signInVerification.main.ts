@@ -36,12 +36,13 @@ export class SignInVerification {
 
   // Whether Anthropic accepts the sign-in that claude has on the host connection reaches:
   // false when it rejects it, and when that can't be told. claude's input ends with the
-  // request, so it exits by itself once it has answered, and is never stopped before, as it
-  // could be renewing the sign-in, which would be lost.
+  // request, so it exits by itself once it has answered, and is never stopped before, not even
+  // as the app quits, as it could be renewing the sign-in, which would be lost.
   static isAccepted(connection: HostConnection) {
     const accepted = Promise.withResolvers<boolean>();
     const late = setTimeout(() => accepted.resolve(false), SignInVerification.ANSWER_MS);
     const claude = new HostClaudeCli(connection, connection.newProcessName('usage'), SignInVerification.ARGS, HostClaudeCli.folderOn(connection.host));
+    claude.setOutlivesApp(true);
     const printed = new JsonLines<UsageAnswer>();
     claude.on('stdout', (text) => {
       for (const line of printed.read(text)) {

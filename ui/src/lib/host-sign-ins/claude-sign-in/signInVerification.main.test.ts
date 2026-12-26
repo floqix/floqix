@@ -10,9 +10,10 @@ import { MockAccount } from '../../mockAccount.main.ts';
 import { MockHostServer } from '../../mock-host-server/mockHostServer.main.ts';
 import { SignInVerification } from './signInVerification.main.ts';
 
-// The app's connection to host, once it's made, which closes once the test is done.
-async function connectionTo(t: TestContext, host: MockHost) {
-  const open = () => HostServerConnection.open(new MockHostServer(host), 'container');
+// The app's connection to host, once it's made, which closes once the test is done. server is
+// the host server there.
+async function connectionTo(t: TestContext, host: MockHost, server = new MockHostServer(host)) {
+  const open = () => HostServerConnection.open(server, 'container');
   const connection = new HostConnection({ id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' }, open, new HostProcessNames('0123abcd'));
   t.after(() => connection.close());
   connection.connect();
@@ -64,6 +65,22 @@ test("a sign-in isn't accepted when Claude Code isn't installed there", async (t
 
   // Then
   assert.equal(accepted, false);
+});
+
+test('lets claude finish there as the app quits, as it could be renewing the sign-in', async (t) => {
+  // Given
+  const host: MockHost = { account: MockAccount.signedIn() };
+  const server = new MockHostServer(host);
+  let requests = '';
+  server.stdin.on('data', (chunk: string) => (requests += chunk));
+  const connection = await connectionTo(t, host, server);
+  void SignInVerification.isAccepted(connection);
+
+  // When
+  await connection.quit();
+
+  // Then
+  assert.doesNotMatch(requests, /"method":"kill"/);
 });
 
 test("a sign-in isn't accepted when claude hasn't answered in time", async (t) => {
