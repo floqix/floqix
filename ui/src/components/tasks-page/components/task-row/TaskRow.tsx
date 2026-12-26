@@ -41,9 +41,10 @@ const NEW_FOR_MS = 1200;
 //
 // The row of a task just created lights up once (ArrivalGlow), and its name takes the
 // focus, which brings the row into view, wherever sorting and grouping put it. While you
-// add tasks by name, the focus stays in the last row instead (see CreateTaskRow). The row
-// also lights up as Claude starts on the task in its session (session, if it has one),
-// together with the session's row in the sidebar (see SidebarTab).
+// add tasks by name, the focus stays in the last row instead (see CreateTaskRow). That of
+// one Claude created only lights up, as you didn't ask for it to be shown, and may be reading
+// another. The row also lights up as Claude starts on the task in its session (session, if it
+// has one), together with the session's row in the sidebar (see SidebarTab).
 //
 // Its look: a 40px row with a hairline under it, the checkbox showing while you point at
 // the row, while it has the keyboard's focus or once it's selected; the ID in 12px grey,
@@ -99,7 +100,7 @@ export function TaskRow({
     [dragRef],
   );
   // The clock may have been set back since, which puts the task's time ahead of now.
-  const isNew = Math.abs(Date.now() - task.createdAt) < NEW_FOR_MS;
+  const isNew = !task.createdBy && Math.abs(Date.now() - task.createdAt) < NEW_FOR_MS;
 
   useEffect(() => {
     if (isNew && document.activeElement === document.body) nameRef.current?.focus();

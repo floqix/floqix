@@ -21,6 +21,9 @@ export interface SessionsBridge {
   // Calls listener each time Claude sets a task's status, with the task's ID. It returns a
   // function that stops the calls.
   onTaskStatus(listener: (taskId: number, status: Task['status'], number: number) => void): () => void;
+  // Calls listener each time Claude creates a task, with the task. It returns a function that
+  // stops the calls.
+  onTaskCreated(listener: (task: Task, number: number) => void): () => void;
   // Calls listener each time you let the sessions in one project read those in another, as
   // Claude asked you to in a chat. It returns a function that stops the calls.
   onAccessAllowed(listener: (access: ProjectAccess, number: number) => void): () => void;

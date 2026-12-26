@@ -5,6 +5,9 @@ import type { Project, Task } from './bridge.ts';
 // day it was created. Node runs it too, for the main process and the tests, and finds our
 // files by their paths, with .ts.
 export class TaskFields {
+  // The longest name a task takes, in characters, as long as a session's.
+  static readonly MAX_NAME = 100;
+
   static readonly STATUSES: { value: Task['status']; label: string }[] = [
     { value: 'none', label: 'No status' },
     { value: 'todo', label: 'To do' },

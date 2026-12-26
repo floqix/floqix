@@ -89,6 +89,15 @@ export class SessionStore {
     });
   }
 
+  // Calls listener each time Claude creates a task, with the task, which the main process has
+  // saved. It returns a function that stops the calls.
+  onTaskCreated(listener: (task: Task) => void) {
+    return window.sessions.onTaskCreated((task, number) => {
+      this.lastTaken = number;
+      listener(task);
+    });
+  }
+
   // Calls listener each time you let the sessions in one project read those in another, as
   // Claude asked you to in a chat, with what you allowed (access), which the main process has
   // saved. It returns a function that stops the calls.

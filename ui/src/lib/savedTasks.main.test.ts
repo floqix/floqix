@@ -1,5 +1,5 @@
-// Tests for the tasks on the Tasks page, as any session's Claude reads them and sets
-// their statuses (savedTasks.main.ts). npm test runs them.
+// Tests for the tasks on the Tasks page, as any session's Claude reads them, sets their
+// statuses and adds to them (savedTasks.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MockSavedTabs } from './mockSavedTabs.main.ts';
@@ -63,16 +63,57 @@ test('the tasks are as they were last changed, as you may change them while Clau
   assert.equal(tasks.withDisplayId('T-12')?.name, 'Water the peppers');
 });
 
-test('a session has the tasks only once you have written one down', () => {
+test('there are no tasks before any session is saved, or while you have written none down', () => {
   // Given
   const { saved } = new MockSavedTabs();
-  const savedTabs = [undefined, { ...saved, tasks: undefined }, { ...saved, tasks: [] }, saved];
+  const savedTabs = [undefined, { ...saved, tasks: undefined }, { ...saved, tasks: [] }];
 
   // When
-  const has = savedTabs.map((each) => SavedTasks.of(() => each, () => {}) !== undefined);
+  const all = savedTabs.map((each) => new SavedTasks(() => each, () => {}, () => {}).all());
 
   // Then
-  assert.deepEqual(has, [false, false, false, true]);
+  assert.deepEqual(all, [[], [], []]);
+});
+
+test('a task Claude creates has the next ID, no status or priority, and the session that Claude created it in', () => {
+  // Given
+  const sessions = new MockSavedTabs();
+
+  // When
+  sessions.savedTasks().create({ name: 'Mulch the beds', description: 'Straw will do.', projectId: 1 }, MockSavedTabs.ON_NO_TASK);
+
+  // Then
+  const created = sessions.saved.tasks?.at(-1);
+  const createdBy = { tabId: 2, title: 'Session 2' };
+  const expected = { id: 13, name: 'Mulch the beds', description: 'Straw will do.', projectId: 1, status: 'none', priority: 'none', createdAt: created?.createdAt, createdBy };
+  assert.deepEqual(created, expected);
+});
+
+test('the first task there is has the ID 1, and those after it go on from there', () => {
+  // Given
+  const sessions = new MockSavedTabs();
+  sessions.saved = { ...sessions.saved, tasks: undefined, nextTaskId: undefined };
+  const tasks = sessions.savedTasks();
+
+  // When
+  for (const name of ['Mulch the beds', 'Sow the peas']) tasks.create({ name, description: '', projectId: null }, MockSavedTabs.ON_NO_TASK);
+
+  // Then
+  assert.deepEqual(tasks.all().map((task) => task.id), [1, 2]);
+});
+
+test('a task gets the ID after the one it was given when you have created a task with that one in the same moment', () => {
+  // Given
+  const sessions = new MockSavedTabs();
+  const created = sessions.savedTasks().create({ name: 'Mulch the beds', description: '', projectId: null }, MockSavedTabs.ON_NO_TASK);
+  const yours = new MockSavedTabs();
+  yours.addTask({ id: 13, name: 'Sow the peas' });
+
+  // When
+  const { tasks, nextTaskId } = SavedTasks.withNew({ ...yours.saved, nextTaskId: 14 }, created);
+
+  // Then
+  assert.deepEqual({ ids: tasks?.map((task) => task.id), nextTaskId }, { ids: [12, 13, 14], nextTaskId: 15 });
 });
 
 test("setting a task's status saves it, and leaves the others as they are", () => {

@@ -42,15 +42,11 @@ type Printed = {
   };
 };
 
-// What the server is given for a session: what every one has, with no task written down
-// (noTasks); all of the tasks too, in one that works on none (anyTask); and the one it works
-// on too, in one that works on a task (onTask).
-function noTasks() {
+// What the server is given for a session that works on no task (onNoTask), and for one that
+// works on one (onTask).
+function onNoTask() {
   const saved = new MockSavedTabs();
-  return { tabId: MockSavedTabs.ON_NO_TASK, sessions: saved.allSessions(), access: saved.projectAccess() };
-}
-function anyTask() {
-  return { ...noTasks(), tasks: new MockSavedTabs().savedTasks() };
+  return { tabId: MockSavedTabs.ON_NO_TASK, sessions: saved.allSessions(), access: saved.projectAccess(), tasks: saved.savedTasks() };
 }
 function onTask() {
   const saved = new MockSavedTabs();
@@ -58,8 +54,8 @@ function onTask() {
 }
 
 // The answer to message, sent under the name server, from the server of session, or of one
-// with no task written down, as claude would read it, with the artifacts it handed on.
-function send(message: JsonRpcMessage, session: ConstructorParameters<typeof AppMcpServer>[1] = noTasks(), server = AppMcpServer.NAME) {
+// that works on no task, as claude would read it, with the artifacts it handed on.
+function send(message: JsonRpcMessage, session: ConstructorParameters<typeof AppMcpServer>[1] = onNoTask(), server = AppMcpServer.NAME) {
   const reported: Artifact[] = [];
   const line = new AppMcpServer((artifact) => reported.push(artifact), session).answer('request-1', { subtype: 'mcp_message', server_name: server, message });
   // The app's own line, which the test only reads.
@@ -69,26 +65,15 @@ function send(message: JsonRpcMessage, session: ConstructorParameters<typeof App
 
 test('claude starts with the server declared as one the app runs, whose calls time out after ten seconds, and its tools allowed but for the one that asks you', () => {
   // Given
-  const server = new AppMcpServer(() => {}, noTasks());
+  const server = new AppMcpServer(() => {}, onNoTask());
 
   // When
   const args = server.args();
 
   // Then
   const config = '{"mcpServers":{"floqix":{"type":"sdk","name":"floqix","timeout":10000}}}';
-  assert.deepEqual(args, ['--mcp-config', config, '--allowedTools', 'mcp__floqix__report_artifact', 'mcp__floqix__list_sessions', 'mcp__floqix__read_session']);
-});
-
-test('the tools for the tasks are allowed too, once there are tasks', () => {
-  // Given
-  const server = new AppMcpServer(() => {}, anyTask());
-
-  // When
-  const args = server.args();
-
-  // Then
-  const allowed = ['report_artifact', 'list_sessions', 'read_session', 'list_tasks', 'get_task', 'set_task_status'].map((name) => `mcp__floqix__${name}`);
-  assert.deepEqual(args.slice(args.indexOf('--allowedTools')), ['--allowedTools', ...allowed]);
+  const allowed = ['report_artifact', 'list_sessions', 'read_session', 'list_tasks', 'get_task', 'set_task_status', 'create_task'];
+  assert.deepEqual(args, ['--mcp-config', config, '--allowedTools', ...allowed.map((name) => `mcp__floqix__${name}`)]);
 });
 
 test("only the server's own tool that needs your permission each time says what the chat asks you", () => {
@@ -116,7 +101,7 @@ test('only an MCP message is for the server', () => {
 
 test("the answer is one line of claude's control_response, with the request's ID", () => {
   // Given
-  const server = new AppMcpServer(() => {}, noTasks());
+  const server = new AppMcpServer(() => {}, onNoTask());
   const ping = { subtype: 'mcp_message' as const, server_name: AppMcpServer.NAME, message: { jsonrpc: '2.0', id: 3, method: 'ping' } };
 
   // When
@@ -162,30 +147,12 @@ test('it speaks a version of MCP of its own when claude names none', () => {
   assert.equal(reply?.result?.protocolVersion, '2025-06-18');
 });
 
-test('it lists its tools, with only report_artifact loaded from the start, with no task written down', () => {
+test('it lists its tools, with report_artifact and those for the tasks loaded from the start', () => {
   // Given
   const list = { jsonrpc: '2.0', id: 1, method: 'tools/list' };
 
   // When
   const { reply } = send(list);
-
-  // Then
-  const tools = (reply?.result?.tools ?? []).map((tool) => ({ name: tool.name, meta: tool._meta }));
-  assert.deepEqual(tools, [
-    { name: 'report_artifact', meta: { 'anthropic/alwaysLoad': true } },
-    { name: 'list_sessions', meta: undefined },
-    { name: 'read_session', meta: undefined },
-    { name: 'request_access', meta: { 'anthropic/requiresUserInteraction': true } },
-  ]);
-});
-
-test('it lists the tools for the tasks too, loaded from the start, once there are tasks', () => {
-  // Given
-  const list = { jsonrpc: '2.0', id: 1, method: 'tools/list' };
-  const session = anyTask();
-
-  // When
-  const { reply } = send(list, session);
 
   // Then
   const tools = (reply?.result?.tools ?? []).map((tool) => ({ name: tool.name, meta: tool._meta }));
@@ -198,6 +165,7 @@ test('it lists the tools for the tasks too, loaded from the start, once there ar
     { name: 'list_tasks', meta },
     { name: 'get_task', meta },
     { name: 'set_task_status', meta },
+    { name: 'create_task', meta },
   ]);
 });
 
@@ -238,7 +206,7 @@ test("the Claude of a session on a task is told that it works on one too, and to
 test('the Claude of a session on a host is told to run commands itself, as you may have no terminal there', () => {
   // Given
   const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
-  const session = { ...noTasks(), onHost: true };
+  const session = { ...onNoTask(), onHost: true };
 
   // When
   const { reply } = send(initialize, session);
@@ -250,7 +218,7 @@ test('the Claude of a session on a host is told to run commands itself, as you m
 test('only the Claude of a session on a host is told that a tool times out while the app is closed, as no other goes on then', () => {
   // Given
   const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
-  const sessions = [{ ...noTasks(), onHost: true }, noTasks()];
+  const sessions = [{ ...onNoTask(), onHost: true }, onNoTask()];
 
   // When
   const told = sessions.map((session) => send(initialize, session).reply?.result?.instructions?.includes('times out, the app is closed or out of reach: go on without it.'));
@@ -316,7 +284,7 @@ test("a tool's images follow its text, as MCP has them", (t) => {
   const file = path.join(folder, 'image.png');
   const png = Buffer.from('\x89PNG\r\n\x1a\nbeds', 'latin1');
   fs.writeFileSync(file, png);
-  const server = new AppMcpServer(() => {}, { ...noTasks(), tasks: new MockSavedTabs({ images: [{ name: 'beds.png', size: png.length, path: file }] }).savedTasks() });
+  const server = new AppMcpServer(() => {}, { ...onNoTask(), tasks: new MockSavedTabs({ images: [{ name: 'beds.png', size: png.length, path: file }] }).savedTasks() });
   const message = { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'get_task', arguments: { id: 'T-12' } } };
 
   // When
@@ -332,7 +300,7 @@ test('a session on a host reads the tasks as one on the local machine does', () 
   const call = { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'list_tasks', arguments: {} } };
 
   // When
-  const { reply } = send(call, { ...anyTask(), onHost: true });
+  const { reply } = send(call, { ...onNoTask(), onHost: true });
 
   // Then
   const text = 'ID: name | status | priority | project\nT-12: Water the tomatoes | In progress | High | Garden';
@@ -344,7 +312,7 @@ test('a session on a host lists the sessions as one on the local machine does', 
   const call = { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'list_sessions', arguments: { project: 'Garden' } } };
 
   // When
-  const { reply } = send(call, { ...noTasks(), onHost: true });
+  const { reply } = send(call, { ...onNoTask(), onHost: true });
 
   // Then
   const text = [
@@ -394,7 +362,7 @@ test("a message for a server the app doesn't run is an error, and calls no tool"
   const call = { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'report_artifact', arguments: { kind: 'commit', sha: 'abcdef0' } } };
 
   // When
-  const { reply, reported } = send(call, noTasks(), 'another');
+  const { reply, reported } = send(call, onNoTask(), 'another');
 
   // Then
   assert.deepEqual({ code: reply?.error?.code, reported }, { code: -32601, reported: [] });
@@ -471,5 +439,5 @@ test('claude connects to the server and lists its tools, without calling the mod
   const connected = (await status).response?.response?.mcpServers?.find((each) => each.name === AppMcpServer.NAME);
 
   // Then
-  assert.deepEqual({ status: connected?.status, tools: connected?.tools?.map((tool) => tool.name) }, { status: 'connected', tools: ['report_artifact', 'list_sessions', 'read_session', 'request_access', 'list_tasks', 'get_task', 'set_task_status'] });
+  assert.deepEqual({ status: connected?.status, tools: connected?.tools?.map((tool) => tool.name) }, { status: 'connected', tools: ['report_artifact', 'list_sessions', 'read_session', 'request_access', 'list_tasks', 'get_task', 'set_task_status', 'create_task'] });
 });

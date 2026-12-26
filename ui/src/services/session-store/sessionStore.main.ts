@@ -8,6 +8,7 @@ import { app, BrowserWindow } from 'electron';
 import type { Chat, Events, ProjectAccess, SavedChat, SavedSessions, SavedTabs, Task } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { JsonFile } from '../../lib/jsonFile.main.ts';
+import { SavedTasks } from '../../lib/savedTasks.main.ts';
 import { PendingChanges } from './pendingChanges.main.ts';
 
 export class SessionStore {
@@ -86,6 +87,13 @@ export class SessionStore {
   static setTaskStatus(taskId: number, status: Task['status']) {
     const number = SessionStore.change((saved) => ({ ...saved, tasks: saved.tasks?.map((task) => (task.id === taskId ? { ...task, status } : task)) }));
     SessionStore.tellPage('sessions:task-status', taskId, status, number);
+  }
+
+  // Adds task, which Claude has just created (see CreateTaskTool there), after the others, for
+  // the page to show.
+  static addTask(task: Task) {
+    const number = SessionStore.change((saved) => SavedTasks.withNew(saved, task));
+    SessionStore.tellPage('sessions:task-created', task, number);
   }
 
   // Lets the sessions in one project read those in another (access), as you've just allowed in

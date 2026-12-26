@@ -10,6 +10,7 @@ import type { SavedTasks } from '../savedTasks.main.ts';
 import type { SessionTask } from '../sessionTask.main.ts';
 import { TaskFields } from '../taskFields.ts';
 import type { AppMcpTool } from './interfaces/AppMcpTool.main.ts';
+import { SessionFields } from './sessionFields.main.ts';
 import { TaskFinder } from './taskFinder.main.ts';
 
 export class GetTaskTool implements AppMcpTool {
@@ -43,7 +44,8 @@ export class GetTaskTool implements AppMcpTool {
   }
 
   // The task Claude asks for (input), as it is now: a field to a line, by the names the
-  // Tasks page shows, and then its description, with the images you added to it, if any.
+  // Tasks page shows, with the session it's from, when a Claude created it, and then its
+  // description, with the images you added to it, if any.
   call(input: unknown) {
     const task = this.finder.find(input);
     if (!task) return { text: this.finder.notFound(input), isError: true };
@@ -52,6 +54,7 @@ export class GetTaskTool implements AppMcpTool {
       `Status: ${TaskFields.statusLabel(task.status)}`,
       `Priority: ${TaskFields.priorityLabel(task.priority)}`,
       `Project: ${TaskFields.projectName(task.projectId, this.tasks.projects())}`,
+      ...(task.createdBy ? [`Created by: Claude in ${SessionFields.idAndTitle({ id: task.createdBy.tabId, title: task.createdBy.title })}`] : []),
     ];
     const text = `${fields.join('\n')}\n\n${task.description.trim() || 'It has no description.'}`;
     const images = GetTaskTool.imagesOf(task);

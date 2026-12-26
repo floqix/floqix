@@ -29,7 +29,7 @@ function pending() {
   const saved = new MockSavedTabs();
   saved.addProject({ id: 2, name: 'shop-api' });
   const cli = new WrittenClaudeCli<Answer>();
-  const server = new AppMcpServer(() => {}, { tabId: MockSavedTabs.ON_TASK, sessions: saved.allSessions(), access: saved.projectAccess() });
+  const server = new AppMcpServer(() => {}, { tabId: MockSavedTabs.ON_TASK, sessions: saved.allSessions(), access: saved.projectAccess(), tasks: saved.savedTasks() });
   return { saved, cli, permissions: new PendingPermissions(cli, new SessionGrants(), server) };
 }
 

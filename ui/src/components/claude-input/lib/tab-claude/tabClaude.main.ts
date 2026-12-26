@@ -316,13 +316,13 @@ export class TabClaude implements StreamMessageListener {
     this.host = host;
     this.keepRun = keepRun;
     this.tabGrants = SessionGrants.of(tabId);
-    const tasks = SavedTasks.of(SessionStore.savedTabs, SessionStore.setTaskStatus);
+    const tasks = new SavedTasks(SessionStore.savedTabs, SessionStore.setTaskStatus, SessionStore.addTask);
     this.appServer = new AppMcpServer(this.reportArtifact, {
       tabId,
       sessions: new AllSessions(SessionStore.savedTabs, TabClaude.activityOf, HostConnections.of, TabClaude.conversationOf),
       access: new SavedProjectAccess(SessionStore.savedTabs, SessionStore.allowAccess),
       tasks,
-      task: tasks && SessionTask.of(tabId, tasks),
+      task: SessionTask.of(tabId, tasks),
       onHost: this.onHost(),
     });
     this.cli =

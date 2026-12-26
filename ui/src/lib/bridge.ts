@@ -38,6 +38,7 @@ export type { ProjectAccess } from './interfaces/ProjectAccess.ts';
 export type { Host } from './interfaces/Host.ts';
 export type { Tab } from './interfaces/Tab.ts';
 export type { Task } from './interfaces/Task.ts';
+export type { TaskCreator } from './interfaces/TaskCreator.ts';
 export type { TaskImage } from './interfaces/TaskImage.ts';
 export type { TaskDraft } from './interfaces/TaskDraft.ts';
 

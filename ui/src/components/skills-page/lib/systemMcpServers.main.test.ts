@@ -14,6 +14,6 @@ test('the app comes with one MCP server, floqix, whose tools report what Claude 
   // Then
   assert.deepEqual(
     servers.map((server) => ({ name: server.name, scope: server.scope, tools: server.tools.map((tool) => tool.name) })),
-    [{ name: 'floqix', scope: 'system', tools: ['report_artifact', 'list_sessions', 'read_session', 'request_access', 'list_tasks', 'get_task', 'set_task_status'] }],
+    [{ name: 'floqix', scope: 'system', tools: ['report_artifact', 'list_sessions', 'read_session', 'request_access', 'list_tasks', 'get_task', 'set_task_status', 'create_task'] }],
   );
 });

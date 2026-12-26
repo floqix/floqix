@@ -4,6 +4,7 @@ import { FileDrop } from '@/components/common/lib/fileDrop';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import type { Project } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
+import { TaskFields } from '@/lib/taskFields';
 import { AddImagesButton } from './components/AddImagesButton';
 import { DescriptionEditor } from './components/description-editor/DescriptionEditor';
 import { ProjectSelect } from './components/ProjectSelect';
@@ -15,9 +16,6 @@ import { SkillReveal } from './lib/skillReveal';
 import type { TaskImages } from './lib/taskImages';
 import { TaskSkills } from './lib/taskSkills';
 import type { TaskText } from './lib/taskText';
-
-// The longest name a task takes, in characters, as long as a session's.
-const MAX_NAME = 100;
 
 // What a name matches unless it's only spaces, in a pattern attribute's own syntax.
 const NOT_BLANK = '.*\\S.*';
@@ -190,7 +188,7 @@ export function TaskEditor({ label, text, images, projects, projectId, cursorIn,
                 onKeyDown={handleNameKeyDown}
                 onInvalid={handleNameInvalid}
                 onBlur={handleBlur}
-                maxLength={MAX_NAME}
+                maxLength={TaskFields.MAX_NAME}
                 autoComplete="off"
                 placeholder="Task name"
                 className="w-full min-w-0 appearance-none border-0 bg-transparent p-0 text-heading text-foreground outline-none selection:bg-selection selection:text-foreground placeholder:text-passive"

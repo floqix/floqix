@@ -12,6 +12,7 @@ export interface Events {
   'claude:settings': [settings: ClaudeSettings];
   'claude:slash-commands': [tabId: number, commands: SlashCommand[]];
   'sessions:task-status': [taskId: number, status: Task['status'], number: number];
+  'sessions:task-created': [task: Task, number: number];
   'sessions:access-allowed': [access: ProjectAccess, number: number];
   'notifications:open': [tabId: number];
   'window:maximized': [maximized: boolean];
