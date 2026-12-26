@@ -10,7 +10,7 @@
   "//": {
     "note": [
       "Every package in devDependencies and dependencies is listed below, grouped by purpose, with why we added it. When you add, remove or replace one, update this list in the same commit.",
-      "The tests themselves need none: they run on Node's own modules, and start the app with the Electron in ui/node_modules. So npm test runs without npm install here. Only npm run coverage needs one, for its report."
+      "The tests themselves need none: they run on Node's own modules, and start the app with the Electron in app/ui/node_modules. So npm test runs without npm install here. Only npm run coverage needs one, for its report."
     ],
     "TypeScript": {
       "typescript": "TypeScript's compiler, version 7, its native one, as the app's, which checks the code's types (npm run typecheck). It doesn't build anything: Node removes the types as it loads each file.",

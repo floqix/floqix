@@ -15,7 +15,7 @@ on:
   # merged, which GitHub checks out. Only when it changes something the tests cover.
   pull_request:
     branches: [main]
-    paths: ['ui/**', 'host/**', 'e2e/**', '.github/workflows/e2e.yml', '!**/CLAUDE.md', '!ui/.claude/**']
+    paths: ['app/**', 'e2e/**', '.github/workflows/e2e.yml', '!**/CLAUDE.md', '!app/ui/.claude/**']
   # Once a day, on every system, on main, where GitHub runs what's scheduled. Not on the
   # hour, when GitHub is at its busiest and starts what's scheduled late.
   schedule:
@@ -62,15 +62,15 @@ jobs:
           node-version: 26
           cache: npm
           cache-dependency-path: |
-            ui/package-lock.json
+            app/ui/package-lock.json
             e2e/package-lock.json
 
       - name: Install the app's packages
-        working-directory: ui
+        working-directory: app/ui
         run: npm ci
 
       - name: Build the app
-        working-directory: ui
+        working-directory: app/ui
         run: npm run build
 
       # The tests themselves need no packages, but the coverage report does.

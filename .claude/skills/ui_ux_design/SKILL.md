@@ -58,7 +58,7 @@ You may learn from how any product works, and describe it in your own words with
 
 ## 4. Present them
 
-For the app, build a design review, as "Design reviews" in `ui/src/pages/CLAUDE.md` says: where its files go, how demos are made, and how to build it into one page. Work in a worktree, and follow the `coding-style` skill. For anything else, such as the website, make one HTML file with the same parts.
+For the app, build a design review, as "Design reviews" in `app/ui/src/pages/CLAUDE.md` says: where its files go, how demos are made, and how to build it into one page. Work in a worktree, and follow the `coding-style` skill. For anything else, such as the website, make one HTML file with the same parts.
 
 The review has:
 
@@ -67,11 +67,11 @@ The review has:
 3. The options, side by side, each with a demo that works, what it's good at and what it costs. Demos of the same thing start from the same state, so that only the design differs, and let the user reach the states that matter.
 4. Your recommendation, and why.
 
-Before you show it, open the built page and use it as they will: try each demo with the mouse and the keyboard, at the widths `ui/src/pages/CLAUDE.md` gives, look at screenshots, and open every link. Then report it with `report_artifact`.
+Before you show it, open the built page and use it as they will: try each demo with the mouse and the keyboard, at the widths `app/ui/src/pages/CLAUDE.md` gives, look at screenshots, and open every link. Then report it with `report_artifact`.
 
 ## 5. Wait for the pick
 
 - Tell the user the options in a line each, by letter, with your recommendation, and ask which they want. Ask separately about anything the pick doesn't settle.
 - Then stop. Don't build an option in the app or merge the review, even if one seems obvious.
 - If they want changes, change the review and report it again.
-- Once they pick, build it in the app, checking every state again. Record what they picked and what they turned down in the component's `CLAUDE.md`, and take the review's code out, as `ui/src/pages/CLAUDE.md` says. Its pull request shows a screenshot of every option, the pick marked, as "Screenshots of what changes on screen" in `ui/CLAUDE.md` says.
+- Once they pick, build it in the app, checking every state again. Record what they picked and what they turned down in the component's `CLAUDE.md`, and take the review's code out, as `app/ui/src/pages/CLAUDE.md` says. Its pull request shows a screenshot of every option, the pick marked, as "Screenshots of what changes on screen" in `app/ui/CLAUDE.md` says.

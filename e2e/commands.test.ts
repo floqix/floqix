@@ -2,7 +2,7 @@
 // last line it printed, then how it ended, the commands pill under the text box, and the
 // Background commands dialog it opens, with each command's card; and one cut off as
 // claude ends or the app closes, which marks the session failed (see
-// ui/src/components/claude-input/ and its components' notes).
+// app/ui/src/components/claude-input/ and its components' notes).
 import { test, type TestContext } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';

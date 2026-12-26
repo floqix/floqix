@@ -1,7 +1,7 @@
 // The menu of slash commands that typing a slash in the text box opens, as the user picks
 // and runs one from it, with the mock claude's commands: some of Claude Code's own, a
 // skill, a plugin's skill and an MCP server's prompt (see
-// ui/src/components/claude-input/components/text-box/components/slash-menu/ and the
+// app/ui/src/components/claude-input/components/text-box/components/slash-menu/ and the
 // text box's notes).
 import { test } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';

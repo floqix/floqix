@@ -5,7 +5,7 @@
 // by day, which opens a commit in a view of its own, with its whole message, which shows a
 // pull request on a card, and the pages Claude makes for you to look at, widening for one,
 // and which opens in the chat's place in a window too narrow for both (see
-// ui/src/components/claude-input/components/chat-side-panel/). What the Performance tab
+// app/ui/src/components/claude-input/components/chat-side-panel/). What the Performance tab
 // shows is what it measures as the test runs, so its tests check what it's made of, and
 // how that's laid out, rather than a screenshot.
 import assert from 'node:assert/strict';

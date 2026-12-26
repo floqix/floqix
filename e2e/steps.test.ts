@@ -3,7 +3,7 @@
 // failed, a command open on what it printed, a summary of Claude's thinking, an edit's
 // diff, a reply drawn from its Markdown with links that open outside the app, a turn that
 // went wrong, a project whose folder has gone, and the context meter and usage-limit
-// indicator under the text box (see ui/src/components/claude-input/components/message-list/
+// indicator under the text box (see app/ui/src/components/claude-input/components/message-list/
 // and text-box/), with the banner over the chat once a limit is reached and Settings'
 // Usage tab, which show how much of the plan is used.
 import assert from 'node:assert/strict';

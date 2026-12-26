@@ -2,7 +2,7 @@
 // what Claude is doing in each, unread and read, the notification when one is done,
 // dragging one into another place, folding the list, and the sessions coming back when
 // the app starts again, with one it closed on while Claude worked (see
-// ui/src/components/sidebar/ and the notes in its folders).
+// app/ui/src/components/sidebar/ and the notes in its folders).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';

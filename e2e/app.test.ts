@@ -1,7 +1,7 @@
 // The app as a whole: it starts as a user would the first time, looking as it does in the
 // reference screenshot for this operating system (see lib/screenshots/screenshots.ts),
 // goes on when a part of it crashes, which says so in its place (see
-// ui/src/components/common/error-boundary/), and quits when its window closes, from the
+// app/ui/src/components/common/error-boundary/), and quits when its window closes, from the
 // page, as its close button does, or from that button, where the page draws it. GitHub
 // runs these on Windows, macOS and Linux (see .github/workflows/e2e.yml).
 import assert from 'node:assert/strict';
