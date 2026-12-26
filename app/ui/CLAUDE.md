@@ -58,11 +58,11 @@ The app is written in TypeScript, with strict checking, which catches a wrong ar
 
 As the user asked, what the app tells Claude is light, and never overrides what the user prefers. It says that Claude runs in Floqix, and the standard way to do things there: a default, which holds until the user asks for another way, in the chat or in instructions such as a `CLAUDE.md`. Keep to that wherever the app tells Claude something:
 
-- The app's MCP server (see `src/lib/app-mcp-server/CLAUDE.md`): its tools' descriptions, and its instructions, on how to reach you while something runs in the background, on how to see and read your other sessions, in a session on a host, on your having no terminal there, and in a session on a task, on the task. Claude has these from the start, and the skill's text only once it reads it, so what Claude has to know in every session goes here, even where the skill says more of it.
-- The app's own skill, `harness` (see `plugin/CLAUDE.md`), for what doesn't fit in a tool's description.
+- The app's MCP server (see `src/lib/app-mcp-server/CLAUDE.md`): its tools' descriptions, and its instructions, on how to reach you while something runs in the background, on how to see and read your other sessions, in a session on a host, on your having no terminal there, and in a session on a task, on the task. Claude has these from the start, and a skill's text only once it reads it, so what Claude has to know in every session goes here, even where `harness` says more of it.
+- The app's own skills (see `plugin/CLAUDE.md`): `harness`, for what doesn't fit in a tool's description, and `task`, which Claude reads only when you type /task.
 - What the app adds to Claude Code's system prompt (`FileLinks.PROMPT`).
 
-Every session carries all of this but the skill's text, whatever it works on, so say each thing in one place, and only what Claude couldn't tell without it.
+Every session carries all of this but the skills' text, whatever it works on, so say each thing in one place, and only what Claude couldn't tell without it.
 
 ## Running the app
 
