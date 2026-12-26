@@ -1,19 +1,16 @@
 import { Box, Monitor, Servers } from '@mynaui/icons-react';
-import type { Host, HostStatus } from '@/lib/bridge';
+import type { Host } from '@/lib/bridge';
+import type { Availability } from '@/lib/host-availability/availabilityStatus';
+import { AvailabilityWords } from '@/lib/host-availability/availabilityWords';
 
-// What each status of a host says, in the Hosts page's words, with the colour of its dot: nothing
-// while Claude can work there.
-const STATUSES: Record<HostStatus, { words: string; dot: string } | undefined> = {
-  connected: undefined,
-  connecting: { words: 'Connecting', dot: 'bg-status-quiet' },
-  offline: { words: 'Offline', dot: 'bg-destructive' },
-};
+// The statuses of a host that its name comes with: those that keep Claude from working there.
+const PROBLEMS: Availability[] = ['connecting', 'unhealthy', 'offline'];
 
 // Where a project's sessions run (host, or the local machine without one), in its row on the
 // Projects page: the icon of its kind, as the Hosts page and New project have it, and its name.
 // While Claude can't work on a host (status), a dot and a word after the name say so, for a
-// container and an SSH host alike, and not what's wrong, as on the Hosts page, which has the
-// Reconnect that puts it right.
+// container and an SSH host alike, in the Hosts page's words, and not what's wrong, which the
+// host's page there says.
 //
 // Its look: 12px, a host's name in near-black and Local machine in grey, so that the projects on a
 // host stand out, as most are on the local machine; the icon 16px and grey, which a narrow column
@@ -21,11 +18,11 @@ const STATUSES: Record<HostStatus, { words: string; dot: string } | undefined> =
 // both. A name too long for the column is truncated, and pointing at it shows all of it.
 interface HostNameProps {
   host?: Host;
-  status?: HostStatus;
+  status?: Availability;
 }
 
 export function HostName({ host, status }: HostNameProps) {
-  const problem = status && STATUSES[status];
+  const problem = status && PROBLEMS.includes(status) ? AvailabilityWords.OF[status] : undefined;
   const Icon = !host ? Monitor : host.linux ? Servers : Box;
   const name = host?.name ?? 'Local machine';
 

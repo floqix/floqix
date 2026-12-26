@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { DangerTriangle } from '@mynaui/icons-react';
 import { Dialog, DialogClose, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import { CommandBox } from '@/components/CommandBox';
@@ -9,7 +9,7 @@ import { AppKey } from '@/lib/appKey';
 import { HostLine } from '@/lib/hostLine';
 import { PairingCode } from '@/lib/pairingCode';
 import { HostStatuses } from '@/services/hostStatuses';
-import type { HostListing } from '../lib/HostListing';
+import type { HostListing } from '../lib/interfaces/HostListing';
 import { LocalContainerUpdate } from '../lib/localContainerUpdate';
 
 // How often the dialog has the app try a remote host again while it waits for it to come
@@ -22,14 +22,16 @@ const RETRY_MS = 5000;
 // the host to come back on the latest version. The container on the local machine the app
 // updates itself, once you press Update: it downloads the image and recreates the
 // container (LocalSetupSteps). Either way, it says first what updating stops, warning while
-// Claude is working there, and what it keeps.
+// Claude is working there, and what it keeps. When it closes, the focus goes back to Update to,
+// or once that has gone, as the host is up to date, to returnFocusTo.
 interface UpdateHostDialogProps {
   listing: HostListing & { host: Host };
   latest: string;
+  returnFocusTo: RefObject<HTMLElement | null>;
   onOpenChange: (open: boolean) => void;
 }
 
-export function UpdateHostDialog({ listing, latest, onOpenChange }: UpdateHostDialogProps) {
+export function UpdateHostDialog({ listing, latest, returnFocusTo, onOpenChange }: UpdateHostDialogProps) {
   const { host, name, version } = listing;
   const connected = HostStatuses.useHostStatuses().statusOf(host.id) === 'connected';
   const local = host.reach !== undefined && HostLine.isLocalMachine(host.reach);
@@ -40,7 +42,7 @@ export function UpdateHostDialog({ listing, latest, onOpenChange }: UpdateHostDi
   const description = upToDate ? undefined : `${what} ${version ? `version ${version}` : 'from before versions'}, and ${latest} is the latest.`;
 
   return (
-    <Dialog open onOpenChange={onOpenChange} title={`Update ${name}`} description={description} wide={!local} closeDisabled={busy}>
+    <Dialog open onOpenChange={onOpenChange} title={`Update ${name}`} description={description} wide={!local} closeDisabled={busy} returnFocusTo={returnFocusTo}>
       <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-5 pt-0 pb-3 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
         {!upToDate && localSetup === undefined && <WhatItStops listing={listing} />}
         {upToDate ? (

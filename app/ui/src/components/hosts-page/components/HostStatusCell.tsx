@@ -1,35 +1,29 @@
-import type { HostListing } from '../lib/HostListing';
+import type { Availability } from '@/lib/host-availability/availabilityStatus';
+import { AvailabilityWords } from '@/lib/host-availability/availabilityWords';
 
-// Each status in words, with the colour of its dot: green while Claude can work there, red
-// while it can't, and grey while the app tries to reach the host.
-const STATUSES: Record<HostListing['status'], { words: string; dot: string }> = {
-  connected: { words: 'Connected', dot: 'bg-success' },
-  connecting: { words: 'Connecting', dot: 'bg-status-quiet' },
-  offline: { words: 'Offline', dot: 'bg-destructive' },
-};
-
-// Whether Claude can work on a host (status): a dot and its word, as a colour alone would be
-// lost on some. As the user picked in a design review, Offline doesn't say what's wrong, and
-// has one button after it for all that can be, Reconnect (onReconnect), as a task's Status
-// holds Start. It's named for the host (name) for screen readers.
+// How a host is (status), in the Hosts page's table and at the top of the host's own page: a dot
+// and its word, as a colour alone would be lost on some, which the user picked in a design review
+// as Healthy, Unhealthy, or Offline while the app can't reach it. After it, or under it where
+// there's no room beside it, is the one button for all that Reconnect puts right (onReconnect),
+// where there's something it does, named for the host (name) for screen readers.
 interface HostStatusCellProps {
   name: string;
-  status: HostListing['status'];
-  onReconnect: () => void;
+  status: Availability;
+  onReconnect?: () => void;
 }
 
 export function HostStatusCell({ name, status, onReconnect }: HostStatusCellProps) {
-  const { words, dot } = STATUSES[status];
+  const { words, dot } = AvailabilityWords.OF[status];
 
   function handleReconnect() {
-    onReconnect();
+    onReconnect?.();
   }
 
   return (
-    <span className="flex min-w-0 items-center gap-1.5 text-small text-foreground">
+    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-small text-foreground">
       <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${dot}`} />
       <span className="truncate">{words}</span>
-      {status === 'offline' && (
+      {onReconnect && (
         <button
           type="button"
           aria-label={`Reconnect ${name}`}

@@ -1,7 +1,8 @@
 // Tests for the rows of the Hosts page's table (hostListings.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Host, HostStatus, Project, Tab } from '../../../lib/bridge.ts';
+import type { Host, Project, Tab } from '../../../lib/bridge.ts';
+import type { Availability } from '../../../lib/host-availability/availabilityStatus.ts';
 import { HostListings } from './hostListings.ts';
 
 const KEY = 'ssh-ed25519 AAAA';
@@ -17,9 +18,10 @@ const TABS: Tab[] = [
   { id: 3, title: 'Remote', projectId: 2, asking: true },
 ];
 
-// The rows of hosts, with the projects and sessions above, every host at status.
-function rows(hosts: Host[], status: HostStatus = 'connected') {
-  return HostListings.of({ hosts, projects: PROJECTS, tabs: TABS }, () => status);
+// The rows of hosts, with the projects and sessions above, the local machine healthy and every
+// host at status.
+function rows(hosts: Host[], status: Availability = 'healthy') {
+  return HostListings.of({ hosts, projects: PROJECTS, tabs: TABS }, (id) => (id === 0 ? 'healthy' : status));
 }
 
 test("each session is on its project's host, or on the local machine", () => {
@@ -74,6 +76,18 @@ test('the summary counts the hosts and what needs you', () => {
   assert.equal(summary, '3 hosts · 2 offline · 1 session needs your input');
 });
 
+test('the summary counts the unhealthy hosts apart from the offline ones', () => {
+  // Given
+  const statuses: Availability[] = ['healthy', 'unhealthy', 'offline'];
+  const listings = HostListings.of({ hosts: [CONTAINER, SSH_HOST], projects: PROJECTS, tabs: [] }, (id) => statuses[id]);
+
+  // When
+  const summary = HostListings.summary(listings);
+
+  // Then
+  assert.equal(summary, '3 hosts · 1 unhealthy · 1 offline');
+});
+
 test('with only the local machine, the summary says what adding a host is for', () => {
   // Given
   const listings = rows([]);
@@ -90,7 +104,7 @@ test('a host on an older version than the latest has an update to it', () => {
   const versions = { versionOf: (id: number) => (id === CONTAINER.id ? '1.6.3' : '1.6.7'), latest: '1.6.7' };
 
   // When
-  const updates = HostListings.of({ hosts: [CONTAINER, SSH_HOST], projects: PROJECTS, tabs: TABS }, () => 'connected', versions).map((each) => each.update);
+  const updates = HostListings.of({ hosts: [CONTAINER, SSH_HOST], projects: PROJECTS, tabs: TABS }, () => 'healthy', versions).map((each) => each.update);
 
   // Then
   assert.deepEqual(updates, [undefined, '1.6.7', undefined]);
@@ -99,7 +113,7 @@ test('a host on an older version than the latest has an update to it', () => {
 test('the summary counts the hosts with an update', () => {
   // Given
   const versions = { versionOf: () => '1.6.3', latest: '1.6.7' };
-  const listings = HostListings.of({ hosts: [CONTAINER, SSH_HOST], projects: PROJECTS, tabs: [] }, () => 'connected', versions);
+  const listings = HostListings.of({ hosts: [CONTAINER, SSH_HOST], projects: PROJECTS, tabs: [] }, () => 'healthy', versions);
 
   // When
   const summary = HostListings.summary(listings);
