@@ -65,7 +65,7 @@ export function ChangeView({ asked, request, answering, error, shown, covering, 
           <h2 className="text-subtitle text-foreground">Changes</h2>
           <AnswerNote state={state} />
         </div>
-        <div className="flex items-baseline gap-2">
+        <div className="flex h-4 items-baseline gap-2">
           <p title={change.path} className="min-w-0 truncate text-small text-muted-foreground">
             {change.path}
           </p>

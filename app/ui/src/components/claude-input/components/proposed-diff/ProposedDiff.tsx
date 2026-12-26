@@ -18,6 +18,20 @@ const BOXES = {
   panel: 'min-h-0 flex-1',
 };
 
+// How far in from its sides the text there starts that has no + or − before it: in the panel, as
+// far as the panel's title.
+const INSETS = {
+  prompt: 'px-2.5',
+  panel: 'px-4',
+};
+
+// How a line too long for it goes on there: in the prompt, past its right edge, with every line as
+// wide as the longest, so that each one's band is as wide as the rest, or in the panel, under itself.
+const WRAPS = {
+  prompt: 'w-max min-w-full whitespace-pre',
+  panel: 'wrap-anywhere whitespace-pre-wrap',
+};
+
 // A line by its kind. An added one is on a faint green band after a green +, and a removed one on a
 // faint red band after a red −, each in a 16px column, which the lines around them leave empty, and
 // which a line that wraps goes on after. They're ins and del elements, so a screen reader can tell
@@ -28,7 +42,8 @@ const LINES = {
   context: { Tag: 'div', look: 'pr-2.5 pl-6.5' },
   hunk: { Tag: 'div', look: 'pr-2.5 pl-6.5' },
   note: { Tag: 'div', look: 'pr-2.5 pl-6.5' },
-  plain: { Tag: 'div', look: 'px-2.5' },
+  // A file's whole text, which has no + or − at all (see INSETS).
+  plain: { Tag: 'div', look: undefined },
 } as const;
 
 // The change Claude asks to make to a file (change; see ProposedChange), line by line: in the
@@ -58,7 +73,11 @@ export function ProposedDiff({ change, place, waiting, boxRef }: ProposedDiffPro
 
   return (
     <div className={`overflow-hidden bg-background ${FRAMES[place]}`}>
-      {note && <DiffNote warns={!compared}>{note}</DiffNote>}
+      {note && (
+        <DiffNote place={place} warns={!compared}>
+          {note}
+        </DiffNote>
+      )}
       {lines.length > 0 && (
         <div
           ref={boxRef}
@@ -72,11 +91,11 @@ export function ProposedDiff({ change, place, waiting, boxRef }: ProposedDiffPro
             truncated ? 'border-b' : '',
           ].join(' ')}
         >
-          <DiffLines lines={lines} wraps={inPanel} />
+          <DiffLines lines={lines} place={place} />
         </div>
       )}
       {truncated && (
-        <DiffNote warns>
+        <DiffNote place={place} warns>
           {truncatedNote(lines, lineCount)}
           {waiting && ' Nothing is written until you allow it.'}
         </DiffNote>
@@ -97,32 +116,31 @@ function truncatedNote(lines: ChangeLine[], lineCount: number) {
 // What's true of the diff as a whole (children), after a triangle when it's something to look out for
 // (warns).
 interface DiffNoteProps {
+  place: ProposedDiffProps['place'];
   warns: boolean;
   children: ReactNode;
 }
 
-function DiffNote({ warns, children }: DiffNoteProps) {
+function DiffNote({ place, warns, children }: DiffNoteProps) {
   return (
-    <p className="flex shrink-0 items-start gap-1.5 px-2.5 py-1.5 text-small-relaxed text-muted-foreground">
+    <p className={`flex shrink-0 items-start gap-1.5 py-1.5 text-small-relaxed text-muted-foreground ${INSETS[place]}`}>
       {warns && <DangerTriangle size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-caution" />}
       <span className="min-w-0 wrap-anywhere">{children}</span>
     </p>
   );
 }
 
-// The lines, in a column as wide as the box, where they wrap (wraps), or else as the longest of them,
-// so that every band is as wide as the rest. Drawn again only when they change, as there can be
-// thousands.
+// The lines. Drawn again only when they change, as there can be thousands.
 interface DiffLinesProps {
   lines: ChangeLine[];
-  wraps: boolean;
+  place: ProposedDiffProps['place'];
 }
 
-const DiffLines = memo(function DiffLines({ lines, wraps }: DiffLinesProps) {
+const DiffLines = memo(function DiffLines({ lines, place }: DiffLinesProps) {
   return (
-    <div className={`py-1 text-diff-text ${wraps ? 'wrap-anywhere whitespace-pre-wrap' : 'w-max min-w-full whitespace-pre'}`}>
+    <div className={`py-1 text-diff-text ${WRAPS[place]}`}>
       {lines.map(({ kind, text, parts }, index) => {
-        const { Tag, look } = LINES[kind];
+        const { Tag, look = INSETS[place] } = LINES[kind];
         return (
           <Tag key={index} className={`block min-h-[1lh] ${look}`}>
             {parts?.map((part, at) =>

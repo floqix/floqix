@@ -10,11 +10,11 @@ interface LineCountsProps {
 export function LineCounts({ additions, deletions }: LineCountsProps) {
   if (additions === 0 && deletions === 0) return null;
   return (
-    <span className="shrink-0 whitespace-nowrap">
+    <span className="shrink-0 font-mono text-caption whitespace-nowrap tabular-nums">
       <span className="sr-only">
         {additions} {additions === 1 ? 'line' : 'lines'} added, {deletions} deleted
       </span>
-      <span aria-hidden="true" className="inline-flex gap-1.5 font-mono text-caption tabular-nums">
+      <span aria-hidden="true" className="inline-flex gap-1.5">
         {additions > 0 && <span className="text-success">+{additions}</span>}
         {deletions > 0 && <span className="text-destructive">&minus;{deletions}</span>}
       </span>
