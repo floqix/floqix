@@ -2,14 +2,13 @@
 // chat's side panel (ArtifactList.tsx beside this file), whose previews' cards and views
 // ask through window.artifacts (see preload.ts): each preview's page, as its file holds it
 // now, on the local machine (see PreviewPages) or on the host the chat works on (see
-// HostPreviewPages); and opening it in the app the system opens pages with, or, for one on
+// HostClient); and opening it in the app the system opens pages with, or, for one on
 // a host, in the browser, which the app hands the page itself (see PreviewServer).
 import { app, shell } from 'electron';
-import type { PreviewRequest } from '../../../../../../lib/bridge.ts';
+import type { PreviewPage, PreviewRequest } from '../../../../../../lib/bridge.ts';
 import { Bridge } from '../../../../../../lib/bridge/bridge.main.ts';
 import { ExternalLinks } from '../../../../../../lib/externalLinks.main.ts';
-import { HostConnections } from '../../../../../../lib/host-connections/hostConnections.main.ts';
-import { HostPreviewPages } from './lib/hostPreviewPages.main.ts';
+import { HostClients } from '../../../../../../lib/host-clients/hostClients.main.ts';
 import { PreviewPages } from './lib/previewPages.main.ts';
 import { PreviewServer } from './lib/previewServer.main.ts';
 
@@ -20,9 +19,9 @@ const HIDDEN = app.commandLine.hasSwitch('hidden');
 // The page request is for, as its file holds it now, or why it can't be shown. The file
 // comes from the page, so whatever reads it, PreviewPages here or the host server there,
 // checks it before reading anything.
-function read({ file, hostId }: PreviewRequest) {
+async function read({ file, hostId }: PreviewRequest): Promise<PreviewPage> {
   if (hostId === undefined) return PreviewPages.read(file);
-  return HostPreviewPages.read(HostConnections.of(hostId), file);
+  return (await HostClients.of(hostId)?.previewPage(file)) ?? { unavailable: 'offline' };
 }
 
 // Shows the browser the previews on hosts, once one is opened there.

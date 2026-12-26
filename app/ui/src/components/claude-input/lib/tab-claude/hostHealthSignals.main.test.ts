@@ -1,54 +1,35 @@
 // Tests for what a chat's claude runs into that says something of how its host is
 // (hostHealthSignals.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
-import os from 'node:os';
 import { test } from 'node:test';
-import type { Host } from '../../../../lib/bridge.ts';
-import { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
-import { HostHealthMonitor } from '../../../../lib/host-health-monitor/hostHealthMonitor.main.ts';
-import { ClaudeSignIn } from '../../../../lib/host-sign-ins/claude-sign-in/claudeSignIn.main.ts';
-import { HostProcessNames } from '../../../../lib/hostProcessNames.main.ts';
-import { RefusedSignIns } from '../../../../lib/refusedSignIns.main.ts';
-import { HostHealthSignals } from './hostHealthSignals.main.ts';
+import { HostHealthSignals, type SignalledMonitor, type SignalledSignIn } from './hostHealthSignals.main.ts';
 
-const HOST: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
-
-// What watches a host that the app never reaches, which records what it's told rather than act
-// on it, so it never writes to the folder it's given.
-class RecordingMonitor extends HostHealthMonitor {
+// What watches a host, which records what it's told rather than act on it.
+class RecordingMonitor implements SignalledMonitor {
   readonly signals: string[] = [];
 
-  constructor() {
-    super(new HostConnection(HOST, () => Promise.reject(new Error('Never opened.')), new HostProcessNames('0123abcd')), new RefusedSignIns(os.tmpdir()), () => {});
-  }
-
-  override checkNow() {
+  checkNow() {
     this.signals.push('check now');
   }
 
-  override signInRefused() {
+  signInRefused() {
     this.signals.push('sign-in refused');
   }
 
-  override signInWorks() {
+  signInWorks() {
     this.signals.push('sign-in works');
   }
 }
 
-// Claude's sign-in on a host that the app never reaches, which records what it's told rather
-// than act on it, so it never writes to the folder it's given either.
-class RecordingSignIn extends ClaudeSignIn {
+// Claude's sign-in on a host, which records what it's told rather than act on it.
+class RecordingSignIn implements SignalledSignIn {
   readonly signals: string[] = [];
 
-  constructor() {
-    super(new HostConnection(HOST, () => Promise.reject(new Error('Never opened.')), new HostProcessNames('0123abcd')), new RefusedSignIns(os.tmpdir()), () => {}, () => {});
-  }
-
-  override signedOut() {
+  signedOut() {
     this.signals.push('signed out');
   }
 
-  override works() {
+  works() {
     this.signals.push('works');
   }
 }

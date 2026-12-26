@@ -5,31 +5,26 @@
 // any system the tests run on.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { Testing } from '../../../../../../../../../host/src/testing.ts';
-import { HostConnection } from '../../../../../../../lib/host-connection/hostConnection.main.ts';
-import { HostProcessNames } from '../../../../../../../lib/hostProcessNames.main.ts';
-import { HostServerConnection } from '../../../../../../../lib/hostServerConnection.main.ts';
+import { TestHostClient } from '../../../../../../../lib/host-clients/host-client/testHostClient.main.ts';
 import { MockAccount } from '../../../../../../../lib/mockAccount.main.ts';
 import { MockHostServer } from '../../../../../../../lib/mock-host-server/mockHostServer.main.ts';
 import { HostFolder } from './hostFolder.main.ts';
 
-// The app's connection to a mock host whose host server is from before it could say what's
-// at a path when old is set, once it has connected.
+// The app's client of a mock host whose host server is from before it could say what's at a
+// path when old is set, once the app has connected to it.
 async function connected(t: TestContext, old = false) {
-  const host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost', linux: { user: 'me', port: 2222 } };
-  const connection = new HostConnection(host, async () => HostServerConnection.open(new MockHostServer({ account: new MockAccount(), old }), 'ssh-host'), new HostProcessNames('0123abcd'));
-  t.after(() => connection.close());
-  connection.connect();
-  await Testing.waitFor(() => connection.status() === 'connected');
-  return connection;
+  const client = new TestHostClient(() => new MockHostServer({ account: new MockAccount(), old }), TestHostClient.SSH_HOST);
+  t.after(() => client.close());
+  await client.connected();
+  return client;
 }
 
 test('a folder that is there on the host is taken as typed, without the spaces around it', async (t) => {
   // Given
-  const connection = await connected(t);
+  const client = await connected(t);
 
   // When
-  const found = await HostFolder.check(connection, '  /home/me/code/site ', 'build-box');
+  const found = await HostFolder.check(client, '  /home/me/code/site ', 'build-box');
 
   // Then
   assert.deepEqual(found, { path: '/home/me/code/site' });
@@ -37,10 +32,10 @@ test('a folder that is there on the host is taken as typed, without the spaces a
 
 test("a folder that isn't there on the host says so", async (t) => {
   // Given
-  const connection = await connected(t);
+  const client = await connected(t);
 
   // When
-  const found = await HostFolder.check(connection, '/home/me/code/gone', 'build-box');
+  const found = await HostFolder.check(client, '/home/me/code/gone', 'build-box');
 
   // Then
   assert.deepEqual(found, { error: "There's no folder at that path on build-box." });
@@ -48,10 +43,10 @@ test("a folder that isn't there on the host says so", async (t) => {
 
 test('a file on the host is not taken as a folder', async (t) => {
   // Given
-  const connection = await connected(t);
+  const client = await connected(t);
 
   // When
-  const found = await HostFolder.check(connection, '/home/me/code/notes.txt', 'build-box');
+  const found = await HostFolder.check(client, '/home/me/code/notes.txt', 'build-box');
 
   // Then
   assert.deepEqual(found, { error: "That's a file, not a folder." });
@@ -59,10 +54,10 @@ test('a file on the host is not taken as a folder', async (t) => {
 
 test('a host server from before it could say takes the folder as typed', async (t) => {
   // Given
-  const connection = await connected(t, true);
+  const client = await connected(t, true);
 
   // When
-  const found = await HostFolder.check(connection, '/home/me/code/site', 'build-box');
+  const found = await HostFolder.check(client, '/home/me/code/site', 'build-box');
 
   // Then
   assert.deepEqual(found, { path: '/home/me/code/site' });
@@ -70,11 +65,11 @@ test('a host server from before it could say takes the folder as typed', async (
 
 test("a host the app can't reach, or no longer has, can't take the folder", async (t) => {
   // Given
-  const connection = await connected(t);
-  await connection.close();
+  const client = await connected(t);
+  await client.close();
 
   // When
-  const found = await Promise.all([connection, undefined].map((each) => HostFolder.check(each, '/home/me/code/site', 'build-box')));
+  const found = await Promise.all([client, undefined].map((each) => HostFolder.check(each, '/home/me/code/site', 'build-box')));
 
   // Then
   const offline = { error: "The app can't reach build-box to see whether the folder is there. Try again once it's online." };

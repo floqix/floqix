@@ -1,0 +1,196 @@
+// Runs in the main process (see the top of main.ts), and in the tests, as it needs no
+// Electron: the app's client of one host, the local machine too, with a method for each thing
+// the app asks of it: the page of a preview Claude made there, a worktree for a fork, a
+// project's skills, what its event bus has received, and claude itself, for a chat to work
+// with. HostClients has the client of each host the app knows.
+//
+// How any of this gets there and back is behind it, in this folder, so what asks knows
+// nothing of it: the connection to the host server there, which the app keeps, and makes
+// again whenever it drops (HostConnection); the requests, as lines of JSON, and their answers
+// (HostServerConnection); and the processes that run there (HostClaudeCli).
+//
+// What doesn't stay behind it is that a host is another machine. The app may not be able to
+// reach it now (status), so each answer takes a while, or is why there's none. And its host
+// server may be from before it could do what's asked, which each method here says what comes
+// of.
+import type { BusEventList } from '../../../../../host/src/interfaces/BusEventList.ts';
+import type { ProjectSkill } from '../../../../../host/src/interfaces/ProjectSkill.ts';
+import type { FolderFound } from '../../../../../host/src/projectFolder.ts';
+import type { HealthCheckName } from '../../../../../host/src/protocol.ts';
+import type { HostStatus, InstallStage, MadeWorktree, PreviewPage } from '../../bridge.ts';
+import { ClaudeCommand } from '../../claudeCommand.main.ts';
+import { HostServerConnection } from '../../hostServerConnection.main.ts';
+import { HostUpdateWords } from '../../hostUpdateWords.ts';
+import { ClaudeInstaller } from './claudeInstaller.main.ts';
+import { HostClaudeCli } from './host-claude-cli/hostClaudeCli.main.ts';
+import type { HostClaudeProgress } from './host-claude-cli/HostClaudeProgress.main.ts';
+import type { HostConnection } from './host-connection/hostConnection.main.ts';
+
+export class HostClient {
+  // The folder the projects in the app's container work in, which every container has.
+  private static readonly WORKSPACE = '/workspace';
+
+  private readonly connection: HostConnection;
+
+  // The client of the host that connection reaches, which whoever made the connection keeps.
+  constructor(connection: HostConnection) {
+    this.connection = connection;
+  }
+
+  // The host, as the page keeps it (see Host).
+  get host() {
+    return this.connection.host;
+  }
+
+  // Whether it's the local machine.
+  isLocal() {
+    return this.connection.isLocal();
+  }
+
+  // Whether claude runs as root there, as on an SSH host that was set up as root.
+  runsAsRoot() {
+    return this.host.linux?.user === 'root';
+  }
+
+  // Whether the app can reach the host now, or is trying to because you asked.
+  status(): HostStatus {
+    return this.connection.status();
+  }
+
+  // Since when the app can't reach the host, as a Date.now() time, or undefined while it can,
+  // and until it first has.
+  offlineSince() {
+    return this.connection.offlineSince();
+  }
+
+  // Calls listener with the status each time it changes.
+  onStatus(listener: (status: HostStatus) => void) {
+    this.connection.onStatus(listener);
+  }
+
+  // Tries to reach the host now, rather than when the app next would by itself, unless it
+  // can already. When you asked for it (asked), its status says so until it's done.
+  connect(asked = false) {
+    this.connection.connect(asked);
+  }
+
+  // How long nothing has come from the host, in ms, though the app is connected to it, or 0
+  // while it isn't.
+  silentFor() {
+    return this.connection.silentFor();
+  }
+
+  // Lets go of the connection to the host, as once nothing comes through it any more, and has
+  // the app make another. What runs there runs on.
+  reconnect() {
+    this.connection.reconnect();
+  }
+
+  // The page in file there, one that Claude made for you to look at, as the file holds it now,
+  // or why it can't be shown. The host server says itself what's wrong with the file, so a
+  // request that fails means that the server is outdated, or that the app can't reach it, as
+  // when the connection drops before the page has come.
+  async previewPage(file: string): Promise<PreviewPage> {
+    try {
+      return await this.connection.request('previewPage', { file });
+    } catch (error) {
+      return { unavailable: HostServerConnection.lacksMethod(error) ? 'outdated' : 'offline' };
+    }
+  }
+
+  // What's at folder there, an absolute path, or 'unknown' when the host server is from before
+  // it could say. Rejects while the app can't reach the host.
+  async checkFolder(folder: string): Promise<FolderFound | 'unknown'> {
+    try {
+      return (await this.connection.request('checkFolder', { folder })).found;
+    } catch (error) {
+      if (HostServerConnection.lacksMethod(error)) return 'unknown';
+      throw error;
+    }
+  }
+
+  // Makes the git worktree there for a fork of the session that works in folder, and resolves
+  // with what came of it (see Worktrees.make in app/host/src/worktrees/worktrees.ts). Rejects
+  // with why it couldn't, such as that the host is offline, or that its host server is too
+  // old, with how to update it.
+  async makeWorktree(folder: string): Promise<MadeWorktree> {
+    try {
+      return await this.connection.request('makeWorktree', { folder });
+    } catch (error) {
+      throw this.outdated(error, 'fork a session') ?? error;
+    }
+  }
+
+  // Removes the worktree there of the fork that worked in folder (see Worktrees.remove), once
+  // the app is connected to the host, however long that takes.
+  async removeWorktree(folder: string) {
+    await this.connection.untilConnected();
+    await this.connection.request('removeWorktree', { folder });
+  }
+
+  // The skills in the .claude/skills of the project in folder there, A to Z. Rejects when it
+  // can't be asked, as while the app can't reach it, or can't say.
+  async projectSkills(folder: string): Promise<ProjectSkill[]> {
+    return (await this.connection.request('projectSkills', { folder })).skills;
+  }
+
+  // The health checks that fail there, as they last ran, or undefined while they haven't yet;
+  // or with now, once they've run again. On the local machine, they check the claude the app
+  // runs there. Rejects when the host server is from before it had any, and when the
+  // connection drops before it has answered.
+  async failedChecks({ now = false } = {}): Promise<HealthCheckName[] | undefined> {
+    const { report } = await this.connection.request('health', { ...(now ? { now } : {}), ...(this.isLocal() ? { claude: ClaudeCommand.forHostServer() } : {}) });
+    return report?.failed;
+  }
+
+  // The newest events that the event bus there has received, up to limit of them, or undefined
+  // when there's no newer list than the one whose revision is seen, nor any at all where the host
+  // server is from before it stored them. The local machine's is asked once it has started, as the
+  // app starts it itself. Rejects when any other can't be asked, as while the app can't reach the
+  // host, and when it can't say.
+  async busEvents(limit: number, seen?: string): Promise<BusEventList | undefined> {
+    if (this.isLocal()) await this.connection.untilConnected();
+    try {
+      return (await this.connection.request('busEvents', { limit, seen })).list;
+    } catch (error) {
+      if (HostServerConnection.lacksMethod(error)) return undefined;
+      throw error;
+    }
+  }
+
+  // Starts claude there with args, as soon as the app can reach the host, in the folder cwd,
+  // or without one, where a claude that's in no project works (see ownFolder). purpose says
+  // what it's for in the name of its process, such as tab3 for the chat of tab 3, in letters
+  // and digits. With links, the app is handed each page it opens in a browser, and with
+  // plugin, it has the app's own plugin, whose files these are (see AppPlugin).
+  startClaude(purpose: string, args: string[], { cwd = this.ownFolder(), links, plugin }: { cwd?: string; links?: boolean; plugin?: Record<string, string> } = {}) {
+    const claude = this.isLocal() ? ClaudeCommand.forHostServer() : undefined;
+    return new HostClaudeCli(this.connection, this.connection.newProcessName(purpose), args, cwd, { links, plugin, claude });
+  }
+
+  // Takes up the claude that the app left running there when it last quit, which had got as
+  // far as left says (see progress in ClaudeCli).
+  takeUpClaude(left: HostClaudeProgress) {
+    return HostClaudeCli.takeUp(this.connection, left);
+  }
+
+  // Starts Claude Code's installer there, as soon as the app can reach the host. onStage is
+  // told each stage it goes on to.
+  installClaudeCode(onStage?: (stage: InstallStage) => void) {
+    return new ClaudeInstaller(this.connection, onStage);
+  }
+
+  // The folder that a claude there works in when it's in no project, such as one that signs
+  // Claude in: where the app was started on the local machine, the projects' own in a
+  // container, or, as undefined, the home folder on an SSH host.
+  private ownFolder() {
+    if (this.isLocal()) return process.cwd();
+    return this.host.linux ? undefined : HostClient.WORKSPACE;
+  }
+
+  // The error that says the host server is too old for action, with how to update it, when
+  // error, which it rejected a request with, says that it has no such request.
+  private outdated(error: unknown, action: string) {
+    return HostServerConnection.lacksMethod(error) ? new Error(HostUpdateWords.tooOld(this.host, action), { cause: error }) : undefined;
+  }
+}

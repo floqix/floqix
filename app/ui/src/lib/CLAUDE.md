@@ -8,6 +8,19 @@ Prefer keeping JavaScript logic with each component. If something is used in onl
 - A page only lays out components (see `src/pages/CLAUDE.md`), so logic that a page uses goes in the `lib` or `services` folder of the component it's about, not beside the page: the sessions, a service (`Sessions`), are in `src/components/sidebar/services/sessions/`, with the notifications only they use, and their forks in `src/components/sidebar/lib/forks/`.
 - Only what no one component's folder holds goes here, such as `utils.ts`, which shadcn/ui wrote. A service that no one component's folder holds goes in `src/services/`, not here, such as `SessionStore` (`session-store/sessionStore.ts`), which the page and the chat both use.
 
+## One class for each unit of work
+
+As the user asked, the code for each of these is in one folder, behind one public class, so what's in the folder matters only to a change in how that one thing works (see "Abstraction" in the `coding-style` skill, `.claude/skills/coding-style/SKILL.md` at the repository's root). Everywhere else, use the class, and when it lacks something you need, give it a method for that rather than import what's behind it.
+
+- What the app has a host do: `HostClients`, in `host-clients/`, gives the `HostClient` of a container, an SSH host or the local machine, which has a method for each thing, such as `previewPage`, `makeWorktree` and `startClaude`. Behind it are the connection to the host, reconnecting, the host server's protocol, and joining it through `docker/` or `ssh/` (`host-reach/`).
+- What the app has claude do: `ClaudeClient`, in `claude-client/`, has a method for each thing, such as `sendMessage`, `interrupt` and `setModel`, and tells its listener what claude does. Behind it are the messages in JSON that the two send each other. `OneOffClaude`, in `oneOffClaude.main.ts`, starts a claude for a single question.
+- Whether a session would work on a host: `HostHealths`, in `host-healths/` (see "How each host is").
+- Signing Claude in on a host, with Claude Code installed there first: `HostSignIns`, in `host-sign-ins/`.
+- The tools the app gives Claude: `AppMcpServer`, in `app-mcp-server/`.
+- Looking for a new version of the app, and installing it: `AppUpdates`, in `app-updates/`.
+- Measuring how busy the app and the system are: `BusyMeasures`, in `busy-measures/`.
+- What the page and the main process send each other: `Bridge`, in `bridge/`, with its channels typed in `bridge.ts`.
+
 ## Services
 
 As the user asked, the page's services are classes that `renderer.tsx` makes once and hands down through React context (see "Classes" in the `coding-style` skill, `.claude/skills/coding-style/SKILL.md` at the repository's root): `PagePerformance`, in `src/services/page-performance/`, `FeaturesInDevelopment`, which features still being built are on, in `src/services/features-in-development/`, `HostStatuses`, how the connection to each host is, in `src/services/hostStatuses.ts`, `HostVersions`, the version of each host's host server and the latest one, in `src/services/host-versions/hostVersions.ts`, and `SessionStore`, the sessions as the app has saved them, in `src/services/session-store/sessionStore.ts`; `AccountUsage`, how much of your Claude plan is used, which the chats, the banner over them and Settings' Usage tab share, in `src/services/account-usage/accountUsage.ts`; `HostSignIns`, signing Claude in on each container and host, with Claude Code installed there first, which Add a container, Add a host, the Hosts page and the chats share, in `src/services/hostSignIns.ts`; and the sidebar's `Sessions`, which the main page gets once the sessions are read, in `src/components/sidebar/services/sessions/`. Only `HostStatuses` and `SessionStore` haven't moved yet.
@@ -30,7 +43,7 @@ How a message gets to Claude, with the classes in `src/components/claude-input/l
 
 ## How each host is
 
-As the user asked, the app knows whether a session would work on each container and SSH host it has, and on the local machine, not only whether it can reach it. Each host checks itself (see "Health checks" in `app/host/CLAUDE.md`, at the repository's root), and the app's main process asks it every 30 seconds for what it last found: `HostHealthMonitor`, in `host-health-monitor/`, one for each host, which `HostHealths` keeps.
+As the user asked, the app knows whether a session would work on each container and SSH host it has, and on the local machine, not only whether it can reach it. Each host checks itself (see "Health checks" in `app/host/CLAUDE.md`, at the repository's root), and the app's main process asks it every 30 seconds for what it last found: `HostHealths`, in `host-healths/`, which has a `HostHealthMonitor` for each host.
 
 **The page doesn't show it yet**, as the user asked for that as a change of its own. Until then, it goes by the connection to each host (`HostStatuses`), and by whether Claude Code is installed and Claude signed in there (`HostSignIns`), so a host whose disk is full says Connected. `HostAvailability`, in `host-availability/`, puts the two together for the Hosts page and the Projects page, so it's there that both would take in how a host is. `window.hosts` has all it needs (see `HostsBridge`):
 

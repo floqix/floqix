@@ -5,15 +5,14 @@
 // --permission-prompt-tool stdio, as the Claude Agent SDK starts it: for a tool call
 // that the permission mode doesn't allow, and for one that an ask rule in the settings
 // holds for you, such as this project's rules for its protected CLAUDE.md files (in
-// .claude/settings.json). Without that flag it denies all of them. It prints a
-// control_request line of subtype can_use_tool (ToolPermissionAsk below) and waits for a
-// control_response line on its stdin with the same request_id. When it no longer needs
-// the answer, as when you stop Claude, it prints a control_cancel_request line with that
-// ID instead.
+// .claude/settings.json). Without that flag it denies all of them. Each request has an ID,
+// and claude waits for the answer to it, or says that it no longer needs one, as when you
+// stop Claude (see permissionAsked and requestCancelled in ClaudeListener, in
+// src/lib/claude-client/interfaces/).
 //
 // PermissionRequests.of turns such a request into what the chat shows (PermissionRequest in
 // src/lib/bridge.ts), with what you can allow beyond the call (see PermissionOffers), and
-// PermissionAnswers turns your answer into claude's line. Questions Claude asks you
+// PermissionAnswers turns your answer into the one claude gets. Questions Claude asks you
 // through such a request (AskUserQuestion) go to the chat with the request, which asks
 // them in the conversation (see askedQuestions.main.ts). What you allow for the rest of a
 // chat's session is kept with the chat (see SessionGrants). One for a tool of the app's own
@@ -26,8 +25,8 @@ import { ToolKinds } from '../../toolKinds.main.ts';
 import { WriteDiff } from '../writeDiff.main.ts';
 import { AskedQuestions } from '../../askedQuestions.main.ts';
 import { AskText } from '../../askText.main.ts';
-import type { PermissionUpdate } from '../../interfaces/PermissionUpdate.main.ts';
-import type { ToolPermissionAsk } from '../../interfaces/ToolPermissionAsk.main.ts';
+import type { PermissionUpdate } from '../../../../../lib/claude-client/interfaces/PermissionUpdate.main.ts';
+import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import { PermissionOffers } from '../../permissionOffers.main.ts';
 
 export class PermissionRequests {

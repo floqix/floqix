@@ -3,7 +3,7 @@
 // It needs nothing of Electron's, so the test beside it can load it.
 import path from 'node:path';
 import type { RollbackPreview } from '../../../lib/bridge.ts';
-import type { Rewind } from './rewindFiles.main.ts';
+import type { Rewind } from '../../../lib/claude-client/claudeClient.main.ts';
 
 export class RewindPreview {
   // What claude says when it has no checkpoint at the message, such as one sent before

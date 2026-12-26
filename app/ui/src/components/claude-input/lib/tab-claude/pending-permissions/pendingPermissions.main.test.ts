@@ -3,15 +3,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AppMcpServer } from '../../../../../lib/app-mcp-server/appMcpServer.main.ts';
+import type { PermissionResult } from '../../../../../lib/claude-client/claudeClient.main.ts';
+import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import { MockSavedTabs } from '../../../../../lib/mockSavedTabs.main.ts';
-import type { ToolPermissionAsk } from '../../interfaces/ToolPermissionAsk.main.ts';
 import { SampleAsks } from '../../sampleAsks.main.ts';
 import { SessionGrants } from '../../sessionGrants.main.ts';
-import { WrittenClaudeCli } from '../../writtenClaudeCli.main.ts';
 import { PendingPermissions } from './pendingPermissions.main.ts';
 
-// What the tests read of the app's answer to a request.
-type Answer = { response: { request_id: string; response: { behavior: string } } };
+// A claude that keeps the answers it's given (answers), each as the ID of its request and
+// whether that goes ahead.
+class AnsweredClaude {
+  readonly answers: [string, PermissionResult['behavior']][] = [];
+
+  answerPermission(id: string, { behavior }: PermissionResult) {
+    this.answers.push([id, behavior]);
+  }
+}
 
 // Claude's request for access to shop-api's sessions, as claude 2.1.358 sends it for a tool
 // that only you may answer for.
@@ -28,26 +35,21 @@ const ACCESS: ToolPermissionAsk = {
 function pending() {
   const saved = new MockSavedTabs();
   saved.addProject({ id: 2, name: 'shop-api' });
-  const cli = new WrittenClaudeCli<Answer>();
+  const claude = new AnsweredClaude();
   const server = new AppMcpServer(() => {}, { tabId: MockSavedTabs.ON_TASK, sessions: saved.allSessions(), access: saved.projectAccess(), tasks: saved.savedTasks() });
-  return { saved, cli, permissions: new PendingPermissions(cli, new SessionGrants(), server) };
-}
-
-// The answers claude has been given, by the IDs of its requests.
-function answers(cli: WrittenClaudeCli<Answer>) {
-  return cli.written.map(({ response }) => [response.request_id, response.response.behavior]);
+  return { saved, claude, permissions: new PendingPermissions(claude, new SessionGrants(), server) };
 }
 
 test("a call that needs your permission waits on you, in claude's words", () => {
   // Given
-  const { cli, permissions } = pending();
+  const { claude, permissions } = pending();
 
   // When
   const waits = permissions.add('r1', SampleAsks.COMMAND);
 
   // Then
   const [request] = permissions.requests();
-  assert.deepEqual({ waits, question: request.question, answers: answers(cli) }, { waits: true, question: 'Do you want to run this command?', answers: [] });
+  assert.deepEqual({ waits, question: request.question, answers: claude.answers }, { waits: true, question: 'Do you want to run this command?', answers: [] });
 });
 
 test("a request of the app's own tool waits on you in the tool's words, with nothing to allow beyond it", () => {
@@ -71,43 +73,43 @@ test("a request of the app's own tool waits on you in the tool's words, with not
 
 test('your Allow does what the tool is for, and lets claude go on', () => {
   // Given
-  const { saved, cli, permissions } = pending();
+  const { saved, claude, permissions } = pending();
   permissions.add('r1', ACCESS);
 
   // When
   permissions.answer('r1', 'allow');
 
   // Then
-  assert.deepEqual({ access: saved.saved.projectAccess, answers: answers(cli) }, { access: [{ readerId: 1, projectId: 2 }], answers: [['r1', 'allow']] });
+  assert.deepEqual({ access: saved.saved.projectAccess, answers: claude.answers }, { access: [{ readerId: 1, projectId: 2 }], answers: [['r1', 'allow']] });
 });
 
 test('your Deny does nothing but tell claude', () => {
   // Given
-  const { saved, cli, permissions } = pending();
+  const { saved, claude, permissions } = pending();
   permissions.add('r1', ACCESS);
 
   // When
   permissions.answer('r1', 'deny');
 
   // Then
-  assert.deepEqual({ access: saved.saved.projectAccess, answers: answers(cli) }, { access: undefined, answers: [['r1', 'deny']] });
+  assert.deepEqual({ access: saved.saved.projectAccess, answers: claude.answers }, { access: undefined, answers: [['r1', 'deny']] });
 });
 
 test("the app's own tool that has nothing to ask you goes ahead at once, to tell Claude why", () => {
   // Given
-  const { cli, permissions } = pending();
+  const { claude, permissions } = pending();
   const wrong: ToolPermissionAsk = { ...ACCESS, input: { project: 'no such project', reason: 'To see it.' } };
 
   // When
   const waits = permissions.add('r1', wrong);
 
   // Then
-  assert.deepEqual({ waits, answers: answers(cli) }, { waits: false, answers: [['r1', 'allow']] });
+  assert.deepEqual({ waits, answers: claude.answers }, { waits: false, answers: [['r1', 'allow']] });
 });
 
 test('a second request for what you have just allowed goes ahead with the first', () => {
   // Given
-  const { cli, permissions } = pending();
+  const { claude, permissions } = pending();
   permissions.add('r1', ACCESS);
   permissions.add('r2', ACCESS);
 
@@ -115,12 +117,12 @@ test('a second request for what you have just allowed goes ahead with the first'
   permissions.answer('r1', 'allow');
 
   // Then
-  assert.deepEqual({ waiting: permissions.ids(), answers: answers(cli) }, { waiting: [], answers: [['r1', 'allow'], ['r2', 'allow']] });
+  assert.deepEqual({ waiting: permissions.ids(), answers: claude.answers }, { waiting: [], answers: [['r1', 'allow'], ['r2', 'allow']] });
 });
 
 test("a call you've allowed for the session goes ahead the next time, and so does one that waits", () => {
   // Given
-  const { cli, permissions } = pending();
+  const { claude, permissions } = pending();
   permissions.add('r1', SampleAsks.COMMAND);
   permissions.add('r2', SampleAsks.COMMAND);
 
@@ -129,5 +131,5 @@ test("a call you've allowed for the session goes ahead the next time, and so doe
   const waits = permissions.add('r3', SampleAsks.COMMAND);
 
   // Then
-  assert.deepEqual({ waits, answers: answers(cli) }, { waits: false, answers: [['r1', 'allow'], ['r2', 'allow'], ['r3', 'allow']] });
+  assert.deepEqual({ waits, answers: claude.answers }, { waits: false, answers: [['r1', 'allow'], ['r2', 'allow'], ['r3', 'allow']] });
 });

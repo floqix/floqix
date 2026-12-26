@@ -12,8 +12,8 @@ export class MessageSentEvent extends BusEvent {
     this.message = message;
   }
 
-  // The message without the page, and with the name of its host in place of the app's connection
-  // to it, as neither is data.
+  // The message without the page, and with the name of its host in place of the app's client of it,
+  // as neither is data.
   override metadata() {
     const { page, host, ...message } = this.message;
     return { message: { ...message, host: host?.host.name } };

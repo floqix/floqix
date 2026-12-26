@@ -4,8 +4,7 @@
 //
 // A host server from before it stored the events can't list any, so its host has none until
 // it's updated.
-import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
-import { HostServerConnection } from '../../../../lib/hostServerConnection.main.ts';
+import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { BusEvents } from './busEvents.main.ts';
 
 export class HostBusEvents extends BusEvents {
@@ -15,26 +14,27 @@ export class HostBusEvents extends BusEvents {
   private static readonly START_MS = 10_000;
 
   readonly busId: string;
-  private readonly connection: HostConnection;
+  private readonly client: HostClient;
   // Why the host couldn't list them, the last time it was asked.
   private failure: string | undefined;
   // The request that the host hasn't answered yet, while there is one.
   private asking: Promise<void> | undefined;
 
-  // The events of the host that connection reaches, none until it's asked for them (see refresh).
-  constructor(connection: HostConnection) {
+  // The events of the host that client is the app's client of, none until it's asked for them (see
+  // refresh).
+  constructor(client: HostClient) {
     super();
-    this.busId = String(connection.host.id);
-    this.connection = connection;
+    this.busId = String(client.host.id);
+    this.client = client;
   }
 
   // Why there's no newer list, in a sentence, or undefined when there's nothing wrong but that
   // the app can't reach a container or an SSH host, which other pages say. The local machine is
   // always there, so when nothing answers there, that's the app's own fault.
   problem() {
-    const { host } = this.connection;
+    const { host } = this.client;
     if (this.failure !== undefined) return `Couldn't read the events on ${host.name}: ${this.failure}`;
-    if (this.connection.isLocal() && this.connection.status() !== 'connected') return `Couldn't read the events on ${host.name}, as Floqix's host server isn't running there.`;
+    if (this.client.isLocal() && this.client.status() !== 'connected') return `Couldn't read the events on ${host.name}, as Floqix's host server isn't running there.`;
     return undefined;
   }
 
@@ -44,7 +44,7 @@ export class HostBusEvents extends BusEvents {
   async refresh(limit: number) {
     if (this.asking) return;
     this.asking = this.ask(limit).finally(() => (this.asking = undefined));
-    await Promise.race([this.asking, HostBusEvents.after(this.connection.isLocal() ? HostBusEvents.START_MS : HostBusEvents.ANSWER_MS)]);
+    await Promise.race([this.asking, HostBusEvents.after(this.client.isLocal() ? HostBusEvents.START_MS : HostBusEvents.ANSWER_MS)]);
   }
 
   // Resolves after ms, without keeping the app from quitting until then.
@@ -53,13 +53,11 @@ export class HostBusEvents extends BusEvents {
   }
 
   private async ask(limit: number) {
-    if (this.connection.isLocal()) await this.connection.untilConnected();
     try {
-      const { list } = await this.connection.request('busEvents', { limit, seen: this.list()?.revision });
-      this.keep(list);
+      this.keep(await this.client.busEvents(limit, this.list()?.revision));
       this.failure = undefined;
     } catch (error) {
-      this.failure = this.connection.status() === 'connected' && !HostServerConnection.lacksMethod(error) ? String(error instanceof Error ? error.message : error) : undefined;
+      this.failure = this.client.status() === 'connected' ? String(error instanceof Error ? error.message : error) : undefined;
     }
   }
 }

@@ -10,17 +10,17 @@
 // (see HostHealthSignals). Once Claude is signed in there, the host has itself checked again
 // (see HostHealths), as it may have been unhealthy for want of that.
 //
-// Each works over the app's connection to its host (HostConnections), made the first time
-// it's asked for, and stopped once the host goes.
+// Each works through the app's client of its host (HostClients), made the first time it's
+// asked for, and stopped once the host goes.
 //
 // claude's page opens in the browser on the local machine, or in an app started with
 // --mock-hosts, whose hosts are mocks, in a mock of it (MockBrowser).
 import { BrowserWindow } from 'electron';
 import type { SignInState } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
-import type { HostConnection } from '../host-connection/hostConnection.main.ts';
-import { HostConnections } from '../host-connections/hostConnections.main.ts';
-import { HostHealths } from '../hostHealths.main.ts';
+import type { HostClient } from '../host-clients/host-client/hostClient.main.ts';
+import { HostClients } from '../host-clients/hostClients.main.ts';
+import { HostHealths } from '../host-healths/hostHealths.main.ts';
 import { MockHosts } from '../mockHosts.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
 import type { Browser } from './browser/browser.main.ts';
@@ -34,9 +34,9 @@ export class HostSignIns {
 
   private static readonly signIns = new Map<number, ClaudeSignIn>();
 
-  // Answers the page from the moment main.ts imports this file. HostConnections, imported
-  // above, hears of the page's hosts first, so a host that has gone has no connection by
-  // the time its sign-in is let go. What the page sends is checked, as it can't be trusted.
+  // Answers the page from the moment main.ts imports this file. HostClients, imported above,
+  // hears of the page's hosts first, so a host that has gone has no client by the time its
+  // sign-in is let go. What the page sends is checked, as it can't be trusted.
   static {
     Bridge.handle('hosts:sign-ins', () => [...HostSignIns.signIns].map(([id, signIn]): [number, SignInState] => [id, signIn.state()]));
     Bridge.handle('hosts:check-sign-in', (_event, id) => HostSignIns.of(id)?.check());
@@ -60,14 +60,13 @@ export class HostSignIns {
     HostSignIns.of(id)?.notInstalled();
   }
 
-  // The sign-in on the host whose ID is id, over the app's connection to it, or undefined
-  // when the app has no such host.
+  // The sign-in on the host whose ID is id, or undefined when the app has no such host.
   static of(id: number) {
-    const connection = HostConnections.of(id);
-    if (!connection) return undefined;
+    const client = HostClients.of(id);
+    if (!client) return undefined;
     const made = HostSignIns.signIns.get(id);
     if (made) return made;
-    const signIn = new ClaudeSignIn(connection, HostHealths.refused(), (url) => HostSignIns.browser.open(url), (state) => HostSignIns.tell(connection, state));
+    const signIn = new ClaudeSignIn(client, HostHealths.refused(), (url) => HostSignIns.browser.open(url), (state) => HostSignIns.tell(client, state));
     HostSignIns.signIns.set(id, signIn);
     return signIn;
   }
@@ -75,16 +74,16 @@ export class HostSignIns {
   // Stops the sign-ins on hosts the app no longer has.
   private static letGoOfGone() {
     for (const [id, signIn] of HostSignIns.signIns) {
-      if (HostConnections.of(id)) continue;
+      if (HostClients.of(id)) continue;
       signIn.stop();
       HostSignIns.signIns.delete(id);
     }
   }
 
-  // Tells every window that the sign-in on the host that connection reaches has got to state,
-  // and once Claude is signed in there, has the host check itself.
-  private static tell(connection: HostConnection, state: SignInState) {
-    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'hosts:sign-in', connection.host.id, state);
-    if (state.step === 'signed-in') HostHealths.of(connection)?.checkNow();
+  // Tells every window that the sign-in on the host of client has got to state, and once
+  // Claude is signed in there, has the host check itself.
+  private static tell(client: HostClient, state: SignInState) {
+    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'hosts:sign-in', client.host.id, state);
+    if (state.step === 'signed-in') HostHealths.of(client)?.checkNow();
   }
 }

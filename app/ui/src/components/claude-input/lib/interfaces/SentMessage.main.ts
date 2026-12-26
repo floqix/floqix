@@ -1,7 +1,7 @@
 import type { WebContents } from 'electron';
 import type { ForkPoint, ModelPick, PermissionMode } from '../../../../lib/bridge.ts';
-import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
-import type { MessageContent } from '../attachments/attachments.main.ts';
+import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
+import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 
 // A message you've sent that starts a run in a chat, with what it takes to have the chat's
 // claude answer it (see MessageDispatcher): the page you sent it from (page), which is told what
@@ -9,7 +9,7 @@ import type { MessageContent } from '../attachments/attachments.main.ts';
 // (tabId); what it says to claude, with the files attached to it (content); the permission mode
 // it goes in, and the model and effort level picked for it (pick); the session the chat goes on
 // in (sessionId), and for a fork's first message, where the fork starts from (forkFrom); and
-// the session's folder (cwd), on the host that host reaches, or without one, on the local
+// the session's folder (cwd), on the host whose client host is, or without one, on the local
 // machine.
 export interface SentMessage {
   page: WebContents;
@@ -21,5 +21,5 @@ export interface SentMessage {
   sessionId: string | null;
   forkFrom: ForkPoint | null;
   cwd: string | undefined;
-  host: HostConnection | undefined;
+  host: HostClient | undefined;
 }

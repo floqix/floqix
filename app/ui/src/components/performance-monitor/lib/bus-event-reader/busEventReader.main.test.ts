@@ -1,6 +1,6 @@
-// BusEventReader, on a store for the app's own event bus, and on the app's connections to host
-// servers in the test's own process, whose event buses have received what the test has them receive
-// (see EventStoringHostServer).
+// BusEventReader, on a store for the app's own event bus, and on the app's clients of hosts whose
+// host servers are in the test's own process, and whose event buses have received what the test has
+// them receive (see EventStoringHostServer).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,15 +8,12 @@ import { test, type TestContext } from 'node:test';
 import { ProcessEventLostEvent } from '../../../../../../host/src/bus-events/processEventLostEvent.ts';
 import { BusEventStore } from '../../../../../../host/src/busEventStore.ts';
 import { Testing } from '../../../../../../host/src/testing.ts';
-import { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
-import { HostProcessNames } from '../../../../lib/hostProcessNames.main.ts';
-import { HostServerConnection, type ConnectCommand } from '../../../../lib/hostServerConnection.main.ts';
+import { TestHostClient } from '../../../../lib/host-clients/host-client/testHostClient.main.ts';
+import type { ConnectCommand } from '../../../../lib/hostServerConnection.main.ts';
 import { MockAccount } from '../../../../lib/mockAccount.main.ts';
 import { MockHostServer } from '../../../../lib/mock-host-server/mockHostServer.main.ts';
 import { BusEventReader } from './busEventReader.main.ts';
 import { EventStoringHostServer } from './eventStoringHostServer.main.ts';
-
-const NAMES = new HostProcessNames('0123abcd');
 
 // The time as each test starts. It passes only as the test has it pass.
 const NOW = Date.UTC(2026, 11, 26, 12);
@@ -31,19 +28,19 @@ function eventStoringServer(t: TestContext, folder = Testing.tempFolder()) {
   return server;
 }
 
-// The app's connection to the host whose ID is id, once it's joined to server there.
-async function connectionTo(t: TestContext, id: number, server: ConnectCommand) {
-  const connection = new HostConnection({ id, name: `host ${id}`, address: `host-${id}` }, async () => HostServerConnection.open(server, 'container'), NAMES);
-  t.after(() => connection.close());
-  connection.connect();
-  await connection.untilConnected();
-  return connection;
+// The app's client of the host whose ID is id, once the app has connected to server there.
+async function clientOf(t: TestContext, id: number, server: ConnectCommand) {
+  const client = new TestHostClient(() => server, { id, name: `host ${id}`, address: `host-${id}` });
+  t.after(() => client.close());
+  await client.connected();
+  return client;
 }
 
-// A host server that keeps its events, on the host whose ID is id, and the app's connection to it.
+// A host server that keeps its events, on the host whose ID is id, and the app's client of the
+// host.
 async function hostWithEvents(t: TestContext, id: number) {
   const server = eventStoringServer(t);
-  return { server, connection: await connectionTo(t, id, server) };
+  return { server, client: await clientOf(t, id, server) };
 }
 
 // The store of the app's own event bus, in a folder, both of which go once the test ends.
@@ -77,7 +74,7 @@ test("puts the events of the app's bus and of every host's in one list, those st
   receive(t, app, 'older', 2000);
   receive(t, second.server.busEvents, 'newer', 3000);
   receive(t, first.server.busEvents, 'the newest', 4000);
-  const reader = new BusEventReader(app, () => [first.connection, second.connection]);
+  const reader = new BusEventReader(app, () => [first.client, second.client]);
 
   // When
   const reading = await reader.read(100);
@@ -102,7 +99,7 @@ test('counts the events of every bus, though it gives no more than it was asked 
   for (const ms of [0, 1000, 2000]) receive(t, first.server.busEvents, 'claude', ms);
   receive(t, second.server.busEvents, 'claude', 3000, true);
   receive(t, app, 'claude', 500, true);
-  const reader = new BusEventReader(app, () => [first.connection, second.connection]);
+  const reader = new BusEventReader(app, () => [first.client, second.client]);
 
   // When
   const reading = await reader.read(3);
@@ -114,9 +111,9 @@ test('counts the events of every bus, though it gives no more than it was asked 
 test('gives nothing when the page has seen the reading already', async (t) => {
   // Given
   t.mock.timers.enable({ apis: ['Date'], now: NOW });
-  const { server, connection } = await hostWithEvents(t, 1);
+  const { server, client } = await hostWithEvents(t, 1);
   receive(t, server.busEvents, 'claude', 0);
-  const reader = new BusEventReader(appStore(t), () => [connection]);
+  const reader = new BusEventReader(appStore(t), () => [client]);
   const seen = (await reader.read(100))?.revision;
 
   // When
@@ -160,12 +157,12 @@ test("says why the app's own events couldn't be read", async (t) => {
 test('still gives the events of a host that the app can no longer reach', async (t) => {
   // Given
   t.mock.timers.enable({ apis: ['Date'], now: NOW });
-  const { server, connection } = await hostWithEvents(t, 1);
+  const { server, client } = await hostWithEvents(t, 1);
   receive(t, server.busEvents, 'claude', 0);
-  const reader = new BusEventReader(appStore(t), () => [connection]);
+  const reader = new BusEventReader(appStore(t), () => [client]);
   await reader.read(100);
   server.kill();
-  await Testing.waitFor(() => connection.status() !== 'connected');
+  await Testing.waitFor(() => client.status() !== 'connected');
 
   // When
   const reading = await reader.read(100);
@@ -176,8 +173,8 @@ test('still gives the events of a host that the app can no longer reach', async 
 
 test('has no events of a host whose host server is from before it stored them, which is no problem', async (t) => {
   // Given
-  const connection = await connectionTo(t, 1, new MockHostServer({ account: new MockAccount(), old: true }));
-  const reader = new BusEventReader(appStore(t), () => [connection]);
+  const client = await clientOf(t, 1, new MockHostServer({ account: new MockAccount(), old: true }));
+  const reader = new BusEventReader(appStore(t), () => [client]);
 
   // When
   const reading = await reader.read(100);
@@ -191,8 +188,8 @@ test("says why a host couldn't list its events", async (t) => {
   const folder = Testing.tempFolder();
   // A file where the folder of its events would be, so there can be no database in it.
   fs.writeFileSync(path.join(folder, EventStoringHostServer.EVENTS), '');
-  const connection = await connectionTo(t, 1, eventStoringServer(t, folder));
-  const reader = new BusEventReader(appStore(t), () => [connection]);
+  const client = await clientOf(t, 1, eventStoringServer(t, folder));
+  const reader = new BusEventReader(appStore(t), () => [client]);
 
   // When
   const reading = await reader.read(100);
@@ -208,7 +205,7 @@ test("doesn't wait for a host that hangs for longer than 3 seconds, and only onc
   const second = await hostWithEvents(t, 2);
   receive(t, second.server.busEvents, 'claude', 0);
   first.server.hang();
-  const reader = new BusEventReader(appStore(t), () => [first.connection, second.connection]);
+  const reader = new BusEventReader(appStore(t), () => [first.client, second.client]);
   const waiting = reader.read(100);
   await new Promise(setImmediate);
   t.mock.timers.tick(3000);
@@ -224,10 +221,10 @@ test("doesn't wait for a host that hangs for longer than 3 seconds, and only onc
 test("says so when Floqix's host server doesn't run on the local machine", async (t) => {
   // Given
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: NOW });
-  const connection = new HostConnection(HostConnection.LOCAL_MACHINE, () => Promise.reject(new Error('It has no file.')), NAMES);
-  t.after(() => connection.close());
-  connection.connect();
-  const reader = new BusEventReader(appStore(t), () => [connection]);
+  const client = new TestHostClient(() => Promise.reject(new Error('It has no file.')), TestHostClient.LOCAL_MACHINE);
+  t.after(() => client.close());
+  client.connect();
+  const reader = new BusEventReader(appStore(t), () => [client]);
 
   // When
   const waiting = reader.read(100);

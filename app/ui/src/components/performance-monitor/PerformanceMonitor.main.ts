@@ -13,7 +13,7 @@ import { AppEventBus } from '../../lib/appEventBus.main.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { BusyMeasures } from '../../lib/busy-measures/busyMeasures.main.ts';
 import { ClaudeCommand } from '../../lib/claudeCommand.main.ts';
-import { HostConnections } from '../../lib/host-connections/hostConnections.main.ts';
+import { HostClients } from '../../lib/host-clients/hostClients.main.ts';
 import { TabClaude } from '../claude-input/lib/tab-claude/tabClaude.main.ts';
 import { BusEventReader } from './lib/bus-event-reader/busEventReader.main.ts';
 
@@ -28,7 +28,7 @@ function claudes() {
   return [...ClaudeCommand.running(), ...TabClaude.localProcesses()];
 }
 
-const busEventReader = new BusEventReader(AppEventBus.store, HostConnections.all);
+const busEventReader = new BusEventReader(AppEventBus.store, HostClients.all);
 
 Bridge.handle('performance:traffic', () => Bridge.traffic());
 

@@ -6,9 +6,23 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { ClaudeCommand } from '../../../../lib/claudeCommand.main.ts';
+import { TestClaudeProcess } from '../../../../lib/claude-client/testClaudeProcess.main.ts';
 import { SessionSkills } from './sessionSkills.main.ts';
-import { TestClaudeProcess } from './testClaudeProcess.main.ts';
+
+// A claude that keeps what it's asked to do, in order (asked), and has loaded the skill pdf.
+class ReloadingClaude {
+  readonly asked: unknown[] = [];
+
+  async applyFlagSettings(settings: object) {
+    this.asked.push({ settings });
+    return undefined;
+  }
+
+  async reloadSkills() {
+    this.asked.push('reload skills');
+    return { skills: [{ name: 'pdf' }] };
+  }
+}
 
 // A folder for one test, deleted after it, with a space in its name, as the app's data
 // folder can have one.
@@ -334,29 +348,22 @@ test("claude is given the skills' folders to read as it starts", () => {
   assert.deepEqual([flag, JSON.parse(json)], ['--settings', settings]);
 });
 
-test("claude is given the skills' folders to read again as they change while it runs", () => {
+test("claude is given the skills' folders to read again as they change while it runs", async () => {
   // Given
   const { folders, settings } = skillFolders();
+  const claude = new ReloadingClaude();
 
   // When
-  const requests = SessionSkills.requests(folders);
+  const loaded = await SessionSkills.reload(claude, folders);
 
   // Then
-  assert.deepEqual(requests, [{ subtype: 'apply_flag_settings', settings }, { subtype: 'reload_skills' }]);
+  assert.deepEqual({ asked: claude.asked, loaded }, { asked: [{ settings }, 'reload skills'], loaded: { skills: [{ name: 'pdf' }] } });
 });
 
-// Whether claude is installed: whether it starts, as it does here only to say its version.
-function claudeIsInstalled() {
-  const child = ClaudeCommand.spawn(['--version']);
-  return new Promise<boolean>((resolve) => {
-    child.on('error', (error: NodeJS.ErrnoException) => resolve(error.code !== 'ENOENT'));
-    child.on('close', () => resolve(true));
-  });
-}
-
-// The names of the commands claude says it has loaded, skills among them.
-function names(commands: { name?: string }[] | undefined) {
-  return (commands ?? []).map((command) => command.name);
+// The names in a list that claude gives, of its commands, skills among them, or of its skills.
+function names(list: unknown) {
+  // claude's own list, which the tests only read.
+  return ((list ?? []) as { name?: string }[]).map(({ name }) => name);
 }
 
 // A chat whose claude has started as the app starts a chat's, with the skill one, named
@@ -382,7 +389,7 @@ async function chatClaude(t: TestContext) {
   SessionSkills.sync(chat, [one]);
 
   const args = ['--add-dir', attachments, SessionSkills.prepare(chat), ...SessionSkills.settingsArgs(SessionSkills.linked(chat))];
-  claude = await TestClaudeProcess.start(args, work);
+  claude = new TestClaudeProcess(args, work);
   return { claude, chat, one, two, first, second };
 }
 
@@ -390,43 +397,42 @@ async function chatClaude(t: TestContext) {
 // loaded the skills linked as it started.
 async function readyChatClaude(t: TestContext) {
   const chat = await chatClaude(t);
-  await chat.claude.ask({ subtype: 'initialize' });
+  await chat.claude.client.initializationResult();
   return chat;
 }
 
 // What Claude may read, which your own settings may add to.
-async function readableBy(claude: TestClaudeProcess) {
-  return (await claude.ask({ subtype: 'get_settings' }))?.response?.effective?.permissions?.additionalDirectories ?? [];
+async function readableBy({ client }: TestClaudeProcess) {
+  // claude's own settings, which the tests only read.
+  const effective = (await client.settings())?.effective as { permissions?: { additionalDirectories?: string[] } } | undefined;
+  return effective?.permissions?.additionalDirectories ?? [];
 }
 
-// What claude answers to the requests that have it take the links in chat as they are
-// now: the last is reload_skills, whose answer lists the skills it has loaded.
-async function update(claude: TestClaudeProcess, chat: string) {
-  const answers = [];
-  for (const request of SessionSkills.requests(SessionSkills.linked(chat))) answers.push(await claude.ask(request));
-  return answers;
+// Has claude take the links in chat as they are now, and resolves with the names of the skills
+// it then has loaded.
+async function reload({ client }: TestClaudeProcess, chat: string) {
+  const reply = await SessionSkills.reload(client, SessionSkills.linked(chat));
+  return names(reply?.skills);
 }
 
 test("claude loads the skills linked into a chat's folder as it starts", { timeout: 90_000 }, async (t) => {
   // Given
-  if (!(await claudeIsInstalled())) {
+  if (!(await TestClaudeProcess.isInstalled())) {
     t.skip('claude is not installed');
     return;
   }
   const { claude, first, second } = await chatClaude(t);
 
   // When
-  const started = await claude.ask({ subtype: 'initialize' });
+  const loaded = names((await claude.client.initializationResult())?.commands);
 
   // Then
-  const loaded = names(started?.response?.commands);
-  const expected = { subtype: 'success', first: true, second: false };
-  assert.deepEqual({ subtype: started?.subtype, first: loaded.includes(first), second: loaded.includes(second) }, expected);
+  assert.deepEqual({ first: loaded.includes(first), second: loaded.includes(second) }, { first: true, second: false });
 });
 
 test("claude may read the folders of the skills linked into a chat's folder as it starts", { timeout: 90_000 }, async (t) => {
   // Given
-  if (!(await claudeIsInstalled())) {
+  if (!(await TestClaudeProcess.isInstalled())) {
     t.skip('claude is not installed');
     return;
   }
@@ -441,7 +447,7 @@ test("claude may read the folders of the skills linked into a chat's folder as i
 
 test("installing a skill while claude runs changes the chat's links", { timeout: 90_000 }, async (t) => {
   // Given
-  if (!(await claudeIsInstalled())) {
+  if (!(await TestClaudeProcess.isInstalled())) {
     t.skip('claude is not installed');
     return;
   }
@@ -457,7 +463,7 @@ test("installing a skill while claude runs changes the chat's links", { timeout:
 
 test('claude loads a skill linked while it runs', { timeout: 90_000 }, async (t) => {
   // Given
-  if (!(await claudeIsInstalled())) {
+  if (!(await TestClaudeProcess.isInstalled())) {
     t.skip('claude is not installed');
     return;
   }
@@ -466,16 +472,15 @@ test('claude loads a skill linked while it runs', { timeout: 90_000 }, async (t)
   SessionSkills.sync(chat, [one, two]);
 
   // When
-  const added = await update(claude, chat);
+  const loaded = await reload(claude, chat);
 
   // Then
-  const expected = { subtypes: ['success', 'success'], second: true };
-  assert.deepEqual({ subtypes: added.map((answer) => answer?.subtype), second: names(added.at(-1)?.response?.skills).includes(second) }, expected);
+  assert.ok(loaded.includes(second));
 });
 
 test('claude may read the folder of a skill linked while it runs', { timeout: 90_000 }, async (t) => {
   // Given
-  if (!(await claudeIsInstalled())) {
+  if (!(await TestClaudeProcess.isInstalled())) {
     t.skip('claude is not installed');
     return;
   }
@@ -484,7 +489,7 @@ test('claude may read the folder of a skill linked while it runs', { timeout: 90
   SessionSkills.sync(chat, [one, two]);
 
   // When
-  await update(claude, chat);
+  await reload(claude, chat);
   const readable = await readableBy(claude);
 
   // Then
@@ -496,14 +501,14 @@ test('claude may read the folder of a skill linked while it runs', { timeout: 90
 
 test("uninstalling a skill while claude runs changes the chat's links", { timeout: 90_000 }, async (t) => {
   // Given
-  if (!(await claudeIsInstalled())) {
+  if (!(await TestClaudeProcess.isInstalled())) {
     t.skip('claude is not installed');
     return;
   }
   const { claude, chat, one, two } = await readyChatClaude(t);
   // Installed while claude runs.
   SessionSkills.sync(chat, [one, two]);
-  await update(claude, chat);
+  await reload(claude, chat);
 
   // When
   // Uninstalled while claude runs.
@@ -515,41 +520,40 @@ test("uninstalling a skill while claude runs changes the chat's links", { timeou
 
 test('claude drops a skill unlinked while it runs', { timeout: 90_000 }, async (t) => {
   // Given
-  if (!(await claudeIsInstalled())) {
+  if (!(await TestClaudeProcess.isInstalled())) {
     t.skip('claude is not installed');
     return;
   }
   const { claude, chat, one, two, first, second } = await readyChatClaude(t);
   // Installed while claude runs.
   SessionSkills.sync(chat, [one, two]);
-  await update(claude, chat);
+  await reload(claude, chat);
 
   // When
   // Uninstalled while claude runs.
   SessionSkills.sync(chat, [two]);
-  const dropped = await update(claude, chat);
+  const loaded = await reload(claude, chat);
 
   // Then
-  const loaded = names(dropped.at(-1)?.response?.skills);
   const expected = { first: false, second: true };
   assert.deepEqual({ first: loaded.includes(first), second: loaded.includes(second) }, expected);
 });
 
 test('uninstalling a skill while claude runs leaves its folder as it was', { timeout: 90_000 }, async (t) => {
   // Given
-  if (!(await claudeIsInstalled())) {
+  if (!(await TestClaudeProcess.isInstalled())) {
     t.skip('claude is not installed');
     return;
   }
   const { claude, chat, one, two } = await readyChatClaude(t);
   // Installed while claude runs.
   SessionSkills.sync(chat, [one, two]);
-  await update(claude, chat);
+  await reload(claude, chat);
 
   // When
   // Uninstalled while claude runs.
   SessionSkills.sync(chat, [two]);
-  await update(claude, chat);
+  await reload(claude, chat);
 
   // Then
   assert.ok(isWhole(one));

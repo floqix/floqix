@@ -5,7 +5,7 @@
 import type { BusEventStore } from '../../../../../../host/src/busEventStore.ts';
 import type { BusEventListing } from '../../../../lib/interfaces/BusEventListing.ts';
 import type { BusEventsReading } from '../../../../lib/interfaces/BusEventsReading.ts';
-import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
+import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { AppBusEvents } from './appBusEvents.main.ts';
 import type { BusEvents } from './busEvents.main.ts';
 import { HostBusEvents } from './hostBusEvents.main.ts';
@@ -13,22 +13,22 @@ import { HostBusEvents } from './hostBusEvents.main.ts';
 export class BusEventReader {
   // The events of the app's own bus.
   private readonly app: AppBusEvents;
-  private readonly connections: () => HostConnection[];
-  // The events of each host, by the app's connection to it, which goes once the app no longer
-  // has the host.
-  private readonly hosts = new WeakMap<HostConnection, HostBusEvents>();
+  private readonly clients: () => HostClient[];
+  // The events of each host, by the app's client of it, which goes once the app no longer has
+  // the host.
+  private readonly hosts = new WeakMap<HostClient, HostBusEvents>();
 
   // Reads those that the store of the app's own bus has (appStore), and those of the hosts that
-  // connections gives, the app's connection to each.
-  constructor(appStore: BusEventStore, connections: () => HostConnection[]) {
+  // clients gives, the app's client of each.
+  constructor(appStore: BusEventStore, clients: () => HostClient[]) {
     this.app = new AppBusEvents(appStore);
-    this.connections = connections;
+    this.clients = clients;
   }
 
   // The newest events, up to limit of them, or null when that's the reading whose revision the
   // page has seen (seen). A host that can't answer has those it last listed.
   async read(limit: number, seen?: string): Promise<BusEventsReading | null> {
-    const buses = [this.app, ...this.connections().map((connection) => this.eventsOf(connection))];
+    const buses = [this.app, ...this.clients().map((client) => this.eventsOf(client))];
     await Promise.all(buses.map((bus) => bus.refresh(limit)));
     const problem = buses.map((bus) => bus.problem()).find((each) => each !== undefined);
     const revision = [problem, limit, ...buses.map((bus) => `${bus.busId}:${bus.list()?.revision}`)].join(' ');
@@ -42,9 +42,9 @@ export class BusEventReader {
     };
   }
 
-  private eventsOf(connection: HostConnection) {
-    const events = this.hosts.get(connection) ?? new HostBusEvents(connection);
-    this.hosts.set(connection, events);
+  private eventsOf(client: HostClient) {
+    const events = this.hosts.get(client) ?? new HostBusEvents(client);
+    this.hosts.set(client, events);
     return events;
   }
 

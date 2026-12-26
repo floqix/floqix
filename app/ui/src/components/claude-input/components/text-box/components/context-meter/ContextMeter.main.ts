@@ -2,8 +2,8 @@
 // (ContextMeter.tsx) shows, read from claude's output by each run (see TabClaude in
 // src/components/claude-input/lib/tab-claude/tabClaude.main.ts).
 import type { ContextReading } from '../../../../../../lib/bridge.ts';
-import type { TurnUsage } from '../../../../lib/interfaces/TurnUsage.main.ts';
-import type { ModelUsage } from '../../../../lib/interfaces/ModelUsage.main.ts';
+import type { TurnUsage } from '../../../../../../lib/claude-client/interfaces/TurnUsage.main.ts';
+import type { ModelUsage } from '../../../../../../lib/claude-client/interfaces/ModelUsage.main.ts';
 
 // How full the conversation's context window is after a turn, from claude's result
 // (result) and the model it ran on (model, from its first message): { used, window } in
