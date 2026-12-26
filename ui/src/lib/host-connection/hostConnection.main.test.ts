@@ -225,6 +225,20 @@ test("moving to the host's new address keeps the app's processes there running",
   assert.deepEqual(after, { host: MOVED, told: ['connected', 'connecting', 'connected'], running: [true] });
 });
 
+test("a host that moves says since when it's offline, until the app reaches it there", async (t) => {
+  // Given
+  const { connection, told } = await hostConnection(t);
+  connection.connect();
+  await Testing.waitFor(() => told.includes('connected'));
+
+  // When
+  connection.moveTo(MOVED, () => Promise.reject(new Error('Nothing answered at build-box-2.')));
+  await Testing.waitFor(() => told.includes('offline'));
+
+  // Then
+  assert.notEqual(connection.offlineSince(), undefined);
+});
+
 test('an attempt under way as the host moves comes to nothing', async (t) => {
   // Given
   const server = await TestHostServer.start();

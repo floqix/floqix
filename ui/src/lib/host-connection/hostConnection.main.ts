@@ -74,8 +74,9 @@ export class HostConnection {
     return this.trying && this.asked ? 'connecting' : 'offline';
   }
 
-  // Since when the app can't reach the host: when its connection to it dropped, as a
-  // Date.now() time. It's undefined while the app has a connection, and until it has had one.
+  // Since when the app can't reach the host: when its connection to it dropped, or the host
+  // moved, as a Date.now() time. It's undefined while the app has a connection, and until it
+  // has had one.
   offlineSince(): number | undefined {
     return this.droppedAt;
   }
@@ -121,6 +122,7 @@ export class HostConnection {
     this.now = host;
     this.open = open;
     this.server = undefined;
+    if (server) this.droppedAt = Date.now();
     this.trying = false;
     server?.close();
     this.connect(true);
