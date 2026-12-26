@@ -1,5 +1,5 @@
-// Tests for which of the app's hosts is the one that New project adds again (hostList.ts). npm
-// test runs them.
+// Tests for which of the app's hosts is the one that New project adds again, and for one that
+// Reconnect has found (hostList.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Host } from '../../../../lib/bridge.ts';
@@ -30,6 +30,21 @@ test("an SSH host that the app still reaches through the host's own SSH server i
 
   // Then
   assert.equal(known?.id, 1);
+});
+
+test('a host named by its address takes the one it was reconnected at, and one with another name keeps it', () => {
+  // Given
+  const hosts = [sshHost(1, 2222), { ...sshHost(2, 2222), name: 'Builder' }];
+  const given = { address: '10.0.4.12', reach: 'floqix@10.0.4.12:2200 ssh-ed25519 BBBB', linux: { user: 'dev', port: 2200 } };
+
+  // When
+  const reconnected = hosts.map((host) => HostList.reconnected(host, given));
+
+  // Then
+  assert.deepEqual(reconnected, [
+    { id: 1, name: '10.0.4.12', ...given },
+    { id: 2, name: 'Builder', ...given },
+  ]);
 });
 
 test("a container and an SSH host at the same address aren't the same host", () => {

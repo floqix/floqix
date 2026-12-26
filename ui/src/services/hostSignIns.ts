@@ -1,6 +1,7 @@
 // Signing Claude in on each host the app has (see Host in bridge.ts), for what shows it:
-// Add a container and Add a host, once they've reached one, and a chat that finds Claude
-// signed out there. Installing Claude Code, which a new container comes without, comes
+// Add a container, Add a host and Reconnect, once they've reached one, a chat that finds
+// Claude signed out there, and the Hosts page, which says whether Claude can work on each
+// (canWorkOn). Installing Claude Code, which a new container comes without, comes
 // first. The main process does both itself (see HostSignIns in hostSignIns.main.ts), and
 // says how each stands, then each time one moves on, which this keeps for the page. So every
 // part of the page that shows a host's sign-in shows the same one, and you can start it in
@@ -20,6 +21,9 @@ export class HostSignIns {
 
   // Where each host's sign-in has got to, as the main process last said, by the host's ID.
   private readonly states = new Map<number, SignInState>();
+  // The hosts on which Claude can't work, as claude there last said: Claude Code isn't
+  // installed there, or Claude isn't signed in.
+  private readonly notWorking = new Set<number>();
   private readonly listeners = new Set<() => void>();
   private readonly signedInListeners = new Set<(id: number, account: string | undefined) => void>();
   // Goes up with each change, for React to tell one state from the next.
@@ -29,7 +33,7 @@ export class HostSignIns {
   constructor() {
     window.hosts.onSignIn(this.take);
     void window.hosts.signIns().then((states) => {
-      for (const [id, state] of states) if (!this.states.has(id)) this.states.set(id, state);
+      for (const [id, state] of states) if (!this.states.has(id)) this.keep(id, state);
       this.changed();
     });
   }
@@ -75,6 +79,13 @@ export class HostSignIns {
     return this.states.get(id);
   }
 
+  // Whether Claude can work on the host whose ID is id: Claude Code is installed there, and
+  // Claude is signed in. While claude there is asked again, that's as it last said, and until
+  // it has said for the first time, it counts as able to.
+  canWorkOn(id: number) {
+    return !this.notWorking.has(id);
+  }
+
   // Asks claude on the host whose ID is id whether it's signed in, unless it's being
   // installed or signed in now. What it said last time counts no more until it has answered.
   check(id: number) {
@@ -103,12 +114,19 @@ export class HostSignIns {
   }
 
   // What claude on the host whose ID is id said last time of its sign-in counts no more, as
-  // it's about to be asked again.
+  // it's about to be asked again, or for the first time.
   private checkingAgain(id: number) {
     const last = this.states.get(id)?.step;
-    if (last !== 'signed-in' && last !== 'signed-out' && last !== 'not-installed') return;
-    this.states.set(id, { step: 'checking' });
+    if (last !== undefined && last !== 'signed-in' && last !== 'signed-out' && last !== 'not-installed') return;
+    this.keep(id, { step: 'checking' });
     this.changed();
+  }
+
+  // Keeps where the sign-in on the host whose ID is id has got to (state).
+  private keep(id: number, state: SignInState) {
+    this.states.set(id, state);
+    if (state.step === 'signed-in') this.notWorking.delete(id);
+    else if (state.step !== 'checking') this.notWorking.add(id);
   }
 
   // What the main process says of the sign-in on the host whose ID is id: where it is now.
@@ -116,7 +134,7 @@ export class HostSignIns {
   // been installed where its sign-in was kept.
   private readonly take = (id: number, state: SignInState) => {
     const last = this.states.get(id)?.step;
-    this.states.set(id, state);
+    this.keep(id, state);
     this.changed();
     if (state.step !== 'signed-in' || (last !== 'finishing' && last !== 'installing')) return;
     for (const listener of this.signedInListeners) listener(id, state.account);

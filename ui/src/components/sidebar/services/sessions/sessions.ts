@@ -554,6 +554,12 @@ export class Sessions {
     return host;
   };
 
+  // The host with the ID id, once Reconnect has found it, as given ({ address, reach, linux }):
+  // the app reaches it that way from now on, and it keeps its projects.
+  readonly reconnectHost = (id: number, given: Pick<Host, 'address' | 'reach' | 'linux'>) => {
+    this.change({ hosts: this.now.hosts.map((host) => (host.id === id ? HostList.reconnected(host, given) : host)) });
+  };
+
   // The project's tabs fold away in the sidebar, or come back.
   readonly toggleProject = (id: number) => {
     this.change({

@@ -1,6 +1,6 @@
 # HostSetupSteps
 
-The numbered steps that set a container or an SSH host up, which Add a container and Add a host show, the step New project goes on to once you've picked Container or SSH host (`AddHostStep`, see `NewProjectDialog`). You enter the host's address, and the steps after it get the host server running there, connect the app to it, and install Claude Code and sign Claude in there, each ticking itself off as it's done.
+The numbered steps that set a container or an SSH host up, which Add a container and Add a host show, the step New project goes on to once you've picked Container or SSH host (`AddHostStep`, see `NewProjectDialog`), and Reconnect on the Hosts page shows again (see "Reconnecting a container or host"). You enter the host's address, and the steps after it get the host server running there, connect the app to it, and install Claude Code and sign Claude in there, each ticking itself off as it's done.
 
 As the user asked, the two are one step and one code, which takes the kind (`kind`), and they differ only where they have to (see "One model for containers and SSH hosts" in `host/CLAUDE.md`, at the repository's root). In the page that's the command, a line under it, and the few words in `HostKindWords`. So a change here is for both, and what's below holds for both unless it says which. As the user asked, it calls the one a container, never a host, and the other a host, never a container (see "Projects in a container" in `ProjectsSection`'s notes).
 
@@ -13,6 +13,14 @@ From a design review, the user picked this page, with every step there from the 
 - On a remote host, and for an SSH host wherever it is, you run one command. What the app finds at the address shows at the end of its field, so a wrong one shows before you go to the host. The address names the container or host.
 - The app can't tell a command that hasn't run from an address or a port that doesn't reach the host, as both answer with nothing, so it keeps trying for as long as the page is open. Two minutes after you copied the command, longer than the download should take, it also says what to check.
 - A container or host is added as soon as the app has connected to it, so it stays added however the dialog goes on. Until then, Back goes back to Add a container or host. After that, Sign in later goes on without signing Claude in, which a chat there asks for once it needs it. An install of Claude Code that's under way goes on meanwhile.
+
+## Reconnecting a container or host
+
+As the user picked in a design review, Reconnect on the Hosts page (see `src/components/hosts-page/CLAUDE.md`) opens these same steps on a container or an SSH host the app has already, with its address filled in, and starts at once. So a change to the steps is one to all three.
+
+- The app first connects as it did before, with the key it has. The command shows only once it couldn't, as when the container or host server is gone or no longer knows the app's key, so where only Claude's sign-in failed, you just sign in again. The container on the local machine it starts again itself.
+- You can type another address, for one that has moved. It can't be that of another container or host the app has, as the two would then end each other's sessions there.
+- It can be closed at any step: what's connected by then stays, and an install of Claude Code goes on meanwhile.
 
 ## The command for a container
 

@@ -1,22 +1,21 @@
 // The rows of the Hosts page's table (see HostListing), from what the app keeps of its hosts,
 // projects and sessions, and what the page says of them all. Its tests run it in Node, which
 // finds our files by their paths, with .ts.
-import type { Host, HostStatus, HostVersion, Project, SignInState, Tab } from '../../../lib/bridge.ts';
+import type { Host, HostStatus, HostVersion, Project, Tab } from '../../../lib/bridge.ts';
 import { HostLine } from '../../../lib/hostLine.ts';
 import { SessionStates } from '../../../lib/sessionStates.ts';
 import { HostUpdate } from '../../../services/host-versions/hostUpdate.ts';
 import type { HostListing } from './HostListing.ts';
 
 export class HostListings {
-  // What a sign-in that's under way is at.
-  private static readonly SIGNING_IN: SignInState['step'][] = ['opening', 'browser', 'code', 'finishing'];
-
-  // The local machine, then each host in the order they were added, with what's on it, and
-  // its version (versionOf) and whether it has an update to latest.
+  // The local machine, then each host in the order they were added, with what's on it, whether
+  // Claude can work there, from whether the app can reach it (statusOf) and Claude is
+  // installed and signed in there (canWorkOn), and its version (versionOf) and whether it has
+  // an update to latest.
   static of(
     { hosts, projects, tabs }: { hosts: Host[]; projects: Project[]; tabs: Tab[] },
     statusOf: (id: number) => HostStatus,
-    signInOf: (id: number) => SignInState | undefined,
+    canWorkOn: (id: number) => boolean,
     { versionOf, latest }: { versionOf: (id: number) => HostVersion | undefined; latest: string | null } = { versionOf: () => undefined, latest: null },
   ): HostListing[] {
     const localProjects = projects.filter((project) => project.hostId === undefined);
@@ -33,6 +32,7 @@ export class HostListings {
       local,
       ...hosts.map((host): HostListing => {
         const its = projects.filter((project) => project.hostId === host.id);
+        const status = statusOf(host.id);
         const version = versionOf(host.id);
         return {
           key: String(host.id),
@@ -40,7 +40,7 @@ export class HostListings {
           name: host.name,
           kind: host.linux ? 'ssh' : 'container',
           where: HostListings.whereOf(host),
-          status: HostListings.statusOf(host, statusOf(host.id), signInOf(host.id)),
+          status: status === 'connected' && !canWorkOn(host.id) ? 'offline' : status,
           version,
           update: latest !== null && HostUpdate.isAvailable(version, latest) ? latest : undefined,
           projects: its,
@@ -59,31 +59,17 @@ export class HostListings {
   // The line under the page's heading: how many there are, then only what needs you.
   static summary(listings: HostListing[]) {
     if (listings.length === 1) return 'Claude runs on your local machine. Add a container or an SSH host to run it there too.';
-    const count = (status: HostListing['status']) => listings.filter((each) => each.status === status).length;
+    const offline = listings.filter((each) => each.status === 'offline').length;
     const updates = listings.filter((each) => each.update).length;
     const asking = listings.flatMap((each) => each.sessions).filter((session) => SessionStates.of(session) === 'asking').length;
     return [
       `${listings.length} hosts`,
-      count('offline') ? `${count('offline')} offline` : '',
-      count('not-set-up') ? `${count('not-set-up')} not set up` : '',
-      count('not-installed') ? `${count('not-installed')} without Claude Code` : '',
-      count('signed-out') ? `${count('signed-out')} signed out` : '',
+      offline ? `${offline} offline` : '',
       updates ? `${updates} with an update available` : '',
       asking ? `${asking} ${asking === 1 ? 'session needs' : 'sessions need'} your input` : '',
     ]
       .filter(Boolean)
       .join(' · ');
-  }
-
-  // Whether Claude can work on host: what keeps the app from reaching it comes first, as
-  // nothing else can be known until it does, then whether Claude Code is installed there, and
-  // then whether Claude is signed in.
-  // Until the host has said, it counts as connected.
-  private static statusOf(host: Host, status: HostStatus, signIn: SignInState | undefined): HostListing['status'] {
-    if (host.linux && host.reach === undefined) return 'not-set-up';
-    if (status !== 'connected') return status;
-    if (signIn?.step === 'not-installed' || signIn?.step === 'installing' || signIn?.step === 'signed-out') return signIn.step;
-    return signIn && HostListings.SIGNING_IN.includes(signIn.step) ? 'signing-in' : 'connected';
   }
 
   // What tells host from the others beside its name: its kind, and for an SSH host the user

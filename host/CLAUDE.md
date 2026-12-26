@@ -311,13 +311,18 @@ As the user asked, that takes no terminal: the app runs claude's own sign-in the
 
 The terms don't say whether an app may pass that code on, so ask Anthropic before a version that signs Claude in this way goes out.
 
+`claude auth status` says that Claude is signed in for as long as claude has a sign-in, also once Anthropic has rejected it. So the app has claude there find out (`SignInVerification`, in `ui/src/lib/host-sign-ins/claude-sign-in/`): asked how much of the plan is used, claude asks Anthropic with its sign-in, which calls no model, and it removes a sign-in that's rejected and that it can't renew, so asking `claude auth status` again tells. The app never stops that claude before it's done, as it could be renewing the sign-in, which would be lost. A turn that fails for the sign-in tells the app too, which counts Claude as signed out from then on, whatever claude says, until a new sign-in, Anthropic or an answer in a chat shows that it works.
+
+- A claude that's running takes up a new sign-in by itself with its next message, so signing in again stops no session.
+- A token or an API key in the environment (see below) can't be checked this way, as claude knows no plan of it, and signing Claude in doesn't replace it, as claude goes by the environment first. Once Anthropic rejects one, it has to be replaced where it was set.
+
 Any one of these signs it in without the app, in a container with Claude Code installed:
 
 - Run `docker exec -it floqix claude` and follow its sign-in. Open the link it prints in a browser on any machine, sign in, and paste the code the browser shows into claude's prompt.
 - Make a long-lived token with `claude setup-token`, and pass it to `docker run` as `-e CLAUDE_CODE_OAUTH_TOKEN=…`.
 - Pass an API key to `docker run` as `-e ANTHROPIC_API_KEY=…`.
 
-On an SSH host, Claude runs as the user, so if they've signed in to Claude Code there, there's nothing to do. Otherwise the app signs it in there in the same way, as Add a host's last step or from a chat, or they run `claude auth login` there themselves.
+On an SSH host, Claude runs as the user, so if they've signed in to Claude Code there, there's nothing to do. Otherwise the app signs it in there in the same way, as the last step of Add a host and of Reconnect, or from a chat, or they run `claude auth login` there themselves.
 
 ## Keep in mind
 
