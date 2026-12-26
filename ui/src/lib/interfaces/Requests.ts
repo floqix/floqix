@@ -17,7 +17,7 @@ import type { PreviewRequest } from './PreviewRequest.ts';
 import type { McpServer } from './McpServer.ts';
 import type { Plugin } from './Plugin.ts';
 import type { SessionSkill } from './SessionSkill.ts';
-import type { SkillSync } from './SkillSync.ts';
+import type { Project } from './Project.ts';
 import type { Skill } from './Skill.ts';
 import type { SkillSearch } from './SkillSearch.ts';
 import type { SpeechModelStatus } from './SpeechModelStatus.ts';
@@ -74,8 +74,7 @@ export interface Requests {
   'skills:show-in-folder': (path: string) => void;
   'skills:for-session': (folder: string | undefined, onHost: boolean) => SessionSkill[];
   'skills:for-task': (folder: string | undefined, hostId: number | null) => SlashCommand[] | null;
-  'skills:load-syncs': () => SkillSync[];
-  'skills:sync': (skill: string, hostId: number, folder: string, on: boolean) => void;
+  'skills:load-project-skills': (projects: Project[]) => Skill[];
   'skills:check-mcp-servers': () => McpCheck;
   'skills:load-system-mcp-servers': () => McpServer[];
   'skills:load-removed-mcp-servers': () => McpServer[];

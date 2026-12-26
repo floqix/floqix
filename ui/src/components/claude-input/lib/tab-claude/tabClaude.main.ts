@@ -122,8 +122,6 @@ import type { HostConnection } from '../../../../lib/host-connection/hostConnect
 import { SavedTasks } from '../../../../lib/savedTasks.main.ts';
 import { SessionStore } from '../../../../services/session-store/sessionStore.main.ts';
 import { SessionTask } from '../../../../lib/sessionTask.main.ts';
-import { SkillSyncs } from '../../../../lib/skill-syncs/skillSyncs.main.ts';
-import { SyncTargets } from '../../../../lib/syncTargets.ts';
 import type { MessageContent } from '../attachments/attachments.main.ts';
 import { ClaudeSteps } from './claude-steps/claudeSteps.main.ts';
 import { ClaudeStart } from './claude-start/claudeStart.main.ts';
@@ -202,9 +200,6 @@ export class TabClaude implements StreamMessageListener {
       if (TabClaude.quitting) return;
       TabClaude.quitting = true;
       for (const claude of TabClaude.claudes.values()) claude.leave();
-    });
-    SkillSyncs.onSynced((hostId, folder) => {
-      for (const claude of TabClaude.claudes.values()) claude.reloadSyncedSkills(hostId, folder);
     });
   }
 
@@ -290,8 +285,6 @@ export class TabClaude implements StreamMessageListener {
   // The record of a claude that was left running when the app last quit, until the app has
   // read again what it had read of it then (see takeUp).
   private catchingUp: HostClaudeRecord | undefined;
-  // Whether the project's synced skills changed meanwhile (see reloadSyncedSkills).
-  private skillsChanged = false;
   // Reads what the commands in the background have printed, for their steps to keep its last
   // line (see ClaudeSteps.output).
   private readonly outputReader: CommandOutputReader;
@@ -353,7 +346,6 @@ export class TabClaude implements StreamMessageListener {
     );
     if (left) this.takeUpRecord(left);
     this.listen();
-    if (host && cwd !== undefined) SkillSyncs.check(host.host.id, cwd);
   }
 
   // The slash commands the chat of the tab with the ID tabId has, for the text box's menu,
@@ -553,15 +545,6 @@ export class TabClaude implements StreamMessageListener {
   reloadSkills(folders: string[]) {
     if (this.ending || this.host) return;
     for (const request of SessionSkills.requests(folders)) this.requests.send(request);
-  }
-
-  // Has claude, as it runs, load its skills again, when it works in the project in folder
-  // on the host with the ID hostId, whose synced skills have changed (see SkillSyncs).
-  private reloadSyncedSkills(hostId: number, folder: string) {
-    if (this.ending || this.host?.host.id !== hostId || this.cwd === undefined || SyncTargets.projectFolder(this.cwd) !== folder) return;
-    // One the app is still taking up again gets it once it has (see caughtUp).
-    if (this.catchingUp) this.skillsChanged = true;
-    else this.requests.send({ subtype: 'reload_skills' });
   }
 
   // Ends it for good, as deleting its tab does: claude stops its turn and any command
@@ -883,7 +866,6 @@ export class TabClaude implements StreamMessageListener {
       this.showPermissions();
       if (left.held) this.hold(left.held.answer, left.held.at);
     } else this.next();
-    if (this.skillsChanged) this.requests.send({ subtype: 'reload_skills' });
     this.awaitTurn();
     this.tellBusy();
     this.keepRecord();

@@ -1,16 +1,15 @@
-import type { McpCheck, McpServerChange, PluginCheck, PluginChange, Unsubscribe } from '../bridge.ts';
+import type { McpCheck, McpServerChange, PluginCheck, PluginChange } from '../bridge.ts';
 import type { McpServer } from './McpServer.ts';
 import type { Plugin } from './Plugin.ts';
 import type { SessionSkill } from './SessionSkill.ts';
 import type { SlashCommand } from './SlashCommand.ts';
 import type { Skill } from './Skill.ts';
 import type { SkillSearch } from './SkillSearch.ts';
-import type { SkillSync } from './SkillSync.ts';
+import type { Project } from './Project.ts';
 
 // The skills on the Skills page, kept in the app's data folder, finding more on disk, and
-// the hosts each is synced to;
-// and the MCP servers and the plugins on its other tabs, which Claude Code has (see
-// SkillsPage.main.ts).
+// the skills in each project's .claude/skills; and the MCP servers and the plugins on its
+// other tabs, which Claude Code has (see SkillsPage.main.ts).
 export interface SkillsBridge {
   // The skills in the list, in the order they were added, each as its folder is now.
   load(): Promise<Skill[]>;
@@ -36,14 +35,11 @@ export interface SkillsBridge {
   // the host with the ID hostId, or null for the local machine. null when they can't be
   // read, as while the host is offline, or claude can't say.
   forTask(folder: string | undefined, hostId: number | null): Promise<SlashCommand[] | null>;
-  // Where each skill is synced, and how it stands there (see SkillSync).
-  loadSyncs(): Promise<SkillSync[]>;
-  // Syncs the skill in the folder skill to a project's folder on the host with the ID
-  // hostId from now on, trying again if it failed, or no longer (on), which deletes it
-  // there.
-  sync(skill: string, hostId: number, folder: string, on: boolean): Promise<void>;
-  // Calls listener with every sync each time one changes.
-  onSyncs(listener: (syncs: SkillSync[]) => void): Unsubscribe;
+  // The skills in each of projects' .claude/skills, which Claude Code loads in every
+  // session in the project, read on the host each is on, or the local machine (see
+  // ProjectSkills in host/src/project-skills/). A project whose host can't be reached
+  // now, or whose host server is from before it could read them, has none.
+  loadProjectSkills(projects: Project[]): Promise<Skill[]>;
   // Asks claude which MCP servers Claude has in every session, and how each is, which
   // takes a few seconds, as claude connects to each (see McpCheck).
   checkMcpServers(): Promise<McpCheck>;

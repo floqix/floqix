@@ -21,6 +21,7 @@ As the user asked, the same job is done the same way everywhere in the app. When
 - One action has one name wherever it's offered, in a menu, a button, a tooltip or an `aria-label`, and rows of the same kind, such as a project's and a host's in the sidebar, offer their actions in the same order, from the same menu items.
 - Dialogs are built on `Dialog`, with Cancel and then the near-black action at the bottom right, from `DIALOG_BUTTONS`, and named for what it does, such as Create project or Save. Their fields take their look from `FormStyles` (`components/common/lib/formStyles.ts`), not classes of their own: label above, 32px field, a hint or what's wrong under it, in the same words for the same problem, such as "Give the project a name.". Menus' rows take `MenuStyles`, each with its 15px icon and its words in a span that truncates, and a line before the red row that deletes or removes.
 - Empty, loading and failed states, and asking before something is deleted, look and read the same on every page.
+- As the user asked, a command or script the app asks you to copy and run, such as `CommandBox`'s, always shows whole: never folded, clamped to a few lines, cut off or behind a chevron or a "show more", however long it is. You should see all you're about to run without clicking anything. It wraps instead.
 - Where something has to differ, such as a step only a host has, keep the difference as small as it can be, and say in the component's notes that the user chose it.
 
 ### Narrow windows

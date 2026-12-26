@@ -65,11 +65,9 @@ When Claude starts subagents, the agent map shows them all, with any subagents t
 
 ### Skills
 
-The Skills page gathers the skills you've found on your local machine, each a folder with a SKILL.md in it, and shows each one's description, where Claude uses it and its instructions. Add skills searches a folder, and the folders in it, for more, and lists each skill once, even when a repository keeps a copy of it for each AI tool, adding the copy made for Claude Code.
+The Skills page gathers the skills you've found on your local machine, each a folder with a SKILL.md in it, and shows each one's description, where Claude uses it and its instructions. Beside them, by name, it lists each project's own skills, those in its `.claude/skills`, which Claude Code loads in that project's sessions, on the local machine, in a container or on an SSH host, each ending its row with its project's name. Add skills searches a folder, and the folders in it, for more, and lists each skill once, even when a repository keeps a copy of it for each AI tool, adding the copy made for Claude Code.
 
-Under the text box, the + menu's Skills installs any of them in that session. Claude gets it at once, even in a session it's already working in, so its slash command works straight away.
-
-Once you have a container or an SSH host, a skill's details say where it's synced, with a switch for each container and each project on an SSH host. Floqix copies the skill into `floqix_skill_sync` in the project's folder there, for every session in it to use, and copies it again after you edit it. The end of its row sums up how that stands, such as "3 synced" or "1 of 3 failed". In a session there, the + menu's Skills syncs skills to the project in the same way.
+Under the text box, the + menu's Skills installs any of them in that session. Claude gets it at once, even in a session it's already working in, so its slash command works straight away. A session in a container or on an SSH host can't reach the skills on the local machine, so there it has only the project's own skills and those on that host.
 
 The page's MCP servers tab lists the MCP servers Claude has in every session, from your Claude Code settings and your claude.ai account, as Claude Code connects to each: how many tools each gives Claude, or that it needs you to sign in or failed to connect, which also marks the tab. Under them, folded away as the skills that come with Floqix are, are the servers that come with it, such as the one Claude reports its commits, pull requests and previews through.
 
