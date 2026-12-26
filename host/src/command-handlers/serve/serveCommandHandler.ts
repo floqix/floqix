@@ -3,6 +3,7 @@
 // ended, before it goes. It runs the SSH server too, once a key has been authorized, and
 // proves the pairing codes that apps' commands left. What it does as it starts on one kind of
 // host alone is in startup/.
+import { EventBus } from '../../event-bus/eventBus.ts';
 import { Pairing } from '../../pairing.ts';
 import { Processes } from '../../processes/processes.ts';
 import { Server } from '../../server/server.ts';
@@ -24,7 +25,8 @@ export class ServeCommandHandler extends CommandHandler {
   async handle() {
     const { SOCKET, DATA, BROWSER, KIND, VERSION, LOGIN, UPDATE_CLAUDE } = ServerSettings;
     if (LOGIN) await LoginEnvironment.enter();
-    const processes = new Processes({ dataDir: DATA, browser: BROWSER, log: ServerLog.write });
+    const eventBus = new EventBus(ServerLog.write);
+    const processes = new Processes({ dataDir: DATA, browser: BROWSER, eventBus, log: ServerLog.write });
     const server = await Server.listen(SOCKET, processes, ServerLog.write, new Pairing(DATA), KIND, VERSION);
     ServerLog.write(`listening at ${SOCKET}, with its records in ${DATA}`);
     const ssh = Ssh.start(DATA, ServerLog.write);

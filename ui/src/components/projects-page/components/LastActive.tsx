@@ -1,3 +1,4 @@
+import { AgeWords } from '@/lib/ageWords';
 import { TimeAgo } from '@/lib/timeAgo';
 
 // How long ago you last sent a message in a project (at, a Date.now() time), in its row on the
@@ -14,7 +15,7 @@ export function LastActive({ at }: LastActiveProps) {
 
   return (
     <time dateTime={new Date(at).toISOString()} className="block text-small whitespace-nowrap text-muted-foreground tabular-nums">
-      {TimeAgo.inWords(age)}
+      {AgeWords.inWords(age)}
     </time>
   );
 }

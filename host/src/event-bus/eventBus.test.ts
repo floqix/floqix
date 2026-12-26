@@ -1,0 +1,220 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import { BusEvent } from '../bus-events/busEvent.ts';
+import { Testing } from '../testing.ts';
+import { EventBus, type EventClass } from './eventBus.ts';
+
+// The events these tests publish: one with a number of its own, to tell it from the others, one
+// of a class that extends that one, and one that has nothing to do with either.
+class NumberedEvent extends BusEvent {
+  readonly number: number;
+
+  constructor(number: number) {
+    super();
+    this.number = number;
+  }
+}
+
+class SpecialNumberedEvent extends NumberedEvent {}
+
+class OtherEvent extends BusEvent {}
+
+// The events that a subscriber to eventClass gets on bus, in the order it gets them.
+function received<E extends BusEvent>(bus: EventBus, eventClass: EventClass<E>) {
+  const events: E[] = [];
+  bus.subscribe(eventClass, (event) => {
+    events.push(event);
+  });
+  return events;
+}
+
+test('gives an event to every subscriber to its class', async () => {
+  // Given
+  const bus = new EventBus();
+  const first = received(bus, NumberedEvent);
+  const second = received(bus, NumberedEvent);
+  const event = new NumberedEvent(1);
+
+  // When
+  bus.publish(event);
+  await Testing.waitFor(() => first.length + second.length === 2);
+
+  // Then
+  assert.deepEqual([first[0] === event, second[0] === event], [true, true]);
+});
+
+test('gives a subscriber to a class the events of those that extend it, and no others', async () => {
+  // Given
+  const bus = new EventBus();
+  const special = received(bus, SpecialNumberedEvent);
+  const numbered = received(bus, NumberedEvent);
+  const others = received(bus, OtherEvent);
+  const all = received(bus, BusEvent);
+
+  // When
+  bus.publish(new NumberedEvent(1));
+  bus.publish(new SpecialNumberedEvent(2));
+  bus.publish(new OtherEvent());
+  // The one that gets the most is the last to have them all.
+  await Testing.waitFor(() => all.length === 3);
+
+  // Then
+  const classes = [special, numbered, others, all].map((events) => events.map((event) => event.constructor.name));
+  assert.deepEqual(classes, [['SpecialNumberedEvent'], ['NumberedEvent', 'SpecialNumberedEvent'], ['OtherEvent'], ['NumberedEvent', 'SpecialNumberedEvent', 'OtherEvent']]);
+});
+
+test('returns from publish before any subscriber has the event', () => {
+  // Given
+  const bus = new EventBus();
+  const events = received(bus, NumberedEvent);
+
+  // When
+  bus.publish(new NumberedEvent(1));
+  const handledByThen = events.length;
+
+  // Then
+  assert.equal(handledByThen, 0);
+});
+
+test('gives a subscriber one event at a time, in the order they were published', async () => {
+  // Given
+  const bus = new EventBus();
+  const steps: string[] = [];
+  bus.subscribe(NumberedEvent, async ({ number }) => {
+    steps.push(`took ${number}`);
+    // The first takes the longest, so the others would pass it if they could.
+    await delay(number === 1 ? 30 : 0);
+    steps.push(`handled ${number}`);
+  });
+
+  // When
+  for (const number of [1, 2, 3]) bus.publish(new NumberedEvent(number));
+  await Testing.waitFor(() => steps.includes('handled 3'));
+
+  // Then
+  assert.deepEqual(steps, ['took 1', 'handled 1', 'took 2', 'handled 2', 'took 3', 'handled 3']);
+});
+
+test("doesn't have the other subscribers wait for a slow one", async () => {
+  // Given
+  const bus = new EventBus();
+  // Never done with its first event.
+  bus.subscribe(NumberedEvent, () => new Promise(() => {}));
+  const events = received(bus, NumberedEvent);
+
+  // When
+  for (const number of [1, 2]) bus.publish(new NumberedEvent(number));
+  await Testing.waitFor(() => events.length === 2);
+
+  // Then
+  assert.deepEqual(events.map(({ number }) => number), [1, 2]);
+});
+
+test('lets the event loop go on before each event', async () => {
+  // Given
+  const bus = new EventBus();
+  let iteration = 0;
+  const countIterations = () => {
+    iteration++;
+    counting = setImmediate(countIterations);
+  };
+  let counting = setImmediate(countIterations);
+  const iterations: number[] = [];
+  bus.subscribe(NumberedEvent, () => {
+    iterations.push(iteration);
+  });
+
+  // When
+  for (const number of [1, 2, 3]) bus.publish(new NumberedEvent(number));
+  await Testing.waitFor(() => iterations.length === 3);
+  clearImmediate(counting);
+
+  // Then
+  assert.equal(new Set(iterations).size, 3);
+});
+
+test('puts what a subscriber publishes after what was published before it, for every subscriber', async () => {
+  // Given
+  const bus = new EventBus();
+  bus.subscribe(NumberedEvent, ({ number }) => {
+    if (number === 1) bus.publish(new OtherEvent());
+  });
+  const events = received(bus, BusEvent);
+
+  // When
+  for (const number of [1, 2]) bus.publish(new NumberedEvent(number));
+  await Testing.waitFor(() => events.length === 3);
+
+  // Then
+  assert.deepEqual(events.map((event) => event.constructor.name), ['NumberedEvent', 'NumberedEvent', 'OtherEvent']);
+});
+
+test('gives a subscriber the next event after one it failed to handle', async () => {
+  // Given
+  const bus = new EventBus();
+  const handled: number[] = [];
+  bus.subscribe(NumberedEvent, ({ number }) => {
+    if (number === 1) throw new Error('thrown');
+    if (number === 2) return Promise.reject(new Error('rejected'));
+    handled.push(number);
+  });
+
+  // When
+  for (const number of [1, 2, 3]) bus.publish(new NumberedEvent(number));
+  await Testing.waitFor(() => handled.length > 0);
+
+  // Then
+  assert.deepEqual(handled, [3]);
+});
+
+test('logs which event a subscriber failed to handle, and why', async () => {
+  // Given
+  const logged: string[] = [];
+  const bus = new EventBus((message) => logged.push(message));
+  bus.subscribe(NumberedEvent, () => {
+    throw new Error('nothing answered');
+  });
+
+  // When
+  bus.publish(new NumberedEvent(1));
+  await Testing.waitFor(() => logged.length > 0);
+
+  // Then
+  assert.match(logged.join('\n'), /^a subscriber failed to handle NumberedEvent: Error: nothing answered\n/);
+});
+
+test("doesn't give a subscriber what was published before it subscribed", async () => {
+  // Given
+  const bus = new EventBus();
+  bus.publish(new NumberedEvent(1));
+  const events = received(bus, NumberedEvent);
+
+  // When
+  bus.publish(new NumberedEvent(2));
+  await Testing.waitFor(() => events.length > 0);
+
+  // Then
+  assert.deepEqual(events.map(({ number }) => number), [2]);
+});
+
+test('gives nothing more to one that has unsubscribed, even what it had still to handle', async () => {
+  // Given
+  const bus = new EventBus();
+  const handled: number[] = [];
+  const unsubscribe = bus.subscribe(NumberedEvent, ({ number }) => {
+    handled.push(number);
+    unsubscribe();
+  });
+  // Has had every event by the time the other would have.
+  const events = received(bus, NumberedEvent);
+
+  // When
+  for (const number of [1, 2]) bus.publish(new NumberedEvent(number));
+  await Testing.waitFor(() => events.length === 2);
+  bus.publish(new NumberedEvent(3));
+  await Testing.waitFor(() => events.length === 3);
+
+  // Then
+  assert.deepEqual(handled, [1]);
+});

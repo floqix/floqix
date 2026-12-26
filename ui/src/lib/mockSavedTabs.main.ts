@@ -1,8 +1,9 @@
-// What the tests give SavedTasks in place of the sessions the app has saved, which only
-// SessionStore can read, as it needs Electron: two sessions, kept in memory, the first on
-// no task (ON_NO_TASK) and the second on T-12 (ON_TASK), which is the only task until a
-// test adds others.
-import type { SavedTabs, SavedTask, Task } from './bridge.ts';
+// What the tests give SavedTasks and AllSessions in place of the sessions the app has
+// saved, which only SessionStore can read, as it needs Electron: two sessions, kept in
+// memory, the first on no task (ON_NO_TASK) and the second on T-12 (ON_TASK), which is the
+// only task until a test adds others.
+import { AllSessions } from './allSessions.main.ts';
+import type { Host, HostStatus, Project, SavedTab, SavedTabs, SavedTask, Task } from './bridge.ts';
 import { SavedTasks } from './savedTasks.main.ts';
 import { SessionTask } from './sessionTask.main.ts';
 
@@ -13,6 +14,13 @@ export class MockSavedTabs {
 
   // The saved sessions as they are now, which a test may change, as you do in the app.
   saved: SavedTabs;
+
+  // What isn't saved: the IDs of the sessions Claude works in, and of those it waits on you
+  // in, and the app's connection to each host it keeps one to, by the host's ID (see
+  // addHost).
+  working: number[] = [];
+  asking: number[] = [];
+  private readonly connections = new Map<number, ReturnType<AllSessions['connectionTo']>>();
 
   // T-12 is in progress, with a name, a description, a project and a priority, unless a
   // test gives it others (task).
@@ -36,6 +44,33 @@ export class MockSavedTabs {
   // them (task).
   addTask(task: Partial<SavedTask> & Pick<SavedTask, 'id' | 'name'>) {
     this.saved = { ...this.saved, tasks: [...(this.saved.tasks ?? []), { description: '', projectId: null, ...task }] };
+  }
+
+  // Adds a session after the others, in no project unless it's given one (session).
+  addSession(session: Partial<SavedTab> & Pick<SavedTab, 'id' | 'title'>) {
+    this.saved = { ...this.saved, tabs: [...this.saved.tabs, { projectId: null, ...session }] };
+  }
+
+  // Adds a project after the others, on the local machine unless it's given a host (project).
+  addProject(project: Partial<Project> & Pick<Project, 'id' | 'name'>) {
+    this.saved = { ...this.saved, projects: [...this.saved.projects, { path: `/projects/${project.id}`, open: true, ...project }] };
+  }
+
+  // Adds a host after the others, with the app's connection to it: its status, and when it
+  // dropped (offlineSince), if it did. The app keeps none to a host for the status 'none'.
+  addHost(host: Host, status: HostStatus | 'none' = 'connected', offlineSince?: number) {
+    this.saved = { ...this.saved, hosts: [...(this.saved.hosts ?? []), host] };
+    if (status !== 'none') this.connections.set(host.id, { status: () => status, offlineSince: () => offlineSince });
+  }
+
+  // Every session, as any session has them.
+  allSessions() {
+    const activityOf = (tabId: number) => ({ working: this.working.includes(tabId), asking: this.asking.includes(tabId) });
+    return new AllSessions(
+      () => this.saved,
+      activityOf,
+      (hostId) => this.connections.get(hostId),
+    );
   }
 
   // Every task, as any session has them.

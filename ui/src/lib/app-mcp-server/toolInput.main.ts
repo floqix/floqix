@@ -1,0 +1,23 @@
+// Runs in the main process (see the top of main.ts), and in the tests, as it needs no
+// Electron: the arguments that Claude calls one of the app's own MCP server's tools with, by
+// their names. claude checks them against the tool's inputSchema, but a call can come from
+// something else on a host, so each is checked here as it's read.
+export class ToolInput {
+  private readonly input: Record<string, unknown>;
+
+  constructor(input: unknown) {
+    this.input = typeof input === 'object' && input !== null ? { ...input } : {};
+  }
+
+  // The text Claude gave as name, without the spaces around it, or undefined when it gave
+  // none, or something else.
+  text(name: string) {
+    const value = this.input[name];
+    return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+  }
+
+  // Whether Claude set name to true.
+  flag(name: string) {
+    return this.input[name] === true;
+  }
+}

@@ -3,13 +3,13 @@
 // What each request asks for is RequestHandlers' to do. It's the listener of the processes
 // it follows, which send it their events.
 import type { Readable, Writable } from 'node:stream';
+import { IncomingLines } from '../../incomingLines.ts';
 import type { Listener } from '../../interfaces/Listener.ts';
 import type { Requests } from '../../interfaces/Requests.ts';
 import type { Pairing } from '../../pairing.ts';
 import type { Processes } from '../../processes/processes.ts';
 import type { HostKind, Method, Response } from '../../protocol.ts';
 import { Refusal } from '../../refusal.ts';
-import { IncomingLines } from './incomingLines.ts';
 import { IncomingRequest } from './incomingRequest.ts';
 import { InvalidRequest } from './invalidRequest.ts';
 import { RequestHandlers } from './request-handlers/requestHandlers.ts';
