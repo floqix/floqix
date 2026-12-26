@@ -9,7 +9,8 @@
 // draw again when that changes. Which are switched on is kept in the page's localStorage
 // (SwitchedOnFeatures), so it lasts from one run of the app to the next, in each copy's own
 // data folder.
-import { createContext, useContext, useSyncExternalStore } from 'react';
+import { createContext, useContext } from 'react';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 import type { FeatureInDevelopment } from '@/lib/interfaces/FeatureInDevelopment';
 import { SwitchedOnFeatures } from './switchedOnFeatures';
 
@@ -48,9 +49,7 @@ export class FeaturesInDevelopment {
   private static readonly KEY = 'features-in-development';
 
   private switchedOn = SwitchedOnFeatures.fromSaved(localStorage.getItem(FeaturesInDevelopment.KEY));
-  private readonly listeners = new Set<() => void>();
-  // Goes up with each change, for React to tell one state from the next.
-  private version = 0;
+  private readonly changes = new ChangeNotifier();
 
   // The FeaturesInDevelopment that renderer.tsx made, for a component that shows or asks
   // about the features in development, which draws again each time one is switched.
@@ -59,7 +58,7 @@ export class FeaturesInDevelopment {
     if (!features) {
       throw new Error('useFeaturesInDevelopment found no FeaturesInDevelopment.Context above it (see renderer.tsx).');
     }
-    useSyncExternalStore(features.subscribe, features.getVersion);
+    ChangeNotifier.useChanges(features.changes);
     return features;
   }
 
@@ -72,20 +71,6 @@ export class FeaturesInDevelopment {
   switchTo(id: string, on: boolean) {
     this.switchedOn = this.switchedOn.with(id, on);
     localStorage.setItem(FeaturesInDevelopment.KEY, this.switchedOn.saved());
-    this.changed();
-  }
-
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly getVersion = () => this.version;
-
-  private changed() {
-    this.version++;
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 }
