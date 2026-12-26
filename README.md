@@ -37,6 +37,8 @@ A project can have a limit on how many of its sessions run at the same time, und
 
 Each session keeps one Claude Code process running from one message to the next, so what you've allowed, the tools it has loaded and the commands it left running in the background are still there for your next message.
 
+In any session, you can ask Claude about the others, such as which ones are waiting for you, as it can list them all, whether they run on your local machine, in a container or on an SSH host.
+
 ### Every step in view
 
 Claude's tool calls show as they happen, and fold under one line, such as "Worked for 12m", once it answers. Each file it changed stays in view with its diff, and each subagent gets a timeline of its own. A command Claude leaves running in the background, such as a dev server or a test run, stays in view too, with the last line it printed and then how it ended, and a pill under the text box opens a list of them, each with its output as it prints and a button to stop it. Messages you send while Claude works are queued, or you can steer one into the turn it's on. Escape or Ctrl+C stops Claude, then sends it the messages still waiting, all together as one.
