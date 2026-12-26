@@ -15,7 +15,7 @@ on:
     branches: [main]
     paths: ['site/**', '.github/workflows/website.yml']
   pull_request:
-    paths: ['site/**', 'host/**', '!host/**/*.md', '!host/toolbox/**', '.github/workflows/website.yml']
+    paths: ['site/**', 'app/host/**', '!app/host/**/*.md', '!app/host/toolbox/**', '.github/workflows/website.yml']
   # And by hand, from its Actions page or with gh workflow run website.yml, as host-image.yml
   # does once it has published an image.
   workflow_dispatch:
@@ -40,7 +40,7 @@ jobs:
           node-version: 24
 
       - name: Check setting an SSH host up
-        run: node host/scripts/ssh-host/check.ts ${{ matrix.distribution }}
+        run: node app/host/scripts/ssh-host/check.ts ${{ matrix.distribution }}
 
   deploy:
     needs: check
@@ -97,8 +97,9 @@ jobs:
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
 
       # The host server as it was for that image, with its version, and what the app reads:
-      # the version, and the protocol it speaks (Protocol.VERSION in host/src/protocol.ts),
-      # as an app that speaks another can't use it.
+      # the version, and the protocol it speaks (Protocol.VERSION in app/host/src/protocol.ts),
+      # as an app that speaks another can't use it. An image built before app/host/ was moved
+      # there from host/ has it in host/.
       - name: Pack the host server
         env:
           VERSION: ${{ steps.image.outputs.version }}
@@ -106,8 +107,10 @@ jobs:
         run: |
           git fetch --depth=1 origin "$REVISION"
           git worktree add "$RUNNER_TEMP/image-source" FETCH_HEAD
-          sh "$RUNNER_TEMP/image-source/host/packaging/ssh-host/pack.sh" _site/host-server.tar.gz "$VERSION"
-          protocol=$(sed -n 's/.*static readonly VERSION = \([0-9]*\);.*/\1/p' "$RUNNER_TEMP/image-source/host/src/protocol.ts")
+          host="$RUNNER_TEMP/image-source/app/host"
+          [ -d "$host" ] || host="$RUNNER_TEMP/image-source/host"
+          sh "$host/packaging/ssh-host/pack.sh" _site/host-server.tar.gz "$VERSION"
+          protocol=$(sed -n 's/.*static readonly VERSION = \([0-9]*\);.*/\1/p' "$host/src/protocol.ts")
           printf '{"version":"%s","protocol":%s}\n' "$VERSION" "$protocol" > _site/host-server.json
 
       - uses: actions/configure-pages@v6

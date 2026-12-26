@@ -8,7 +8,7 @@ import { DownloadTurn } from './downloadTurn.ts';
 // while the others wait, rather than each unpacking it over the others' as they start it.
 export class ElectronExecutable {
   // The app's package.json, from where the electron package is found.
-  private static readonly APP_PACKAGE = path.join(import.meta.dirname, '..', '..', '..', '..', '..', 'ui', 'package.json');
+  private static readonly APP_PACKAGE = path.join(import.meta.dirname, '..', '..', '..', '..', '..', 'app', 'ui', 'package.json');
 
   // The path to Electron's executable, once this process has had its turn.
   static async path() {

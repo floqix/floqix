@@ -20,7 +20,7 @@ on:
   # how images are published doesn't publish one.
   push:
     branches: [main]
-    paths: ['host/**', '!host/**/*.md', '!host/toolbox/**']
+    paths: ['app/host/**', '!app/host/**/*.md', '!app/host/toolbox/**']
   # A release of the container alone, started by hand on main, from the workflow's Actions
   # page or with gh workflow run host-image.yml --ref main, when the user asks for one.
   workflow_dispatch:
@@ -60,7 +60,7 @@ jobs:
       # Builds the image under a name of its own, checks it end to end, and runs the host
       # server's tests in it (see "Checking a change" in host/CLAUDE.md).
       - name: Check the image
-        run: docker compose -f host/toolbox/compose.yaml run --rm toolbox check
+        run: docker compose -f app/host/toolbox/compose.yaml run --rm toolbox check
 
       # QEMU runs the ARM build on GitHub's x86 runner, and Buildx builds for both at once.
       - uses: docker/setup-qemu-action@v4
@@ -124,8 +124,8 @@ jobs:
       # which the host server tells the app.
       - uses: docker/build-push-action@v7
         with:
-          context: host
-          file: host/packaging/container/Dockerfile
+          context: app/host
+          file: app/host/packaging/container/Dockerfile
           platforms: linux/amd64,linux/arm64
           no-cache: true
           push: true

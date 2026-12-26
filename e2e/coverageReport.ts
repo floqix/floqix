@@ -11,7 +11,7 @@ import MCR from 'monocart-coverage-reports';
 export class CoverageReport {
   static readonly FOLDER = path.join(import.meta.dirname, 'coverage');
   private static readonly REPOSITORY = path.join(import.meta.dirname, '..');
-  private static readonly UI = path.join(CoverageReport.REPOSITORY, 'ui');
+  private static readonly UI = path.join(CoverageReport.REPOSITORY, 'app', 'ui');
 
   // Deletes the last run's report, with its badge.
   static delete() {
@@ -38,7 +38,7 @@ export class CoverageReport {
       },
       // Of the files the preload and the bundle were built from, the app's own, not the
       // packages bundled with them.
-      sourceFilter: (sourcePath) => /^ui\/(main\.ts|preload\.ts|src\/)/.test(sourcePath),
+      sourceFilter: (sourcePath) => /^app\/ui\/(main\.ts|preload\.ts|src\/)/.test(sourcePath),
       // A source map names each file relative to the one it maps, such as
       // ../../src/renderer.tsx for dist/assets/index-<hash>.js, which MCR would take as
       // relative to the folder it runs in.

@@ -71,8 +71,8 @@ export default {
   extraResources: [
     { from: 'plugin', to: 'plugin', filter: ['**/*', '!CLAUDE.md'] },
     { from: '../host', to: 'host', filter: ['package.json', 'src/**/*.ts', '!src/**/*.test.ts'] },
-    { from: '../LICENSE', to: 'LICENSE' },
-    { from: '../THIRD_PARTY_NOTICES.md', to: 'THIRD_PARTY_NOTICES.md' },
+    { from: '../../LICENSE', to: 'LICENSE' },
+    { from: '../../THIRD_PARTY_NOTICES.md', to: 'THIRD_PARTY_NOTICES.md' },
   ],
   // No package the app carries is built for a system, so there's nothing to build again
   // for Electron's version of Node.

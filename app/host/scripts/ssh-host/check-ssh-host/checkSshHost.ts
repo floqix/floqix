@@ -13,7 +13,7 @@ import type { Distribution } from './Distribution.ts';
 
 export class CheckSshHost {
   private static readonly PACK = fileURLToPath(new URL('../../../packaging/ssh-host/pack.sh', import.meta.url));
-  private static readonly HOST_SCRIPT = fileURLToPath(new URL('../../../../site/host.sh', import.meta.url));
+  private static readonly HOST_SCRIPT = fileURLToPath(new URL('../../../../../site/host.sh', import.meta.url));
 
   // The distributions it can run: their packages and their OpenSSH differ.
   static readonly DISTRIBUTIONS: Record<string, Distribution> = {
