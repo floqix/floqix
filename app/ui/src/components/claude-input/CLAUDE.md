@@ -93,7 +93,7 @@ Claude there can't reach the local machine's files, so for now:
 
 When something goes wrong in a chat, its host checks itself at once, on the local machine too, so that the app knows whether a session would still work there (see "How each host is" in `src/lib/CLAUDE.md`). The chat shows nothing of it.
 
-The pages Claude previews there show in the side panel, and open in your browser, as on the local machine: the host server reads each one for the app (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`). It's the only kind of file the app reads there.
+The pages Claude previews there show in the side panel, and open in your browser, as on the local machine: the host server reads each one for the app (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`). So it does each file that Claude asks to change there, to show you what would change in it. They're the only kinds of file the app reads there.
 
 Claude signs in in a container with a sign-in of its own, as Anthropic's terms keep the app from copying the local machine's there (see "Signing Claude in" in `app/host/CLAUDE.md`, at the repository's root). Add a container installs Claude Code there, which the container comes without, and signs it in, and until it has, a chat there ends in a card that does (see "SignInCard" in `components/message-list/components/turn/CLAUDE.md`), where claude itself would say to run /login, which needs a terminal. On an SSH host, where Claude uses the user's own Claude Code and sign-in, Add a host and the same card install the one and make the other when there's none.
 
@@ -106,11 +106,19 @@ A chat in a container has a banner across its top while the app can't reach the 
 
 ## Asking you before Claude acts
 
-What Claude waits on you to allow or deny is noted with the card that asks you, in `components/text-box/components/permission-prompt/CLAUDE.md`, and the questions Claude asks you with choices with the card that asks them in the conversation, in `components/message-list/components/question-step/CLAUDE.md`.
+What Claude waits on you to allow or deny is noted with the card that asks you, in `components/text-box/components/permission-prompt/CLAUDE.md`, all of a change that it asks to make with the side panel's tab that shows it, in `components/chat-side-panel/components/change-view/CLAUDE.md`, and the questions Claude asks you with choices with the card that asks them in the conversation, in `components/message-list/components/question-step/CLAUDE.md`.
 
 ## Diff: a change, line by line
 
 The diff under each file Claude changes and under each edit a subagent makes, drawn as WriteStep's notes in `components/message-list/components/turn-steps/CLAUDE.md` say.
+
+## ProposedDiff: a change Claude asks to make, line by line
+
+What Claude would change in a file, on the permission prompt, six lines at a time, and all of it in the side panel's Changes tab, its lines drawn as Diff's are. What they don't say themselves is in words over or under them, such as that the diff is truncated. On the prompt, a long line scrolls sideways, as in the conversation. In the tab it wraps, and the words that changed are marked. The conversation's diffs do neither: the user was asked whether they should, with the design review, and hasn't said.
+
+## PermissionButtons and LineCounts: what the prompt and the Changes tab share
+
+Deny and Allow once, with its menu, and how many lines a change adds and deletes. They're noted with the prompt, in `components/text-box/components/permission-prompt/CLAUDE.md`.
 
 ## RollbackDialog: "Roll back to this point?"
 
