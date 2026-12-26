@@ -1,5 +1,6 @@
-import { useRef, useSyncExternalStore } from 'react';
+import { useRef } from 'react';
 import type { SlashCommand } from '@/lib/bridge';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 import { SlashMatches } from '@/lib/slashMatches';
 import { SlashToken } from './slashToken';
 import type { SlashMenuView } from './interfaces/SlashMenuView';
@@ -19,9 +20,7 @@ export class SlashMenuState {
   private closedAt: number | null = null;
   // The command picked for what was typed then (query), by its name.
   private chosen: { query: string; name: string } | undefined;
-  // A new object each time any of these changes, for the text box to draw again.
-  private snapshot = {};
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
 
   // The state for the text box that calls it, made once for it, which draws the text box
   // again each time it changes.
@@ -29,7 +28,7 @@ export class SlashMenuState {
     const made = useRef<SlashMenuState | null>(null);
     made.current ??= new SlashMenuState();
     const state = made.current;
-    useSyncExternalStore(state.subscribe, state.current);
+    ChangeNotifier.useChanges(state.changes);
     return state;
   }
 
@@ -48,13 +47,13 @@ export class SlashMenuState {
   readonly follow = (box: HTMLTextAreaElement) => {
     this.cursor = box.selectionStart;
     this.focused = document.activeElement === box;
-    this.changed();
+    this.changes.notify();
   };
 
   // The text box has lost the focus, which closes the menu.
   readonly leave = () => {
     this.focused = false;
-    this.changed();
+    this.changes.notify();
   };
 
   // Something was typed, which opens a menu Escape closed.
@@ -80,25 +79,11 @@ export class SlashMenuState {
   // Closes the menu (view) until something is typed.
   close(view: SlashMenuView) {
     this.closedAt = view.token?.start ?? null;
-    this.changed();
+    this.changes.notify();
   }
 
   private choose(query: string, name: string) {
     this.chosen = { query, name };
-    this.changed();
-  }
-
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly current = () => this.snapshot;
-
-  private changed() {
-    this.snapshot = {};
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 }
