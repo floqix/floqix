@@ -83,6 +83,8 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 - `server-settings/`: where the server listens and what it runs with, from its environment (`serverSettings.ts`), with quoting a word for a shell (`shellWord.ts`), which only it uses.
 - `serverLog.ts`: the server's log, on stderr.
 - `claude-installer/`: Claude Code's installer, as the server runs it: Anthropic's own (`realClaudeInstaller.ts`), and the mock of it that the tests run, with the base class they share.
+- `event-bus/`: the event bus (`eventBus.ts`, see "The event bus"), with the queue of events that a subscriber has still to handle (`subscriberQueue.ts`), which only it uses.
+- `bus-events/`: the events that are published on it, each a class that extends `BusEvent` (`busEvent.ts`).
 - `server/`: the socket the server listens on (`server.ts`), with the classes only it uses:
   - `connection/`: one connection to it (`connection.ts`): it reads the requests that come in, and sends their answers. With it:
     - `incomingLines.ts`: the lines that come in on a connection, put together from the chunks they come in.
@@ -109,6 +111,16 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 - `pairing.ts`: the one-time pairing codes that apps' commands leave, and the proof of one that `pair` answers with.
 - `setupProblem.ts`: what went wrong in `host-server setup`, said for the person who ran it.
 - `interfaces/`: the interfaces of these files, each in a file of its own.
+
+## The event bus
+
+As the user asked, a part of the host server that has something to tell others publishes it on an event bus (`EventBus`, in `src/event-bus/`), as an event, and every part that subscribes to its kind gets it. Publishers and subscribers know nothing of each other, only of the bus and the events. Each kind of event is a class in `src/bus-events/` that extends `BusEvent` with its own details. There are none yet. The user wants the states of sessions, the statuses of pull requests and commits, notifications and each project's concurrency limit to work through the bus.
+
+- To publish, call `eventBus.publish(event)` where it happens. It returns before any subscriber has the event. For a new kind, write its class, named for what happened.
+- To subscribe, call `eventBus.subscribe(eventClass, async (event) => …)`, which gives back the function that unsubscribes. A subscriber to a class gets the events of the classes that extend it too, so one to `BusEvent` gets them all. When a subscriber needs several kinds in the order they were published, have it subscribe once, to a class they all extend, as each subscription has a queue of its own.
+- That queue (`SubscriberQueue`) hands over one event at a time, in the order they were published, and waits for the promise the handler returns. So a slow subscriber holds up only itself, and one that fails on an event has that logged and gets the next. One whose promise never settles gets no more, while its queue grows, so put a time limit on what a handler waits for, such as a request to GitHub.
+- As the user asked, an event is gone once every subscriber has handled it. The bus keeps none, so a subscriber doesn't get what was published before it subscribed, and what it hadn't handled when the server stopped is lost. One that has to know how things stand finds that out itself as it starts.
+- The user asked whether it should have a thread or a child process of its own, so as not to block. It doesn't, and runs on the server's own event loop. The host server is already a process apart from the app's, handing an event over takes microseconds, and subscribers mostly wait, as for GitHub to answer, which blocks nothing. Node's documentation says that threads "do not help much with I/O-intensive work" (https://nodejs.org/api/worker_threads.html), and an event sent to one arrives as a plain object, without the class that subscribers go by. The whole server does wait while a handler computes, so one with a lot to compute does that in a worker thread or a child process of its own.
 
 ## Forks' worktrees
 
