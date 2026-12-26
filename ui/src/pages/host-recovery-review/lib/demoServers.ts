@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { SetupBridge } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/host-setup-run/hostSetupRun';
+import type { SetupBridge } from '@/components/host-setup-steps/lib/host-setup-run/hostSetupRun';
 import type { LocalSetupState, PairingRequest, RemoteSetupState } from '@/lib/bridge';
 import { HostLine } from '@/lib/hostLine';
 import { DemoHosts } from './demoHosts';

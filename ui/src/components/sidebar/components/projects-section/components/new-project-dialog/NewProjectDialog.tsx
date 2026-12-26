@@ -6,7 +6,7 @@ import { ProjectAdvancedSection } from '@/components/project-advanced-section/Pr
 import { LimitDraft } from '@/components/project-advanced-section/lib/limitDraft';
 import type { Host, HostKind, Project } from '@/lib/bridge';
 import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
-import { AddHostStep } from './components/add-host-step/AddHostStep';
+import { AddHostStep } from './components/AddHostStep';
 import { HostKindList } from './components/host-kind-list/HostKindList';
 import { MachineList } from './components/MachineList';
 import type { Problems } from './lib/Problems';

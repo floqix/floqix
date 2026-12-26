@@ -1,0 +1,95 @@
+import { useEffect, type Ref } from 'react';
+import { ClaudeSignInPanel } from '@/components/claude-sign-in-panel/ClaudeSignInPanel';
+import { LocalSetupSteps } from '@/components/local-setup-steps/LocalSetupSteps';
+import { SetupStepSummary } from '@/components/setup-step-summary/SetupStepSummary';
+import type { Host } from '@/lib/bridge';
+import { InstallSteps } from '@/lib/installSteps';
+import { HostSignIns } from '@/services/hostSignIns';
+import { AddressFields } from './components/AddressFields';
+import { NumberedStep } from './components/NumberedStep';
+import { RemoteSetupSteps } from './components/RemoteSetupSteps';
+import type { HostSetupRun } from './lib/host-setup-run/hostSetupRun';
+import { WaitingWords } from './lib/waitingWords';
+
+// The numbered steps that set a container or an SSH host up, as run goes through them, which
+// Add a container and Add a host show (AddHostStep), as the user picked in a design review: all
+// there from the start, each ticking itself off as it's done, with nothing to press between
+// them. First comes the host's address and port (AddressFields), which, as the user asked, can
+// be the local machine's or a remote host's, so nothing asks which of the two it is; then
+// getting the app's host server running there, which one command does (RemoteSetupSteps), but
+// for a container on the local machine, which the app gets running itself (LocalSetupSteps),
+// with the command showing until there's an address; then installing Claude Code there, a step
+// for each thing the installer does (InstallSteps); and then signing Claude in there
+// (ClaudeSignInPanel). The app goes on by itself from the moment it has an address, and stops as
+// the steps go: the first ticks itself off once the host is found, and the second once the app
+// has connected to it. The last two wait, disabled, until the step before each is done: the
+// sign-in gets the host only once Claude Code is there.
+//
+// Once the app has connected to the host, onReached takes its address, or localhost for the
+// local machine, with how the app reaches it (see Host), and gives its ID, which hostId is from
+// then on. Claude Code is installed there then, unless it's there from before, and claude is
+// asked whether it's signed in. addressRef is the address, for the dialog to focus.
+//
+// Its look: the steps 20px in from the dialog's sides, scrolling with a thin scrollbar when
+// they're taller than the dialog has room for.
+interface HostSetupStepsProps {
+  run: HostSetupRun;
+  hostId: number | undefined;
+  addressRef?: Ref<HTMLInputElement>;
+  onReached: (host: Pick<Host, 'address' | 'reach' | 'linux'>) => number;
+}
+
+export function HostSetupSteps({ run, hostId, addressRef, onReached }: HostSetupStepsProps) {
+  const signIns = HostSignIns.useHostSignIns();
+  const host = run.host();
+  const name = WaitingWords.nameOf(host);
+  const lookup = WaitingWords.lookup(host);
+  const reached = run.reached();
+  const connected = reached !== undefined;
+  const signIn = hostId === undefined ? undefined : signIns.stateOf(hostId);
+  const installSteps = InstallSteps.useInstallSteps(signIn);
+  const installed = hostId !== undefined && InstallSteps.installed(installSteps);
+
+  useEffect(() => {
+    if (reached) signIns.install(onReached({ address: name, ...reached }));
+  }, [reached?.reach]);
+
+  function handleInstallAgain() {
+    if (hostId !== undefined) signIns.install(hostId);
+  }
+
+  return (
+    <div className="min-h-0 overflow-y-auto px-5 pt-1 pb-2 outline-none [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
+      <ol className="flex flex-col">
+        <NumberedStep number={1} title="Enter the host's address" done={lookup === 'found'}>
+          <AddressFields
+            ref={addressRef}
+            address={host.address}
+            port={host.port}
+            problem={host.problem}
+            lookup={lookup}
+            connected={connected}
+            onAddressChange={run.changeAddress}
+            onPortChange={run.changePort}
+          />
+        </NumberedStep>
+        <NumberedStep number={2} title={host.localSetup ? 'Start the container on your local machine' : `Run this on ${name}`} done={connected}>
+          {host.localSetup ? (
+            <LocalSetupSteps setup={host.localSetup} onRetry={run.retry} />
+          ) : (
+            <RemoteSetupSteps host={host} code={run.code} onCopy={run.commandCopied} onRetry={run.retry} />
+          )}
+        </NumberedStep>
+        <NumberedStep number={3} title="Install Claude Code" done={installed} waiting={hostId === undefined}>
+          <SetupStepSummary steps={installSteps} label="Installing Claude Code" onRetry={handleInstallAgain} />
+        </NumberedStep>
+        <NumberedStep number={4} title="Sign Claude in" done={signIn?.step === 'signed-in'} waiting={!installed} last>
+          {/* As tall as the sign-in's two rows, so the page stays where it is once it's done. */}
+          <div className="min-h-[57px]">
+            <ClaudeSignInPanel hostId={installed ? hostId : undefined} focusOnArrival />
+          </div>
+        </NumberedStep>
+      </ol>
+    </div>
+  );
+}

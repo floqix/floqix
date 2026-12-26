@@ -20,7 +20,7 @@ export type CommandSystem = 'linux' | 'desktop';
 // shows in the host's list of processes, and which the container proves the first time the
 // app connects, before the app trusts its key (see PairingAttempt). bash, zsh, PowerShell
 // and cmd all take the command as it is. It's one line, with no line break even at its end,
-// as many terminals stop to ask before they paste one (see AddHostStep's CLAUDE.md).
+// as many terminals stop to ask before they paste one (see HostSetupSteps' CLAUDE.md).
 export class ContainerCommand {
   // The systems, in the order they're offered, as they're called there.
   static readonly SYSTEMS: readonly { value: CommandSystem; label: string }[] = [

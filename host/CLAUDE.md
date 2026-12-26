@@ -117,7 +117,7 @@ What differs, and why it can't be shared:
 
 When you design or change anything here:
 
-- Write it once, in what the two share: `setup`, `authorize`, `Ssh`, `SshKeys`, `Pairing` and `sshd_config`, and in the app, `AddHostStep`, which adds either. What differs in `linux/floqix` and the Dockerfile is only what they set in the server's environment (see `ServerSettings`).
+- Write it once, in what the two share: `setup`, `authorize`, `Ssh`, `SshKeys`, `Pairing` and `sshd_config`, and in the app, `HostSetupSteps`, which sets either up. What differs in `linux/floqix` and the Dockerfile is only what they set in the server's environment (see `ServerSettings`).
 - Before you add another difference, say what makes it impossible to share, and ask the user. Write each they agree to here, with why.
 
 ## Setting a host up
