@@ -19,7 +19,7 @@ import { CodeForm } from './components/CodeForm';
 // Where Claude Code isn't installed yet, as in a new container, that comes first: the panel
 // says so, over a button that installs it, and goes on to the sign-in by itself once it's
 // there. While it installs, the panel shows a step for each thing the installer does
-// (InstallSteps), as Add a container and Add a host do, and when the install fails, at which
+// (InstallSteps), as the steps that set a host up do, and when the install fails, at which
 // step, why and Try again.
 //
 // It keeps two rows, a line of text and its buttons, so what's around it stays where it

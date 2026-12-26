@@ -4,11 +4,11 @@ import type { HostSetupView } from './HostSetupView.ts';
 import { WaitingWords } from './waitingWords.ts';
 
 // The three steps of connecting to what the command starts on a remote host, in a container or
-// on an SSH host itself, as Add a container and Add a host show them under the command: reaching
-// the host, the container or host server listening on its port, and pairing with it and
-// connecting. The app can't see what the command does in your terminal, so they're what it can
-// tell from outside, and while one waits on something that may be in the way, it says what to
-// check (see WaitingWords).
+// on an SSH host itself, as the second step of setting one up shows them: reaching the host,
+// the container or host server listening on its port, and pairing with it and connecting. The
+// app can't see what the command does in your terminal, so they're what it can tell from
+// outside, and while one waits on something that may be in the way, it says what to check (see
+// WaitingWords).
 export class RemoteSteps {
   // The steps, in the order they run, for the host as it is now.
   static of(host: HostSetupView): SetupStep[] {

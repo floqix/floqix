@@ -1,5 +1,5 @@
 // Runs in the main process (see the top of main.ts): signing Claude in on each host the app
-// has (ClaudeSignIn), by the host's ID, as Add a container, Add a host and a chat that finds
+// has (ClaudeSignIn), by the host's ID, as the steps that set one up and a chat that finds
 // Claude signed out there ask, with Claude Code installed there first. It answers what the
 // page asks through window.hosts (see preload.ts): where each sign-in has got to (signIns),
 // checking one, installing Claude Code, signing in, and giving claude the code its page

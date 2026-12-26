@@ -10,13 +10,13 @@ import type {
   Unsubscribe,
 } from '../bridge.ts';
 
-// What the page asks of the main process about hosts: what New project's Add a container and
-// Add a host ask (see HostSetupSteps.main.ts), the app's own SSH public key, for the command that
-// authorizes it on a host, and setting a host up, which goes on by itself and says where it
-// has got to; whether the app can reach each host it has, which the sidebar and the chats show
-// (see HostConnections in hostConnections.main.ts), and which version each runs, beside the
-// latest (see LatestHostVersion in latestHostVersion.main.ts); and signing Claude in on each
-// (see HostSignIns in hostSignIns.main.ts).
+// What the page asks of the main process about hosts: what the steps that set one up ask (see
+// HostSetupSteps.main.ts), the app's own SSH public key, for the command that authorizes it on
+// a host, and setting a host up, which goes on by itself and says where it has got to;
+// whether the app can reach each host it has, which the sidebar and the chats show (see
+// HostConnections in hostConnections.main.ts), and which version each runs, beside the latest
+// (see LatestHostVersion in latestHostVersion.main.ts); and signing Claude in on each (see
+// HostSignIns in hostSignIns.main.ts).
 export interface HostsBridge {
   // The app's public key, generated the first time it's asked for, or what kept it from
   // being generated.
@@ -39,8 +39,8 @@ export interface HostsBridge {
   onRemoteSetup(listener: (setup: string, state: RemoteSetupState) => void): Unsubscribe;
   // Whether the app can reach each host it has, by the host's ID.
   statuses(): Promise<[id: number, status: HostStatus][]>;
-  // Tries to reach the host whose ID is id now, as Retry asks, and as a host just added
-  // needs.
+  // Tries to reach the host whose ID is id now, as Retry asks, and as a host just added or
+  // reconnected needs.
   connect(id: number): Promise<void>;
   // Calls listener with a host's ID and its status each time its status changes, and when a
   // try to reach it that you asked for ends.

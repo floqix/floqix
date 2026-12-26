@@ -1,5 +1,5 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: whether a host accepts connections on a port, for Add a container and Add a host.
+// Electron: whether a host accepts connections on a port, for setting one up (see RemoteHost).
 import net from 'node:net';
 
 // What the app finds at a host's address and port: something that accepts connections

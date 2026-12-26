@@ -7,7 +7,7 @@ import type { HostSetupView } from './HostSetupView.ts';
 // resolve.
 export type HostLookup = 'looking' | 'found' | 'no-answer' | 'unresolved';
 
-// What Add a container and Add a host say of the host, from what the app has found there (see
+// What the steps that set a host up say of it, from what the app has found there (see
 // HostSetupView): what it's called, and whether it's reachable; and while the app waits for
 // what the command starts there, that it goes on by itself, and once something looks wrong,
 // what that is and what to check.

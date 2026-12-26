@@ -1,5 +1,5 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: a setup of a host that goes on by itself while Add a container or Add a host is
+// Electron: a setup of a host that goes on by itself while the dialog that asked for it is
 // open: getting the app's container running on the local machine (LocalSetup), or waiting for
 // what the command starts on a remote host (RemoteSetup). It runs until it ends (run), or
 // it's stopped (stop), and tells where it has got to each time that changes, as State says it.

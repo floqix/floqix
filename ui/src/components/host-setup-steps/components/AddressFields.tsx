@@ -4,11 +4,10 @@ import type { HostLookup } from '@/components/host-setup-steps/lib/waitingWords'
 import { FormStyles } from '@/components/common/lib/formStyles';
 import { LoopAnimation } from '@/lib/loopAnimation';
 
-// Where the app reaches a host, in Add a container and in Add a host, as the user asked: its
+// Where the app reaches a host, the first step of setting one up, as the user asked: its
 // address, a hostname or an IP address, and beside it, 76px wide, the port of the app's SSH
-// server there. The app looks for the host as soon as it has an
-// address, and the field says at its end what it found (lookup), so a wrong address shows
-// before you go to the host. Under them, in red, what's wrong with one that can't be right
+// server there. The app looks for the host as soon as it has an address, and the field says at
+// its end what it found (lookup), so a wrong address shows before you go to the host. Under them, in red, what's wrong with one that can't be right
 // (problem), which marks that field. Once the app is connected (connected), they can't be
 // changed any more.
 // Changes go to onAddressChange and onPortChange, and ref to the address, for the dialog to

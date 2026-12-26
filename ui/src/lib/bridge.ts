@@ -260,7 +260,7 @@ export type RollbackPreview = { files: string[]; unavailable?: undefined } | { u
 // dialog.
 export type FolderCheck = { path: string; error?: undefined } | { error: string; path?: undefined };
 
-// What keeps Add a container or Add a host from going on (see SetupProblems in
+// What keeps setting a host up from going on (see SetupProblems in
 // setupProblems.main.ts): what went wrong, in a sentence, and what to do about it, in
 // another.
 export type HostProblem = { what: string; fix: string };

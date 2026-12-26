@@ -1,10 +1,10 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: what keeps Add a container from starting a container, or it and Add a host from
-// connecting to what the command starts, in words for the dialog: what went wrong, and what to
-// do about it (HostProblem). Each is worked out from the error that says so (error): what
-// docker, ssh, or the host server printed, or a program that the local machine doesn't have. docker prints
-// the same on every system, but for how it says that Docker isn't running, as each has it
-// listen in a way of its own.
+// Electron: what keeps the app from starting a container, or from connecting to what the
+// command starts on a host, in words for the dialog that sets it up: what went wrong, and
+// what to do about it (HostProblem). Each is worked out from the error that says so (error):
+// what docker, ssh, or the host server printed, or a program that the local machine doesn't
+// have. docker prints the same on every system, but for how it says that Docker isn't running,
+// as each has it listen in a way of its own.
 import type { HostKind, HostProblem } from '../../../lib/bridge.ts';
 import { HostKindWords } from '../../../lib/hostKindWords.ts';
 
@@ -95,15 +95,15 @@ export class SetupProblems {
     return { what: `The ${HostKindWords.of(kind).noun} on ${where} is from a newer version of Floqix.`, fix: 'Update Floqix, then try again.' };
   }
 
-  // That the app reached the other kind of host at address and port than the one it's adding
-  // (kind).
+  // That the app reached the other kind of host at address and port than the one it's setting
+  // up (kind).
   static wrongKind(kind: HostKind, address: string, port: number): HostProblem {
     if (kind === 'ssh-host') {
-      return { what: `${address} on port ${port} is a container, not an SSH host.`, fix: 'Enter another port, and run the command again, or go back and add this as a container.' };
+      return { what: `${address} on port ${port} is a container, not an SSH host.`, fix: 'Enter another port, and run the command again, or add this as a container instead.' };
     }
     return {
       what: `${address} on port ${port} is an SSH host, not a container.`,
-      fix: 'Enter another port, and run the command again, or go back and add this as an SSH host.',
+      fix: 'Enter another port, and run the command again, or add this as an SSH host instead.',
     };
   }
 

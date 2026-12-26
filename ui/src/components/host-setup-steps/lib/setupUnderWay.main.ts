@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: the setup that Add a container or Add a host has under way (see HostSetup), by the
-// name the page gave it. There's one at a time, as one dialog asks for them, so starting one
-// stops the one before.
+// Electron: the setup of a host that's under way (see HostSetup), by the name the page gave
+// it. There's one at a time, as only one dialog that asks for one is open, so starting one stops
+// the one before.
 import type { LocalSetup } from './local-setup/localSetup.main.ts';
 import type { RemoteSetup } from './remote-setup/remoteSetup.main.ts';
 
