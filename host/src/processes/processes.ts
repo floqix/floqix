@@ -4,13 +4,15 @@
 // yet (see install). Each event of a process gets a sequence number and is kept on disk (see
 // ProcessFiles), so the app can catch up on what it missed, and each input the app writes
 // has a sequence number, so it's written once however often the app sends it. The state of the
-// session that each claude works in is published on the event bus (see SessionStatePublisher).
+// session that each claude works in is published on the event bus (see SessionStatePublisher),
+// and so is that an event is lost, as it couldn't be kept (see ProcessEventLostEvent).
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { BrowserLinks } from './browserLinks.ts';
+import { ProcessEventLostEvent } from '../bus-events/processEventLostEvent.ts';
 import type { ClaudeCli } from '../claude-cli/claudeCli.ts';
 import type { ClaudeInstaller } from '../claude-installer/claudeInstaller.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
@@ -28,6 +30,7 @@ import { Protocol, type ProcessEventBody, type Signal } from '../protocol.ts';
 import { RealClaudeCli } from '../claude-cli/realClaudeCli.ts';
 import { RealClaudeInstaller } from '../claude-installer/realClaudeInstaller.ts';
 import { Refusal } from '../refusal.ts';
+import { ServerEnvironment } from '../serverEnvironment.ts';
 import { SessionStatePublisher } from './sessionStatePublisher.ts';
 
 export class Processes {
@@ -83,15 +86,13 @@ export class Processes {
     return proc;
   }
 
-  // The environment proc's claude runs in: the server's, without NODE_OPTIONS, which is for
-  // the server, as Node runs it. The claude that Anthropic's package installs isn't Node,
-  // but reads it all the same, and given an option it doesn't know, exits at once (see the
-  // app's claudeCommand.main.ts). When the app opens its links, it has a browser too, which
-  // hands them to the server, and the process's name, for that to say whose they are. A claude
-  // that the app gave runs in the environment it gave with it.
+  // The environment proc's claude runs in: the server's (see ServerEnvironment). When the app
+  // opens its links, it has a browser too, which hands them to the server, and the process's
+  // name, for that to say whose they are. A claude that the app gave runs in the environment it
+  // gave with it.
   private environmentOf(proc: Process) {
     if (proc.claude) return proc.claude.env;
-    const servers = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== 'NODE_OPTIONS'));
+    const servers = ServerEnvironment.forPrograms();
     return proc.links ? { ...servers, BROWSER: this.browser, HOST_SERVER_PROCESS: proc.name } : servers;
   }
 
@@ -114,6 +115,7 @@ export class Processes {
       proc.events.append(line);
     } catch (error) {
       this.log(`couldn't keep an event of ${proc.name}: ${error instanceof Error ? error.message : String(error)}`);
+      this.eventBus.publish(new ProcessEventLostEvent(proc.name));
       return;
     }
     if (body.type === 'exit') proc.exit = { code: body.code, signal: body.signal, ...(body.lost ? { lost: true } : {}) };

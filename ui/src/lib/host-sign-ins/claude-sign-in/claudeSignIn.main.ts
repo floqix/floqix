@@ -32,7 +32,7 @@ export class ClaudeSignIn {
   // The app's connection to the host.
   readonly connection: HostConnection;
   private readonly openPage: (url: string) => void;
-  private readonly onState: (state: SignInState) => void;
+  private readonly onState: (state: SignInState, before: SignInState) => void;
   private now: SignInState = { step: 'checking' };
   // Claude Code's installer there, while it runs.
   private installer: ClaudeInstaller | undefined;
@@ -43,8 +43,8 @@ export class ClaudeSignIn {
   private callbackServer: Promise<CallbackServer | undefined> | undefined;
 
   // Signs Claude in on the host connection reaches. openPage opens a page in the browser on
-  // the local machine, and onState is told each new state.
-  constructor(connection: HostConnection, openPage: (url: string) => void, onState: (state: SignInState) => void) {
+  // the local machine, and onState is told each new state, with the one before it.
+  constructor(connection: HostConnection, openPage: (url: string) => void, onState: (state: SignInState, before: SignInState) => void) {
     this.connection = connection;
     this.openPage = openPage;
     this.onState = onState;
@@ -231,7 +231,8 @@ export class ClaudeSignIn {
   }
 
   private tell(state: SignInState) {
+    const before = this.now;
     this.now = state;
-    this.onState(state);
+    this.onState(state, before);
   }
 }

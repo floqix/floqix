@@ -2,6 +2,7 @@ import type { Empty, HostKind, PreviewPage, Signal } from '../protocol.ts';
 import type { FolderFound } from '../projectFolder.ts';
 import type { MadeWorktree } from '../worktrees/worktrees.ts';
 import type { ClaudeProgram } from './ClaudeProgram.ts';
+import type { HealthReport } from './HealthReport.ts';
 import type { PageResponse } from './PageResponse.ts';
 import type { ProcessInfo } from './ProcessInfo.ts';
 import type { ProcessState } from './ProcessState.ts';
@@ -78,6 +79,14 @@ export interface Requests {
   // as a method it doesn't have, so Protocol.VERSION didn't change for it, and the app then
   // lists none of the project's skills.
   projectSkills: { params: { folder: string }; result: { skills: ProjectSkill[] } };
+  // How the host is, as its health checks last found (see HostHealth), without a report while
+  // they haven't found anything yet. The checks run over and over from the first time the
+  // connection asks until it closes. With now, they run before this is answered, as something
+  // there has just gone wrong, or been put right. On the local machine, the app also gives the
+  // claude to check (claude), as it does with start. A server from before that rejects it as a
+  // method it doesn't have, so Protocol.VERSION didn't change for it, and the app then knows
+  // only whether it's connected.
+  health: { params: { now?: boolean; claude?: ClaudeProgram }; result: { report?: HealthReport } };
   // Every process the server has a record of, running or ended, the oldest first.
   list: { params: Empty; result: { processes: ProcessInfo[] } };
   // Deletes the record of a process that has ended.

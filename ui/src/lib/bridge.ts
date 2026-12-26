@@ -321,6 +321,20 @@ export type RemoteSetupState =
 // offline otherwise.
 export type HostStatus = 'connected' | 'connecting' | 'offline';
 
+export type { HostHealth } from './interfaces/HostHealth.ts';
+
+// The status in how a host is (see HostHealth):
+// - 'healthy': every health check passed there when they last ran, and Claude hasn't been
+//   refused in a chat there since.
+// - 'unhealthy': the app can reach it, but a session wouldn't work there: a health check
+//   fails, or Claude was refused.
+// - 'connecting': the app tries to reach it because you asked, or has just reached it, and the
+//   health checks there haven't run yet.
+// - 'offline': the app can't reach it, or it no longer answers.
+// - 'unknown': the app can reach it, which is all it knows, as its host server is from before
+//   the health checks. Updating the container or the SSH host puts that right.
+export type HostHealthStatus = 'healthy' | 'unhealthy' | 'connecting' | 'offline' | 'unknown';
+
 // The version of a host's host server, as it said as the app last connected to it (see
 // HostServerConnection.version): such as 1.6.7, the same for a container and an SSH host;
 // empty for one built by hand, which has none; or null for one from before hosts said.
