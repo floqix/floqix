@@ -484,6 +484,8 @@ export type { ClaudeProcessReading } from './interfaces/ClaudeProcessReading.ts'
 export type { ChannelTraffic } from './interfaces/ChannelTraffic.ts';
 export type { EventLoopDelay } from './interfaces/EventLoopDelay.ts';
 export type { PerformanceReading } from './interfaces/PerformanceReading.ts';
+export type { BusEventsReading } from './interfaces/BusEventsReading.ts';
+export type { BusEventListing } from './interfaces/BusEventListing.ts';
 
 // ---- A session's CPU and memory usage (see ChatPerformance.main.ts) --------------------
 

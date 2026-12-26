@@ -11,8 +11,8 @@
 //
 // It also has the connection to the host server on the local machine (local), which runs the
 // claudes of the chats there. The app starts that server itself, the first time a chat needs it,
-// or you have the local machine's health checked (see LocalHostServer), it ends with the app,
-// and the page isn't told of its status or its version.
+// you have the local machine's health checked, or you open the Performance page's Events tab (see
+// LocalHostServer), it ends with the app, and the page isn't told of its status or its version.
 //
 // Whether a session would work on a host that the app can reach is for HostHealths to say, which
 // hears of each connection here (onConnection).
@@ -102,6 +102,12 @@ export class HostConnections {
     HostConnections.localConnection ??= HostConnections.newConnection(HostConnection.LOCAL_MACHINE, HostConnections.openLocal);
     HostConnections.localConnection.connect();
     return HostConnections.localConnection;
+  }
+
+  // The connection to each host that the app has, the local machine's first, whose host server
+  // is started now when nothing has needed it yet.
+  static all() {
+    return [HostConnections.localConnection ?? HostConnections.local(), ...HostConnections.connections.values()];
   }
 
   // Calls listener each time the status of a host changes, by the host's ID.

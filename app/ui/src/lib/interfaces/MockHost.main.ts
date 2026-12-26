@@ -9,7 +9,8 @@ import type { MockAccount } from '../mockAccount.main.ts';
 // (paceMs); whether claude there can't reach Anthropic, as the host has no internet access
 // (noInternet); whether its host server is from before it could hand on the pages claude
 // opens, read those Claude makes, give a fork its worktree, install Claude Code, list a
-// project's skills, say what's at a new project's folder, or check its host's health (old);
+// project's skills, say what's at a new project's folder, check its host's health, or list the
+// events its event bus received (old);
 // and the version of its host server (version), none, as one built by hand has, unless it
 // says.
 export interface MockHost {
