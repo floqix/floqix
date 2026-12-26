@@ -1,7 +1,7 @@
 // The file --mock-claude=<file> names, which says what the mock claude does in place of its
-// own turn.
+// own turn, read for MockClaudeCli beside this file.
 import fs from 'node:fs';
-import type { MockScript } from '../../../../../lib/claude-cli/mock-claude-cli/interfaces/MockScript.main.ts';
+import type { MockScript } from './interfaces/MockScript.main.ts';
 
 export class MockScriptFile {
   // What a mock claude does in place of its own turn (see MockScript), as the file at

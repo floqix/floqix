@@ -16,7 +16,6 @@ import { SessionPermissions } from '../session-permissions/sessionPermissions.ma
 import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
 import type { ClaudeStartOptions } from './ClaudeStartOptions.main.ts';
 import { MockClaudeCli } from '../../../../../lib/claude-cli/mock-claude-cli/mockClaudeCli.main.ts';
-import { MockScriptFile } from './mockScriptFile.main.ts';
 
 export class ClaudeStart {
   // --mock-claude has each chat work with a mock claude that calls no model
@@ -28,10 +27,10 @@ export class ClaudeStart {
   private static readonly MOCK_CLAUDE = app.commandLine.hasSwitch('mock-claude');
 
   // --mock-claude=<file> has the mock answer with the turns in file instead, a turn for
-  // each message, and give what the commands in them printed (see
-  // MockScriptFile.read), as the e2e tests give it, to have Claude ask before an
-  // edit, start subagents or run a command in the background. A file it can't read leaves
-  // it answering as without one, and says why.
+  // each message, and give what the commands in them printed (see MockClaudeCli.scriptIn),
+  // as the e2e tests give it, to have Claude ask before an edit, start subagents or run a
+  // command in the background. A file it can't read leaves it answering as without one, and
+  // says why.
   private static readonly MOCK_SCRIPT = ClaudeStart.mockScript();
 
   private readonly options: ClaudeStartOptions;
@@ -158,7 +157,7 @@ export class ClaudeStart {
     const file = app.commandLine.getSwitchValue('mock-claude');
     if (!file) return undefined;
     try {
-      return MockScriptFile.read(file);
+      return MockClaudeCli.scriptIn(file);
     } catch (error) {
       console.error(`Not answering with the turns in ${file}: ${error instanceof Error ? error.message : error}`);
       return undefined;
