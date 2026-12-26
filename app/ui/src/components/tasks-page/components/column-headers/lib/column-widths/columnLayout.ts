@@ -58,20 +58,15 @@ export class ColumnLayout {
     return layout.widened('name', nameFloor, [...layout.after('name'), ...layout.before('name')]);
   }
 
-  // The widths chosen as saved, the text localStorage holds, or none for null. What's
-  // there may be anything, so only what can be a column's width is taken.
-  static chosenIn(saved: string | null): ChosenWidths {
+  // The widths chosen as saved, or none when it's undefined. What's saved may be anything, so
+  // only what can be a column's width is taken.
+  static chosenIn(saved: unknown): ChosenWidths {
     const chosen: ChosenWidths = {};
-    try {
-      const parsed: unknown = JSON.parse(saved ?? '{}');
-      const entries = new Map<string, unknown>(Object.entries(parsed ?? {}));
-      for (const { column } of TaskColumns.ALL) {
-        const width = entries.get(column);
-        if (column === 'name' || typeof width !== 'number') continue;
-        if (Number.isInteger(width) && width >= ColumnLayout.NARROWEST[column]) chosen[column] = Math.min(width, ColumnLayout.WIDEST[column]);
-      }
-    } catch {
-      // It isn't JSON, so it holds no widths.
+    const entries = new Map<string, unknown>(Object.entries(saved ?? {}));
+    for (const { column } of TaskColumns.ALL) {
+      const width = entries.get(column);
+      if (column === 'name' || typeof width !== 'number') continue;
+      if (Number.isInteger(width) && width >= ColumnLayout.NARROWEST[column]) chosen[column] = Math.min(width, ColumnLayout.WIDEST[column]);
     }
     return chosen;
   }

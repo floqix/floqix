@@ -12,6 +12,7 @@
 import { createContext, useContext } from 'react';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import type { FeatureInDevelopment } from '@/lib/interfaces/FeatureInDevelopment';
+import { JsonStorage } from '@/lib/jsonStorage';
 import { SwitchedOnFeatures } from './switchedOnFeatures';
 
 export class FeaturesInDevelopment {
@@ -48,7 +49,7 @@ export class FeaturesInDevelopment {
   // Where localStorage keeps which are switched on.
   private static readonly KEY = 'features-in-development';
 
-  private switchedOn = SwitchedOnFeatures.fromSaved(localStorage.getItem(FeaturesInDevelopment.KEY));
+  private switchedOn = SwitchedOnFeatures.fromSaved(JsonStorage.read(localStorage, FeaturesInDevelopment.KEY));
   private readonly changes = new ChangeNotifier();
 
   // The FeaturesInDevelopment that renderer.tsx made, for a component that shows or asks
@@ -70,7 +71,7 @@ export class FeaturesInDevelopment {
   // Turns the feature id on or off (on), as its switch is flipped, and keeps it so.
   switchTo(id: string, on: boolean) {
     this.switchedOn = this.switchedOn.with(id, on);
-    localStorage.setItem(FeaturesInDevelopment.KEY, this.switchedOn.saved());
+    JsonStorage.write(localStorage, FeaturesInDevelopment.KEY, this.switchedOn.saved());
     this.changes.notify();
   }
 }

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type PointerEvent, type RefObject } from 'reac
 import { EdgeDrag } from '@/components/common/lib/edgeDrag';
 import type { SortColumn } from '@/components/tasks-page/lib/taskRows';
 import { ChangeNotifier } from '@/lib/changeNotifier';
+import { JsonStorage } from '@/lib/jsonStorage';
 import { ColumnLayout, type ChosenWidths } from './columnLayout';
 
 // What the column headers draw: how wide each column is (layout), and the column whose
@@ -25,7 +26,7 @@ export class ColumnWidths {
   // How much room the table has, in px, or 0 until it's measured, the widths chosen, and
   // the drag under way.
   private room = 0;
-  private chosen = ColumnLayout.chosenIn(localStorage.getItem(ColumnWidths.KEY));
+  private chosen = ColumnLayout.chosenIn(JsonStorage.read(localStorage, ColumnWidths.KEY));
   private drag: Drag | null = null;
   // What's drawn, as those have it, and what has the headers drawn again when it changes.
   private drawn = this.laidOut();
@@ -108,7 +109,7 @@ export class ColumnWidths {
   }
 
   private save() {
-    localStorage.setItem(ColumnWidths.KEY, JSON.stringify(this.chosen));
+    JsonStorage.write(localStorage, ColumnWidths.KEY, this.chosen);
   }
 
   private laidOut(): Drawn {
