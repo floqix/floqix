@@ -3,10 +3,9 @@ import { DemoScenario, type Scenario } from '../../../lib/demoScenario';
 
 const SCENARIOS: { value: Scenario; label: string }[] = [
   { value: 'usual', label: 'A usual day' },
-  { value: 'later', label: 'Later types too' },
-  { value: 'problems', label: 'Hosts with problems' },
-  { value: 'local', label: 'Local machine only' },
-  { value: 'many', label: 'Over 1,000' },
+  { value: 'stuck', label: 'One still on the bus' },
+  { value: 'later', label: 'More types' },
+  { value: 'many', label: 'Thousands' },
   { value: 'none', label: 'None yet' },
 ];
 

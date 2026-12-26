@@ -1,9 +1,8 @@
 import { useSyncExternalStore } from 'react';
 
-// Which events the demos start from: those of a usual day on four hosts, those with types that
-// the bus doesn't carry yet, those of hosts that something is wrong with, only the local
-// machine's, more than the app keeps, or none yet.
-export type Scenario = 'usual' | 'later' | 'problems' | 'local' | 'many' | 'none';
+// Which events the demos start from: those of a usual day, the same with one that never left the
+// bus, the same with types that the bus doesn't have yet, thousands, or none yet.
+export type Scenario = 'usual' | 'stuck' | 'later' | 'many' | 'none';
 
 // The events picked over any one of the demos. They're drawn apart, so this keeps the pick for
 // them all, and every option is tried on the same events.
