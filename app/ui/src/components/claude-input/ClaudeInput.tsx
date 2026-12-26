@@ -1,4 +1,5 @@
 import { Activity, Profiler, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { motion, MotionConfig } from 'motion/react';
 import type { Transition } from 'motion/react';
 import { AgentMap } from './components/agent-map/AgentMap';
@@ -23,6 +24,7 @@ import { Conversation } from './lib/conversation';
 import { Dictation } from './lib/dictation/dictation';
 import { ForkedChat } from './lib/forkedChat';
 import { GivenAnswers } from './lib/givenAnswers';
+import { KeptLatestChange } from './lib/kept-latest-change/keptLatestChange';
 import { KeptSidePanel } from './lib/kept-side-panel/keptSidePanel';
 import { MessageToResend } from './lib/messageToResend';
 import { NextMessagePicks } from './lib/nextMessagePicks';
@@ -93,13 +95,15 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // the button in the chat's top right corner, or Ctrl+Shift+B anywhere in the chat, opens
 // and closes (ChatSidePanel). Each chat's starts closed, and opens by itself as Claude
 // reports a new commit, pull request or preview in it, or a preview again once it has
-// changed it, even after you've closed it (see KeptSidePanel). In a window too narrow for
-// both, it opens in the chat's place, and only when you open it (see toggleSidePanel).
+// changed it, even after you've closed it (see SidePanelState). In a window too narrow for
+// both, it opens in the chat's place, and only when you open it.
 //
 // Where Claude Code would ask you before Claude acts, such as before it edits a file
 // that an ask rule in the project's settings protects, Claude waits on you: what it
 // waits on (permissions) takes the text box's place, for you to allow or deny (see
-// PermissionPrompt). Questions Claude asks you are asked in the conversation instead,
+// PermissionPrompt). When that's a change to a file, all of it opens in the side panel, from
+// the prompt (see toggleDiff), and stays there once you've answered, for you to read (see
+// LatestChange). Questions Claude asks you are asked in the conversation instead,
 // where Claude asked them (see QuestionStep), and the text box stays: what you send from
 // it answers them in your own words. onPermission(request) says each as it comes, so the
 // page can tell you when the window isn't focused, and onAskingChange(asking) says
@@ -175,7 +179,8 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // What Claude made in the chat and reported, its artifacts, such as the commits it made
 // and the pull requests it opened (see ChatArtifacts in lib/chatArtifacts.ts), the chat
 // keeps with the conversation too, and its side panel shows, opening by itself as a new
-// one arrives (see takeReport and ChatSidePanel).
+// one arrives, unless you're reading a change there that waits for your answer (see takeReport
+// and ChatSidePanel).
 //
 // React's Profilers time the conversation and the text box apart, for the Performance
 // page to show which renders as you type (see recordRender).
@@ -321,14 +326,12 @@ export function ClaudeInput({
   // see QueuedMessage). A chat that starts over has them still, and so does one the app
   // reopens on, which saved them with its conversation.
   const [queue, setQueue] = useState(() => sessionStore.kept(tabId, 'queue') ?? opening?.queue ?? []);
-  // The row the chat and its side panel are in, whether it's too narrow for both, and
-  // whether you've opened the side panel in the chat's place there, which lasts until
-  // there's room for both again: then it's open or closed as sidePanel says.
+  // The row the chat and its side panel are in, what the side panel shows there, which the chat
+  // keeps too, and whether it covers the chat, as it does while it's open in a row too narrow
+  // for both.
   const rowRef = useRef<HTMLDivElement>(null);
-  const tooNarrow = SidePanelRoom.useTooNarrow(rowRef);
-  const [inPlace, setInPlace] = useState(false);
-  if (inPlace && !tooNarrow) setInPlace(false);
-  const sidePanelCovers = tooNarrow && inPlace;
+  const sidePanel = KeptSidePanel.useKeptSidePanel(tabId, SidePanelRoom.useTooNarrow(rowRef));
+  const sidePanelCovers = sidePanel.now.covers();
   // The ID of the queued message being edited in the text box, or null.
   const [editingId, setEditingId] = useState<string | null>(null);
   // What you're dictating into the text box, which the chat keeps for its Escape (see
@@ -372,6 +375,10 @@ export function ClaudeInput({
   // events below). Until then it can't know whether Claude is working, so a message you
   // send waits in the queue.
   const [caughtUp, setCaughtUp] = useState(false);
+  // The change to a file that Claude last asked you to allow, which the side panel's Changes tab
+  // shows, and the box its diff is in there.
+  const latestChange = KeptLatestChange.useKeptLatestChange(tabId, permissions, givenAnswers, caughtUp);
+  const diffRef = useRef<HTMLDivElement>(null);
   // Which of the claude CLI's sessions the next prompt goes on in: the one it named for
   // this conversation, so that each prompt continues it, or in a chat forked from
   // another's, or rolled back, that has none of its own yet, where its next message starts
@@ -710,11 +717,12 @@ export function ClaudeInput({
   // A commit, pull request or preview Claude reported (reported), taken into the chat's
   // artifacts.
   // A new one, or a preview Claude reports again once it has changed it, opens the side
-  // panel, even once you've closed it (see KeptSidePanel), and lights up in it as it
-  // arrives (see ArtifactList).
+  // panel, even once you've closed it, but not in place of a change you're reading there that
+  // waits for your answer (see SidePanelState.reported), and lights up in it as it arrives (see
+  // ArtifactList).
   function takeReport(reported: ReportedArtifact) {
     const earlier = artifactsNow.current;
-    sidePanel.takeReport(earlier, reported);
+    sidePanel.takeReport(earlier, reported, latestChange.now?.state === 'waiting');
     setArtifacts((list) => ChatArtifacts.withReport(list, reported));
   }
 
@@ -751,14 +759,16 @@ export function ClaudeInput({
     sessionStore.keep(tabId, 'heldAnswers', givenAnswers.unsent());
   }, [givenAnswers]);
 
-  // So is whether the side panel at the chat's right is open, and its tab.
-  const sidePanel = KeptSidePanel.useKeptSidePanel(tabId);
-
-  // Opens the side panel or closes it: beside the chat, or where there isn't room for both,
-  // in the chat's place, which covers the chat only when you ask it to, never by itself.
-  function toggleSidePanel() {
-    if (tooNarrow) setInPlace(!inPlace);
-    else sidePanel.toggle();
+  // Opens the change that the permission prompt asks about in the side panel, all of it, or
+  // closes it while it's in view there, which goes back to what the panel showed as you opened
+  // it. As it opens, its diff takes the focus, so the keyboard scrolls it.
+  function toggleDiff() {
+    if (sidePanel.now.shows('changes')) {
+      sidePanel.closeDiff();
+      return;
+    }
+    flushSync(() => sidePanel.openDiff());
+    diffRef.current?.focus({ preventScroll: true });
   }
 
   // Whether the session may run now, with a message, or with your answer to what Claude
@@ -902,23 +912,23 @@ export function ClaudeInput({
   // that something in the chat has taken for itself (defaultPrevented), such as an Escape
   // that closes a menu, ends the edit of a queued message or puts back a queued message
   // you're dragging, or an Escape or Ctrl+C that denies what Claude asks for (see
-  // PermissionPrompt), nor one that's still held down from that (repeat). While the side
-  // panel covers the chat, such an Escape closes the panel instead, and while you dictate
-  // into the text box, it cancels that, so it takes another to stop Claude. While what you
-  // sent waits for the session's turn to run, they take it back (see stopWaiting).
+  // PermissionPrompt and ChangeView), nor one that's still held down from that (repeat).
+  // While the side panel covers the chat, such an Escape closes the panel instead, and while
+  // you dictate into the text box, it cancels that, so it takes another to stop Claude. While
+  // what you sent waits for the session's turn to run, they take it back (see stopWaiting).
   // Ctrl+Shift+B, or Cmd+Shift+B, opens and closes the side panel from anywhere in the chat
   // (see SidePanelShortcut).
   function handleKeyDown(event: KeyboardEvent) {
     if (event.defaultPrevented) return;
     if (SidePanelShortcut.matches(event)) {
       event.preventDefault();
-      toggleSidePanel();
+      sidePanel.toggle();
       return;
     }
     if (event.repeat) return;
     if (event.key === 'Escape' && sidePanelCovers) {
       event.preventDefault();
-      toggleSidePanel();
+      sidePanel.toggle();
       return;
     }
     if (event.key === 'Escape' && dictation.isOn()) {
@@ -971,11 +981,14 @@ export function ClaudeInput({
   }
 
   // Your answer (decision) to what Claude asks you to allow (request), from the permission
-  // prompt. When allowing it for the session switches Claude to another permission mode, such
-  // as Accept Edits for every edit, the chat's later messages go in it too. If the answer can't
-  // go, the prompt says why (see GivenAnswers.errorOf).
+  // prompt, or from the change in the side panel, which then says what you answered, and gives
+  // the chat back where it covers it. When allowing it for the session switches Claude to another
+  // permission mode, such as Accept Edits for every edit, the chat's later messages go in it too.
+  // If the answer can't go, the prompt says why (see GivenAnswers.errorOf).
   async function answerPermission(request: PermissionRequest, decision: PermissionDecision) {
     if (!runId || givenAnswers.isOnItsWay(request.id)) return;
+    latestChange.answered(request.id, decision);
+    sidePanel.answered();
     const { error } = await giveAnswer({ answer: { runId, requestId: request.id, decision } });
     if (!error && decision === 'allow-session' && request.sessionMode) setSwitchedMode({ id: request.id, mode: request.sessionMode });
   }
@@ -1173,6 +1186,7 @@ export function ClaudeInput({
                     permissions={permissionRequests}
                     answering={askedFirst !== undefined && givenAnswers.isOnItsWay(askedFirst.id)}
                     answerError={askedFirst && givenAnswers.errorOf(askedFirst.id)}
+                    diffOpen={sidePanel.now.shows('changes')}
                     switchedMode={switchedMode}
                     signingIn={signInHost !== undefined}
                     covered={sidePanelCovers}
@@ -1185,6 +1199,7 @@ export function ClaudeInput({
                     onSend={send}
                     onStop={messageWaits ? stopWaiting : stop}
                     onAnswer={answerPermission}
+                    onDiffToggle={toggleDiff}
                     onSteered={addSteered}
                     onEditQueued={setEditingId}
                     onDeleteQueued={deleteQueued}
@@ -1200,15 +1215,19 @@ export function ClaudeInput({
             </div>
             <ChatSidePanel
               tabId={tabId}
-              open={tooNarrow ? inPlace : sidePanel.isOpen()}
-              covering={tooNarrow}
+              panel={sidePanel.now}
               active={active}
-              tab={sidePanel.tab()}
+              change={latestChange.now}
+              request={askedFirst?.id === latestChange.now?.id ? askedFirst : undefined}
+              answering={askedFirst !== undefined && givenAnswers.isOnItsWay(askedFirst.id)}
+              answerError={askedFirst && givenAnswers.errorOf(askedFirst.id)}
+              diffRef={diffRef}
               artifacts={artifacts}
               cwd={cwd}
               host={host}
-              onToggle={toggleSidePanel}
+              onToggle={sidePanel.toggle}
               onTabChange={sidePanel.showTab}
+              onAnswer={answerPermission}
             />
           </div>
         </div>

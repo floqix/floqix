@@ -141,11 +141,13 @@ const DICTATION_HINTS = {
 // While Claude waits on you to allow or deny something in the run it's working on
 // (permissions, the oldest first), the first takes the box's place (PermissionPrompt),
 // under the queue, and your answer goes to onAnswer(request, decision). While it's on its way
-// (answering), it takes no other, and answerError says why the last one couldn't go. The box
-// keeps what you were writing meanwhile, and comes back with it once they're all answered,
-// with the cursor in it unless something else took the focus. Allowing one for the session
-// can switch the box's permission mode, such as to Accept Edits for every edit, for the
-// chat's later messages (switchedMode; see TextBoxContents).
+// (answering), it takes no other, and answerError says why the last one couldn't go. Its Open
+// diff goes to onDiffToggle, which opens all of a change to a file in the chat's side panel,
+// or closes it while it's in view there (diffOpen). The box keeps what you were writing
+// meanwhile, and comes back with it once they're all answered, with the cursor in it unless
+// something else took the focus. Allowing one for the session can switch the box's permission
+// mode, such as to Accept Edits for every edit, for the chat's later messages (switchedMode;
+// see TextBoxContents).
 //
 // While the conversation ends in the card that signs Claude in on the chat's host
 // (signingIn; see SignInCard), the box stays as it is, and the cursor goes to it once the
@@ -170,6 +172,7 @@ interface TextBoxProps {
   permissions: PermissionRequest[];
   answering: boolean;
   answerError: string | undefined;
+  diffOpen: boolean;
   switchedMode: SwitchedMode | null;
   signingIn: boolean;
   covered: boolean;
@@ -182,6 +185,7 @@ interface TextBoxProps {
   onSend: (text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) => void;
   onStop: () => void;
   onAnswer: (request: PermissionRequest, decision: PermissionDecision) => void;
+  onDiffToggle: () => void;
   onSteered: (message: { id: string; text: string; files: SentFile[]; at: number }) => void;
   onEditQueued: (id: string) => void;
   onDeleteQueued: (id: string) => void;
@@ -210,6 +214,7 @@ export function TextBox({
   permissions,
   answering,
   answerError,
+  diffOpen,
   switchedMode,
   signingIn,
   covered,
@@ -222,6 +227,7 @@ export function TextBox({
   onSend,
   onStop,
   onAnswer,
+  onDiffToggle,
   onSteered,
   onEditQueued,
   onDeleteQueued,
@@ -493,6 +499,8 @@ export function TextBox({
           more={permissions.length - 1}
           answering={answering}
           error={answerError}
+          diffOpen={diffOpen}
+          onDiffToggle={onDiffToggle}
           onAnswer={(decision) => onAnswer(permissions[0], decision)}
         />
       )}
