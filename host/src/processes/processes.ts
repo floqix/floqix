@@ -26,6 +26,7 @@ import { Protocol, type ProcessEventBody, type Signal } from '../protocol.ts';
 import { RealClaudeCli } from '../claude-cli/realClaudeCli.ts';
 import { RealClaudeInstaller } from '../claude-installer/realClaudeInstaller.ts';
 import { Refusal } from '../refusal.ts';
+import { ServerEnvironment } from '../serverEnvironment.ts';
 
 export class Processes {
   private readonly processes = new Map<string, Process>();
@@ -77,15 +78,13 @@ export class Processes {
     return proc;
   }
 
-  // The environment proc's claude runs in: the server's, without NODE_OPTIONS, which is for
-  // the server, as Node runs it. The claude that Anthropic's package installs isn't Node,
-  // but reads it all the same, and given an option it doesn't know, exits at once (see the
-  // app's claudeCommand.main.ts). When the app opens its links, it has a browser too, which
-  // hands them to the server, and the process's name, for that to say whose they are. A claude
-  // that the app gave runs in the environment it gave with it.
+  // The environment proc's claude runs in: the server's (see ServerEnvironment). When the app
+  // opens its links, it has a browser too, which hands them to the server, and the process's
+  // name, for that to say whose they are. A claude that the app gave runs in the environment it
+  // gave with it.
   private environmentOf(proc: Process) {
     if (proc.claude) return proc.claude.env;
-    const servers = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== 'NODE_OPTIONS'));
+    const servers = ServerEnvironment.forPrograms();
     return proc.links ? { ...servers, BROWSER: this.browser, HOST_SERVER_PROCESS: proc.name } : servers;
   }
 
