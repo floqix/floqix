@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
-import { ArrowUpCircle, ChartPie, CodeCircle } from '@mynaui/icons-react';
+import { ArrowUpCircle, ChartPie, CodeCircle, Key } from '@mynaui/icons-react';
 import type { SettingsTab } from '../SettingsPage';
 
-// The Settings page's tabs, listed down its left: Updates, Usage and In development, the
-// one open (open) selected. A click on a tab opens it through onOpen. Screen readers hear
-// the open one as the current page.
+// The Settings page's tabs, listed down its left: Updates, Usage, Project access and In
+// development, the one open (open) selected. A click on a tab opens it through onOpen.
+// Screen readers hear the open one as the current page.
 interface SettingsTabsProps {
   open: SettingsTab;
   onOpen: (tab: SettingsTab) => void;
@@ -21,6 +21,13 @@ export function SettingsTabs({ open, onOpen }: SettingsTabsProps) {
         onOpen={onOpen}
       />
       <TabButton tab="usage" label="Usage" icon={<ChartPie size={14} aria-hidden="true" />} open={open === 'usage'} onOpen={onOpen} />
+      <TabButton
+        tab="project-access"
+        label="Project access"
+        icon={<Key size={14} aria-hidden="true" />}
+        open={open === 'project-access'}
+        onOpen={onOpen}
+      />
       <TabButton
         tab="in-development"
         label="In development"
