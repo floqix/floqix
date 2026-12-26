@@ -13,7 +13,7 @@ The app (`app/ui/`), the host server (`app/host/`) and the end-to-end tests (`e2
 
 As the user asked, code that serves one unit of work, such as billing or talking to a host, goes in one folder behind one public class, and nothing outside the folder uses anything else in it. Then whoever works on something else never has to read what's in there. Behind a `Billing` class with `authorize()`, `pay()`, `refund()` and `cancel()` there may be thousands of lines, yet someone changing how tasks are created knows from the folder's name that none of them matter to that change, and someone who takes a payment reads four methods. Without the class, any file in there could be one that a change has to touch, so they'd all have to be read to find out.
 
-Always put this first, when you write code and when you refactor it: which unit of work is this, and what does everyone else need of it? An abstraction is worth as much as its public class lets a reader skip. What this section rests on, from Parnas's modules to Ousterhout's deep classes, is in [sources.md](sources.md).
+Always put this first, when you write code and when you refactor it: which unit of work is this, and what does everyone else need of it? An abstraction is worth as much as its public class lets a reader skip. The app's units of work that several parts of it use, each with its class, are listed in `app/ui/src/lib/CLAUDE.md`. What this section rests on, from Parnas's modules to Ousterhout's deep classes, is in [sources.md](sources.md).
 
 ### Business logic, and what any project has
 
@@ -40,7 +40,7 @@ const page = await HostClients.of(hostId)?.previewPage(file);
 
 ### The public class
 
-- First write the line that the business logic should read as, then the class that makes it work: `host.previewPage(file)`, `claude.sendPrompt(text)`.
+- First write the line that the business logic should read as, then the class that makes it work: `host.previewPage(file)`, `claude.sendMessage(id, content)`.
 - Name each method for what the caller wants, never for how it's done. `request('previewPage', { file })` hides little, as every caller still has to know the protocol: a message's name, its fields, and what comes back.
 - Hide what's hard, and what's likely to change: a protocol, a file's format, which program does it and with which options, how long to wait, and when to try again. When one of those changes, only this folder should.
 - Take and give the app's own types, and say what went wrong in the caller's terms: that the host server is too old to fork a session, not that it has no such method.
