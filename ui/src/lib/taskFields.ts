@@ -1,9 +1,9 @@
-import type { Project, Task } from './bridge.ts';
+import type { Project, Task, TaskAuthor } from './bridge.ts';
 
 // How a task's fields read, on the Tasks page and to Claude: its ID, its status and its
-// priority, each listed in the order its menu has them, the name of its project, and the
-// day it was created. Node runs it too, for the main process and the tests, and finds our
-// files by their paths, with .ts.
+// priority, each listed in the order its menu has them, the name of its project, the day it
+// was created, and Claude's part in what it says. Node runs it too, for the main process and
+// the tests, and finds our files by their paths, with .ts.
 export class TaskFields {
   // The longest name a task takes, in characters, as long as a session's.
   static readonly MAX_NAME = 100;
@@ -61,5 +61,13 @@ export class TaskFields {
     const created = new Date(task.createdAt);
     const day = created.getFullYear() === new Date().getFullYear() ? TaskFields.DAY.format(created) : TaskFields.DAY_AND_YEAR.format(created);
     return task.createdBy ? `${day} by Claude` : day;
+  }
+
+  // What Claude did to a task that isn't in your words alone, as its page and the message that
+  // has Claude start on it say: it created the task, or changed what one of yours says, in the
+  // session given as its author. undefined for a task that only you have written.
+  static claudesPart({ createdBy, changedBy }: Task): { did: 'created' | 'changed'; author: TaskAuthor } | undefined {
+    if (createdBy) return { did: 'created', author: createdBy };
+    return changedBy && { did: 'changed', author: changedBy };
   }
 }

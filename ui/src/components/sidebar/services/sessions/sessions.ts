@@ -60,9 +60,10 @@
 // The Tasks row, under Projects, opens the Tasks page in the chat's place as they do
 // (page 'tasks'), a row to each task, each written down for Claude, as a ticket is for a
 // teammate: { id, name, description, images, projectId, status, priority, createdAt,
-// createdBy }, projectId being the project it's for, or null for none, status where it stands
-// (see Task), none for a new one, priority how much it matters, createdAt when it was created,
-// and createdBy the session whose Claude created it, when it wasn't you. A click
+// createdBy, changedBy }, projectId being the project it's for, or null for none, status where
+// it stands (see Task), none for a new one, priority how much it matters, createdAt when it was
+// created, createdBy the session whose Claude created it, when it wasn't you, and changedBy the
+// one whose Claude changed what one of yours says. A click
 // on a task's name opens the task's page in the page's place (page 'task', openTaskId),
 // whose back button goes back to the Tasks page. Either stays open through a reload. What
 // you pick in a task's row, in the bar for the rows selected, or on the task's page changes
@@ -318,7 +319,7 @@ export class Sessions {
   // none, or the one it works on isn't at To do.
   readonly taskPromptOf = (tab: Tab) => {
     const task = this.now.tasks.find((each) => each.id === tab.taskId);
-    return task?.status === 'todo' ? TaskPrompt.of(task, tab.lastMessageAt !== undefined) : undefined;
+    return task?.status === 'todo' ? TaskPrompt.of(task, tab) : undefined;
   };
 
   // The images that go with that message: those of the task the tab works on, if it has any.
