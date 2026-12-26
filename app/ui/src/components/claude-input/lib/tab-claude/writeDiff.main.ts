@@ -45,8 +45,8 @@ export class WriteDiff {
   // lines: each edit's old text as removed lines and its new text as added ones, and a
   // whole file's content, or a notebook cell's, as added lines. Unlike the result's
   // hunks, these have no line numbers and no unchanged lines around them. A permission
-  // request for a write shows the change it asks for this way (see
-  // permissionRequests.main.ts).
+  // request for a write shows the change it asks for this way only when that can't be
+  // compared with the file (see ProposedChanges).
   static callPatchLines(call: Record<string, unknown> = {}) {
     const edit = (each: unknown) => {
       // An object from claude's JSON, each of whose fields is checked before use.

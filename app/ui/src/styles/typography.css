@@ -124,8 +124,12 @@
      src/components/claude-input/components/agent-step/components/timeline-step/components/tool-call-box/ToolCallBox.tsx
      ("IN" and "OUT" in the box under a step) and
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
-     (the Esc on a permission prompt's Deny, and how many more wait, with
-     tabular-nums), and in the card that asks the questions Claude asks you, in
+     (how many more permission requests wait, with tabular-nums),
+     src/components/claude-input/components/permission-buttons/PermissionButtons.tsx
+     (the Esc on a permission prompt's Deny) and
+     src/components/claude-input/components/LineCounts.tsx
+     (how many lines a change that Claude asks to make adds and deletes, in font-mono,
+     with tabular-nums), and in the card that asks the questions Claude asks you, in
      src/components/claude-input/components/message-list/components/question-step/components/question-card/:
      QuestionCard.tsx (the Esc on Skip, and which question shows, "1 of 3", with
      tabular-nums) and components/choice-list/components/ChoiceRow.tsx and
@@ -284,8 +288,13 @@
      src/components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/components/command-body/CommandBody.tsx
      (the note under a long output) and
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
-     (a permission prompt's Deny and Allow once, and why an answer couldn't go,
-     in red),
+     (why an answer to a permission prompt couldn't go, in red),
+     src/components/claude-input/components/permission-buttons/PermissionButtons.tsx
+     (Deny and Allow once),
+     src/components/claude-input/components/chat-side-panel/components/change-view/ChangeView.tsx
+     (on the side panel's Changes tab, the path of the file Claude asks to change, under
+     the title, and why an answer couldn't go, in red) and its components/AnswerNote.tsx
+     (what you answered, beside the title),
      src/components/claude-input/components/message-list/components/question-step/components/question-card/QuestionCard.tsx
      (a question's chip, Skip, Next and Send answers, and why your answers
      couldn't go, in red),
@@ -364,6 +373,8 @@
      (why a change failed, in red),
      src/components/claude-input/components/Diff.tsx
      (the note under a truncated diff),
+     src/components/claude-input/components/proposed-diff/ProposedDiff.tsx
+     (what's true of the change Claude asks to make as a whole, over it and under it),
      src/components/claude-input/components/message-list/components/turn-minimap/components/TurnPreview.tsx
      (the start of the reply on a turn's card),
      src/components/claude-input/components/text-box/components/queued-messages/components/QueuedRow.tsx
@@ -381,6 +392,7 @@
      src/pages/ReviewPage.tsx
      (each option's for and against) and
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
+     and src/components/claude-input/components/chat-side-panel/components/change-view/ChangeView.tsx
      (why claude asks, under a permission prompt's question) and in
      src/components/claude-input/components/message-list/components/question-step/components/question-card/:
      QuestionCard.tsx ("Pick as many as you like.") and
@@ -402,8 +414,9 @@
      src/components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/components/ToolBody.tsx
      (what a tool was called with),
      src/components/claude-input/components/Diff.tsx
-     (the diff of a file Claude changed, or a subagent changed, or that Claude
-     asks to make),
+     (the diff of a file Claude changed, or a subagent changed),
+     src/components/claude-input/components/proposed-diff/ProposedDiff.tsx
+     (the diff of a change Claude asks to make),
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
      (the command, path or input a permission request is about),
      src/components/claude-input/components/message-list/components/question-step/components/question-card/components/choice-list/ChoiceList.tsx
@@ -547,6 +560,7 @@
      src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
      (a reply's fifth level of heading) and
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
+     and src/components/claude-input/components/chat-side-panel/components/change-view/ChangeView.tsx
      (a permission prompt's question), and in the card that asks the questions
      Claude asks you, in
      src/components/claude-input/components/message-list/components/question-step/components/question-card/:
@@ -641,7 +655,9 @@
      components/commit-view/CommitView.tsx (a commit's title, heading its own view in
      the side panel), and
      src/components/claude-input/components/chat-side-panel/components/chat-performance/ChatPerformance.tsx
-     (Performance, the panel's title on its Performance tab). */
+     (Performance, the panel's title on its Performance tab) and
+     src/components/claude-input/components/chat-side-panel/components/change-view/ChangeView.tsx
+     (Changes, its title on its Changes tab). */
   --text-subtitle: 15px;
   --text-subtitle--line-height: 1.42;
   --text-subtitle--font-weight: 600;
