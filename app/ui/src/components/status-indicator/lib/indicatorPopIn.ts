@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 import type { SessionState } from '@/lib/sessionStates';
 
 // Whether a session's status indicator pops in (see StatusIndicator): a question mark that
@@ -10,9 +11,9 @@ import type { SessionState } from '@/lib/sessionStates';
 // One IndicatorPopIn watches one session's indicator, made by useIndicatorPopIn for the
 // StatusIndicator that calls it.
 export class IndicatorPopIn {
-  // Whether the indicator pops in now, and what to tell when that changes.
+  // Whether the indicator pops in now, and what has it drawn again when that changes.
   private popping = false;
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
   // The state whose indicator was shown last time, so that only one that comes now pops in.
   private shown: SessionState;
 
@@ -28,7 +29,7 @@ export class IndicatorPopIn {
     const made = useRef<IndicatorPopIn | null>(null);
     made.current ??= new IndicatorPopIn(state);
     const popIn = made.current;
-    useSyncExternalStore(popIn.subscribe, popIn.isPopping);
+    ChangeNotifier.useChanges(popIn.changes);
 
     useLayoutEffect(() => popIn.show(state), [state]);
 
@@ -36,24 +37,19 @@ export class IndicatorPopIn {
   }
 
   // Whether the indicator pops in now.
-  readonly isPopping = () => this.popping;
+  isPopping() {
+    return this.popping;
+  }
 
   // The pop-in has played out.
   ended() {
     this.change(false);
   }
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
   private change(popping: boolean) {
     if (popping === this.popping) return;
     this.popping = popping;
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 
   // The session's state is this one now (state), whose indicator pops in if it has just
