@@ -46,14 +46,15 @@ type Printed = {
 // (noTasks); all of the tasks too, in one that works on none (anyTask); and the one it works
 // on too, in one that works on a task (onTask).
 function noTasks() {
-  return { tabId: MockSavedTabs.ON_NO_TASK, sessions: new MockSavedTabs().allSessions() };
+  const saved = new MockSavedTabs();
+  return { tabId: MockSavedTabs.ON_NO_TASK, sessions: saved.allSessions(), access: saved.projectAccess() };
 }
 function anyTask() {
   return { ...noTasks(), tasks: new MockSavedTabs().savedTasks() };
 }
 function onTask() {
   const saved = new MockSavedTabs();
-  return { tabId: MockSavedTabs.ON_TASK, sessions: saved.allSessions(), tasks: saved.savedTasks(), task: saved.sessionTask() };
+  return { tabId: MockSavedTabs.ON_TASK, sessions: saved.allSessions(), access: saved.projectAccess(), tasks: saved.savedTasks(), task: saved.sessionTask() };
 }
 
 // The answer to message, sent under the name server, from the server of session, or of one
@@ -66,7 +67,7 @@ function send(message: JsonRpcMessage, session: ConstructorParameters<typeof App
   return { reply: answer.response?.response?.mcp_response, reported };
 }
 
-test('claude starts with the server declared as one the app runs, whose calls time out after ten seconds, and its tools allowed', () => {
+test('claude starts with the server declared as one the app runs, whose calls time out after ten seconds, and its tools allowed but for the one that asks you', () => {
   // Given
   const server = new AppMcpServer(() => {}, noTasks());
 
@@ -75,7 +76,7 @@ test('claude starts with the server declared as one the app runs, whose calls ti
 
   // Then
   const config = '{"mcpServers":{"floqix":{"type":"sdk","name":"floqix","timeout":10000}}}';
-  assert.deepEqual(args, ['--mcp-config', config, '--allowedTools', 'mcp__floqix__report_artifact', 'mcp__floqix__list_sessions']);
+  assert.deepEqual(args, ['--mcp-config', config, '--allowedTools', 'mcp__floqix__report_artifact', 'mcp__floqix__list_sessions', 'mcp__floqix__read_session']);
 });
 
 test('the tools for the tasks are allowed too, once there are tasks', () => {
@@ -86,8 +87,20 @@ test('the tools for the tasks are allowed too, once there are tasks', () => {
   const args = server.args();
 
   // Then
-  const allowed = ['report_artifact', 'list_sessions', 'list_tasks', 'get_task', 'set_task_status'].map((name) => `mcp__floqix__${name}`);
+  const allowed = ['report_artifact', 'list_sessions', 'read_session', 'list_tasks', 'get_task', 'set_task_status'].map((name) => `mcp__floqix__${name}`);
   assert.deepEqual(args.slice(args.indexOf('--allowedTools')), ['--allowedTools', ...allowed]);
+});
+
+test("only the server's own tool that needs your permission each time says what the chat asks you", () => {
+  // Given
+  const server = new AppMcpServer(() => {}, onTask());
+  const names = ['mcp__floqix__request_access', 'mcp__floqix__read_session', 'request_access', 'mcp__other__request_access', undefined];
+
+  // When
+  const tools = names.map((name) => server.toolThatAsks(name)?.name);
+
+  // Then
+  assert.deepEqual(tools, ['request_access', undefined, undefined, undefined, undefined]);
 });
 
 test('only an MCP message is for the server', () => {
@@ -161,6 +174,8 @@ test('it lists its tools, with only report_artifact loaded from the start, with 
   assert.deepEqual(tools, [
     { name: 'report_artifact', meta: { 'anthropic/alwaysLoad': true } },
     { name: 'list_sessions', meta: undefined },
+    { name: 'read_session', meta: undefined },
+    { name: 'request_access', meta: { 'anthropic/requiresUserInteraction': true } },
   ]);
 });
 
@@ -178,6 +193,8 @@ test('it lists the tools for the tasks too, loaded from the start, once there ar
   assert.deepEqual(tools, [
     { name: 'report_artifact', meta },
     { name: 'list_sessions', meta: undefined },
+    { name: 'read_session', meta: undefined },
+    { name: 'request_access', meta: { 'anthropic/requiresUserInteraction': true } },
     { name: 'list_tasks', meta },
     { name: 'get_task', meta },
     { name: 'set_task_status', meta },
@@ -195,7 +212,7 @@ test("every session's Claude is told from the start to ask you with a question w
   assert.match(reply?.result?.instructions ?? '', /^Floqix, the app you run in, tells the user when you end a turn, but not while .* in the background is still running.* ask with AskUserQuestion/);
 });
 
-test("every session's Claude is told from the start of the tool that lists your sessions, wherever they run", () => {
+test("every session's Claude is told from the start of the tools that list your sessions, wherever they run, and read one", () => {
   // Given
   const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
 
@@ -203,7 +220,7 @@ test("every session's Claude is told from the start of the tool that lists your 
   const { reply } = send(initialize);
 
   // Then
-  assert.match(reply?.result?.instructions ?? '', /\n\nlist_sessions lists the user's sessions in Floqix wherever they run: .* ListAgents lists only those on the machine you run on\.$/);
+  assert.match(reply?.result?.instructions ?? '', /\n\nlist_sessions lists the user's sessions in Floqix wherever they run: .* ListAgents lists only those on the machine you run on\. read_session reads what was said in one\.$/);
 });
 
 test("the Claude of a session on a task is told that it works on one too, and to keep the task's status true", () => {
@@ -454,5 +471,5 @@ test('claude connects to the server and lists its tools, without calling the mod
   const connected = (await status).response?.response?.mcpServers?.find((each) => each.name === AppMcpServer.NAME);
 
   // Then
-  assert.deepEqual({ status: connected?.status, tools: connected?.tools?.map((tool) => tool.name) }, { status: 'connected', tools: ['report_artifact', 'list_sessions', 'list_tasks', 'get_task', 'set_task_status'] });
+  assert.deepEqual({ status: connected?.status, tools: connected?.tools?.map((tool) => tool.name) }, { status: 'connected', tools: ['report_artifact', 'list_sessions', 'read_session', 'request_access', 'list_tasks', 'get_task', 'set_task_status'] });
 });

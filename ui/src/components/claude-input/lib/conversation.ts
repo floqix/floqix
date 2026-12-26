@@ -17,6 +17,12 @@ export class Conversation {
     return [...messages.filter((message) => !later.includes(message)), Conversation.message(answer), ...later];
   }
 
+  // The conversation (messages) with each of answers in it that it doesn't leave out, in the
+  // order they came.
+  static withAnswers(messages: ChatMessage[], answers: Answer[]): ChatMessage[] {
+    return answers.filter((answer) => !Conversation.leavesOut(answer)).reduce((before, answer) => Conversation.withAnswer(before, answer), messages);
+  }
+
   // The conversation (messages) as the chat shows it while a message you sent (message)
   // waits for the session's turn to run (see ConcurrencyLimit): with the message at its end,
   // where it stays once it goes. One you sent before the chat opened, at openedAt (a

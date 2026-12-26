@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow } from 'electron';
-import type { Chat, Events, SavedChat, SavedSessions, SavedTabs, Task } from '../../lib/bridge.ts';
+import type { Chat, Events, ProjectAccess, SavedChat, SavedSessions, SavedTabs, Task } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { JsonFile } from '../../lib/jsonFile.main.ts';
 import { PendingChanges } from './pendingChanges.main.ts';
@@ -38,8 +38,7 @@ export class SessionStore {
       if (!Array.isArray(saved?.tabs)) return undefined;
       const chats: SavedSessions['chats'] = {};
       for (const tab of saved.tabs) {
-        // What the file holds is what the page saved there (see sessions:save-chat).
-        if (SessionStore.isTabId(tab?.id)) chats[tab.id] = JsonFile.read(SessionStore.chatFile(tab.id)) as SavedChat | undefined;
+        if (SessionStore.isTabId(tab?.id)) chats[tab.id] = SessionStore.savedChat(tab.id);
       }
       return { ...saved, chats };
     });
@@ -75,11 +74,25 @@ export class SessionStore {
     return JsonFile.read(SessionStore.tabsFile()) as SavedTabs | undefined;
   }
 
+  // The conversation of the tab with the ID id as it was last saved, or undefined when none
+  // is.
+  static savedChat(id: number) {
+    // What the file holds is what the page saved there (see sessions:save-chat).
+    return JsonFile.read(SessionStore.chatFile(id)) as SavedChat | undefined;
+  }
+
   // Sets the status of the task whose ID is taskId, as Claude does (see SetTaskStatusTool
   // in app-mcp-server/), for the page to show.
   static setTaskStatus(taskId: number, status: Task['status']) {
     const number = SessionStore.change((saved) => ({ ...saved, tasks: saved.tasks?.map((task) => (task.id === taskId ? { ...task, status } : task)) }));
     SessionStore.tellPage('sessions:task-status', taskId, status, number);
+  }
+
+  // Lets the sessions in one project read those in another (access), as you've just allowed in
+  // a chat (see RequestAccessTool in app-mcp-server/), for the page to list in Settings.
+  static allowAccess(access: ProjectAccess) {
+    const number = SessionStore.change((saved) => ({ ...saved, projectAccess: [...(saved.projectAccess ?? []), access] }));
+    SessionStore.tellPage('sessions:access-allowed', access, number);
   }
 
   // Calls listener with the tab's ID and its conversation each time a tab's

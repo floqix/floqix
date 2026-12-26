@@ -1,15 +1,16 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the app's own MCP server, one for each session's claude, which gives Claude a
 // tool to report what it has made in the session, for the side panel to show (see
-// ReportArtifactTool in reportArtifactTool.main.ts), one to list your sessions, wherever
-// they run (see ListSessionsTool, in list-sessions-tool/), and once you've written down a
-// task, tools to list the tasks on the Tasks page, to read one, and to set its status, for
-// that page to show (see ListTasksTool, GetTaskTool and SetTaskStatusTool, beside it). Its
-// instructions, which claude tells Claude from the start, say how to reach you while
-// something runs in the background (see ATTENTION_INSTRUCTIONS), how to see your other
-// sessions (see SESSIONS_INSTRUCTIONS), in a session on a host, that you may have no
-// terminal there (see HOST_INSTRUCTIONS), and in one on a task, to keep its status true (see
-// TASK_INSTRUCTIONS).
+// ReportArtifactTool in reportArtifactTool.main.ts), tools to list your sessions, wherever
+// they run, to read what was said in one, and to ask you for access to another project's (see
+// ListSessionsTool, ReadSessionTool and RequestAccessTool, each in its own folder), and once
+// you've written down a task, tools to list the tasks on the Tasks page, to read one, and to
+// set its status, for that page to show (see ListTasksTool, GetTaskTool and
+// SetTaskStatusTool, beside it). Its instructions, which claude tells Claude from the start,
+// say how to reach you while something runs in the background (see ATTENTION_INSTRUCTIONS),
+// how to see your other sessions (see SESSIONS_INSTRUCTIONS), in a session on a host, that
+// you may have no terminal there (see HOST_INSTRUCTIONS), and in one on a task, to keep its
+// status true (see TASK_INSTRUCTIONS).
 //
 // The server runs in the app rather than as a program of its own, as the Claude Agent SDK
 // runs the tools an app gives Claude (its createSdkMcpServer): claude is started with the
@@ -33,6 +34,7 @@
 import type { AllSessions } from '../allSessions.main.ts';
 import type { Artifact, McpTool } from '../bridge.ts';
 import type { McpMessageRequest } from './interfaces/McpMessageRequest.main.ts';
+import type { SavedProjectAccess } from '../savedProjectAccess.main.ts';
 import type { SavedTasks } from '../savedTasks.main.ts';
 import type { SessionTask } from '../sessionTask.main.ts';
 import type { AppMcpTool } from './interfaces/AppMcpTool.main.ts';
@@ -42,7 +44,9 @@ import { ListTasksTool } from './listTasksTool.main.ts';
 import { McpErrorOutput } from './mcp-message-handlers/mcpErrorOutput.main.ts';
 import { McpMessageHandlers } from './mcp-message-handlers/mcpMessageHandlers.main.ts';
 import { McpMessageInput } from './mcp-message-handlers/mcpMessageInput.main.ts';
+import { ReadSessionTool } from './read-session-tool/readSessionTool.main.ts';
 import { ReportArtifactTool } from './report-artifact-tool/reportArtifactTool.main.ts';
+import { RequestAccessTool } from './request-access-tool/requestAccessTool.main.ts';
 import { SetTaskStatusTool } from './setTaskStatusTool.main.ts';
 
 export class AppMcpServer {
@@ -55,10 +59,12 @@ export class AppMcpServer {
   // lib/systemMcpServers.main.ts), with the tools it gives Claude: those in every
   // session, then those for the tasks, once you've written one down.
   static readonly DESCRIPTION =
-    "Lets Claude show you what it made in a session, in the side panel beside the chat: each commit it makes, each pull request it opens, and each page it makes for you to look at, such as a mockup. It also lets Claude list your sessions, wherever they run, and once you've written down a task, list your tasks, read each one and set its status.";
+    "Lets Claude show you what it made in a session, in the side panel beside the chat: each commit it makes, each pull request it opens, and each page it makes for you to look at, such as a mockup. It also lets Claude list your sessions, wherever they run, and read what was said in those in its own project, and once you've allowed it, in another. Once you've written down a task, it lets Claude list your tasks, read each one and set its status.";
   static readonly TOOLS: McpTool[] = [
     { name: ReportArtifactTool.NAME, description: ReportArtifactTool.DESCRIPTION },
     { name: ListSessionsTool.NAME, description: ListSessionsTool.DESCRIPTION },
+    { name: ReadSessionTool.NAME, description: ReadSessionTool.DESCRIPTION },
+    { name: RequestAccessTool.NAME, description: RequestAccessTool.DESCRIPTION },
     { name: ListTasksTool.NAME, description: ListTasksTool.DESCRIPTION },
     { name: GetTaskTool.NAME, description: GetTaskTool.DESCRIPTION },
     { name: SetTaskStatusTool.NAME, description: SetTaskStatusTool.DESCRIPTION_ON_NO_TASK },
@@ -77,9 +83,10 @@ export class AppMcpServer {
 
   // What the server tells every session's Claude next: that it can list your sessions, as a
   // Claude in a container or on an SSH host would otherwise take those that Claude Code's
-  // own ListAgents finds on its machine for all there are, or say it can't see any. The tool
-  // isn't loaded from the start (see ListSessionsTool), so this is where Claude hears of it.
-  private static readonly SESSIONS_INSTRUCTIONS = `${ListSessionsTool.NAME} lists the user's sessions in Floqix wherever they run: on their local machine, in containers and on SSH hosts. ListAgents lists only those on the machine you run on.`;
+  // own ListAgents finds on its machine for all there are, or say it can't see any, and that
+  // it can read them. The tools aren't loaded from the start (see ListSessionsTool), so this
+  // is where Claude hears of them. The one that asks you for access, the one that reads names.
+  private static readonly SESSIONS_INSTRUCTIONS = `${ListSessionsTool.NAME} lists the user's sessions in Floqix wherever they run: on their local machine, in containers and on SSH hosts. ListAgents lists only those on the machine you run on. ${ReadSessionTool.NAME} reads what was said in one.`;
 
   // What the server tells the Claude of a session that works on a task as well: that it
   // does, and to keep the task's status true, unless you ask otherwise (see "What the app
@@ -109,17 +116,27 @@ export class AppMcpServer {
   private readonly messages: McpMessageHandlers;
 
   // The server for the session whose ID is tabId, among all of sessions, which hands report
-  // each artifact Claude reports in it, and gives Claude the tools for the tasks on the Tasks
-  // page (tasks), when there are any, which are for the one the session works on (task)
-  // unless Claude names another, and the instructions for that one, when it works on one, and
-  // for a session on a host, when it's on one (onHost).
+  // each artifact Claude reports in it, lets Claude read the sessions that it may (access), and
+  // gives Claude the tools for the tasks on the Tasks page (tasks), when there are any, which
+  // are for the one the session works on (task) unless Claude names another, and the
+  // instructions for that one, when it works on one, and for a session on a host, when it's on
+  // one (onHost).
   constructor(
     report: (artifact: Artifact) => void,
-    { tabId, sessions, tasks, task, onHost = false }: { tabId: number; sessions: AllSessions; tasks?: SavedTasks; task?: SessionTask; onHost?: boolean },
+    {
+      tabId,
+      sessions,
+      access,
+      tasks,
+      task,
+      onHost = false,
+    }: { tabId: number; sessions: AllSessions; access: SavedProjectAccess; tasks?: SavedTasks; task?: SessionTask; onHost?: boolean },
   ) {
     this.tools = [
       new ReportArtifactTool(report),
       new ListSessionsTool(sessions, tabId),
+      new ReadSessionTool(sessions, access, tabId),
+      new RequestAccessTool(sessions, access, tabId),
       ...(tasks ? [new ListTasksTool(tasks), new GetTaskTool(tasks, task), new SetTaskStatusTool(tasks, task)] : []),
     ];
     const instructions = [
@@ -140,16 +157,24 @@ export class AppMcpServer {
   // claude's arguments that start it with the server, declared as the Claude Agent SDK
   // declares one it runs itself, so claude hands the app the server's messages (see
   // answer), with how long a call may take (see TIMEOUT_MS), and with its tools allowed, so
-  // Claude calls them without asking you, as they change nothing that Claude works on.
-  // claude adds the tools a later --allowedTools names to these, as for the rules you've
-  // allowed for a session (see SessionGrants.grantArgs).
+  // Claude calls them without asking you, as they change nothing that Claude works on, but for
+  // those that need your permission each time (see toolThatAsks). claude adds the tools a
+  // later --allowedTools names to these, as for the rules you've allowed for a session (see
+  // SessionGrants.grantArgs).
   args() {
     return [
       '--mcp-config',
       JSON.stringify({ mcpServers: { [AppMcpServer.NAME]: { type: 'sdk', name: AppMcpServer.NAME, timeout: AppMcpServer.TIMEOUT_MS } } }),
       '--allowedTools',
-      ...this.tools.map((tool) => `mcp__${AppMcpServer.NAME}__${tool.name}`),
+      ...this.tools.filter((tool) => !tool.asks).map(AppMcpServer.nameToClaude),
     ];
+  }
+
+  // The tool of the server's that claude asks to use by the name it knows it by (name), when
+  // it's one that needs your permission each time, and says what the chat asks you (see asks
+  // in AppMcpTool), or undefined for any other, which the chat asks about in claude's words.
+  toolThatAsks(name: string | undefined) {
+    return this.tools.find((tool) => tool.asks && AppMcpServer.nameToClaude(tool) === name);
   }
 
   // claude's line answering its request with the ID id, an MCP message for a server the
@@ -163,5 +188,10 @@ export class AppMcpServer {
         ? this.messages.handle(new McpMessageInput(message))
         : new McpErrorOutput(message.id, -32601, `The app runs no MCP server named ${String(request.server_name)}.`);
     return `${JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: id, response: { mcp_response: reply } } })}\n`;
+  }
+
+  // The name claude knows a tool of the server's by, such as mcp__floqix__report_artifact.
+  private static nameToClaude(tool: AppMcpTool) {
+    return `mcp__${AppMcpServer.NAME}__${tool.name}`;
   }
 }

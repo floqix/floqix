@@ -34,6 +34,7 @@ import type { UserMessage } from './interfaces/UserMessage.ts';
 // ---- Sessions: the tabs and projects -------------------------------------------------
 
 export type { Project } from './interfaces/Project.ts';
+export type { ProjectAccess } from './interfaces/ProjectAccess.ts';
 export type { Host } from './interfaces/Host.ts';
 export type { Tab } from './interfaces/Tab.ts';
 export type { Task } from './interfaces/Task.ts';

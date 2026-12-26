@@ -17,7 +17,7 @@
 // SessionStore.useSessionStore. It's named for what it is, as SavedSessions is the type
 // of what it reads.
 import { createContext, useContext } from 'react';
-import type { Chat, SavedSessions, Task } from '@/lib/bridge';
+import type { Chat, ProjectAccess, SavedSessions, Task } from '@/lib/bridge';
 import type { OpenTabs } from '../../lib/interfaces/OpenTabs';
 import type { ChatUiState } from '../../lib/interfaces/ChatUiState';
 import { RestoredChats } from '../../lib/restoredChats';
@@ -68,8 +68,9 @@ export class SessionStore {
 
   // Saves the tabs, the projects, the hosts and the tasks, as Sessions keeps them, with the
   // ID of the tab selected (selectedId), the IDs the next new tab, project, host and task
-  // get (nextId, nextProjectId, nextHostId, nextTaskId), and the task you're writing
-  // (taskDraft). Whether Claude is working in a tab, or asking you to allow something,
+  // get (nextId, nextProjectId, nextHostId, nextTaskId), the task you're writing
+  // (taskDraft), and which projects' sessions you've let read those in another
+  // (projectAccess). Whether Claude is working in a tab, or asking you to allow something,
   // isn't saved: none is when the app opens. Nor is when Claude last started on a tab's
   // task, which its row lights up for at that moment alone. That a tab's session waits its
   // turn to run is saved, as it waits again then.
@@ -85,6 +86,16 @@ export class SessionStore {
     return window.sessions.onTaskStatus((taskId, status, number) => {
       this.lastTaken = number;
       listener(taskId, status);
+    });
+  }
+
+  // Calls listener each time you let the sessions in one project read those in another, as
+  // Claude asked you to in a chat, with what you allowed (access), which the main process has
+  // saved. It returns a function that stops the calls.
+  onAccessAllowed(listener: (access: ProjectAccess) => void) {
+    return window.sessions.onAccessAllowed((access, number) => {
+      this.lastTaken = number;
+      listener(access);
     });
   }
 
