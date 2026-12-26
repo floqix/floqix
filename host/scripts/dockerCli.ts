@@ -1,4 +1,4 @@
-// The docker command, as the image's check (check.ts, beside this file) runs it.
+// The docker command, as the checks (check.ts, in container/ and in ssh-host/) run it.
 import { spawnSync } from 'node:child_process';
 
 export class DockerCli {
