@@ -2,20 +2,23 @@
 // is printing (see MockClaudeCli), each of its lines at its time from the turn's start,
 // as claude printed it. A request of claude's to the app among them, such as one to use a
 // tool, holds the lines after it until the app answers it, as claude waits on the answer,
-// and each then comes as long after the answer as it came after the request. It needs
-// nothing of Electron's, so the tests beside it can load it.
+// and each then comes as long after the answer as it came after the request. Lines at the
+// request's own time still come, so Claude can ask for several things at once, as when
+// several of its subagents do, and the rest then waits until the app has answered them all.
+// It needs nothing of Electron's, so the tests beside it can load it.
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
 
+type PrintingLine = MockMessage & { printed: boolean; timer?: NodeJS.Timeout };
+
 export class PrintingTurn {
-  // The turn's lines, each a line of claude's stream-json, with when it comes and
-  // whether it has been printed.
-  private readonly lines: { at: number; line: string; printed: boolean }[];
+  // The turn's lines, each a line of claude's stream-json, with when it comes, whether it
+  // has been printed, and until then, the timer that prints it.
+  private readonly lines: PrintingLine[];
   private readonly print: (message: object) => void;
   private readonly onPrinted: () => void;
-  // The timers that print the lines to come.
-  private timers: NodeJS.Timeout[] = [];
-  // The request the turn waits on the app's answer to: its ID and when it came, or null.
-  private waitingOn: { id: string; at: number } | null = null;
+  // The requests the turn waits on the app's answers to, by their IDs, and when they came.
+  private readonly waitingOn = new Set<string>();
+  private askedAt = 0;
   private stopped = false;
 
   // Prints lines through print, each as one of claude's messages, at its time from now,
@@ -29,26 +32,27 @@ export class PrintingTurn {
 
   // Whether the turn waits on the app's answer to the request with the ID id.
   waitsOn(id: string | undefined) {
-    return this.waitingOn !== null && this.waitingOn.id === id;
+    return id !== undefined && this.waitingOn.has(id);
   }
 
-  // Whether every line of the turn has been printed.
-  isPrinted() {
-    return this.lines.every((each) => each.printed);
+  // Whether the turn is over: every line of it has been printed, and the app has answered
+  // each request in it.
+  isOver() {
+    return this.waitingOn.size === 0 && this.lines.every((each) => each.printed);
   }
 
-  // Has the rest of the turn come, now that the app has answered the request it waited
-  // on: each line as long after now as it came after the request.
-  goOn() {
-    const asked = this.waitingOn?.at ?? 0;
-    this.waitingOn = null;
-    this.printRestAfter(asked);
+  // Takes in that the app has answered the request with the ID id. Once it has answered
+  // each that the turn waits on, the rest of the turn comes, each line as long after now as it
+  // came after the requests.
+  answered(id: string) {
+    this.waitingOn.delete(id);
+    if (this.waitingOn.size === 0) this.printRestAfter(this.askedAt);
   }
 
   // Stops the turn, so no more of it comes.
   stop() {
     this.stopped = true;
-    this.cancelTimers();
+    this.cancelTimers(this.lines);
   }
 
   // Those of the turn's first count lines that haven't been printed, as claude's messages,
@@ -63,32 +67,33 @@ export class PrintingTurn {
   // Has each line that hasn't been printed printed at its time, less after, which has
   // passed already.
   private printRestAfter(after: number) {
-    this.timers = this.lines.flatMap((each, index) => (each.printed ? [] : [setTimeout(() => this.printLine(index), Math.max(0, each.at - after))]));
+    const rest = this.lines.filter((each) => !each.printed);
+    this.cancelTimers(rest);
+    for (const each of rest) each.timer = setTimeout(() => this.printLine(each), Math.max(0, each.at - after));
   }
 
-  // Prints the line with that index, and says so once the turn's last line is printed.
+  // Prints one of the turn's lines (entry), and says so once the turn's last line is printed.
   // A request holds the turn from before it's printed, as the app may answer it as it
   // reads it, as it does a call you've allowed already.
-  private printLine(index: number) {
-    const entry = this.lines[index];
+  private printLine(entry: PrintingLine) {
     entry.printed = true;
     const message = PrintingTurn.messageIn(entry.line);
     const request = PrintingTurn.requestIn(message);
     if (request !== undefined) this.holdFor(request, entry.at);
     this.print(message);
-    if (request === undefined && !this.stopped && this.isPrinted()) this.onPrinted();
+    if (request === undefined && !this.stopped && this.isOver()) this.onPrinted();
   }
 
-  // Holds the rest of the turn until the app answers the request with the ID id, which
-  // came at at.
+  // Holds what comes later in the turn until the app answers the request with the ID id,
+  // which came at at.
   private holdFor(id: string, at: number) {
-    this.cancelTimers();
-    this.waitingOn = { id, at };
+    this.waitingOn.add(id);
+    this.askedAt = at;
+    this.cancelTimers(this.lines.filter((each) => each.at > at));
   }
 
-  private cancelTimers() {
-    for (const timer of this.timers) clearTimeout(timer);
-    this.timers = [];
+  private cancelTimers(lines: PrintingLine[]) {
+    for (const { timer } of lines) clearTimeout(timer);
   }
 
   // One of claude's messages, from its line.

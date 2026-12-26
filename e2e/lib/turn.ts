@@ -72,7 +72,14 @@ export class Turn {
   // request with the ID id (see ToolPermissionAsk in app/ui/src/components/claude-input/lib/
   // interfaces/). The turn waits there until the app answers.
   ask(id: string, request: object) {
-    return this.add({ type: 'control_request', request_id: id, request: { subtype: 'can_use_tool', ...request } });
+    return this.askTogether({ [id]: request });
+  }
+
+  // claude asking the app for several things at once, each as ask has it, by its ID, as when
+  // several subagents each want to use a tool. The turn waits there until the app has answered
+  // them all.
+  askTogether(requests: Record<string, object>) {
+    return this.add(...Object.entries(requests).map(([id, request]) => ({ type: 'control_request', request_id: id, request: { subtype: 'can_use_tool', ...request } })));
   }
 
   // Claude reporting what it made (artifact), such as a commit, as the app's harness skill
@@ -189,8 +196,9 @@ export class Turn {
     });
   }
 
-  private add(line: object) {
-    this.lines.push({ at: this.at, line });
+  // Adds a step: a line, or several that come at the same time.
+  private add(...lines: object[]) {
+    this.lines.push(...lines.map((line) => ({ at: this.at, line })));
     this.at += Turn.STEP;
     return this;
   }

@@ -12,6 +12,14 @@ const LINES = [
   { at: 500, line: '{"type":"result","result":"Done"}' },
 ];
 
+// A turn that ends in two requests at the same time, as when two subagents ask at once, with
+// the result after them.
+const TWO_AT_ONCE = [
+  { at: 200, line: '{"type":"control_request","request_id":"ask-1"}' },
+  { at: 200, line: '{"type":"control_request","request_id":"ask-2"}' },
+  { at: 500, line: '{"type":"result","result":"Done"}' },
+];
+
 // LINES, started on the test's clock, with what it has printed, each line's type in the
 // order it came, and whether it has said it has printed its last line.
 function started(t: TestContext, lines = LINES) {
@@ -65,13 +73,78 @@ test('once the app answers, the rest comes as long after the answer as it came a
   t.mock.timers.tick(1000);
 
   // When
-  turn.goOn();
+  turn.answered('ask-1');
   t.mock.timers.tick(299);
   const early = [...printed];
   t.mock.timers.tick(1);
 
   // Then
   assert.deepEqual([early, printed], [['assistant', 'control_request'], ['assistant', 'control_request', 'result']]);
+});
+
+test('a request at the same time as the one the turn holds for still comes', (t) => {
+  // Given
+  const { turn } = started(t, TWO_AT_ONCE);
+
+  // When
+  t.mock.timers.tick(10_000);
+
+  // Then
+  assert.deepEqual([turn.waitsOn('ask-1'), turn.waitsOn('ask-2')], [true, true]);
+});
+
+test('several requests hold the rest of the turn until the app has answered them all', (t) => {
+  // Given
+  const { turn, printed } = started(t, TWO_AT_ONCE);
+  t.mock.timers.tick(200);
+  turn.answered('ask-2');
+  t.mock.timers.tick(10_000);
+  const early = [...printed];
+
+  // When
+  turn.answered('ask-1');
+  t.mock.timers.tick(300);
+
+  // Then
+  const requests = ['control_request', 'control_request'];
+  assert.deepEqual([early, printed], [requests, [...requests, 'result']]);
+});
+
+test('a request the app answers before the next one at the same time has come leaves the turn waiting on that one', (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const printed: unknown[] = [];
+  const turn: PrintingTurn = new PrintingTurn(
+    TWO_AT_ONCE,
+    (message) => {
+      printed.push('request_id' in message ? message.request_id : undefined);
+      turn.answered('ask-1');
+    },
+    () => {},
+  );
+
+  // When
+  // Node's mock clock sets a timer started during a tick from the tick's end, so this ticks
+  // to the requests first.
+  t.mock.timers.tick(200);
+  t.mock.timers.tick(10_000);
+
+  // Then
+  assert.deepEqual([printed, turn.waitsOn('ask-2')], [['ask-1', 'ask-2'], true]);
+});
+
+test('a turn whose last lines are requests is over once the app has answered them all', (t) => {
+  // Given
+  const { turn } = started(t, TWO_AT_ONCE.slice(0, 2));
+  t.mock.timers.tick(200);
+
+  // When
+  turn.answered('ask-1');
+  const sooner = turn.isOver();
+  turn.answered('ask-2');
+
+  // Then
+  assert.deepEqual([sooner, turn.isOver()], [false, true]);
 });
 
 test('the turn says so once it has printed its last line', (t) => {
