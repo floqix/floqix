@@ -14,10 +14,11 @@ import os from 'node:os';
 import path from 'node:path';
 import type { SkillFile } from '../interfaces/SkillFile.ts';
 import type { SyncedSkill } from '../interfaces/SyncedSkill.ts';
+import { PathInFolder } from '../pathInFolder.ts';
 import { Refusal } from '../refusal.ts';
 import { SkillHash } from '../skillHash.ts';
 import { GitExclude } from './gitExclude.ts';
-import { SkillPaths } from './skillPaths.ts';
+import { SkillNames } from './skillNames.ts';
 import { SyncFolder } from './syncFolder.ts';
 
 export class SyncedSkills {
@@ -30,7 +31,7 @@ export class SyncedSkills {
     await syncFolder.checkProject();
     await syncFolder.checkNoLinks();
     const entries = await fs.readdir(syncFolder.skills, { withFileTypes: true }).catch(() => []);
-    const names = entries.filter((entry) => entry.isDirectory() && SkillPaths.isName(entry.name)).map((entry) => entry.name);
+    const names = entries.filter((entry) => entry.isDirectory() && SkillNames.isName(entry.name)).map((entry) => entry.name);
     return Promise.all(names.sort().map(async (name) => ({ name, hash: SkillHash.of(await SyncedSkills.filesIn(path.join(syncFolder.skills, name))) })));
   }
 
@@ -38,8 +39,8 @@ export class SyncedSkills {
   // place of any skill there by that name. It's written beside it first, so claude never
   // finds half of one.
   static async write(folder: string, name: string, files: SkillFile[]) {
-    SkillPaths.checkName(name);
-    for (const file of files) SkillPaths.checkFile(file.path);
+    SkillNames.checkName(name);
+    for (const file of files) PathInFolder.check(file.path);
     const syncFolder = new SyncFolder(folder);
     await syncFolder.checkProject();
     await syncFolder.checkNoLinks();
@@ -61,7 +62,7 @@ export class SyncedSkills {
   // Deletes the skill called name from the sync folder of the project in folder, and the
   // sync folder with its last skill. A project or a skill that's gone already is fine.
   static async remove(folder: string, name: string) {
-    SkillPaths.checkName(name);
+    SkillNames.checkName(name);
     const syncFolder = new SyncFolder(folder);
     await syncFolder.checkNoLinks();
     try {

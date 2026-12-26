@@ -74,6 +74,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `interfaces/`: the interfaces only these use, such as `Process`.
 - `wrongHostKind.ts`: what the server says to an app that expected the other kind of host.
 - `projectFolder.ts`: what's at a project's folder, as `checkFolder` answers.
+- `pathInFolder.ts`: the path of a file in a folder that the app gives the files of, such as a synced skill's, checked so nothing is written outside that folder.
 - `refusal.ts`: the error a request is rejected with, saying why, which the request handlers and `processes.ts`, among others, throw.
 - `protocol.ts`: the messages, which the app is to import too. Their interfaces, such as `Requests`, are in `interfaces/`.
 - `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the classes only it uses:
@@ -82,7 +83,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `forkNames.ts`: the names to try for a worktree, `fork-1`, `fork-2` and so on.
 - `synced-skills/`: the skills synced to a project here (`syncedSkills.ts`, see "Synced skills"), with the classes only it uses:
   - `syncFolder.ts`: a project's sync folder: where it is, whether it can be used, and removing it once it's empty.
-  - `skillPaths.ts`: the names and paths a synced skill may have, so nothing is written outside its folder.
+  - `skillNames.ts`: the names a synced skill's folder may have, so nothing is written outside the sync folder.
   - `gitExclude.ts`: keeping the sync folder out of the project's Git status.
 - `skillHash.ts`: the hash of a skill's files, which the app and the server each work out, to compare them.
 - `sshKeys.ts`: the SSH server's host key, and the apps' keys it authorizes.
