@@ -1,0 +1,34 @@
+// What a program that a health check runs printed, and how it ended.
+import type { ChildProcess } from 'node:child_process';
+
+export class ProgramOutput {
+  // What it wrote to stdout.
+  readonly text: string;
+  // How it ended: its exit code, or the signal that ended it.
+  readonly code: number | null;
+  readonly signal: NodeJS.Signals | null;
+
+  private constructor(text: string, code: number | null, signal: NodeJS.Signals | null) {
+    this.text = text;
+    this.code = code;
+    this.signal = signal;
+  }
+
+  // The output of child, a program just started, once it has ended, or a rejection with why it
+  // couldn't start. It gets no input.
+  static of(child: ChildProcess) {
+    return new Promise<ProgramOutput>((resolve, reject) => {
+      // This comes first: one that couldn't start for want of file descriptors has no stdin or
+      // stdout, and its error, had nothing listened for it, would end the server.
+      child.on('error', reject);
+      let text = '';
+      child.stdout?.setEncoding('utf8');
+      child.stdout?.on('data', (chunk: string) => (text += chunk));
+      // What it says there isn't kept, but it would wait for someone to read it.
+      child.stderr?.resume();
+      child.stdin?.on('error', () => {});
+      child.stdin?.end();
+      child.on('close', (code, signal) => resolve(new ProgramOutput(text, code, signal)));
+    });
+  }
+}

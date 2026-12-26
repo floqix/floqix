@@ -6,9 +6,10 @@
 // The app sends requests, { id, method, params }, and the server answers each with
 // { id, result } or { id, error: { message } }, in the order they came, but for those that
 // wait for something else: visit, for a process's own answer, previewPage and checkFolder,
-// for a file, and makeWorktree and removeWorktree, for git; and projectSkills, for the
-// skills' files. What a process does comes as events, { method: 'event', params }, each
-// with a sequence number (seq), from 1 for each process.
+// for a file, and makeWorktree and removeWorktree, for git; projectSkills, for the skills'
+// files; and health, when it's to run the checks first, for those. What a process does comes
+// as events, { method: 'event', params }, each with a sequence number (seq), from 1 for each
+// process.
 // The server keeps every event on disk, so after a reconnect the app can ask for the ones
 // it missed (see attach in Requests). What the app writes to a process has a sequence
 // number too (input), so after a reconnect it can send again whatever it isn't sure
@@ -31,6 +32,13 @@ export type Method = keyof Requests;
 export type Response =
   | { id: number | string; result: Requests[Method]['result'] }
   | { id: number | string | null; error: { message: string } };
+
+// What a host server checks of its host (see HealthChecks): that there's room on the disks that
+// claude and the server use, and files can be written to them (disk); that there's memory left
+// (memory); that a program can start and end there (process); and that claude is installed and
+// signed in, and the host can connect to the server that claude uses (claude). A newer server
+// may check more.
+export type HealthCheckName = 'disk' | 'memory' | 'process' | 'claude';
 
 // What a process did: wrote to stdout or to stderr; couldn't start, or couldn't be sent a
 // signal (error, with Node's code for it, such as ENOENT when Claude Code isn't installed,

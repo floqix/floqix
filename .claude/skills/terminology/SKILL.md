@@ -86,6 +86,7 @@ After Docker, OpenSSH, VS Code's Remote - SSH and Dev Containers, JetBrains' rem
 | allow inbound connections, inbound rule | let the port in | What a firewall does: "allow inbound connections on port 2222". |
 | listen on a port, accept or refuse a connection | take connections, turn down | What a server does. |
 | connect, disconnect, reconnect; offline | | The state of the app's connection to a host. |
+| health check; healthy, unhealthy | working, broken, ok, not well | What a host runs to tell whether a session would work on it, and what it's found to be. A check passes or fails. |
 
 ### Claude Code
 

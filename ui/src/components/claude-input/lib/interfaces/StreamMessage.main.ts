@@ -22,21 +22,27 @@ export type ContentBlock =
 //   'status' as its permission mode changes (permissionMode); 'background_tasks_changed'
 //   with the commands and subagents it runs in the background (tasks), each time they
 //   change; 'session_title_changed' with the session's title; 'commands_changed' with
-//   every slash command it has now (commands), as when it finds a skill. Then what claude says of
-//   a task, a subagent or a command in the background (task_id, with its run, run_id),
-//   as it works: 'task_started' as it starts, with the ID of the call that started it
-//   (tool_use_id), its type (subagent_type) and whether it runs in the background;
+//   every slash command it has now (commands), as when it finds a skill; 'api_retry' as a
+//   request to the API has failed, which claude is to send again, with the HTTP status the
+//   API answered with (error_status), null when nothing came from it, the kind of error it
+//   was (error), such as authentication_failed, and which retry of it this is (attempt),
+//   from 1. Then what claude says of a task, a subagent or a command in the background
+//   (task_id, with its run, run_id), as it works: 'task_started' as it starts, with the ID
+//   of the call that started it (tool_use_id), its type (subagent_type) and whether it runs
+//   in the background;
 //   'task_progress' with the tokens and tool calls it has used so far (usage) and what
 //   it's doing (description); 'task_updated' with a change to it (patch), such as its
 //   end; and 'task_notification' as it ends, with how it ended (status), its usage,
 //   whether a subagent started it (owned_by_subagent) and a line that says how it went
 //   (summary), which for a command gives its exit code. Each says what kind of task it is
 //   (task_type): 'local_bash' for a command, 'local_agent' for a subagent.
-// - 'assistant': one of Claude's messages, with the model that wrote it; 'user': one
-//   sent to it, such as a tool's result, with its details (tool_use_result), or the
-//   echo of a message written to claude (isReplay, with the message's uuid), or of one
-//   claude wrote itself to tell Claude that a task in the background ended (isReplay,
-//   with origin, which names the task's run). A subagent's have parent_tool_use_id.
+// - 'assistant': one of Claude's messages, with the model that wrote it, or one that claude
+//   writes in Claude's place once a request to the API has failed for good, with the kind of
+//   error it was (error), such as authentication_failed; 'user': one sent to Claude, such as a
+//   tool's result, with its details (tool_use_result), or the echo of a message written to
+//   claude (isReplay, with the message's uuid), or of one claude wrote itself to tell Claude
+//   that a task in the background ended (isReplay, with origin, which names the task's run).
+//   A subagent's have parent_tool_use_id.
 // - 'rate_limit_event': how close the account is to its usage limit.
 // - 'control_response': the answer to a control request of the app's (see
 //   ControlResponse).
@@ -74,6 +80,9 @@ export interface StreamMessage {
   title?: string;
   commands?: unknown;
   message?: { content?: string | ContentBlock[]; model?: string };
+  error?: string;
+  error_status?: number | null;
+  attempt?: number;
   tool_use_result?: ToolUseResult;
   rate_limit_info?: RateLimitInfo;
   response?: ControlResponse;

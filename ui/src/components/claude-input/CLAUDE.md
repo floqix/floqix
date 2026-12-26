@@ -90,6 +90,8 @@ Claude there can't reach the local machine's files, so for now:
 - The model and effort pickers offer what claude on the local machine offers, and Default names the model its Claude Code settings give. A pick goes to claude on the host.
 - The questions Claude asks you come without previews of their options, as the host server doesn't start claude with the setting that asks for them, as the app does on the local machine (see `ClaudeCommand.environment` in `claudeCommand.main.ts`).
 
+When something goes wrong in a chat, its host checks itself at once, on the local machine too, so that the app knows whether a session would still work there (see "How each host is" in `src/lib/CLAUDE.md`). The chat shows nothing of it.
+
 The pages Claude previews there show in the side panel, and open in your browser, as on the local machine: the host server reads each one for the app (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`). It's the only kind of file the app reads there.
 
 Claude signs in in a container with a sign-in of its own, as Anthropic's terms keep the app from copying the local machine's there (see "Signing Claude in" in `host/CLAUDE.md`, at the repository's root). Add a container installs Claude Code there, which the container comes without, and signs it in, and until it has, a chat there ends in a card that does (see "SignInCard" in `components/message-list/components/turn/CLAUDE.md`), where claude itself would say to run /login, which needs a terminal. On an SSH host, where Claude uses the user's own Claude Code and sign-in, Add a host and the same card install the one and make the other when there's none.

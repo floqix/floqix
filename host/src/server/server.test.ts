@@ -9,6 +9,8 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
+import { MockHealthChecks } from '../health-checks/mockHealthChecks.ts';
+import { HostHealth } from '../hostHealth.ts';
 import { Pairing } from '../pairing.ts';
 import { Processes } from '../processes/processes.ts';
 import { Protocol, type HostKind, type Response } from '../protocol.ts';
@@ -20,12 +22,13 @@ const HAS_GIT = !spawnSync('git', ['--version']).error;
 
 // A server for the test t, which runs the mock claude, and the mock of its installer, at a
 // socket of its own (at), as one that runs on kind, the container unless another is given,
-// and proves the pairing codes of pairing, if it's given any, at version, if it's given one.
-// It's closed, and its processes ended, when the test ends.
-async function startServer(t: TestContext, pairing?: Pairing, kind?: HostKind, version?: string) {
+// and proves the pairing codes of pairing, if it's given any, at version, if it's given one,
+// and checks its host's health, if it's given that. It's closed, and its processes ended, when
+// the test ends.
+async function startServer(t: TestContext, pairing?: Pairing, kind?: HostKind, version?: string, health?: HostHealth) {
   const processes = new Processes({ dataDir: Testing.tempFolder(), claude: new MockClaudeCli(), claudeInstaller: new MockClaudeInstaller() });
   const at = Testing.socketPath();
-  const server = await Server.listen(at, processes, () => {}, pairing, kind, version);
+  const server = await Server.listen(at, processes, () => {}, pairing, kind, version, health);
   t.after(async () => {
     server.close();
     await processes.shutdown(2000);
@@ -45,6 +48,13 @@ async function connectTo(t: TestContext, at: string) {
 // protocol, as the app does first.
 async function greeted(t: TestContext) {
   const app = await connectTo(t, await startServer(t));
+  await app.request('hello', { protocol: Protocol.VERSION });
+  return app;
+}
+
+// The same, to a server that runs on kind and checks its host's health.
+async function greetedWithHealth(t: TestContext, health: HostHealth, kind: HostKind = 'container') {
+  const app = await connectTo(t, await startServer(t, undefined, kind, undefined, health));
   await app.request('hello', { protocol: Protocol.VERSION });
   return app;
 }
@@ -689,6 +699,109 @@ test('lists the skills in a project’s .claude/skills', async (t) => {
 
   // Then
   assert.deepEqual(response, { id: response.id, result: { skills: [{ folder: skill, text: '# Write tests', files: [] }] } });
+});
+
+test('says how its host is, as the health checks found', async (t) => {
+  // Given
+  const app = await greetedWithHealth(t, new HostHealth(new MockHealthChecks()));
+  // The first time has the checks start, which the mock's do at once.
+  await app.request('health', {});
+
+  // When
+  const response = await app.request('health', {});
+
+  // Then
+  assert.deepEqual(response, { id: response.id, result: { report: { failed: [], secondsAgo: 0 } } });
+});
+
+test('answers without a report while the health checks have found nothing yet', async (t) => {
+  // Given
+  const app = await greetedWithHealth(t, new HostHealth(new MockHealthChecks()));
+
+  // When
+  const response = await app.request('health', {});
+
+  // Then
+  assert.deepEqual(response, { id: response.id, result: {} });
+});
+
+test('runs the health checks before it answers when the app has it check now', async (t) => {
+  // Given
+  const checks = new MockHealthChecks();
+  checks.found = [{ check: 'disk', why: 'under 1024 MB is free in /home/claude' }];
+  const app = await greetedWithHealth(t, new HostHealth(checks));
+
+  // When
+  const response = await app.request('health', { now: true });
+
+  // Then
+  assert.deepEqual(response, { id: response.id, result: { report: { failed: ['disk'], secondsAgo: 0 } } });
+});
+
+test('goes on answering while the health checks run', async (t) => {
+  // Given
+  const checks = new MockHealthChecks();
+  const { promise, resolve } = Promise.withResolvers<void>();
+  t.after(() => resolve());
+  checks.finish = promise;
+  const app = await greetedWithHealth(t, new HostHealth(checks));
+  void app.request('health', { now: true });
+
+  // When
+  const response = await app.request('list', {});
+
+  // Then
+  assert.deepEqual(response, { id: response.id, result: { processes: [] } });
+});
+
+test('stops the health checks for an app that has gone', async (t) => {
+  // Given
+  const health = new HostHealth(new MockHealthChecks());
+  const leave = t.mock.method(health, 'leave');
+  const app = await greetedWithHealth(t, health);
+  await app.request('health', {});
+
+  // When
+  app.socket.destroy();
+  await Testing.waitFor(() => leave.mock.callCount() > 0);
+
+  // Then
+  assert.equal(leave.mock.callCount(), 1);
+});
+
+test('on the local machine, checks the claude that the app gives', async (t) => {
+  // Given
+  const checks = new MockHealthChecks();
+  const app = await greetedWithHealth(t, new HostHealth(checks), 'local-machine');
+  const claude = { program: 'claude', env: { HOME: '/home/me' } };
+
+  // When
+  await app.request('health', { now: true, claude });
+
+  // Then
+  assert.deepEqual(checks.claudes, [claude]);
+});
+
+test('rejects a claude to check that the app gives, except on the local machine', async (t) => {
+  // Given
+  const app = await greetedWithHealth(t, new HostHealth(new MockHealthChecks()));
+
+  // When
+  const response = await app.request('health', { claude: { program: 'claude', env: {} } });
+
+  // Then
+  assert.ok(rejected(response, /Only the host server on the local machine runs a claude that the app gives/));
+});
+
+test('rejects health on a server that doesn’t check its host’s', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.request('health', {});
+
+  // Then
+  assert.ok(rejected(response, /doesn't check its host's health/), JSON.stringify(response));
 });
 
 test('won’t listen where a server answers already', async (t) => {

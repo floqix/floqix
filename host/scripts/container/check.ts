@@ -112,6 +112,13 @@ async function main() {
     assert.match(asked.stdout, /Not logged in/);
   });
 
+  await CheckStep.run('checks its own health, which only claude fails, as it isn’t signed in', async () => {
+    const app = await container.connect();
+    assert.deepEqual(await app.request('health', { now: true }), { report: { failed: ['claude'], secondsAgo: 0 } });
+    assert.match(DockerCli.run(['logs', NAME]), /the health check claude failed: claude isn't signed in$/m);
+    await app.close();
+  });
+
   await CheckStep.run('lets the claude user install a package, as root with sudo, without a password', () => {
     DockerCli.run(['exec', NAME, 'sh', '-c', 'sudo -n apt-get update && sudo -n apt-get install -y tree']);
     assert.match(DockerCli.run(['exec', NAME, 'tree', '--version']), /^tree v\d/);

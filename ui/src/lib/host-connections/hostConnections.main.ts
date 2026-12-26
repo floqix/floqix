@@ -10,14 +10,19 @@
 // connection (see HostClaudeCli).
 //
 // It also has the connection to the host server on the local machine (local), which runs the
-// claudes of the chats there. The app starts that server itself, the first time one is needed
-// (see LocalHostServer), it ends with the app, and the page isn't told of it.
+// claudes of the chats there. The app starts that server itself, the first time a chat needs it,
+// or you have the local machine's health checked (see LocalHostServer), it ends with the app,
+// and the page isn't told of its status or its version.
+//
+// Whether a session would work on a host that the app can reach is for HostHealths to say, which
+// hears of each connection here (onConnection).
 //
 // As the app quits, its processes on hosts end, but for each claude still at work, which
 // runs on for the app to take up when it opens again (see HostClaudeRecords): the quit waits
 // a moment for the hosts to say so (see quit).
 //
-// In an app started with --mock-hosts, the hosts are mocks (see MockHosts).
+// In an app started with --mock-hosts, the hosts are mocks (see MockHosts), and in one started
+// with --mock-claude, whose chats on the local machine need no host server there, that is one.
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app, BrowserWindow } from 'electron';
@@ -40,16 +45,21 @@ export class HostConnections {
   // How long the app waits, as it quits, for its processes on hosts to end, in ms.
   private static readonly QUIT_MS = 2000;
 
+  // Whether the app was started with --mock-claude (see ClaudeStart).
+  private static readonly MOCK_CLAUDE = app.commandLine.hasSwitch('mock-claude');
+
   // How the app joins each host's server: a mock of it in an app started with --mock-hosts.
   private static readonly hostReach: HostReach = MockHosts.ON ? new MockHostReach() : new RealHostReach();
 
   private static readonly connections = new Map<number, HostConnection>();
-  // The connection to the host server on the local machine, once a chat has needed it, and
-  // that server, as last started.
+  // The connection to the host server on the local machine, once it has been needed, and that
+  // server, as last started.
   private static localConnection: HostConnection | undefined;
   private static localServer: LocalHostServer | undefined;
-  // What to call each time a host's status changes (see onStatus).
+  // What to call each time a host's status changes (see onStatus), and with each connection
+  // (see onConnection).
   private static readonly statusListeners: ((id: number, status: HostStatus) => void)[] = [];
+  private static readonly connectionListeners: ((connection: HostConnection) => void)[] = [];
   // The names of the app's processes on hosts, made the first time they're needed, once
   // the app's data folder is known (see names).
   private static processNames: HostProcessNames | undefined;
@@ -89,7 +99,7 @@ export class HostConnections {
   // The connection to the host server on the local machine, which is started now, unless it
   // runs already.
   static local() {
-    HostConnections.localConnection ??= new HostConnection(HostConnection.LOCAL_MACHINE, HostConnections.openLocal, HostConnections.names());
+    HostConnections.localConnection ??= HostConnections.newConnection(HostConnection.LOCAL_MACHINE, HostConnections.openLocal);
     HostConnections.localConnection.connect();
     return HostConnections.localConnection;
   }
@@ -97,6 +107,13 @@ export class HostConnections {
   // Calls listener each time the status of a host changes, by the host's ID.
   static onStatus(listener: (id: number, status: HostStatus) => void) {
     HostConnections.statusListeners.push(listener);
+  }
+
+  // Calls listener with the connection to each host, the local machine too, as the app comes
+  // to keep one, before it first tries to connect: again when that takes the place of the one
+  // to the same host.
+  static onConnection(listener: (connection: HostConnection) => void) {
+    HostConnections.connectionListeners.push(listener);
   }
 
   // Keeps a connection to each of hosts that says how it's reached, made the first time
@@ -121,12 +138,19 @@ export class HostConnections {
   // A connection to host, which tries to reach it at once, and tells the page each time
   // its status changes, and its version each time it connects.
   private static connectionTo(host: ReachableHost) {
-    const connection = new HostConnection(host, () => HostConnections.open(host), HostConnections.names());
+    const connection = HostConnections.newConnection(host, () => HostConnections.open(host));
     connection.onStatus((status) => {
       if (status === 'connected') HostConnections.tellVersion(host.id, connection.version() ?? null);
       HostConnections.tell(host.id, status);
     });
     connection.connect();
+    return connection;
+  }
+
+  // A connection to host, which open makes, that the main process's listeners are told of.
+  private static newConnection(host: Host, open: () => Promise<HostServerConnection>) {
+    const connection = new HostConnection(host, open, HostConnections.names());
+    for (const listener of HostConnections.connectionListeners) listener(connection);
     return connection;
   }
 
@@ -137,8 +161,10 @@ export class HostConnections {
   }
 
   // Starts the host server on the local machine, from the host folder, which is beside the
-  // app's both in the repository and in an installed copy, and opens a connection to it.
+  // app's both in the repository and in an installed copy, or a mock of it (see the top of
+  // this file), and opens a connection to it.
   private static async openLocal() {
+    if (HostConnections.MOCK_CLAUDE) return HostServerConnection.open(MockHosts.localMachine(), 'local-machine');
     HostConnections.localServer = await LocalHostServer.start(path.join(app.getAppPath(), '..', 'host', 'src', 'main.ts'));
     return HostServerConnection.open(HostConnections.localServer, 'local-machine');
   }

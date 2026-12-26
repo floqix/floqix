@@ -11,7 +11,7 @@ import type { ModelOptions } from './ModelOptions.ts';
 import type { SavedSessions } from './SavedSessions.ts';
 import type { SavedTabs } from './SavedTabs.ts';
 import type { Chat } from './Chat.ts';
-import type { AppKeyResult, CommitMessageResult, CommitPage, FolderCheck, HostStatus, HostVersion, MadeWorktree, McpCheck, McpServerChange, PairingRequest, PluginCheck, PluginChange, PreviewPage, RollbackPreview, SavedPaste, SignInState, SignInWay, TaskOutput, Transcription } from '../bridge.ts';
+import type { AppKeyResult, CommitMessageResult, CommitPage, FolderCheck, HostHealth, HostStatus, HostVersion, MadeWorktree, McpCheck, McpServerChange, PairingRequest, PluginCheck, PluginChange, PreviewPage, RollbackPreview, SavedPaste, SignInState, SignInWay, TaskOutput, Transcription } from '../bridge.ts';
 import type { CommitRequest } from './CommitRequest.ts';
 import type { PreviewRequest } from './PreviewRequest.ts';
 import type { McpServer } from './McpServer.ts';
@@ -60,6 +60,8 @@ export interface Requests {
   'hosts:stop-setup': (setup: string) => void;
   'hosts:statuses': () => [id: number, status: HostStatus][];
   'hosts:connect': (id: number) => void;
+  'hosts:healths': () => [id: number, health: HostHealth][];
+  'hosts:check-health': (id: number) => void;
   'hosts:versions': () => [id: number, version: HostVersion][];
   'hosts:latest-version': () => string | null;
   'hosts:sign-ins': () => [id: number, state: SignInState][];
