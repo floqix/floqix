@@ -10,7 +10,8 @@
 //
 // The connection ends when the command does, as when the network drops or the container
 // stops, or when it's closed (close): a request still waiting for its answer then rejects
-// with why, and onClose says so.
+// with why, and onClose says so. One that nothing comes through any more, though the command
+// runs on, doesn't end by itself: silentFor says how long that has been.
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
 import type { EventMessage } from '../../../host/src/interfaces/EventMessage.ts';
@@ -24,6 +25,10 @@ import { JsonLines } from './jsonLines.main.ts';
 // connection's and whose stderr says what went wrong, or a mock of them (see
 // MockHostServer). The connection ends as its output does, and kill ends it.
 export type ConnectCommand = Pick<ChildProcessWithoutNullStreams, 'stdin' | 'stdout' | 'stderr' | 'kill'>;
+
+// A request sent that hasn't been answered yet: what waits for its answer, and its size, in
+// bytes.
+type UnansweredRequest = { answer: PromiseWithResolvers<unknown>; bytes: number };
 
 export class HostServerConnection {
   // The version of the host server's protocol that the app speaks, as Protocol.VERSION in
@@ -39,6 +44,9 @@ export class HostServerConnection {
   // connection ended.
   private static readonly MAX_ERRORS = 4096;
 
+  // The slowest that requests are taken to go to a host, in bytes a second (see silentFor).
+  private static readonly SLOW_NETWORK = 16 * 1024;
+
   // What a host server says of a method it doesn't have, which has been worded in two ways.
   private static readonly NO_SUCH_METHOD = /^The host server has no (?:method|request) called /;
 
@@ -47,9 +55,11 @@ export class HostServerConnection {
   // connection follows, a line each.
   private readonly received = new JsonLines<Response | EventMessage>();
   // The requests sent that haven't been answered yet, by their IDs.
-  private readonly unanswered = new Map<string, PromiseWithResolvers<unknown>>();
+  private readonly unanswered = new Map<string, UnansweredRequest>();
   private readonly eventListeners = new Set<(event: ProcessEvent) => void>();
   private readonly closeListeners = new Set<() => void>();
+  // When something last came from the server, as a Date.now() time.
+  private heardAt = Date.now();
   // The end of what the command has said on stderr.
   private errors = '';
   // Why the connection ended, once it has.
@@ -61,6 +71,7 @@ export class HostServerConnection {
     this.command = command;
     command.stdout.setEncoding('utf8');
     command.stdout.on('data', (chunk: string) => {
+      this.heardAt = Date.now();
       for (const message of this.received.read(chunk)) this.handle(message);
     });
     command.stdout.on('close', () => this.end(HostServerConnection.lastLine(this.errors) || 'The container closed the connection.'));
@@ -99,9 +110,10 @@ export class HostServerConnection {
   request<M extends Method>(method: M, params: Requests[M]['params']): Promise<Requests[M]['result']> {
     if (this.endedBecause !== undefined) return Promise.reject(new Error(this.endedBecause));
     const id = crypto.randomUUID();
+    const line = `${JSON.stringify({ id, method, params })}\n`;
     const answer = Promise.withResolvers<unknown>();
-    this.unanswered.set(id, answer);
-    this.command.stdin.write(`${JSON.stringify({ id, method, params })}\n`);
+    this.unanswered.set(id, { answer, bytes: Buffer.byteLength(line) });
+    this.command.stdin.write(line);
     // The server answers each request with the result Requests gives its method.
     return answer.promise as Promise<Requests[M]['result']>;
   }
@@ -133,6 +145,15 @@ export class HostServerConnection {
     return this.endedBecause !== undefined;
   }
 
+  // How long nothing at all has come from the host server, in ms. While it has requests to
+  // answer, they may still be on their way to it, as a message with images is for minutes on
+  // a slow network, so the time that would take them isn't counted.
+  silentFor() {
+    const bytes = [...this.unanswered.values()].reduce((total, request) => total + request.bytes, 0);
+    const underWay = Math.floor(bytes / HostServerConnection.SLOW_NETWORK) * 1000;
+    return Math.max(0, Date.now() - this.heardAt - underWay);
+  }
+
   // Ends the connection, and the command with it.
   close() {
     this.endWith('The connection to the container was closed.');
@@ -153,7 +174,7 @@ export class HostServerConnection {
     if (this.endedBecause !== undefined) return;
     this.endedBecause = why;
     const error = new Error(why);
-    for (const waiting of this.unanswered.values()) waiting.reject(error);
+    for (const { answer } of this.unanswered.values()) answer.reject(error);
     this.unanswered.clear();
     for (const listener of this.closeListeners) listener();
   }
@@ -171,8 +192,8 @@ export class HostServerConnection {
     const waiting = this.unanswered.get(message.id);
     if (!waiting) return;
     this.unanswered.delete(message.id);
-    if ('error' in message) waiting.reject(new Error(message.error.message));
-    else waiting.resolve(message.result);
+    if ('error' in message) waiting.answer.reject(new Error(message.error.message));
+    else waiting.answer.resolve(message.result);
   }
 
   // The last line of text that isn't empty, trimmed, as what a command said last.

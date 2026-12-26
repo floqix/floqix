@@ -117,6 +117,20 @@ test('connects again by itself once the connection drops, as when the network go
   assert.deepEqual(told, ['connected', 'offline', 'connected']);
 });
 
+test('reconnect ends the connection, and the app connects again by itself', async (t) => {
+  // Given
+  const { connection, told } = await hostConnection(t);
+  connection.connect();
+  await Testing.waitFor(() => told.includes('connected'));
+
+  // When
+  connection.reconnect();
+  await Testing.waitFor(() => told.length === 3);
+
+  // Then
+  assert.deepEqual(told, ['connected', 'offline', 'connected']);
+});
+
 test("as it connects, ends this copy of the app's processes there that nothing runs any more, and leaves other apps' alone", async (t) => {
   // Given
   const { server, connection } = await hostConnection(t);
