@@ -126,11 +126,12 @@ export class DevServer {
   }
 
   // The host server's code that the main process runs too, for the app's event bus (see
-  // appEventBus.main.ts), and on the local machine, for the skills of a project (see
-  // projectSkillsReader.main.ts) and the worktrees of forks (see forks.main.ts): each
-  // file's path from the root.
+  // appEventBus.main.ts), the protocol it speaks with a host server (see
+  // hostServerConnection.main.ts), pairing with one (see pairingAttempt.main.ts), and on the
+  // local machine, the skills of a project (see projectSkillsReader.main.ts) and the
+  // worktrees of forks (see forks.main.ts): each file's path from the root.
   private static hostCode(root: string) {
-    const files = fs.globSync('../host/src/{refusal,bus-events/busEvent,event-bus/*,project-skills/*,worktrees/*}.ts', { cwd: root });
+    const files = fs.globSync('../host/src/{pairing,protocol,refusal,sshKeys,bus-events/busEvent,event-bus/*,project-skills/*,worktrees/*}.ts', { cwd: root });
     return files.filter((file) => !file.endsWith('.test.ts'));
   }
 

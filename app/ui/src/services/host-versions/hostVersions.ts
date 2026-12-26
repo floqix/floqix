@@ -1,8 +1,8 @@
 // The version of the host server on each host, whether it can update itself, and the latest
 // version, for the Hosts page and the sidebar's Hosts row, which show which hosts have an
-// update. The main process learns the first two as it connects to a host (see
-// HostConnections), and the latest from floqix.com (see LatestHostVersion), and says each,
-// then each time it changes, which this keeps for the page.
+// update. The main process learns the first two as it connects to a host (see HostClients), and
+// the latest from floqix.com (see LatestHostVersion), and says each, then each time it changes,
+// which this keeps for the page.
 //
 // One HostVersions keeps it for the whole page, a service that components are handed
 // rather than import: renderer.tsx makes it as the page loads and provides it

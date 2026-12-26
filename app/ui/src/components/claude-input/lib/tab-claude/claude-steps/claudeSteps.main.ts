@@ -30,8 +30,8 @@
 // subagent was given is its call's input, and what it answered is its call's result.
 import type { BackgroundCommand, Step, ToolStep } from '../../../../../lib/bridge.ts';
 import type { CallTimes } from '../../interfaces/CallTimes.main.ts';
-import type { ContentBlock, StreamMessage } from '../../interfaces/StreamMessage.main.ts';
-import type { ToolUseResult } from '../../interfaces/ToolUseResult.main.ts';
+import type { ContentBlock, StreamMessage } from '../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
+import type { ToolUseResult } from '../../../../../lib/claude-client/interfaces/ToolUseResult.main.ts';
 import { CommandOutput } from '../commandOutput.main.ts';
 import { StepPayloads } from '../stepPayloads.main.ts';
 import { SubagentTaskHandlers } from './subagent-task-handlers/subagentTaskHandlers.main.ts';

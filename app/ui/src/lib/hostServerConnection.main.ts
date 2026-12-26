@@ -17,7 +17,7 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
 import type { EventMessage } from '../../../host/src/interfaces/EventMessage.ts';
 import type { Requests } from '../../../host/src/interfaces/Requests.ts';
-import type { HostKind, Method, ProcessEvent, Response } from '../../../host/src/protocol.ts';
+import { Protocol, type HostKind, type Method, type ProcessEvent, type Response } from '../../../host/src/protocol.ts';
 import type { HostVersion } from './bridge.ts';
 import { JsonLines } from './jsonLines.main.ts';
 
@@ -32,11 +32,6 @@ export type ConnectCommand = Pick<ChildProcessWithoutNullStreams, 'stdin' | 'std
 type UnansweredRequest = { answer: PromiseWithResolvers<unknown>; bytes: number };
 
 export class HostServerConnection {
-  // The version of the host server's protocol that the app speaks, as Protocol.VERSION in
-  // app/host/src/protocol.ts gives it: the server answers hello only when the app speaks its
-  // own. It's a copy, so change the two together.
-  static readonly PROTOCOL_VERSION = 1;
-
   // How long open waits for the server to answer hello, in ms, before it times out: the
   // command has started by then, so this is the container answering.
   private static readonly HELLO_MS = 20_000;
@@ -96,7 +91,7 @@ export class HostServerConnection {
     const connection = new HostServerConnection(command);
     const late = setTimeout(() => connection.endWith("The container didn't answer."), HostServerConnection.HELLO_MS);
     try {
-      const { version, updatesItself } = await connection.request('hello', { protocol: HostServerConnection.PROTOCOL_VERSION, kind });
+      const { version, updatesItself } = await connection.request('hello', { protocol: Protocol.VERSION, kind });
       connection.serverVersion = version ?? null;
       connection.serverUpdatesItself = updatesItself ?? false;
       return connection;

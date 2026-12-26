@@ -11,18 +11,15 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import { Testing } from '../../../../../host/src/testing.ts';
-import type { Host, SignInState } from '../../bridge.ts';
-import { HostConnection } from '../../host-connection/hostConnection.main.ts';
-import { HostProcessNames } from '../../hostProcessNames.main.ts';
-import { HostServerConnection } from '../../hostServerConnection.main.ts';
+import type { SignInState } from '../../bridge.ts';
+import { TestHostClient } from '../../host-clients/host-client/testHostClient.main.ts';
 import type { MockHost } from '../../interfaces/MockHost.main.ts';
 import { MockAccount } from '../../mockAccount.main.ts';
 import { MockHostServer } from '../../mock-host-server/mockHostServer.main.ts';
 import { RefusedSignIns } from '../../refusedSignIns.main.ts';
 import { ClaudeSignIn } from './claudeSignIn.main.ts';
 
-const HOST: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
-const NAMES = new HostProcessNames('0123abcd');
+const HOST = TestHostClient.CONTAINER;
 
 // A program that listens at a port on localhost, which it lets go of once the test is done,
 // and the port.
@@ -57,17 +54,16 @@ function refusedSignIns(t: TestContext) {
 async function signInOn(t: TestContext, options: Partial<MockHost> = {}, refused = refusedSignIns(t)) {
   const host: MockHost = { account: new MockAccount(), port: options.port ?? (await freePort(t)), ...options };
   const servers: MockHostServer[] = [];
-  const open = () => {
+  const client = new TestHostClient(() => {
     const server = new MockHostServer(host);
     servers.push(server);
-    return HostServerConnection.open(server, 'container');
-  };
-  const connection = new HostConnection(HOST, open, NAMES);
-  t.after(() => connection.close());
-  connection.connect();
+    return server;
+  });
+  t.after(() => client.close());
+  client.connect();
   const opened: string[] = [];
   const states: SignInState[] = [];
-  const signIn = new ClaudeSignIn(connection, refused, (url) => opened.push(url), (state) => states.push(state));
+  const signIn = new ClaudeSignIn(client, refused, (url) => opened.push(url), (state) => states.push(state));
   t.after(() => signIn.stop());
   return { host, servers, opened, states, signIn };
 }
@@ -239,11 +235,11 @@ test("tries at once to reach a host the app can't reach, to ask whether Claude i
     attempts.push(attempt);
     return attempt;
   };
-  const connection = new HostConnection(HOST, open, NAMES);
-  t.after(() => connection.close());
-  connection.connect();
+  const client = new TestHostClient(open);
+  t.after(() => client.close());
+  client.connect();
   await setImmediate();
-  const signIn = new ClaudeSignIn(connection, refusedSignIns(t), () => {}, () => {});
+  const signIn = new ClaudeSignIn(client, refusedSignIns(t), () => {}, () => {});
 
   // When
   signIn.check();

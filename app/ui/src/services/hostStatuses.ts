@@ -1,6 +1,6 @@
 // Whether the app can reach each host (see Host in bridge.ts), for the sidebar and the
 // chats, which both show it. The main process keeps a connection to each host (see
-// HostConnections in hostConnections.main.ts), and says how each one is, then each time
+// HostClients in hostClients.main.ts), and says how each one is, then each time
 // that changes, which this keeps for the page. Retry has the main process try a host
 // again now (retry). A host that Add a host or Reconnect has just reached counts as connected
 // while the main process makes its connection (reached), so its row doesn't show it offline

@@ -7,21 +7,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { TestClaudeProcess } from '../../../../../../lib/claude-client/testClaudeProcess.main.ts';
 import { ClaudeCommand } from '../../../../../../lib/claudeCommand.main.ts';
 import { ClaudeMcpRemove } from './claudeMcpRemove.main.ts';
 
 const TIMEOUT = 60_000;
-
-// Whether claude isn't installed, as starting it says.
-function claudeIsMissing() {
-  return new Promise<boolean>((resolve) => {
-    const child = ClaudeCommand.spawn(['--version']);
-    child.stdout.resume();
-    child.stderr.resume();
-    child.on('error', (error: NodeJS.ErrnoException) => resolve(error.code === 'ENOENT'));
-    child.on('close', () => resolve(false));
-  });
-}
 
 // Has claude keep its settings in a temporary folder of the test's own until the test
 // ends, and gives that folder.
@@ -61,7 +51,7 @@ test('claude is asked to remove the server from the settings by its name, after 
 
 test('a server in your user settings is taken out of them', { timeout: TIMEOUT }, async (t) => {
   // Given
-  if (await claudeIsMissing()) {
+  if (!(await TestClaudeProcess.isInstalled())) {
     t.skip('claude is not installed');
     return;
   }
@@ -77,7 +67,7 @@ test('a server in your user settings is taken out of them', { timeout: TIMEOUT }
 
 test("a server that isn't in the settings isn't removed, and claude says so", { timeout: TIMEOUT }, async (t) => {
   // Given
-  if (await claudeIsMissing()) {
+  if (!(await TestClaudeProcess.isInstalled())) {
     t.skip('claude is not installed');
     return;
   }

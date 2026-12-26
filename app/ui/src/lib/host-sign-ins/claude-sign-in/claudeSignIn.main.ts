@@ -12,7 +12,7 @@
 // passes on.
 //
 // A container comes without Claude Code, as the user asked, so this installs it there first
-// (install), with Anthropic's own installer (ClaudeInstaller).
+// (install), with Anthropic's own installer (see HostClient.installClaudeCode).
 //
 // claude there says whether it's signed in (AuthStatus), but not whether Anthropic still
 // accepts its sign-in, which the app has it find out (SignInVerification). Where that can't
@@ -24,11 +24,10 @@
 // rather than in the page, so the dialog and the chats that show it agree, and a page that
 // reloads finds it as it was.
 import type { SignInState, SignInWay } from '../../bridge.ts';
-import type { HostConnection } from '../../host-connection/hostConnection.main.ts';
+import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
 import type { RefusedSignIns } from '../../refusedSignIns.main.ts';
 import { AuthStatus } from './authStatus.main.ts';
 import { CallbackServer } from './callbackServer.main.ts';
-import { ClaudeInstaller } from './claudeInstaller.main.ts';
 import { ClaudeLogin } from './claudeLogin.main.ts';
 import type { SignInPage } from './signInPage.main.ts';
 import { SignInVerification } from './signInVerification.main.ts';
@@ -37,26 +36,26 @@ import { SignInVerification } from './signInVerification.main.ts';
 type SignInPress = { way: SignInWay; login: ClaudeLogin };
 
 export class ClaudeSignIn {
-  // The app's connection to the host.
-  private readonly connection: HostConnection;
+  // The app's client of the host.
+  private readonly client: HostClient;
   // The hosts where a chat was refused (see above), this one among them while it holds.
   private readonly refused: RefusedSignIns;
   private readonly openPage: (url: string) => void;
   private readonly onState: (state: SignInState) => void;
   private now: SignInState = { step: 'checking' };
   // Claude Code's installer there, while it runs.
-  private installer: ClaudeInstaller | undefined;
+  private installer: ReturnType<HostClient['installClaudeCode']> | undefined;
   // claude's sign-in there, while it runs, and what you pressed last.
   private login: ClaudeLogin | undefined;
   private pressed: SignInPress | undefined;
   // What waits for the callback of claude's page, once that's to be opened.
   private callbackServer: Promise<CallbackServer | undefined> | undefined;
 
-  // Signs Claude in on the host connection reaches, which refused has while its sign-in was
-  // refused in a chat. openPage opens a page in the browser on the local machine, and onState
+  // Signs Claude in on the host of client, which refused has while its sign-in was refused in
+  // a chat. openPage opens a page in the browser on the local machine, and onState
   // is told each new state.
-  constructor(connection: HostConnection, refused: RefusedSignIns, openPage: (url: string) => void, onState: (state: SignInState) => void) {
-    this.connection = connection;
+  constructor(client: HostClient, refused: RefusedSignIns, openPage: (url: string) => void, onState: (state: SignInState) => void) {
+    this.client = client;
     this.refused = refused;
     this.openPage = openPage;
     this.onState = onState;
@@ -73,7 +72,7 @@ export class ClaudeSignIn {
   // tries again at once, rather than when it next would by itself.
   check() {
     if (this.busy()) return;
-    this.connection.connect();
+    this.client.connect();
     this.tell({ step: 'checking' });
     void this.askClaude();
   }
@@ -82,7 +81,7 @@ export class ClaudeSignIn {
   // signed in, as check does.
   async install() {
     if (this.busy()) return;
-    this.connection.connect();
+    this.client.connect();
     if (this.now.step !== 'not-installed') {
       this.tell({ step: 'checking' });
       const state = await this.signInThere();
@@ -150,7 +149,7 @@ export class ClaudeSignIn {
   // Runs Claude Code's installer there, and asks claude whether it's signed in once it's
   // installed, as an account signed in before stays so when the container is recreated.
   private async runInstaller() {
-    const installer = new ClaudeInstaller(this.connection, (stage) => {
+    const installer = this.client.installClaudeCode((stage) => {
       if (this.installer === installer) this.tell({ step: 'installing', stage });
     });
     this.installer = installer;
@@ -163,7 +162,7 @@ export class ClaudeSignIn {
   }
 
   private start() {
-    const login = new ClaudeLogin(this.connection, (problem) => this.codeRejected(problem));
+    const login = new ClaudeLogin(this.client, (problem) => this.codeRejected(problem));
     this.login = login;
     this.tell({ step: 'opening' });
     void login.outcome().then((problem) => this.ended(login, problem));
@@ -257,20 +256,20 @@ export class ClaudeSignIn {
   // the top of this file). claude is asked again once Anthropic hasn't accepted it, as it
   // removes one that was rejected.
   private async signInThere(): Promise<SignInState> {
-    const state = await AuthStatus.on(this.connection);
+    const state = await AuthStatus.on(this.client);
     if (state.step !== 'signed-in') return state;
-    if (await SignInVerification.isAccepted(this.connection)) {
+    if (await SignInVerification.isAccepted(this.client)) {
       this.signInWorks();
       return state;
     }
-    const since = await AuthStatus.on(this.connection);
-    return since.step === 'signed-in' && this.refused.has(this.connection.host.id) ? { step: 'signed-out' } : since;
+    const since = await AuthStatus.on(this.client);
+    return since.step === 'signed-in' && this.refused.has(this.client.host.id) ? { step: 'signed-out' } : since;
   }
 
   // You've just signed in there again, or Anthropic has just accepted the sign-in, so a
   // refusal from before no longer holds.
   private signInWorks() {
-    this.refused.remove(this.connection.host.id);
+    this.refused.remove(this.client.host.id);
   }
 
   private tell(state: SignInState) {

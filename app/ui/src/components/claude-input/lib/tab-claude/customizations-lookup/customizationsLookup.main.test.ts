@@ -7,7 +7,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { MockClaudeCli } from '../../../../../lib/claude-cli/mock-claude-cli/mockClaudeCli.main.ts';
-import { LookupClaude } from '../lookupClaude.main.ts';
 import { CustomizationsLookup } from './customizationsLookup.main.ts';
 
 // A mock claude started to say what it has in a project's folder that holds files, by their
@@ -19,7 +18,7 @@ function claudeIn(t: TestContext, files: Record<string, string>) {
     fs.mkdirSync(path.dirname(path.join(folder, file)), { recursive: true });
     fs.writeFileSync(path.join(folder, file), text);
   }
-  return new LookupClaude(new MockClaudeCli([], folder));
+  return new MockClaudeCli([], folder);
 }
 
 test("a project's own skills, MCP servers and plugins are found, with the plugins' own", async (t) => {

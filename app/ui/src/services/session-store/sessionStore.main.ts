@@ -19,7 +19,7 @@ export class SessionStore {
   private static readonly savedListeners: ((id: number, chat: Chat) => void)[] = [];
   private static readonly deletedListeners: ((id: number) => void)[] = [];
   // And what needs to know the tabs, the projects and the hosts each time the page reads
-  // or saves them, such as the connections to the hosts (see HostConnections).
+  // or saves them, such as the connections to the hosts (see HostClients).
   private static readonly tabsListeners: ((tabs: unknown) => void)[] = [];
   // And what goes by the saved sessions only as the page opens with them, such as the images
   // of tasks deleted since (see TaskEditor.main.ts).

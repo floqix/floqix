@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { SampleAsks } from './sampleAsks.main.ts';
 import { SessionGrants } from './sessionGrants.main.ts';
-import type { ToolPermissionAsk } from './interfaces/ToolPermissionAsk.main.ts';
+import type { ToolPermissionAsk } from '../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 
 // What you've allowed for a chat's session, once you've allowed the call ask for it.
 function allowedForSession(ask: ToolPermissionAsk) {
@@ -33,10 +33,10 @@ test('a call only you may answer, each time, is never allowed by what you allowe
   const personal: ToolPermissionAsk = { ...SampleAsks.RULED_EDIT, requires_user_interaction: true };
 
   // When
-  const line = grants.grantedAnswer('r11', personal);
+  const allowed = grants.allows(personal);
 
   // Then
-  assert.equal(line, undefined);
+  assert.equal(allowed, false);
 });
 
 test('a call claude says nothing kept may answer is never allowed by what you allowed for the session', () => {
@@ -45,10 +45,10 @@ test('a call claude says nothing kept may answer is never allowed by what you al
   const suppressed: ToolPermissionAsk = { ...SampleAsks.RULED_EDIT, suppress_always_allow_rule: true };
 
   // When
-  const line = grants.grantedAnswer('r12', suppressed);
+  const allowed = grants.allows(suppressed);
 
   // Then
-  assert.equal(line, undefined);
+  assert.equal(allowed, false);
 });
 
 test('an edit to a file allowed for the session goes ahead without asking', () => {
@@ -56,14 +56,10 @@ test('an edit to a file allowed for the session goes ahead without asking', () =
   const grants = allowedForSession(SampleAsks.RULED_EDIT);
 
   // When
-  const line = grants.grantedAnswer('r15', SampleAsks.RULED_EDIT_AGAIN);
+  const allowed = grants.allows(SampleAsks.RULED_EDIT_AGAIN);
 
   // Then
-  const expected = {
-    type: 'control_response',
-    response: { subtype: 'success', request_id: 'r15', response: { behavior: 'allow', updatedInput: SampleAsks.RULED_EDIT_AGAIN.input } },
-  };
-  assert.deepEqual(JSON.parse(line ?? ''), expected);
+  assert.equal(allowed, true);
 });
 
 test('any change to a file allowed for the session goes ahead without asking', () => {
@@ -72,10 +68,10 @@ test('any change to a file allowed for the session goes ahead without asking', (
   const rewrite: ToolPermissionAsk = { ...SampleAsks.RULED_EDIT, tool_name: 'Write', input: { file_path: 'C:\\project\\src\\CLAUDE.md', content: 'x' } };
 
   // When
-  const line = grants.grantedAnswer('r16', rewrite);
+  const allowed = grants.allows(rewrite);
 
   // Then
-  assert.ok(line, 'any change to the same file');
+  assert.equal(allowed, true, 'any change to the same file');
 });
 
 test('an edit to another file than one allowed for the session asks', () => {
@@ -84,10 +80,10 @@ test('an edit to another file than one allowed for the session asks', () => {
   const other: ToolPermissionAsk = { ...SampleAsks.RULED_EDIT, input: { ...SampleAsks.RULED_EDIT.input, file_path: 'C:\\project\\CLAUDE.md' }, description: 'CLAUDE.md' };
 
   // When
-  const line = grants.grantedAnswer('r17', other);
+  const allowed = grants.allows(other);
 
   // Then
-  assert.equal(line, undefined);
+  assert.equal(allowed, false);
 });
 
 test('allowing an edit once, or denying it, keeps nothing', () => {
@@ -98,10 +94,10 @@ test('allowing an edit once, or denying it, keeps nothing', () => {
   none.grant(other, 'deny');
 
   // When
-  const line = none.grantedAnswer('r18', other);
+  const allowed = none.allows(other);
 
   // Then
-  assert.equal(line, undefined);
+  assert.equal(allowed, false);
 });
 
 test('a command allowed for the session runs again without asking', () => {
@@ -109,10 +105,10 @@ test('a command allowed for the session runs again without asking', () => {
   const grants = allowedForSession(SampleAsks.COMMAND);
 
   // When
-  const line = grants.grantedAnswer('r19', SampleAsks.COMMAND);
+  const allowed = grants.allows(SampleAsks.COMMAND);
 
   // Then
-  assert.ok(line);
+  assert.equal(allowed, true);
 });
 
 test('no other command runs without asking once a command is allowed for the session', () => {
@@ -120,13 +116,13 @@ test('no other command runs without asking once a command is allowed for the ses
   const grants = allowedForSession(SampleAsks.COMMAND);
 
   // When
-  const lines = [
-    grants.grantedAnswer('r20', { ...SampleAsks.COMMAND, input: { command: 'npm test && npm run build' } }),
-    grants.grantedAnswer('r21', { ...SampleAsks.COMMAND, tool_name: 'PowerShell' }),
+  const allowed = [
+    grants.allows({ ...SampleAsks.COMMAND, input: { command: 'npm test && npm run build' } }),
+    grants.allows({ ...SampleAsks.COMMAND, tool_name: 'PowerShell' }),
   ];
 
   // Then
-  assert.deepEqual(lines, [undefined, undefined]);
+  assert.deepEqual(allowed, [false, false]);
 });
 
 test("a command allowed for the session isn't a rule the chat's later claudes start with", () => {
@@ -156,10 +152,10 @@ test("a call claude allows by its rule for the session isn't answered by the app
   const grants = allowedForSession(SampleAsks.OUTSIDE_READ);
 
   // When
-  const line = grants.grantedAnswer('r22', SampleAsks.OUTSIDE_READ);
+  const allowed = grants.allows(SampleAsks.OUTSIDE_READ);
 
   // Then
-  assert.equal(line, undefined, 'claude allows it by the rule itself');
+  assert.equal(allowed, false, 'claude allows it by the rule itself');
 });
 
 test("claude's rules that last beyond the session don't start the chat's later claudes", () => {

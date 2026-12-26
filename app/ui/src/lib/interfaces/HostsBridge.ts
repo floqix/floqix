@@ -16,7 +16,7 @@ import type {
 // HostSetupSteps.main.ts), the app's own SSH public key, for the command that authorizes it on
 // a host, and setting a host up, which goes on by itself and says where it has got to;
 // whether the app can reach each host it has, which the sidebar and the chats show (see
-// HostConnections in hostConnections.main.ts), and whether a session would work there (see
+// HostClients in hostClients.main.ts), and whether a session would work there (see
 // HostHealths in hostHealths.main.ts); which version each runs, beside the latest (see
 // LatestHostVersion in latestHostVersion.main.ts), and having one update itself to that (see
 // UpdateHostDialog.main.ts); and signing Claude in on each (see HostSignIns in
