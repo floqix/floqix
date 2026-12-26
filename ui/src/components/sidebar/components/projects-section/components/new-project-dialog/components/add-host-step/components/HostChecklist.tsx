@@ -2,14 +2,17 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ClaudeSignInPanel } from '@/components/claude-sign-in-panel/ClaudeSignInPanel';
 import { DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import { NumberedStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/NumberedStep';
+import { SetupStepSummary } from '@/components/setup-step-summary/SetupStepSummary';
 import type { Host } from '@/lib/bridge';
+import { InstallSteps } from '@/lib/installSteps';
 import { HostSignIns } from '@/services/hostSignIns';
 
 // The page of Add a container and Add a host, as the user picked in a design review: numbered
 // steps, all there from the start, each ticking itself off as it's done, with nothing to press
 // between them. First come the steps that get the host set up and connected to (children, as
-// many as startSteps); then signing Claude in there (ClaudeSignInPanel), which waits,
-// disabled, until there's a host to sign in on.
+// many as startSteps); then installing Claude Code there, a step for each thing the installer
+// does (InstallSteps), as the user picked in a design review, and signing Claude in there
+// (ClaudeSignInPanel), each of which waits, disabled, until the step before it is done.
 //
 // Once the app has connected to the host, reached has how the app keeps it (see Host), and the
 // host, called name, is added at once (onAdd), so it stays added however the dialog goes on.
@@ -38,7 +41,10 @@ export function HostChecklist({ name, reached, startSteps, children, onBack, onA
   const [hostId, setHostId] = useState<number | undefined>(undefined);
   const continueRef = useRef<HTMLButtonElement>(null);
   const added = hostId !== undefined;
-  const signedIn = added && signIns.stateOf(hostId)?.step === 'signed-in';
+  const state = added ? signIns.stateOf(hostId) : undefined;
+  const signedIn = state?.step === 'signed-in';
+  const installSteps = InstallSteps.useInstallSteps(state);
+  const installed = added && InstallSteps.installed(installSteps);
 
   useEffect(() => {
     if (reached === undefined) return;
@@ -59,15 +65,22 @@ export function HostChecklist({ name, reached, startSteps, children, onBack, onA
     onContinue();
   }
 
+  function handleInstallAgain() {
+    if (hostId !== undefined) signIns.install(hostId);
+  }
+
   return (
     <>
       <div className="min-h-0 overflow-y-auto px-5 pt-1 pb-2 outline-none [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
         <ol className="flex flex-col">
           {children}
-          <NumberedStep number={startSteps + 1} title="Sign Claude in" done={signedIn} waiting={!added} last>
+          <NumberedStep number={startSteps + 1} title="Install Claude Code" done={installed} waiting={!added}>
+            <SetupStepSummary steps={installSteps} label="Installing Claude Code" onRetry={handleInstallAgain} />
+          </NumberedStep>
+          <NumberedStep number={startSteps + 2} title="Sign Claude in" done={signedIn} waiting={!installed} last>
             {/* As tall as the sign-in's two rows, so the page stays where it is once it's done. */}
             <div className="min-h-[57px]">
-              <ClaudeSignInPanel hostId={hostId} focusOnArrival />
+              <ClaudeSignInPanel hostId={hostId} showsInstall={false} focusOnArrival />
             </div>
           </NumberedStep>
         </ol>

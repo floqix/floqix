@@ -1,0 +1,120 @@
+import { useState } from 'react';
+import { CollapseChevron } from '@/components/common/CollapseChevron';
+import { MeterBar } from '@/components/common/MeterBar';
+import { StepLine } from '@/components/StepLine';
+import { TryAgain } from '@/components/TryAgain';
+import type { SetupStep } from '@/lib/interfaces/SetupStep';
+import { StepTimes } from './lib/stepTimes';
+
+// The steps of one part of setting a container or an SSH host up (steps), each a line that
+// ticks itself off (StepLine), as the user picked in a design review: folded, it shows only the
+// step under way, or that waits on you, with what it shows or asks of you, and under it, after
+// a chevron, how many of the steps are done, or once all are, how long they took. That opens
+// every step, each with the command it runs in 12px mono, where it runs one, and how long it
+// took. A step that fails opens them by itself, with why and Try again (onRetry), and they stay
+// open until it runs again. One step alone shows as its line, with nothing to open. A screen
+// reader hears the step under way each time it changes; the list is named label.
+interface SetupStepSummaryProps {
+  steps: SetupStep[];
+  label: string;
+  onRetry: () => void;
+}
+
+export function SetupStepSummary({ steps, label, onRetry }: SetupStepSummaryProps) {
+  const [open, setOpen] = useState(false);
+  const times = StepTimes.useStepTimes(steps);
+  const current = steps.find((step) => step.state !== 'done' && step.state !== 'found');
+  const failed = current?.state === 'failed';
+  const shown = open || failed;
+  const done = steps.filter((step) => step.state === 'done' || step.state === 'found').length;
+  const total = times.total(steps);
+
+  function handleToggle() {
+    setOpen(!open);
+  }
+
+  if (steps.length === 1) {
+    return (
+      <>
+        <Announcement step={current} label={label} />
+        <SetupStepLine step={steps[0]} took={times.of(steps[0].id)} withCommand={false} onRetry={onRetry} />
+      </>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      <Announcement step={current} label={label} />
+      {!shown && current && <SetupStepLine step={current} took={undefined} withCommand={false} onRetry={onRetry} />}
+      <button
+        type="button"
+        aria-expanded={shown}
+        disabled={failed}
+        onClick={handleToggle}
+        className="flex w-fit cursor-pointer items-center gap-1 rounded-sm py-0.5 text-small text-muted-foreground tabular-nums outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:hover:text-muted-foreground"
+      >
+        <CollapseChevron open={shown} />
+        {current ? `${done} of ${steps.length} steps done` : `${steps.length} steps done${total === undefined ? '' : ` in ${StepTimes.words(total)}`}`}
+      </button>
+      {shown && (
+        <ol aria-label={label} className="flex flex-col gap-px border-l border-border pl-3">
+          {steps.map((step) => (
+            <li key={step.id}>
+              <SetupStepLine step={step} took={times.of(step.id)} withCommand onRetry={onRetry} />
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+// What a screen reader hears of the steps (label): the one under way (step), or that all are
+// done.
+interface AnnouncementProps {
+  step: SetupStep | undefined;
+  label: string;
+}
+
+function Announcement({ step, label }: AnnouncementProps) {
+  return (
+    <p role="status" className="sr-only">
+      {step ? `${step.title}. ${step.fix ?? ''}` : `${label}: done.`}
+    </p>
+  );
+}
+
+// One step's line, with what came of it and how long it took (took, in ms) after it, the
+// command it runs under it (withCommand), and what it shows or asks of you: a download's
+// progress, what to do while it waits on you, what to check, or Try again once it has failed.
+interface SetupStepLineProps {
+  step: SetupStep;
+  took: number | undefined;
+  withCommand: boolean;
+  onRetry: () => void;
+}
+
+function SetupStepLine({ step, took, withCommand, onRetry }: SetupStepLineProps) {
+  const time = took === undefined ? undefined : StepTimes.words(took);
+  const detail = [step.detail, time].filter(Boolean).join(' · ') || undefined;
+
+  return (
+    <StepLine state={step.state} title={step.title} detail={detail}>
+      {withCommand && step.command && <code className="font-mono text-small-code text-muted-foreground [overflow-wrap:anywhere]">{step.command}</code>}
+      {step.progress !== undefined && step.state === 'running' && (
+        <div className="pb-1">
+          <MeterBar size="small" parts={[{ value: step.progress, tone: 'passive' }]} total={1} />
+        </div>
+      )}
+      {step.state === 'needs' && step.fix && <p className="text-small-relaxed text-muted-foreground [overflow-wrap:anywhere]">{step.fix}</p>}
+      {step.checks && step.checks.length > 0 && step.state !== 'done' && (
+        <ul className="flex list-disc flex-col gap-0.5 pl-4 text-small-relaxed text-foreground [overflow-wrap:anywhere]">
+          {step.checks.map((check) => (
+            <li key={check}>{check}</li>
+          ))}
+        </ul>
+      )}
+      {step.state === 'failed' && <TryAgain fix={step.fix ?? ''} onRetry={onRetry} />}
+    </StepLine>
+  );
+}

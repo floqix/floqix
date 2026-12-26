@@ -4,7 +4,7 @@ import { AddressFields } from './components/AddressFields';
 import { HostChecklist } from './components/HostChecklist';
 import { LocalSetupSteps } from '../../../../../../../local-setup-steps/LocalSetupSteps';
 import { NumberedStep } from './components/NumberedStep';
-import { RemoteSetupSteps } from './components/remote-setup-steps/RemoteSetupSteps';
+import { RemoteSetupSteps } from './components/RemoteSetupSteps';
 import { HostSetupRun } from './lib/host-setup-run/hostSetupRun';
 import { WaitingWords } from './lib/waitingWords';
 
