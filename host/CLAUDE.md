@@ -33,7 +33,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 
 - `main.ts`: the `host-server` command, which runs the command it's given.
 - `command-handlers/`: those commands (`commandHandlers.ts`), each with a handler in a folder of its own, with its input and output (see "Handlers" in the `coding-style` skill):
-  - `serve/`: `host-server`, which serves, with Claude Code's own update, which the server runs as it starts in the container (`claudeUpdate.ts`, see "Installing Claude Code").
+  - `serve/`: `host-server`, which serves.
   - `stdio/`: `host-server stdio`, which serves the one app that started it, over its input and output (see "On the local machine").
   - `stopSignals.ts`: the signals that tell either to stop, such as `docker stop`'s, on which it stops once.
   - `connect/`: `host-server connect`, which joins its input and output to the server.
@@ -46,7 +46,6 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `open-link/`: `host-server open-link`, which hands the server a page that claude opens in a browser (`openedLink.ts`).
   - `run/`: `host-server run`, which runs a program with the user's own environment, as you can on an SSH host to run claude as the app does.
   - `ssh.ts`: the host server's own SSH server, as it runs it.
-  - `loginEnvironment.ts`: the environment a terminal of the user's has, which the server takes on on an SSH host (see "On an SSH host").
 - `host-server-setup/`: getting the host server running on a host, as `setup` does (`hostServerSetup.ts`, the base class), where the two kinds differ:
   - `container/`: getting it running in the app's container, through Docker's socket (`containerSetup.ts`), with the classes only it uses:
     - `appContainer.ts`: the app's container on the host, which it starts, or recreates from a newer image.
@@ -56,6 +55,9 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
       - `triesLeft.ts`: the attempts left at something retried until it works, as `docker.ts` asks Docker whether a command has ended.
     - `Container.ts`: the parts of what Docker says of a container that setup reads.
   - `ssh-host/`: getting it running on an SSH host, as a systemd service (`sshHostSetup.ts`), with that service (`systemdService.ts`) and whether a port is free (`portCheck.ts`).
+- `startup/`: what the host server does as it starts on one kind of host alone:
+  - `container/`: updating Claude Code (`claudeUpdate.ts`, see "Installing Claude Code").
+  - `ssh-host/`: taking on the environment that a terminal of the user's has (`loginEnvironment.ts`, see "On an SSH host"), as `host-server run` does too.
 - `server-settings/`: where the server listens and what it runs with, from its environment (`serverSettings.ts`), with quoting a word for a shell (`shellWord.ts`), which only it uses.
 - `serverLog.ts`: the server's log, on stderr.
 - `claude-installer/`: Claude Code's installer, as the server runs it: Anthropic's own (`realClaudeInstaller.ts`), and the mock of it that the tests run, with the base class they share.
@@ -270,7 +272,7 @@ As the user asked, the image doesn't have Claude Code in it: the app installs it
 - The installer runs as `claude`, not root, and puts Claude Code in `~/.local`, about 300 MB, in the `floqix-home` volume, so it's still there once the container is recreated. It needs about 512 MB of free memory.
 - When it can't install Claude Code, it says why on stdout, under a line that starts with ✘, and when a download fails, curl says why on stderr. So the app reads both.
 - The managed settings name Claude Code's stable release channel (`autoUpdatesChannel`), about a week behind the latest release, which the installer and each update then install from.
-- Claude Code looks for updates by itself only while it runs in a terminal, which it doesn't for the app, and recreating the container keeps the one it has. So the host server runs `claude update` each time the container starts (`src/command-handlers/serve/claudeUpdate.ts`), and `docker logs` shows what that said. `docker run` given `-e HOST_SERVER_UPDATE_CLAUDE=` leaves Claude Code as it is.
+- Claude Code looks for updates by itself only while it runs in a terminal, which it doesn't for the app, and recreating the container keeps the one it has. So the host server runs `claude update` each time the container starts (`src/startup/container/claudeUpdate.ts`), and `docker logs` shows what that said. `docker run` given `-e HOST_SERVER_UPDATE_CLAUDE=` leaves Claude Code as it is.
 - On an SSH host, Add a host installs it in the same way, through `install`, unless the user has it there, and so does a chat that finds none. The host server never updates it there, as it's the user's own. It updates itself while they use it in a terminal, but not for the app, so `claude update` there gets a newer one.
 
 ## Signing Claude in

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { LoginEnvironment } from './loginEnvironment.ts';
-import { Testing } from '../testing.ts';
+import { Testing } from '../../testing.ts';
 
 // The tests mock the user's shell with a script, which only Linux and macOS run as a program.
 // The host server runs outside the container only on Linux.
