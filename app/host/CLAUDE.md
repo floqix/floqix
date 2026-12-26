@@ -51,7 +51,7 @@ The host server runs claude for the app, each claude a process the app names, an
 - It reads the pages Claude makes for the user to look at, its previews, for the app to show (`previewPage`): only a file whose name ends in `.html` or `.htm`, up to 20 MB. A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app says that the host needs updating.
 - It says what's at a project's folder (`checkFolder`): a folder, a file or nothing, which New project asks of a project's folder on an SSH host before it adds the project, as claude can't start in one that isn't there (`src/projectFolder.ts`). A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app then takes the folder as typed.
 - It says how its host is (`health`), which it finds out by itself (see "Health checks"). A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app then knows only whether it can reach the host.
-- When it stops, as on `docker stop`, it ends every claude and records how. If it's killed instead, the next server marks the ones that were running as lost.
+- When it stops, as on `docker stop`, or as the host reboots, it ends every claude, and marks each as lost with it (`lost`). If it's killed instead, the next server marks the ones that were running. The app then says that claude exited as the container stopped, or the host server on an SSH host, rather than which code it exited with.
 
 Its files, in `src/`, where a class's folder holds the classes only it uses (see "A class's folder" in the `coding-style` skill):
 
