@@ -1,6 +1,5 @@
 import type { HostStatus, HostVersion, LocalSetupState, RemoteSetupState, RunEvent, SignInState } from '../bridge.ts';
 import type { ClaudeSettings } from './ClaudeSettings.ts';
-import type { SkillSync } from './SkillSync.ts';
 import type { SlashCommand } from './SlashCommand.ts';
 import type { SpeechModelStatus } from './SpeechModelStatus.ts';
 import type { Task } from './Task.ts';
@@ -22,5 +21,4 @@ export interface Events {
   'hosts:version': [id: number, version: HostVersion];
   'hosts:latest-version': [version: string | null];
   'hosts:sign-in': [id: number, state: SignInState];
-  'skills:syncs': [syncs: SkillSync[]];
 }
