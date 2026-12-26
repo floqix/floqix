@@ -10,9 +10,9 @@
 // allowed it for the session (grantArgs, grantedFolders).
 import fs from 'node:fs';
 import path from 'node:path';
-import type { PermissionDecision } from '../../../lib/bridge.ts';
-import type { KeptGrants } from './interfaces/KeptGrants.main.ts';
-import type { ToolPermissionAsk } from '../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
+import type { PermissionDecision } from '../../../../../lib/bridge.ts';
+import type { KeptGrants } from '../../interfaces/KeptGrants.main.ts';
+import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import { PermissionOffers } from './permissionOffers.main.ts';
 
 // An instance is what you've allowed for the rest of a chat's session, beyond answering

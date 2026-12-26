@@ -13,7 +13,7 @@ import { MessageSentEvent } from '../bus-events/messageSentEvent.main.ts';
 import { MessageSteeredEvent } from '../bus-events/messageSteeredEvent.main.ts';
 import { ChatRuns } from '../chatRuns.main.ts';
 import { ClaudeRuns } from '../claudeRuns.main.ts';
-import { PageIds } from '../pageIds.main.ts';
+import { PageInput } from '../pageInput.main.ts';
 import { SessionFolder } from '../sessionFolder.main.ts';
 import { TabClaude } from '../tab-claude/tabClaude.main.ts';
 import { ForkNote } from './forkNote.main.ts';
@@ -89,7 +89,7 @@ export class MessageSending {
   static async steer(runId: string, messageId: string, prompt: string, files: string[] = []): Promise<SendResult> {
     const run = ChatRuns.get(runId);
     if (!run?.steer) return MessageSending.TOO_LATE;
-    if (!PageIds.isId(messageId)) return { error: "The app couldn't tell which message to steer." };
+    if (!PageInput.isId(messageId)) return { error: "The app couldn't tell which message to steer." };
     if (!Attachments.filesAreValid(files)) return { error: "The app couldn't tell which files were attached." };
     let content: MessageContent;
     try {

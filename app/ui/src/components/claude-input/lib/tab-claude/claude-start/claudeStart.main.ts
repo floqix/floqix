@@ -12,7 +12,8 @@ import { ClaudeSession } from './claudeSession.main.ts';
 import { FileLinks } from '../../fileLinks.main.ts';
 import { Attachments } from '../../attachments/attachments.main.ts';
 import { ModelPicks } from '../../modelPicks.main.ts';
-import { SessionSkills } from '../../session-skills/sessionSkills.main.ts';
+import { SessionPermissions } from '../session-permissions/sessionPermissions.main.ts';
+import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
 import type { ClaudeStartOptions } from './ClaudeStartOptions.main.ts';
 import { MockClaudeCli } from '../../../../../lib/claude-cli/mock-claude-cli/mockClaudeCli.main.ts';
 import { MockScriptFile } from './mockScriptFile.main.ts';
@@ -114,10 +115,10 @@ export class ClaudeStart {
   // skills and plugins (see skillArgs); and the ask to write each file or folder it names
   // as a link the chat opens (see FileLinks.PROMPT).
   private localArgs() {
-    const { host, skillsFolder, grants } = this.options;
+    const { tabId, host, skillsFolder } = this.options;
     return [
-      '--add-dir', Attachments.FOLDER, ...grants.grantedFolders(),
-      ...grants.grantArgs(),
+      '--add-dir', Attachments.FOLDER, ...SessionPermissions.allowedFolders(tabId),
+      ...SessionPermissions.ruleArgs(tabId),
       ...ClaudeStart.skillArgs(host, skillsFolder),
       '--append-system-prompt', FileLinks.PROMPT,
     ];
@@ -127,9 +128,9 @@ export class ClaudeStart {
   // folders and rules you've allowed for the session, which claude there asked for. What
   // the rest of localArgs gives is on the local machine, where claude can't reach it.
   private hostArgs() {
-    const { grants } = this.options;
-    const folders = grants.grantedFolders();
-    return [...(folders.length > 0 ? ['--add-dir', ...folders] : []), ...grants.grantArgs()];
+    const { tabId } = this.options;
+    const folders = SessionPermissions.allowedFolders(tabId);
+    return [...(folders.length > 0 ? ['--add-dir', ...folders] : []), ...SessionPermissions.ruleArgs(tabId)];
   }
 
   // Starts a claude for the chat, with args (see args): the mock claude in an app started

@@ -20,9 +20,9 @@
 // reload).
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ClaudeClient } from '../../../../lib/claude-client/claudeClient.main.ts';
-import { NameCandidates } from '../../../../lib/nameCandidates.main.ts';
-import { SkillFolders } from '../../../../lib/skill-folders/skillFolders.main.ts';
+import type { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
+import { NameCandidates } from '../../../../../lib/nameCandidates.main.ts';
+import { SkillFolders } from '../../../../../lib/skill-folders/skillFolders.main.ts';
 
 export class SessionSkills {
   // What each chat folder's links were last made to match (see sync), by the chat folder:

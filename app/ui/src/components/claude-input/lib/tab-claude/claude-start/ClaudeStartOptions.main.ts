@@ -1,7 +1,6 @@
 import type { ForkPoint, ModelPick, PermissionMode } from '../../../../../lib/bridge.ts';
 import type { AppMcpServer } from '../../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import type { HostClient } from '../../../../../lib/host-clients/host-client/hostClient.main.ts';
-import type { SessionGrants } from '../../sessionGrants.main.ts';
 
 // What the claude that a tab's chat works with starts with (see ClaudeStart).
 export interface ClaudeStartOptions {
@@ -17,8 +16,6 @@ export interface ClaudeStartOptions {
   // or null when it doesn't fork (see ClaudeSession.args).
   sessionId: string | null;
   forkFrom: ForkPoint | null;
-  // What you've allowed for the tab's session.
-  grants: SessionGrants;
   // The app's own MCP server.
   appServer: AppMcpServer;
   // The folder with the skills installed in the tab's session.

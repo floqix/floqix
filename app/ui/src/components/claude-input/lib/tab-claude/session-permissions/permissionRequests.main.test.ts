@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { WriteDiff } from '../writeDiff.main.ts';
 import { PermissionRequests } from './permissionRequests.main.ts';
-import { SampleAsks } from '../../sampleAsks.main.ts';
+import { SampleAsks } from './sampleAsks.main.ts';
 import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 
 test('an edit an ask rule holds names the file, the rule and the change, and can be allowed for the session', () => {

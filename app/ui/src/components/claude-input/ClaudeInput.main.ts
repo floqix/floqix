@@ -4,8 +4,6 @@
 // the next answers (see TabClaude, in lib/tab-claude/tabClaude.main.ts).
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { HostClients } from '../../lib/host-clients/hostClients.main.ts';
-import { PermissionAnswers } from './lib/permissionAnswers.main.ts';
-import { SessionGrants } from './lib/sessionGrants.main.ts';
 import { SessionFolder } from './lib/sessionFolder.main.ts';
 import { AskRequestCheck } from './lib/askRequestCheck.main.ts';
 import { AskedQuestions } from './lib/askedQuestions.main.ts';
@@ -13,10 +11,8 @@ import { ChatRuns } from './lib/chatRuns.main.ts';
 import { ClaudeRuns } from './lib/claudeRuns.main.ts';
 import { MessageSending } from './lib/message-sending/messageSending.main.ts';
 import { ModelPicks } from './lib/modelPicks.main.ts';
-import { PageIds } from './lib/pageIds.main.ts';
-import { ReportedArtifacts } from './lib/reportedArtifacts.main.ts';
+import { PageInput } from './lib/pageInput.main.ts';
 import { RewindFiles } from './lib/rewind-files/rewindFiles.main.ts';
-import { SessionSkills } from './lib/session-skills/sessionSkills.main.ts';
 import { TabClaude } from './lib/tab-claude/tabClaude.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
 
@@ -26,27 +22,14 @@ import './lib/messageDispatcher.main.ts';
 // A run forgets the answers its chat's conversation is saved with (see ChatRuns).
 SessionStore.onChatSaved(ChatRuns.forgetSaved);
 
-// A chat saved with other skills installed in its session than before has its skills
-// folder's links made to match (see SessionSkills in
-// lib/session-skills/sessionSkills.main.ts), and its claude, if one is running, loads or
-// drops the skills at once, and is given their folders to read.
-SessionStore.onChatSaved((tabId, chat) => {
-  const skills = TabClaude.skillsFolderOf(tabId);
-  if (SessionSkills.sync(skills, chat?.skills)) TabClaude.of(tabId)?.reloadSkills(SessionSkills.linked(skills));
-});
+// A chat may be saved with other skills installed in its session than before.
+SessionStore.onChatSaved((tabId, chat) => TabClaude.installSkills(tabId, chat?.skills));
 
-// Deleting a tab, or a project with it, ends the tab's claude, and its run if it's still
-// working, rather than leave claude editing files and running commands for no one (see
-// end in TabClaude), and its runs are forgotten, as are what you allowed for its session
-// and what Claude reported it made in it. Its skills folder goes too, once its claude,
-// which watches it, has ended, though not the skills linked into it.
+// Deleting a tab, or a project with it, ends the tab's claude (see TabClaude.forget), and its
+// runs are forgotten.
 SessionStore.onChatDeleted((tabId) => {
-  const claude = TabClaude.of(tabId);
-  claude?.end();
+  TabClaude.forget(tabId);
   ChatRuns.forgetTab(tabId);
-  SessionGrants.forget(tabId);
-  ReportedArtifacts.forget(tabId);
-  void (claude?.closed ?? Promise.resolve()).then(() => SessionSkills.remove(TabClaude.skillsFolderOf(tabId)));
 });
 
 // Starts a run (see MessageSending.ask), once the request is checked (see AskRequestCheck),
@@ -84,7 +67,7 @@ Bridge.handle('claude:stop', (_event, runId) => {
 // once it's on its way, or with { error } when claude no longer waits on it: it has
 // dropped it, as when you stopped Claude, or the run has ended.
 Bridge.handle('claude:answer-permission', (_event, { runId, requestId, decision }) => {
-  if (!PermissionAnswers.DECISIONS.includes(decision)) return { error: `The app doesn't know the answer "${decision}".` };
+  if (!PageInput.isDecision(decision)) return { error: `The app doesn't know the answer "${decision}".` };
   const answered = ChatRuns.get(runId)?.answerPermission?.(requestId, decision) ?? false;
   return answered ? {} : { error: 'Claude no longer waits on this.' };
 });
@@ -107,7 +90,7 @@ Bridge.handle('claude:answer-questions', (_event, { runId, requestId, answers, r
 // chat's claude has been asked, or with { error } when it has ended. One that works in
 // the background goes on after its run, so this asks the chat's claude, whose it is.
 Bridge.handle('claude:stop-agent', (_event, { runId, taskId }) => {
-  if (!PageIds.isTaskId(taskId)) return { error: "The app couldn't tell which agent to stop." };
+  if (!PageInput.isTaskId(taskId)) return { error: "The app couldn't tell which agent to stop." };
   const run = ChatRuns.get(runId);
   const claude = run && TabClaude.of(run.tabId);
   if (!claude) return { error: 'Claude had already finished.' };
@@ -121,7 +104,7 @@ Bridge.handle('claude:stop-agent', (_event, { runId, taskId }) => {
 // without asking the model, while the command runs and after it has ended, until claude
 // itself ends.
 Bridge.handle('claude:task-output', async (_event, { tabId, taskId }) => {
-  if (!PageIds.isTaskId(taskId)) return { error: "The app couldn't tell which command to read." };
+  if (!PageInput.isTaskId(taskId)) return { error: "The app couldn't tell which command to read." };
   const claude = TabClaude.of(tabId);
   if (!claude) return { error: 'The Claude Code process that ran the command has exited.' };
   return claude.taskOutput(taskId);
@@ -132,7 +115,7 @@ Bridge.handle('claude:task-output', async (_event, { tabId, taskId }) => {
 // answer started it. Resolves with {} once claude has been asked, or with { error } when
 // it has ended, and the command with it.
 Bridge.handle('claude:stop-task', (_event, { tabId, taskId }) => {
-  if (!PageIds.isTaskId(taskId)) return { error: "The app couldn't tell which command to stop." };
+  if (!PageInput.isTaskId(taskId)) return { error: "The app couldn't tell which command to stop." };
   const claude = TabClaude.of(tabId);
   if (!claude) return { error: 'The Claude Code process that ran the command has exited.' };
   claude.stopTask(taskId);
@@ -184,13 +167,12 @@ Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, c
 // and what it waits on you to allow or deny; then { type: 'background', call } for each
 // subagent the tab's claude runs in the background of an answer it has given; then
 // { type: 'artifact', artifact } for each thing Claude has reported it made in the chat
-// since the app started (see ReportedArtifacts in lib/reportedArtifacts.main.ts); then
-// { type: 'busy', busy }, whether it has work under way; and then { type: 'replayed' },
-// after the last.
+// since the app started; then { type: 'busy', busy }, whether it has work under way; and
+// then { type: 'replayed' }, after the last.
 Bridge.handle('claude:replay-runs', (event, tabId) => {
   ChatRuns.replay(event.sender, tabId);
   for (const call of TabClaude.of(tabId)?.inBackground() ?? []) ClaudeRuns.tell(event.sender, tabId, { type: 'background', call });
-  for (const artifact of ReportedArtifacts.of(tabId)) ClaudeRuns.tell(event.sender, tabId, { type: 'artifact', artifact });
+  for (const artifact of TabClaude.reportedIn(tabId)) ClaudeRuns.tell(event.sender, tabId, { type: 'artifact', artifact });
   ClaudeRuns.tell(event.sender, tabId, { type: 'busy', busy: TabClaude.of(tabId)?.busy() ?? false });
   ClaudeRuns.tell(event.sender, tabId, { type: 'replayed' });
 });

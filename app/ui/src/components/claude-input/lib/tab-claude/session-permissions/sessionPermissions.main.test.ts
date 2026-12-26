@@ -1,4 +1,5 @@
-// Tests for what a chat's claude waits on you to allow or deny (pendingPermissions.main.ts).
+// Tests for your permission for what Claude does in a chat's session
+// (sessionPermissions.main.ts).
 // npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -6,9 +7,8 @@ import { AppMcpServer } from '../../../../../lib/app-mcp-server/appMcpServer.mai
 import type { PermissionResult } from '../../../../../lib/claude-client/claudeClient.main.ts';
 import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import { MockSavedTabs } from '../../../../../lib/mockSavedTabs.main.ts';
-import { SampleAsks } from '../../sampleAsks.main.ts';
-import { SessionGrants } from '../../sessionGrants.main.ts';
-import { PendingPermissions } from './pendingPermissions.main.ts';
+import { SampleAsks } from './sampleAsks.main.ts';
+import { SessionPermissions } from './sessionPermissions.main.ts';
 
 // A claude that keeps the answers it's given (answers), each as the ID of its request and
 // whether that goes ahead.
@@ -30,14 +30,15 @@ const ACCESS: ToolPermissionAsk = {
   requires_user_interaction: true,
 };
 
-// What the claude of the session on T-12, in Garden, waits on you for: nothing yet. shop-api is
-// another project.
+// The permissions of the session on T-12, in Garden, whose claude waits on you for nothing yet,
+// and for which you've allowed nothing. shop-api is another project.
 function pending() {
+  SessionPermissions.forget(MockSavedTabs.ON_TASK);
   const saved = new MockSavedTabs();
   saved.addProject({ id: 2, name: 'shop-api' });
   const claude = new AnsweredClaude();
   const server = new AppMcpServer(() => {}, { tabId: MockSavedTabs.ON_TASK, sessions: saved.allSessions(), access: saved.projectAccess(), tasks: saved.savedTasks() });
-  return { saved, claude, permissions: new PendingPermissions(claude, new SessionGrants(), server) };
+  return { saved, claude, permissions: new SessionPermissions(MockSavedTabs.ON_TASK, claude, server) };
 }
 
 test("a call that needs your permission waits on you, in claude's words", () => {
@@ -132,4 +133,44 @@ test("a call you've allowed for the session goes ahead the next time, and so doe
 
   // Then
   assert.deepEqual({ waits, answers: claude.answers }, { waits: false, answers: [['r1', 'allow'], ['r2', 'allow'], ['r3', 'allow']] });
+});
+
+test("what you've allowed for a session holds for the claude its chat starts next", () => {
+  // Given
+  const { permissions } = pending();
+  permissions.add('r1', SampleAsks.OUTSIDE_READ);
+
+  // When
+  permissions.answer('r1', 'allow-session');
+
+  // Then
+  assert.deepEqual(SessionPermissions.ruleArgs(MockSavedTabs.ON_TASK), ['--allowedTools', 'Read(//c/Windows/**)']);
+});
+
+test("what you've allowed for a session is allowed again once the app has taken it up", () => {
+  // Given
+  const { permissions } = pending();
+  permissions.add('r1', SampleAsks.OUTSIDE_READ);
+  permissions.answer('r1', 'allow-session');
+  const kept = permissions.kept();
+  SessionPermissions.forget(MockSavedTabs.ON_TASK);
+
+  // When
+  SessionPermissions.takeUp(MockSavedTabs.ON_TASK, kept);
+
+  // Then
+  assert.deepEqual(SessionPermissions.ruleArgs(MockSavedTabs.ON_TASK), ['--allowedTools', 'Read(//c/Windows/**)']);
+});
+
+test('nothing is allowed any more for a session that was deleted', () => {
+  // Given
+  const { permissions } = pending();
+  permissions.add('r1', SampleAsks.OUTSIDE_READ);
+  permissions.answer('r1', 'allow-session');
+
+  // When
+  SessionPermissions.forget(MockSavedTabs.ON_TASK);
+
+  // Then
+  assert.deepEqual(SessionPermissions.ruleArgs(MockSavedTabs.ON_TASK), []);
 });

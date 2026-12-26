@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts): which kind each of claude's tools is,
 // which says how the chat shows a call to it.
-import type { ToolStep } from '../../../lib/bridge.ts';
-import { AskedQuestions } from './askedQuestions.main.ts';
+import type { ToolStep } from '../../../../lib/bridge.ts';
+import { AskedQuestions } from '../askedQuestions.main.ts';
 
 export class ToolKinds {
   // The tools that change a file. The chat shows each with its diff.

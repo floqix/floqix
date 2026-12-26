@@ -13,8 +13,8 @@
 // It's closed once it has waited IDLE_MS for a message while it runs nothing in the
 // background, to free the memory it holds, and it ends when it fails, and when its tab
 // is deleted (see end). The chat's next message then starts another, which goes on in
-// the same session, with the rules and folders you've allowed for it (see grants
-// below), as that claude knows nothing of what this one was allowed.
+// the same session, with the rules and folders you've allowed for it (see
+// SessionPermissions), as that claude knows nothing of what this one was allowed.
 //
 // What comes of each run goes to the page as it comes (see ClaudeRuns.tell):
 // - { type: 'step', runId, step } for each step Claude takes, as it takes it, and again
@@ -73,13 +73,13 @@
 //
 // Asking you: where Claude Code would ask you before Claude acts, such as for an edit
 // that an ask rule in the project's settings holds, claude asks the app, and Claude
-// waits (see permissionRequests.main.ts). The run keeps what it waits on (permissions),
-// tells the page each time that changes, and gives claude your answer as the page sends
-// it (see 'claude:answer-permission' in ClaudeInput.main.ts). Denying stops Claude there,
-// as No does in Claude Code, so the turn's answer is a stopped one. What you've allowed
-// for the rest of the tab's session (see grants below) isn't put to you again: claude
-// allows what it was told to for the session, the app answers a call you allowed itself,
-// and a claude started later starts with the rules and folders you've allowed.
+// waits (see SessionPermissions). The run keeps what it waits on (permissions), tells the
+// page each time that changes, and gives claude your answer as the page sends it (see
+// 'claude:answer-permission' in ClaudeInput.main.ts). Denying stops Claude there, as No does
+// in Claude Code, so the turn's answer is a stopped one. What you've allowed for the rest of
+// the tab's session isn't put to you again: claude allows what it was told to for the
+// session, the app answers a call you allowed itself, and a claude started later starts with
+// the rules and folders you've allowed.
 //
 // TabClaude has claude do each thing, and hears of what claude does, through the app's client of
 // it (see ClaudeClient in claudeClient.main.ts), as it comes rather than kept, as a turn that
@@ -149,10 +149,9 @@ import { ModelSettings } from '../model-settings/modelSettings.main.ts';
 import { HostClaudeRecorder } from './hostClaudeRecorder.main.ts';
 import { HostClaudeRecords } from './hostClaudeRecords.main.ts';
 import { HostHealthSignals } from './hostHealthSignals.main.ts';
-import { PendingPermissions } from './pending-permissions/pendingPermissions.main.ts';
-import { SessionGrants } from '../sessionGrants.main.ts';
-import { ReportedArtifacts } from '../reportedArtifacts.main.ts';
-import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
+import { SessionPermissions } from './session-permissions/sessionPermissions.main.ts';
+import { ReportedArtifacts } from './reportedArtifacts.main.ts';
+import { SessionSkills } from './session-skills/sessionSkills.main.ts';
 import { SettingsSwitcher } from './settingsSwitcher.main.ts';
 import { CustomizationsLookup } from './customizations-lookup/customizationsLookup.main.ts';
 import { SlashCommandLookup } from './slashCommandLookup.main.ts';
@@ -218,8 +217,6 @@ export class TabClaude implements ClaudeListener {
   private readonly cwd: string | undefined;
   // The host the session is on, for a chat on a host (see the top of this file).
   private readonly host: HostClient | undefined;
-  // What you've allowed for the tab's session (see SessionGrants).
-  private readonly tabGrants: SessionGrants;
   // The app's own MCP server, which this claude starts with (see ClaudeStart).
   private readonly appServer: AppMcpServer;
   // The claude that's installed, the one on the session's host, or the mock (see
@@ -229,8 +226,8 @@ export class TabClaude implements ClaudeListener {
   private readonly claude: ClaudeClient;
   // The permission mode, model and effort level it works with.
   private readonly settings: SettingsSwitcher;
-  // What it waits on you to allow or deny.
-  private readonly permissions: PendingPermissions;
+  // What it waits on you to allow or deny, and what you've allowed for the session.
+  private readonly permissions: SessionPermissions;
   // Keeps its record while it's at work on a host.
   private readonly recorder: HostClaudeRecorder;
   // What the chat is told when it can't start, or a turn goes wrong.
@@ -311,7 +308,6 @@ export class TabClaude implements ClaudeListener {
     this.cwd = cwd;
     this.host = host;
     this.keepRun = keepRun;
-    this.tabGrants = SessionGrants.of(tabId);
     const tasks = new SavedTasks(SessionStore.savedTabs, SessionStore.changeTask, SessionStore.addTask, SessionStore.deleteTasks);
     this.appServer = new AppMcpServer(this.reportArtifact, {
       tabId,
@@ -332,13 +328,12 @@ export class TabClaude implements ClaudeListener {
             pick,
             sessionId,
             forkFrom,
-            grants: this.tabGrants,
             appServer: this.appServer,
             skillsFolder: TabClaude.skillsFolderOf(tabId),
           });
     this.claude = new ClaudeClient(this.cli, this, { takenUp: left !== undefined });
     this.settings = new SettingsSwitcher(this.claude, host, left?.mode ?? SettingsSwitcher.claudeMode(permissionMode), pick);
-    this.permissions = new PendingPermissions(this.claude, this.tabGrants, this.appServer);
+    this.permissions = new SessionPermissions(tabId, this.claude, this.appServer);
     this.recorder = new HostClaudeRecorder(tabId, this.cli, TabClaude.records, () => this.record());
     this.problems = new ClaudeProblems(host);
     this.healthSignals = new HostHealthSignals(
@@ -413,7 +408,7 @@ export class TabClaude implements ClaudeListener {
   // Takes up the claude that record tells of, on host.
   private static takeUp(record: HostClaudeRecord, sender: WebContents, host: HostClient, keepRun: (runId: string, run: Run) => void) {
     const { tabId, cwd, pick, session, grants } = record;
-    SessionGrants.takeUp(tabId, grants);
+    SessionPermissions.takeUp(tabId, grants);
     TabClaude.claudes.set(tabId, new TabClaude(tabId, sender, cwd, host, 'manual', pick, session ?? null, null, keepRun, record));
   }
 
@@ -442,6 +437,33 @@ export class TabClaude implements ClaudeListener {
     return TabClaude.claudes.get(tabId);
   }
 
+  // Has the chat of the tab with the ID tabId have the skills in folders, as the page saved
+  // them with the chat, installed in its session (see SessionSkills): its claude, if one is
+  // running, loads or drops the ones that changed at once, and is given their folders to read.
+  static installSkills(tabId: number, folders: unknown) {
+    const skills = TabClaude.skillsFolderOf(tabId);
+    if (SessionSkills.sync(skills, folders)) TabClaude.of(tabId)?.reloadSkills(SessionSkills.linked(skills));
+  }
+
+  // What Claude has reported it made in the chat of the tab with the ID tabId since the app
+  // started (see ReportedArtifacts), the first first.
+  static reportedIn(tabId: number) {
+    return ReportedArtifacts.of(tabId);
+  }
+
+  // Lets go of the chat of the tab with the ID tabId, as the tab, or a project with it, is
+  // deleted: its claude ends, and its run if it's still working, rather than leave claude
+  // editing files and running commands for no one (see end), and what you've allowed for its
+  // session and what Claude reported it made in it are forgotten. Its skills folder goes too,
+  // once its claude, which watches it, has ended, though not the skills linked into it.
+  static forget(tabId: number) {
+    const claude = TabClaude.of(tabId);
+    claude?.end();
+    SessionPermissions.forget(tabId);
+    ReportedArtifacts.forget(tabId);
+    void (claude?.closed ?? Promise.resolve()).then(() => SessionSkills.remove(TabClaude.skillsFolderOf(tabId)));
+  }
+
   // What Claude is doing in the chat of the tab with the ID tabId, as the page has it (see
   // Tab): whether it's at work, on a message of yours, on a turn it started by itself or on
   // something in the background, and whether it waits on you there.
@@ -462,7 +484,7 @@ export class TabClaude implements ClaudeListener {
   // The folder the app keeps in its data folder for the chat of the tab with the ID
   // tabId, which the skills installed in the chat's session are linked into for its
   // claude to load (see SessionSkills in sessionSkills.main.ts).
-  static skillsFolderOf(tabId: number) {
+  private static skillsFolderOf(tabId: number) {
     return path.join(app.getPath('userData'), 'chat-skills', String(tabId));
   }
 
@@ -537,7 +559,7 @@ export class TabClaude implements ClaudeListener {
   // their links, and gives it their folders (folders) to read, in place of those it had
   // (see SessionSkills in sessionSkills.main.ts). A claude on a host can't read them, as
   // they're on the local machine.
-  reloadSkills(folders: string[]) {
+  private reloadSkills(folders: string[]) {
     if (this.ending || this.host) return;
     void SessionSkills.reload(this.claude, folders);
   }
@@ -781,7 +803,7 @@ export class TabClaude implements ClaudeListener {
       waiting: this.waitingToKeep(),
       untaken: [...this.untaken],
       asked: this.permissions.ids(),
-      grants: this.tabGrants.kept(),
+      grants: this.permissions.kept(),
       times: this.steps.times(),
       rateLimitAt: this.usageLimits.reportedAt(),
     };

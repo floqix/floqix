@@ -9,7 +9,7 @@
 // chat takes in a report it already has in place of the one it has (see
 // ChatArtifacts.withReport in chatArtifacts.ts), so each is kept until its tab is deleted,
 // rather than only until the chat is saved with it.
-import type { Artifact, ReportedArtifact } from '../../../lib/bridge.ts';
+import type { Artifact, ReportedArtifact } from '../../../../lib/bridge.ts';
 
 export class ReportedArtifacts {
   // What Claude has reported in each tab's chat, the first report first, by the tab's ID.

@@ -6,15 +6,15 @@ import { HostClients } from '../../../lib/host-clients/hostClients.main.ts';
 import { SessionStore } from '../../../services/session-store/sessionStore.main.ts';
 import { ChatRuns } from './chatRuns.main.ts';
 import { ModelPicks } from './modelPicks.main.ts';
-import { PageIds } from './pageIds.main.ts';
+import { PageInput } from './pageInput.main.ts';
 
 export class AskRequestCheck {
   // Why the app can't start a run for request, or undefined when it can. What a page may
   // leave out (see 'claude:ask' in ClaudeInput.main.ts) can be missing.
   static problemWith({ runId, tabId, forkFrom, pick, formerFolders, hostId }: AskRequest) {
-    if (!PageIds.isId(runId) || ChatRuns.get(runId)) return "The app couldn't tell which run this is.";
+    if (!PageInput.isId(runId) || ChatRuns.get(runId)) return "The app couldn't tell which run this is.";
     if (!SessionStore.isTabId(tabId)) return "The app couldn't tell which session the message is in.";
-    if (forkFrom != null && !PageIds.isForkPoint(forkFrom)) return "The app couldn't tell where the session was forked from.";
+    if (forkFrom != null && !PageInput.isForkPoint(forkFrom)) return "The app couldn't tell where the session was forked from.";
     const unknownPick = ModelPicks.problemWith(pick ?? ModelPicks.NONE);
     if (unknownPick) return unknownPick;
     if (!AskRequestCheck.areFolders(formerFolders ?? [])) return "The app couldn't tell which folders the session was forked from.";

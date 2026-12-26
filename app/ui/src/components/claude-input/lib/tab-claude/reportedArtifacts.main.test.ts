@@ -3,7 +3,7 @@
 // run, so each test has tabs of its own.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Artifact } from '../../../lib/bridge.ts';
+import type { Artifact } from '../../../../lib/bridge.ts';
 import { ReportedArtifacts } from './reportedArtifacts.main.ts';
 
 // A commit Claude made, and the pull request it opened from the commit's branch.

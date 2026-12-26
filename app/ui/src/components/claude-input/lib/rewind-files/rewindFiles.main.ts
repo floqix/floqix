@@ -7,7 +7,7 @@ import type { RollbackPreview } from '../../../../lib/bridge.ts';
 import { ChildProcessClaudeCli } from '../../../../lib/claude-cli/childProcessClaudeCli.main.ts';
 import { ClaudeClient, type Rewind } from '../../../../lib/claude-client/claudeClient.main.ts';
 import { OneOffClaude, type OneOffProblem } from '../../../../lib/oneOffClaude.main.ts';
-import { PageIds } from '../pageIds.main.ts';
+import { PageInput } from '../pageInput.main.ts';
 import { RewindPreview } from './rewindPreview.main.ts';
 
 // Where in a conversation to restore the files to: how they were when claude took in the
@@ -45,7 +45,7 @@ export class RewindFiles {
   // cwd, as claude keeps its path from the folder, so a fork's rollback restores its own
   // worktree's copies.
   private static async rewind({ sessionId, messageId, cwd }: RewindPoint, dryRun: boolean): Promise<Rewind> {
-    if (!PageIds.isId(sessionId) || !PageIds.isId(messageId)) return { error: "The app couldn't tell which message to go back to." };
+    if (!PageInput.isId(sessionId) || !PageInput.isId(messageId)) return { error: "The app couldn't tell which message to go back to." };
     const cli = new ChildProcessClaudeCli([...ClaudeClient.ARGS, '--resume', sessionId], cwd);
     const { answer, problem } = await OneOffClaude.ask(cli, (claude) => claude.rewindFiles(messageId, { dryRun }), RewindFiles.ANSWER_MS);
     return problem ? { error: RewindFiles.whyNot(problem) } : answer;

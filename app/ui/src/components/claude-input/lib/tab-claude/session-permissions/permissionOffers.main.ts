@@ -2,11 +2,11 @@
 // claude asks about (see PermissionRequests in permissionRequests.main.ts): what claude
 // offers to change with it, and how the call can be allowed for the rest of the session.
 import path from 'node:path';
-import { ToolKinds } from './toolKinds.main.ts';
-import type { PermissionDecision } from '../../../lib/bridge.ts';
+import { ToolKinds } from '../toolKinds.main.ts';
+import type { PermissionDecision } from '../../../../../lib/bridge.ts';
 import { AskText } from './askText.main.ts';
-import type { PermissionUpdate } from '../../../lib/claude-client/interfaces/PermissionUpdate.main.ts';
-import type { ToolPermissionAsk } from '../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
+import type { PermissionUpdate } from '../../../../../lib/claude-client/interfaces/PermissionUpdate.main.ts';
+import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 
 export class PermissionOffers {
   // Claude Code's permission modes, by the name claude gives each, as the permission mode

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { TestClaudeProcess } from '../../../../lib/claude-client/testClaudeProcess.main.ts';
+import { TestClaudeProcess } from '../../../../../lib/claude-client/testClaudeProcess.main.ts';
 import { SessionSkills } from './sessionSkills.main.ts';
 
 // A claude that keeps what it's asked to do, in order (asked), and has loaded the skill pdf.
