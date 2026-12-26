@@ -109,6 +109,7 @@ After Claude Code's own documentation. VS Code, Codex, Zed and opencode agree on
 | checkpoint | | The copy of the files that a rollback restores. |
 | restore | put back | What a rollback does with the files: "Claude couldn't restore the files". On the Skills page, Put back is what undoes removing an MCP server. |
 | queue, steer, stop | | What you do with a message while Claude works, and how you end the turn. |
+| session state: running, requires action, idle, exited | status | What goes on in a session, as the host server publishes it on the event bus. The first three are claude's own names. |
 | concurrent sessions | parallel sessions, sessions at once | Sessions that run at the same time. |
 | concurrency limit; Unlimited | cap, quota, session limit | How many of a project's sessions may run at the same time, "Max 3 concurrent sessions", and what it says while there's no limit. |
 | wait its turn; next in line, 2nd in line | queued, pending, blocked | What a session does while as many of its project's run as may, and where it is then. The queue is a session's messages. |
@@ -216,6 +217,8 @@ After Electron, Chromium and web.dev.
 | string, array, integer | text, list, whole number | The type of a value, in JSON or in code. |
 | stdin, stdout, stderr | its errors | What a program reads from and prints to. |
 | sequence number | | An event's place in the order it was sent. |
+| event bus | message broker, event queue | What parts of the host server publish events on, for others to subscribe to. A message broker, such as RabbitMQ, is a program of its own. |
+| publish, subscribe, unsubscribe; publisher, subscriber | emit, fire, listen; producer, consumer | What the parts of the host server do with the events on the event bus, and what they are to it. |
 | exit, exit code; terminated by a signal | end with, stop with | How a process ends: "claude exited with code 1", "claude was terminated by SIGKILL". |
 | reject, refuse | turn down | What a function does with input it can't take, and a server with a connection. |
 | attempt, retry, exponential backoff | try, go | Doing what failed again, and waiting longer after each failure. |
@@ -234,6 +237,8 @@ After Electron, Chromium and web.dev.
 - **agent**: who works in a session is Claude, one that Claude starts is a subagent, and ssh's is the SSH agent.
 - **artifact**: what Claude made in a session, as the side panel lists it: a commit, a pull request or a preview. What a run of GitHub Actions uploads is the run's artifact.
 - **command**: one for a terminal. One that starts with a slash in the text box, such as `/compact`, is a slash command.
+- **event**: something that has happened in the host server, which is published on the event bus, a bus event in full. What a process sends the app, each with a sequence number, is that process's event.
+- **queue**: a session's, which holds its messages. Of the event bus, say a subscriber's queue, which holds the events it has still to handle.
 - **page**: the app's own, which the renderer process shows, one that opens in it, such as the Tasks page, or one on the web. One that Claude made for you to look at is a preview.
 - **run**: one of GitHub Actions'. Tool calls one after another, which the chat folds together, are a run of tool calls.
 - **server**: say which: the host server, an SSH server, an MCP server.
