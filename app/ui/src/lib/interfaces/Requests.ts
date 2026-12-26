@@ -26,6 +26,7 @@ import type { ChannelTraffic } from './ChannelTraffic.ts';
 import type { SessionResourceUsage } from './SessionResourceUsage.ts';
 import type { UpdateStatus } from './UpdateStatus.ts';
 import type { SlashCommand } from './SlashCommand.ts';
+import type { TaskCustomizations } from './TaskCustomizations.ts';
 
 // What the page can ask the main process, by channel: each request's arguments, and what
 // the main process answers with, which the page gets as a promise.
@@ -75,7 +76,7 @@ export interface Requests {
   'skills:search': (folder: string) => SkillSearch;
   'skills:show-in-folder': (path: string) => void;
   'skills:for-session': (folder: string | undefined, onHost: boolean) => SessionSkill[];
-  'skills:for-task': (folder: string | undefined, hostId: number | null) => SlashCommand[] | null;
+  'skills:for-task': (folder: string | undefined, hostId: number | null) => TaskCustomizations | null;
   'skills:load-project-skills': (projects: Project[]) => Skill[];
   'skills:check-mcp-servers': () => McpCheck;
   'skills:load-system-mcp-servers': () => McpServer[];

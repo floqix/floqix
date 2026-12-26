@@ -19,9 +19,9 @@ export class SlashCommandReplies {
 
   // The commands in claude's list (commands), in claude's order, each once, leaving out
   // the commands of Claude Code's own that do nothing in a window, and any entry claude
-  // doesn't describe as a command. claude doesn't say where a command comes from, so what
-  // it is comes from what it says: one that comes with Claude Code is builtin, an MCP
-  // server's prompt ends in " (MCP)", and a plugin's skill is named plugin:skill.
+  // doesn't describe as a command. claude doesn't name what each is, so that comes from
+  // what it says: one that comes with Claude Code is builtin, an MCP server's prompt ends
+  // in " (MCP)", and a plugin's skill is named plugin:skill.
   static commandsOf(commands: unknown): SlashCommand[] {
     if (!Array.isArray(commands)) return [];
     const listed = new Map<string, SlashCommand>();

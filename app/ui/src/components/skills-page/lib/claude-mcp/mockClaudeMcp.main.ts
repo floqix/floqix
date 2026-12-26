@@ -14,7 +14,7 @@
 // and its connector is blocked, to put back. The app makes one for its run.
 import type { McpServer, McpServerChange } from '../../../../lib/bridge.ts';
 import { ClaudeMcp } from './claudeMcp.main.ts';
-import type { ClaudeMcpServer } from './interfaces/ClaudeMcpServer.main.ts';
+import type { ClaudeMcpServer } from '../../../../lib/interfaces/ClaudeMcpServer.main.ts';
 import type { McpStatusAnswer } from './mcpStatusCheck.main.ts';
 
 export class MockClaudeMcp extends ClaudeMcp {

@@ -103,6 +103,16 @@ export class ChipCaret {
     ChipCaret.use(range);
   }
 
+  // Puts the cursor where something is added to root: where it is, or at the end of what's
+  // selected there, or at the end of root when it isn't in root. Says where that is, as
+  // offsetIn does.
+  static toInsertion(root: HTMLElement): number {
+    const selection = window.getSelection();
+    if (ChipCaret.offsetIn(root) === undefined) ChipCaret.toEnd(root);
+    else if (!selection?.isCollapsed) selection?.collapseToEnd();
+    return ChipCaret.offsetIn(root) ?? 0;
+  }
+
   // Where the cursor is in root, as a place in the description's text, or undefined when
   // it isn't in root.
   static offsetIn(root: HTMLElement): number | undefined {
@@ -131,6 +141,17 @@ export class ChipCaret {
       left -= length;
     }
     ChipCaret.toEnd(root);
+  }
+
+  // Puts the cursor back in root at offset, as placeAt does, once what root holds has been
+  // written again. The browser moves the focus along with a cursor that's put in an editable
+  // element, so while something else has the focus, such as the project's button once you've
+  // picked a project, root isn't editable for as long as that takes, and the focus stays.
+  static putBackAt(root: HTMLElement, offset: number) {
+    const focused = document.activeElement === root;
+    if (!focused) root.contentEditable = 'false';
+    ChipCaret.placeAt(root, offset);
+    if (!focused) root.contentEditable = 'true';
   }
 
   private static textAt(root: HTMLElement): { node: Text; offset: number } | undefined {

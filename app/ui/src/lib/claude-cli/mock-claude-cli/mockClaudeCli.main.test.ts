@@ -221,7 +221,7 @@ test("the app's control requests are answered as claude answers them", async (t)
 
   // Then
   assert.deepEqual(cli.printed.map(withoutIds), [
-    { type: 'control_response', response: { subtype: 'success', request_id: 'settings', response: { applied: { model: RecordedTurns.MODEL, effort: MockClaudeCli.EFFORT } } } },
+    { type: 'control_response', response: { subtype: 'success', request_id: 'settings', response: { sources: [], applied: { model: RecordedTurns.MODEL, effort: MockClaudeCli.EFFORT } } } },
     { type: 'control_response', response: { subtype: 'success', request_id: 'mode-1', response: { mode: 'acceptEdits' } } },
     { type: 'system', subtype: 'status', status: null, permissionMode: 'acceptEdits' },
     { type: 'control_response', response: { subtype: 'success', request_id: 'stop-1', response: {} } },

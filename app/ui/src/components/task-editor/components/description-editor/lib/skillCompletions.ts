@@ -1,4 +1,4 @@
-import type { TaskSkillList } from '@/components/task-editor/lib/taskSkills';
+import type { TaskSkillList } from '@/components/task-editor/lib/customizationStore';
 import { SlashMatches } from '@/lib/slashMatches';
 import type { SkillCompletion } from './interfaces/SkillCompletion';
 

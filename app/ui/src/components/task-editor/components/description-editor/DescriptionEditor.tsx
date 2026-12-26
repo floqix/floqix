@@ -1,11 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { FileDrop } from '@/components/common/lib/fileDrop';
 import type { SlashCommand } from '@/lib/bridge';
+import type { CustomizationStore } from '../../lib/customizationStore';
 import type { DescriptionCursor } from '../../lib/descriptionCursor';
 import type { SkillReference } from '../../lib/interfaces/SkillReference';
 import { SkillReferences } from '../../lib/skillReferences';
 import type { SkillReveal } from '../../lib/skillReveal';
-import type { TaskSkills } from '../../lib/taskSkills';
 import { SkillCard } from './components/SkillCard';
 import { SkillMenu } from './components/SkillMenu';
 import { ChipCaret } from './lib/chipCaret';
@@ -19,8 +19,8 @@ import type { TextReference } from './lib/interfaces/TextReference';
 import { SkillCompletions } from './lib/skillCompletions';
 
 // A task's description, where each skill it names is a chip in the text (see ChipContent),
-// as the user picked from a design review. It starts from description, with each skill
-// that skills has as a chip once they're read, and hands on its text as you type
+// as the user picked from a design review. It starts from description, with each skill that
+// customizations has as a chip once they're read, and hands on its text as you type
 // (onChange), each chip as its /name, as it's kept and as Claude gets it, and onLeave as
 // you leave it. Typing a slash at the start of a line or after a space opens the skill
 // menu at the slash (SkillMenu), matched as the chat's slash menu matches: Up and Down
@@ -34,15 +34,16 @@ import { SkillCompletions } from './lib/skillCompletions';
 // screen reader hears what it says. A chip stays when you pick another project, struck
 // through if that project has no such skill. When description changes other than by your
 // typing, as when Claude changes the task, the new one takes its place. reveal puts the
-// cursor on a skill, as the list of the task's skills asks; cursor puts it at the end as the
-// page opens.
+// cursor on a skill, as the list of the skills it names asks, or adds the skill where the
+// cursor is, or at the end when it isn't here, as the card of one of the project's skills
+// asks (see SkillReveal); cursor puts it at the end as the page opens.
 //
 // Its look: the task editor's description (see TaskEditor), in the 14px body text, ten
 // lines tall at least, with its placeholder in light grey while it's empty, and text
 // selected in the light selection blue.
 interface DescriptionEditorProps {
   description: string;
-  skills: TaskSkills;
+  customizations: CustomizationStore;
   whereLabel: string;
   cursor: DescriptionCursor;
   reveal: SkillReveal | undefined;
@@ -53,7 +54,11 @@ interface DescriptionEditorProps {
 // The widest the card gets (see SkillCard).
 const CARD_WIDTH = 340;
 
-export function DescriptionEditor({ description, skills, whereLabel, cursor, reveal, onChange, onLeave }: DescriptionEditorProps) {
+// Text that a skill's /name can follow as it is (see SkillReferences): nothing, or a space,
+// a line break or an opening bracket or quote last.
+const STARTS_NAME = /(^|[\s(["'])$/;
+
+export function DescriptionEditor({ description, customizations, whereLabel, cursor, reveal, onChange, onLeave }: DescriptionEditorProps) {
   const listId = useId();
   const areaRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -65,8 +70,8 @@ export function DescriptionEditor({ description, skills, whereLabel, cursor, rev
   const [pointed, setPointed] = useState<{ query: string; name: string } | undefined>(undefined);
   const [chip, setChip] = useState<HTMLElement | undefined>(undefined);
   const [textReference, setTextReference] = useState<TextReference | undefined>(undefined);
-  const list = skills.list();
-  const known = skills.known();
+  const list = customizations.skills();
+  const known = customizations.knownSkills();
   const skillsKey = Array.isArray(list) ? list.map((skill) => skill.name).join(' ') : list;
 
   // Written as the page opens, and again with chips for the skills that were read, but not
@@ -98,17 +103,21 @@ export function DescriptionEditor({ description, skills, whereLabel, cursor, rev
       const now = ChipCaret.tokenAt(root);
       setToken((typed) => (typed && now && typed.node === now.node && typed.start === now.start && typed.end === now.end ? now : undefined));
       setChip(ChipCaret.chipBefore(root));
-      setTextReference(ChipCaret.textReferenceAt(root, skills.known()));
+      setTextReference(ChipCaret.textReferenceAt(root, customizations.knownSkills()));
     }
     document.addEventListener('selectionchange', track);
     return () => document.removeEventListener('selectionchange', track);
-  }, [skills]);
+  }, [customizations]);
 
   useEffect(() => {
     const root = rootRef.current;
     if (!root || !reveal) return;
-    root.focus({ preventScroll: true });
-    if (ChipCaret.placeAtSkill(root, reveal.name, skills.known())) changed();
+    const skill = known.find((each) => each.name === reveal.name);
+    if (ChipCaret.placeAtSkill(root, reveal.name, known)) {
+      root.focus({ preventScroll: true });
+      scrollToChip(root);
+      changed();
+    } else if (skill) add(root, skill);
     // Only a new request moves the cursor.
   }, [reveal]);
 
@@ -120,11 +129,11 @@ export function DescriptionEditor({ description, skills, whereLabel, cursor, rev
   const card = focused && !completion && Array.isArray(list) ? cardOf() : undefined;
 
   // Puts pieces in root in place of what it holds, with each skill they name as a chip,
-  // keeping the cursor where it was.
+  // keeping the cursor and the focus where they were.
   function write(root: HTMLElement, pieces: ChipPiece[]) {
     const offset = ChipCaret.offsetIn(root);
     ChipContent.write(root, ChipPieces.withChips(pieces, known), known);
-    if (offset !== undefined) ChipCaret.placeAt(root, offset);
+    if (offset !== undefined) ChipCaret.putBackAt(root, offset);
   }
 
   // What the card is for, and where it opens: the chip just before the cursor, or the
@@ -174,6 +183,26 @@ export function DescriptionEditor({ description, skills, whereLabel, cursor, rev
     // A space already after the name goes with it, as the chip brings its own.
     ChipCaret.select(shown.node, shown.start, shown.node.data[shown.end] === ' ' ? shown.end + 1 : shown.end);
     insert(`${chipHtml(skill)}\u00a0`);
+    changed();
+  }
+
+  // Scrolls to the chip just before the cursor, where it isn't in view already.
+  function scrollToChip(root: HTMLElement) {
+    ChipCaret.chipBefore(root)?.scrollIntoView({ block: 'nearest' });
+  }
+
+  // Adds skill as a chip where the cursor is, or at the end when it isn't in the
+  // description, with a space on each side where there's none, and the cursor after both.
+  function add(root: HTMLElement, skill: SlashCommand) {
+    const offset = ChipCaret.toInsertion(root);
+    const text = ChipPieces.toText(ChipContent.read(root));
+    const before = STARTS_NAME.test(text.slice(0, offset)) ? '' : ' ';
+    const after = text[offset] === ' ' ? '' : '\u00a0';
+    root.focus({ preventScroll: true });
+    insert(`${before}${chipHtml(skill)}${after}`);
+    ChipCaret.placeAt(root, offset + `${before}/${skill.name}`.length);
+    scrollToChip(root);
+    window.getSelection()?.modify('move', 'forward', 'character');
     changed();
   }
 
