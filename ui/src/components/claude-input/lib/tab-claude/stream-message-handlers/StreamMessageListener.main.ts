@@ -26,6 +26,12 @@ export interface StreamMessageListener {
   requestCancelled(id: string | undefined): void;
   // claude has taken in the message with the ID id.
   messageTaken(id: string | undefined): void;
+  // Claude has written a message.
+  claudeWrote(): void;
+  // A request of claude's to the API has failed, and claude is to send it again.
+  requestRetried(): void;
+  // A request of claude's to the API has failed for good, with error.
+  requestFailed(error: string): void;
   // claude has ended its turn, with result.
   turnEnded(result: StreamMessage): void;
   turnEndedEarlier(result: StreamMessage): void;
