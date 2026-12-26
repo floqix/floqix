@@ -3,7 +3,7 @@
 // its chat say, and goes by itself once there's room, or as the app opens again. From its
 // chat you can start it at once, past the limit, change the limit, or take back what waits;
 // and your answer to what Claude asks waits its turn too (see "While a session waits its
-// turn" in ui/src/components/claude-input/CLAUDE.md). Setting the limit, in the project's
+// turn" in app/ui/src/components/claude-input/CLAUDE.md). Setting the limit, in the project's
 // settings, is in projects.test.ts.
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';

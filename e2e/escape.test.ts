@@ -1,6 +1,6 @@
 // Escape while Claude works, which stops Claude and sends the queued messages, wherever the
 // keyboard focus is: in the text box, on the session's row in the sidebar, or on nothing, as
-// after a click on a queued message (see ui/src/lib/keysPressedOutside.ts). And what takes
+// after a click on a queued message (see app/ui/src/lib/keysPressedOutside.ts). And what takes
 // Escape for itself, so that Claude works on: a session's name as you edit it, a session
 // you're dragging, a commit open in the side panel, and the side panel where it covers the
 // chat. Stop, which sends the queue too, is in queue.test.ts.

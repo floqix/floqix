@@ -71,7 +71,7 @@ After Docker, OpenSSH, VS Code's Remote - SSH and Dev Containers, JetBrains' rem
 | Docker CLI, Docker daemon | Docker's command line, Docker | The `docker` command, and the service it hands the work to. Say Docker alone for the two together: "Docker isn't running". |
 | publish a port | | Make a container's port reachable on its host, as `docker run -p` does. |
 | host server | | The app's own program on a host, which runs claude there. The app runs it on the local machine too: "the host server on the local machine". |
-| packaging | | What gets the host server onto a host and starts it there, in `host/packaging/`: the container's Dockerfile, and an SSH host's installer, `floqix` command and systemd service. |
+| packaging | | What gets the host server onto a host and starts it there, in `app/host/packaging/`: the container's Dockerfile, and an SSH host's installer, `floqix` command and systemd service. |
 | hostname | name | What a host is reached by, when not by its IP address. An address field takes "a hostname or IP address". |
 | couldn't resolve the hostname | there's no computer called | What went wrong when a hostname has no address. |
 | username, user | login, account | Who the app logs in as on a host: "Username" as a label, "the user `claude`" in a sentence. |
@@ -116,6 +116,7 @@ After Claude Code's own documentation. VS Code, Codex, Zed and opencode agree on
 | wait its turn; next in line, 2nd in line | queued, pending, blocked | What a session does while as many of its project's run as may, and where it is then. The queue is a session's messages. |
 | usage limit, usage credits | quota, extra usage | What a Claude plan allows, and what pays past it. |
 | skill, plugin, MCP server, connector | | A connector is an MCP server added to a claude.ai account. |
+| customizations, in code alone | capabilities, extensions, tools | The skills, MCP servers and plugins that a task's project gives Claude, taken together. What the app shows names the three. |
 | connected, connecting, needs sign-in, failed, disabled | on, waiting, broken, off | An MCP server's states. In a sentence, it failed to connect. |
 | user, project, local and managed scope | | Where an MCP server or a setting comes from: your own settings, a project's, your own for one project, or your organization's. |
 | in-process MCP server | | One that runs inside the app rather than in a process of its own. |

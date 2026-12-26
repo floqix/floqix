@@ -4,7 +4,7 @@ import type { AppFolders } from './app-folders/appFolders.ts';
 // signed in there: Docker starting on the local machine, the container's download coming, the
 // app's command running on a remote host, Claude Code being installed, you signing in on
 // Claude's page, and a host server installing its latest version (see MockEvent in
-// ui/src/lib/mockEvents.main.ts).
+// app/ui/src/lib/mockEvents.main.ts).
 export type OutsideEvent = 'docker-running' | 'downloaded' | 'command-ran' | 'installed' | 'signed-in' | 'updated';
 
 // What happens outside an app started with mocks of hosts (--mock-hosts), for a test that

@@ -5,8 +5,8 @@ import type { TurnLine } from './interfaces/TurnLine.ts';
 
 // A claude installed in the home folder the app sees, where Claude Code's installer puts it,
 // for a test of what --mock-claude leaves out: the host server on the local machine, which runs
-// claude as a program of its own (see LocalHostServer in ui/src/lib/host-connections/). It's a mock, which
-// answers with the test's turns (see claudeProgram.ts).
+// claude as a program of its own (see LocalHostServer in app/ui/src/lib/host-connections/).
+// It's a mock, which answers with the test's turns (see claudeProgram.ts).
 export class InstalledClaude {
   // Windows starts only an .exe as claude, which a script can't be.
   static readonly CAN_INSTALL = process.platform !== 'win32';

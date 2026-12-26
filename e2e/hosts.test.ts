@@ -10,19 +10,19 @@
 // disabled in the + menu there; and Add a host, from the SSH host tile, the same page as Add a container's
 // for a Linux host, and the project there that it goes on to; and what each says when
 // that fails (see
-// ui/src/components/sidebar/components/projects-section/ and the notes in its folders).
+// app/ui/src/components/sidebar/components/projects-section/ and the notes in its folders).
 // The sidebar's Hosts row opens the Hosts page, which lists the local machine and every
 // host, with the sessions on each, and where Claude can't work on one, whatever is wrong,
 // says Offline, with Reconnect, which goes through the steps that added it again; and Update
 // to, where a host's host server isn't the latest, which has it updated (see
-// ui/src/components/hosts-page/).
+// app/ui/src/components/hosts-page/).
 // Docker, the remote host, the host server and the browser are mocks (--mock-hosts), and a
 // test can hold back what happens in them, to check what the app shows until it does
 // (HeldEvents).
 // A chat in a container works with the mock claude, as any chat in the tests does. Adding
 // containers and hosts is a feature in development, off until it's turned on in Settings'
 // In development tab, which the tests that add one turn it on in, as a user does (see
-// FeaturesInDevelopment in ui/src/services/features-in-development/).
+// FeaturesInDevelopment in app/ui/src/services/features-in-development/).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
@@ -63,9 +63,9 @@ const RECONNECT_BUILD_BOX = { selector: 'td button', name: 'Reconnect build-box'
 const DONE_BUTTON = { selector: '[role="dialog"] button', name: 'Done' };
 
 // The first version of a mock host's host server that updates itself (see
-// MockHosts.FIRST_TO_UPDATE_ITSELF in ui/src/lib/mockHosts.main.ts); build-box's Update to on
-// the Hosts page, and the dialog's Update; and why it couldn't update, in a test that has it
-// fail.
+// MockHosts.FIRST_TO_UPDATE_ITSELF in app/ui/src/lib/mockHosts.main.ts); build-box's Update to
+// on the Hosts page, and the dialog's Update; and why it couldn't update, in a test that has
+// it fail.
 const UPDATES_ITSELF = '1.6.5';
 const UPDATE_BUILD_BOX = { selector: 'button', name: 'Update build-box to 1.6.7' };
 const UPDATE_BUTTON = { selector: '[role="dialog"] button', name: 'Update' };
@@ -75,7 +75,7 @@ const UPDATE_PROBLEM = "Couldn't download the latest version of the host server:
 const SIGN_IN_REJECTED = 'Failed to authenticate: OAuth session expired and could not be refreshed';
 
 // The address of a mock host that can't be set up (see MockHosts.fails in
-// ui/src/lib/mockHosts.main.ts).
+// app/ui/src/lib/mockHosts.main.ts).
 const FAILING_HOST = '198.51.100.10';
 
 // The arrow before New project's title, which goes back a step.

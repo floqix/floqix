@@ -4,7 +4,7 @@
 // on GitHub with the app's version and operating system filled in, and its ✕, which hides
 // it for good, and which takes two lines in the narrowest window; and Settings' Updates
 // tab, which says so too, with a Report a problem of its own (see
-// ui/src/components/early-development-banner/ and ui/src/components/settings-page/).
+// app/ui/src/components/early-development-banner/ and app/ui/src/components/settings-page/).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { App } from './lib/app/app.ts';

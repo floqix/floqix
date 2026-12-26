@@ -23,7 +23,7 @@ export class AppEnvironment {
       // Set, it would run Electron as plain Node, as some tools set it for their own children.
       ELECTRON_RUN_AS_NODE: undefined,
       // Set, it would move your personal skills, which the app looks for in ~/.claude
-      // otherwise (see ui/src/lib/skill-folders/skillFolders.main.ts), out of the
+      // otherwise (see app/ui/src/lib/skill-folders/skillFolders.main.ts), out of the
       // home folder the app gets.
       CLAUDE_CONFIG_DIR: undefined,
       // Set, as in a session of Claude Code that works at an effort level of its own, it
@@ -40,13 +40,13 @@ export class AppEnvironment {
   // USERPROFILE on Windows, so the app finds no claude in ~/.local/bin, as on GitHub's
   // machines; and the temporary folder, as each system names it, where the app copies the
   // files attached to a message (see
-  // ui/src/components/claude-input/lib/attachments/attachments.main.ts).
+  // app/ui/src/components/claude-input/lib/attachments/attachments.main.ts).
   private static folders(folders: AppFolders) {
     return { HOME: folders.home, USERPROFILE: folders.home, TMPDIR: folders.temp, TMP: folders.temp, TEMP: folders.temp };
   }
 
   // PATH without the folders that hold claude. The app runs claude when it finds it (see
-  // ui/src/lib/claudeCommand.main.ts), to show the model claude works
+  // app/ui/src/lib/claudeCommand.main.ts), to show the model claude works
   // with in the text box, which differs from one machine to the next.
   private static pathWithoutClaude() {
     // On Windows the variable is usually spelled Path, and setting PATH too would make two.

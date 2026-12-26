@@ -158,7 +158,7 @@ components:
 
 # Design System: Floqix
 
-This records the Floqix website (`site/`), built in the Shader portal world (catalog `webgl-shader-portal`) in the Indigo dusk palette. The desktop app in `ui/` keeps its own light look, and the site shows it only through the app's real screenshots.
+This records the Floqix website (`site/`), built in the Shader portal world (catalog `webgl-shader-portal`) in the Indigo dusk palette. The desktop app in `app/ui/` keeps its own light look, and the site shows it only through the app's real screenshots.
 
 ## Overview
 

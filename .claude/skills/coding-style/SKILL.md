@@ -7,16 +7,16 @@ description: How code in this repository is written. Covers classes rather than 
 
 These are the guidelines for how code in this repository is written. Follow them in all code you write or change, and when you review code, point out where it breaks them. Each section says what it covers. Paths are from the repository's root.
 
-The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "One responsibility", "Handlers", "A class's folder", "Mocks", "Object literals", "What a method is for", "Counters", "TypeScript", "Choosing names", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so of these only "Choosing names" covers it.
+The app (`app/ui/`), the host server (`app/host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "One responsibility", "Handlers", "A class's folder", "Mocks", "Object literals", "What a method is for", "Counters", "TypeScript", "Choosing names", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so of these only "Choosing names" covers it.
 
 ## Classes
 
-As the user asked, each TypeScript file is a class with public and private members, rather than functions and constants loose in the file. In the app, that's each file in `lib/` and `services/` (see "Where files go" in `ui/CLAUDE.md`). These files aren't classes:
+As the user asked, each TypeScript file is a class with public and private members, rather than functions and constants loose in the file. In the app, that's each file in `lib/` and `services/` (see "Where files go" in `app/ui/CLAUDE.md`). These files aren't classes:
 
 - A component's own files, which take its name: its `.tsx`, and its `.main.ts`, the part of it that runs in the app's main process (see "Naming files and folders").
-- An entry point, which a program starts from or a tool reads: the app's `ui/main.ts`, `ui/preload.ts`, `ui/src/renderer.tsx` and `ui/src/reviewRenderer.ts`; the host server's command, `host/src/main.ts`; `mockClaudeProgram.ts`, in `host/src/claude-cli/mock-claude-cli/`, which the mock claude of the host server's tests runs, and which holds a class all the same, and a last line that runs it (see "Mocks"); a script that npm runs, such as those at the top of `ui/scripts/` and `host/scripts/container/check.ts`; and a tool's config, such as `ui/vite.config.ts` and `ui/electron-builder.ts`.
-- A test, an interface's file (see "TypeScript"), and `ui/src/lib/bridge.ts`, which holds only types.
-- What shadcn/ui's CLI wrote: `ui/src/lib/utils.ts`, whose `cn` its components import, and the components in `ui/src/components/ui/` (see `ui/src/CLAUDE.md`).
+- An entry point, which a program starts from or a tool reads: the app's `app/ui/main.ts`, `app/ui/preload.ts`, `app/ui/src/renderer.tsx` and `app/ui/src/reviewRenderer.ts`; the host server's command, `app/host/src/main.ts`; `mockClaudeProgram.ts`, in `app/host/src/claude-cli/mock-claude-cli/`, which the mock claude of the host server's tests runs, and which holds a class all the same, and a last line that runs it (see "Mocks"); a script that npm runs, such as those at the top of `app/ui/scripts/` and `app/host/scripts/container/check.ts`; and a tool's config, such as `app/ui/vite.config.ts` and `app/ui/electron-builder.ts`.
+- A test, an interface's file (see "TypeScript"), and `app/ui/src/lib/bridge.ts`, which holds only types.
+- What shadcn/ui's CLI wrote: `app/ui/src/lib/utils.ts`, whose `cn` its components import, and the components in `app/ui/src/components/ui/` (see `app/ui/src/CLAUDE.md`).
 
 The rest:
 
@@ -27,7 +27,7 @@ The rest:
 - What keeps state keeps it in an instance's private fields, and what others do with it is its public methods:
   - A service in the app's page is made once, in `renderer.tsx`, and handed down through React context: its class's static `Context`, which `renderer.tsx` provides, and its static `use<Class>()` hook, which a component calls to get it, such as `PagePerformance.usePagePerformance()`.
   - What each component needs one of, such as what keeps one list at its end, is made by its hook, once for each component that calls it: `FollowEnd.useFollowEnd()`.
-  - The app's main process has one of each part for the app's whole run, so its classes keep their state in private static fields, and one that answers the page registers its handlers in a static block, so it answers from the moment `ui/main.ts` imports it.
+  - The app's main process has one of each part for the app's whole run, so its classes keep their state in private static fields, and one that answers the page registers its handlers in a static block, so it answers from the moment `app/ui/main.ts` imports it.
 - A method handed on to be called later, such as to an observer, to `useSyncExternalStore` or as a prop, is an arrow function in a `readonly` field, so `this` is still the instance when it's called, as `PagePerformance.recordRender` is.
 - No constructor parameter properties (see "TypeScript"): declare the field, then set it in the constructor.
 
@@ -35,7 +35,7 @@ The rest:
 
 As the user asked, every file and class has one responsibility, so that someone who wants to know how one thing is done, such as how the host server handles its connections, opens the file named for it and reads about nothing else, such as how a key is authorized. That holds for the files that aren't classes too: an entry point, a component, and a script.
 
-`host/src/main.ts` once started the server, joined the app's connection to it, authorized an app's key and ran a program for the user, so whoever opened it for one of these read through the others. Now it only runs the command it's given, and each command is a class in a file of its own (see "Handlers"):
+`app/host/src/main.ts` once started the server, joined the app's connection to it, authorized an app's key and ran a program for the user, so whoever opened it for one of these read through the others. Now it only runs the command it's given, and each command is a class in a file of its own (see "Handlers"):
 
 ```ts
 const { exitCode } = await CommandHandlers.handle(CommandInput.of(process.argv.slice(2)));
@@ -44,7 +44,7 @@ const { exitCode } = await CommandHandlers.handle(CommandInput.of(process.argv.s
 - To find a file's responsibility, say what it's for in one sentence, without "and". When it takes an "and", or the comment at its top lists several jobs, each is a class of its own.
 - These are separate responsibilities, even where one thing uses them all: starting something and doing its work; accepting connections, reading what comes in on one, checking it, and carrying it out; authorizing; reading and writing files; running another program; working something out and printing or drawing it; and parsing or validating data and using it.
 - Look for the seams: a group of members that share constants or fields the rest never touches, a group of static helpers about one subject, or a comment that introduces a section. Each is a class that hasn't been written yet.
-- Something has to bring the parts together, and that's a responsibility too: an entry point picks what to run, and a class such as `Setup`, in `host/src/command-handlers/setup/setup/setup.ts`, says the steps in order. It only calls the others, and does no step itself (see "What a method is for").
+- Something has to bring the parts together, and that's a responsibility too: an entry point picks what to run, and a class such as `Setup`, in `app/host/src/command-handlers/setup/setup/setup.ts`, says the steps in order. It only calls the others, and does no step itself (see "What a method is for").
 - Length doesn't decide it. A long file about one thing stays whole, as do members that change the same state together: apart, a reader would have to open both to follow either. So don't split a class where the parts would have to reach into each other's fields.
 - Name each class for its responsibility (see "Choosing names"), and put it where "A class's folder" says.
 - When a change would give a file a second responsibility, write the new class in that change, rather than add to the file and split it later. When you review code, point out a file with more than one.
@@ -52,7 +52,7 @@ const { exitCode } = await CommandHandlers.handle(CommandInput.of(process.argv.s
 
 ## Handlers
 
-As the user asked, code that goes through several cases to pick what to do, as an `if`/`else if` chain or a `switch` on a command, a method or a type of message does, is a list of handlers instead. Each handler is a class that says whether a case is its own (`isMatch`) and carries it out (`handle`). `host/src/main.ts` once picked its command so, with other parameters in each case:
+As the user asked, code that goes through several cases to pick what to do, as an `if`/`else if` chain or a `switch` on a command, a method or a type of message does, is a list of handlers instead. Each handler is a class that says whether a case is its own (`isMatch`) and carries it out (`handle`). `app/host/src/main.ts` once picked its command so, with other parameters in each case:
 
 ```ts
 if (command === 'serve' && rest.length === 0) await ServeCommand.run();
@@ -71,7 +71,7 @@ for (const handler of CommandHandlers.HANDLERS) {
 What goes in and what comes out follow the same pattern: a base class for the input and one for the output, which every handler takes and returns, and which each handler's own input and output extend with its own parameters. All of it goes in one folder, with the base classes at its top and a folder for each handler:
 
 ```
-host/src/command-handlers/
+app/host/src/command-handlers/
   commandHandlers.ts          CommandHandlers, the list, and what happens when none matches
   commandHandler.ts           CommandHandler, the base class, with abstract isMatch and handle
   commandInput.ts             CommandInput, what every command is given
@@ -89,8 +89,8 @@ host/src/command-handlers/
 - `handle` takes the base input too, and makes its own from it, `const input = new RunCommandInput(given);`, so reading and checking a case's parameters is its input's job, and the handler reads as what it does.
 - A handler with no parameters of its own takes the base input as it is, and one with nothing of its own to return returns the base output, rather than each having an empty class. An output that several handlers return, such as `EmptyRequestOutput`, goes beside the base classes. Handlers whose list only has effects, with nothing to hand back, as those of an event, return nothing, and have no output class.
 - Name them for the case and then the base class: `RunCommandHandler`, `RunCommandInput`, `RunCommandOutput`. The case's folder is named for the case alone, `run/`, and what only that handler uses goes in it too.
-- What a handler works with, such as the processes, comes through its constructor, so the list is made where that is known: once, in a static field, when it's nothing, or for each connection, as `RequestHandlers`, in `host/src/server/connection/request-handlers/`, does.
-- When the cases are a union type's, the base class takes the case's type and its `isMatch` is a type predicate (`given is Case`), so `handle` gets the case already narrowed, without an assertion. The case is then the handler's input as it is, as each event is in `ui/src/components/claude-input/lib/run-event-handlers/`.
+- What a handler works with, such as the processes, comes through its constructor, so the list is made where that is known: once, in a static field, when it's nothing, or for each connection, as `RequestHandlers`, in `app/host/src/server/connection/request-handlers/`, does.
+- When the cases are a union type's, the base class takes the case's type and its `isMatch` is a type predicate (`given is Case`), so `handle` gets the case already narrowed, without an assertion. The case is then the handler's input as it is, as each event is in `app/ui/src/components/claude-input/lib/run-event-handlers/`.
 - To add a case, write its handler and put it in the list. Don't add an `if` beside the loop.
 
 It's for four cases or more that each do or work out something of their own. These stay as they are:
@@ -118,19 +118,19 @@ e2e/lib/
 
 - The folder takes the class's name in kebab-case, as every folder's is (see "Naming files and folders"): `png/` for `Png`, `tab-claude/` for `TabClaude`. The files keep their names in it, and in the app, a class with a file for the page and one for the main process, such as `appUpdates.ts` and `appUpdates.main.ts`, has both there.
 - TypeScript has no package-private, so the classes in the folder stay exported, for its class alone: nothing outside the folder imports them, only the class it's named after. When something outside needs one, move that one out, as below, rather than reach into the folder for it.
-- The same goes for a class that several of the folder's classes use, and nothing outside it: it goes in the folder of the closest class whose folder holds every class that uses it, as a component that several others use goes in the folder of the closest component that holds them all (see `ui/src/components/CLAUDE.md`). So folders nest: `host/src/processes/` holds `event-log/`, as only `EventLog` uses `LineReader` and `FileRange`, and nothing outside `processes/` uses `EventLog`.
+- The same goes for a class that several of the folder's classes use, and nothing outside it: it goes in the folder of the closest class whose folder holds every class that uses it, as a component that several others use goes in the folder of the closest component that holds them all (see `app/ui/src/components/CLAUDE.md`). So folders nest: `app/host/src/processes/` holds `event-log/`, as only `EventLog` uses `LineReader` and `FileRange`, and nothing outside `processes/` uses `EventLog`.
 - A test belongs to what it tests and sits beside it, in its folder. So a class that only one class's test uses, such as `RecordingConnection`, which `server.test.ts` connects to the server with, goes in that class's folder too. Any other test that uses a class, such as an end-to-end test that drives `App`, uses it from outside.
 - So does an interface that only the folder's classes use, with each interface in a file of its own, in an `interfaces/` folder inside it when there's more than one (see "TypeScript").
-- Only a class gets a folder, or a mock with what it mocks (see "Mocks"), or each case of a list of handlers (see "Handlers"), or in `host/`, each kind of host, for what's that kind's alone (see "Where containers and SSH hosts differ" in `host/CLAUDE.md`, which says where those go, whatever uses them). What only a component uses goes in the component's `lib/` (see "Where files go" in `ui/CLAUDE.md`), what only an entry point uses stays beside it, and an interface that only another interface uses stays beside that one.
-- In the app, the folder goes where its class belongs, in the `lib/` or `services/` of what uses it (see "Where files go" in `ui/CLAUDE.md`), such as `ui/src/components/claude-input/lib/tab-claude/`.
+- Only a class gets a folder, or a mock with what it mocks (see "Mocks"), or each case of a list of handlers (see "Handlers"), or in `app/host/`, each kind of host, for what's that kind's alone (see "Where containers and SSH hosts differ" in `app/host/CLAUDE.md`, which says where those go, whatever uses them). What only a component uses goes in the component's `lib/` (see "Where files go" in `app/ui/CLAUDE.md`), what only an entry point uses stays beside it, and an interface that only another interface uses stays beside that one.
+- In the app, the folder goes where its class belongs, in the `lib/` or `services/` of what uses it (see "Where files go" in `app/ui/CLAUDE.md`), such as `app/ui/src/components/claude-input/lib/tab-claude/`.
 - When anything outside the folder starts using one of its classes, move that class out, to the folder of the closest class that holds both, or when no class's folder does, to where a new file that both use would go. When only the folder's own class is left in it, move that back out too, and remove the folder.
 
 ## Mocks
 
-As the user asked, a mock of something always comes as three classes, in a folder of their own, so it's clear what the mock mocks: an abstract base class, the real one and the mock, which both extend the base class. The host server's claude, in `host/src/claude-cli/`, has them:
+As the user asked, a mock of something always comes as three classes, in a folder of their own, so it's clear what the mock mocks: an abstract base class, the real one and the mock, which both extend the base class. The host server's claude, in `app/host/src/claude-cli/`, has them:
 
 ```
-host/src/claude-cli/
+app/host/src/claude-cli/
   claudeCli.ts              the base class, ClaudeCli
   realClaudeCli.ts          RealClaudeCli, the claude that's installed
   mock-claude-cli/
@@ -146,7 +146,7 @@ host/src/claude-cli/
 
 ## Object literals
 
-As the user asked, a function never hands back an object literal of functions that share its variables, as this helper of `host/src/main.test.ts`'s did:
+As the user asked, a function never hands back an object literal of functions that share its variables, as this helper of `app/host/src/main.test.ts`'s did:
 
 ```ts
 function hostServer(args: string[], where: { socket: string; data: string }) {
@@ -190,7 +190,7 @@ export class HostServerCommand {
 }
 ```
 
-- The same goes for such an object kept in a field or a list rather than handed back. Often the object that keeps it can do its job itself: `Connection`, in `host/src/server/connection/connection.ts`, is the `Listener` that the processes it follows send their events to, rather than keeping an object literal with a `send` of its own.
+- The same goes for such an object kept in a field or a list rather than handed back. Often the object that keeps it can do its job itself: `Connection`, in `app/host/src/server/connection/connection.ts`, is the `Listener` that the processes it follows send their events to, rather than keeping an object literal with a `send` of its own.
 - The class follows "Classes": a file of its own, named after it, in the app in the `lib/` of what uses it. Choose its name afresh, for what it is (see "Choosing names"), rather than keep the helper's.
 - A constructor can't wait, so when making the object has to, as a connection waits until it has connected, a static method makes it and resolves with it: `await RecordingConnection.open(at)`.
 - Don't spread an instance into an object literal to add to it, as `{ ...store, request, close }` did: extend its class, or keep the instance in a field.
@@ -204,7 +204,7 @@ export class HostServerCommand {
 
 As the user asked, before you write, change or review a method or a class, work out what it's for: what it does for the code that calls it, which stays the same however it's done. Its body says that and nothing more, a line for each thing it does, each a call named for what happens. How each thing is done doesn't change what the method does, so it goes in the class it's about, behind a method named for what it does, or in a class of its own when no class is about it yet (see "Classes").
 
-`ServeCommandHandler.handle()`, in `host/src/command-handlers/serve/serveCommandHandler.ts`, is for running the host server, with the container's SSH server beside it, until the server is told to stop. It used to work out for itself whether the container has an SSH server, which signals mean stop, and that a second signal mustn't stop it twice:
+`ServeCommandHandler.handle()`, in `app/host/src/command-handlers/serve/serveCommandHandler.ts`, is for running the host server, with the container's SSH server beside it, until the server is told to stop. It used to work out for itself whether the container has an SSH server, which signals mean stop, and that a second signal mustn't stop it twice:
 
 ```ts
 const ssh = fs.existsSync(Ssh.SSHD_CONFIG) ? new Ssh(DATA, log) : undefined;
@@ -270,15 +270,15 @@ while (lines.hasNextLine()) ends.push(lines.nextLineEnd());
 
 The type checks run strict, and take no JavaScript (`allowJs` is off), so write a new file in TypeScript, `.ts` or `.tsx`.
 
-- TypeScript only checks: Vite and Node remove the types as they load each file, and nothing of ours is compiled into another file but the app's preload (the `run-floqix` skill, in `ui/.claude/skills/`, says how). So use only TypeScript that can simply be removed: no `enum`, no `namespace` and no constructor parameter properties (`erasableSyntaxOnly` reports them). Import a type with `import type`, which `verbatimModuleSyntax` requires. In the files Node runs, import our own files with their `.ts` extension, as Node needs it; the app's page's files import without it, and through `@/`, as Vite finds both.
-- As the user asked, each interface has a file of its own, named after it, such as `PermissionRequest.ts`: the interface with its comment, and the imports it needs. An interface is a type, so in the app its file goes in the `lib/` of what uses it (see "Where files go" in `ui/CLAUDE.md`), and elsewhere in the folder of what uses it, and when only a class folder's classes use it, in that folder (see "A class's folder"). When a folder holds more than one interface, they go in an `interfaces/` folder inside it, such as `ui/src/lib/interfaces/`. An interface file imports our own files by relative path with their `.ts` extension, as both the page and the files Node runs may import it. An interface that only the app's main process uses ends in `.main.ts`, as the files it serves do, such as `Run.main.ts`, so that only `tsconfig.node.json` checks it: otherwise the page's check takes in what it imports, such as Electron's types, and with them Node's. This is for interfaces only: a component's props stay just above it (see "Props"), and a type alias (`type X = …`) stays in the file it's written in.
+- TypeScript only checks: Vite and Node remove the types as they load each file, and nothing of ours is compiled into another file but the app's preload (the `run-floqix` skill, in `app/ui/.claude/skills/`, says how). So use only TypeScript that can simply be removed: no `enum`, no `namespace` and no constructor parameter properties (`erasableSyntaxOnly` reports them). Import a type with `import type`, which `verbatimModuleSyntax` requires. In the files Node runs, import our own files with their `.ts` extension, as Node needs it; the app's page's files import without it, and through `@/`, as Vite finds both.
+- As the user asked, each interface has a file of its own, named after it, such as `PermissionRequest.ts`: the interface with its comment, and the imports it needs. An interface is a type, so in the app its file goes in the `lib/` of what uses it (see "Where files go" in `app/ui/CLAUDE.md`), and elsewhere in the folder of what uses it, and when only a class folder's classes use it, in that folder (see "A class's folder"). When a folder holds more than one interface, they go in an `interfaces/` folder inside it, such as `app/ui/src/lib/interfaces/`. An interface file imports our own files by relative path with their `.ts` extension, as both the page and the files Node runs may import it. An interface that only the app's main process uses ends in `.main.ts`, as the files it serves do, such as `Run.main.ts`, so that only `tsconfig.node.json` checks it: otherwise the page's check takes in what it imports, such as Electron's types, and with them Node's. This is for interfaces only: a component's props stay just above it (see "Props"), and a type alias (`type X = …`) stays in the file it's written in.
 - No `any`, `@ts-ignore` or `@ts-expect-error`. Narrow a value (`if (!element) return;`) rather than assert its type with `as` or `!`. Where nothing else will do, such as where data comes into the app or the host server (JSON from claude, from disk or over a connection, or what the page sends the main process), an assertion is fine, with a comment that says why it holds.
 
 ## Choosing names
 
 As the user asked, a name says what a thing is to the code that uses it, in words that someone who has never read this code takes the right way. That holds for every name, of a file, folder, class, interface, method, field or variable, the website's too: "Naming files and folders" says how a name is written, and this says which words go in it. Where the thing has an established technical term, such as a host or a task's ID, the name uses it: the `terminology` skill (`.claude/skills/terminology/SKILL.md`) has the terms.
 
-`RecordingListener`, in `host/src/processes/recordingListener.ts`, shows what goes wrong otherwise, as it was once `Follower`. The tests hand it to a process as its `Listener`, and it records the events the process sends it, so that a test can read them or wait for one. `Follower` said none of that. It came from the host server's own word for what a listener does with a process, "follow", and to anyone who hadn't read that code, a follower is someone who follows an account on social media.
+`RecordingListener`, in `app/host/src/processes/recordingListener.ts`, shows what goes wrong otherwise, as it was once `Follower`. The tests hand it to a process as its `Listener`, and it records the events the process sends it, so that a test can read them or wait for one. `Follower` said none of that. It came from the host server's own word for what a listener does with a process, "follow", and to anyone who hadn't read that code, a follower is someone who follows an account on social media.
 
 - Write a name for where it's read, by someone who hasn't opened its file: `new Follower()` in a test said nothing of what the thing was to that test. Name a thing for what it is and what it does, not for how it relates to something else.
 - Work a name out in three steps, which Feitelson's studies of how developers choose names found lead to better names: list what a reader needs to know about the thing, such as what kind of thing it is, what it does that others of its kind don't, and whether it's only for tests; choose the established term for each, or the plainest word where it has none; and put the words together, with the kind of thing last, as in `RecordingListener`.
@@ -293,8 +293,8 @@ As the user asked, a name says what a thing is to the code that uses it, in word
 Files are named as in React's own examples, Vite's React template and Airbnb's JavaScript style guide, and folders, as the user asked, all in lower case:
 
 - A folder's name is in lower case, with hyphens between words (kebab-case), whatever it holds. A component's folder takes the component's name, such as `sidebar-tab/` for `SidebarTab`, a class's folder the class's, such as `event-log/` for `EventLog` (see "A class's folder"), and a folder of several things is named for them, such as `common/`.
-- A component and the files that are only its own take the component's name in PascalCase (camelCase with a capital first letter), the name you import and write in JSX: `SidebarTab.tsx`, `SidebarTab.css`, `ClaudeInput.main.ts`. shadcn/ui's components keep the names its CLI gives them (see `ui/src/components/ui/CLAUDE.md`).
-- A file that holds a class is named after it in camelCase, such as `menuStyles.ts` for `MenuStyles`, and `followEnd.ts` for `FollowEnd`, whose hook is `FollowEnd.useFollowEnd` (see "Classes"), and an interface's file after the interface, such as `ForkResult.ts` (see "TypeScript"). In the app, either goes in a `lib` or `services` folder (see "Where files go" in `ui/CLAUDE.md`), or in a class's folder inside one, not beside the component.
+- A component and the files that are only its own take the component's name in PascalCase (camelCase with a capital first letter), the name you import and write in JSX: `SidebarTab.tsx`, `SidebarTab.css`, `ClaudeInput.main.ts`. shadcn/ui's components keep the names its CLI gives them (see `app/ui/src/components/ui/CLAUDE.md`).
+- A file that holds a class is named after it in camelCase, such as `menuStyles.ts` for `MenuStyles`, and `followEnd.ts` for `FollowEnd`, whose hook is `FollowEnd.useFollowEnd` (see "Classes"), and an interface's file after the interface, such as `ForkResult.ts` (see "TypeScript"). In the app, either goes in a `lib` or `services` folder (see "Where files go" in `app/ui/CLAUDE.md`), or in a class's folder inside one, not beside the component.
 - In an import, write each name's case exactly as it is on disk: Windows and macOS find `sidebar/` when an import says `Sidebar/`, and Vite builds it without a warning, so only Linux would catch the mistake.
 - To change only a name's case, use `git mv`, as git on Windows and macOS misses the change otherwise. A folder has to go through another name, as `git mv Foo foo` fails on Windows: `git mv Foo foo-renaming`, then `git mv foo-renaming foo`.
 
@@ -332,7 +332,7 @@ As the user asked, every test has three sections and one assertion, so each read
 
 ## Components
 
-These cover the React components of the app's page, in `ui/src/`. Which folder each component goes in is in `ui/src/components/CLAUDE.md`.
+These cover the React components of the app's page, in `app/ui/src/`. Which folder each component goes in is in `app/ui/src/components/CLAUDE.md`.
 
 ### Imports
 
@@ -359,7 +359,7 @@ As the user asked, an element's classes and CSS are set only by the component th
 - To place or decorate another component, such as giving it a width in a row or drawing a tree's lines beside it, wrap it in an element of your own and style that, as `StepRun` puts each `StepRow` in a `div` that draws its piece of the tree.
 - An element may still follow the state of what's around it, with classes of its own: Tailwind's `group-*`, `in-*` and `has-*`, or a rule in its own component's CSS file that starts from an ancestor, such as `[data-reordering] [data-tab-select]` in `SidebarTab.css`. What inherits, such as the text colour or a CSS variable, passes into children as usual.
 - To change the whole window, such as the pointer during a drag, draw a layer of your own over it, as `ResizeHandle` and `ReorderList` do, rather than a class on `<html>` or a rule for every element.
-- What a component writes in its own JSX is its own, including what it hands another as children or in a prop, and so are the parts of libraries that leave their look to whoever uses them: Radix's primitives, `@mynaui/icons-react`'s icons, and our icons that only adjust one of those, such as `AcceptEditsIcon`. Shared class strings, such as `DIALOG_BUTTONS` and those in `menuStyles.ts`, are fine on a component's own elements, used whole (see "Writing an element's classes"). shadcn/ui's components take only what `ui/src/components/ui/CLAUDE.md` allows.
+- What a component writes in its own JSX is its own, including what it hands another as children or in a prop, and so are the parts of libraries that leave their look to whoever uses them: Radix's primitives, `@mynaui/icons-react`'s icons, and our icons that only adjust one of those, such as `AcceptEditsIcon`. Shared class strings, such as `DIALOG_BUTTONS` and those in `menuStyles.ts`, are fine on a component's own elements, used whole (see "Writing an element's classes"). shadcn/ui's components take only what `app/ui/src/components/ui/CLAUDE.md` allows.
 
 ### Writing an element's classes
 
@@ -372,4 +372,4 @@ As the user asked, nothing merges classes: an element gets exactly the classes y
 - A shared class string, such as `DIALOG_BUTTONS` or a constant in `menuStyles.ts`, is used whole, never with classes added that change what it sets. When you need it at another size or in another state, add that variant where the string is, built from the classes the two share, as `Dialog` builds `DIALOG_BUTTONS` and `DIALOG_BUTTONS_SMALL`.
 - Sizing elements against each other, such as buttons as wide as each other, is their container's job: give the container a grid or a flex row of its own, as `AgentCard` puts its buttons in a grid, rather than adding classes to each that fight its own.
 - Tailwind only finds class names written out in full, so build a list from whole names, never from pieces such as `` `h-${size}` ``.
-- `cn()` in `ui/src/lib/utils.ts` is there only for shadcn/ui's components, which import it (see `ui/src/components/ui/CLAUDE.md`). Don't use it in ours.
+- `cn()` in `app/ui/src/lib/utils.ts` is there only for shadcn/ui's components, which import it (see `app/ui/src/components/ui/CLAUDE.md`). Don't use it in ours.
