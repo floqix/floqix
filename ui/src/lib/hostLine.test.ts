@@ -207,6 +207,29 @@ test('takes two lines to reach the same container when they share an address and
   assert.deepEqual(same, [true, true, true, false, false, false]);
 });
 
+test('says whether a line reaches its host at an address and a port, any of them for a host with several', () => {
+  // Given
+  const line = `claude@Build-Box:2222,203.0.113.7:2200 ${KEY}`;
+  const places: [string, number][] = [['build-box', 2222], ['203.0.113.7', 2200], ['build-box', 2200], ['192.168.1.20', 2222]];
+
+  // When
+  const at = places.map(([address, port]) => HostLine.isAt(line, address, port));
+
+  // Then
+  assert.deepEqual(at, [true, true, false, false]);
+});
+
+test("says that the container on the local machine is at that machine's own addresses, on the usual port", () => {
+  // Given
+  const places: [string, number][] = [['localhost', 2222], ['127.0.0.1', 2222], ['localhost', 2223], ['build-box', 2222]];
+
+  // When
+  const at = places.map(([address, port]) => HostLine.isAt('localhost', address, port));
+
+  // Then
+  assert.deepEqual(at, [true, true, false, false]);
+});
+
 test("takes a new host's address alone: a hostname, an IPv4 address, or an IPv6 one, bare or in brackets", () => {
   // Given
   const typed = [' my-pc ', '203.0.113.7', 'build.example.com', '2001:db8::7', '[2001:db8::7]', 'fe80::1%eth0'];

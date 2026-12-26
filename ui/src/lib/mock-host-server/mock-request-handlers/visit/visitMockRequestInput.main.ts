@@ -1,9 +1,9 @@
 // The claude, and the URL to go to.
-import type { MockClaudeAuth } from '../../mockClaudeAuth.main.ts';
+import type { MockHostClaude } from '../../mockHostClaude.main.ts';
 import { MockRequestInput, type MockClaudeRequestInput } from '../mockRequestInput.main.ts';
 
 export class VisitMockRequestInput extends MockRequestInput {
-  override readonly claude: MockClaudeAuth;
+  override readonly claude: MockHostClaude;
   readonly url: string;
 
   constructor(given: MockClaudeRequestInput) {

@@ -6,7 +6,8 @@
 // one whole line, as claude prints them. Its turns are RecordedTurns.MESSAGES, the same
 // for every message, unless it's given others, such as the e2e tests give it from a file
 // (see MockScriptFile), and while Claude isn't signed in where it runs, each says so
-// instead (see RecordedTurns.SIGNED_OUT). It answers the app's control requests as claude
+// instead (see RecordedTurns.SIGNED_OUT), as after a turn that says Anthropic has rejected
+// its sign-in, which claude then removes. It answers the app's control requests as claude
 // does, and a stop ends the turn under way as claude ends it. A request of its own to the
 // app, such as to use a tool, holds the rest of the turn until the app answers it, as
 // claude waits on the answer. A line of a turn of its own, { type: 'exit', code }, has it
@@ -16,6 +17,7 @@
 import crypto from 'node:crypto';
 import { ClaudeCli } from '../claudeCli.main.ts';
 import { JsonLines } from '../../jsonLines.main.ts';
+import { MockAccount } from '../../mockAccount.main.ts';
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
 import type { MockScript } from './interfaces/MockScript.main.ts';
 import { ControlRequestHandlers } from './control-request-handlers/controlRequestHandlers.main.ts';
@@ -61,7 +63,7 @@ export class MockClaudeCli extends ClaudeCli {
   private static readonly OPENING = 2;
 
   private readonly turns: MockTurns;
-  private readonly isSignedIn: () => boolean;
+  private readonly account: MockAccount;
   private readonly requests: ControlRequestHandlers;
   private readonly cwd: string;
   private readonly session: string;
@@ -79,18 +81,17 @@ export class MockClaudeCli extends ClaudeCli {
 
   // A claude started with args, as TabClaude starts one, in the folder cwd, or where the
   // app was started when it's undefined, which does as script says: by default, it
-  // answers every message with RecordedTurns.MESSAGES. isSignedIn says whether Claude is
-  // signed in there now, which it asks for each message, as claude reads its sign-in for
-  // each: by default, it always is.
+  // answers every message with RecordedTurns.MESSAGES. account is Claude's sign-in there, which
+  // it reads for each message, as claude does: by default, one of its own that's signed in.
   constructor(
     args: string[],
     cwd: string | undefined,
     script: MockScript = { turns: [RecordedTurns.MESSAGES], outputs: {} },
-    isSignedIn: () => boolean = () => true,
+    account: MockAccount = MockAccount.signedIn(),
   ) {
     super();
     this.turns = new MockTurns(script.turns);
-    this.isSignedIn = isSignedIn;
+    this.account = account;
     this.requests = new ControlRequestHandlers(
       MockClaudeCli.EFFORT,
       script.outputs,
@@ -226,7 +227,7 @@ export class MockClaudeCli extends ClaudeCli {
   private startTurn() {
     const message = this.queue.shift();
     if (!message) return;
-    const lines = [...this.opening(message), ...(this.isSignedIn() ? this.turns.next() : RecordedTurns.SIGNED_OUT)];
+    const lines = [...this.opening(message), ...(this.account.isSignedIn() ? this.turns.next() : RecordedTurns.SIGNED_OUT)];
     this.turn = new PrintingTurn(lines, (line) => this.play(line), () => this.turnPrinted());
   }
 
@@ -236,6 +237,7 @@ export class MockClaudeCli extends ClaudeCli {
   private play(message: object) {
     const code = MockClaudeCli.exitCode(message);
     if (code === undefined) {
+      if (MockClaudeCli.saysRejected(message)) this.account.signOut();
       this.print(this.ofSession(message));
       return;
     }
@@ -243,6 +245,11 @@ export class MockClaudeCli extends ClaudeCli {
     this.turn = null;
     this.queue.splice(0);
     this.exit(code);
+  }
+
+  // Whether a line of a turn (message) says that Claude's sign-in doesn't work.
+  private static saysRejected(message: object) {
+    return 'error' in message && message.error === 'authentication_failed';
   }
 
   // The code a line of a turn (message) has the mock exit with, when it's

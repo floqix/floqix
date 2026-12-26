@@ -61,11 +61,13 @@ New task, on the Tasks page, opens it in that page's place: laid out as a task's
 
 ## ClaudeSignInPanel: signing Claude in on a host
 
-Signs Claude in on a host without a terminal, as the user asked, as the last step of Add a container and of Add a host, in the card a chat shows when it finds Claude signed out there, and in a host's panel on the Hosts page. Sign in with your browser opens Claude's own page, and once you've signed in there, the panel goes on by itself, and says which account Claude is signed in as. Use a code instead is for a browser that can't come back to the app by itself: Claude's page then shows a code, which you paste here. What the app may do with a sign-in, by Anthropic's terms, is in "Signing Claude in" in `host/CLAUDE.md`, at the repository's root.
+Signs Claude in on a host without a terminal, as the user asked, as the last step of Add a container, Add a host and the Hosts page's Reconnect, and in the card a chat shows when it finds Claude signed out there. Sign in with your browser opens Claude's own page, and once you've signed in there, the panel goes on by itself, and says which account Claude is signed in as. Use a code instead is for a browser that can't come back to the app by itself: Claude's page then shows a code, which you paste here. What the app may do with a sign-in, by Anthropic's terms, is in "Signing Claude in" in `host/CLAUDE.md`, at the repository's root.
 
-- The page opens only when you press the button, or Sign in on the Hosts page, so no browser window comes up over what you're doing.
-- As the user asked, it installs Claude Code first where there's none, with Anthropic's own installer, as a container comes without it, and an SSH host may (see "Installing Claude Code" in `host/CLAUDE.md`, at the repository's root). Add a container and Add a host start that by themselves; anywhere else, it waits for you to press Install Claude Code, or Install on the Hosts page. When the install fails, it says why, and the same button tries again.
+- The page opens only when you press the button, so no browser window comes up over what you're doing.
+- It says that Claude is signed in only once Anthropic has accepted the sign-in there, where that can be told, as claude goes on saying that it's signed in after Anthropic has rejected its sign-in (see "Signing Claude in" in `host/CLAUDE.md`).
+- As the user asked, it installs Claude Code first where there's none, with Anthropic's own installer, as a container comes without it, and an SSH host may (see "Installing Claude Code" in `host/CLAUDE.md`, at the repository's root). Add a container, Add a host and Reconnect start that by themselves; in a chat, it waits for you to press Install Claude Code. When the install fails, it says why, with Try again.
 - Wherever a host's sign-in shows, it's the same one, so signing in, or installing Claude Code, at one place goes on at the others.
+- As the user picked in a design review, installing shows as steps, folded as each part of setting a host up is (see below): looking for claude, downloading Anthropic's installer, downloading Claude Code and verifying its checksum, and `claude install`. A failure shows at the step it reached. Add a container, Add a host and Reconnect show it as a numbered step of their own, Install Claude Code, before Sign Claude in.
 
 ## UpdateButton: the button that takes the app to another version
 
@@ -77,7 +79,9 @@ Update, or Go back, wherever the app offers another version: the update banner a
 
 ## What setting a host up and updating it share
 
-New project's Add a container and Add a host (see `add-host-step/CLAUDE.md` under `src/components/sidebar/components/projects-section/components/new-project-dialog/components/`) and a host's Update on the Hosts page (see `src/components/hosts-page/CLAUDE.md`) draw the same parts, so they're here: `CommandBox`, the command to run on a host, with Copy; `StepLine` and its `StepStatusIcon`, a line for each thing the app does by itself; `TryAgain`, under one that failed; and `LocalSetupSteps`, in `local-setup-steps/`, getting the container on the local machine running.
+New project's Add a container and Add a host, and the Hosts page's Reconnect (see `src/components/host-setup-steps/CLAUDE.md`), and a host's Update on the Hosts page (see `src/components/hosts-page/CLAUDE.md`) draw the same parts, so they're here: `CommandBox`, the command to run on a host, with Copy; `StepLine` and its `StepStatusIcon`, a line for each thing the app does by itself; `TryAgain`, under one that failed; `SetupStepSummary`, in `setup-step-summary/`, the steps of one part, folded; and `LocalSetupSteps`, in `local-setup-steps/`, getting the container on the local machine running.
+
+- As the user picked in a design review, each part's steps fold to one line, the step under way or that waits on you, over "2 of 4 steps done", which opens every step with its command and how long it took, and a step that fails opens them by itself. The user asked for every step and command to show with a green check after finding no sign that Claude Code was being installed in a container on a remote host. They picked this over a row for each step always open under the numbered steps, every step a numbered step of its own, and a log of every command in place of the numbered steps. That review is in the commit that added it, `f6efe1a0`.
 
 ## SlashCommandRow: a row of a menu of commands or skills
 

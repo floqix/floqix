@@ -1,9 +1,12 @@
-// Starts a claude that's asked about its sign-in (see MockClaudeAuth), or, while Claude Code
-// isn't installed there, any claude, which then can't start. A host server from before it
-// could hand on the pages claude opens leaves links out of its answer.
+// Starts a claude that's asked about its sign-in (see MockClaudeAuth) or its plan's usage (see
+// MockClaudeUsage), or, while Claude Code isn't installed there, any claude, which then can't
+// start. A host server from before it could hand on the pages claude opens leaves links out
+// of its answer.
 import type { ProcessEvent } from '../../../../../../host/src/protocol.ts';
 import type { MockHost } from '../../../interfaces/MockHost.main.ts';
 import { MockClaudeAuth } from '../../mockClaudeAuth.main.ts';
+import { MockClaudeUsage } from '../../mockClaudeUsage.main.ts';
+import type { MockHostClaude } from '../../mockHostClaude.main.ts';
 import { MockRequestHandler } from '../mockRequestHandler.main.ts';
 import type { MockRequestInput } from '../mockRequestInput.main.ts';
 import { FailedStartMockRequestOutput } from './failedStartMockRequestOutput.main.ts';
@@ -12,10 +15,10 @@ import { StartMockRequestOutput } from './startMockRequestOutput.main.ts';
 
 export class StartMockRequestHandler extends MockRequestHandler {
   private readonly host: MockHost;
-  private readonly claudes: Map<string, MockClaudeAuth>;
+  private readonly claudes: Map<string, MockHostClaude>;
   private readonly tell: (event: ProcessEvent) => void;
 
-  constructor(host: MockHost, claudes: Map<string, MockClaudeAuth>, tell: (event: ProcessEvent) => void) {
+  constructor(host: MockHost, claudes: Map<string, MockHostClaude>, tell: (event: ProcessEvent) => void) {
     super();
     this.host = host;
     this.claudes = claudes;
@@ -23,13 +26,14 @@ export class StartMockRequestHandler extends MockRequestHandler {
   }
 
   isMatch(given: MockRequestInput): given is MockRequestInput {
-    return given.method === 'start' && (this.host.install !== undefined || MockClaudeAuth.takes(given.params.args ?? []));
+    const args = given.params.args ?? [];
+    return given.method === 'start' && (this.host.install !== undefined || MockClaudeAuth.takes(args) || MockClaudeUsage.takes(args));
   }
 
   handle(given: MockRequestInput) {
     const { process, args, links } = new StartMockRequestInput(given);
     if (this.host.install) return new FailedStartMockRequestOutput(process, this.tell);
-    const claude = new MockClaudeAuth(process, this.host, this.tell);
+    const claude = MockClaudeAuth.takes(args) ? new MockClaudeAuth(process, this.host, this.tell) : new MockClaudeUsage(process, this.host, this.tell);
     this.claudes.set(process, claude);
     return new StartMockRequestOutput(claude, args, links && !this.host.old);
   }

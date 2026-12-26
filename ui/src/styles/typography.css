@@ -138,10 +138,8 @@
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
      MachineList.tsx (the line under each place a project's sessions can run, such as
      "In development" under Add a container or host while it's disabled),
-     host-kind-list/components/ChoiceTile.tsx (each thing a kind of host means),
-     NumberedStep.tsx (the number of each step to add a container or a host, semibold,
-     with tabular-nums) and add-host-step/components/AddressFields.tsx (what the app found
-     at the address), and in the side
+     and host-kind-list/components/ChoiceTile.tsx (each thing a kind of host means), and
+     in the side
      panel's list of what Claude made, in
      src/components/claude-input/components/chat-side-panel/components/artifact-list/components/:
      commit-row/CommitRow.tsx (a commit's hash, in font-mono, and when Claude made it,
@@ -153,10 +151,10 @@
      font-mono), and in its Performance tab, in
      src/components/claude-input/components/chat-side-panel/components/chat-performance/components/:
      SystemUsageBar.tsx (what each colour of a bar is, with its figure, with
-     tabular-nums), and in
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
-     NumberedStep.tsx (the number on each step, semibold, with tabular-nums) and
-     AddressFields.tsx (what the app found of the host, at its address's end). */
+     tabular-nums), and in the steps that set a container or a host up, in
+     src/components/host-setup-steps/components/: NumberedStep.tsx (the number on each step,
+     semibold, with tabular-nums) and AddressFields.tsx (what the app found of the host, at
+     its address's end). */
   --text-caption: 11px;
   --text-caption--line-height: 16px;
 
@@ -315,10 +313,7 @@
      for, and why it starts unchecked), and in the New project dialog, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
      MachineList.tsx (Offline, at the end of a container's row, while the app can't
-     reach it) and, in its Add a container, in add-host-step/components/: StepLine.tsx
-     (what came of a step, after its line, with tabular-nums) and
-     remote-setup-steps/components/CommandBox.tsx (the systems the command is for,
-     font-medium, and what that system needs first), and
+     reach it), and
      src/components/claude-sign-in-panel/components/CodeForm.tsx (the code that signs
      Claude in on a container, in font-mono), and
      src/components/update-banner/components/WhatsNewDialog.tsx ("What's new",
@@ -331,11 +326,11 @@
      src/components/claude-input/components/chat-side-panel/components/chat-performance/:
      ChatPerformance.tsx (how many processes the session runs, under the Performance
      tab's title, with tabular-nums) and components/SystemUsageBar.tsx (CPU and Memory
-     over their bars, font-medium, and what's free, with tabular-nums), and in
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
-     StepLine.tsx (what came of a step, after its line) and
-     remote-setup-steps/components/CommandBox.tsx (the systems the command is for, and
-     what it needs there). */
+     over their bars, font-medium, and what's free, with tabular-nums), and in the steps
+     that set a container or a host up, src/components/StepLine.tsx (what came of a step,
+     after its line), src/components/setup-step-summary/SetupStepSummary.tsx (how many of a
+     part's steps are done, with tabular-nums) and src/components/CommandBox.tsx (the systems
+     the command is for, and what it needs there). */
   --text-small: 12px;
   --text-small--line-height: 16px;
 
@@ -363,13 +358,12 @@
      src/components/claude-input/components/text-box/components/queued-messages/components/QueuedRow.tsx
      (a queued message, on one line),
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
-     (the hint or the problem under a field) and, in its Add a container, in
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
-     AddressFields.tsx (the problem under the address and port), TryAgain.tsx and
-     local-setup-steps/LocalSetupSteps.tsx (what to do about what keeps it from going on)
-     and, in remote-setup-steps/components/, WaitingLine.tsx (what the app waits for) and
-     CommandBox.tsx (the command to run there, in font-mono, as a code block in a reply),
-     and src/components/claude-sign-in-panel/ClaudeSignInPanel.tsx and its
+     (the hint or the problem under a field) and, in the steps that set a container or a
+     host up, src/components/host-setup-steps/components/AddressFields.tsx (the problem
+     under the address and port), src/components/setup-step-summary/SetupStepSummary.tsx and
+     src/components/TryAgain.tsx (what to do about what keeps a step from going on),
+     src/components/CommandBox.tsx (the command to run there, in font-mono, as a code block
+     in a reply), and src/components/claude-sign-in-panel/ClaudeSignInPanel.tsx and its
      components/BusyLine.tsx (where signing Claude in on a container has got to),
      src/components/claude-input/components/message-list/components/turn/components/SignedInLine.tsx
      (the account Claude was just signed in as, under your message) and
@@ -381,11 +375,7 @@
      QuestionCard.tsx ("Pick as many as you like.") and
      components/choice-list/components/ChoiceRow.tsx (what an option means) and
      src/components/skills-page/components/SkillDetails.tsx
-     (a skill's instructions, in font-mono, as a code block in a reply), and in
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
-     AddressFields.tsx (the problem with one), and in remote-setup-steps/components/,
-     CommandBox.tsx (the command to run, in font-mono) and WaitingLine.tsx (what the app
-     waits for). */
+     (a skill's instructions, in font-mono, as a code block in a reply). */
   --text-small-relaxed: 12px;
   --text-small-relaxed--line-height: 1.6;
 
@@ -435,12 +425,11 @@
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
      (the labels over its fields, semibold) and, beside it,
      components/MachineList.tsx (the name of each place a project's sessions can run,
-     medium), components/host-kind-list/components/ChoiceTile.tsx (the name of each kind
-     of host, medium) and components/NumberedStep.tsx (the title of each step to add a
-     container or a host, semibold), and in its Add a container, in
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
-     StepLine.tsx (each thing the app does in a step) and AddressFields.tsx (the labels
-     over the address and port, semibold),
+     medium) and components/host-kind-list/components/ChoiceTile.tsx (the name of each kind
+     of host, medium), and in the steps that set a container or a host up,
+     src/components/host-setup-steps/components/NumberedStep.tsx (a step's title, semibold),
+     its AddressFields.tsx (the labels over the address and port, semibold) and
+     src/components/StepLine.tsx (each thing the app does in a step),
      src/components/claude-input/components/agent-map/AgentMap.tsx
      (a row's name, medium, or the conversation's, semibold),
      src/components/claude-input/components/agent-map/components/AgentCard.tsx
@@ -474,10 +463,7 @@
      components/commit-row/CommitRow.tsx and components/PullRequestCard.tsx (a
      commit's title, and a pull request's, font-medium), and in its Performance tab,
      src/components/claude-input/components/chat-side-panel/components/chat-performance/ChatPerformance.tsx
-     (why the session isn't measured), and in
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
-     NumberedStep.tsx (a step's title, semibold), AddressFields.tsx (a field's label,
-     semibold), and StepLine.tsx (a line for what the app does by itself). */
+     (why the session isn't measured). */
   --text-control: 13px;
   --text-control--line-height: 20px;
 
@@ -518,9 +504,7 @@
      src/components/common/dialog/Dialog.tsx
      (a dialog's buttons, such as Cancel and Delete),
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
-     (what you type in its fields), and in its Add a container,
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/AddressFields.tsx
-     (what you type in them),
+     (what you type in its fields),
      src/components/claude-input/components/message-list/components/thinking-row/ThinkingRow.tsx
      (the "Thinking" label and its timer),
      src/components/claude-input/components/message-list/components/turn/components/WorkedFor.tsx
@@ -552,9 +536,9 @@
      SettingsCardRow.tsx (a row's words), and updates-tab/UpdatesTab.tsx and
      in-development-tab/InDevelopmentTab.tsx (a tab's heading, medium), and the
      sidebar's Settings row,
-     src/components/sidebar/components/SettingsRow.tsx (medium), and Add a container's and Add a host's fields,
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/AddressFields.tsx
-     (what you type in them). */
+     src/components/sidebar/components/SettingsRow.tsx (medium), and the address and port of a
+     container or a host you set up,
+     src/components/host-setup-steps/components/AddressFields.tsx (what you type in them). */
   --text-label: 14px;
   --text-label--line-height: 20px;
 
