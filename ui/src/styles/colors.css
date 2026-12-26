@@ -399,6 +399,11 @@
   --color-diff-added: color-mix(in oklab, var(--color-success) 10%, transparent);
   --color-diff-removed: color-mix(in oklab, var(--color-destructive) 10%, transparent);
 
+  /* The words that changed in such a line, over its own fill: the green or the red, at 20%.
+     In this repo: src/pages/permission-diff-review/components/DemoDiff.tsx. */
+  --color-diff-added-word: color-mix(in oklab, var(--color-success) 20%, transparent);
+  --color-diff-removed-word: color-mix(in oklab, var(--color-destructive) 20%, transparent);
+
   /* The tree's lines down the left of an open run of tool calls, the grey at 15%.
      In this repo: src/components/claude-input/components/message-list/components/turn-steps/components/step-run/StepRun.css. */
   --color-step-tree: color-mix(in srgb, var(--color-muted-foreground) 15%, transparent);
