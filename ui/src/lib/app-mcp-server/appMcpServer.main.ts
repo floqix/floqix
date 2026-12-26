@@ -16,7 +16,9 @@
 // answer on its stdin, as it does for a permission request (see
 // permissionRequests.main.ts in src/components/claude-input/lib/). So it needs no port,
 // socket or program, and works the same for a session whose claude runs on a host, as the
-// host server passes claude's input and output on as they are. As it starts, claude asks
+// host server passes claude's input and output on as they are. While the app is closed, or
+// can't reach the host, nothing answers there, so a call times out (see TIMEOUT_MS), and what
+// it was to report or set still comes once the app is back. As it starts, claude asks
 // the server what it is (initialize) and which tools it has (tools/list); it calls one
 // (tools/call) when Claude does, by the server's name and its own, such as
 // mcp__floqix__report_artifact.
@@ -76,13 +78,21 @@ export class AppMcpServer {
 
   // What the server tells the Claude of a session on a host as well: that you may have no
   // terminal there, so unless you ask otherwise, it runs commands itself, and gives you the
-  // URL of what only you can do, to open in your browser. claude cuts a server's
-  // instructions off at 2,048 characters, so all of them stay under that together.
+  // URL of what only you can do, to open in your browser; and what a tool of the server's
+  // that times out means, as only a session on a host goes on while the app is closed. claude
+  // cuts a server's instructions off at 4,096 characters, but before version 2.1.296, which
+  // an SSH host may still have, at 2,048, so all of them stay under that together.
   private static readonly HOST_INSTRUCTIONS =
-    "This session is remote: you run on a host, and the user, usually at another machine, may have no terminal there and can't open its localhost URLs. So unless they ask otherwise, run commands yourself rather than ask them to. When a step needs them, such as a sign-in or a setting on a website, give them the full URL to open in their browser, and any code to enter there. For a sign-in, run the command yourself in the background, in a form that prints its URL, such as gh auth login --web or gh auth refresh, each with --hostname.";
+    "This session is remote: you run on a host, and the user, usually at another machine, may have no terminal there and can't open its localhost URLs. So unless they ask otherwise, run commands yourself rather than ask them to. When a step needs them, such as a sign-in or a setting on a website, give them the full URL to open in their browser, and any code to enter there. For a sign-in, run the command yourself in the background, in a form that prints its URL, such as gh auth login --web or gh auth refresh, each with --hostname. If one of Floqix's own tools times out, the app is closed or out of reach: go on without it. What you reported or set still arrives once it's back.";
 
   // The server's own version, which it gives with its name as it starts (initialize).
   private static readonly VERSION = '1.0.0';
+
+  // How long claude waits for a tool's answer, in ms. The app answers at once, so one that
+  // takes this long isn't coming, as while the app is closed and Claude works on in a
+  // container or on an SSH host. Without it, claude would wait for its own limit, about 28
+  // hours, and Claude's turn with it. How long you take to allow a call doesn't count.
+  private static readonly TIMEOUT_MS = 10_000;
 
   private readonly tools: AppMcpTool[];
   private readonly messages: McpMessageHandlers;
@@ -116,14 +126,14 @@ export class AppMcpServer {
 
   // claude's arguments that start it with the server, declared as the Claude Agent SDK
   // declares one it runs itself, so claude hands the app the server's messages (see
-  // answer), and with its tools allowed, so Claude calls them without asking you, as they
-  // change nothing that Claude works on. claude adds the tools a later --allowedTools
-  // names to these, as for the rules you've allowed for a session (see
-  // SessionGrants.grantArgs).
+  // answer), with how long a call may take (see TIMEOUT_MS), and with its tools allowed, so
+  // Claude calls them without asking you, as they change nothing that Claude works on.
+  // claude adds the tools a later --allowedTools names to these, as for the rules you've
+  // allowed for a session (see SessionGrants.grantArgs).
   args() {
     return [
       '--mcp-config',
-      JSON.stringify({ mcpServers: { [AppMcpServer.NAME]: { type: 'sdk', name: AppMcpServer.NAME } } }),
+      JSON.stringify({ mcpServers: { [AppMcpServer.NAME]: { type: 'sdk', name: AppMcpServer.NAME, timeout: AppMcpServer.TIMEOUT_MS } } }),
       '--allowedTools',
       ...this.tools.map((tool) => `mcp__${AppMcpServer.NAME}__${tool.name}`),
     ];

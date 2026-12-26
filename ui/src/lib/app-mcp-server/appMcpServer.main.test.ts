@@ -68,7 +68,7 @@ function send(
   return { reply: answer.response?.response?.mcp_response, reported };
 }
 
-test('claude starts with the server declared as one the app runs, and its tool allowed, with no task written down', () => {
+test('claude starts with the server declared as one the app runs, whose calls time out after ten seconds, and its tool allowed, with no task written down', () => {
   // Given
   const server = new AppMcpServer(() => {});
 
@@ -76,7 +76,7 @@ test('claude starts with the server declared as one the app runs, and its tool a
   const args = server.args();
 
   // Then
-  assert.deepEqual(args, ['--mcp-config', '{"mcpServers":{"floqix":{"type":"sdk","name":"floqix"}}}', '--allowedTools', 'mcp__floqix__report_artifact']);
+  assert.deepEqual(args, ['--mcp-config', '{"mcpServers":{"floqix":{"type":"sdk","name":"floqix","timeout":10000}}}', '--allowedTools', 'mcp__floqix__report_artifact']);
 });
 
 test('the tools for the tasks are allowed too, once there are tasks', () => {
@@ -216,6 +216,18 @@ test('the Claude of a session on a host is told to run commands itself, as you m
   assert.match(reply?.result?.instructions ?? '', /ask with AskUserQuestion.*\n\nThis session is remote: .* may have no terminal there .* run commands yourself /);
 });
 
+test('only the Claude of a session on a host is told that a tool times out while the app is closed, as no other goes on then', () => {
+  // Given
+  const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
+  const sessions = [{ onHost: true }, {}];
+
+  // When
+  const told = sessions.map((session) => send(initialize, session).reply?.result?.instructions?.includes('times out, the app is closed or out of reach: go on without it.'));
+
+  // Then
+  assert.deepEqual(told, [true, false]);
+});
+
 test('a session on a host that works on a task is told of both', () => {
   // Given
   const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
@@ -228,7 +240,7 @@ test('a session on a host that works on a task is told of both', () => {
   assert.match(reply?.result?.instructions ?? '', /\n\nThis session is remote: .*\n\nThis session works on a task /);
 });
 
-test("what Claude is told fits in the 2,048 characters claude takes of a server's instructions", () => {
+test("what Claude is told fits in the 2,048 characters that an older claude takes of a server's instructions", () => {
   // Given
   const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
   const session = { ...onTask(), onHost: true };
