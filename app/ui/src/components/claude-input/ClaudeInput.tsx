@@ -28,8 +28,7 @@ import { NextMessagePicks } from './lib/next-message-picks/nextMessagePicks';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback/rollback';
 import { RollbackConfirmation } from './lib/rollback-confirmation/rollbackConfirmation';
-import { RunEventHandlers } from './lib/run-event-handlers/runEventHandlers';
-import { RunEvents } from './lib/runEvents';
+import { RunEvents } from './lib/run-events/runEvents';
 import { SessionToResume } from './lib/sessionToResume';
 import { WorkReport } from './lib/workReport';
 import { SidePanelShortcut } from './lib/sidePanelShortcut';
@@ -167,8 +166,8 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // Skills are installed in the session from the text box's + menu (see AddMenu), whose
 // Manage skills opens the Skills page (onOpenSkills). The chat keeps which skills are
 // installed, with the conversation, and Claude gets them as it's saved with them (see
-// SessionSkills in lib/session-skills/sessionSkills.main.ts). The usage-limit indicator
-// under the text box opens Settings' Usage tab (onOpenUsage; see UsageLimitIndicator).
+// TabClaude.installSkills). The usage-limit indicator under the text box opens Settings'
+// Usage tab (onOpenUsage; see UsageLimitIndicator).
 //
 // What Claude made in the chat and reported, its artifacts, such as the commits it made
 // and the pull requests it opened (see ChatArtifacts in lib/chatArtifacts.ts), the chat
@@ -271,9 +270,9 @@ export function ClaudeInput({
   onOpenSkills,
   onOpenUsage,
 }: ClaudeInputProps) {
-  // The conversation the chat starts from (see above).
   // Where the chat keeps its conversation and its queue (see SessionStore).
   const sessionStore = SessionStore.useSessionStore();
+  // The conversation the chat starts from (see above).
   const [opening] = useState<SavedChat | undefined>(() => sessionStore.keptChat(tabId) ?? restored);
   // When the chat opened (a Date.now() time): what you sent before then is drawn in place.
   const [openedAt] = useState(() => Date.now());
@@ -688,7 +687,7 @@ export function ClaudeInput({
   // same way, after anything already on its way: so the chat takes up a run Claude is
   // still working on, and any answer that came while there was no chat to take it. Only
   // then does it know whether Claude is working (caughtUp).
-  const runEvents = new RunEventHandlers({
+  RunEvents.useRunEvents(tabId, {
     isUnderWay: (id) => id === runIdNow.current,
     showStep: (step) => setSteps((list) => StepList.withStep(list, step)),
     askFor,
@@ -699,7 +698,6 @@ export function ClaudeInput({
     caughtUp: () => setCaughtUp(true),
     takeReport,
   });
-  RunEvents.useRunEvents(tabId, (event) => runEvents.handle(event));
 
   // A commit, pull request or preview Claude reported (reported), taken into the chat's
   // artifacts.

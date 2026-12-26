@@ -2,7 +2,7 @@
 // RunEventHandlers), which is its input: RunEvent types what each kind says. Nothing comes
 // back of an event, so a handler returns nothing.
 import type { RunEvent } from '@/lib/bridge';
-import type { ChatRun } from './ChatRun';
+import type { ChatRun } from '../ChatRun';
 
 export abstract class RunEventHandler<Event extends RunEvent> {
   protected readonly chat: ChatRun;

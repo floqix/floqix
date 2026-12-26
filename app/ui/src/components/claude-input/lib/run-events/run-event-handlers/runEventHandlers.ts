@@ -1,5 +1,5 @@
-// Carries out what comes of a chat's runs, as the main process tells it (see RunEvents), each
-// kind of event with a handler of its own.
+// Has a chat do its part with what comes of its runs (see RunEvents), each kind of event with
+// a handler of its own.
 import type { RunEvent } from '@/lib/bridge';
 import { AnswerRunEventHandler } from './answer/answerRunEventHandler';
 import { ArtifactRunEventHandler } from './artifact/artifactRunEventHandler';
@@ -9,7 +9,7 @@ import { PermissionsRunEventHandler } from './permissions/permissionsRunEventHan
 import { ReplayedRunEventHandler } from './replayed/replayedRunEventHandler';
 import { RunRunEventHandler } from './run/runRunEventHandler';
 import { StepRunEventHandler } from './step/stepRunEventHandler';
-import type { ChatRun } from './ChatRun';
+import type { ChatRun } from '../ChatRun';
 import type { RunEventHandler } from './runEventHandler';
 
 export class RunEventHandlers {

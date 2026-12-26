@@ -1,7 +1,7 @@
 import type { Answer, PermissionRequest, ReportedArtifact, RunEvent, Step, ToolStep } from '@/lib/bridge';
 
-// What a chat does with what comes of its runs, which the handlers of its run events call
-// (see RunEventHandlers): ClaudeInput's own functions.
+// What a chat does with what comes of its runs (see RunEvents): ClaudeInput's own
+// functions.
 export interface ChatRun {
   // Whether the run with the ID runId is the one Claude works on now.
   isUnderWay: (runId: string) => boolean;
