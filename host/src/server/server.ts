@@ -22,13 +22,13 @@ export class Server {
 
   // Listens for connections at socketPath, a Unix socket's path (a named pipe's in the
   // tests on Windows), and serves processes to each, and the pairing codes the app's
-  // commands left (pairing), when there are any to prove, as one that runs on kind. A socket file left by a server
+  // commands left (pairing), when there are any to prove, as one that runs on kind, at version. A socket file left by a server
   // that was killed would keep it from listening, so it goes first, unless a server
   // answers there.
-  static async listen(socketPath: string, processes: Processes, log: (message: string) => void = () => {}, pairing?: Pairing, kind: HostKind = 'container') {
+  static async listen(socketPath: string, processes: Processes, log: (message: string) => void = () => {}, pairing?: Pairing, kind: HostKind = 'container', version = '') {
     if (await Server.answers(socketPath)) throw new Error(`A host server is running at ${socketPath} already.`);
     Server.removeOldSocketFile(socketPath);
-    const server = net.createServer((socket) => new Connection(socket, socket, processes, log, pairing, kind));
+    const server = net.createServer((socket) => new Connection(socket, socket, processes, log, pairing, kind, version));
     await Server.startListening(server, socketPath);
     return server;
   }

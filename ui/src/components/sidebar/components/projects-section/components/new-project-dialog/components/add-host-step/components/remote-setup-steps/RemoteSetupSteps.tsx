@@ -1,7 +1,7 @@
 import type { HostSetupView } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/HostSetupView';
-import { AppKey } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/appKey';
+import { AppKey } from '@/lib/appKey';
 import { HostLine } from '@/lib/hostLine';
-import { CommandBox } from './components/CommandBox';
+import { CommandBox } from '../../../../../../../../../CommandBox';
 import { WaitingLine } from './components/WaitingLine';
 
 // Getting the app's host server running on a remote host (host), in a container or on an SSH

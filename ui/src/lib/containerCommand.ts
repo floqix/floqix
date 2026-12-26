@@ -1,5 +1,5 @@
-import { ContainerImage } from '../../../../../../../../../lib/containerImage.ts';
-import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
+import { ContainerImage } from './containerImage.ts';
+import { HostLine } from './hostLine.ts';
 
 // The systems the command is written for: Linux, where it installs Docker first if it
 // isn't there, and macOS and Windows, which take one command between them, with Docker

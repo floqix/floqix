@@ -26,10 +26,12 @@ jobs:
   # host/CLAUDE.md).
   image:
     if: github.ref_type == 'tag'
-    # Enough for host-image.yml to read the repository and publish its images.
+    # Enough for host-image.yml to read the repository, publish its images, and start
+    # website.yml, which publishes the host server for SSH hosts as the same version.
     permissions:
       contents: read
       packages: write
+      actions: write
     uses: ./.github/workflows/host-image.yml
 
   # The app's installers, each made on the system it's for, as electron-builder makes a

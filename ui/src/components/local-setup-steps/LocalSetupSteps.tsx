@@ -1,6 +1,6 @@
 import { MeterBar } from '@/components/common/MeterBar';
-import { StepLine } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/StepLine';
-import { TryAgain } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/TryAgain';
+import { StepLine } from '@/components/StepLine';
+import { TryAgain } from '@/components/TryAgain';
 import type { LocalSetupState } from '@/lib/bridge';
 import { StartSteps } from './lib/startSteps';
 

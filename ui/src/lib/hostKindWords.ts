@@ -1,5 +1,5 @@
-import type { HostKind } from '../../../../../../../../../lib/bridge.ts';
-import type { KindWords } from './KindWords.ts';
+import type { HostKind } from './bridge.ts';
+import type { KindWords } from './interfaces/KindWords.ts';
 
 // The words that differ between adding a container and adding an SSH host, which otherwise go
 // the same way: on a remote host, the command starts the app's container, whose image has the

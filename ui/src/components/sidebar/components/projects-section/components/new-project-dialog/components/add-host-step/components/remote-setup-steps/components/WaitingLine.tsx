@@ -1,9 +1,9 @@
-import { StepLine } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/StepLine';
-import { TryAgain } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/TryAgain';
-import { HostKindWords } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/hostKindWords';
+import { StepLine } from '@/components/StepLine';
+import { TryAgain } from '@/components/TryAgain';
+import { HostKindWords } from '@/lib/hostKindWords';
 import type { HostSetupView } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/HostSetupView';
 import { WaitingWords } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/waitingWords';
-import { StepStatusIcon } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/StepStatusIcon';
+import { StepStatusIcon } from '@/components/StepStatusIcon';
 
 // Under the command for a remote host (host), where the app has got to in reaching what it
 // starts there. Until that answers, it says in 12px grey that the app is waiting for it and

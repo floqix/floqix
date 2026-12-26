@@ -31,11 +31,11 @@ export class Connection implements Listener {
 
   // Serves one connection: answers the requests that come in on input, a line each, in the
   // order they come (see protocol.ts for those that take longer), on output, which is the same
-  // stream for a socket, on a server that runs on kind.
-  constructor(input: Readable, output: Writable, processes: Processes, log: (message: string) => void, pairing: Pairing | undefined, kind: HostKind) {
+  // stream for a socket, on a server that runs on kind, at version.
+  constructor(input: Readable, output: Writable, processes: Processes, log: (message: string) => void, pairing: Pairing | undefined, kind: HostKind, version: string) {
     this.output = output;
     this.log = log;
-    this.requests = new RequestHandlers(processes, this, log, pairing, kind);
+    this.requests = new RequestHandlers(processes, this, log, pairing, kind, version);
     log('a connection opened');
 
     input.setEncoding('utf8');

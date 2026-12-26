@@ -20,12 +20,12 @@ const HAS_GIT = !spawnSync('git', ['--version']).error;
 
 // A server for the test t, which runs the mock claude, and the mock of its installer, at a
 // socket of its own (at), as one that runs on kind, the container unless another is given,
-// and proves the pairing codes of pairing, if it's given any. It's closed, and its processes
-// ended, when the test ends.
-async function startServer(t: TestContext, pairing?: Pairing, kind?: HostKind) {
+// and proves the pairing codes of pairing, if it's given any, at version, if it's given one.
+// It's closed, and its processes ended, when the test ends.
+async function startServer(t: TestContext, pairing?: Pairing, kind?: HostKind, version?: string) {
   const processes = new Processes({ dataDir: Testing.tempFolder(), claude: new MockClaudeCli(), claudeInstaller: new MockClaudeInstaller() });
   const at = Testing.socketPath();
-  const server = await Server.listen(at, processes, () => {}, pairing, kind);
+  const server = await Server.listen(at, processes, () => {}, pairing, kind, version);
   t.after(async () => {
     server.close();
     await processes.shutdown(2000);
@@ -215,7 +215,7 @@ test('answers an app that expects the container, in the container', async (t) =>
   const response = await app.request('hello', { protocol: Protocol.VERSION, kind: 'container' });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION } });
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '' } });
 });
 
 test('answers hello with the server’s protocol, after rejecting what came before it', async (t) => {
@@ -227,7 +227,18 @@ test('answers hello with the server’s protocol, after rejecting what came befo
   const response = await app.request('hello', { protocol: Protocol.VERSION });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION } });
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '' } });
+});
+
+test('answers hello with the server’s own version', async (t) => {
+  // Given
+  const app = await connectTo(t, await startServer(t, undefined, 'container', '1.6.7'));
+
+  // When
+  const response = await app.request('hello', { protocol: Protocol.VERSION });
+
+  // Then
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '1.6.7' } });
 });
 
 test('answers an app only once it has said hello with the server’s protocol', async (t) => {
@@ -668,7 +679,7 @@ test('listens where a server that was killed left its socket file', async (t) =>
   const response = await app.request('hello', { protocol: Protocol.VERSION });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION } });
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '' } });
 });
 
 // An app's key, a pairing code its command left for it, the app's nonce, and the SSH

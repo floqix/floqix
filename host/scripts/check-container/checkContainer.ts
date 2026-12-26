@@ -40,7 +40,7 @@ export class CheckContainer {
   // as the app does first.
   async connect() {
     const app = new ContainerConnection(this.name);
-    assert.deepEqual(await app.request('hello', { protocol: Protocol.VERSION }), { protocol: Protocol.VERSION });
+    assert.deepEqual(await app.request('hello', { protocol: Protocol.VERSION }), { protocol: Protocol.VERSION, version: '' });
     return app;
   }
 }

@@ -90,13 +90,19 @@ RUN printf '#!/bin/sh\nexec host-server open-link "$1"\n' > /usr/local/bin/host-
 COPY sshd_config /etc/floqix/sshd_config
 EXPOSE 2222
 
+# The image's version, such as 1.6.7, which .github/workflows/host-image.yml gives it, and
+# the host server tells the app, for it to tell whether there's a newer one. Built anywhere
+# else, it has none.
+ARG HOST_SERVER_VERSION=
+
 # ~/.local/bin is where Claude Code's installer puts claude, and where other tools
 # installed for one user go. The host server updates Claude Code each time the container
 # starts (see ClaudeUpdate in src/), as nothing in the image does.
 ENV CLAUDE_CONFIG_DIR=/home/claude/.claude \
     LANG=C.UTF-8 \
     PATH=/home/claude/.local/bin:$PATH \
-    HOST_SERVER_UPDATE_CLAUDE=1
+    HOST_SERVER_UPDATE_CLAUDE=1 \
+    HOST_SERVER_VERSION=$HOST_SERVER_VERSION
 USER claude
 WORKDIR /workspace
 

@@ -39,6 +39,10 @@ export class ScriptedDocker {
     if (this.createError) throw this.createError;
   }
 
+  async remove(_signal: AbortSignal) {
+    this.asked.push('remove');
+  }
+
   async start(_signal: AbortSignal) {
     this.asked.push('start');
     if (this.startError) throw this.startError;

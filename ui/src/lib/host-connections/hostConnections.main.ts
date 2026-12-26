@@ -2,9 +2,11 @@
 // has (HostConnection), by the host's ID, made as the page reads or saves its hosts (see
 // SessionStore.onTabs), and closed once the host goes. It answers what the page asks about
 // them through window.hosts (see preload.ts): whether the app can reach each one
-// (statuses), and trying one now (connect), as Retry does; and it tells the page each time
-// a host's status changes ('hosts:status'), for the sidebar and the chats to show (see
-// HostStatuses in hostStatuses.ts). A chat on a host runs its claude through its host's
+// (statuses), and trying one now (connect), as Retry does, and which version each one's host
+// server runs (versions); and it tells the page each time a host's status changes
+// ('hosts:status'), for the sidebar and the chats to show (see HostStatuses in
+// hostStatuses.ts), and its version each time the app connects to it ('hosts:version', see
+// HostVersions in hostVersions.ts). A chat on a host runs its claude through its host's
 // connection (see HostClaudeCli).
 //
 // It also has the connection to the host server on the local machine (local), which runs the
@@ -19,7 +21,7 @@
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app, BrowserWindow } from 'electron';
-import type { Host, HostStatus } from '../bridge.ts';
+import type { Host, HostStatus, HostVersion } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import { HostConnection } from '../host-connection/hostConnection.main.ts';
 import { HostProcessNames } from '../hostProcessNames.main.ts';
@@ -60,6 +62,12 @@ export class HostConnections {
     Bridge.handle('hosts:statuses', () =>
       [...HostConnections.connections].map(([id, connection]): [number, HostStatus] => [id, connection.status()]),
     );
+    Bridge.handle('hosts:versions', () =>
+      [...HostConnections.connections].flatMap(([id, connection]): [number, HostVersion][] => {
+        const version = connection.version();
+        return version === undefined ? [] : [[id, version]];
+      }),
+    );
     Bridge.handle('hosts:connect', (_event, id) => {
       HostConnections.connections.get(id)?.connect(true);
     });
@@ -71,6 +79,11 @@ export class HostConnections {
   // it runs its claude through.
   static of(id: number) {
     return HostConnections.connections.get(id);
+  }
+
+  // Whether the app has any container or SSH host, not counting the local machine.
+  static hasAny() {
+    return HostConnections.connections.size > 0;
   }
 
   // The connection to the host server on the local machine, which is started now, unless it
@@ -106,10 +119,13 @@ export class HostConnections {
   }
 
   // A connection to host, which tries to reach it at once, and tells the page each time
-  // its status changes.
+  // its status changes, and its version each time it connects.
   private static connectionTo(host: ReachableHost) {
     const connection = new HostConnection(host, () => HostConnections.open(host), HostConnections.names());
-    connection.onStatus((status) => HostConnections.tell(host.id, status));
+    connection.onStatus((status) => {
+      if (status === 'connected') HostConnections.tellVersion(host.id, connection.version() ?? null);
+      HostConnections.tell(host.id, status);
+    });
     connection.connect();
     return connection;
   }
@@ -145,6 +161,11 @@ export class HostConnections {
   private static tell(id: number, status: HostStatus) {
     for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'hosts:status', id, status);
     for (const listener of HostConnections.statusListeners) listener(id, status);
+  }
+
+  // Tells every window the version of the host server on the host whose ID is id.
+  private static tellVersion(id: number, version: HostVersion) {
+    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'hosts:version', id, version);
   }
 
   // The hosts in what the page saved (tabs) that say how they're reached, each checked, as

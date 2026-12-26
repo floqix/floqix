@@ -14,7 +14,7 @@ export interface Requests {
   // expects (kind), which the server rejects when it runs on the other. It comes before any
   // other request. An app from before that leaves kind out, and a server from before that
   // ignores it.
-  hello: { params: { protocol: number; kind?: HostKind }; result: { protocol: number } };
+  hello: { params: { protocol: number; kind?: HostKind }; result: { protocol: number; version?: string } };
   // Starts claude with args in the folder cwd, or without one, in the home folder of the
   // user the server runs as, as a new process with the given name. The connection gets its
   // events from the first on, as if it had attached. With links, each page that claude

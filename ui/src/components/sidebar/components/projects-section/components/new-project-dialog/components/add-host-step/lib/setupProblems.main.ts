@@ -6,7 +6,7 @@
 // the same on every system, but for how it says that Docker isn't running, as each has it
 // listen in a way of its own.
 import type { HostKind, HostProblem } from '../../../../../../../../../lib/bridge.ts';
-import { HostKindWords } from './hostKindWords.ts';
+import { HostKindWords } from '../../../../../../../../../lib/hostKindWords.ts';
 
 export class SetupProblems {
   // How docker says that Docker isn't running, on each system and across its versions.

@@ -1,4 +1,4 @@
-import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
+import { HostLine } from './hostLine.ts';
 
 // The command that sets an SSH host up, which Add a host gives you to run there. It runs a
 // script from floqix.com (site/host.sh, at the repository's root), which installs the app's

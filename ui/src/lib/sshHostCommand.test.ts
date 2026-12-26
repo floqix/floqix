@@ -3,7 +3,7 @@
 // host/scripts/checkSshHost.ts runs the script itself, as the command does.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
+import { HostLine } from './hostLine.ts';
 import { SshHostCommand } from './sshHostCommand.ts';
 
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGq7c0lJx2pN8w4Zf3Yd9kQeVb1sTqHn5mR2aXoP6uLy floqix-app';

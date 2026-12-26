@@ -33,7 +33,7 @@ export class MockRequestHandlers {
   constructor(host: MockHost, claudes: Map<string, MockClaudeAuth>, installers: Map<string, MockClaudeInstaller>, tell: (event: ProcessEvent) => void) {
     this.claudes = claudes;
     this.handlers = [
-      new HelloMockRequestHandler(),
+      new HelloMockRequestHandler(host),
       new ListMockRequestHandler(),
       new InstallMockRequestHandler(host, installers, tell),
       new StartMockRequestHandler(host, claudes, tell),

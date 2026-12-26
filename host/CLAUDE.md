@@ -121,7 +121,7 @@ When you design or change anything here:
 
 ## Setting a host up
 
-This is how a container is set up; what differs for an SSH host is in "On an SSH host". As the user asked, setting a host up takes one short command, the same on Linux, macOS and Windows, with the work in the image, which the app's Add a container, a step of its New project, shows for a remote host with the app's own public key and a one-time pairing code in it (see `ContainerCommand` in the app's `add-host-step/lib/`):
+This is how a container is set up; what differs for an SSH host is in "On an SSH host". As the user asked, setting a host up takes one short command, the same on Linux, macOS and Windows, with the work in the image, which the app's Add a container, a step of its New project, shows for a remote host with the app's own public key and a one-time pairing code in it (see `ContainerCommand` in the app's `src/lib/`):
 
 ```sh
 echo 3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5 |
@@ -148,7 +148,7 @@ The SSH server (`sshd_config`, `src/command-handlers/ssh.ts`, `src/sshKeys.ts`):
 
 ## On an SSH host
 
-New project's Add a host sets up an SSH host: a Linux host where Claude runs directly, as one of its users, with that user's tools and files. The user runs one command there, as themselves (see `SshHostCommand` in the app's `add-host-step/lib/`):
+New project's Add a host sets up an SSH host: a Linux host where Claude runs directly, as one of its users, with that user's tools and files. The user runs one command there, as themselves (see `SshHostCommand` in the app's `src/lib/`):
 
 ```sh
 echo 3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5 |
@@ -180,7 +180,7 @@ The commands at the top of `site/host.sh` take it all off again but Claude Code.
 
 The Node is nodejs.org's own build, for x86-64 or ARM64, whose SHA-256 the script checks. It's a release of Node 24, the long-term support version, as nodejs.org's builds of 26, the container's, need `libatomic.so.1`, which Ubuntu and Debian don't install by default. To move to another release, change its version and checksums at the top of `linux/install.sh`: they're those of `node-v<version>-linux-x64.tar.gz` and `-arm64.tar.gz` in `https://nodejs.org/dist/v<version>/SHASUMS256.txt`.
 
-**A merge that changes this folder publishes the server for SSH hosts**, as it does the container's image: the website's workflow packs it, once `npm run check:ssh-host` passes (see "Publishing" in `site/CLAUDE.md`). Hosts set up from then on get it, before any version of the app does.
+**A merge that changes this folder publishes the server for SSH hosts**, with the container's image: once `host-image.yml` has published an image, it starts the website's workflow, which packs the server from the commit that image was built from, with its version, once `npm run check:ssh-host` passes (see "Publishing" in `site/CLAUDE.md`). Hosts set up from then on get it, before any version of the app does. The archive holds its version in `server/version`, which `linux/floqix` hands the server (`HOST_SERVER_VERSION`), and `scripts/pack.sh` takes it as its second argument; one packed without it, as by hand, has none.
 
 ## On the local machine
 
@@ -224,6 +224,7 @@ docker exec floqix bash -c 'curl -fsSL https://claude.ai/install.sh | bash'
 docker exec -it floqix claude
 ```
 
+- The user's own container and volumes have these names, with Claude's sign-in in `floqix-claude`. So to try a change, put `test-` before each name, the image's too, such as `test-floqix-claude` (see "Testing beside the user" in the repository's `CLAUDE.md`).
 - The third command installs Claude Code, as the image comes without it. The app does that itself (see "Installing Claude Code").
 - The volume `floqix-home` is the `claude` user's home folder, so what's kept there, such as Claude Code, git's settings, keys Claude makes, and tools installed there for that user alone, isn't lost when the container is recreated, as the user asked that nothing be. A new one starts with what the image has there. Docker mounts it before `floqix-claude`, the folder in it.
 - The volume `floqix-claude` is Claude Code's own folder: the sign-in, the settings and every session's history. `CLAUDE_CONFIG_DIR` points claude at it, so `.claude.json` is kept there too, and none of it is lost when the container is recreated, from the same image or a newer one. It keeps a volume of its own inside the home folder's, as containers from before had only this one.
@@ -239,9 +240,11 @@ docker exec -it floqix claude
 
 GitHub publishes the image as `ghcr.io/floqix/floqix`, named after the repository, through `.github/workflows/host-image.yml`. As the user asked, it does so with each merge that changes this folder, by hand when the user asks for a release of the container, and with each version, and versions each image so that its major and minor versions are always those of the app's version it goes with:
 
-- With each merge that changes this folder, as a release of the container alone, with the newest version's number and its patch version incremented each time: after v1.4.0, 1.4.1, then 1.4.2. It reads the versions already published from the image's tags in the registry. A merge that changes only notes (`*.md`), what only an SSH host gets (`linux/`), or the toolbox (`toolbox/`), publishes nothing, as they aren't in the image, and a new image has the app's command recreate a host's container, which ends the claude processes running in it. Nor does a merge that changes only the workflow, so that changing how images are published doesn't publish one.
+- With each merge that changes this folder, as a release of the container alone, with the newest version's number and its patch version incremented each time: after v1.4.0, 1.4.1, then 1.4.2. It reads the versions already published from the image's tags in the registry. A merge that changes only notes (`*.md`) or the toolbox (`toolbox/`) publishes nothing, as they aren't in the image, and a new image has the app's command recreate a host's container, which ends the claude processes running in it. Nor does a merge that changes only the workflow, so that changing how images are published doesn't publish one. One that changes only what an SSH host gets (`linux/`) publishes an image all the same, as an SSH host's server is published with each image, under its version (see "On an SSH host"), so containers are offered that update too.
 - By hand, when the user asks for a release of the container, such as one after a merge that published nothing: `gh workflow run host-image.yml --repo floqix/floqix --ref main`, or Run workflow on the workflow's Actions page. It gets the next patch version, as a merge's image does, and is built from `main` as it is then. Started on any other branch, it publishes nothing, so no branch's image becomes `latest`. A release of the container isn't a version: it makes no tag, and the app gets no release.
 - With each version, when its tag, such as `v1.5.0`, is pushed (see "Versions" in the repository's `CLAUDE.md`), as that version, 1.5.0, as `.github/workflows/release.yml` runs it before it makes the version's release. A version increments the minor version, so the merges after v1.5.0 publish 1.5.1, 1.5.2 and so on.
+
+As the user chose, a container and an SSH host have one version between them: the image's. The image has it in `HOST_SERVER_VERSION`, which the workflow builds it with, and the server answers `hello` with it (`version`), as one on an SSH host does with the version of the archive it came from. The website publishes the latest, with the `Protocol.VERSION` it speaks, as `https://floqix.com/host-server.json`, from which the app tells which hosts have an update (see `LatestHostVersion` in the app's `src/lib/latest-host-version/`, and the Hosts page). A server from before that leaves `version` out, so `Protocol.VERSION` didn't change for it, and the app takes it as older than any. One built by hand, as `npm run check` builds one, and the app's own on the local machine, have none (`''`).
 
 Each image is tagged with its version, its major and minor version, its major version, and `latest`: `1.4.1`, `1.4`, `1` and `latest`. A host can stay on that one image, or follow the newest that goes with the app's 1.4, the newest `1.x.x`, or the newest of all. `latest` is what the app pulls on the local machine, and its command on a remote host (see "Setting a host up"), so a host gets a change the next time either creates its container, without waiting for a version.
 

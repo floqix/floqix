@@ -1,4 +1,4 @@
-import type { HostStatus, LocalSetupState, RemoteSetupState, RunEvent, SignInState } from '../bridge.ts';
+import type { HostStatus, HostVersion, LocalSetupState, RemoteSetupState, RunEvent, SignInState } from '../bridge.ts';
 import type { ClaudeSettings } from './ClaudeSettings.ts';
 import type { SlashCommand } from './SlashCommand.ts';
 import type { SpeechModelStatus } from './SpeechModelStatus.ts';
@@ -18,5 +18,7 @@ export interface Events {
   'hosts:local-setup': [setup: string, state: LocalSetupState];
   'hosts:remote-setup': [setup: string, state: RemoteSetupState];
   'hosts:status': [id: number, status: HostStatus];
+  'hosts:version': [id: number, version: HostVersion];
+  'hosts:latest-version': [version: string | null];
   'hosts:sign-in': [id: number, state: SignInState];
 }

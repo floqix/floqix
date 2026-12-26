@@ -2,7 +2,7 @@ import type { Ref } from 'react';
 import type { Host, HostKind } from '@/lib/bridge';
 import { AddressFields } from './components/AddressFields';
 import { HostChecklist } from './components/HostChecklist';
-import { LocalSetupSteps } from './components/local-setup-steps/LocalSetupSteps';
+import { LocalSetupSteps } from '../../../../../../../local-setup-steps/LocalSetupSteps';
 import { NumberedStep } from './components/NumberedStep';
 import { RemoteSetupSteps } from './components/remote-setup-steps/RemoteSetupSteps';
 import { HostSetupRun } from './lib/host-setup-run/hostSetupRun';

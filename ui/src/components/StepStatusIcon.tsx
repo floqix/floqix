@@ -1,5 +1,5 @@
 import { CheckCircle, Circle, DangerCircle, Hand, Spinner } from '@mynaui/icons-react';
-import type { SetupStepState } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/setupStepStyles';
+import type { SetupStepState } from '@/lib/setupStepStyles';
 import { LoopAnimation } from '@/lib/loopAnimation';
 
 // The icon beside something the app does by itself in setting a host up, for where it has got to: an
