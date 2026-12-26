@@ -340,6 +340,10 @@ export type HostHealthStatus = 'healthy' | 'unhealthy' | 'connecting' | 'offline
 // empty for one built by hand, which has none; or null for one from before hosts said.
 export type HostVersion = string | null;
 
+// What came of having a host's host server update itself: the version it has installed, which
+// it then restarts as, or why it couldn't, in a sentence (error).
+export type HostUpdateResult = { version: string; error?: undefined } | { error: string; version?: undefined };
+
 // Where Claude Code's installer on a host has got to, as what it prints says (see
 // ClaudeInstaller in claudeInstaller.main.ts): downloading Anthropic's installer
 // ('installer'); downloading Claude Code and verifying its checksum ('claude-code'); and

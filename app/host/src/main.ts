@@ -16,6 +16,8 @@
 //                               runs where the server does, keeps the pairing code setup hands
 //                               it in FLOQIX_PAIRING, if any (see pairing.ts), and prints
 //                               the server's host key
+//   host-server install-service gives the systemd service that runs the server on an SSH host
+//                               the unit of the server's files, as the server updates itself
 //   host-server open-link <url> hands the server a page that claude opens in a browser,
 //                               for the app to open: claude runs it as its browser, with
 //                               its process's name in HOST_SERVER_PROCESS (see

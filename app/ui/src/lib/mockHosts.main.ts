@@ -8,8 +8,9 @@
 // One at an address from 198.51.100.1 to 198.51.100.254, which RFC 5737 keeps for examples,
 // can't be set up (fails), to see what the dialog says then.
 // Each runs the latest version of the host server (LATEST_VERSION), unless the app was
-// started with --mock-host-version=<version>, such as 1.6.3, which each runs until the app
-// recreates it, as it does the container on the local machine to update it (recreated).
+// started with --mock-host-version=<version>, such as 1.6.3, which each runs until it's
+// updated: the app recreates the container on the local machine, and a remote host updates
+// itself, from version 1.6.5 on, as a real one does from the first version that could.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
 import type { ConnectCommand } from './hostServerConnection.main.ts';
@@ -17,15 +18,19 @@ import type { MockHost } from './interfaces/MockHost.main.ts';
 import { MockAccount } from './mockAccount.main.ts';
 import { MockHostServer } from './mock-host-server/mockHostServer.main.ts';
 import { MockEvents } from './mockEvents.main.ts';
+import { VersionNumbers } from './versionNumbers.ts';
 
 export class MockHosts {
   // Whether the app was started with --mock-hosts.
   static readonly ON = app.commandLine.hasSwitch('mock-hosts');
 
   // The latest version of the host server, as the website would say it (see
-  // LatestHostVersion), and the one each mock host runs until it's recreated.
+  // LatestHostVersion), and the one each mock host runs until it's updated.
   static readonly LATEST_VERSION = '1.6.7';
   private static readonly STARTING_VERSION = app.commandLine.getSwitchValue('mock-host-version') || MockHosts.LATEST_VERSION;
+
+  // The first version of the host server that can update itself.
+  private static readonly FIRST_TO_UPDATE_ITSELF = '1.6.5';
 
   // How long an attempt to reach a mock host takes, in ms, about as long as reaching a
   // host over SSH does, long enough for Retry to show it trying; and how long its claude
@@ -37,10 +42,15 @@ export class MockHosts {
   // downloads Claude Code.
   private static readonly INSTALL_MS = 4000;
 
+  // How long a host server takes to install its latest version, and then until it restarts,
+  // in ms.
+  private static readonly UPDATE_MS = 2000;
+  private static readonly RESTART_MS = 500;
+
   // The mock hosts reached since the app started, by the line that says how to reach each,
   // trimmed, as the app keeps it.
   private static readonly hosts = new Map<string, MockHost>();
-  // The connections to each mock host's host server, by its line, which recreating it ends.
+  // The connections to each mock host's host server, by its line, which updating it ends.
   private static readonly servers = new Map<string, Set<MockHostServer>>();
 
   // Whether the host line says how to reach has been set up since the app started.
@@ -49,22 +59,31 @@ export class MockHosts {
   }
 
   // The host line says how to reach has just been set up, so it answers from now on, unless it
-  // did before. It comes without Claude Code, whose install a test can
-  // hold back, or have fail (see MockEvents).
+  // did before. It comes without Claude Code, whose install a test can hold back, or have
+  // fail (see MockEvents), as it can the update of its host server.
   static reached(line: string) {
     if (MockHosts.has(line)) return;
     const install = () => MockEvents.happens('installed', MockHosts.INSTALL_MS);
-    MockHosts.hosts.set(line.trim(), { account: new MockAccount(), paceMs: MockHosts.PACE_MS, install, version: MockHosts.STARTING_VERSION });
+    const update = VersionNumbers.isNewer(MockHosts.FIRST_TO_UPDATE_ITSELF, MockHosts.STARTING_VERSION) ? undefined : () => MockHosts.installUpdate(line);
+    MockHosts.hosts.set(line.trim(), { account: new MockAccount(), paceMs: MockHosts.PACE_MS, install, version: MockHosts.STARTING_VERSION, update });
   }
 
-  // The host line says how to reach has been recreated from the latest image, so it runs
-  // the latest version from now on, and its connections end, as removing a container ends
-  // them, for the app to connect again.
-  static recreated(line: string) {
+  // The host line says how to reach has been updated, by recreating its container or by its
+  // host server itself, so it runs the latest version from now on, and its connections end,
+  // as either ends them, for the app to connect again.
+  static updated(line: string) {
     const host = MockHosts.hosts.get(line.trim());
     if (host) host.version = MockHosts.LATEST_VERSION;
     for (const server of MockHosts.servers.get(line.trim()) ?? []) server.kill();
     MockHosts.servers.delete(line.trim());
+  }
+
+  // Installs the latest version on the host line says how to reach, and gives it, after which
+  // the host server there restarts as that, as a real one does once it has answered.
+  private static async installUpdate(line: string) {
+    await MockEvents.happens('updated', MockHosts.UPDATE_MS);
+    setTimeout(() => MockHosts.updated(line), MockHosts.RESTART_MS);
+    return MockHosts.LATEST_VERSION;
   }
 
   // Whether Claude Code is installed on the host line says how to reach.

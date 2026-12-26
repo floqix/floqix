@@ -4,15 +4,15 @@
 // the host server from, which is this checkout's own.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CheckArchive } from '../../checkArchive.ts';
 import { CheckResources } from '../../checkResources.ts';
 import { DockerCli } from '../../dockerCli.ts';
 import type { Distribution } from './Distribution.ts';
 
 export class CheckSshHost {
-  private static readonly PACK = fileURLToPath(new URL('../../../packaging/ssh-host/pack.sh', import.meta.url));
+  // Where host.sh downloads the host server from there.
+  private static readonly ARCHIVE = '/check/host-server.tar.gz';
   private static readonly HOST_SCRIPT = fileURLToPath(new URL('../../../../../site/host.sh', import.meta.url));
 
   // The distributions it can run: their packages and their OpenSSH differ.
@@ -26,6 +26,11 @@ export class CheckSshHost {
       install: 'dnf install -y --setopt=install_weak_deps=False systemd dbus-broker openssh-server openssh-clients sudo curl tar gzip util-linux shadow-utils procps-ng',
     },
   };
+
+  // Where dev's host server finds a newer version of itself (see offerUpdate), and what adds that
+  // to its environment: a drop-in of its systemd service, as setup writes the service's unit.
+  private static readonly NEWER_ARCHIVE = '/check/newer.tar.gz';
+  private static readonly DROP_IN = '~/.config/systemd/user/floqix.service.d';
 
   private readonly name: string;
 
@@ -65,24 +70,37 @@ export class CheckSshHost {
     return DockerCli.run(['exec', '-u', user, this.name, 'sh', '-c', `cd; export XDG_RUNTIME_DIR=/run/user/$(id -u); ${script}`]).trim();
   }
 
+  // What dev's host server answers each of requests, lines of JSON, over a connection as the
+  // app's, which stays open for seconds after them, for the answers to come. When there's no
+  // server to reach, as while it restarts, it answers none.
+  ask(requests: string[], seconds: number): unknown[] {
+    const lines = requests.map((request) => `'${request}'`).join(' ');
+    const printed = this.as('dev', `(printf '%s\\n' ${lines}; sleep ${seconds}) | ~/.floqix/bin/floqix connect 2>/dev/null || true`);
+    return printed.split('\n').filter(Boolean).map((line) => JSON.parse(line));
+  }
+
+  // Has dev's host server find archive as its latest version, from when it next starts, which
+  // is now.
+  offerUpdate(archive: Buffer) {
+    DockerCli.writeFile(this.name, CheckSshHost.NEWER_ARCHIVE, archive);
+    const environment = `[Service]\\nEnvironment=HOST_SERVER_ARCHIVE=file://${CheckSshHost.NEWER_ARCHIVE}\\n`;
+    this.as('dev', `mkdir -p ${CheckSshHost.DROP_IN} && printf '${environment}' >${CheckSshHost.DROP_IN}/check.conf && systemctl --user daemon-reload && systemctl --user restart floqix`);
+  }
+
+  // Has the app's command set a host up with what offerUpdate offered, from now on.
+  publishUpdate() {
+    this.root(`cp ${CheckSshHost.NEWER_ARCHIVE} ${CheckSshHost.ARCHIVE}`);
+  }
+
   // The process ID of dev's host server.
   serverPid() {
     return this.as('dev', 'systemctl --user show -p MainPID --value floqix');
   }
 
   private copyFiles() {
-    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-check-'));
-    const packed = path.join(folder, 'host-server.tar.gz');
-    const ran = spawnSync('sh', [CheckSshHost.PACK, packed], { encoding: 'utf8' });
-    if (ran.status !== 0) throw new Error(`pack.sh failed: ${ran.error?.message ?? ran.stderr}`);
     const script = fs.readFileSync(CheckSshHost.HOST_SCRIPT, 'utf8').replaceAll('\r', '');
-    this.write('/check/host-server.tar.gz', fs.readFileSync(packed));
-    this.write('/check/host.sh', script.replace(/^SERVER_URL=.*$/m, 'SERVER_URL=file:///check/host-server.tar.gz'));
-    fs.rmSync(folder, { recursive: true });
-  }
-
-  private write(file: string, content: string | Buffer) {
-    CheckSshHost.docker(['exec', '-i', this.name, 'sh', '-c', `mkdir -p /check && cat >${file}`], content);
+    DockerCli.writeFile(this.name, CheckSshHost.ARCHIVE, CheckArchive.pack());
+    DockerCli.writeFile(this.name, '/check/host.sh', script.replace(/^SERVER_URL=.*$/m, `SERVER_URL=file://${CheckSshHost.ARCHIVE}`));
   }
 
   // Runs docker with args, giving it input.

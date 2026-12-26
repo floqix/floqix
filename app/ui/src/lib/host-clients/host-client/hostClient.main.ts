@@ -1,8 +1,8 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the app's client of one host, the local machine too, with a method for each thing
 // the app asks of it: the page of a preview Claude made there, a worktree for a fork, a
-// project's skills, and claude itself, for a chat to work with. HostClients has the client of
-// each host the app knows.
+// project's skills, claude itself, for a chat to work with, and the update of its host server.
+// HostClients has the client of each host the app knows.
 //
 // How any of this gets there and back is behind it, in this folder, so what asks knows
 // nothing of it: the connection to the host server there, which the app keeps, and makes
@@ -16,7 +16,7 @@
 import type { ProjectSkill } from '../../../../../host/src/interfaces/ProjectSkill.ts';
 import type { FolderFound } from '../../../../../host/src/projectFolder.ts';
 import type { HealthCheckName } from '../../../../../host/src/protocol.ts';
-import type { HostStatus, InstallStage, MadeWorktree, PreviewPage } from '../../bridge.ts';
+import type { HostStatus, HostUpdateResult, InstallStage, MadeWorktree, PreviewPage } from '../../bridge.ts';
 import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
 import { HostServerConnection } from '../../hostServerConnection.main.ts';
 import { HostUpdateWords } from '../../hostUpdateWords.ts';
@@ -111,7 +111,7 @@ export class HostClient {
   // Makes the git worktree there for a fork of the session that works in folder, and resolves
   // with what came of it (see Worktrees.make in app/host/src/worktrees/worktrees.ts). Rejects
   // with why it couldn't, such as that the host is offline, or that its host server is too
-  // old, with how to update it.
+  // old, with where to update it.
   async makeWorktree(folder: string): Promise<MadeWorktree> {
     try {
       return await this.connection.request('makeWorktree', { folder });
@@ -164,6 +164,20 @@ export class HostClient {
     return new ClaudeInstaller(this.connection, onStage);
   }
 
+  // Has the host server there update itself to its latest version, and gives that version once
+  // it's installed, or why it couldn't be. The server then restarts, so the app connects to it
+  // again (see "Updating itself" in app/host/CLAUDE.md, at the repository's root).
+  async update(): Promise<HostUpdateResult> {
+    const wasConnected = this.status() === 'connected';
+    try {
+      const { version } = await this.connection.request('update', {});
+      return { version };
+    } catch (error) {
+      if (wasConnected && this.status() !== 'connected') return { error: `The connection to ${this.host.name} dropped before it had updated.` };
+      return { error: error instanceof Error ? error.message : String(error) };
+    }
+  }
+
   // The folder that a claude there works in when it's in no project, such as one that signs
   // Claude in: where the app was started on the local machine, the projects' own in a
   // container, or, as undefined, the home folder on an SSH host.
@@ -172,7 +186,7 @@ export class HostClient {
     return this.host.linux ? undefined : HostClient.WORKSPACE;
   }
 
-  // The error that says the host server is too old for action, with how to update it, when
+  // The error that says the host server is too old for action, with where to update it, when
   // error, which it rejected a request with, says that it has no such request.
   private outdated(error: unknown, action: string) {
     return HostServerConnection.lacksMethod(error) ? new Error(HostUpdateWords.tooOld(this.host, action), { cause: error }) : undefined;

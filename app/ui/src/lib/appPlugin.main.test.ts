@@ -12,6 +12,9 @@ import { TestClaudeProcess } from './claude-client/testClaudeProcess.main.ts';
 // The app's folder, which the app runs from when it's run from source.
 const APP = path.resolve(import.meta.dirname, '..', '..');
 
+// What the tests read of a command claude loaded: its name, and the others it goes by.
+type Command = { name?: string; aliases?: string[] };
+
 // A folder for one test, deleted after it, with a space in its name, as the app's folder
 // can have one.
 function tempFolder(t: TestContext) {
@@ -26,6 +29,17 @@ function makeSkill(folder: string) {
   fs.writeFileSync(path.join(folder, 'SKILL.md'), `---\nname: ${path.basename(folder)}\ndescription: A skill for the tests.\n---\n\nSay hi.\n`);
 }
 
+// Has claude read its settings and skills from an empty folder of the test's own until the
+// test ends, so that yours change nothing.
+function ownClaudeSettings(t: TestContext) {
+  const before = process.env.CLAUDE_CONFIG_DIR;
+  process.env.CLAUDE_CONFIG_DIR = tempFolder(t);
+  t.after(() => {
+    if (before === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+    else process.env.CLAUDE_CONFIG_DIR = before;
+  });
+}
+
 // The skills in the plugin in folder, each by the name claude gives it: the plugin's
 // name, then the skill's folder.
 function pluginSkills(folder: string) {
@@ -34,16 +48,15 @@ function pluginSkills(folder: string) {
   return AppPlugin.skillFolders(folder).map((skill) => `${name}:${path.basename(skill)}`);
 }
 
-// Starts claude with args, in cwd, and resolves with the names of the commands it has loaded,
-// skills among them, which it gives without calling the model. It's ended before the test's
-// folders are deleted, as Windows won't delete a folder claude still works in.
+// Starts claude with args, in cwd, and resolves with the commands it has loaded, skills among
+// them, which it gives without calling the model. It's ended before the test's folders are
+// deleted, as Windows won't delete a folder claude still works in.
 async function loadedCommands(args: string[], cwd: string) {
   const claude = new TestClaudeProcess(args, cwd);
   const start = await claude.client.initializationResult();
   await claude.stop();
-  // claude's own list, which the test only reads.
-  const commands = (start?.commands ?? []) as { name?: string }[];
-  return commands.flatMap(({ name }) => name ?? []);
+  // claude's own list, which the tests only read.
+  return (start?.commands ?? []) as Command[];
 }
 
 test("run from source, the plugin is in the app's folder", () => {
@@ -135,6 +148,18 @@ test("a plugin that isn't there has no files, so claude on a host starts without
   assert.equal(files, undefined);
 });
 
+test("the plugin's name is the one its manifest gives it", () => {
+  // Given
+  const manifest = path.join(AppPlugin.folder(APP), '.claude-plugin', 'plugin.json');
+
+  // When
+  // The plugin's manifest, which the test only reads.
+  const { name } = JSON.parse(fs.readFileSync(manifest, 'utf8')) as { name: string };
+
+  // Then
+  assert.equal(name, AppPlugin.NAME);
+});
+
 test("the app's plugin has a skill", () => {
   // Given
   const folder = AppPlugin.folder(APP);
@@ -161,7 +186,28 @@ test("claude loads every skill in the app's plugin, each named after the plugin 
 
   // Then
   assert.deepEqual(
-    skills.filter((skill) => loaded.includes(skill)),
+    skills.filter((skill) => loaded.some((command) => command.name === skill)),
     skills,
+  );
+});
+
+test("claude takes each skill in the app's plugin by its folder's name alone too, as the text box's menu lists it", { timeout: 90_000 }, async (t) => {
+  // Given
+  if (!(await TestClaudeProcess.isInstalled())) {
+    t.skip('claude is not installed');
+    return;
+  }
+  const folder = AppPlugin.folder(APP);
+  const skills = pluginSkills(folder);
+  const cwd = tempFolder(t);
+  ownClaudeSettings(t);
+
+  // When
+  const loaded = await loadedCommands(AppPlugin.args(folder), cwd);
+
+  // Then
+  assert.deepEqual(
+    skills.map((skill) => loaded.find((command) => command.name === skill)?.aliases),
+    AppPlugin.skillFolders(folder).map((skill) => [path.basename(skill)]),
   );
 });

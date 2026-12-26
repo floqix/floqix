@@ -1,8 +1,8 @@
-// The version of the host server on each host, and the latest one, for the Hosts page and
-// the sidebar's Hosts row, which show which hosts have an update. The main process learns
-// a host's version as it connects (see HostClients), and the latest from floqix.com
-// (see LatestHostVersion), and says each, then each time it changes, which this keeps for
-// the page.
+// The version of the host server on each host, whether it can update itself, and the latest
+// version, for the Hosts page and the sidebar's Hosts row, which show which hosts have an
+// update. The main process learns the first two as it connects to a host (see HostClients), and
+// the latest from floqix.com (see LatestHostVersion), and says each, then each time it changes,
+// which this keeps for the page.
 //
 // One HostVersions keeps it for the whole page, a service that components are handed
 // rather than import: renderer.tsx makes it as the page loads and provides it
@@ -17,8 +17,10 @@ export class HostVersions {
   // null outside it, where there's none.
   static readonly Context = createContext<HostVersions | null>(null);
 
-  // Each host's version as it last said, by the host's ID, for those that have connected.
+  // Each host's version as it last said, by the host's ID, for those that have connected,
+  // and the IDs of those that said they can update themselves.
   private readonly versions = new Map<number, HostVersion>();
+  private readonly updatingThemselves = new Set<number>();
   private latestVersion: string | null = null;
   private readonly changes = new ChangeNotifier();
 
@@ -27,7 +29,7 @@ export class HostVersions {
     window.hosts.onVersion(this.takeVersion);
     window.hosts.onLatestVersion(this.takeLatest);
     void window.hosts.versions().then((versions) => {
-      for (const [id, version] of versions) this.versions.set(id, version);
+      for (const each of versions) this.keep(...each);
       this.changes.notify();
     });
     void window.hosts.latestVersion().then(this.takeLatest);
@@ -48,6 +50,12 @@ export class HostVersions {
     return this.versions.get(id);
   }
 
+  // Whether the host server on the host with the ID id can update itself, as the app's
+  // Update then has it do, with nothing to run there (see HostsBridge.update).
+  updatesItself(id: number): boolean {
+    return this.updatingThemselves.has(id);
+  }
+
   // The latest version of the host server, or null until the app has read it.
   latest(): string | null {
     return this.latestVersion;
@@ -63,8 +71,8 @@ export class HostVersions {
     return hosts.filter((host) => this.hasUpdate(host.id)).length;
   }
 
-  private readonly takeVersion = (id: number, version: HostVersion) => {
-    this.versions.set(id, version);
+  private readonly takeVersion = (id: number, version: HostVersion, updatesItself: boolean) => {
+    this.keep(id, version, updatesItself);
     this.changes.notify();
   };
 
@@ -72,4 +80,11 @@ export class HostVersions {
     this.latestVersion = latest;
     this.changes.notify();
   };
+
+  // Keeps what the host with the ID id said as it last connected.
+  private keep(id: number, version: HostVersion, updatesItself: boolean) {
+    this.versions.set(id, version);
+    if (updatesItself) this.updatingThemselves.add(id);
+    else this.updatingThemselves.delete(id);
+  }
 }

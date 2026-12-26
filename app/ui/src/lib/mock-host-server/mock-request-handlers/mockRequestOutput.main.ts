@@ -1,7 +1,9 @@
 // What a request is answered with, as every handler of one returns it: its result, nothing
-// unless one is given.
+// unless one is given, or a promise of it, when it takes the mock a while.
+export type MockAnswer = { result: object } | { error: { message: string } };
+
 export class MockRequestOutput {
-  readonly answer: { result: object } | { error: { message: string } };
+  readonly answer: MockAnswer | Promise<MockAnswer>;
 
   constructor(answer: MockRequestOutput['answer'] = { result: {} }) {
     this.answer = answer;
