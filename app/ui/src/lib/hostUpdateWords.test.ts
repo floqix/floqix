@@ -7,15 +7,15 @@ import { HostUpdateWords } from './hostUpdateWords.ts';
 
 const CONTAINER: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
 
-test('an SSH host is added again on the port it was added on', () => {
+test('a container and an SSH host are updated on the Hosts page', () => {
   // Given
-  const host: Host = { ...CONTAINER, linux: { user: 'dev', port: 2201 } };
+  const hosts: Host[] = [CONTAINER, { ...CONTAINER, linux: { user: 'dev', port: 2201 } }];
 
   // When
-  const steps = HostUpdateWords.steps(host);
+  const steps = hosts.map((host) => HostUpdateWords.steps(host));
 
   // Then
-  assert.equal(steps, 'To update it, wait until Claude is done there, then add the host again from New project, at the same address, on port 2201.');
+  assert.deepEqual(steps, ['Update it on the Hosts page.', 'Update it on the Hosts page.']);
 });
 
 test("an SSH host from before the app had an SSH server of its own there is added again on that server's port", () => {
@@ -27,15 +27,4 @@ test("an SSH host from before the app had an SSH server of its own there is adde
 
   // Then
   assert.equal(steps, 'To update it, wait until Claude is done there, then add the host again from New project, at the same address, on port 2222.');
-});
-
-test('a container is recreated from the latest image', () => {
-  // Given
-  const host = CONTAINER;
-
-  // When
-  const steps = HostUpdateWords.steps(host);
-
-  // Then
-  assert.equal(steps, 'To update it, recreate the container from the latest image.');
 });

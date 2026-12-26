@@ -64,7 +64,7 @@ test("a file on a host says which host it couldn't be read on", () => {
   assert.equal(note, "The app couldn't read CLAUDE.md on build-box to compare, so this is Claude's whole version of the file, not only what changes.");
 });
 
-test('a host whose host server is too old says how to update it, for an SSH host and a container', () => {
+test('a host whose host server is too old says where to update it, for an SSH host and a container', () => {
   // Given
   const hosts = [SSH_HOST, { id: 2, name: 'studio', address: 'studio' }];
 
@@ -74,8 +74,8 @@ test('a host whose host server is too old says how to update it, for an SSH host
   // Then
   const until = "Until then, this is Claude's whole version of the file, not only what changes.";
   const expected = [
-    `The host server on build-box is too old to compare Claude's changes with its files. To update it, wait until Claude is done there, then add the host again from New project, at the same address, on port 2222. ${until}`,
-    `The container studio is too old to compare Claude's changes with its files. To update it, recreate the container from the latest image. ${until}`,
+    `The host server on build-box is too old to compare Claude's changes with its files. Update it on the Hosts page. ${until}`,
+    `The container studio is too old to compare Claude's changes with its files. Update it on the Hosts page. ${until}`,
   ];
   assert.deepEqual(notes, expected);
 });

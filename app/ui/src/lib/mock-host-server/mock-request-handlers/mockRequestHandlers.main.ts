@@ -21,6 +21,7 @@ import { ProjectSkillsMockRequestHandler } from './project-skills/projectSkillsM
 import { ReadTextFileMockRequestHandler } from './read-text-file/readTextFileMockRequestHandler.main.ts';
 import { StartMockRequestHandler } from './start/startMockRequestHandler.main.ts';
 import { UnknownMethodMockRequestHandler } from './unknown-method/unknownMethodMockRequestHandler.main.ts';
+import { UpdateMockRequestHandler } from './update/updateMockRequestHandler.main.ts';
 import { VisitMockRequestHandler } from './visit/visitMockRequestHandler.main.ts';
 import { WriteMockRequestHandler } from './write/writeMockRequestHandler.main.ts';
 
@@ -49,6 +50,7 @@ export class MockRequestHandlers {
       new ProjectSkillsMockRequestHandler(host),
       new HealthMockRequestHandler(host),
       new ReadTextFileMockRequestHandler(host),
+      new UpdateMockRequestHandler(host),
     ];
   }
 

@@ -1013,9 +1013,9 @@ export class TabClaude implements ClaudeListener {
   }
 
   // claude has every slash command in its list (commands) now, which the text box's menu
-  // is told (see SlashCommandReplies.commandsOf).
+  // is told (see SlashCommandReplies.menuCommandsOf).
   commandsChanged(commands: unknown) {
-    this.slashCommands = SlashCommandReplies.commandsOf(commands);
+    this.slashCommands = SlashCommandReplies.menuCommandsOf(commands);
     Bridge.send(this.page, 'claude:slash-commands', this.tabId, this.slashCommands);
   }
 

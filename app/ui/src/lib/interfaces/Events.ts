@@ -23,7 +23,7 @@ export interface Events {
   'hosts:remote-setup': [setup: string, state: RemoteSetupState];
   'hosts:status': [id: number, status: HostStatus];
   'hosts:health': [id: number, health: HostHealth];
-  'hosts:version': [id: number, version: HostVersion];
+  'hosts:version': [id: number, version: HostVersion, updatesItself: boolean];
   'hosts:latest-version': [version: string | null];
   'hosts:sign-in': [id: number, state: SignInState];
 }

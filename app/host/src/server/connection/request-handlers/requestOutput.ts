@@ -8,6 +8,7 @@ export abstract class RequestOutput {
   // don't wait for.
   abstract readonly result: Requests[Method]['result'] | Promise<Requests[Method]['result']>;
 
-  // Called just after the answer has been sent, in the same turn.
+  // Called just after the answer has been sent, in the same turn, and not when that says why
+  // the request failed.
   afterReply() {}
 }

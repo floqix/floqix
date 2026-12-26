@@ -1,9 +1,10 @@
+import { AppPlugin } from '../../../../lib/appPlugin.main.ts';
 import type { SlashCommand } from '../../../../lib/bridge.ts';
 
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the slash commands claude says it has, in its answer to the initialize request
 // (see SlashCommandLookup) or as they change (see TabClaude), as the text box's menu lists
-// them (see SlashCommand).
+// them (see menuCommandsOf), and as a task's page does (see CustomizationReplies).
 export class SlashCommandReplies {
   // Claude Code's own commands that do nothing in a window, as they draw in a terminal or
   // change what only a terminal shows, such as /color, or that the app does its own way,
@@ -30,6 +31,25 @@ export class SlashCommandReplies {
       if (command && !listed.has(command.name)) listed.set(command.name, command);
     }
     return [...listed.values()];
+  }
+
+  // The commands in claude's list (commands), as commandsOf gives them, for the text box's
+  // menu, which lists the skills that come with the app by their short names, /task rather
+  // than /floqix:task, as Claude Code's own menu lists the skills of your claude.ai account.
+  // A task's page keeps their full names, as a /task or /tasks in a task's description is
+  // often a route, which the page would take for the skill, or for a typo of it (see
+  // SkillReferences).
+  static menuCommandsOf(commands: unknown): SlashCommand[] {
+    return SlashCommandReplies.commandsOf(commands).map(SlashCommandReplies.withShortName);
+  }
+
+  // command by its short name, with its full name as an alias, when it's a skill that comes
+  // with the app, in the app's own plugin. claude gives the short name as an alias of the full
+  // one, unless another command has it, such as a skill of yours: the full name then stays.
+  private static withShortName(command: SlashCommand): SlashCommand {
+    const short = command.aliases.find((alias) => `${AppPlugin.NAME}:${alias}` === command.name);
+    if (short === undefined) return command;
+    return { ...command, name: short, aliases: [command.name, ...command.aliases.filter((alias) => alias !== short)] };
   }
 
   // One entry of claude's list (given) as a command, or undefined when it isn't one the
