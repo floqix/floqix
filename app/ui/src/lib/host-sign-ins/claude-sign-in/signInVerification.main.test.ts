@@ -2,8 +2,8 @@
 // does (see MockClaudeUsage).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { HostConnection } from '../../host-connection/hostConnection.main.ts';
-import { HostProcessNames } from '../../hostProcessNames.main.ts';
+import { HostConnection } from '../../host-clients/host-client/host-connection/hostConnection.main.ts';
+import { HostProcessNames } from '../../host-clients/host-client/hostProcessNames.main.ts';
 import { HostServerConnection } from '../../hostServerConnection.main.ts';
 import type { MockHost } from '../../interfaces/MockHost.main.ts';
 import { MockAccount } from '../../mockAccount.main.ts';

@@ -3,7 +3,7 @@
 // into them, and stopping them, which the claude the chat works with from one message to
 // the next answers (see TabClaude, in lib/tab-claude/tabClaude.main.ts).
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
-import { HostConnections } from '../../lib/host-connections/hostConnections.main.ts';
+import { HostConnections } from '../../lib/host-clients/hostConnections.main.ts';
 import { PermissionAnswers } from './lib/permissionAnswers.main.ts';
 import { SessionGrants } from './lib/sessionGrants.main.ts';
 import { SessionFolder } from './lib/sessionFolder.main.ts';

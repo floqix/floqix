@@ -3,7 +3,7 @@
 // On a host where Claude Code isn't installed or Claude isn't signed in, the error is marked
 // (signIn), for the chat to install it or sign it in there, and whatever shows the sign-in
 // on the host hears of it (see HostSignIns).
-import type { HostConnection } from '../../../../../lib/host-connection/hostConnection.main.ts';
+import type { HostConnection } from '../../../../../lib/host-clients/host-client/host-connection/hostConnection.main.ts';
 import { HostSignIns } from '../../../../../lib/host-sign-ins/hostSignIns.main.ts';
 import type { StreamMessage } from '../../interfaces/StreamMessage.main.ts';
 import { SignedOutNotice } from './signedOutNotice.main.ts';

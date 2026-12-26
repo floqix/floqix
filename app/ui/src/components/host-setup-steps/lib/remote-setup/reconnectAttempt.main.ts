@@ -4,7 +4,7 @@
 // keeps for it (see HostLine). So a host that still knows the app needs no command run there
 // (see RemoteHost). It ends with how that went (ReconnectOutcome).
 import type { PairingRequest } from '../../../../lib/bridge.ts';
-import type { HostReach } from '../../../../lib/host-connections/host-reach/hostReach.main.ts';
+import type { HostReach } from '../../../../lib/host-reach/hostReach.main.ts';
 import { HostServerConnection, type ConnectCommand } from '../../../../lib/hostServerConnection.main.ts';
 import { WrongHostKind } from '../../../../lib/wrongHostKind.main.ts';
 import { SetupProblems } from '../setupProblems.main.ts';

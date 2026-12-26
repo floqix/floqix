@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Bridge } from '../../../../../../lib/bridge/bridge.main.ts';
 import { FolderPicker } from '../../../../../../lib/folderPicker.main.ts';
-import { HostConnections } from '../../../../../../lib/host-connections/hostConnections.main.ts';
+import { HostConnections } from '../../../../../../lib/host-clients/hostConnections.main.ts';
 import { HostFolder } from './lib/hostFolder.main.ts';
 
 // Opens the system's folder picker over the window that asked, in the folder typed so far

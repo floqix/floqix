@@ -7,7 +7,7 @@
 // MockClaudeCli (mockClaudeCli.main.ts) mocks it, calling no model, in an app started with
 // --mock-claude. It needs nothing of Electron's, so the tests can load it.
 import { EventEmitter } from 'node:events';
-import type { HostClaudeProgress } from '../interfaces/HostClaudeProgress.main.ts';
+import type { HostClaudeProgress } from '../host-clients/host-client/host-claude-cli/HostClaudeProgress.main.ts';
 
 // What a claude tells the app: text it printed on stdout or stderr, as it came, which
 // may end partway through a line; an error, when it couldn't start, with the code ENOENT

@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { AppKey } from '../../../../lib/appKey.main.ts';
-import { RealHostReach } from '../../../../lib/host-connections/host-reach/realHostReach.main.ts';
+import { RealHostReach } from '../../../../lib/host-reach/realHostReach.main.ts';
 import { KnownHosts } from '../../../../lib/knownHosts.main.ts';
 import type { PairingRequest } from '../../../../lib/bridge.ts';
 import { HostLine } from '../../../../lib/hostLine.ts';

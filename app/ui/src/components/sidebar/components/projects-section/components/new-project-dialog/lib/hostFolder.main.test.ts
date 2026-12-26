@@ -6,8 +6,8 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { Testing } from '../../../../../../../../../host/src/testing.ts';
-import { HostConnection } from '../../../../../../../lib/host-connection/hostConnection.main.ts';
-import { HostProcessNames } from '../../../../../../../lib/hostProcessNames.main.ts';
+import { HostConnection } from '../../../../../../../lib/host-clients/host-client/host-connection/hostConnection.main.ts';
+import { HostProcessNames } from '../../../../../../../lib/host-clients/host-client/hostProcessNames.main.ts';
 import { HostServerConnection } from '../../../../../../../lib/hostServerConnection.main.ts';
 import { MockAccount } from '../../../../../../../lib/mockAccount.main.ts';
 import { MockHostServer } from '../../../../../../../lib/mock-host-server/mockHostServer.main.ts';

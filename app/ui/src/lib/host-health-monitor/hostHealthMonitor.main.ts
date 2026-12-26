@@ -19,7 +19,7 @@
 // ClaudeSignIn). The app remembers it when it's opened again too (see RefusedSignIns).
 import type { HostHealth, HostHealthStatus } from '../bridge.ts';
 import { ClaudeCommand } from '../claudeCommand.main.ts';
-import type { HostConnection } from '../host-connection/hostConnection.main.ts';
+import type { HostConnection } from '../host-clients/host-client/host-connection/hostConnection.main.ts';
 import type { RefusedSignIns } from '../refusedSignIns.main.ts';
 
 export class HostHealthMonitor {

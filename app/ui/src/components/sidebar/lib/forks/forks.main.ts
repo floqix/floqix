@@ -6,7 +6,7 @@
 import path from 'node:path';
 import { Worktrees } from '../../../../../../host/src/worktrees/worktrees.ts';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
-import { HostConnections } from '../../../../lib/host-connections/hostConnections.main.ts';
+import { HostConnections } from '../../../../lib/host-clients/hostConnections.main.ts';
 import { HostWorktrees } from './hostWorktrees.main.ts';
 
 export class Forks {

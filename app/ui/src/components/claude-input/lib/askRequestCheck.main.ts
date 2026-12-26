@@ -2,7 +2,7 @@
 // AskRequest), as the page can't be trusted, before it starts a run.
 import path from 'node:path';
 import type { AskRequest } from '../../../lib/bridge.ts';
-import { HostConnections } from '../../../lib/host-connections/hostConnections.main.ts';
+import { HostConnections } from '../../../lib/host-clients/hostConnections.main.ts';
 import { SessionStore } from '../../../services/session-store/sessionStore.main.ts';
 import { ChatRuns } from './chatRuns.main.ts';
 import { ModelPicks } from './modelPicks.main.ts';

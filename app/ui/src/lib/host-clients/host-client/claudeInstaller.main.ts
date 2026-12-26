@@ -11,8 +11,8 @@
 // and the installer says when it sets the claude command up. A host server from before it
 // printed that line goes on from downloading the installer straight to setting Claude Code up.
 import type { InstallStage } from '../../bridge.ts';
-import { HostClaudeCli } from '../../host-claude-cli/hostClaudeCli.main.ts';
-import type { HostConnection } from '../../host-connection/hostConnection.main.ts';
+import { HostClaudeCli } from './host-claude-cli/hostClaudeCli.main.ts';
+import type { HostConnection } from './host-connection/hostConnection.main.ts';
 import { HostServerConnection } from '../../hostServerConnection.main.ts';
 import { HostUpdateWords } from '../../hostUpdateWords.ts';
 

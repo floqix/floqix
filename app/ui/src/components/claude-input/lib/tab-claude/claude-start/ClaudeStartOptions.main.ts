@@ -1,6 +1,6 @@
 import type { ForkPoint, ModelPick, PermissionMode } from '../../../../../lib/bridge.ts';
 import type { AppMcpServer } from '../../../../../lib/app-mcp-server/appMcpServer.main.ts';
-import type { HostConnection } from '../../../../../lib/host-connection/hostConnection.main.ts';
+import type { HostConnection } from '../../../../../lib/host-clients/host-client/host-connection/hostConnection.main.ts';
 import type { SessionGrants } from '../../sessionGrants.main.ts';
 
 // What the claude that a tab's chat works with starts with (see ClaudeStart).

@@ -6,7 +6,7 @@
 import path from 'node:path';
 import { app } from 'electron';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
-import { HostConnections } from '../../lib/host-connections/hostConnections.main.ts';
+import { HostConnections } from '../../lib/host-clients/hostConnections.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
 import { TabClaude } from '../claude-input/lib/tab-claude/tabClaude.main.ts';
 import { TaskImageFiles } from './lib/taskImageFiles.main.ts';

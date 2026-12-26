@@ -3,7 +3,7 @@
 // makes and removes as the app asks it to, through the app's connection to the host, by the
 // code that the app runs itself for the local machine (see Worktrees in
 // app/host/src/worktrees/worktrees.ts).
-import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
+import type { HostConnection } from '../../../../lib/host-clients/host-client/host-connection/hostConnection.main.ts';
 import { HostServerConnection } from '../../../../lib/hostServerConnection.main.ts';
 import { HostUpdateWords } from '../../../../lib/hostUpdateWords.ts';
 

@@ -7,7 +7,7 @@
 // runs the chats' claudes (activityOf), as is what has been said in one (conversationOf).
 import type { SavedTabs, Tab } from './bridge.ts';
 import type { ConversationNow } from './interfaces/ConversationNow.main.ts';
-import type { HostConnection } from './host-connection/hostConnection.main.ts';
+import type { HostConnection } from './host-clients/host-client/host-connection/hostConnection.main.ts';
 
 export class AllSessions {
   // How the saved sessions are read (see SessionStore in sessionStore.main.ts), what Claude

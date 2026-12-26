@@ -8,7 +8,7 @@ import { app, shell } from 'electron';
 import type { PreviewRequest } from '../../../../../../lib/bridge.ts';
 import { Bridge } from '../../../../../../lib/bridge/bridge.main.ts';
 import { ExternalLinks } from '../../../../../../lib/externalLinks.main.ts';
-import { HostConnections } from '../../../../../../lib/host-connections/hostConnections.main.ts';
+import { HostConnections } from '../../../../../../lib/host-clients/hostConnections.main.ts';
 import { HostPreviewPages } from './lib/hostPreviewPages.main.ts';
 import { PreviewPages } from './lib/previewPages.main.ts';
 import { PreviewServer } from './lib/previewServer.main.ts';

@@ -2,7 +2,7 @@
 // level that the claude a chat works with (see TabClaude in tabClaude.main.ts) works with
 // now, and switching it, as it runs, to those each message goes with.
 import type { ModelPick, PermissionMode } from '../../../../lib/bridge.ts';
-import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
+import type { HostConnection } from '../../../../lib/host-clients/host-client/host-connection/hostConnection.main.ts';
 import type { ControlRequests } from '../controlRequests.main.ts';
 import type { ControlResponse } from '../interfaces/ControlResponse.main.ts';
 import { ModelReplies } from '../modelReplies.main.ts';

@@ -1,4 +1,4 @@
-import type { HostInput } from '../hostInputs.main.ts';
+import type { HostInput } from './hostInputs.main.ts';
 
 // How far the app has got with a claude on a host (see HostClaudeCli), kept for the app to
 // take claude up when it opens again: the process's name on the host (process), the sequence

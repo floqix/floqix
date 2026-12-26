@@ -10,8 +10,8 @@
 // and for a token or an API key in its environment, which it knows no plan of. A rejected
 // sign-in it can't renew it removes, so it says it's signed out from then on, but one with
 // nothing to renew it with, it keeps.
-import { HostClaudeCli } from '../../host-claude-cli/hostClaudeCli.main.ts';
-import type { HostConnection } from '../../host-connection/hostConnection.main.ts';
+import { HostClaudeCli } from '../../host-clients/host-client/host-claude-cli/hostClaudeCli.main.ts';
+import type { HostConnection } from '../../host-clients/host-client/host-connection/hostConnection.main.ts';
 import { JsonLines } from '../../jsonLines.main.ts';
 import type { UsageAnswer } from './UsageAnswer.main.ts';
 

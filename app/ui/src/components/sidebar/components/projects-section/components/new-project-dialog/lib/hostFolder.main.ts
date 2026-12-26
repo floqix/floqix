@@ -4,7 +4,7 @@
 // Claude can't start in a folder that isn't there, so the host server is asked whether it
 // is (checkFolder), over the connection the app keeps to the host (see HostConnection).
 import type { FolderCheck } from '../../../../../../../lib/bridge.ts';
-import type { HostConnection } from '../../../../../../../lib/host-connection/hostConnection.main.ts';
+import type { HostConnection } from '../../../../../../../lib/host-clients/host-client/host-connection/hostConnection.main.ts';
 import { HostServerConnection } from '../../../../../../../lib/hostServerConnection.main.ts';
 
 export class HostFolder {

@@ -12,8 +12,8 @@
 import { app, BrowserWindow } from 'electron';
 import type { HostHealth } from './bridge.ts';
 import { Bridge } from './bridge/bridge.main.ts';
-import { HostConnection } from './host-connection/hostConnection.main.ts';
-import { HostConnections } from './host-connections/hostConnections.main.ts';
+import { HostConnection } from './host-clients/host-client/host-connection/hostConnection.main.ts';
+import { HostConnections } from './host-clients/hostConnections.main.ts';
 import { HostHealthMonitor } from './host-health-monitor/hostHealthMonitor.main.ts';
 import { RefusedSignIns } from './refusedSignIns.main.ts';
 import { SessionStore } from '../services/session-store/sessionStore.main.ts';

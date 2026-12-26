@@ -3,14 +3,14 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
-import type { ProcessEvent } from '../../../../host/src/protocol.ts';
-import { Testing } from '../../../../host/src/testing.ts';
-import type { Host, HostStatus } from '../bridge.ts';
+import type { ProcessEvent } from '../../../../../../host/src/protocol.ts';
+import { Testing } from '../../../../../../host/src/testing.ts';
+import type { Host, HostStatus } from '../../../bridge.ts';
 import { HostConnection } from './hostConnection.main.ts';
 import { HostProcessNames } from '../hostProcessNames.main.ts';
-import { HostServerConnection } from '../hostServerConnection.main.ts';
-import type { HostProcess } from '../interfaces/HostProcess.main.ts';
-import { TestHostServer } from '../testHostServer.main.ts';
+import { HostServerConnection } from '../../../hostServerConnection.main.ts';
+import type { HostProcess } from '../HostProcess.main.ts';
+import { TestHostServer } from '../../../testHostServer.main.ts';
 
 const HOST: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
 // The same host, at another address.

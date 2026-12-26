@@ -18,8 +18,8 @@
 import { BrowserWindow } from 'electron';
 import type { SignInState } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
-import type { HostConnection } from '../host-connection/hostConnection.main.ts';
-import { HostConnections } from '../host-connections/hostConnections.main.ts';
+import type { HostConnection } from '../host-clients/host-client/host-connection/hostConnection.main.ts';
+import { HostConnections } from '../host-clients/hostConnections.main.ts';
 import { HostHealths } from '../hostHealths.main.ts';
 import { MockHosts } from '../mockHosts.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';

@@ -19,7 +19,7 @@ import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { AppPlugin } from '../../lib/appPlugin.main.ts';
 import { FolderPicker } from '../../lib/folderPicker.main.ts';
 import { SkillFolders } from '../../lib/skill-folders/skillFolders.main.ts';
-import { HostConnections } from '../../lib/host-connections/hostConnections.main.ts';
+import { HostConnections } from '../../lib/host-clients/hostConnections.main.ts';
 import { SkillFinder } from './lib/skill-finder/skillFinder.main.ts';
 import type { ClaudeMcp } from './lib/claude-mcp/claudeMcp.main.ts';
 import { MockClaudeMcp } from './lib/claude-mcp/mockClaudeMcp.main.ts';

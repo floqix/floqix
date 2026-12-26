@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import { test } from 'node:test';
 import type { Host } from '../../../../lib/bridge.ts';
-import { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
+import { HostConnection } from '../../../../lib/host-clients/host-client/host-connection/hostConnection.main.ts';
 import { HostHealthMonitor } from '../../../../lib/host-health-monitor/hostHealthMonitor.main.ts';
 import { ClaudeSignIn } from '../../../../lib/host-sign-ins/claude-sign-in/claudeSignIn.main.ts';
-import { HostProcessNames } from '../../../../lib/hostProcessNames.main.ts';
+import { HostProcessNames } from '../../../../lib/host-clients/host-client/hostProcessNames.main.ts';
 import { RefusedSignIns } from '../../../../lib/refusedSignIns.main.ts';
 import { HostHealthSignals } from './hostHealthSignals.main.ts';
 

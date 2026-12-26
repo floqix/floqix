@@ -12,7 +12,7 @@
 // MockHosts.LATEST_VERSION).
 import { app, BrowserWindow, net } from 'electron';
 import { Bridge } from '../bridge/bridge.main.ts';
-import { HostConnections } from '../host-connections/hostConnections.main.ts';
+import { HostConnections } from '../host-clients/hostConnections.main.ts';
 import { HostServerConnection } from '../hostServerConnection.main.ts';
 import { MockHosts } from '../mockHosts.main.ts';
 import { PublishedHostVersion } from './publishedHostVersion.main.ts';

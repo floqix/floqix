@@ -7,7 +7,7 @@ import { app } from 'electron';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { Attachments } from '../../lib/attachments/attachments.main.ts';
 import { TabClaude } from '../../lib/tab-claude/tabClaude.main.ts';
-import { HostConnections } from '../../../../lib/host-connections/hostConnections.main.ts';
+import { HostConnections } from '../../../../lib/host-clients/hostConnections.main.ts';
 import { MockSpeechRecognizer } from './lib/speech-recognizer/mockSpeechRecognizer.main.ts';
 import { RealSpeechRecognizer } from './lib/speech-recognizer/real-speech-recognizer/realSpeechRecognizer.main.ts';
 import type { SpeechRecognizer } from './lib/speech-recognizer/speechRecognizer.main.ts';

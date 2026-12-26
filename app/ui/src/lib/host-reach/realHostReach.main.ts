@@ -7,11 +7,11 @@
 // SSH key that the line gives (KnownHosts.pin).
 import { once } from 'node:events';
 import net from 'node:net';
-import { Docker } from '../../docker/docker.main.ts';
-import { HostLine } from '../../hostLine.ts';
-import type { ConnectCommand } from '../../hostServerConnection.main.ts';
-import { KnownHosts } from '../../knownHosts.main.ts';
-import { Ssh } from '../../ssh.main.ts';
+import { Docker } from '../docker/docker.main.ts';
+import { HostLine } from '../hostLine.ts';
+import type { ConnectCommand } from '../hostServerConnection.main.ts';
+import { KnownHosts } from '../knownHosts.main.ts';
+import { Ssh } from '../ssh.main.ts';
 import { HostReach } from './hostReach.main.ts';
 
 // An address of a host, and its SSH port.

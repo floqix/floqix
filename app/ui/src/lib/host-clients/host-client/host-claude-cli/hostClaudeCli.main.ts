@@ -29,18 +29,18 @@
 // it up. It tells everything claude has printed since it started, so what the app knew of
 // it can be worked out again, then that it has caughtUp with what the app had read, and then
 // what claude printed while the app was closed, and goes on.
-import type { ClaudeProgram } from '../../../../host/src/interfaces/ClaudeProgram.ts';
-import type { Exit } from '../../../../host/src/interfaces/Exit.ts';
-import type { PageResponse } from '../../../../host/src/interfaces/PageResponse.ts';
-import type { StartedProcess } from '../../../../host/src/interfaces/StartedProcess.ts';
-import type { ProcessEvent } from '../../../../host/src/protocol.ts';
-import type { Host } from '../bridge.ts';
-import { ClaudeCli } from '../claude-cli/claudeCli.main.ts';
+import type { ClaudeProgram } from '../../../../../../host/src/interfaces/ClaudeProgram.ts';
+import type { Exit } from '../../../../../../host/src/interfaces/Exit.ts';
+import type { PageResponse } from '../../../../../../host/src/interfaces/PageResponse.ts';
+import type { StartedProcess } from '../../../../../../host/src/interfaces/StartedProcess.ts';
+import type { ProcessEvent } from '../../../../../../host/src/protocol.ts';
+import type { Host } from '../../../bridge.ts';
+import { ClaudeCli } from '../../../claude-cli/claudeCli.main.ts';
 import type { HostConnection } from '../host-connection/hostConnection.main.ts';
-import type { HostServerConnection } from '../hostServerConnection.main.ts';
-import type { HostProcess } from '../interfaces/HostProcess.main.ts';
-import type { HostClaudeProgress } from '../interfaces/HostClaudeProgress.main.ts';
-import { HostInputs } from '../hostInputs.main.ts';
+import type { HostServerConnection } from '../../../hostServerConnection.main.ts';
+import type { HostProcess } from '../HostProcess.main.ts';
+import type { HostClaudeProgress } from './HostClaudeProgress.main.ts';
+import { HostInputs } from './hostInputs.main.ts';
 import { ProcessEventHandlers } from './process-event-handlers/processEventHandlers.main.ts';
 
 export class HostClaudeCli extends ClaudeCli implements HostProcess {

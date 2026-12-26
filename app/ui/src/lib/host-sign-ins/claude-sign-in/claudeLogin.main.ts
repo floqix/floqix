@@ -9,8 +9,8 @@
 // says how it came out (outcome). A page that isn't one of Anthropic's ends it (see
 // SignInPage).
 import type { PageResponse } from '../../../../../host/src/interfaces/PageResponse.ts';
-import { HostClaudeCli } from '../../host-claude-cli/hostClaudeCli.main.ts';
-import type { HostConnection } from '../../host-connection/hostConnection.main.ts';
+import { HostClaudeCli } from '../../host-clients/host-client/host-claude-cli/hostClaudeCli.main.ts';
+import type { HostConnection } from '../../host-clients/host-client/host-connection/hostConnection.main.ts';
 import { SignInPage } from './signInPage.main.ts';
 
 // How a sign-in came out: undefined when Claude is signed in, or else what went wrong, in

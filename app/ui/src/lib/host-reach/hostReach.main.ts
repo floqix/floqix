@@ -2,7 +2,7 @@
 // Electron: the base class of how the app joins the host server on a host (see
 // app/host/CLAUDE.md, at the repository's root), for HostConnections: with docker or ssh
 // (RealHostReach), or, in an app started with --mock-hosts, a mock of them (MockHostReach).
-import type { ConnectCommand } from '../../hostServerConnection.main.ts';
+import type { ConnectCommand } from '../hostServerConnection.main.ts';
 
 export abstract class HostReach {
   // Starts the command that joins the app to the host server of the host that line, the one

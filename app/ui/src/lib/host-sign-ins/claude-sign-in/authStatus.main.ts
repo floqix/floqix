@@ -3,8 +3,8 @@
 // (`claude auth status`), without calling the model. It asks no one else, so whether
 // Anthropic accepts the sign-in is SignInVerification's to find out.
 import type { SignInState } from '../../bridge.ts';
-import { HostClaudeCli } from '../../host-claude-cli/hostClaudeCli.main.ts';
-import type { HostConnection } from '../../host-connection/hostConnection.main.ts';
+import { HostClaudeCli } from '../../host-clients/host-client/host-claude-cli/hostClaudeCli.main.ts';
+import type { HostConnection } from '../../host-clients/host-client/host-connection/hostConnection.main.ts';
 
 export class AuthStatus {
   // Whether Claude is signed in on the host connection reaches, as a sign-in's state, once

@@ -1,5 +1,5 @@
-import type { ProcessEvent } from '../../../../host/src/protocol.ts';
-import type { HostServerConnection } from '../hostServerConnection.main.ts';
+import type { ProcessEvent } from '../../../../../host/src/protocol.ts';
+import type { HostServerConnection } from '../../hostServerConnection.main.ts';
 
 // A process the app runs on a host, as the app's connection to the host (HostConnection)
 // knows it: its name there, which the host server knows it by; what it does each time the

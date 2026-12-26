@@ -1,5 +1,5 @@
 import type { SlashCommand } from '../../../../lib/bridge.ts';
-import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
+import type { HostConnection } from '../../../../lib/host-clients/host-client/host-connection/hostConnection.main.ts';
 import { ClaudeStart } from './claude-start/claudeStart.main.ts';
 import { LookupClaude } from './lookupClaude.main.ts';
 import { SlashCommandReplies } from './slashCommandReplies.main.ts';

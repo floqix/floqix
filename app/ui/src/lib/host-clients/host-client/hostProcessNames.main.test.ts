@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { Protocol } from '../../../host/src/protocol.ts';
+import { Protocol } from '../../../../../host/src/protocol.ts';
 import { HostProcessNames } from './hostProcessNames.main.ts';
 
 // A folder of the test's own, as the app's data folder, deleted once the test is done.

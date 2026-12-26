@@ -24,11 +24,11 @@
 // rather than in the page, so the dialog and the chats that show it agree, and a page that
 // reloads finds it as it was.
 import type { SignInState, SignInWay } from '../../bridge.ts';
-import type { HostConnection } from '../../host-connection/hostConnection.main.ts';
+import type { HostConnection } from '../../host-clients/host-client/host-connection/hostConnection.main.ts';
 import type { RefusedSignIns } from '../../refusedSignIns.main.ts';
 import { AuthStatus } from './authStatus.main.ts';
 import { CallbackServer } from './callbackServer.main.ts';
-import { ClaudeInstaller } from './claudeInstaller.main.ts';
+import { ClaudeInstaller } from '../../host-clients/host-client/claudeInstaller.main.ts';
 import { ClaudeLogin } from './claudeLogin.main.ts';
 import type { SignInPage } from './signInPage.main.ts';
 import { SignInVerification } from './signInVerification.main.ts';

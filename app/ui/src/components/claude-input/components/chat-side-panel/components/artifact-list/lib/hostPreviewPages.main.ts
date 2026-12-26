@@ -4,7 +4,7 @@
 // (see HostConnection). Nothing of it is written to the local machine, or kept here once
 // it has been handed on. PreviewPages reads one on the local machine.
 import type { PreviewPage } from '../../../../../../../lib/bridge.ts';
-import type { HostConnection } from '../../../../../../../lib/host-connection/hostConnection.main.ts';
+import type { HostConnection } from '../../../../../../../lib/host-clients/host-client/host-connection/hostConnection.main.ts';
 import { HostServerConnection } from '../../../../../../../lib/hostServerConnection.main.ts';
 
 export class HostPreviewPages {

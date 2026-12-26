@@ -6,9 +6,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { Testing } from '../../../../host/src/testing.ts';
-import { HostClaudeCli } from '../host-claude-cli/hostClaudeCli.main.ts';
-import { HostConnection } from '../host-connection/hostConnection.main.ts';
-import { HostProcessNames } from '../hostProcessNames.main.ts';
+import { HostClaudeCli } from './host-client/host-claude-cli/hostClaudeCli.main.ts';
+import { HostConnection } from './host-client/host-connection/hostConnection.main.ts';
+import { HostProcessNames } from './host-client/hostProcessNames.main.ts';
 import { HostServerConnection } from '../hostServerConnection.main.ts';
 import { LocalHostServer } from './localHostServer.main.ts';
 
