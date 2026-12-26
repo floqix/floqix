@@ -12,7 +12,7 @@
 import { SetupProblem } from '../../../setupProblem.ts';
 import { SshKeys } from '../../../sshKeys.ts';
 import { HostLine } from './hostLine.ts';
-import type { HostServerSetup } from './hostServerSetup.ts';
+import type { HostServerSetup } from '../../../host-server-setup/hostServerSetup.ts';
 import { SetupInput } from './setupInput.ts';
 
 export class Setup {

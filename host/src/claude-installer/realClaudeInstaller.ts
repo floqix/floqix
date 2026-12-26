@@ -3,7 +3,8 @@
 // Claude Code in it: `curl -fsSL https://claude.ai/install.sh | bash`, as
 // https://code.claude.com/docs/en/setup gives it. It installs Claude Code for the user it
 // runs as, in ~/.local, checking what it downloads, from the release channel that Claude
-// Code's settings name, which is stable in the container (see Dockerfile).
+// Code's settings name, which is stable in the container (see packaging/container/Dockerfile,
+// beside src/).
 import { ClaudeInstaller } from './claudeInstaller.ts';
 
 export class RealClaudeInstaller extends ClaudeInstaller {

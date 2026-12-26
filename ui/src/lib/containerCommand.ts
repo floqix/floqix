@@ -9,12 +9,13 @@ export type CommandSystem = 'linux' | 'desktop';
 // The command that starts the app's container on a remote host, which Add a container gives
 // you to run there. As the user asked, it's short and the same on each system, with the
 // work in the container's image: it runs host-server setup from the image GitHub publishes
-// (see host/src/command-handlers/setup/setup/container-setup/containerSetup.ts, at the repository's root), which starts the container
-// there, or recreates it from the latest image, with its volumes, with its SSH server on
-// the port given, and authorizes the app's own key on that server, to run the app's connect
-// command alone. setup runs in a container of its own, as root, with Docker's socket, which
-// is all it needs of the host, so nothing on the host's own system changes but its
-// containers, and no step needs an administrator but Docker's own install on Linux.
+// (see host/src/host-server-setup/container/containerSetup.ts, at the repository's root),
+// which starts the container there, or recreates it from the latest image, with its volumes,
+// with its SSH server on the port given, and authorizes the app's own key on that server, to
+// run the app's connect command alone. setup runs in a container of its own, as root, with
+// Docker's socket, which is all it needs of the host, so nothing on the host's own system
+// changes but its containers, and no step needs an administrator but Docker's own install on
+// Linux.
 //
 // With the key goes a one-time pairing code (PairingCode), which echo pipes setup, so it never
 // shows in the host's list of processes, and which the container proves the first time the
