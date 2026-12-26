@@ -29,7 +29,7 @@ Claude Code loads every skill in a project's own `.claude/skills` in that projec
 - A project skill can't be taken off the list, as it's listed because it's in the project: its Remove is disabled, and pointing at it says to delete its folder there instead. Show in folder is there only for a project on the local machine.
 - A project you've also added a skill from by hand lists that skill once, as yours.
 - A project whose container or host the app can't reach, or whose host server is from before it could read them, lists none.
-- As the user asked, the app no longer syncs your skills to containers and hosts, which it did from 24 December 2026: a session there has the project's own skills and those on the host, and the + menu's Skills is disabled there.
+- As the user asked, the app no longer syncs your skills to containers and hosts, which it did from 24 December 2026: a session there has the project's own skills, those on the host and the system skills, which the app sends as it starts claude there (see `plugin/CLAUDE.md` in the app's folder), and the + menu's Skills is disabled there.
 
 ## MCP servers
 

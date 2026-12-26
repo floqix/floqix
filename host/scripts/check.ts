@@ -40,6 +40,15 @@ const NAME = CheckResources.newName();
 const APP_ARGS = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--replay-user-messages'];
 const MESSAGE = `${JSON.stringify({ type: 'user', message: { role: 'user', content: 'hi' } })}\n`;
 
+// What the app asks claude for the slash commands it has, its skills among them, which claude
+// answers without calling the model; and a plugin with one skill, as the app gives claude its
+// own.
+const INITIALIZE = `${JSON.stringify({ type: 'control_request', request_id: 'commands', request: { subtype: 'initialize' } })}\n`;
+const PLUGIN = {
+  '.claude-plugin/plugin.json': JSON.stringify({ name: 'check', description: 'A plugin for the check.' }),
+  'skills/hello/SKILL.md': '---\nname: hello\ndescription: A skill for the check.\n---\n\nSay hi.\n',
+};
+
 // The app's container on a host, as host-server setup creates it from the app's command
 // (see SetupCommand), and one from before, as the docker run in CLAUDE.md creates it, for
 // setup to recreate, each named after this run's. The check's own container logs in to them
@@ -150,6 +159,19 @@ async function main() {
     const said = ProcessOutput.messages(app.events);
     assert.ok(said.some((message) => message.type === 'system' && message.subtype === 'init'), 'claude never started its turn');
     assert.equal(said.filter((message) => message.type === 'user' && message.message?.content === 'hi').length, 1);
+    await app.close();
+  });
+
+  await CheckStep.run('starts claude with the plugin the app gives it, and deletes the plugin with the process', async () => {
+    const app = await container.connect();
+    await app.request('start', { process: 'plugin', args: APP_ARGS, cwd: '/workspace', plugin: PLUGIN });
+    await app.request('write', { process: 'plugin', input: 1, data: INITIALIZE });
+    await app.until((events) => ProcessOutput.commands(events).length > 0, 60000);
+    assert.ok(ProcessOutput.commands(app.events).includes('check:hello'), ProcessOutput.commands(app.events).join(', '));
+    await app.request('end', { process: 'plugin', input: 2 });
+    await app.until(Testing.ended, 60000);
+    await app.request('forget', { process: 'plugin' });
+    assert.doesNotMatch(DockerCli.run(['exec', NAME, 'ls', '/var/lib/host-server']), /^plugin\./m);
     await app.close();
   });
 

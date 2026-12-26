@@ -67,7 +67,7 @@ When Claude starts subagents, the agent map shows them all, with any subagents t
 
 The Skills page gathers the skills you've found on your local machine, each a folder with a SKILL.md in it, and shows each one's description, where Claude uses it and its instructions. Beside them, by name, it lists each project's own skills, those in its `.claude/skills`, which Claude Code loads in that project's sessions, on the local machine, in a container or on an SSH host, each ending its row with its project's name. Add skills searches a folder, and the folders in it, for more, and lists each skill once, even when a repository keeps a copy of it for each AI tool, adding the copy made for Claude Code.
 
-Under the text box, the + menu's Skills installs any of them in that session. Claude gets it at once, even in a session it's already working in, so its slash command works straight away. A session in a container or on an SSH host can't reach the skills on the local machine, so there it has only the project's own skills and those on that host.
+Under the text box, the + menu's Skills installs any of them in that session. Claude gets it at once, even in a session it's already working in, so its slash command works straight away. A session in a container or on an SSH host can't reach the skills on the local machine, so there it has only the project's own skills, those on that host and the ones that come with Floqix.
 
 The page's MCP servers tab lists the MCP servers Claude has in every session, from your Claude Code settings and your claude.ai account, as Claude Code connects to each: how many tools each gives Claude, or that it needs you to sign in or failed to connect, which also marks the tab. Under them, folded away as the skills that come with Floqix are, are the servers that come with it, such as the one Claude reports its commits, pull requests and previews through.
 
@@ -175,7 +175,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 
 ## Not built yet
 
-- In a container or on an SSH host: restoring the files in a rollback, attaching files other than images, and the skills that come with the app, as Claude there can't reach your local machine's files; picking a project's folder on an SSH host rather than typing its path, as the app can't list the folders there; and a session's CPU and memory usage there, in the side panel's Performance tab.
+- In a container or on an SSH host: restoring the files in a rollback, and attaching files other than images, as Claude there can't reach your local machine's files; picking a project's folder on an SSH host rather than typing its path, as the app can't list the folders there; and a session's CPU and memory usage there, in the side panel's Performance tab.
 - Previews of a page that a server serves, such as a dev server's: for now, a page Claude shows you is one it wrote in a file.
 - Dictation in a language other than English.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.

@@ -55,15 +55,18 @@ class ClaudeRecording {
 
 // A host server, the app's connection to it, connected, and a claude started there in
 // folder, or in the server's own folder, or in no folder it's given (homely), and with
-// links, for the app to open its pages, with what it does recorded; all ended once the test
-// is done.
-async function hostClaude(t: TestContext, { folder, homely = false, links }: { folder?: string; homely?: boolean; links?: boolean } = {}) {
+// links, for the app to open its pages, or with the files of a plugin (plugin), with what it
+// does recorded; all ended once the test is done.
+async function hostClaude(
+  t: TestContext,
+  { folder, homely = false, links, plugin }: { folder?: string; homely?: boolean; links?: boolean; plugin?: Record<string, string> } = {},
+) {
   const server = await TestHostServer.start();
   t.after(() => server.stop());
   const connection = new HostConnection(HOST, async () => HostServerConnection.open(await server.connectCommand(), 'container'), NAMES);
   t.after(() => connection.close());
   connection.connect();
-  const claude = new HostClaudeCli(connection, NAMES.newName('tab1'), ['-p'], homely ? undefined : (folder ?? server.folder), { links });
+  const claude = new HostClaudeCli(connection, NAMES.newName('tab1'), ['-p'], homely ? undefined : (folder ?? server.folder), { links, plugin });
   const recording = new ClaudeRecording(claude);
   return { server, claude, recording };
 }
@@ -97,6 +100,20 @@ test('starts claude on the host, with its arguments, in its folder there', async
   const [started] = recording.lines as [{ args: string[]; cwd: string }];
   const how = { args: started.args, cwd: fs.realpathSync(started.cwd) };
   assert.deepEqual(how, { args: ['-p'], cwd: fs.realpathSync(server.folder) });
+});
+
+test('starts claude with the app’s plugin, whose files the host server keeps', async (t) => {
+  // Given
+  const plugin = { 'skills/hello/SKILL.md': 'Say hi.' };
+  const { recording } = await hostClaude(t, { plugin });
+
+  // When
+  await Testing.waitFor(() => recording.lines.length > 0);
+
+  // Then
+  const [{ args }] = recording.lines as [{ args: string[] }];
+  const [folder] = args.slice(args.indexOf('--plugin-dir') + 1);
+  assert.equal(fs.readFileSync(path.join(folder, 'skills', 'hello', 'SKILL.md'), 'utf8'), 'Say hi.');
 });
 
 test('starts claude in the home folder there when it’s given no folder', async (t) => {

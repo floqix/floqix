@@ -1,5 +1,6 @@
 // The files the host server keeps its processes in, in its data folder: for each, its name
-// with .json, how it was started, and with .jsonl, its events (see EventLog).
+// with .json, how it was started, and with .jsonl, its events (see EventLog); and when it
+// starts with a plugin of the app's, with .plugin, that plugin's folder.
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Exit } from '../interfaces/Exit.ts';
@@ -39,11 +40,26 @@ export class ProcessFiles {
     fs.writeFileSync(this.fileOf(name, '.json'), JSON.stringify(started));
   }
 
+  // Writes the plugin that the process named name starts with, in place of any that a
+  // process of the same name left, and gives its folder. files has the text of each of the
+  // plugin's files, by its path in the folder (see RequestParams.filesIfAny).
+  writePlugin(name: string, files: Record<string, string>) {
+    const folder = this.fileOf(name, '.plugin');
+    fs.rmSync(folder, { recursive: true, force: true });
+    for (const [file, text] of Object.entries(files)) {
+      const to = path.join(folder, ...file.split('/'));
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.writeFileSync(to, text);
+    }
+    return folder;
+  }
+
   // Deletes the files of the process named name. Its .json goes first, so if the server
   // stops in between, what's left isn't taken for a process.
   delete(name: string) {
     fs.rmSync(this.fileOf(name, '.json'), { force: true });
     fs.rmSync(this.fileOf(name, '.jsonl'), { force: true });
+    fs.rmSync(this.fileOf(name, '.plugin'), { recursive: true, force: true });
   }
 
   // How a process ended, from the line of its last event, or undefined when that event
@@ -73,7 +89,7 @@ export class ProcessFiles {
     }
   }
 
-  private fileOf(name: string, extension: '.json' | '.jsonl') {
+  private fileOf(name: string, extension: '.json' | '.jsonl' | '.plugin') {
     return path.join(this.dataDir, `${name}${extension}`);
   }
 }

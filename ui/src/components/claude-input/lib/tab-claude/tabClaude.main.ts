@@ -93,14 +93,15 @@
 //
 // A chat whose session is on a host works with a claude there (HostClaudeCli), through
 // the app's connection to the host (host), which runs as one here does, but for what
-// needs the local machine's files: it starts without the app's plugin, the skills
-// installed in the session and the folders of the attached files, and isn't asked to link
-// the files it names, which the chat can't open (see ClaudeStart); and isn't asked for
-// the model it works with, as the text box shows the local machine's (see begin). When it
-// says it isn't signed in, its answer is marked (signIn), for the chat to sign it in
-// there (see ClaudeProblems). It reads its sign-in afresh for each message, so the same claude
-// answers the next one after that. The run's answer is marked in the same way where Claude
-// Code isn't installed, for the chat to install it first.
+// needs the local machine's files: it starts without the skills installed in the session
+// and the folders of the attached files, gets the files of the app's plugin sent to it, as
+// it can't reach the plugin's folder, and isn't asked to link the files it names, which the
+// chat can't open (see ClaudeStart); and isn't asked for the model it works with, as the
+// text box shows the local machine's (see begin). When it says it isn't signed in, its
+// answer is marked (signIn), for the chat to sign it in there (see ClaudeProblems). It reads
+// its sign-in afresh for each message, so the same claude answers the next one after that.
+// The run's answer is marked in the same way where Claude Code isn't installed, for the
+// chat to install it first.
 //
 // A claude at work on a host runs on when the app quits, as the host server keeps it
 // running, so as the user asked, its session isn't cut off. While it's at work, the app
