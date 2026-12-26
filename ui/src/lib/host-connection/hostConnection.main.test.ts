@@ -120,6 +120,38 @@ test('connects again by itself once the connection drops, as when the network go
   assert.deepEqual(told, ['connected', 'offline', 'connected']);
 });
 
+test('says since when it is offline, from when its connection drops until it has another', async (t) => {
+  // Given
+  const { server, connection, told } = await hostConnection(t);
+  const saysSince: boolean[] = [];
+  connection.onStatus(() => saysSince.push(connection.offlineSince() !== undefined));
+  connection.connect();
+  await Testing.waitFor(() => told.includes('connected'));
+
+  // When
+  await server.dropConnections();
+  await Testing.waitFor(() => told.length === 3);
+
+  // Then
+  // Told connected, offline and connected.
+  assert.deepEqual(saysSince, [false, true, false]);
+});
+
+test("a host the app hasn't reached yet doesn't say since when it's offline", async (t) => {
+  // Given
+  const connection = new HostConnection(HOST, () => Promise.reject(new Error('Nothing answered at build-box.')), OWN);
+  t.after(() => connection.close());
+  const told: HostStatus[] = [];
+  connection.onStatus((status) => told.push(status));
+
+  // When
+  connection.connect(true);
+  await Testing.waitFor(() => told.length === 2);
+
+  // Then
+  assert.equal(connection.offlineSince(), undefined);
+});
+
 test("as it connects, ends this copy of the app's processes there that nothing runs any more, and leaves other apps' alone", async (t) => {
   // Given
   const { server, connection } = await hostConnection(t);

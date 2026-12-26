@@ -31,6 +31,17 @@ test('a session says in words what its indicator shows', () => {
   assert.deepEqual(words, ['Needs your input', 'Waiting its turn', 'Working', 'Stopped on an error', 'Unread answer', 'Nothing new']);
 });
 
+test('all it may say of a session is each of those, and that it has not started', () => {
+  // Given
+  const words = ['Needs your input', 'Waiting its turn', 'Working', 'Stopped on an error', 'Unread answer', 'Nothing new', 'Not started yet'];
+
+  // When
+  const all = SessionWords.all();
+
+  // Then
+  assert.deepEqual(all, words);
+});
+
 test("a session that Claude hasn't been sent anything in hasn't started", () => {
   // Given
   const offline = session({ lastMessageAt: undefined });
