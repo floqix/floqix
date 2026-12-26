@@ -436,6 +436,7 @@ Run the tests and the type check, here and in the toolbox (see "Working on the s
 - claude's sign-in has the app open its page, and answers the browser that the server brings back to it, here with a made-up code, which signs no one in;
 - a claude started as the app starts it keeps running through a dropped connection. The next connection sends it a message, through the event bus, twice, as the app sends again what it isn't sure arrived, and claude takes it once. That connection gets everything it missed;
 - that claude says its session's state, `running` and then `idle`, for the host server to publish (see "A session's state");
+- the host server lists the events that its event bus received, that message and each state of its session, and still has them once the container is recreated;
 - the host server's tests pass in the container;
 - `host-server setup`, run as the app's command runs it, starts a container with the SSH server published, as `claude`, and prints the line with its port and the SSH server's host key;
 - an app's key logs in over SSH and reaches the host server, which answers hello, as `floqix`, and as `claude` as older apps do, and a command it asks for runs `host-server connect` instead, which says that this is the container. Forwarding, a key that isn't authorized and root are refused;
@@ -455,6 +456,7 @@ After a change to `site/host.sh`, `packaging/ssh-host/`, or what setup does, run
 - the user an earlier version created is replaced, and the server and its SSH server run as `dev`, whose name stays theirs, from boot;
 - the app's key logs in to `connect` alone: no other command, no forwarding, no other key, and no other user;
 - the server checks the host's health, and finds that only `claude` fails, as there's no Claude Code yet;
+- the server's store of its event bus's events works there, and has none yet;
 - set up again for a second app, the server goes on as it was, and pairs with that app once;
 - a port that's in use, or below 1024, is refused with the server going on, and it moves to another port and back with its keys;
 - a second user is refused, and undoing it as `host.sh` says leaves `dev`'s files and processes alone.

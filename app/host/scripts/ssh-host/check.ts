@@ -19,9 +19,11 @@ import { SshClient } from '../sshClient.ts';
 
 const HOST_KEY = '/home/dev/.floqix/data/ssh/host_ed25519_key.pub';
 
-// What an app asks the host server first, and what it asks for the host's health, checked now.
+// What an app asks the host server first, and what it asks for the host's health, checked now, and
+// for the events that its event bus received.
 const HELLO = JSON.stringify({ id: 1, method: 'hello', params: { protocol: Protocol.VERSION } });
 const CHECK_NOW = JSON.stringify({ id: 2, method: 'health', params: { now: true } });
+const LIST_EVENTS = JSON.stringify({ id: 2, method: 'busEvents', params: { limit: 100 } });
 
 function newCode() {
   return randomBytes(16).toString('hex');
@@ -74,6 +76,12 @@ async function main(name: string, distribution: string) {
     // The connection stays open for a while after them, as the last answer takes a moment.
     const printed = host.as('dev', `(printf '%s\\n' '${HELLO}' '${CHECK_NOW}'; sleep 5) | ~/.floqix/bin/floqix connect`);
     assert.deepEqual(JSON.parse(printed.split('\n')[1] ?? 'null'), { id: 2, result: { report: { failed: ['claude'], secondsAgo: 0 } } });
+  });
+
+  await CheckStep.run('stores the events that its event bus receives, of which there are none yet', () => {
+    const printed = host.as('dev', `(printf '%s\\n' '${HELLO}' '${LIST_EVENTS}'; sleep 2) | ~/.floqix/bin/floqix connect`);
+    assert.match(printed.split('\n')[1] ?? '', /^\{"id":2,"result":\{"list":\{"events":\[\],"count":0,/);
+    assert.equal(host.as('dev', 'ls ~/.floqix/data/bus-events.db | wc -l'), '1');
   });
 
   await CheckStep.run('goes on as it was when it’s set up again, for a second app, which it pairs with once', () => {
