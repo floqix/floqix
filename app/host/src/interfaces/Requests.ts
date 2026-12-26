@@ -1,5 +1,6 @@
 import type { Empty, HostKind, PreviewPage, Signal } from '../protocol.ts';
 import type { FolderFound } from '../projectFolder.ts';
+import type { TextFile } from '../textFiles.ts';
 import type { MadeWorktree } from '../worktrees/worktrees.ts';
 import type { ClaudeProgram } from './ClaudeProgram.ts';
 import type { HealthReport } from './HealthReport.ts';
@@ -67,6 +68,13 @@ export interface Requests {
   // have, so Protocol.VERSION didn't change for it, and the app then takes the folder as
   // typed, as it did before.
   checkFolder: { params: { folder: string }; result: { found: FolderFound } };
+  // What a file that Claude asks to write holds now, as text, for the app to show you what
+  // Claude would change in it before you answer (see TextFiles): file, as Claude's tool call
+  // names it, by its absolute path or by one from folder, an absolute path, where Claude works,
+  // or from the home folder when it was given none. A server from before that rejects it as a
+  // method it doesn't have, so Protocol.VERSION didn't change for it, and the app then shows
+  // Claude's version of the file with nothing to compare it with, and says why.
+  readTextFile: { params: { file: string; folder?: string }; result: TextFile };
   // Makes the git worktree for a fork of the session that works in folder, an absolute path,
   // or none when folder isn't in a git repository (see Worktrees.make). Answers once git is
   // done.
