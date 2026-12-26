@@ -3,8 +3,8 @@
 // Electron.
 import fs from 'node:fs';
 import path from 'node:path';
-import type { FoundSkill, SkillSearch } from '../../../../lib/bridge.ts';
-import { SkillFolders } from '../../../../lib/skill-folders/skillFolders.main.ts';
+import type { FoundSkill, SkillSearch } from '../../../../../lib/bridge.ts';
+import { SkillFolders } from '../../../../../lib/skill-folders/skillFolders.main.ts';
 import { SearchLimit } from './searchLimit.main.ts';
 
 export class SkillFinder {
@@ -30,7 +30,7 @@ export class SkillFinder {
   // test folder, which are tests' data (tests). The skills come by name, each name's
   // copies in a .claude folder, the ones made for Claude Code, first. It stops after
   // limit folders, saying so (stopped).
-  static async search(root: string, personal: string, limit = SkillFinder.SEARCH_LIMIT): Promise<SkillSearch> {
+  static async search(root: string, personal = SkillFolders.personalSkillsFolder(), limit = SkillFinder.SEARCH_LIMIT): Promise<SkillSearch> {
     const found: string[] = [];
     const searchLimit = new SearchLimit(limit);
     let level = [root];

@@ -1,38 +1,25 @@
 // Runs in the main process (see the top of main.ts): what the Skills page beside it
-// (SkillsPage.tsx) asks for through window.skills (see preload.ts): the list of skills,
-// kept in the app's data folder, each read from its folder; the skills that come with
-// the app, its system skills; the system's folder picker; searching a folder for skills
-// (see src/lib/skill-folders/skillFolders.main.ts); showing a skill in the system's file
-// manager; and, for its MCP servers tab, the MCP servers Claude has, which claude says,
-// those that come with the app, its system MCP servers, and those removed there that
-// Claude Code's settings now block, with removing one and putting one back (see
-// McpServerRemoval); and, for its Plugins tab, the plugins installed in Claude Code, with
-// enabling, disabling and uninstalling one (see ClaudePlugins). The + menu under a chat's
-// text box asks for the list of skills too, to install skills from it in the chat's
-// session (see SkillList). The skills in each
-// project's .claude/skills, which the page lists beside yours, are read where the project
-// is (see ProjectSkillsReader).
+// (SkillsPage.tsx) asks for through window.skills (see preload.ts): the skills it lists, and
+// searching a folder for more (see Skills), with the system's folder picker; for its MCP
+// servers tab, the MCP servers Claude has, which claude says, those that come with the app,
+// its system MCP servers, and those removed there that Claude Code's settings now block, with
+// removing one and putting one back (see ClaudeMcp); and, for its Plugins tab, the plugins
+// installed in Claude Code, with enabling, disabling and uninstalling one (see
+// ClaudePlugins). The + menu under a chat's text box asks for the list of skills too, to
+// install skills from it in the chat's session (see SkillList).
 import path from 'node:path';
 import { app } from 'electron';
-import type { Project, SessionSkill, Skill } from '../../lib/bridge.ts';
+import type { Project } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
-import { AppPlugin } from '../../lib/appPlugin.main.ts';
 import { Desktop } from '../../lib/desktop.main.ts';
-import { SkillFolders } from '../../lib/skill-folders/skillFolders.main.ts';
-import { HostClients } from '../../lib/host-clients/hostClients.main.ts';
-import { SkillFinder } from './lib/skill-finder/skillFinder.main.ts';
 import type { ClaudeMcp } from './lib/claude-mcp/claudeMcp.main.ts';
 import { MockClaudeMcp } from './lib/claude-mcp/mockClaudeMcp.main.ts';
 import { RealClaudeMcp } from './lib/claude-mcp/real-claude-mcp/realClaudeMcp.main.ts';
-import { ProjectSkillsReader } from './lib/projectSkillsReader.main.ts';
 import type { ClaudePlugins } from './lib/claude-plugins/claudePlugins.main.ts';
 import { MockClaudePlugins } from './lib/claude-plugins/mockClaudePlugins.main.ts';
 import { RealClaudePlugins } from './lib/claude-plugins/realClaudePlugins.main.ts';
-import { SavedSkills } from './lib/savedSkills.main.ts';
+import { Skills } from './lib/skills/skills.main.ts';
 import { SystemMcpServers } from './lib/systemMcpServers.main.ts';
-
-// What the Skills page calls where a system skill is, under its name in its details.
-const SYSTEM_PLACE = 'Comes with Floqix';
 
 // --mock-claude has the app work with a mock claude, which calls no model (see
 // TabClaude in claude-input's lib/tab-claude/tabClaude.main.ts), and which has MCP
@@ -44,63 +31,42 @@ const MOCK_CLAUDE = app.commandLine.hasSwitch('mock-claude');
 const CLAUDE_MCP: ClaudeMcp = MOCK_CLAUDE ? new MockClaudeMcp() : new RealClaudeMcp();
 const CLAUDE_PLUGINS: ClaudePlugins = MOCK_CLAUDE ? new MockClaudePlugins() : new RealClaudePlugins();
 
-Bridge.handle('skills:load', () => {
-  const personal = SkillFolders.personalSkillsFolder();
-  return Promise.all(SavedSkills.folders().map((folder) => SkillFolders.readSkill(folder, personal)));
-});
+// Whether something the page sent is a folder's absolute path.
+function isFolder(value: unknown): value is string {
+  return typeof value === 'string' && path.isAbsolute(value);
+}
 
-// The skills that come with the app, in its own plugin (see AppPlugin), which Claude has
-// in every session: its system skills, A to Z, each read from its folder. They're never
-// in the list, so they can't be removed from it.
-Bridge.handle('skills:load-system-skills', async () => {
-  const personal = SkillFolders.personalSkillsFolder();
-  const folders = AppPlugin.skillFolders(AppPlugin.folder(app.getAppPath()));
-  const skills = await Promise.all(folders.map((folder) => SkillFolders.readSkill(folder, personal)));
-  return skills.map((skill): Skill => ({ ...skill, scope: 'system', place: SYSTEM_PLACE }));
-});
+Bridge.handle('skills:load', () => Skills.inList());
 
-// The skills in the list whose folders are still there, as the + menu lists them for a
-// chat whose session works in folder: claude starts there, or, for a chat with no
-// project, where the app started, as claude then does (see TabClaude in claude-input's
-// lib/tab-claude/tabClaude.main.ts). Each says why Claude loads it there anyway, if it
-// does, which it never does on a host (onHost), as the skills are on the local machine.
-Bridge.handle('skills:for-session', async (_event, folder, onHost) => {
-  const personal = SkillFolders.personalSkillsFolder();
-  const sessionFolder = SavedSkills.isFolder(folder) ? folder : process.cwd();
-  const skills = await Promise.all(SavedSkills.folders().map((each) => SkillFolders.readSkill(each, personal)));
-  return skills
-    .filter((skill) => !skill.missing)
-    .map(({ path: skillPath, name, description }): SessionSkill => {
-      const always = onHost === true ? undefined : SkillFolders.alwaysOnIn(skillPath, sessionFolder, personal);
-      return always ? { path: skillPath, name, description, always } : { path: skillPath, name, description };
-    });
-});
+Bridge.handle('skills:load-system-skills', () => Skills.system());
 
-// The skills in the .claude/skills of each project the page sends, its own projects, read
-// on the host each is on, or here (see ProjectSkillsReader). Those whose folder or ID
-// isn't as a project's are left out, as they came from the page.
+// The skills in the list, as the + menu lists them for a chat whose session works in folder:
+// claude starts there, or, for a chat with no project, where the app started, as claude then
+// does (see TabClaude in claude-input's lib/tab-claude/tabClaude.main.ts).
+Bridge.handle('skills:for-session', (_event, folder, onHost) => Skills.forSession(isFolder(folder) ? folder : process.cwd(), onHost === true));
+
+// The skills in each project the page sends, its own projects. Those whose folder or ID isn't
+// as a project's are left out, as they came from the page.
 Bridge.handle('skills:load-project-skills', (_event, projects) => {
   if (!Array.isArray(projects)) return [];
   const valid = projects.filter(
     (project: Project) =>
       Number.isSafeInteger(project?.id) && typeof project.name === 'string' && typeof project.path === 'string' && (project.hostId === undefined || Number.isSafeInteger(project.hostId)),
   );
-  return ProjectSkillsReader.read(valid, (hostId) => HostClients.of(hostId));
+  return Skills.inProjects(valid);
 });
 
 Bridge.handle('skills:save', (_event, paths) => {
-  if (!Array.isArray(paths)) return;
-  SavedSkills.save(paths);
+  if (Array.isArray(paths)) Skills.saveList(paths);
 });
 
 // Opens the system's folder picker over the window that asked, and resolves with the
 // folder picked, or null.
 Bridge.handle('skills:choose-folder', (event) => Desktop.pickFolder(event.sender, 'Choose a folder to search for skills'));
 
-Bridge.handle('skills:search', (_event, folder) => {
-  if (!SavedSkills.isFolder(folder)) return { name: '', skills: [], leftOutForOtherTools: 0, leftOutAsTests: 0, stopped: false };
-  return SkillFinder.search(path.resolve(folder), SkillFolders.personalSkillsFolder());
-});
+Bridge.handle('skills:search', (_event, folder) =>
+  isFolder(folder) ? Skills.search(folder) : { name: '', skills: [], leftOutForOtherTools: 0, leftOutAsTests: 0, stopped: false },
+);
 
 // Asks claude which MCP servers Claude has in every session, and how each is, as the
 // page opens (see ClaudeMcp).
@@ -145,7 +111,6 @@ Bridge.handle('skills:uninstall-plugin', (_event, plugin) => {
   return CLAUDE_PLUGINS.uninstall(plugin);
 });
 
-// Shows the skill's SKILL.md picked out in its folder, in the system's file manager.
 Bridge.handle('skills:show-in-folder', (_event, folder) => {
-  if (SavedSkills.isFolder(folder)) Desktop.showInFolder(path.join(folder, SkillFolders.SKILL_FILE));
+  if (isFolder(folder)) Skills.showInFolder(folder);
 });

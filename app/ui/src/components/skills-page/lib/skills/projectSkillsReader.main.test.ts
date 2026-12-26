@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { Testing } from '../../../../../host/src/testing.ts';
+import { Testing } from '../../../../../../host/src/testing.ts';
 import { ProjectSkillsReader } from './projectSkillsReader.main.ts';
 
 // A host that says skills are in each project there, or can't say, as one whose host server is

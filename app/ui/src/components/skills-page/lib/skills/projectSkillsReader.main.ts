@@ -5,11 +5,11 @@
 // app/host/src/project-skills/): run here for a project on the local machine, as forks'
 // worktrees are, and asked of a project's container or SSH host (see HostClient).
 import path from 'node:path';
-import type { ProjectSkill } from '../../../../../host/src/interfaces/ProjectSkill.ts';
-import { ProjectSkills } from '../../../../../host/src/project-skills/projectSkills.ts';
-import type { Project, Skill } from '../../../lib/bridge.ts';
-import type { HostClient } from '../../../lib/host-clients/host-client/hostClient.main.ts';
-import { SkillFile } from '../../../lib/skill-folders/skillFile.main.ts';
+import type { ProjectSkill } from '../../../../../../host/src/interfaces/ProjectSkill.ts';
+import { ProjectSkills } from '../../../../../../host/src/project-skills/projectSkills.ts';
+import type { Project, Skill } from '../../../../lib/bridge.ts';
+import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
+import { SkillFolders } from '../../../../lib/skill-folders/skillFolders.main.ts';
 
 // What the reader asks of a project's host.
 type SkillsHost = Pick<HostClient, 'projectSkills'>;
@@ -27,18 +27,8 @@ export class ProjectSkillsReader {
   // name and description from its SKILL.md, or its folder's name, with the project's
   // name as where it is.
   static toSkill(project: Project, skill: ProjectSkill): Skill {
-    const file = SkillFile.parse(skill.text);
     const folderName = project.hostId === undefined ? path.basename(skill.folder) : path.posix.basename(skill.folder);
-    return {
-      path: skill.folder,
-      name: file.name?.trim() || folderName,
-      description: file.description?.trim() ?? '',
-      instructions: file.instructions,
-      files: skill.files,
-      scope: 'project',
-      place: project.name,
-      projectId: project.id,
-    };
+    return { ...SkillFolders.toSkill(skill, folderName, { scope: 'project', place: project.name }), projectId: project.id };
   }
 
   private static async readProject(project: Project, hostOf: (hostId: number) => SkillsHost | undefined) {

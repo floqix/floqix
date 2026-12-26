@@ -2,7 +2,7 @@
 // their folders, as the app keeps it.
 import path from 'node:path';
 import { app } from 'electron';
-import { JsonFile } from '../../../lib/jsonFile.main.ts';
+import { JsonFile } from '../../../../lib/jsonFile.main.ts';
 
 export class SavedSkills {
   // The skills' folders as the list was last saved, or none when it never was or can't be
@@ -21,7 +21,7 @@ export class SavedSkills {
   }
 
   // Whether something the page sent, or the list file holds, is a folder's absolute path.
-  static isFolder(value: unknown): value is string {
+  private static isFolder(value: unknown): value is string {
     return typeof value === 'string' && path.isAbsolute(value);
   }
 
