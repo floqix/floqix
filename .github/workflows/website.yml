@@ -106,8 +106,7 @@ jobs:
         run: |
           git fetch --depth=1 origin "$REVISION"
           git worktree add "$RUNNER_TEMP/image-source" FETCH_HEAD
-          # pack.sh is moving from scripts/ to packaging/ssh-host/, so that commit may have it
-          # in either.
+          # pack.sh was in scripts/ before, so that commit may have it in either.
           pack="$RUNNER_TEMP/image-source/host/packaging/ssh-host/pack.sh"
           [ -f "$pack" ] || pack="$RUNNER_TEMP/image-source/host/scripts/pack.sh"
           sh "$pack" _site/host-server.tar.gz "$VERSION"

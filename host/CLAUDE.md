@@ -109,7 +109,7 @@ As the user asked, a container and an SSH host are set up, connected to and upda
 
 What differs, and why it can't be shared:
 
-- **How the host server gets there.** The container's image has it, with its Node. An SSH host has neither, so `site/host.sh` and `linux/install.sh` download both (see "On an SSH host").
+- **How the host server gets there.** The container's image has it, with its Node. An SSH host has neither, so `site/host.sh` and `packaging/ssh-host/install.sh` download both (see "On an SSH host").
 - **What keeps it running.** Docker's restart policy, or a systemd service of the user's. Each is a class that extends `HostServerSetup`: `ContainerSetup` and `ServiceSetup`. `Setup`, which does the rest, doesn't know which it has.
 - **Whose user, files and environment Claude has.** The container's own, or yours, with what a login of yours sets (`LoginEnvironment`). `floqix`, the user the app logs in as on both, is a second name for the `claude` user in the image, and on an SSH host for you, which takes `sudo` to add.
 - **Which ports it can listen on.** Docker publishes any. On an SSH host the SSH server runs as you, so it takes none below 1024.
@@ -117,7 +117,7 @@ What differs, and why it can't be shared:
 
 When you design or change anything here:
 
-- Write it once, in what the two share: `setup`, `authorize`, `Ssh`, `SshKeys`, `Pairing` and `sshd_config`, and in the app, `AddHostStep`, which adds either. What differs in `linux/floqix` and the Dockerfile is only what they set in the server's environment (see `ServerSettings`).
+- Write it once, in what the two share: `setup`, `authorize`, `Ssh`, `SshKeys`, `Pairing` and `sshd_config`, and in the app, `AddHostStep`, which adds either. What differs in `packaging/ssh-host/floqix` and the Dockerfile is only what they set in the server's environment (see `ServerSettings`).
 - Before you add another difference, say what makes it impossible to share, and ask the user. Write each they agree to here, with why.
 
 ## Setting a host up
@@ -159,15 +159,15 @@ echo 3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5 |
 It's one line, with the port after the key when it isn't 2222. Three programs each do a part:
 
 1. `site/host.sh`, as root, checks that the host can run the server, adds the user `floqix`, turns on lingering for you, and hands over to you (see "The script for Add a host" in `site/CLAUDE.md`).
-2. `linux/install.sh`, as you, installs the server's files and its Node, from the archive that `scripts/pack.sh` makes and the website publishes, `https://floqix.com/host-server.tar.gz`.
+2. `packaging/ssh-host/install.sh`, as you, installs the server's files and its Node, from the archive that `packaging/ssh-host/pack.sh` makes and the website publishes, `https://floqix.com/host-server.tar.gz`.
 3. `host-server setup`, as you, is the same as in the container: it starts the server (`ServiceSetup`), authorizes the app's key with the pairing code, and says it's ready.
 
 The app then does what it does for a container: it connects, pairs, installs Claude Code unless you have it there, and signs Claude in. The host needs systemd, and OpenSSH's server installed, though not running, as the server runs an `sshd` of its own from it.
 
 What's on the host, all of it the user's but `floqix`:
 
-- `~/.floqix`, which only you can open: `bin/floqix`, the command that runs the rest (`linux/floqix`), and beside it `floqix-browser`, which claude runs as its browser as the app signs it in (`linux/floqix-browser`); `server/`, the server's files, with a hash of them all in `build`; `node/`, the Node it runs on; and `data/`, the server's records, with its SSH server's keys and pairing codes in `ssh/`.
-- `~/.config/systemd/user/floqix.service` runs the server from boot, whether you're logged in or not, and systemd starts it again if it stops. `ServiceSetup` writes it from `linux/floqix.service`, adding the version of the files and the port.
+- `~/.floqix`, which only you can open: `bin/floqix`, the command that runs the rest (`packaging/ssh-host/floqix`), and beside it `floqix-browser`, which claude runs as its browser as the app signs it in (`packaging/ssh-host/floqix-browser`); `server/`, the server's files, with a hash of them all in `build`; `node/`, the Node it runs on; and `data/`, the server's records, with its SSH server's keys and pairing codes in `ssh/`.
+- `~/.config/systemd/user/floqix.service` runs the server from boot, whether you're logged in or not, and systemd starts it again if it stops. `ServiceSetup` writes it from `packaging/ssh-host/floqix.service`, adding the version of the files and the port.
 - The user `floqix`, in `/etc/passwd`, with your user ID, your group and your home folder, no password, and `/bin/sh`. An `sshd` that doesn't run as root can log in only its own user, so a user of its own wouldn't do. As one host can have one `floqix`, it runs Claude as one user, and `host.sh` refuses a second.
 - Claude Code is the user's own, in `~/.local/bin` when the app installed it.
 
@@ -179,9 +179,9 @@ The commands at the top of `site/host.sh` take it all off again but Claude Code.
 - An account that isn't in `/etc/passwd`, such as one from a company's directory, is refused, as `floqix` would show in place of its name.
 - A host set up before this has a `floqix` user of its own, and a rule for `sudo`. The command removes both, and the app finds the host again by its address, though its port has changed (see `HostList` in the app).
 
-The Node is nodejs.org's own build, for x86-64 or ARM64, whose SHA-256 the script checks. It's a release of Node 24, the long-term support version, as nodejs.org's builds of 26, the container's, need `libatomic.so.1`, which Ubuntu and Debian don't install by default. To move to another release, change its version and checksums at the top of `linux/install.sh`: they're those of `node-v<version>-linux-x64.tar.gz` and `-arm64.tar.gz` in `https://nodejs.org/dist/v<version>/SHASUMS256.txt`.
+The Node is nodejs.org's own build, for x86-64 or ARM64, whose SHA-256 the script checks. It's a release of Node 24, the long-term support version, as nodejs.org's builds of 26, the container's, need `libatomic.so.1`, which Ubuntu and Debian don't install by default. To move to another release, change its version and checksums at the top of `packaging/ssh-host/install.sh`: they're those of `node-v<version>-linux-x64.tar.gz` and `-arm64.tar.gz` in `https://nodejs.org/dist/v<version>/SHASUMS256.txt`.
 
-**A merge that changes this folder publishes the server for SSH hosts**, with the container's image: once `host-image.yml` has published an image, it starts the website's workflow, which packs the server from the commit that image was built from, with its version, once `npm run check:ssh-host` passes (see "Publishing" in `site/CLAUDE.md`). Hosts set up from then on get it, before any version of the app does. The archive holds its version in `server/version`, which `linux/floqix` hands the server (`HOST_SERVER_VERSION`), and `scripts/pack.sh` takes it as its second argument; one packed without it, as by hand, has none.
+**A merge that changes this folder publishes the server for SSH hosts**, with the container's image: once `host-image.yml` has published an image, it starts the website's workflow, which packs the server from the commit that image was built from, with its version, once `npm run check:ssh-host` passes (see "Publishing" in `site/CLAUDE.md`). Hosts set up from then on get it, before any version of the app does. The archive holds its version in `server/version`, which `packaging/ssh-host/floqix` hands the server (`HOST_SERVER_VERSION`), and `packaging/ssh-host/pack.sh` takes it as its second argument; one packed without it, as by hand, has none.
 
 ## On the local machine
 
@@ -194,7 +194,7 @@ As the user asked, the host server runs claude for the sessions on the local mac
 
 ## Which kind of host it is
 
-As the user asked, the host server knows whether it runs in the container, on an SSH host or on the local machine (`HOST_SERVER_KIND`, which `linux/floqix` sets on an SSH host, and the app on the local machine), and rejects an app that expected the other, for the app to say so.
+As the user asked, the host server knows whether it runs in the container, on an SSH host or on the local machine (`HOST_SERVER_KIND`, which `packaging/ssh-host/floqix` sets on an SSH host, and the app on the local machine), and rejects an app that expected the other, for the app to say so.
 
 - The app says which it expects in `hello` (`kind`). A server from before that ignores it, and an app from before that leaves it out, so `Protocol.VERSION` didn't change.
 - The app finds the words of `src/wrongHostKind.ts` in what it's told (`WrongHostKind` in its `src/lib/`), so change the two together.
@@ -241,7 +241,7 @@ docker exec -it floqix claude
 
 GitHub publishes the image as `ghcr.io/floqix/floqix`, named after the repository, through `.github/workflows/host-image.yml`. As the user asked, it does so with each merge that changes this folder, by hand when the user asks for a release of the container, and with each version, and versions each image so that its major and minor versions are always those of the app's version it goes with:
 
-- With each merge that changes this folder, as a release of the container alone, with the newest version's number and its patch version incremented each time: after v1.4.0, 1.4.1, then 1.4.2. It reads the versions already published from the image's tags in the registry. A merge that changes only notes (`*.md`) or the toolbox (`toolbox/`) publishes nothing, as they aren't in the image, and a new image has the app's command recreate a host's container, which ends the claude processes running in it. Nor does a merge that changes only the workflow, so that changing how images are published doesn't publish one. One that changes only what an SSH host gets (`linux/`) publishes an image all the same, as an SSH host's server is published with each image, under its version (see "On an SSH host"), so containers are offered that update too.
+- With each merge that changes this folder, as a release of the container alone, with the newest version's number and its patch version incremented each time: after v1.4.0, 1.4.1, then 1.4.2. It reads the versions already published from the image's tags in the registry. A merge that changes only notes (`*.md`) or the toolbox (`toolbox/`) publishes nothing, as they aren't in the image, and a new image has the app's command recreate a host's container, which ends the claude processes running in it. Nor does a merge that changes only the workflow, so that changing how images are published doesn't publish one. One that changes only what an SSH host gets (`packaging/ssh-host/`) publishes an image all the same, as an SSH host's server is published with each image, under its version (see "On an SSH host"), so containers are offered that update too.
 - By hand, when the user asks for a release of the container, such as one after a merge that published nothing: `gh workflow run host-image.yml --repo floqix/floqix --ref main`, or Run workflow on the workflow's Actions page. It gets the next patch version, as a merge's image does, and is built from `main` as it is then. Started on any other branch, it publishes nothing, so no branch's image becomes `latest`. A release of the container isn't a version: it makes no tag, and the app gets no release.
 - With each version, when its tag, such as `v1.5.0`, is pushed (see "Versions" in the repository's `CLAUDE.md`), as that version, 1.5.0, as `.github/workflows/release.yml` runs it before it makes the version's release. A version increments the minor version, so the merges after v1.5.0 publish 1.5.1, 1.5.2 and so on.
 
@@ -280,7 +280,7 @@ Claude signs in once on each host, with a sign-in of its own: the local machine'
 
 As the user asked, that takes no terminal: the app runs claude's own sign-in there, `claude auth login`, and you sign in on Claude's page in your browser. The app never sees the account's password or the tokens claude gets, which stay there. It passes on one thing, the one-time authorization code that the page redirects the browser with, straight to claude, and neither keeps it nor logs it:
 
-- claude opens its page in the browser that `BROWSER` names, which for a process started with `links` the host server sets to `host-server-browser` (see `packaging/container/Dockerfile`), or on an SSH host, to `linux/floqix-browser`, as `linux/floqix` tells it to (`HOST_SERVER_BROWSER`). That hands the page to the server, which sends it to the app, and the app opens it in the browser on the local machine.
+- claude opens its page in the browser that `BROWSER` names, which for a process started with `links` the host server sets to `host-server-browser` (see `packaging/container/Dockerfile`), or on an SSH host, to `packaging/ssh-host/floqix-browser`, as `packaging/ssh-host/floqix` tells it to (`HOST_SERVER_BROWSER`). That hands the page to the server, which sends it to the app, and the app opens it in the browser on the local machine.
 - The page then redirects the browser to claude's OAuth callback, on a port of `localhost` that claude picked and listens on there. The app listens on that port on the local machine, and has the server go to the callback for the browser (`visit`), which goes only to a redirect URI that a page of that process named. It's what forwarding the port over SSH would do, which the host server's SSH server doesn't allow.
 - Where the browser can't come back, as with a container from before `links`, or when the port is already in use on the local machine, the page shows a code instead, which you paste into the app, and it writes that to claude.
 
@@ -332,7 +332,7 @@ It removes its image, containers and volumes when it ends, as it does when it fa
 
 ### On an SSH host
 
-After a change to `site/host.sh`, `linux/`, or what setup does, run `npm run check:ssh-host` too, which needs Docker as well (`node scripts/checkSshHost.ts ubuntu` or `fedora` for one of the two). The website's workflow runs it on each pull request that changes any of these, and publishes nothing if it fails. It makes a host of a container with systemd, Ubuntu's and then Fedora's, with a user `dev` who may use `sudo`, and runs your copy of `host.sh` there as the app's command does, with your copy of the server. It checks that:
+After a change to `site/host.sh`, `packaging/ssh-host/`, or what setup does, run `npm run check:ssh-host` too, which needs Docker as well (`node scripts/checkSshHost.ts ubuntu` or `fedora` for one of the two). The website's workflow runs it on each pull request that changes any of these, and publishes nothing if it fails. It makes a host of a container with systemd, Ubuntu's and then Fedora's, with a user `dev` who may use `sudo`, and runs your copy of `host.sh` there as the app's command does, with your copy of the server. It checks that:
 
 - the user an earlier version created is replaced, and the server and its SSH server run as `dev`, whose name stays theirs, from boot;
 - the app's key logs in to `connect` alone: no other command, no forwarding, no other key, and no other user;

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Floqix's host server on an SSH host, which install.sh puts at ~/.floqix/bin/floqix, with a
 # Node.js of its own (see "On an SSH host" in host/CLAUDE.md, in Floqix's repository). It
-# takes the commands that host-server does in the container (see src/main.ts):
+# takes the commands that host-server does in the container (see host/src/main.ts there):
 #
 #   floqix                  runs the server, as the systemd service floqix does
 #   floqix connect          connects its input and output to the server, for the app
@@ -19,7 +19,8 @@ HOST_SERVER_BROWSER=$floqix/bin/floqix-browser
 HOST_SERVER_COMMAND=$floqix/bin/floqix
 HOST_SERVER_SSHD_CONFIG=$floqix/server/sshd_config
 HOST_SERVER_BUILD=$(cat "$floqix/server/build")
-# The version the server was packed as, the image's of the same files (see scripts/pack.sh).
+# The version the server was packed as, the image's of the same files (see pack.sh, beside
+# this file in the repository).
 HOST_SERVER_VERSION=$(cat "$floqix/server/version" 2>/dev/null)
 HOST_SERVER_KIND=ssh-host
 HOST_SERVER_LOGIN=1

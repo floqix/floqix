@@ -1,6 +1,7 @@
-// Where the host server listens and what it runs with, from its environment, which the tests
-// and linux/floqix set. The container leaves all but UPDATE_CLAUDE to the defaults, here and
-// in Processes.
+// Where the host server listens and what it runs with, from its environment. The defaults,
+// here and in Processes, are the container's, so packaging/container/Dockerfile sets only
+// UPDATE_CLAUDE and VERSION. What differs on an SSH host, packaging/ssh-host/floqix sets, and
+// on the local machine, the app. The tests set what each needs.
 import { Protocol, type HostKind } from '../protocol.ts';
 import { ShellWord } from './shellWord.ts';
 
@@ -31,14 +32,14 @@ export class ServerSettings {
   // publishes on the host as the one the app was given.
   static readonly SSH_PORT = Number(process.env.HOST_SERVER_SSH_PORT) || 2222;
 
-  // The version of the host server's files on an SSH host, a hash of them, which linux/floqix
-  // reads from beside them.
+  // The version of the host server's files on an SSH host, a hash of them, which
+  // packaging/ssh-host/floqix reads from beside them.
   static readonly BUILD = process.env.HOST_SERVER_BUILD ?? '';
 
   // The version of the host server, the same for the container and an SSH host, such as
-  // 1.6.7, which it tells the app in hello: the image's, which the Dockerfile sets as it's
-  // built, or that of the files on an SSH host, which linux/floqix reads from beside them.
-  // Built here, it has none.
+  // 1.6.7, which it tells the app in hello: the image's, which its Dockerfile sets as it's
+  // built, or that of the files on an SSH host, which packaging/ssh-host/floqix reads from
+  // beside them. Built here, it has none.
   static readonly VERSION = process.env.HOST_SERVER_VERSION ?? '';
 
   // Whether claude and its programs run with the environment of a terminal of the user's
@@ -46,6 +47,6 @@ export class ServerSettings {
   static readonly LOGIN = Boolean(process.env.HOST_SERVER_LOGIN);
 
   // Whether the server updates Claude Code as it starts (see ClaudeUpdate), as in the
-  // container. A Linux host's is the user's own, for them to update.
+  // container. An SSH host's is the user's own, for them to update.
   static readonly UPDATE_CLAUDE = Boolean(process.env.HOST_SERVER_UPDATE_CLAUDE);
 }

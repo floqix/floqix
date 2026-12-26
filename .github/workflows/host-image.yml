@@ -14,10 +14,10 @@ on:
   # Each merge that changes the host, but not one that changes only notes (*.md) or the
   # toolbox (toolbox/), which neither kind of host gets: a new image has the app's command
   # recreate a host's container the next time it runs there, which ends the claude processes
-  # running in it. One that changes only what an SSH host gets (linux/) publishes an image
-  # too, as a container and an SSH host have one version, and the server for SSH hosts goes
-  # out as the image's. Nor one that changes only this workflow, so that changing how images
-  # are published doesn't publish one.
+  # running in it. One that changes only what an SSH host gets (packaging/ssh-host/) publishes
+  # an image too, as a container and an SSH host have one version, and the server for SSH
+  # hosts goes out as the image's. Nor one that changes only this workflow, so that changing
+  # how images are published doesn't publish one.
   push:
     branches: [main]
     paths: ['host/**', '!host/**/*.md', '!host/toolbox/**']

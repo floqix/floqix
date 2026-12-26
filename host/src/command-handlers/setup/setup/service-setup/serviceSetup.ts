@@ -1,8 +1,8 @@
 // Gets the host server running on an SSH host, as a systemd service of the user's. The app's
-// command has put its files there (see site/host.sh and linux/install.sh), and runs setup
-// from them. The service's unit names the version of those files (build) and the port, so a
-// service that runs with the unit it would get now is left as it is, with every claude that
-// runs on it, as a container from the same image is.
+// command has put its files there (see site/host.sh and packaging/ssh-host/install.sh), and
+// runs setup from them. The service's unit names the version of those files (build) and the
+// port, so a service that runs with the unit it would get now is left as it is, with every
+// claude that runs on it, as a container from the same image is.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,7 @@ import { SystemdService } from './systemdService.ts';
 
 export class ServiceSetup extends HostServerSetup {
   // The service's unit, as the files have it, without what differs from one host to the next.
-  private static readonly UNIT = fileURLToPath(new URL('../../../../../linux/floqix.service', import.meta.url));
+  private static readonly UNIT = fileURLToPath(new URL('../../../../../packaging/ssh-host/floqix.service', import.meta.url));
 
   readonly name = 'This host';
 

@@ -3,7 +3,7 @@
 # host up (see "On an SSH host" in host/CLAUDE.md, in Floqix's repository). site/host.sh runs
 # it as that user, from the files it downloaded, in ~/.floqix/server.new:
 #
-#   echo <code> | FLOQIX_PORT=<port> sh ~/.floqix/server.new/linux/install.sh '<public key>'
+#   echo <code> | FLOQIX_PORT=<port> sh ~/.floqix/server.new/packaging/ssh-host/install.sh '<public key>'
 #
 # All of it goes in ~/.floqix: the server's files, and a Node.js of its own to run them, from
 # nodejs.org. It can run again, which updates both. The rest, such as starting the server and
@@ -59,7 +59,7 @@ install_server() {
   fi
   echo 'Installing the Floqix server…'
   mkdir -p bin
-  install -m 700 server.new/linux/floqix server.new/linux/floqix-browser bin
+  install -m 700 server.new/packaging/ssh-host/floqix server.new/packaging/ssh-host/floqix-browser bin
   rm -rf server
   mv server.new server
 }
