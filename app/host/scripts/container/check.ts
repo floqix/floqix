@@ -5,7 +5,8 @@
 // it running through a dropped connection and catches the next one up, ends each claude
 // when the container stops, and keeps its records, Claude's sign-in and the claude user's
 // home folder, with Claude Code in it, when the container is recreated. As claude signs
-// in, the server has the app open its page, and brings the browser back to claude.
+// in, the server has the app open its page, and brings the browser back to claude. Asked to,
+// the server updates itself to a newer version in place, in the same container.
 // host-server setup sets a host up as the app's command runs it, the app's key logs in to
 // the container's SSH server, to the host server alone, and the host proves the one-time
 // pairing code the command piped setup, once.
@@ -24,6 +25,7 @@ import { Pairing } from '../../src/pairing.ts';
 import { Protocol, type ProcessEvent } from '../../src/protocol.ts';
 import { Testing } from '../../src/testing.ts';
 import { CheckContainer } from './check-container/checkContainer.ts';
+import { CheckArchive } from '../checkArchive.ts';
 import { CheckResources } from '../checkResources.ts';
 import { CheckStep } from '../checkStep.ts';
 import { DockerCli } from '../dockerCli.ts';
@@ -242,7 +244,7 @@ async function main() {
   await CheckStep.run('logs the app in over SSH with its key, to the host server alone', () => {
     const hello = client.logIn(SETUP_CONTAINER, hostKey, '/tmp/app_a');
     assert.equal(hello.status, 0, hello.stderr);
-    assert.deepEqual(JSON.parse(hello.stdout.split('\n')[0] ?? ''), { id: 1, result: { protocol: Protocol.VERSION, version: '' } });
+    assert.deepEqual(JSON.parse(hello.stdout.split('\n')[0] ?? ''), { id: 1, result: { protocol: Protocol.VERSION, version: '', updatesItself: true } });
     const command = client.logIn(SETUP_CONTAINER, hostKey, '/tmp/app_a', { command: ['id'], input: '' });
     assert.doesNotMatch(command.stdout, /uid=/);
     assert.match(command.stderr, /This is Floqix's container, not an SSH host/);
@@ -324,6 +326,20 @@ async function main() {
   await CheckStep.run('updates Claude Code as the container starts', async () => {
     await Testing.waitFor(() => DockerCli.run(['logs', NAME]).includes('claude update:'), 120000);
     assert.match(DockerCli.run(['logs', NAME]), /Claude Code is up to date|Successfully updated/);
+  });
+
+  await CheckStep.run('updates itself in place when the app asks, keeping the container and what was installed in it with sudo', async () => {
+    // Outside the volumes, so recreating the container would lose it.
+    DockerCli.run(['exec', NAME, 'sudo', '-n', 'touch', '/opt/installed']);
+    const id = container.id();
+    container.offerUpdate(CheckArchive.pack(CheckArchive.NEWER));
+    const app = await container.connect();
+    assert.deepEqual(await app.request('update', {}), { version: CheckArchive.NEWER });
+    await container.serverStarted(2);
+    await (await container.connect(CheckArchive.NEWER)).close();
+    assert.equal(container.id(), id);
+    DockerCli.run(['exec', NAME, 'test', '-f', '/opt/installed']);
+    assert.equal(DockerCli.run(['exec', NAME, 'sh', '-c', 'ls -d /tmp/floqix-update-* 2>/dev/null || echo none']).trim(), 'none');
   });
 }
 

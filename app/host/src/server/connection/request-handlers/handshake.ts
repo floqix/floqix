@@ -1,7 +1,7 @@
 // The start of a connection: it has to say hello, with the server's version of the protocol,
 // and the kind of host it expects, before the server carries out any other request. The
 // server answers with its protocol and its own version, for the app to tell whether there's
-// a newer one.
+// a newer one, and whether it can update itself to that.
 import { Protocol, type HostKind } from '../../../protocol.ts';
 import { Refusal } from '../../../refusal.ts';
 import { WrongHostKind } from '../../../wrongHostKind.ts';
@@ -9,13 +9,16 @@ import { WrongHostKind } from '../../../wrongHostKind.ts';
 export class Handshake {
   private readonly kind: HostKind;
   private readonly version: string;
+  private readonly updatesItself: boolean;
   private greeted = false;
 
   // For a server that runs on kind, at version, which is empty where it has none, as on
-  // the local machine, whose host server is the app's own.
-  constructor(kind: HostKind, version: string) {
+  // the local machine, whose host server is the app's own, and which can update itself, or not
+  // (updatesItself).
+  constructor(kind: HostKind, version: string, updatesItself: boolean) {
     this.kind = kind;
     this.version = version;
+    this.updatesItself = updatesItself;
   }
 
   // Takes the connection's hello, with the version of the protocol the app speaks
@@ -29,7 +32,7 @@ export class Handshake {
       throw new Refusal(`The app speaks version ${protocol} of the container's protocol, and this container speaks ${Protocol.VERSION}: update ${which}.`);
     }
     this.greeted = true;
-    return { protocol: Protocol.VERSION, version: this.version };
+    return { protocol: Protocol.VERSION, version: this.version, ...(this.updatesItself && { updatesItself: true }) };
   }
 
   // Rejects a request that comes before hello.

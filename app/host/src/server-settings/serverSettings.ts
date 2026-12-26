@@ -2,6 +2,7 @@
 // here and in Processes, are the container's, so packaging/container/Dockerfile sets only
 // UPDATE_CLAUDE and VERSION. What differs on an SSH host, packaging/ssh-host/floqix sets, and
 // on the local machine, the app. The tests set what each needs.
+import fs from 'node:fs';
 import { Protocol, type HostKind } from '../protocol.ts';
 import { ShellWord } from './shellWord.ts';
 
@@ -37,10 +38,14 @@ export class ServerSettings {
   static readonly BUILD = process.env.HOST_SERVER_BUILD ?? '';
 
   // The version of the host server, the same for the container and an SSH host, such as
-  // 1.6.7, which it tells the app in hello: the image's, which its Dockerfile sets as it's
-  // built, or that of the files on an SSH host, which packaging/ssh-host/floqix reads from
-  // beside them. Built here, it has none.
-  static readonly VERSION = process.env.HOST_SERVER_VERSION ?? '';
+  // 1.6.7, which it tells the app in hello: that of the files it was installed from, on an SSH
+  // host and in a container whose server has updated itself, or the image's, which its
+  // Dockerfile sets as it's built. Built here, it has none.
+  static readonly VERSION = ServerSettings.installedVersion() ?? process.env.HOST_SERVER_VERSION ?? '';
+
+  // The URL of the archive that has the latest version of the host server, which it updates
+  // itself from (see RealHostServerUpdate).
+  static readonly ARCHIVE = process.env.HOST_SERVER_ARCHIVE || 'https://floqix.com/host-server.tar.gz';
 
   // Whether claude and its programs run with the environment of a terminal of the user's
   // (see LoginEnvironment).
@@ -49,4 +54,14 @@ export class ServerSettings {
   // Whether the server updates Claude Code as it starts (see ClaudeUpdate), as in the
   // container. An SSH host's is the user's own, for them to update.
   static readonly UPDATE_CLAUDE = Boolean(process.env.HOST_SERVER_UPDATE_CLAUDE);
+
+  // The version that packaging/pack.sh packed these files as, in a file beside src/, or null
+  // when they weren't packed by it, as those in the image aren't.
+  private static installedVersion() {
+    try {
+      return fs.readFileSync(new URL('../../version', import.meta.url), 'utf8').trim();
+    } catch {
+      return null;
+    }
+  }
 }

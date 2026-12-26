@@ -8,6 +8,9 @@ import { DockerCli } from '../../dockerCli.ts';
 import { ContainerConnection } from './containerConnection.ts';
 
 export class CheckContainer {
+  // Where its host server finds a newer version of itself (see offerUpdate).
+  private static readonly NEWER_ARCHIVE = '/tmp/newer.tar.gz';
+
   // The run's name, which its image and its container both have.
   private readonly name: string;
   // Its volumes, and where each goes in it.
@@ -29,18 +32,35 @@ export class CheckContainer {
     for (const [volume] of this.volumes) DockerCli.run(['volume', 'create', '--label', CheckResources.labelOf(this.name), volume]);
   }
 
-  // Starts it from the image, with its volumes, and waits for the host server.
+  // Starts it from the image, with its volumes, for Docker to start again whenever its main
+  // program exits, as setup does, and waits for the host server.
   async start() {
     const mounts = this.volumes.flatMap(([volume, at]) => ['-v', `${volume}:${at}`]);
-    DockerCli.run(['run', '-d', '--name', this.name, '--label', CheckResources.labelOf(this.name), ...mounts, this.name]);
-    await Testing.waitFor(() => DockerCli.run(['logs', this.name]).includes('listening at /tmp/host-server.sock'), 30000);
+    const environment = ['-e', `HOST_SERVER_ARCHIVE=file://${CheckContainer.NEWER_ARCHIVE}`];
+    DockerCli.run(['run', '-d', '--name', this.name, '--label', CheckResources.labelOf(this.name), '--restart', 'unless-stopped', ...environment, ...mounts, this.name]);
+    await this.serverStarted(1);
+  }
+
+  // Waits until its host server has started times times since the container was created.
+  async serverStarted(times: number) {
+    await Testing.waitFor(() => DockerCli.run(['logs', this.name]).split('listening at /tmp/host-server.sock').length > times, 30000);
+  }
+
+  // Its ID, which it keeps for as long as it isn't recreated.
+  id() {
+    return DockerCli.run(['inspect', '-f', '{{.Id}}', this.name]).trim();
+  }
+
+  // Has its host server find archive as its latest version.
+  offerUpdate(archive: Buffer) {
+    DockerCli.writeFile(this.name, CheckContainer.NEWER_ARCHIVE, archive);
   }
 
   // A connection to the host server in it (see ContainerConnection), which has said hello,
-  // as the app does first.
-  async connect() {
+  // as the app does first, and been told version, of which the image's own server has none.
+  async connect(version = '') {
     const app = new ContainerConnection(this.name);
-    assert.deepEqual(await app.request('hello', { protocol: Protocol.VERSION }), { protocol: Protocol.VERSION, version: '' });
+    assert.deepEqual(await app.request('hello', { protocol: Protocol.VERSION }), { protocol: Protocol.VERSION, version, updatesItself: true });
     return app;
   }
 }

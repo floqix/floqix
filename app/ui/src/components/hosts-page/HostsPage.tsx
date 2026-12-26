@@ -13,7 +13,7 @@ import { NewProjectOpener } from '@/services/newProjectOpener';
 import { HostPage } from './components/host-page/HostPage';
 import { HostTableRow } from './components/HostTableRow';
 import { ReconnectHostDialog } from './components/ReconnectHostDialog';
-import { UpdateHostDialog } from './components/UpdateHostDialog';
+import { UpdateHostDialog } from './components/update-host-dialog/UpdateHostDialog';
 import { HostChecks } from './lib/hostChecks';
 import { HostListings } from './lib/hostListings';
 import type { HostListing } from './lib/interfaces/HostListing';

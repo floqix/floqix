@@ -53,7 +53,7 @@ export class MockDocker {
     await sleep(MockDocker.START_MS, undefined, { signal });
     // A container created again, to update it, runs the latest version; a new one runs the
     // version the mock hosts start on, so that updating it can be tried.
-    if (MockHosts.has(HostLine.LOCAL_MACHINE)) MockHosts.recreated(HostLine.LOCAL_MACHINE);
+    if (MockHosts.has(HostLine.LOCAL_MACHINE)) MockHosts.updated(HostLine.LOCAL_MACHINE);
     else MockHosts.reached(HostLine.LOCAL_MACHINE);
   }
 

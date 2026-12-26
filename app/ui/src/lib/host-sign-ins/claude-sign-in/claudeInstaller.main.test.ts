@@ -86,7 +86,7 @@ test('says that the installer ended early when it gave no reason', async (t) => 
   assert.equal(problem, "Couldn't install Claude Code there: its installer ended before it had finished.");
 });
 
-test('an SSH host whose host server is too old to install Claude Code says how to update it', async (t) => {
+test('an SSH host whose host server is too old to install Claude Code says where to update it', async (t) => {
   // Given
   const host = SSH_HOST;
 
@@ -94,10 +94,10 @@ test('an SSH host whose host server is too old to install Claude Code says how t
   const problem = await installOnOutdated(t, host);
 
   // Then
-  assert.equal(problem, 'The host server on build-box is too old to install Claude Code. To update it, wait until Claude is done there, then add the host again from New project, at the same address, on port 2201.');
+  assert.equal(problem, 'The host server on build-box is too old to install Claude Code. Update it on the Hosts page.');
 });
 
-test('a container too old to install Claude Code says how to update it', async (t) => {
+test('a container too old to install Claude Code says where to update it', async (t) => {
   // Given
   const host = CONTAINER;
 
@@ -105,7 +105,7 @@ test('a container too old to install Claude Code says how to update it', async (
   const problem = await installOnOutdated(t, host);
 
   // Then
-  assert.equal(problem, 'The container build-box is too old to install Claude Code. To update it, recreate the container from the latest image.');
+  assert.equal(problem, 'The container build-box is too old to install Claude Code. Update it on the Hosts page.');
 });
 
 test("is downloading Anthropic's installer until the host server says it has", () => {

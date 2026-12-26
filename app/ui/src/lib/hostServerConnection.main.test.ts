@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Testing } from '../../../host/src/testing.ts';
+import { MockHostServerUpdate } from '../../../host/src/host-server-update/mockHostServerUpdate.ts';
 import type { ProcessEvent } from '../../../host/src/protocol.ts';
 import { HostServerConnection } from './hostServerConnection.main.ts';
 import { TestHostServer } from './testHostServer.main.ts';
@@ -74,6 +75,19 @@ test('open rejects when the host server runs on another kind of host than expect
 
   // Then
   await assert.rejects(opening, /This is Floqix's container, not an SSH host/);
+});
+
+test('knows whether the host server can update itself, as it says in hello', async (t) => {
+  // Given
+  const servers = await Promise.all([undefined, new MockHostServerUpdate('1.7.0')].map((update) => TestHostServer.start(undefined, update)));
+  for (const server of servers) t.after(() => server.stop());
+
+  // When
+  const connections = await Promise.all(servers.map(async (server) => HostServerConnection.open(await server.connectCommand(), 'container')));
+  for (const connection of connections) t.after(() => connection.close());
+
+  // Then
+  assert.deepEqual(connections.map((connection) => connection.updatesItself()), [false, true]);
 });
 
 test("a request resolves with the host server's answer", async (t) => {

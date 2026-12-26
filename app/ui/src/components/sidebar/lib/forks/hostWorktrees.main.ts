@@ -11,7 +11,7 @@ export class HostWorktrees {
   // Has the host server that connection is to make a worktree for a fork of the session
   // that works in folder there, and resolves with what came of it (see Worktrees.make), or
   // rejects with why it couldn't, such as that the host is offline, or that its host server
-  // is too old, with how to update it.
+  // is too old, with where to update it.
   static async make(connection: HostConnection, folder: string) {
     try {
       return await connection.request('makeWorktree', { folder });
