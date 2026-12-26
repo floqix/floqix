@@ -1,9 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: reading the host to set up, as the page sends it for Add a container, Add a host
 // and Reconnect, which can't be trusted.
-import type { PairingRequest } from '../../../lib/bridge.ts';
-import { HostLine } from '../../../lib/hostLine.ts';
-import { PairingCode } from '../../../lib/pairingCode.ts';
+import type { PairingRequest } from '../../../../lib/bridge.ts';
+import { HostLine } from '../../../../lib/hostLine.ts';
+import { PairingCode } from '../../../../lib/pairingCode.ts';
 
 export class PairingRequests {
   // value as a pairing request: a kind of host, an address the app takes, a port, a pairing

@@ -1,7 +1,7 @@
 // A mock of a remote host, for the tests of RemoteSetup, which answers each look at it, and
 // each attempt at reconnecting to it or pairing with it, as the test says, and keeps when it
 // was asked, in order.
-import type { PortAnswer } from '../portProbe.main.ts';
+import type { PortAnswer } from './portProbe.main.ts';
 import type { RemotePairing, RemoteReconnection } from './remoteHost.main.ts';
 
 export class ScriptedHost {

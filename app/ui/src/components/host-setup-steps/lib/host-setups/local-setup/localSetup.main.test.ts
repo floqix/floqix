@@ -4,7 +4,7 @@
 // it goes, and what it does when something goes wrong. npm test runs them.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import type { LocalSetupState } from '../../../../lib/bridge.ts';
+import type { LocalSetupState } from '../../../../../lib/bridge.ts';
 import { SetupTestClock } from '../setupTestClock.main.ts';
 import { ToldStates } from '../toldStates.main.ts';
 import { LocalSetup } from './localSetup.main.ts';

@@ -9,14 +9,14 @@
 // .invalid, which RFC 2606 keeps for this. Where setting a host up fails (see
 // MockHosts.fails), its host server is from a newer version of the app.
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { PairingRequest } from '../../../lib/bridge.ts';
-import { HostLine } from '../../../lib/hostLine.ts';
-import { MockEvents } from '../../../lib/mockEvents.main.ts';
-import { MockHosts } from '../../../lib/mockHosts.main.ts';
-import { Ssh } from '../../../lib/ssh/ssh.main.ts';
+import type { PairingRequest } from '../../../../../lib/bridge.ts';
+import { HostLine } from '../../../../../lib/hostLine.ts';
+import { MockEvents } from '../../../../../lib/mockEvents.main.ts';
+import { MockHosts } from '../../../../../lib/mockHosts.main.ts';
+import { Ssh } from '../../../../../lib/ssh/ssh.main.ts';
 import type { PortAnswer } from './portProbe.main.ts';
-import { SetupProblems } from './setupProblems.main.ts';
-import type { RemotePairing, RemoteReconnection } from './remote-setup/remoteHost.main.ts';
+import { SetupProblems } from '../setupProblems.main.ts';
+import type { RemotePairing, RemoteReconnection } from './remoteHost.main.ts';
 
 export class MockRemoteHost {
   // How long a look and an attempt at pairing take, and how long the command takes to run,

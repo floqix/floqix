@@ -3,10 +3,10 @@
 // connection to the host does (see HostReach), with the user and the host key in the line it
 // keeps for it (see HostLine). So a host that still knows the app needs no command run there
 // (see RemoteHost). It ends with how that went (ReconnectOutcome).
-import type { PairingRequest } from '../../../../lib/bridge.ts';
-import type { HostReach } from '../../../../lib/host-reach/hostReach.main.ts';
-import { HostServerConnection, type ConnectCommand } from '../../../../lib/hostServerConnection.main.ts';
-import { Ssh } from '../../../../lib/ssh/ssh.main.ts';
+import type { PairingRequest } from '../../../../../lib/bridge.ts';
+import type { HostReach } from '../../../../../lib/host-reach/hostReach.main.ts';
+import { HostServerConnection, type ConnectCommand } from '../../../../../lib/hostServerConnection.main.ts';
+import { Ssh } from '../../../../../lib/ssh/ssh.main.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
 import { ConnectFailures, type ConnectFailure } from './connectFailures.main.ts';
 

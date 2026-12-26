@@ -1,7 +1,7 @@
 // A mock of how the app reaches a host, for the tests of ReconnectAttempt: it joins the app to
 // what the test gives it, and keeps the line it was last asked to reach a host by.
-import { HostReach } from '../../../../lib/host-reach/hostReach.main.ts';
-import type { ConnectCommand } from '../../../../lib/hostServerConnection.main.ts';
+import { HostReach } from '../../../../../lib/host-reach/hostReach.main.ts';
+import type { ConnectCommand } from '../../../../../lib/hostServerConnection.main.ts';
 
 export class ScriptedHostReach extends HostReach {
   asked: string | undefined;

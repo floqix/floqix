@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { test } from 'node:test';
-import type { PairingRequest } from '../../../../lib/bridge.ts';
-import { TestHostServer } from '../../../../lib/testHostServer.main.ts';
+import type { PairingRequest } from '../../../../../lib/bridge.ts';
+import { TestHostServer } from '../../../../../lib/testHostServer.main.ts';
 import { ReconnectAttempt } from './reconnectAttempt.main.ts';
 import { ScriptedHostReach } from './scriptedHostReach.main.ts';
 

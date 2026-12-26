@@ -10,9 +10,9 @@ import crypto from 'node:crypto';
 import { once } from 'node:events';
 import os from 'node:os';
 import { test, type TestContext } from 'node:test';
-import { Pairing } from '../../../../../../host/src/pairing.ts';
-import type { PairingRequest } from '../../../../lib/bridge.ts';
-import { TestHostServer } from '../../../../lib/testHostServer.main.ts';
+import { Pairing } from '../../../../../../../host/src/pairing.ts';
+import type { PairingRequest } from '../../../../../lib/bridge.ts';
+import { TestHostServer } from '../../../../../lib/testHostServer.main.ts';
 import { PairingAttempt, type PairingLogin } from './pairingAttempt.main.ts';
 
 const CODE = '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5';

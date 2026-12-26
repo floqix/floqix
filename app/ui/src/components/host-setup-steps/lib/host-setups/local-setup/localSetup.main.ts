@@ -8,10 +8,10 @@
 // from going on. To update the container (recreate), it downloads the latest image first,
 // and only then removes the container and creates it again from that image, keeping its
 // volumes, so a download that fails leaves the container as it was.
-import type { HostProblem, LocalSetupState } from '../../../../lib/bridge.ts';
-import type { ContainerState, Docker } from '../../../../lib/docker/docker.main.ts';
-import { HostLine } from '../../../../lib/hostLine.ts';
-import { HostServerConnection, type ConnectCommand } from '../../../../lib/hostServerConnection.main.ts';
+import type { HostProblem, LocalSetupState } from '../../../../../lib/bridge.ts';
+import type { ContainerState, Docker } from '../../../../../lib/docker/docker.main.ts';
+import { HostLine } from '../../../../../lib/hostLine.ts';
+import { HostServerConnection, type ConnectCommand } from '../../../../../lib/hostServerConnection.main.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
 import { HostSetup } from '../hostSetup.main.ts';
 import { DownloadProgress } from './downloadProgress.main.ts';

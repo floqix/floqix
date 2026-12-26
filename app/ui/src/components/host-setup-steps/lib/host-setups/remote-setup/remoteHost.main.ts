@@ -4,11 +4,11 @@
 // it, over SSH (see RemoteSetup). Paired with it, the app trusts the host key it proved, and
 // it alone there, from then on (Ssh.trust). With a host it has already, it first tries the
 // host key it trusts, as one that still has the app's key needs no pairing (reconnect).
-import type { PairingRequest } from '../../../../lib/bridge.ts';
-import { RealHostReach } from '../../../../lib/host-reach/realHostReach.main.ts';
-import { HostLine } from '../../../../lib/hostLine.ts';
-import { Ssh, type FirstLogin } from '../../../../lib/ssh/ssh.main.ts';
-import { PortProbe, type PortAnswer } from '../portProbe.main.ts';
+import type { PairingRequest } from '../../../../../lib/bridge.ts';
+import { RealHostReach } from '../../../../../lib/host-reach/realHostReach.main.ts';
+import { HostLine } from '../../../../../lib/hostLine.ts';
+import { Ssh, type FirstLogin } from '../../../../../lib/ssh/ssh.main.ts';
+import { PortProbe, type PortAnswer } from './portProbe.main.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
 import { PairingAttempt, type PairingOutcome } from './pairingAttempt.main.ts';
 import { ReconnectAttempt, type ReconnectOutcome } from './reconnectAttempt.main.ts';

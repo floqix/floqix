@@ -2,9 +2,9 @@
 // Electron: how an attempt at connecting to the host server on a remote host failed, by what
 // kept the connection from opening, for the attempts that pair with a host (PairingAttempt)
 // and that connect to one the app has already (ReconnectAttempt).
-import type { HostProblem, PairingRequest } from '../../../../lib/bridge.ts';
-import { Ssh } from '../../../../lib/ssh/ssh.main.ts';
-import { WrongHostKind } from '../../../../lib/wrongHostKind.main.ts';
+import type { HostProblem, PairingRequest } from '../../../../../lib/bridge.ts';
+import { Ssh } from '../../../../../lib/ssh/ssh.main.ts';
+import { WrongHostKind } from '../../../../../lib/wrongHostKind.main.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
 
 // How an attempt at connecting failed:

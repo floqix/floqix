@@ -11,7 +11,7 @@
 // already, it first tries to connect to as it did before, which takes no command, and it only
 // pairs with one that proves another host key. It ends once it's paired, or once something
 // keeps it from ever being.
-import type { HostKind, RemoteSetupState } from '../../../../lib/bridge.ts';
+import type { HostKind, RemoteSetupState } from '../../../../../lib/bridge.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
 import { HostSetup } from '../hostSetup.main.ts';
 import type { RemoteHost, RemotePairing } from './remoteHost.main.ts';

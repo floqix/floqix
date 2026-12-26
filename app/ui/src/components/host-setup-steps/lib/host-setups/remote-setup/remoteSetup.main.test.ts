@@ -5,7 +5,7 @@
 // npm test runs them.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import type { RemoteSetupState } from '../../../../lib/bridge.ts';
+import type { RemoteSetupState } from '../../../../../lib/bridge.ts';
 import { SetupTestClock } from '../setupTestClock.main.ts';
 import { ToldStates } from '../toldStates.main.ts';
 import { RemoteSetup } from './remoteSetup.main.ts';

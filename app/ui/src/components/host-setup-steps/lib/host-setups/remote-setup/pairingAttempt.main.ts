@@ -6,10 +6,10 @@
 // nonce of the attempt's own, with a proof tied to the host key the login was shown. It ends
 // with how that went (PairingOutcome).
 import crypto from 'node:crypto';
-import { Pairing } from '../../../../../../host/src/pairing.ts';
-import type { PairingRequest } from '../../../../lib/bridge.ts';
-import { HostServerConnection } from '../../../../lib/hostServerConnection.main.ts';
-import { Ssh, type FirstLogin } from '../../../../lib/ssh/ssh.main.ts';
+import { Pairing } from '../../../../../../../host/src/pairing.ts';
+import type { PairingRequest } from '../../../../../lib/bridge.ts';
+import { HostServerConnection } from '../../../../../lib/hostServerConnection.main.ts';
+import { Ssh, type FirstLogin } from '../../../../../lib/ssh/ssh.main.ts';
 import { ConnectFailures, type ConnectFailure } from './connectFailures.main.ts';
 
 // How an attempt at pairing ended:

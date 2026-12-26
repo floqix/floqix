@@ -6,11 +6,11 @@
 // hold back (see MockEvents): Docker then isn't running until docker-running has
 // happened, and the download stops at two thirds until downloaded has.
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { ContainerState } from '../../../lib/docker/docker.main.ts';
-import { HostLine } from '../../../lib/hostLine.ts';
-import type { PullLine } from '../../../lib/interfaces/PullLine.main.ts';
-import { MockEvents } from '../../../lib/mockEvents.main.ts';
-import { MockHosts } from '../../../lib/mockHosts.main.ts';
+import type { ContainerState } from '../../../../../lib/docker/docker.main.ts';
+import { HostLine } from '../../../../../lib/hostLine.ts';
+import type { PullLine } from '../../../../../lib/interfaces/PullLine.main.ts';
+import { MockEvents } from '../../../../../lib/mockEvents.main.ts';
+import { MockHosts } from '../../../../../lib/mockHosts.main.ts';
 
 export class MockDocker {
   // The layers of the container's image that take any time to download, with their sizes in
