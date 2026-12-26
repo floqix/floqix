@@ -15,8 +15,7 @@ import { MessageSending } from './lib/message-sending/messageSending.main.ts';
 import { ModelPicks } from './lib/modelPicks.main.ts';
 import { PageIds } from './lib/pageIds.main.ts';
 import { ReportedArtifacts } from './lib/reportedArtifacts.main.ts';
-import { RewindFiles } from './lib/rewindFiles.main.ts';
-import { RewindPreview } from './lib/rewindPreview.main.ts';
+import { RewindFiles } from './lib/rewind-files/rewindFiles.main.ts';
 import { SessionSkills } from './lib/session-skills/sessionSkills.main.ts';
 import { TabClaude } from './lib/tab-claude/tabClaude.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
@@ -141,13 +140,11 @@ Bridge.handle('claude:stop-task', (_event, { tabId, taskId }) => {
 });
 
 // Says what a rollback would do to the files Claude changed (see FileCheckpoint and
-// RollbackPreview in src/lib/bridge.ts), from a dry run of restoring them (see
-// RewindFiles.rewind in lib/rewindFiles.main.ts), which changes nothing. cwd is null
-// for a session in no project, whose claude worked where the app started.
+// RollbackPreview in src/lib/bridge.ts). cwd is null for a session in no project, whose
+// claude worked where the app started.
 Bridge.handle('claude:preview-rollback', async (_event, { sessionId, messageId, cwd }) => {
   if (cwd !== null && (await SessionFolder.problemWith(cwd))) return { unavailable: "the session's folder isn't there any more" };
-  const rewind = await RewindFiles.rewind({ sessionId, messageId, cwd: cwd ?? undefined, dryRun: true });
-  return RewindPreview.of(rewind, cwd ?? process.cwd());
+  return RewindFiles.preview({ sessionId, messageId, cwd: cwd ?? undefined });
 });
 
 // Rolls the chat of the tab with the ID tabId back (see RollbackRequest in
@@ -157,8 +154,8 @@ Bridge.handle('claude:preview-rollback', async (_event, { sessionId, messageId, 
 // nothing it does later lands in the conversation rolled back or changes the files
 // restored (see TabClaude.exit); the chat's next message starts another, on the
 // conversation as it was before the turn. Then the files are restored, when restoreFiles
-// asks (see RewindFiles.rewind in lib/rewindFiles.main.ts), and the tab's runs are
-// forgotten, so a chat that starts over doesn't take up the answers rolled back.
+// asks, and the tab's runs are forgotten, so a chat that starts over doesn't take up the
+// answers rolled back.
 Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, cwd, restoreFiles }) => {
   if (!SessionStore.isTabId(tabId)) return { error: "The app couldn't tell which session to roll back." };
   if (ChatRuns.atWork(tabId)) {
@@ -172,8 +169,8 @@ Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, c
   const claude = TabClaude.of(tabId);
   if (claude && !(await claude.exit())) return { error: "Claude didn't stop in time, so nothing was rolled back. Try again." };
   if (restoreFiles && typeof sessionId === 'string') {
-    const rewind = await RewindFiles.rewind({ sessionId, messageId, cwd: cwd ?? undefined, dryRun: false });
-    if (rewind.error !== undefined) return { error: `The files couldn't be restored, so nothing was rolled back: ${rewind.error}` };
+    const problem = await RewindFiles.restore({ sessionId, messageId, cwd: cwd ?? undefined });
+    if (problem !== undefined) return { error: `The files couldn't be restored, so nothing was rolled back: ${problem}` };
   }
   ChatRuns.forgetTab(tabId);
   return {};

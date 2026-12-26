@@ -3,23 +3,38 @@
 // 'claude:rollback' in ClaudeInput.main.ts), from the file checkpoints claude keeps (see
 // ClaudeCommand.environment in claudeCommand.main.ts). It needs nothing of Electron's, so
 // the test beside it can load it.
-import { ChildProcessClaudeCli } from '../../../lib/claude-cli/childProcessClaudeCli.main.ts';
-import { ClaudeClient, type Rewind } from '../../../lib/claude-client/claudeClient.main.ts';
-import { OneOffClaude, type OneOffProblem } from '../../../lib/oneOffClaude.main.ts';
+import type { RollbackPreview } from '../../../../lib/bridge.ts';
+import { ChildProcessClaudeCli } from '../../../../lib/claude-cli/childProcessClaudeCli.main.ts';
+import { ClaudeClient, type Rewind } from '../../../../lib/claude-client/claudeClient.main.ts';
+import { OneOffClaude, type OneOffProblem } from '../../../../lib/oneOffClaude.main.ts';
+import { PageIds } from '../pageIds.main.ts';
+import { RewindPreview } from './rewindPreview.main.ts';
+
+// Where in a conversation to restore the files to: how they were when claude took in the
+// message with the ID messageId, in the session sessionId, which works in the folder cwd, or
+// without one, where the app started. The IDs come from the page.
+type RewindPoint = { sessionId: string; messageId: string; cwd: string | undefined };
 
 export class RewindFiles {
   // How long claude has to answer before it times out: it answers in a second or two,
   // without calling the model.
   private static readonly ANSWER_MS = 60_000;
 
-  // The ID claude gives the conversation, and the IDs of the messages in it, as the page
-  // sends them: UUIDs, which go on claude's command line and in its requests as they are.
-  private static readonly UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  // What a rollback to point would do to the files, for its confirmation, from a dry run,
+  // which changes nothing.
+  static async preview(point: RewindPoint): Promise<RollbackPreview> {
+    return RewindPreview.of(await RewindFiles.rewind(point, true), point.cwd ?? process.cwd());
+  }
 
-  // Restores the files Claude changed in the session sessionId, in the folder cwd, to how
-  // they were when claude took in the message with the ID messageId, as Claude Code's
-  // rewind does in a terminal; or, with dryRun, only says which files that would change.
-  // Resolves with what came of it (see Rewind).
+  // Restores the files Claude changed to how they were at point, and resolves with why it
+  // couldn't, or undefined once it has.
+  static async restore(point: RewindPoint): Promise<string | undefined> {
+    return (await RewindFiles.rewind(point, false)).error;
+  }
+
+  // Restores the files Claude changed to how they were at point, as Claude Code's rewind does
+  // in a terminal; or, with dryRun, only says which files that would change. Resolves with
+  // what came of it (see Rewind).
   //
   // A claude of its own resumes the session in that folder and does it, without calling
   // the model (see OneOffClaude). claude keeps a checkpoint before Claude first changes each
@@ -29,10 +44,8 @@ export class RewindFiles {
   // a command Claude ran isn't one of them. A file in the session's folder is restored in
   // cwd, as claude keeps its path from the folder, so a fork's rollback restores its own
   // worktree's copies.
-  static async rewind({ sessionId, messageId, cwd, dryRun }: { sessionId: string; messageId: string; cwd: string | undefined; dryRun: boolean }): Promise<Rewind> {
-    if (!RewindFiles.UUID.test(sessionId) || !RewindFiles.UUID.test(messageId)) {
-      return { error: "The app couldn't tell which message to go back to." };
-    }
+  private static async rewind({ sessionId, messageId, cwd }: RewindPoint, dryRun: boolean): Promise<Rewind> {
+    if (!PageIds.isId(sessionId) || !PageIds.isId(messageId)) return { error: "The app couldn't tell which message to go back to." };
     const cli = new ChildProcessClaudeCli([...ClaudeClient.ARGS, '--resume', sessionId], cwd);
     const { answer, problem } = await OneOffClaude.ask(cli, (claude) => claude.rewindFiles(messageId, { dryRun }), RewindFiles.ANSWER_MS);
     return problem ? { error: RewindFiles.whyNot(problem) } : answer;
