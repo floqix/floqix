@@ -61,14 +61,14 @@ export class HostVersions {
     return this.latestVersion;
   }
 
-  // Whether the host with the ID id has an update to the latest version.
-  hasUpdate(id: number): boolean {
-    return HostUpdate.isAvailable(this.versionOf(id), this.latestVersion);
+  // The version that the host with the ID id has an update to, or undefined when it has none.
+  updateOf(id: number): string | undefined {
+    return HostUpdate.availableFor(this.versionOf(id), this.latestVersion);
   }
 
   // How many of hosts have an update.
   countWithUpdate(hosts: Host[]): number {
-    return hosts.filter((host) => this.hasUpdate(host.id)).length;
+    return hosts.filter((host) => this.updateOf(host.id) !== undefined).length;
   }
 
   private readonly takeVersion = (id: number, version: HostVersion, updatesItself: boolean) => {

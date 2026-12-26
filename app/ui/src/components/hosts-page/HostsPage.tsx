@@ -68,7 +68,7 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
   const listings = HostListings.of(
     { hosts, projects, tabs },
     statusOf,
-    { versionOf: (id) => versions.versionOf(id), latest: versions.latest() },
+    { versionOf: (id) => versions.versionOf(id), updateOf: (id) => versions.updateOf(id) },
   );
   const shown = HostListings.matching(listings, query);
   const open = shown.find((each) => each.key === openKey);
