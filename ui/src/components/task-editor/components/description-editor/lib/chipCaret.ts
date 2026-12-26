@@ -143,6 +143,17 @@ export class ChipCaret {
     ChipCaret.toEnd(root);
   }
 
+  // Puts the cursor back in root at offset, as placeAt does, once what root holds has been
+  // written again. The browser moves the focus along with a cursor that's put in an editable
+  // element, so while something else has the focus, such as the project's button once you've
+  // picked a project, root isn't editable for as long as that takes, and the focus stays.
+  static putBackAt(root: HTMLElement, offset: number) {
+    const focused = document.activeElement === root;
+    if (!focused) root.contentEditable = 'false';
+    ChipCaret.placeAt(root, offset);
+    if (!focused) root.contentEditable = 'true';
+  }
+
   private static textAt(root: HTMLElement): { node: Text; offset: number } | undefined {
     const selection = window.getSelection();
     const node = selection?.anchorNode;

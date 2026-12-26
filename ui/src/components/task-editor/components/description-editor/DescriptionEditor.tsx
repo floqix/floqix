@@ -73,7 +73,7 @@ export function DescriptionEditor({ description, customizations, whereLabel, cur
   const skillsKey = Array.isArray(list) ? list.map((skill) => skill.name).join(' ') : list;
 
   // Written as the page opens, and again with chips for the skills that were read, keeping
-  // the cursor where it was, but not as you type.
+  // the cursor and the focus where they were, but not as you type.
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -83,7 +83,7 @@ export function DescriptionEditor({ description, customizations, whereLabel, cur
     ChipContent.write(root, ChipPieces.withChips(pieces, known), known);
     written.current = true;
     if (first) cursor.ref(root);
-    else if (offset !== undefined) ChipCaret.placeAt(root, offset);
+    else if (offset !== undefined) ChipCaret.putBackAt(root, offset);
     // description is only where it starts, and known changes with skillsKey.
   }, [skillsKey]);
 

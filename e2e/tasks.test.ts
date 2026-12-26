@@ -734,6 +734,8 @@ test("Ctrl+Enter creates the task too, even on its project's button, which has t
   // Given
   const app = await garden(t).startApp();
   await writeTask(app);
+  // Reading what Garden gives Claude leaves the focus there too.
+  await app.find(SKILLS_READ);
   await app.waitForFocus({ selector: 'button', name: 'Garden', within: { selector: 'form' } });
 
   // When
