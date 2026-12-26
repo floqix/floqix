@@ -122,6 +122,7 @@ import type { ClaudeCli } from '../../../../lib/claude-cli/claudeCli.main.ts';
 import { HostClaudeCli } from '../../../../lib/host-claude-cli/hostClaudeCli.main.ts';
 import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
 import { HostConnections } from '../../../../lib/host-connections/hostConnections.main.ts';
+import { SavedProjectAccess } from '../../../../lib/savedProjectAccess.main.ts';
 import { SavedTasks } from '../../../../lib/savedTasks.main.ts';
 import { SessionStore } from '../../../../services/session-store/sessionStore.main.ts';
 import { SessionTask } from '../../../../lib/sessionTask.main.ts';
@@ -317,12 +318,13 @@ export class TabClaude implements StreamMessageListener {
     this.host = host;
     this.keepRun = keepRun;
     this.tabGrants = SessionGrants.of(tabId);
-    const tasks = SavedTasks.of(SessionStore.savedTabs, SessionStore.setTaskStatus);
+    const tasks = new SavedTasks(SessionStore.savedTabs, SessionStore.setTaskStatus, SessionStore.addTask);
     this.appServer = new AppMcpServer(this.reportArtifact, {
       tabId,
-      sessions: new AllSessions(SessionStore.savedTabs, TabClaude.activityOf, HostConnections.of),
+      sessions: new AllSessions(SessionStore.savedTabs, TabClaude.activityOf, HostConnections.of, TabClaude.conversationOf),
+      access: new SavedProjectAccess(SessionStore.savedTabs, SessionStore.allowAccess),
       tasks,
-      task: tasks && SessionTask.of(tabId, tasks),
+      task: SessionTask.of(tabId, tasks),
       onHost: this.onHost(),
     });
     this.cli =
@@ -342,7 +344,7 @@ export class TabClaude implements StreamMessageListener {
           });
     this.requests = new ControlRequests(this.cli);
     this.settings = new SettingsSwitcher(this.requests, host, left?.mode ?? SettingsSwitcher.claudeMode(permissionMode), pick);
-    this.permissions = new PendingPermissions(this.cli, this.tabGrants);
+    this.permissions = new PendingPermissions(this.cli, this.tabGrants, this.appServer);
     this.recorder = new HostClaudeRecorder(tabId, this.cli, TabClaude.records, () => this.record());
     this.problems = new ClaudeProblems(host);
     this.page = sender;
@@ -449,6 +451,9 @@ export class TabClaude implements StreamMessageListener {
     working: ChatRuns.atWork(tabId) || (TabClaude.of(tabId)?.busy() ?? false),
     asking: ChatRuns.asking(tabId),
   });
+
+  // What has been said in the chat of the tab with the ID tabId, as it is now.
+  private static readonly conversationOf = (tabId: number) => ChatRuns.conversationNow(tabId, SessionStore.savedChat(tabId)?.messages ?? []);
 
   // The folder a task's page reads its skills with (see customizationsForTask), which has no
   // skills linked into it, as a new session has none installed.

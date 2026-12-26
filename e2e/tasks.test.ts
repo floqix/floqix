@@ -17,7 +17,8 @@
 // To do, from that menu or with Start, which its row, its page and the bar have while it
 // has no status, or created there with Create and start, which Claude picks up in a
 // session of its own, setting its status as it goes, and which Open, in the task's row,
-// and Open session, on its page, open (see ui/src/components/tasks-page/,
+// and Open session, on its page, open; and a task that Claude creates from a chat, whose
+// page says which one it came from (see ui/src/components/tasks-page/,
 // ui/src/components/task-page/, ui/src/components/task-editor/ and NewTaskPage in
 // ui/src/components/, and their notes).
 import assert from 'node:assert/strict';
@@ -248,6 +249,30 @@ const WATERING = new Turn()
   .result('read-1', 'The community garden opened in April.')
   .setTaskStatus('status-1', 'request-1', 'Review')
   .reply('I watered each bed by the shed until the soil was damp all the way down.').lines;
+
+// Claude creating a task, T-1, for what it came across while it did something else, which it
+// leaves to the session's own project.
+const CREATING = new Turn()
+  .call('read-1', 'Read', { file_path: 'notes.txt' })
+  .result('read-1', 'The community garden opened in April.')
+  .createTask('task-1', 'request-1', { name: 'Order more straw', description: 'Three bales are left, and the beds take twelve. Ask the farm on Mill Lane first.' })
+  .reply('The beds are mulched. There is little straw left, so I created a task to order more.').lines;
+
+// An app with Garden, as above, whose open session, named after the message sent there, has
+// had Claude create that task.
+async function withCreatedTask(t: TestContext): Promise<App> {
+  const app = await garden(t).startApp({ claude: [CREATING] });
+  await app.send('Mulch the beds with straw');
+  await app.find('Worked for 2s');
+  return app;
+}
+
+// Opens that task's page, from the Tasks page.
+async function openCreatedTask(app: App) {
+  await app.click(TASKS_ROW);
+  await app.click(taskName('Order more straw'));
+  await app.find(SKILLS_READ);
+}
 
 // Sets T-1, at No status, to To do, from its menu, where To do also says what Claude does.
 async function setToDo(app: App) {
@@ -1160,6 +1185,43 @@ test("the page of a task that Claude has started on doesn't name what its projec
 
   // Then
   Screenshots.check({ 'task-page-started': await app.screenshot() });
+});
+
+test('a task that Claude creates in a chat is on the Tasks page, and its page says which session it came from', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await withCreatedTask(t);
+
+  // When
+  await openCreatedTask(app);
+
+  // Then
+  Screenshots.check({ 'task-page-created-by-claude': await app.screenshot() });
+});
+
+test("the session that a task's page says it came from opens as you click its title", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await withCreatedTask(t);
+  await openCreatedTask(app);
+
+  // When
+  await app.click({ selector: 'main button', name: 'Mulch the beds with straw' });
+  await app.find('Worked for 2s');
+
+  // Then
+  Screenshots.check({ 'tasks-created-in-chat': await app.screenshot() });
+});
+
+test('once that session is deleted, the page still says its title, with nothing to open', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const title = 'Mulch every bed with straw before the first frost, starting with the ones by the shed';
+  const created = { id: 1, name: 'Order more straw', description: '', projectId: 1, status: 'none', priority: 'none', createdAt: daysBefore(1), createdBy: { tabId: 9, title } };
+  const app = await garden(t, [created]).startApp();
+
+  // When
+  await openCreatedTask(app);
+
+  // Then
+  Screenshots.check({ 'task-page-creator-deleted': await app.screenshot() });
 });
 
 test("an image pasted into a new task's description shows over it", { timeout: TIMEOUT }, async (t) => {

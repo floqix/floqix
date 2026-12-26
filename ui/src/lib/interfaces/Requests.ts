@@ -46,7 +46,7 @@ export interface Requests {
   'claude:settings': () => ModelOptions | undefined;
   'claude:slash-commands': (tabId: number, folder: string | undefined, hostId: number | null) => SlashCommand[];
   'sessions:load': () => SavedSessions | undefined;
-  'sessions:save-tabs': (tabs: SavedTabs) => void;
+  'sessions:save-tabs': (tabs: SavedTabs, lastTaken: number) => void;
   'sessions:save-chat': (id: number, chat: Chat) => void;
   'sessions:delete-chat': (id: number) => void;
   'notifications:show': (tabId: number, title: string, body: string) => void;

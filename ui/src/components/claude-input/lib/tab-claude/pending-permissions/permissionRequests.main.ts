@@ -16,7 +16,10 @@
 // PermissionAnswers turns your answer into claude's line. Questions Claude asks you
 // through such a request (AskUserQuestion) go to the chat with the request, which asks
 // them in the conversation (see askedQuestions.main.ts). What you allow for the rest of a
-// chat's session is kept with the chat (see SessionGrants).
+// chat's session is kept with the chat (see SessionGrants). One for a tool of the app's own
+// that needs your permission each time goes to the chat in the tool's words, with nothing to
+// allow beyond the call (see ToolPermission).
+import type { ToolPermission } from '../../../../../lib/app-mcp-server/interfaces/ToolPermission.main.ts';
 import type { PermissionMode, PermissionRequest } from '../../../../../lib/bridge.ts';
 import { StepPayloads } from '../stepPayloads.main.ts';
 import { ToolKinds } from '../../toolKinds.main.ts';
@@ -97,6 +100,12 @@ export class PermissionRequests {
     if (!questions || !first) return undefined;
     const toolUseId = AskText.plain(ask.tool_use_id);
     return { id, tool: AskedQuestions.TOOL, question: first.question, questions, ...(toolUseId && { toolUseId }) };
+  }
+
+  // What the chat shows of claude's request with the ID id (ask) to use a tool of the app's
+  // own that needs your permission each time: what the tool asks (permission).
+  static ofAppTool(id: string, ask: ToolPermissionAsk, { question, reason, subject, allowLabel }: ToolPermission): PermissionRequest {
+    return { id, tool: AskText.toolOf(ask), question, reason, subject: subject.slice(0, StepPayloads.MAX_PAYLOAD), ...(allowLabel && { allowLabel }) };
   }
 
   // The question to put to you about the call, in Claude Code's words when it sends its

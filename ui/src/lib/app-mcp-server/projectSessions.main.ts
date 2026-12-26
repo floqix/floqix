@@ -38,6 +38,12 @@ export class ProjectSessions {
     return [new ProjectSessions(undefined, undefined, inNone), ...on(undefined), ...all.hosts().flatMap(on)];
   }
 
+  // The project among projects that the session whose ID is tabId is in, or undefined when
+  // none has it.
+  static withSession(projects: ProjectSessions[], tabId: number | undefined) {
+    return projects.find((project) => project.sessions.some((session) => session.id === tabId));
+  }
+
   // The project with only its sessions in state, one of SessionFields.states(), or with all
   // of them for undefined.
   inState(state: string | undefined) {

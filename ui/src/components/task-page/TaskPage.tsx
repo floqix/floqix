@@ -7,10 +7,13 @@ import { TaskImages } from '@/components/task-editor/lib/taskImages';
 import { TaskText } from '@/components/task-editor/lib/taskText';
 import type { Project, Tab, Task } from '@/lib/bridge';
 import { ToDoNote } from '@/lib/toDoNote';
+import { CreatedByNote } from './components/CreatedByNote';
 import { SavedNote } from './components/SavedNote';
 
 // A task's page (task), which opens in the Tasks page's place, in the chat's: the task in
-// the editor every task's page is drawn with (TaskEditor), headed "Task". What you type or
+// the editor every task's page is drawn with (TaskEditor), headed "Task", and for one that
+// Claude created, in which session (CreatedByNote), whose chat it opens if you haven't deleted
+// it since (creator), as Open session does the other's, below. What you type or
 // pick goes to onChange, with nothing to save, as Linear's and Notion's pages keep theirs:
 // a project as you pick it, from projects, and the name and description once you stop
 // typing for a moment, as you leave the field, and as the page closes (see TaskText), so
@@ -36,13 +39,14 @@ import { SavedNote } from './components/SavedNote';
 interface TaskPageProps {
   task: Task;
   session: Tab | undefined;
+  creator: Tab | undefined;
   projects: Project[];
   onChange: (changes: Partial<Omit<Task, 'id'>>) => void;
   onOpenSession: (id: number) => void;
   onBack: () => void;
 }
 
-export function TaskPage({ task, session, projects, onChange, onOpenSession, onBack }: TaskPageProps) {
+export function TaskPage({ task, session, creator, projects, onChange, onOpenSession, onBack }: TaskPageProps) {
   const [saved, setSaved] = useState(false);
   const [started] = useState(task.status !== 'none');
   const text = TaskText.useTaskText(task, handleChange, { keepsName: true });
@@ -72,7 +76,12 @@ export function TaskPage({ task, session, projects, onChange, onOpenSession, onB
 
   return (
     <TaskEditor
-      label="Task"
+      label={
+        <>
+          Task
+          {task.createdBy && <CreatedByNote createdBy={task.createdBy} session={creator} onOpenSession={onOpenSession} />}
+        </>
+      }
       text={text}
       images={images}
       projects={projects}

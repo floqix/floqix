@@ -25,6 +25,29 @@ test('hands out ids from 1 when given no first', () => {
   assert.equal(id, 1);
 });
 
+test('takes an ID that was given elsewhere, and goes on after it', () => {
+  // Given
+  const ids = new IdSource(5);
+
+  // When
+  const handedOut = [ids.newId(5), ids.newId(8), ids.newId()];
+
+  // Then
+  assert.deepEqual(handedOut, [5, 8, 9]);
+});
+
+test('gives the next one instead of an ID it has handed out already', () => {
+  // Given
+  const ids = new IdSource(5);
+  ids.newId();
+
+  // When
+  const id = ids.newId(5);
+
+  // Then
+  assert.equal(id, 6);
+});
+
 test('says the id the next new one gets', () => {
   // Given
   const ids = new IdSource(5);

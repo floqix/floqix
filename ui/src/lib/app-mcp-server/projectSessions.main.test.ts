@@ -42,6 +42,17 @@ test('a project with only its sessions in one state is the same project', () => 
   assert.deepEqual({ id: working.id, heading: working.heading(), sessions: working.sessions.map(({ title }) => title) }, { id: 1, heading: garden.heading(), sessions: ['Prune the roses'] });
 });
 
+test('a session is found in its project, or among those in none, and one that is gone in neither', () => {
+  // Given
+  const projects = ProjectSessions.of(new MockSavedTabs().allSessions());
+
+  // When
+  const found = [MockSavedTabs.ON_TASK, MockSavedTabs.ON_NO_TASK, 99, undefined].map((id) => ProjectSessions.withSession(projects, id)?.name);
+
+  // Then
+  assert.deepEqual(found, ['Garden', 'No project', undefined, undefined]);
+});
+
 test('in no state, a project has all its sessions', () => {
   // Given
   const [, garden] = ProjectSessions.of(new MockSavedTabs().allSessions());
