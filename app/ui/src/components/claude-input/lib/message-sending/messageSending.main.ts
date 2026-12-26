@@ -1,22 +1,28 @@
-// Runs in the main process (see the top of main.ts): taking the messages you send in a
-// chat, one that starts a run, and one steered into the run under way. It checks each and
-// copies its files, and then publishes it on the app's event bus (see AppEventBus), for
-// MessageDispatcher to hand to the claude the chat works with.
+// Runs in the main process (see the top of main.ts): sending Claude the messages of a chat,
+// one that starts a run, and one steered into the run under way. It checks each and copies its
+// files, and then publishes it on the app's event bus (see AppEventBus), for MessageDispatcher
+// to hand to the claude the chat works with (see "The app's event bus" in CLAUDE.md, in
+// src/lib/).
 import fs from 'node:fs';
-import type { WebContents } from 'electron';
 import { AppEventBus } from '../../../../lib/appEventBus.main.ts';
-import type { ForkPoint, ModelPick, PermissionMode, SendResult } from '../../../../lib/bridge.ts';
+import type { AskRequest, PermissionMode, SendResult, SteerRequest } from '../../../../lib/bridge.ts';
 import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
-import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
+import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
 import { Attachments } from '../attachments/attachments.main.ts';
-import { MessageSentEvent } from '../bus-events/messageSentEvent.main.ts';
-import { MessageSteeredEvent } from '../bus-events/messageSteeredEvent.main.ts';
-import { ChatRuns } from '../chatRuns.main.ts';
-import { ClaudeRuns } from '../claudeRuns.main.ts';
+import { MessageSentEvent } from './bus-events/messageSentEvent.main.ts';
+import { MessageSteeredEvent } from './bus-events/messageSteeredEvent.main.ts';
+import { ChatRuns } from '../chat-runs/chatRuns.main.ts';
+import type { ClaudeRun } from '../chat-runs/claudeRun.main.ts';
+import type { ChatPage } from '../chat-page/chatPage.main.ts';
+import { ModelPicks } from '../modelPicks.main.ts';
 import { PageInput } from '../pageInput.main.ts';
 import { SessionFolder } from '../sessionFolder.main.ts';
 import { TabClaude } from '../tab-claude/tabClaude.main.ts';
+import { AskRequestCheck } from './askRequestCheck.main.ts';
 import { ForkNote } from './forkNote.main.ts';
+
+// Hands each message published here to the claude of its chat.
+import './messageDispatcher.main.ts';
 
 export class MessageSending {
   // The permission modes the page can ask for, as claude's --permission-mode flag names
@@ -27,40 +33,40 @@ export class MessageSending {
   // What the page is told of a message that came too late to steer.
   private static readonly TOO_LATE: SendResult = { error: "Claude finished before the message could join its turn, so it's sent next instead." };
 
-  // Has the claude of the tab with the ID tabId answer a message (prompt) in its chat, with
-  // any files attached to it (their paths on disk; images go inside the message, see
-  // Attachments.messageContent in attachments.main.ts), in the given permission mode, with
-  // the model and effort level picked (pick), in a run with the page's ID runId (see
-  // ChatRuns), which is there from the start, for you to stop. What comes of it goes to the
-  // page (sender), as TabClaude says.
+  // Has the claude of the chat in page answer a message (request; see AskRequest), in a run with
+  // the page's ID for it (see ChatRuns), which is there from the start, for you to stop, and
+  // returns {} with the message on its way, or { error } when the page asked for it in a way
+  // that can't be one (see AskRequestCheck). What comes of it goes to the page, as TabClaude
+  // says.
+  static ask(page: ChatPage, request: AskRequest): SendResult {
+    const problem = AskRequestCheck.problemWith(request);
+    if (problem) return { error: problem };
+    void MessageSending.send(ChatRuns.start(page, request.runId), request);
+    return {};
+  }
+
+  // Sends the message that request asks for, in the run it starts (run), which ends with what
+  // went wrong when it can't go, such as a file attached to it that has gone.
   //
   // The message goes on in the session of the chat's last answer (sessionId), in the chat's
   // folder (cwd), or starts one, a fork's own from where it forks (forkFrom; see
-  // MessageDispatcher). A fork's first message also tells its Claude about the folders
-  // its conversation worked in before (formerFolders; see ForkNote). The prompt goes in on stdin, so no shell or quoting is
-  // involved.
+  // TabClaude.ask). A fork's first message also tells its Claude about the folders its
+  // conversation worked in before (formerFolders; see ForkNote). The prompt goes in on stdin,
+  // so no shell or quoting is involved.
   //
   // A chat whose session is on a host has its claude run there, through the app's
   // client of the host (host; see TabClaude), in its project's folder there, which the
   // host server checks as it starts claude. claude there can't read files on the local
   // machine, so only images go with its messages (see Attachments.hostMessageContent).
-  static async ask(
-    sender: WebContents,
-    runId: string,
-    tabId: number,
-    prompt: string,
-    sessionId: string | null,
-    forkFrom: ForkPoint | null,
-    permissionMode: PermissionMode,
-    pick: ModelPick,
-    files: string[] = [],
-    cwd: string | undefined = undefined,
-    formerFolders: string[] = [],
-    host: HostClient | undefined = undefined,
-  ): Promise<void> {
-    const run = ClaudeRuns.newRun(runId, tabId);
-    ChatRuns.keep(runId, run);
-    const fail = (error: string) => ClaudeRuns.deliver(sender, runId, run, { error }, true);
+  private static async send(run: ClaudeRun, request: AskRequest) {
+    const { runId, prompt, sessionId, permissionMode, files = [] } = request;
+    // What a page may leave out (see AskRequestCheck): a session that isn't in a project has no
+    // folder, and its claude starts where the app did.
+    const cwd = request.cwd ?? undefined;
+    const forkFrom = request.forkFrom ?? null;
+    const pick = request.pick ?? ModelPicks.NONE;
+    const host = request.hostId == null ? undefined : HostClients.of(request.hostId);
+    const fail = (error: string) => run.end({ error });
     if (!MessageSending.PERMISSION_MODES.includes(permissionMode)) return fail(`The app doesn't know the permission mode "${permissionMode}".`);
     if (!Attachments.filesAreValid(files)) return fail("The app couldn't tell which files were attached.");
     if (host && cwd === undefined) return fail(`The app couldn't tell which folder on ${host.host.name} the session is in.`);
@@ -72,28 +78,27 @@ export class MessageSending {
       content = await MessageSending.messageContent(prompt, files, host !== undefined);
       // A fork's first message tells its Claude where it works now (see
       // ForkNote).
-      if (forkFrom && !sessionId) content = ForkNote.withNote(content, prompt, ForkNote.of(cwd, formerFolders));
+      if (forkFrom && !sessionId) content = ForkNote.withNote(content, prompt, ForkNote.of(cwd, request.formerFolders ?? []));
       // Made now, so files on a message steered in later can be read in this run too.
       await fs.promises.mkdir(Attachments.FOLDER, { recursive: true });
     } catch (error) {
       // What messageContent and mkdir reject with is always an Error.
       return fail((error as Error).message);
     }
-    AppEventBus.bus.publish(new MessageSentEvent({ page: sender, runId, tabId, content, permissionMode, pick, sessionId, forkFrom, cwd, host }));
+    AppEventBus.bus.publish(new MessageSentEvent({ runId, content, permissionMode, pick, sessionId, forkFrom, cwd, host }));
   }
 
-  // Steers a message, with any files attached to it, into the run with the ID runId while
-  // claude works on it (see ask), and resolves with {} once it's on its way, or
-  // { error } when it couldn't go: the run has ended, or a file couldn't be attached.
-  // messageId is the page's ID for the message.
-  static async steer(runId: string, messageId: string, prompt: string, files: string[] = []): Promise<SendResult> {
+  // Steers a message, with any files attached to it, into a run while claude works on it (see
+  // SteerRequest), and resolves with {} once it's on its way, or { error } when it couldn't go:
+  // the run has ended, or a file couldn't be attached.
+  static async steer({ runId, messageId, prompt, files = [] }: SteerRequest): Promise<SendResult> {
     const run = ChatRuns.get(runId);
-    if (!run?.steer) return MessageSending.TOO_LATE;
+    if (!run?.canSteer()) return MessageSending.TOO_LATE;
     if (!PageInput.isId(messageId)) return { error: "The app couldn't tell which message to steer." };
     if (!Attachments.filesAreValid(files)) return { error: "The app couldn't tell which files were attached." };
     let content: MessageContent;
     try {
-      content = await MessageSending.messageContent(prompt, files, TabClaude.of(run.tabId)?.onHost() ?? false);
+      content = await MessageSending.messageContent(prompt, files, TabClaude.of(run.page.tabId)?.onHost() ?? false);
     } catch (error) {
       // What messageContent rejects with is always an Error.
       return { error: (error as Error).message };

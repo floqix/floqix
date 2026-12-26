@@ -1,16 +1,19 @@
 // Runs in the main process (see the top of main.ts): checks a prompt the page sends (see
 // AskRequest), as the page can't be trusted, before it starts a run.
 import path from 'node:path';
-import type { AskRequest } from '../../../lib/bridge.ts';
-import { HostClients } from '../../../lib/host-clients/hostClients.main.ts';
-import { SessionStore } from '../../../services/session-store/sessionStore.main.ts';
-import { ChatRuns } from './chatRuns.main.ts';
-import { ModelPicks } from './modelPicks.main.ts';
-import { PageInput } from './pageInput.main.ts';
+import type { AskRequest } from '../../../../lib/bridge.ts';
+import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
+import { SessionStore } from '../../../../services/session-store/sessionStore.main.ts';
+import { ChatRuns } from '../chat-runs/chatRuns.main.ts';
+import { ModelPicks } from '../modelPicks.main.ts';
+import { PageInput } from '../pageInput.main.ts';
 
 export class AskRequestCheck {
   // Why the app can't start a run for request, or undefined when it can. What a page may
-  // leave out (see 'claude:ask' in ClaudeInput.main.ts) can be missing.
+  // leave out can be missing: forkFrom from a session that isn't a fork waiting for its first
+  // message, formerFolders from one that isn't a fork in a worktree of its own, hostId from one
+  // on the local machine, and pick from a page that doesn't know of picking a model, which
+  // leaves both to Claude Code's settings.
   static problemWith({ runId, tabId, forkFrom, pick, formerFolders, hostId }: AskRequest) {
     if (!PageInput.isId(runId) || ChatRuns.get(runId)) return "The app couldn't tell which run this is.";
     if (!SessionStore.isTabId(tabId)) return "The app couldn't tell which session the message is in.";

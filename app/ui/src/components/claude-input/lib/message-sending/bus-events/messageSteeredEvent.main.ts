@@ -1,8 +1,8 @@
 // Runs in the main process (see the top of main.ts): you've steered a message into the run that
 // a chat's claude works on (see MessageSending, which publishes this on the app's event bus).
 // MessageDispatcher subscribes to it, and hands the message to that claude.
-import { BusEvent } from '../../../../../../host/src/bus-events/busEvent.ts';
-import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
+import { BusEvent } from '../../../../../../../host/src/bus-events/busEvent.ts';
+import type { MessageContent } from '../../../../../lib/claude-client/claudeClient.main.ts';
 
 export class MessageSteeredEvent extends BusEvent {
   // The ID of the run, and the page's ID for the message.

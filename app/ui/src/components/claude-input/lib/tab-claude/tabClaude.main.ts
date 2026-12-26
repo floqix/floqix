@@ -7,8 +7,8 @@
 // project's folder, or a fork's own worktree; or when it has none the folder the app was
 // started from), on the session sessionId, or a new one forked from forkFrom, or else a
 // new conversation (see ClaudeSession.args in claudeSession.main.ts), in the given
-// permission mode at first. sender is the page that asked. TabClaude.start starts one for
-// a tab's chat, and TabClaude.of finds the one it works with.
+// permission mode at first. TabClaude.ask has the chat's claude answer a message, starting
+// one when it has none, and TabClaude.of finds the one it works with.
 //
 // It's closed once it has waited IDLE_MS for a message while it runs nothing in the
 // background, to free the memory it holds, and it ends when it fails, and when its tab
@@ -16,7 +16,7 @@
 // the same session, with the rules and folders you've allowed for it (see
 // SessionPermissions), as that claude knows nothing of what this one was allowed.
 //
-// What comes of each run goes to the page as it comes (see ClaudeRuns.tell):
+// What comes of each run goes to the page as it comes (see ClaudeRun, and ChatPage.tell):
 // - { type: 'step', runId, step } for each step Claude takes, as it takes it, and again
 //   each time it changes, such as when a tool call's result comes.
 // - { type: 'permissions', runId, permissions } each time what Claude waits on you to
@@ -46,8 +46,8 @@
 //   with when, which is kept for a chat that starts over too (see ReportedArtifacts in
 //   reportedArtifacts.main.ts).
 //
-// Until it answers, more messages can be steered into a run (see steer in
-// MessageDispatcher). claude takes one in while it works, at its next step, and answers
+// Until it answers, more messages can be steered into a run (see MessageSending.steer).
+// claude takes one in while it works, at its next step, and answers
 // it with the rest. One that comes as claude is already writing its answer gets an answer
 // of its own right after: then the earlier answer isn't final, and also has untaken, the
 // IDs of the messages it came before, and the run goes on. The run ends with the answer
@@ -116,9 +116,8 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { app, type WebContents } from 'electron';
-import type { AnswerContent, Artifact, ForkPoint, ModelPick, PermissionDecision, PermissionMode, SlashCommand, Step, TaskCustomizations, TaskOutput } from '../../../../lib/bridge.ts';
-import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
+import { app } from 'electron';
+import type { AnswerContent, Artifact, ModelPick, PermissionDecision, PermissionMode, SlashCommand, Step, TaskCustomizations, TaskOutput } from '../../../../lib/bridge.ts';
 import { AllSessions } from '../../../../lib/allSessions.main.ts';
 import { AppMcpServer } from '../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import type { ClaudeCli } from '../../../../lib/claude-cli/claudeCli.main.ts';
@@ -141,8 +140,9 @@ import { ClaudeStart } from './claude-start/claudeStart.main.ts';
 import { ForkPoints } from './forkPoints.main.ts';
 import { contextOf } from '../../components/text-box/components/context-meter/ContextMeter.main.ts';
 import type { QuestionsReply } from '../askedQuestions.main.ts';
-import { ChatRuns } from '../chatRuns.main.ts';
-import { ClaudeRuns } from '../claudeRuns.main.ts';
+import type { ChatPage } from '../chat-page/chatPage.main.ts';
+import { ChatRuns } from '../chat-runs/chatRuns.main.ts';
+import type { ClaudeRun } from '../chat-runs/claudeRun.main.ts';
 import { ClaudeProblems } from './claude-problems/claudeProblems.main.ts';
 import { CommandOutputReader } from './commandOutputReader.main.ts';
 import { ModelSettings } from '../model-settings/modelSettings.main.ts';
@@ -156,18 +156,18 @@ import { SettingsSwitcher } from './settingsSwitcher.main.ts';
 import { CustomizationsLookup } from './customizations-lookup/customizationsLookup.main.ts';
 import { SlashCommandLookup } from './slashCommandLookup.main.ts';
 import { SlashCommandReplies } from './slashCommandReplies.main.ts';
-import { StepList } from '../stepList.ts';
 import { BackgroundTaskTracker } from './backgroundTaskTracker.main.ts';
 import { UsageLimits } from './usageLimits.main.ts';
+import type { ClaudeOptions } from '../interfaces/ClaudeOptions.main.ts';
 import type { HostClaudeRecord } from '../interfaces/HostClaudeRecord.main.ts';
-import type { Run } from '../interfaces/Run.main.ts';
+import type { RunningClaude } from '../interfaces/RunningClaude.main.ts';
+import type { SentMessage } from '../interfaces/SentMessage.main.ts';
 
-// A run waiting its turn (see ask): the page that asked for it (from), its ID, the run,
-// and its message (content), the permission mode it goes in (wanted), and the model and
-// effort level it goes with (pick).
-type WaitingRun = { from: WebContents; id: string; run: Run; content: MessageContent; wanted: PermissionMode; pick: ModelPick };
+// A run waiting its turn (see take), with its message (content), the permission mode it goes
+// in (wanted), and the model and effort level it goes with (pick).
+type WaitingRun = { run: ClaudeRun; content: MessageContent; wanted: PermissionMode; pick: ModelPick };
 
-export class TabClaude implements ClaudeListener {
+export class TabClaude implements ClaudeListener, RunningClaude {
   // How long a run waits, after an earlier answer, for claude to start on the messages it
   // hasn't taken in, or to tell Claude that a task in the background ended (see the top
   // of this file). It starts at once when it does.
@@ -234,12 +234,8 @@ export class TabClaude implements ClaudeListener {
   private readonly problems: ClaudeProblems;
   // Tells what watches the host it runs on, or the local machine, what it runs into there.
   private readonly healthSignals: HostHealthSignals;
-  // Where a turn claude starts by itself is kept as a run of its own (see adopt), as the
-  // chat keeps the runs it asks for.
-  private readonly keepRun: (runId: string, run: Run) => void;
-  // The page the chat is in, which what comes of claude's runs goes to: the one that
-  // asked last.
-  private page: WebContents;
+  // The page the chat is in, which is told what claude does: the one that asked last.
+  private page: ChatPage;
   // The session claude works in, and the model, as it last said.
   private session: string | undefined;
   private model: string | undefined;
@@ -249,7 +245,7 @@ export class TabClaude implements ClaudeListener {
   // The slash commands it has, once it has said, as it does when they change (see
   // commandsChanged).
   private slashCommands: SlashCommand[] | undefined;
-  private readonly steps = new ClaudeSteps((call) => ClaudeRuns.tell(this.page, this.tabId, { type: 'background', call }));
+  private readonly steps = new ClaudeSteps((call) => this.page.tell({ type: 'background', call }));
   private readonly forkPoints = new ForkPoints();
   private readonly backgroundTasks = new BackgroundTaskTracker();
   private stderr = '';
@@ -275,8 +271,8 @@ export class TabClaude implements ClaudeListener {
   // Whether the page was last told that claude has work under way (see tellBusy).
   private toldBusy = false;
   // The run claude works on now, and the runs waiting their turn, the next first (see
-  // ask): one the chat asks for while claude works on a turn it started by itself.
-  private current: { id: string; run: Run } | null = null;
+  // take): one the chat asks for while claude works on a turn it started by itself.
+  private current: ClaudeRun | null = null;
   private readonly waiting: WaitingRun[] = [];
   // The run claude is about to start on, until it has its message (see begin).
   private starting: WaitingRun | undefined;
@@ -290,24 +286,17 @@ export class TabClaude implements ClaudeListener {
   private readonly whenClosed = Promise.withResolvers<void>();
 
   // Resolves once claude has exited, or failed to start: Node closes it either way.
-  readonly closed = this.whenClosed.promise;
+  private readonly closed = this.whenClosed.promise;
 
-  private constructor(
-    tabId: number,
-    sender: WebContents,
-    cwd: string | undefined,
-    host: HostClient | undefined,
-    permissionMode: PermissionMode,
-    pick: ModelPick,
-    sessionId: string | null,
-    forkFrom: ForkPoint | null,
-    keepRun: (runId: string, run: Run) => void,
-    left?: HostClaudeRecord,
-  ) {
+  // The claude of the chat in page, started with options, or the one that was left running
+  // when the app last quit, taken up as its record says (left).
+  private constructor(page: ChatPage, options: ClaudeOptions, left?: HostClaudeRecord) {
+    const { tabId } = page;
+    const { cwd, host, permissionMode, pick, sessionId } = options;
+    this.page = page;
     this.tabId = tabId;
     this.cwd = cwd;
     this.host = host;
-    this.keepRun = keepRun;
     const tasks = new SavedTasks(SessionStore.savedTabs, SessionStore.changeTask, SessionStore.addTask, SessionStore.deleteTasks);
     this.appServer = new AppMcpServer(this.reportArtifact, {
       tabId,
@@ -320,17 +309,7 @@ export class TabClaude implements ClaudeListener {
     this.cli =
       left && host
         ? host.takeUpClaude(left.progress)
-        : ClaudeStart.start({
-            tabId,
-            cwd,
-            host,
-            permissionMode,
-            pick,
-            sessionId,
-            forkFrom,
-            appServer: this.appServer,
-            skillsFolder: TabClaude.skillsFolderOf(tabId),
-          });
+        : ClaudeStart.start({ ...options, tabId, appServer: this.appServer, skillsFolder: TabClaude.skillsFolderOf(tabId) });
     this.claude = new ClaudeClient(this.cli, this, { takenUp: left !== undefined });
     this.settings = new SettingsSwitcher(this.claude, host, left?.mode ?? SettingsSwitcher.claudeMode(permissionMode), pick);
     this.permissions = new SessionPermissions(tabId, this.claude, this.appServer);
@@ -340,7 +319,6 @@ export class TabClaude implements ClaudeListener {
       () => HostHealths.of(host),
       () => host && HostSignIns.of(host.host.id),
     );
-    this.page = sender;
     this.session = sessionId ?? undefined;
     this.outputReader = new CommandOutputReader(
       () => (this.ending || this.catchingUp ? [] : this.steps.commandsToRead()),
@@ -369,47 +347,54 @@ export class TabClaude implements ClaudeListener {
     return CustomizationsLookup.read(ClaudeStart.startForLookup('task-skills', cwd, host, TabClaude.taskSkillsFolder()));
   }
 
-  // Starts a claude for the chat of the tab with the ID tabId (see the top of this file),
-  // in the folder cwd, on host when the session is on one, with the model and effort level
-  // picked (pick), which the chat then works with, in place of any it worked with before.
-  // keepRun keeps a turn it starts by itself as a run of its own (see adopt).
-  static start(
-    tabId: number,
-    sender: WebContents,
-    cwd: string | undefined,
-    host: HostClient | undefined,
-    permissionMode: PermissionMode,
-    pick: ModelPick,
-    sessionId: string | null,
-    forkFrom: ForkPoint | null,
-    keepRun: (runId: string, run: Run) => void,
-  ) {
-    const claude = new TabClaude(tabId, sender, cwd, host, permissionMode, pick, sessionId, forkFrom, keepRun);
-    TabClaude.claudes.set(tabId, claude);
+  // Has the claude that the chat of run works with answer the run's message (message): now,
+  // while it works on nothing, or else once it has done with the runs before it.
+  //
+  // The chat's claude takes the message when it works in the session the chat goes on in
+  // (sessionId, the session of the chat's last answer) and the chat's folder (cwd).
+  // Otherwise another starts for it, and the one before it ends: for the chat's first
+  // message, for a fork's first, which starts the fork's own session (forkFrom; see
+  // ClaudeSession.args in claudeSession.main.ts), and once the chat's claude has been
+  // closed or has failed.
+  static ask(run: ClaudeRun, message: SentMessage) {
+    const { page } = run;
+    let claude = TabClaude.of(page.tabId);
+    if (claude && !claude.takes(message)) {
+      claude.end();
+      claude = undefined;
+    }
+    claude ??= TabClaude.start(page, message);
+    claude.take(run, message);
+  }
+
+  // Starts a claude for the chat in page (see the top of this file), which the chat then works
+  // with, in place of any it worked with before.
+  private static start(page: ChatPage, options: ClaudeOptions) {
+    const claude = new TabClaude(page, options);
+    TabClaude.claudes.set(page.tabId, claude);
     return claude;
   }
 
   // Takes up each claude that the app left at work on a host when it last quit (see the top
-  // of this file), for the chats in the page sender, the first time the page asks what runs.
-  // hostOf gives the host with an ID, and keepRun keeps each run as the chat's own. One whose
-  // tab or host has gone is forgotten, and its host, if there is one, is told to end it as the
-  // app connects there (see HostConnection.sweep).
-  static takeUpLeft(sender: WebContents, hostOf: (hostId: number) => HostClient | undefined, keepRun: (runId: string, run: Run) => void) {
+  // of this file), the first time the page asks what runs. pageOf gives the page of the chat
+  // of the tab with an ID. One whose tab or host has gone is forgotten, and its host, if there
+  // is one, is told to end it as the app connects there (see HostConnection.sweep).
+  static takeUpLeft(pageOf: (tabId: number) => ChatPage) {
     if (TabClaude.tookUp) return;
     TabClaude.tookUp = true;
     const tabs = new Set(SessionStore.savedTabs()?.tabs.map((tab) => tab.id));
     for (const record of TabClaude.records().all()) {
-      const host = hostOf(record.hostId);
-      if (host && tabs.has(record.tabId)) TabClaude.takeUp(record, sender, host, keepRun);
+      const host = HostClients.of(record.hostId);
+      if (host && tabs.has(record.tabId)) TabClaude.takeUp(record, pageOf(record.tabId), host);
       else TabClaude.records().forget(record.tabId);
     }
   }
 
-  // Takes up the claude that record tells of, on host.
-  private static takeUp(record: HostClaudeRecord, sender: WebContents, host: HostClient, keepRun: (runId: string, run: Run) => void) {
+  // Takes up the claude that record tells of, on host, for the chat in page.
+  private static takeUp(record: HostClaudeRecord, page: ChatPage, host: HostClient) {
     const { tabId, cwd, pick, session, grants } = record;
     SessionPermissions.takeUp(tabId, grants);
-    TabClaude.claudes.set(tabId, new TabClaude(tabId, sender, cwd, host, 'manual', pick, session ?? null, null, keepRun, record));
+    TabClaude.claudes.set(tabId, new TabClaude(page, { cwd, host, permissionMode: 'manual', pick, sessionId: session ?? null, forkFrom: null }, record));
   }
 
   private static records() {
@@ -445,10 +430,16 @@ export class TabClaude implements ClaudeListener {
     if (SessionSkills.sync(skills, folders)) TabClaude.of(tabId)?.reloadSkills(SessionSkills.linked(skills));
   }
 
-  // What Claude has reported it made in the chat of the tab with the ID tabId since the app
-  // started (see ReportedArtifacts), the first first.
-  static reportedIn(tabId: number) {
-    return ReportedArtifacts.of(tabId);
+  // Tells page, whose chat has started over, all it may not have of the chat's claude beyond the
+  // chat's runs (see ChatRuns.replay), as run events in the order they'd have come: each
+  // subagent and command it runs in the background of an answer it has given, as claude last
+  // said of it; each thing Claude has reported it made in the chat since the app started (see
+  // ReportedArtifacts); and whether it has work under way.
+  static replay(page: ChatPage) {
+    const claude = TabClaude.of(page.tabId);
+    for (const call of claude?.steps.inBackground() ?? []) page.tell({ type: 'background', call });
+    for (const artifact of ReportedArtifacts.of(page.tabId)) page.tell({ type: 'artifact', artifact });
+    page.tell({ type: 'busy', busy: claude?.busy() ?? false });
   }
 
   // Lets go of the chat of the tab with the ID tabId, as the tab, or a project with it, is
@@ -488,11 +479,11 @@ export class TabClaude implements ClaudeListener {
     return path.join(app.getPath('userData'), 'chat-skills', String(tabId));
   }
 
-  // Whether it can take the chat's next message, in the session wanted and the folder
-  // folder, on host or on the local machine: it's still there, and works in that session and
-  // folder, there.
-  takes(wanted: string | null, folder: string | undefined, host: HostClient | undefined) {
-    return !this.ending && folder === this.cwd && host === this.host && wanted !== null && wanted === this.session;
+  // Whether it can take the chat's next message, which goes on in the session sessionId, in the
+  // folder cwd, on host or on the local machine: it's still there, and works in that session
+  // and folder, there.
+  private takes({ sessionId, cwd, host }: ClaudeOptions) {
+    return !this.ending && cwd === this.cwd && host === this.host && sessionId !== null && sessionId === this.session;
   }
 
   // Whether it runs on a host, which can't read files on the local machine.
@@ -506,20 +497,23 @@ export class TabClaude implements ClaudeListener {
     return this.cli.pid();
   }
 
-  // Has claude answer a message (content) in the run with the ID runId (run), in the
-  // permission mode it goes in (wanted), with the model and effort level it goes with
-  // (pick): now, while claude works on nothing, or else once it has done with the runs
-  // before it. from is the page that asked, which the run's events go to. Stopping one that
-  // waits drops it before claude has it.
-  ask(from: WebContents, runId: string, run: Run, content: MessageContent, wanted: PermissionMode, pick: ModelPick) {
+  // Takes the message of run, which claude answers now, while it works on nothing, or else once
+  // it has done with the runs before it.
+  private take(run: ClaudeRun, { content, permissionMode, pick }: SentMessage) {
+    const entry: WaitingRun = { run, content, wanted: permissionMode, pick };
     if (!this.current && this.waiting.length === 0 && !this.catchingUp) {
-      void this.begin(from, runId, run, content, wanted, pick, false);
+      void this.begin(entry, false);
       return;
     }
-    const entry: WaitingRun = { from, id: runId, run, content, wanted, pick };
-    this.waiting.push(entry);
-    run.interrupt = () => this.drop(entry);
+    this.wait(entry);
     this.keepRecord();
+  }
+
+  // Has a run (entry) wait its turn, after those already waiting. Stopping it meanwhile drops
+  // it before claude has it.
+  private wait(entry: WaitingRun) {
+    this.waiting.push(entry);
+    entry.run.waitsInLine(() => this.drop(entry));
   }
 
   // Whether claude has work under way for the chat: a turn; a command or subagent it runs
@@ -529,15 +523,8 @@ export class TabClaude implements ClaudeListener {
   // tab as at work until none is left (see 'busy' in RunEvent), so, as the user asked, a
   // tab isn't done while anything works on in the background, nor done and then at work
   // again as Claude starts on what came of it.
-  busy() {
+  private busy() {
     return this.current !== null || this.catchingUp !== undefined || this.backgroundTasks.running() || this.steps.anyInBackground() || this.backgroundTasks.pending();
-  }
-
-  // The subagents and commands it runs in the background of answers it has given, each
-  // as claude last said of it (see ClaudeSteps in claudeSteps.main.ts), for a chat that
-  // starts over.
-  inBackground() {
-    return this.steps.inBackground();
   }
 
   // Asks claude for the end of what the command with the task ID taskId has printed, and
@@ -567,10 +554,10 @@ export class TabClaude implements ClaudeListener {
   // Ends it for good, as deleting its tab does: claude stops its turn and any command
   // it's running, drops the messages it hasn't started on, and exits as stdin closes.
   // What it was answering goes unanswered, as do the runs waiting for it.
-  end() {
+  private end() {
     if (this.ending) return;
     this.claude.interrupt({ cancelQueued: true });
-    for (const each of this.waiting.splice(0)) ClaudeRuns.deliver(each.from, each.id, each.run, { stopped: true }, true);
+    for (const { run } of this.waiting.splice(0)) run.end({ stopped: true });
     this.close();
     this.finishRun({ stopped: true, title: this.title, steps: this.steps.take() });
   }
@@ -601,7 +588,7 @@ export class TabClaude implements ClaudeListener {
     });
   }
 
-  // Has claude start on the run's message, in the permission mode it goes in (wanted),
+  // Has claude start on a run (entry), in the permission mode its message goes in (wanted),
   // with the model and effort level it goes with (pick). A run that waited (waited) is
   // told to the page again as it starts, as the page may have taken up a turn claude
   // started by itself meanwhile. Until claude has the message, stopping the run ends it
@@ -611,23 +598,24 @@ export class TabClaude implements ClaudeListener {
   // by the run it sent. A claude on a host isn't asked for the model it works with, as
   // the text box shows what's picked, or else what Claude Code's settings give here (see
   // ModelPicker).
-  private async begin(from: WebContents, runId: string, run: Run, content: MessageContent, wanted: PermissionMode, pick: ModelPick, waited: boolean) {
-    this.page = from;
-    this.current = { id: runId, run };
-    this.starting = { from, id: runId, run, content, wanted, pick };
+  private async begin(entry: WaitingRun, waited: boolean) {
+    const { run, content, wanted, pick } = entry;
+    this.page = run.page;
+    this.current = run;
+    this.starting = entry;
     this.tellBusy();
     clearTimeout(this.idle);
-    if (waited) this.tellRun(runId, run);
-    run.interrupt = () => {};
+    if (waited) run.show();
+    run.leavesLine();
     const problem = (await this.settings.switchMode(wanted)) ?? (await this.settings.switchPick(pick));
     // claude may have ended meanwhile, which ended the run too.
-    if (this.current?.run !== run) return;
+    if (this.current !== run) return;
     this.starting = undefined;
     if (problem) return this.finishRun({ error: problem });
-    if (run.stopping) return this.finishRun({ stopped: true });
-    this.workOn(run);
+    if (run.isStopping()) return this.finishRun({ stopped: true });
+    run.workedOnBy(this);
     if (!this.host) void this.tellSettings();
-    this.write(runId, content);
+    this.write(run.id, content);
   }
 
   // Has claude say the model and effort level it works with, which go to the page when the chat
@@ -635,16 +623,7 @@ export class TabClaude implements ClaudeListener {
   // for every chat that hasn't picked them; a chat that has shows its picks.
   private async tellSettings() {
     const settings = await ModelSettings.inUse(this.claude);
-    if (settings && this.settings.hasNoPick()) Bridge.send(this.page, 'claude:settings', settings);
-  }
-
-  // Takes the run up as the one claude works on: a message steered into it is written to
-  // claude, a stop stops claude's turn, and your answers to what Claude asks go to claude.
-  private workOn(run: Run) {
-    run.steer = this.write;
-    run.interrupt = this.interrupt;
-    run.answerPermission = this.answerPermission;
-    run.answerQuestions = this.answerQuestions;
+    if (settings && this.settings.hasNoPick()) this.page.tellSettings(settings);
   }
 
   // Drops a run that waits its turn (entry), as you've stopped it before claude has it: it
@@ -653,7 +632,7 @@ export class TabClaude implements ClaudeListener {
     const index = this.waiting.indexOf(entry);
     if (index < 0) return;
     this.waiting.splice(index, 1);
-    ClaudeRuns.deliver(entry.from, entry.id, entry.run, { stopped: true }, true);
+    entry.run.end({ stopped: true });
   }
 
   // Takes up a turn claude started by itself as a run of its own, which the page takes
@@ -661,20 +640,12 @@ export class TabClaude implements ClaudeListener {
   // you, and its answer; or the run that says claude ended on work in the background (see
   // cutOff).
   private adopt() {
-    const runId = crypto.randomUUID();
-    const run = ClaudeRuns.newRun(runId, this.tabId);
-    this.keepRun(runId, run);
-    this.current = { id: runId, run };
+    const run = ChatRuns.start(this.page, crypto.randomUUID());
+    this.current = run;
     clearTimeout(this.idle);
-    this.workOn(run);
-    this.tellRun(runId, run);
+    run.workedOnBy(this);
+    run.show();
     this.tellBusy();
-  }
-
-  // Tells the page about the run claude works on now, for it to take up as its own.
-  private tellRun(runId: string, run: Run) {
-    const { finished, stopping, turnStartedAt } = run;
-    ClaudeRuns.tell(this.page, this.tabId, { type: 'run', runId, finished, stopping, turnStartedAt, steps: run.steps, permissions: run.permissions, answers: [] });
   }
 
   // Tells the page whether claude has work under way (see busy), each time that changes.
@@ -682,7 +653,7 @@ export class TabClaude implements ClaudeListener {
     const now = this.busy();
     if (now === this.toldBusy) return;
     this.toldBusy = now;
-    ClaudeRuns.tell(this.page, this.tabId, { type: 'busy', busy: now });
+    this.page.tell({ type: 'busy', busy: now });
   }
 
   // claude starts a turn by itself at once when a task in the background ends while it
@@ -701,30 +672,27 @@ export class TabClaude implements ClaudeListener {
 
   // Gives the page the answer held back at the end of claude's last turn (see held), as
   // one the run goes on after, now that claude has started the turn it went on to, or
-  // the run ends another way. A stop you asked for meanwhile is for that turn.
+  // the run ends another way.
   private release() {
-    const now = this.current;
-    if (!now || !this.held) return;
+    if (!this.current || !this.held) return;
     const { answer, at } = this.held;
     this.held = undefined;
     clearTimeout(this.stall);
-    const { stopping } = now.run;
-    ClaudeRuns.deliver(this.page, now.id, now.run, answer, false, at);
-    now.run.stopping = stopping;
+    this.current.answerHeldBack(answer, at);
   }
 
   // Ends the run claude works on with its last answer (answer, which came at the time
   // at, when it was held back), and goes on to the next waiting, if any.
   private finishRun(answer: AnswerContent, at?: number) {
-    const now = this.current;
-    if (!now) return;
+    const run = this.current;
+    if (!run) return;
     this.release();
     this.current = null;
     this.starting = undefined;
     clearTimeout(this.stall);
     this.permissions.clear();
     this.untaken.clear();
-    ClaudeRuns.deliver(this.page, now.id, now.run, answer, true, at);
+    run.end(answer, at);
     this.next();
     this.tellBusy();
     this.keepRecord();
@@ -734,13 +702,11 @@ export class TabClaude implements ClaudeListener {
   // ending, those waiting end without it.
   private next() {
     if (this.ending) {
-      for (const each of this.waiting.splice(0)) {
-        ClaudeRuns.deliver(each.from, each.id, each.run, { error: 'Claude Code exited before it could start on this message.' }, true);
-      }
+      for (const { run } of this.waiting.splice(0)) run.end({ error: 'Claude Code exited before it could start on this message.' });
       return;
     }
     const after = this.waiting.shift();
-    if (after) void this.begin(after.from, after.id, after.run, after.content, after.wanted, after.pick, true);
+    if (after) void this.begin(after, true);
     else this.rest();
   }
 
@@ -754,8 +720,7 @@ export class TabClaude implements ClaudeListener {
   }
 
   // Lets claude end, as closing its stdin does, once it has done what it was told; the
-  // chat's next message starts another (see MessageDispatcher in
-  // messageDispatcher.main.ts).
+  // chat's next message starts another (see ask).
   private readonly close = () => {
     if (this.ending) return;
     this.ending = true;
@@ -787,7 +752,6 @@ export class TabClaude implements ClaudeListener {
     if (this.catchingUp) return { ...this.catchingUp, waiting: this.waitingToKeep() };
     const progress = this.cli.progress();
     if (!this.host || !progress || !this.busy()) return undefined;
-    const now = this.starting ? null : this.current;
     return {
       tabId: this.tabId,
       hostId: this.host.host.id,
@@ -796,9 +760,7 @@ export class TabClaude implements ClaudeListener {
       session: this.session,
       mode: this.settings.mode(),
       pick: this.settings.pick(),
-      run: now
-        ? { id: now.id, turnStartedAt: now.run.turnStartedAt, stopping: now.run.stopping, answers: now.run.answers, numbered: now.run.answerNumbering.count() }
-        : undefined,
+      run: this.starting ? undefined : this.current?.kept(),
       held: this.held,
       waiting: this.waitingToKeep(),
       untaken: [...this.untaken],
@@ -812,7 +774,7 @@ export class TabClaude implements ClaudeListener {
   // The runs waiting for claude, as its record keeps them, the one it's about to start on
   // first, but not one you've stopped, which claude must never get.
   private waitingToKeep(): HostClaudeRecord['waiting'] {
-    return [...(this.starting ? [this.starting] : []), ...this.waiting].filter(({ run }) => !run.stopping).map(({ id, content, wanted, pick }) => ({ id, content, wanted, pick }));
+    return [...(this.starting ? [this.starting] : []), ...this.waiting].filter(({ run }) => !run.isStopping()).map(({ run, content, wanted, pick }) => ({ id: run.id, content, wanted, pick }));
   }
 
   // Takes up what the record of a claude left running (left) says of it: the run it works
@@ -823,18 +785,11 @@ export class TabClaude implements ClaudeListener {
     this.catchingUp = left;
     this.cli.setOutlivesApp(true);
     if (left.run) {
-      const run = ClaudeRuns.keptRun(this.tabId, left.run);
-      this.keepRun(left.run.id, run);
-      this.current = { id: left.run.id, run };
-      this.workOn(run);
+      this.current = ChatRuns.takeUp(this.page, left.run);
+      this.current.workedOnBy(this);
     }
     for (const id of left.untaken) this.untaken.add(id);
-    for (const { id, content, wanted, pick } of left.waiting) {
-      const entry: WaitingRun = { from: this.page, id, run: ClaudeRuns.newRun(id, this.tabId), content, wanted, pick };
-      entry.run.interrupt = () => this.drop(entry);
-      this.keepRun(id, entry.run);
-      this.waiting.push(entry);
-    }
+    for (const { id, content, wanted, pick } of left.waiting) this.wait({ run: ChatRuns.start(this.page, id), content, wanted, pick });
   }
 
   // A message that the app had read before it last quit (message) is taken in only for what it
@@ -874,12 +829,11 @@ export class TabClaude implements ClaudeListener {
     this.catchingUp = undefined;
     this.steps.setTimes(left.times);
     this.usageLimits.setReportedAt(left.rateLimitAt);
-    for (const call of this.steps.inBackground()) ClaudeRuns.tell(this.page, this.tabId, { type: 'background', call });
-    const now = this.current;
-    if (now) {
-      if (now.run.stopping) this.steps.stop();
-      now.run.steps = this.steps.underWay();
-      this.tellRun(now.id, now.run);
+    for (const call of this.steps.inBackground()) this.page.tell({ type: 'background', call });
+    const run = this.current;
+    if (run) {
+      if (run.isStopping()) this.steps.stop();
+      run.show(this.steps.underWay());
       this.showPermissions();
       if (left.held) this.hold(left.held.answer, left.held.at);
     } else this.next();
@@ -916,10 +870,10 @@ export class TabClaude implements ClaudeListener {
     if (TabClaude.quitting) return;
     if (byItself) this.healthSignals.claudeExited();
     this.catchingUp = undefined;
-    const now = this.current;
-    if (now) {
+    const run = this.current;
+    if (run) {
       const usage = this.usageLimits.latest();
-      this.finishRun(now.run.stopping ? { stopped: true, usage, title: this.title, steps: this.steps.take() } : { ...problem, usage, title: this.title, steps: this.steps.take() });
+      this.finishRun(run.isStopping() ? { stopped: true, usage, title: this.title, steps: this.steps.take() } : { ...problem, usage, title: this.title, steps: this.steps.take() });
     } else if (cutOff) this.cutOff(why);
     else this.next();
     this.steps.end();
@@ -943,10 +897,10 @@ export class TabClaude implements ClaudeListener {
   // turn that went wrong is forked where it ended, as a stopped one is: the conversation
   // goes on from there, and a rollback of the turn after it goes back to there (see
   // Rollback.points in rollback.ts).
-  private answerOf(run: Run, result: StreamMessage): AnswerContent {
+  private answerOf(run: ClaudeRun, result: StreamMessage): AnswerContent {
     const usage = this.usageLimits.latest();
     const context = contextOf(result, this.model);
-    const stopped = Boolean(result.is_error && run.stopping);
+    const stopped = Boolean(result.is_error && run.isStopping());
     const forkPoint = this.forkPoints.take(result.session_id, Boolean(result.is_error));
     const { title } = this;
     if (stopped) {
@@ -970,12 +924,7 @@ export class TabClaude implements ClaudeListener {
   // Tells the page of the steps Claude took or that changed (changed) in the run claude
   // works on now, which keeps them for a chat that starts over.
   private showSteps(changed: Step[]) {
-    const now = this.current;
-    if (!now) return;
-    for (const step of changed) {
-      now.run.steps = StepList.withStep(now.run.steps, step);
-      ClaudeRuns.tell(this.page, this.tabId, { type: 'step', runId: now.id, step });
-    }
+    for (const step of changed) this.current?.showStep(step);
   }
 
   // Keeps the session claude says it works in, which most of its messages name (message).
@@ -1036,7 +985,7 @@ export class TabClaude implements ClaudeListener {
   // is told (see SlashCommandReplies.commandsOf).
   commandsChanged(commands: unknown) {
     this.slashCommands = SlashCommandReplies.commandsOf(commands);
-    Bridge.send(this.page, 'claude:slash-commands', this.tabId, this.slashCommands);
+    this.page.tellSlashCommands(this.slashCommands);
   }
 
   // claude has taken in the message with the ID id, as its echo of the message says,
@@ -1067,8 +1016,8 @@ export class TabClaude implements ClaudeListener {
   // answer, unless claude goes on, to the messages steered into the run that it hasn't taken
   // in, or to tell Claude that a task in the background ended.
   turnEnded(result: StreamMessage) {
-    if (!this.current) return;
-    const { id: runId, run } = this.current;
+    const run = this.current;
+    if (!run) return;
     const answer = this.answerOf(run, result);
     this.healthSignals.turnEnded(answer.error !== undefined);
     if (!this.started) {
@@ -1076,7 +1025,7 @@ export class TabClaude implements ClaudeListener {
       this.close();
       this.finishRun(answer);
     } else if (this.untaken.size > 0) {
-      this.answerBeforeUntaken(runId, run, answer);
+      this.answerBeforeUntaken(run, answer);
     } else if (this.backgroundTasks.pending()) {
       this.hold(answer);
     } else {
@@ -1084,16 +1033,16 @@ export class TabClaude implements ClaudeListener {
     }
   }
 
-  // Gives the page the run's answer (answer, of the run with the ID runId) as one the run
-  // goes on after, as claude has still to take in the messages steered in as it finished
-  // its turn, which it answers next. If it hasn't started on them within STALL_MS, it has
-  // stopped without answering them, and the run ends.
-  private answerBeforeUntaken(runId: string, run: Run, answer: AnswerContent) {
-    ClaudeRuns.deliver(this.page, runId, run, { ...answer, untaken: [...this.untaken] }, false);
+  // Gives the page the answer of a run (run) as one the run goes on after, as claude has still
+  // to take in the messages steered in as it finished its turn, which it answers next. If it
+  // hasn't started on them within STALL_MS, it has stopped without answering them, and the run
+  // ends.
+  private answerBeforeUntaken(run: ClaudeRun, answer: AnswerContent) {
+    run.answer({ ...answer, untaken: [...this.untaken] });
     this.stall = setTimeout(() => {
       this.close();
       this.finishRun(
-        run.stopping
+        run.isStopping()
           ? { stopped: true, title: this.title, steps: this.steps.take() }
           : { error: 'Claude stopped without answering the messages sent as it finished its turn.', title: this.title, steps: this.steps.take() },
       );
@@ -1117,10 +1066,7 @@ export class TabClaude implements ClaudeListener {
   // Tells the page what claude waits on you to allow or deny now, and keeps it for a
   // chat that starts over (see 'claude:replay-runs' in ClaudeInput.main.ts).
   private showPermissions() {
-    const now = this.current;
-    if (!now) return;
-    now.run.permissions = this.permissions.requests();
-    ClaudeRuns.tell(this.page, this.tabId, { type: 'permissions', runId: now.id, permissions: now.run.permissions });
+    this.current?.showPermissions(this.permissions.requests());
   }
 
   // claude asks to use a tool (ask), in its request with the ID id (see
@@ -1146,52 +1092,56 @@ export class TabClaude implements ClaudeListener {
   // waits on it, and says whether it did. Denying stops Claude, as No does in Claude
   // Code: as with a stop (see interrupt), its turn ends in an error, which answerOf takes
   // for the stop, and the call you denied is a stopped one.
-  private readonly answerPermission = (requestId: string, decision: PermissionDecision) => {
-    const now = this.current;
-    if (this.ending || !now || !this.permissions.has(requestId)) return false;
+  answerPermission(requestId: string, decision: PermissionDecision) {
+    if (this.ending || !this.current || !this.permissions.has(requestId)) return false;
     if (decision === 'deny') {
-      now.run.stopping = true;
+      this.current.stoppedByDenial();
       this.steps.stop();
     }
     this.permissions.answer(requestId, decision);
     this.showPermissions();
     this.keepRecord();
     return true;
-  };
+  }
 
   // Gives claude your answer (reply) to the questions it asks in its request with the ID
   // requestId, while it waits on it, and says whether it did. Skipping them is denying the
   // request, as answerPermission does.
-  private readonly answerQuestions = (requestId: string, reply: QuestionsReply) => {
+  answerQuestions(requestId: string, reply: QuestionsReply) {
     if (this.ending || !this.current || !this.permissions.has(requestId)) return false;
     this.permissions.answerQuestions(requestId, reply);
     this.showPermissions();
     this.keepRecord();
     return true;
-  };
+  }
 
   // Tells the page of something Claude reported it made (artifact; see AppMcpServer in
   // appMcpServer.main.ts), with when, for the chat to keep and its side panel to show,
   // and keeps it for a chat that starts over (see ReportedArtifacts).
   private readonly reportArtifact = (artifact: Artifact) => {
-    ClaudeRuns.tell(this.page, this.tabId, { type: 'artifact', artifact: ReportedArtifacts.keep(this.tabId, artifact) });
+    this.page.tell({ type: 'artifact', artifact: ReportedArtifacts.keep(this.tabId, artifact) });
   };
 
+  // Sends claude a message steered into the run it works on (its content), with the ID id.
+  steer(id: string, content: MessageContent) {
+    this.write(id, content);
+  }
+
   // Sends claude a message (its content), with the ID id.
-  private readonly write = (id: string, content: MessageContent) => {
+  private write(id: string, content: MessageContent) {
     this.untaken.add(id);
     this.claude.sendMessage(id, content);
     this.keepRecord();
-  };
+  }
 
   // Stops what claude is answering, and any command it's running, as Esc does in
   // Claude Code. claude ends its turn with an error, which answerOf takes for the stop, and
   // then goes on to the messages sent to it that it hasn't started on. A stop asked for before
   // claude has started on the message holds for it: claude starts the turn and ends it at once.
   // One that reaches claude after its turn has ended does nothing.
-  private readonly interrupt = () => {
+  interrupt() {
     if (this.ending) return;
     this.steps.stop();
     this.claude.interrupt();
-  };
+  }
 }
