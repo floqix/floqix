@@ -1,7 +1,6 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { Check, Copy } from '@mynaui/icons-react';
 import { RadioGroup } from 'radix-ui';
-import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { CopiedCheck } from '@/components/common/lib/copiedCheck';
 import { ContainerCommand, type CommandSystem } from '@/lib/containerCommand';
@@ -25,10 +24,10 @@ const CHIP =
 // it is (kind), with its SSH server on port, and authorizes the app's key on it. It's drawn as
 // a reply's code block draws code: a white box with a 1px edge and 8px corners, headed by a
 // grey band with the systems the command can be for (SystemChips), or the one an SSH host
-// runs, Linux, in 12px grey, and Copy. The command, in 12px mono, shows its first two lines, as
-// it's there to copy rather than to read, and the chevron at its end, or a click on it, shows
-// the rest. What you select in it copies as one line, as Copy does. Under the box, in 12px
-// grey, is what it needs there, and how much it downloads.
+// runs, Linux, in 12px grey, and Copy. The command, in 12px mono, shows whole, never folded, as
+// the user asked, so you can see all you're about to run. What you select in it copies as one
+// line, as Copy does. Under the box, in 12px grey, is what it needs there, and how much it
+// downloads.
 //
 // The command holds the app's own public key (appKey) and the one-time pairing code
 // (code), so it shows once the main process has the key, which takes a moment the first
@@ -44,24 +43,13 @@ interface CommandBoxProps {
 }
 
 export function CommandBox({ kind, appKey, code, port, onCopy }: CommandBoxProps) {
-  const commandId = useId();
   const [system, setSystem] = useState<CommandSystem>('linux');
-  const [whole, setWhole] = useState(false);
   // The command as it was copied last.
   const [copied, setCopied] = useState<string | undefined>(undefined);
   const command = appKey?.key === undefined ? undefined : commandFor(appKey.key);
 
   function commandFor(key: string) {
     return kind === 'ssh-host' ? SshHostCommand.of(key, code, port) : ContainerCommand.of(system, key, code, port);
-  }
-
-  function handleToggle() {
-    setWhole(!whole);
-  }
-
-  // A click on the command shows the rest of it, but for one that ends a selection in it.
-  function handleCommandClick() {
-    if (window.getSelection()?.isCollapsed ?? true) handleToggle();
   }
 
   function handleCopy(text: string) {
@@ -77,24 +65,8 @@ export function CommandBox({ kind, appKey, code, port, onCopy }: CommandBoxProps
           {kind === 'ssh-host' ? <span className="pl-1.5 text-small text-muted-foreground">Linux</span> : <SystemChips value={system} onChange={setSystem} />}
           <CopyCommandButton command={command} copied={command !== undefined && command === copied} onCopy={handleCopy} />
         </div>
-        <div className="grid grid-cols-[minmax(0,1fr)_24px] items-start gap-1 py-2 pr-1.5 pl-3">
-          <code
-            id={commandId}
-            onClick={handleCommandClick}
-            className={`min-h-[38px] cursor-pointer font-mono text-small-relaxed text-foreground select-text [overflow-wrap:anywhere] ${whole ? '' : 'line-clamp-2'}`}
-          >
-            {command}
-          </code>
-          <button
-            type="button"
-            aria-expanded={whole}
-            aria-controls={commandId}
-            aria-label={whole ? 'Show less of the command' : 'Show the whole command'}
-            onClick={handleToggle}
-            className="-mt-0.5 grid size-6 cursor-pointer place-items-center rounded-md outline-none transition-[background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-interactive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-interactive-active motion-reduce:transition-none"
-          >
-            <CollapseChevron open={whole} tone="muted" />
-          </button>
+        <div className="px-3 py-2">
+          <code className="block min-h-[38px] font-mono text-small-relaxed text-foreground select-text [overflow-wrap:anywhere]">{command}</code>
         </div>
       </div>
       <p className="text-small text-muted-foreground">
