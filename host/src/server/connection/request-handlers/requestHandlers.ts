@@ -32,6 +32,7 @@ import { WriteRequestHandler } from './write/writeRequestHandler.ts';
 
 export class RequestHandlers {
   private readonly handshake: Handshake;
+  private readonly local: boolean;
   private readonly handlers: RequestHandler[];
 
   // For the connection listener, which gets the events of the processes it follows, with
@@ -39,9 +40,10 @@ export class RequestHandlers {
   // runs on kind, at version.
   constructor(processes: Processes, listener: Listener, log: (message: string) => void, pairing: Pairing | undefined, kind: HostKind, version: string) {
     this.handshake = new Handshake(kind, version);
+    this.local = kind === 'local-machine';
     this.handlers = [
       new HelloRequestHandler(this.handshake),
-      new StartRequestHandler(processes, listener, kind === 'local-machine'),
+      new StartRequestHandler(processes, listener),
       new InstallRequestHandler(processes, listener),
       new AttachRequestHandler(processes, listener),
       new DetachRequestHandler(processes, listener),
@@ -64,7 +66,7 @@ export class RequestHandlers {
   // Has the handler that the request matches carry it out: method, with the params that came
   // with it (params).
   handle(method: string, params: Record<string, unknown>): RequestOutput {
-    const given = new RequestInput(method, new RequestParams(params));
+    const given = new RequestInput(method, new RequestParams(params, this.local));
     for (const handler of this.handlers) {
       if (!handler.isMatch(given)) continue;
       if (handler.needsHello) this.handshake.require();
