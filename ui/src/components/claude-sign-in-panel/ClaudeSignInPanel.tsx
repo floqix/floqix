@@ -20,8 +20,7 @@ import { CodeForm } from './components/CodeForm';
 // says so, over a button that installs it, and goes on to the sign-in by itself once it's
 // there. While it installs, the panel shows a step for each thing the installer does
 // (InstallSteps), as Add a container and Add a host do, and when the install fails, at which
-// step, why and Try again. Where those show the install as a step of their own, the panel
-// leaves it to them (showsInstall), and waits, disabled, until Claude Code is there.
+// step, why and Try again.
 //
 // It keeps two rows, a line of text and its buttons, so what's around it stays where it
 // is: the line says before you press what will happen (about), or in red, what came of
@@ -37,14 +36,12 @@ import { CodeForm } from './components/CodeForm';
 interface ClaudeSignInPanelProps {
   hostId: number | undefined;
   about?: string;
-  showsInstall?: boolean;
   focusOnArrival?: boolean;
 }
 
 export function ClaudeSignInPanel({
   hostId,
   about = "Claude's own page opens in your browser. Sign in there, and this goes on by itself.",
-  showsInstall = true,
   focusOnArrival = false,
 }: ClaudeSignInPanelProps) {
   const signIns = HostSignIns.useHostSignIns();
@@ -55,13 +52,10 @@ export function ClaudeSignInPanel({
   // Whether Claude's page is open in your browser, so it's there that you go on.
   const opened = step === 'browser';
   const installSteps = InstallSteps.useInstallSteps(state);
-  // Whether Claude Code is being installed, or failed to install, which the panel shows as
-  // steps, when it shows the install.
+  // Whether Claude Code is being installed, or failed to install, which the panel shows as steps.
   const installing = step === 'installing' || (step === 'not-installed' && state?.problem !== undefined);
-  // Whether the install is left to what shows it as a step of its own, while it's still to do.
-  const installElsewhere = !showsInstall && (step === 'installing' || step === 'not-installed');
   // Nothing can be pressed until claude there has said that it isn't signed in.
-  const waiting = step === undefined || step === 'checking' || step === 'installing' || installElsewhere;
+  const waiting = step === undefined || step === 'checking' || step === 'installing';
 
   useEffect(() => {
     const focused = document.activeElement;
@@ -89,22 +83,22 @@ export function ClaudeSignInPanel({
     if (hostId !== undefined) signIns.giveCode(hostId, code);
   }
 
-  if (showsInstall && installing) return <SetupStepSummary steps={installSteps} label="Installing Claude Code" onRetry={handleInstall} />;
+  if (installing) return <SetupStepSummary steps={installSteps} label="Installing Claude Code" onRetry={handleInstall} />;
 
   return (
     <div className="flex flex-col gap-2.5">
       <div role="status" className="text-small-relaxed text-muted-foreground">
-        <SignInLine state={installElsewhere ? undefined : state} about={about} onOpenAgain={handleUseCode} />
+        <SignInLine state={state} about={about} onOpenAgain={handleUseCode} />
       </div>
       {step === 'code' && <CodeForm onSubmit={handleCode} />}
-      {step === 'not-installed' && !installElsewhere && (
+      {step === 'not-installed' && (
         <div className="flex">
           <button ref={goOnRef} type="button" onClick={handleInstall} className={`${DIALOG_BUTTONS_SMALL.primary} max-w-full`}>
             <span className="truncate">Install Claude Code</span>
           </button>
         </div>
       )}
-      {(installElsewhere || (step !== 'not-installed' && step !== 'code' && step !== 'finishing' && step !== 'signed-in')) && (
+      {step !== 'not-installed' && step !== 'code' && step !== 'finishing' && step !== 'signed-in' && (
         <div className="flex flex-wrap gap-2">
           <button
             ref={goOnRef}

@@ -11,8 +11,8 @@ import { StepTimes } from './lib/stepTimes';
 // step under way, or that waits on you, with what it shows or asks of you, and under it, after
 // a chevron, how many of the steps are done, or once all are, how long they took. That opens
 // every step, each with the command it runs in 12px mono, where it runs one, and how long it
-// took. A step that fails opens them by itself, with why and Try again (onRetry), and they stay
-// open until it runs again. One step alone shows as its line, with nothing to open. A screen
+// took. A step that fails opens them by itself, with why and Try again (onRetry), while it's
+// failed. Before any has started, it says only how many there are. One step alone shows as its line, with nothing to open. A screen
 // reader hears the step under way each time it changes; the list is named label.
 interface SetupStepSummaryProps {
   steps: SetupStep[];
@@ -28,6 +28,7 @@ export function SetupStepSummary({ steps, label, onRetry }: SetupStepSummaryProp
   const shown = open || failed;
   const done = steps.filter((step) => step.state === 'done' || step.state === 'found').length;
   const total = times.total(steps);
+  const started = steps.some((step) => step.state !== 'pending');
 
   function handleToggle() {
     setOpen(!open);
@@ -54,7 +55,7 @@ export function SetupStepSummary({ steps, label, onRetry }: SetupStepSummaryProp
         className="flex w-fit cursor-pointer items-center gap-1 rounded-sm py-0.5 text-small text-muted-foreground tabular-nums outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:hover:text-muted-foreground"
       >
         <CollapseChevron open={shown} />
-        {current ? `${done} of ${steps.length} steps done` : `${steps.length} steps done${total === undefined ? '' : ` in ${StepTimes.words(total)}`}`}
+        {!started ? `${steps.length} steps` : current ? `${done} of ${steps.length} steps done` : `${steps.length} steps done${total === undefined ? '' : ` in ${StepTimes.words(total)}`}`}
       </button>
       {shown && (
         <ol aria-label={label} className="flex flex-col gap-px border-l border-border pl-3">

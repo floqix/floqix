@@ -12,7 +12,8 @@ import { HostSignIns } from '@/services/hostSignIns';
 // between them. First come the steps that get the host set up and connected to (children, as
 // many as startSteps); then installing Claude Code there, a step for each thing the installer
 // does (InstallSteps), as the user picked in a design review, and signing Claude in there
-// (ClaudeSignInPanel), each of which waits, disabled, until the step before it is done.
+// (ClaudeSignInPanel), each of which waits, disabled, until the step before it is done: the
+// sign-in gets the host only once Claude Code is there.
 //
 // Once the app has connected to the host, reached has how the app keeps it (see Host), and the
 // host, called name, is added at once (onAdd), so it stays added however the dialog goes on.
@@ -80,7 +81,7 @@ export function HostChecklist({ name, reached, startSteps, children, onBack, onA
           <NumberedStep number={startSteps + 2} title="Sign Claude in" done={signedIn} waiting={!installed} last>
             {/* As tall as the sign-in's two rows, so the page stays where it is once it's done. */}
             <div className="min-h-[57px]">
-              <ClaudeSignInPanel hostId={hostId} showsInstall={false} focusOnArrival />
+              <ClaudeSignInPanel hostId={installed ? hostId : undefined} focusOnArrival />
             </div>
           </NumberedStep>
         </ol>
