@@ -26,6 +26,8 @@ export interface StreamMessageListener {
   requestCancelled(id: string | undefined): void;
   // claude has taken in the message with the ID id.
   messageTaken(id: string | undefined): void;
+  // claude isn't signed in, or Anthropic has rejected its sign-in.
+  signInFailed(): void;
   // claude has ended its turn, with result.
   turnEnded(result: StreamMessage): void;
   turnEndedEarlier(result: StreamMessage): void;

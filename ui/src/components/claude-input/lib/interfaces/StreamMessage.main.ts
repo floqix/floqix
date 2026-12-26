@@ -32,11 +32,13 @@ export type ContentBlock =
 //   whether a subagent started it (owned_by_subagent) and a line that says how it went
 //   (summary), which for a command gives its exit code. Each says what kind of task it is
 //   (task_type): 'local_bash' for a command, 'local_agent' for a subagent.
-// - 'assistant': one of Claude's messages, with the model that wrote it; 'user': one
-//   sent to it, such as a tool's result, with its details (tool_use_result), or the
-//   echo of a message written to claude (isReplay, with the message's uuid), or of one
-//   claude wrote itself to tell Claude that a task in the background ended (isReplay,
-//   with origin, which names the task's run). A subagent's have parent_tool_use_id.
+// - 'assistant': one of Claude's messages, with the model that wrote it, or one that claude
+//   wrote in its place as its request failed, with why (error), such as
+//   'authentication_failed'; 'user': one sent to it, such as a tool's result, with its
+//   details (tool_use_result), or the echo of a message written to claude (isReplay, with
+//   the message's uuid), or of one claude wrote itself to tell Claude that a task in the
+//   background ended (isReplay, with origin, which names the task's run). A subagent's have
+//   parent_tool_use_id.
 // - 'rate_limit_event': how close the account is to its usage limit.
 // - 'control_response': the answer to a control request of the app's (see
 //   ControlResponse).
@@ -74,6 +76,7 @@ export interface StreamMessage {
   title?: string;
   commands?: unknown;
   message?: { content?: string | ContentBlock[]; model?: string };
+  error?: string;
   tool_use_result?: ToolUseResult;
   rate_limit_info?: RateLimitInfo;
   response?: ControlResponse;

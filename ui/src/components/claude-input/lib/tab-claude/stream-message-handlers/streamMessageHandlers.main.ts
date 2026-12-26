@@ -7,6 +7,7 @@ import { BackgroundTasksMessageHandler } from './background-tasks/backgroundTask
 import { ControlCancelMessageHandler } from './control-cancel/controlCancelMessageHandler.main.ts';
 import { ControlRequestMessageHandler } from './control-request/controlRequestMessageHandler.main.ts';
 import { ControlResponseMessageHandler } from './control-response/controlResponseMessageHandler.main.ts';
+import { FailedSignInMessageHandler } from './failed-sign-in/failedSignInMessageHandler.main.ts';
 import { MessageEchoMessageHandler } from './message-echo/messageEchoMessageHandler.main.ts';
 import { PermissionModeMessageHandler } from './permission-mode/permissionModeMessageHandler.main.ts';
 import { RateLimitMessageHandler } from './rate-limit/rateLimitMessageHandler.main.ts';
@@ -33,6 +34,7 @@ export class StreamMessageHandlers {
       new ControlRequestMessageHandler(listener),
       new ControlCancelMessageHandler(listener),
       new MessageEchoMessageHandler(listener),
+      new FailedSignInMessageHandler(listener),
       new TurnEndMessageHandler(listener),
     ];
   }

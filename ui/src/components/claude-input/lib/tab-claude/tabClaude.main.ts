@@ -941,6 +941,7 @@ export class TabClaude implements StreamMessageListener {
       const steps = this.steps.take(problem.signIn && result.result);
       return { ...problem, sessionId: result.session_id, context, usage, title, steps, forkPoint };
     }
+    this.problems.noneIn(result);
     return { reply: result.result ?? '', sessionId: result.session_id, context, usage, title, steps: this.steps.take(result.result), forkPoint };
   }
 
@@ -1014,6 +1015,10 @@ export class TabClaude implements StreamMessageListener {
   messageTaken(id: string | undefined) {
     this.untaken.delete(id ?? '');
     clearTimeout(this.stall);
+  }
+
+  signInFailed() {
+    this.problems.signInFailed();
   }
 
   // claude has ended its turn on the run it works on with result: the run ends with its

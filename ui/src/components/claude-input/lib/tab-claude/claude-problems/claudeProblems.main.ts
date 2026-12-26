@@ -1,8 +1,8 @@
 // Runs in the main process (see the top of main.ts): what the chat is told when the claude it
 // works with (see TabClaude in tabClaude.main.ts) can't start, or a turn of its goes wrong.
 // On a host where Claude Code isn't installed or Claude isn't signed in, the error is marked
-// (signIn), for the chat to install it or sign it in there, and whatever shows the sign-in
-// on the host hears of it (see HostSignIns).
+// (signIn), for the chat to install it or sign it in there. Whatever shows the sign-in on the
+// host hears of it too (see HostSignIns), and that Claude can work there once a turn goes well.
 import type { HostConnection } from '../../../../../lib/host-connection/hostConnection.main.ts';
 import { HostSignIns } from '../../../../../lib/host-sign-ins/hostSignIns.main.ts';
 import type { StreamMessage } from '../../interfaces/StreamMessage.main.ts';
@@ -24,6 +24,19 @@ export class ClaudeProblems {
     const { id, name } = this.host.host;
     HostSignIns.notInstalled(id);
     return { error: `Claude Code isn't installed on ${name}.`, signIn: true };
+  }
+
+  // Claude's sign-in has failed in a turn, whose error says so in words that may not name
+  // /login (see inTurn).
+  signInFailed() {
+    if (this.host) HostSignIns.signedOut(this.host.host.id);
+  }
+
+  // Nothing went wrong in a turn that has ended (result). Only one that the model answered
+  // in shows that Claude's sign-in works, which one claude answered by itself, such as a slash
+  // command's, doesn't.
+  noneIn(result: StreamMessage) {
+    if (this.host && result.usage?.output_tokens) HostSignIns.works(this.host.host.id);
   }
 
   // What went wrong in a turn that ended in an error (result), as claude says it. A claude
