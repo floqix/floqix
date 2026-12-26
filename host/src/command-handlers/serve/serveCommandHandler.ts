@@ -7,7 +7,7 @@ import { Pairing } from '../../pairing.ts';
 import { Processes } from '../../processes/processes.ts';
 import { Server } from '../../server/server.ts';
 import { ServerLog } from '../../serverLog.ts';
-import { ServerSettings } from '../serverSettings.ts';
+import { ServerSettings } from '../../server-settings/serverSettings.ts';
 import { Ssh } from '../ssh.ts';
 import { StopSignals } from '../stopSignals.ts';
 import { CommandHandler } from '../commandHandler.ts';

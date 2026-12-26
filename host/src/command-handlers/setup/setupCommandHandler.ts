@@ -1,7 +1,7 @@
 // host-server setup <key>: gets the host server running on this host, in the app's container
 // or, on an SSH host, as a systemd service, and authorizes the app's key (see Setup), with the
 // pairing code that the app's command pipes it.
-import { ServerSettings } from '../serverSettings.ts';
+import { ServerSettings } from '../../server-settings/serverSettings.ts';
 import { CommandHandler } from '../commandHandler.ts';
 import type { CommandInput } from '../commandInput.ts';
 import { PipedInput } from './pipedInput.ts';

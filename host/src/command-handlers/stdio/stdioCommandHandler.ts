@@ -10,7 +10,7 @@ import { finished } from 'node:stream';
 import { Processes } from '../../processes/processes.ts';
 import { Connection } from '../../server/connection/connection.ts';
 import { ServerLog } from '../../serverLog.ts';
-import { ServerSettings } from '../serverSettings.ts';
+import { ServerSettings } from '../../server-settings/serverSettings.ts';
 import { StopSignals } from '../stopSignals.ts';
 import { CommandHandler } from '../commandHandler.ts';
 import type { CommandInput } from '../commandInput.ts';

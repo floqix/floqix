@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process';
 import { LoginEnvironment } from '../loginEnvironment.ts';
 import { ServerLog } from '../../serverLog.ts';
-import { ServerSettings } from '../serverSettings.ts';
+import { ServerSettings } from '../../server-settings/serverSettings.ts';
 import { CommandHandler } from '../commandHandler.ts';
 import type { CommandInput } from '../commandInput.ts';
 import { CommandOutput } from '../commandOutput.ts';

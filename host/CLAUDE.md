@@ -54,10 +54,9 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `authorize/`: `host-server authorize`, which authorizes an app's key, as setup runs it where the host server runs.
   - `open-link/`: `host-server open-link`, which hands the server a page that claude opens in a browser (`openedLink.ts`).
   - `run/`: `host-server run`, which runs a program with the user's own environment, as you can on an SSH host to run claude as the app does.
-  - `serverSettings.ts`: where the server listens and what it runs with, from its environment.
   - `ssh.ts`: the host server's own SSH server, as it runs it.
-  - `shellWord.ts`: quoting a word for a shell.
   - `loginEnvironment.ts`: the environment a terminal of the user's has, which the server takes on on an SSH host (see "On an SSH host").
+- `server-settings/`: where the server listens and what it runs with, from its environment (`serverSettings.ts`), with quoting a word for a shell (`shellWord.ts`), which only it uses.
 - `serverLog.ts`: the server's log, on stderr.
 - `claude-installer/`: Claude Code's installer, as the server runs it: Anthropic's own (`realClaudeInstaller.ts`), and the mock of it that the tests run, with the base class they share.
 - `server/`: the socket the server listens on (`server.ts`), with the classes only it uses:
