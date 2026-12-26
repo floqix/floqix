@@ -1,8 +1,8 @@
 # The toolbox (see CLAUDE.md, beside this file). From the repository's folder:
 #
-#   docker compose -f host/toolbox/compose.yaml run --rm toolbox <command>
+#   docker compose -f app/host/toolbox/compose.yaml run --rm toolbox <command>
 #
-# where <command> is one of the host server's npm scripts (see host/package.json), such as
+# where <command> is one of the host server's npm scripts (see app/host/package.json), such as
 # test, typecheck, build or check. Without one, npm lists them.
 name: floqix-toolbox
 services:

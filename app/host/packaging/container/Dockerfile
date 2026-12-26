@@ -2,9 +2,9 @@
 # Debian, with git, and the host server, which runs claude for the app and keeps it
 # running while the app is away. As the user asked, Claude Code itself isn't in the image:
 # the app has the host server install it in the container, with Anthropic's own installer,
-# before it signs Claude in (see "Installing Claude Code" in host/CLAUDE.md, which also says
-# how to build the image and start it). It builds from the host folder, host/, whose files an
-# SSH host gets too, so each path it copies from is one there.
+# before it signs Claude in (see "Installing Claude Code" in app/host/CLAUDE.md, which also says
+# how to build the image and start it). It builds from the host folder, app/host/, whose files
+# an SSH host gets too, so each path it copies from is one there.
 FROM debian:trixie-slim
 
 # curl and zstd are for Anthropic's installer of Claude Code, which downloads with curl, and

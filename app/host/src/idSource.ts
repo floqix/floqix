@@ -3,7 +3,7 @@
 // image's check (scripts/container/check.ts) make as the app does: numbers handed out one
 // after another, from 1, none of them twice. It keeps the last it handed out, so what sends
 // the requests needn't count them. The app has an IdSource of its own
-// (ui/src/lib/idSource.ts), as the host's code can't import the app's.
+// (app/ui/src/lib/idSource.ts), as the host's code can't import the app's.
 export class IdSource {
   private last = 0;
 

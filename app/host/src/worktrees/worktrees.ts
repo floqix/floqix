@@ -5,7 +5,7 @@
 // They're made where the session's folder is, by this one class, so a session forks the same
 // way wherever it runs: the host server makes them on a host, as the app asks (makeWorktree
 // in Requests), and the app makes them on the local machine itself, as it runs this code
-// too (see forks.main.ts in ui/src/components/sidebar/lib/forks/). So its messages, which
+// too (see forks.main.ts in app/ui/src/components/sidebar/lib/forks/). So its messages, which
 // Fork's tooltip shows, don't say where.
 import fs from 'node:fs';
 import path from 'node:path';

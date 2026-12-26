@@ -1,13 +1,13 @@
 #!/bin/sh
 # Packs the host server for an SSH host, as the file given, a .tar.gz, which site/host.sh
 # downloads and install.sh installs. It holds the server's source, without the tests, its SSH
-# server's config and the files beside this one, each at its path in host/. With them are
+# server's config and the files beside this one, each at its path in app/host/. With them are
 # version, the version given, which the host server tells the app and which the image built
 # from the same files has too, and build, a hash of them all, which tells one version from
 # another. The website's workflow publishes it (.github/workflows/website.yml). Packed without
 # a version, as to check it, the server has none.
 #
-#   sh host/packaging/ssh-host/pack.sh <file> [<version>]
+#   sh app/host/packaging/ssh-host/pack.sh <file> [<version>]
 set -eu
 out=$(realpath "$1")
 cd "$(dirname "$0")/../.."

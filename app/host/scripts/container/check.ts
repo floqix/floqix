@@ -31,7 +31,7 @@ import { ProcessOutput } from './process-output/processOutput.ts';
 import { SetupCommand } from './setupCommand.ts';
 import { SshClient } from '../sshClient.ts';
 
-// The folder the image builds from, host/, which scripts/ is in, and its Dockerfile there.
+// The folder the image builds from, app/host/, which scripts/ is in, and its Dockerfile there.
 const HOST_FOLDER = fileURLToPath(new URL('../..', import.meta.url));
 const DOCKERFILE = path.join(HOST_FOLDER, 'packaging', 'container', 'Dockerfile');
 const NAME = CheckResources.newName();

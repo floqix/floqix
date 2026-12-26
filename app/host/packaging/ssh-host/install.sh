@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs Floqix's host server on an SSH host, for the user who runs this, and has it set the
-# host up (see "On an SSH host" in host/CLAUDE.md, in Floqix's repository). site/host.sh runs
-# it as that user, from the files it downloaded, in ~/.floqix/server.new:
+# host up (see "On an SSH host" in app/host/CLAUDE.md, in Floqix's repository). site/host.sh
+# runs it as that user, from the files it downloaded, in ~/.floqix/server.new:
 #
 #   echo <code> | FLOQIX_PORT=<port> sh ~/.floqix/server.new/packaging/ssh-host/install.sh '<public key>'
 #
