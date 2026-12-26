@@ -2,10 +2,10 @@
 // Electron: waiting for the host server that the app's command starts on a remote host, in a
 // container or on the host itself, and pairing with it, for Add a container, Add a host and
 // Reconnect (see HostSetupSteps), all by itself from the moment it has an address, so that
-// nothing needs pressing once the command has run there. It looks at the address and port again and again,
-// for as long as the dialog is open, and tells what it finds there in the meantime
-// (RemoteSetupState), so a wrong address or a closed port shows while you can still do
-// something about it. Once something accepts connections there, it tries to pair with it,
+// nothing needs pressing once the command has run there. It looks at the address and port
+// again and again, for as long as the dialog is open, and tells what it finds there in the
+// meantime (RemoteSetupState), so a wrong address or a closed port shows while you can still
+// do something about it. Once something accepts connections there, it tries to pair with it,
 // again and again too, as what's there may be the host server only just starting, one from
 // before that the command replaces, or something else altogether. A host that the app has
 // already, it first tries to connect to as it did before, which takes no command, and it only
