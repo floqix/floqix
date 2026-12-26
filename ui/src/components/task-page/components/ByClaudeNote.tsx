@@ -24,7 +24,7 @@ export function ByClaudeNote({ did, author, session, onOpenSession }: ByClaudeNo
 
   return (
     <span className="flex min-w-0 gap-1 font-normal">
-      <span className="shrink-0">{did} by Claude in</span>
+      <span className="shrink-0">{`${did} by Claude in`}</span>
       {session ? (
         <button
           type="button"
