@@ -55,13 +55,14 @@ async function asking(t: TestContext, turn: TurnLine[] = EDITING) {
 
 // Claude's request to read the sessions in Orchard, as claude sends one for a tool that only you
 // may answer for (see RequestAccessTool in app/ui/src/lib/app-mcp-server/), and a turn in which
-// Claude makes it and, allowed, goes on.
+// Claude makes it and, allowed, goes on, long enough for a test to leave the session meanwhile.
 const ACCESS = { project: 'Orchard', reason: 'To see how you had the trees watered there, as these beds are on the same tap.' };
 const ASK_ACCESS = { tool_name: 'mcp__floqix__request_access', display_name: 'floqix - Request access to a project (MCP)', input: ACCESS, requires_user_interaction: true, tool_use_id: 'access-1' };
 const READING_ORCHARD = new Turn()
   .call('access-1', 'mcp__floqix__request_access', ACCESS)
   .ask('ask-1', ASK_ACCESS)
   .result('access-1', 'The user let the sessions in Garden read those in Orchard.')
+  .wait(4_000)
   .reply('The trees are watered on Tuesdays and Fridays, so I put the beds on the other days.').lines;
 
 // The question on the card then.
@@ -93,13 +94,14 @@ async function askForAccess(app: App) {
   await app.find(ACCESS_QUESTION);
 }
 
-// Allows it, and opens the tab of Settings that lists what you've allowed.
+// Allows it, and opens the tab of Settings that lists what you've allowed, while Claude goes on,
+// so that its answer comes with the session out of sight, and marks it unread.
 async function allowAccess(app: App) {
   await app.click({ selector: 'button', name: 'Allow' });
-  await app.find(/^The trees are watered on Tuesdays/);
   await app.click({ selector: 'button', name: 'Settings' });
   await app.click('Project access');
   await app.find(/^Sessions in Garden can read/);
+  await app.find({ name: 'Projects, 1 unread' });
 }
 
 test('Claude asks before it edits a file, with the change as a diff, in the text box\'s place', { timeout: TIMEOUT }, async (t) => {
