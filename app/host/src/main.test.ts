@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { HostServerCommand } from './hostServerCommand.ts';
@@ -18,6 +19,10 @@ const REQUESTS = [
 // changes of state then are on the event bus.
 const RUNNING = JSON.stringify({ type: 'system', subtype: 'session_state_changed', state: 'running', session_id: 'b8c14d7e' });
 const BUS_EVENTS = { id: 3, method: 'busEvents', params: { limit: 100 } };
+
+// How long a test waits for what host-server stdio answers first, in ms. That takes its start too,
+// which can be slow on a busy machine, as it doesn't say when it has started.
+const START_MS = 30_000;
 
 // The states of the session in the answer to BUS_EVENTS among answers, a line each, the last
 // first.
@@ -55,6 +60,17 @@ function connect(where: { socket: string; data: string }) {
   for (const request of REQUESTS) app.child.stdin.write(`${JSON.stringify(request)}\n`);
   app.child.stdin.end();
   return app;
+}
+
+// Sends requests to the server at where, straight to its socket, and resolves with what it has
+// answered once that has last in it.
+async function answersTo(where: { socket: string }, requests: object[], last: string) {
+  const app = net.connect(where.socket);
+  let answers = '';
+  app.setEncoding('utf8').on('data', (chunk: string) => (answers += chunk));
+  for (const request of requests) app.write(`${JSON.stringify(request)}\n`);
+  await Testing.waitFor(() => answers.includes(last)).finally(() => app.destroy());
+  return answers;
 }
 
 test('host-server connect joins the app to the server, which answers it', async (t) => {
@@ -278,22 +294,16 @@ test('host-server still has the events that its event bus received before it res
   const programs = Testing.tempFolder();
   fs.writeFileSync(path.join(programs, 'claude'), `#!/bin/sh\necho '${RUNNING}'\n`, { mode: 0o700 });
   const before = await serving(t, where, { PATH: `${programs}:${process.env.PATH}` });
-  const app = new HostServerCommand(['connect'], where);
-  t.after(() => app.child.kill());
-  app.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n${JSON.stringify({ id: 2, method: 'start', params: { process: 'chat', args: [] } })}\n`);
-  await Testing.waitFor(() => app.output().includes('"type":"exit"'));
+  await answersTo(where, [REQUESTS[0], { id: 2, method: 'start', params: { process: 'chat', args: [] } }], '"type":"exit"');
   before.child.kill();
   await before.ended();
 
   // When
   await serving(t, where);
-  const again = new HostServerCommand(['connect'], where);
-  t.after(() => again.child.kill());
-  again.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n${JSON.stringify(BUS_EVENTS)}\n`);
-  await Testing.waitFor(() => again.output().includes('"id":3'));
+  const answers = await answersTo(where, [REQUESTS[0], BUS_EVENTS], '"id":3');
 
   // Then
-  assert.deepEqual(statesIn(again.output()), ['exited', 'running']);
+  assert.deepEqual(statesIn(answers), ['exited', 'running']);
 });
 
 test('host-server stdio still has the events that its event bus received before the app restarted', async (t) => {
@@ -303,7 +313,7 @@ test('host-server stdio still has the events that its event bus received before 
   t.after(() => before.child.kill());
   const start = { process: 'chat', args: ['-e', `console.log(${JSON.stringify(RUNNING)})`], claude: { program: process.execPath, env: process.env } };
   before.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n${JSON.stringify({ id: 2, method: 'start', params: start })}\n`);
-  await Testing.waitFor(() => before.output().includes('"type":"exit"'));
+  await Testing.waitFor(() => before.output().includes('"type":"exit"'), START_MS);
   before.child.stdin.end();
   await before.ended();
 
@@ -311,7 +321,7 @@ test('host-server stdio still has the events that its event bus received before 
   const again = new HostServerCommand(['stdio'], where, { HOST_SERVER_KIND: 'local-machine' });
   t.after(() => again.child.stdin.end());
   again.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n${JSON.stringify(BUS_EVENTS)}\n`);
-  await Testing.waitFor(() => again.output().includes('"id":3'));
+  await Testing.waitFor(() => again.output().includes('"id":3'), START_MS);
 
   // Then
   assert.deepEqual(statesIn(again.output()), ['exited', 'running']);
