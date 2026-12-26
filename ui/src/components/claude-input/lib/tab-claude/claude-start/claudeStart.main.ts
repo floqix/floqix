@@ -49,15 +49,16 @@ export class ClaudeStart {
     return ClaudeStart.startCli(`tab${tabId}`, cwd, host, start.args());
   }
 
-  // Starts a claude only to say which slash commands the chat of the tab with the ID tabId
-  // has (see SlashCommandLookup), before the chat's own claude has started: in the folder
+  // Starts a claude only to say which slash commands it has (see SlashCommandLookup), for
+  // purpose, such as commands3 for the chat of the tab with the ID 3, before the chat's
+  // own claude has started, or task-skills for a task's page: in the folder
   // cwd, on the host the connection host reaches when the session is on one, with what the
   // chat's claude loads its skills and plugins from (see skillArgs), whose skills are
   // linked into skillsFolder on the local machine, as it then lists the same commands. It
   // calls no model, as it's sent no message.
-  static startForCommands(tabId: number, cwd: string | undefined, host: HostConnection | undefined, skillsFolder: string) {
+  static startForCommands(purpose: string, cwd: string | undefined, host: HostConnection | undefined, skillsFolder: string) {
     const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', ...ClaudeStart.skillArgs(cwd, host, skillsFolder)];
-    return ClaudeStart.startCli(`commands${tabId}`, cwd, host, args);
+    return ClaudeStart.startCli(purpose, cwd, host, args);
   }
 
   // The arguments that give claude its skills and plugins, beyond those Claude Code finds

@@ -106,6 +106,7 @@ expose('skills', {
   search: invoke('skills:search'),
   showInFolder: invoke('skills:show-in-folder'),
   forSession: invoke('skills:for-session'),
+  forTask: invoke('skills:for-task'),
   loadSyncs: invoke('skills:load-syncs'),
   sync: invoke('skills:sync'),
   onSyncs: subscribe('skills:syncs'),

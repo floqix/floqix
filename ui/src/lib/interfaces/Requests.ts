@@ -73,6 +73,7 @@ export interface Requests {
   'skills:search': (folder: string) => SkillSearch;
   'skills:show-in-folder': (path: string) => void;
   'skills:for-session': (folder: string | undefined, onHost: boolean) => SessionSkill[];
+  'skills:for-task': (folder: string | undefined, hostId: number | null) => SlashCommand[] | null;
   'skills:load-syncs': () => SkillSync[];
   'skills:sync': (skill: string, hostId: number, folder: string, on: boolean) => void;
   'skills:check-mcp-servers': () => McpCheck;

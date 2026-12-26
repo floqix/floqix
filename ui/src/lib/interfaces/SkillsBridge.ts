@@ -2,6 +2,7 @@ import type { McpCheck, McpServerChange, PluginCheck, PluginChange, Unsubscribe 
 import type { McpServer } from './McpServer.ts';
 import type { Plugin } from './Plugin.ts';
 import type { SessionSkill } from './SessionSkill.ts';
+import type { SlashCommand } from './SlashCommand.ts';
 import type { Skill } from './Skill.ts';
 import type { SkillSearch } from './SkillSearch.ts';
 import type { SkillSync } from './SkillSync.ts';
@@ -30,6 +31,11 @@ export interface SkillsBridge {
   // own folder when the chat has none (see SessionSkill). For a session on a host (onHost),
   // none is there anyway, as Claude there loads none of the local machine's.
   forSession(folder: string | undefined, onHost: boolean): Promise<SessionSkill[]>;
+  // The skills a session that works on a task would have, for the task's page to name
+  // and check them by: its skills and plugins' skills, from a claude started in folder, on
+  // the host with the ID hostId, or null for the local machine. null when they can't be
+  // read, as while the host is offline, or claude can't say.
+  forTask(folder: string | undefined, hostId: number | null): Promise<SlashCommand[] | null>;
   // Where each skill is synced, and how it stands there (see SkillSync).
   loadSyncs(): Promise<SkillSync[]>;
   // Syncs the skill in the folder skill to a project's folder on the host with the ID

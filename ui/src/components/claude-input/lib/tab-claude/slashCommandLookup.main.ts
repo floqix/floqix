@@ -24,27 +24,28 @@ export class SlashCommandLookup {
   private readonly cli: ClaudeCli;
   // What claude prints on stdout: stream-json, with the fields StreamMessage names.
   private readonly printed = new JsonLines<StreamMessage>();
-  private readonly outcome = Promise.withResolvers<SlashCommand[]>();
+  private readonly outcome = Promise.withResolvers<SlashCommand[] | undefined>();
   private settled = false;
   private readonly timer: NodeJS.Timeout;
 
-  private constructor(tabId: number, cwd: string | undefined, host: HostConnection | undefined, skillsFolder: string) {
-    this.cli = ClaudeStart.startForCommands(tabId, cwd, host, skillsFolder);
-    this.timer = setTimeout(() => this.settle([]), SlashCommandLookup.ANSWER_MS);
+  private constructor(purpose: string, cwd: string | undefined, host: HostConnection | undefined, skillsFolder: string) {
+    this.cli = ClaudeStart.startForCommands(purpose, cwd, host, skillsFolder);
+    this.timer = setTimeout(() => this.settle(undefined), SlashCommandLookup.ANSWER_MS);
     this.cli.on('stdout', (chunk) => {
       for (const message of this.printed.read(chunk)) this.read(message);
     });
-    this.cli.on('error', () => this.settle([]));
-    this.cli.on('close', () => this.settle([]));
+    this.cli.on('error', () => this.settle(undefined));
+    this.cli.on('close', () => this.settle(undefined));
     this.cli.write(ControlRequests.line(SlashCommandLookup.ID, { subtype: 'initialize' }));
   }
 
-  // The slash commands the chat of the tab with the ID tabId would have, working in the
-  // folder cwd, on the host the connection host reaches when the session is on one, with
-  // the skills installed in its session linked into skillsFolder; none when claude
-  // couldn't say, as when it isn't installed or the host can't be reached in time.
-  static list(tabId: number, cwd: string | undefined, host: HostConnection | undefined, skillsFolder: string) {
-    return new SlashCommandLookup(tabId, cwd, host, skillsFolder).outcome.promise;
+  // The slash commands a claude would have, started for purpose (such as commands3, for
+  // the chat of the tab with the ID 3), working in the folder cwd, on the host the
+  // connection host reaches when the session is on one, with the skills installed in its
+  // session linked into skillsFolder; undefined when claude couldn't say, as when it isn't
+  // installed or the host can't be reached in time.
+  static list(purpose: string, cwd: string | undefined, host: HostConnection | undefined, skillsFolder: string) {
+    return new SlashCommandLookup(purpose, cwd, host, skillsFolder).outcome.promise;
   }
 
   // Takes in a message claude printed (message): its answer to initialize settles the list.
@@ -53,9 +54,9 @@ export class SlashCommandLookup {
     this.settle(SlashCommandReplies.commandsOf(message.response.response?.commands));
   }
 
-  // Resolves with the commands (commands), once, and lets claude end, as closing its stdin
-  // does.
-  private settle(commands: SlashCommand[]) {
+  // Resolves with the commands (commands), or undefined when claude couldn't say, once,
+  // and lets claude end, as closing its stdin does.
+  private settle(commands: SlashCommand[] | undefined) {
     if (this.settled) return;
     this.settled = true;
     clearTimeout(this.timer);
