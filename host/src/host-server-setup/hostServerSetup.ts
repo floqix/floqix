@@ -1,6 +1,7 @@
 // The base class of getting the host server running on a host, where the container and an SSH
 // host differ: what Setup, which sets up either, asks of it. In a container, Docker runs it
-// (ContainerSetup), and on an SSH host, systemd does (ServiceSetup).
+// (ContainerSetup, in container/), and on an SSH host, systemd does (SshHostSetup, in
+// ssh-host/).
 import type { AuthorizeResult } from './AuthorizeResult.ts';
 
 export abstract class HostServerSetup {

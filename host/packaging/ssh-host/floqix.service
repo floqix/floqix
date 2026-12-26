@@ -1,5 +1,5 @@
 # Runs Floqix's host server for the user it's installed for, from boot. setup
-# (see ServiceSetup, in src/) writes this file, adding the version of its files and its port.
+# (see SshHostSetup, in src/) writes this file, adding the version of its files and its port.
 [Unit]
 Description=Floqix's host server, which runs Claude Code for the Floqix app
 # However often it exits, it restarts.

@@ -7,14 +7,6 @@ export class SetupInput {
   // The port the app connects to unless it's given another.
   private static readonly PORT = 2222;
 
-  // The container's name, from FLOQIX_CONTAINER (text): floqix unless it's given, and one
-  // that Docker would take, which its volumes' names start with.
-  static containerNameOf(text: string | undefined) {
-    if (text === undefined || text === '') return 'floqix';
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]+$/.test(text)) throw new SetupProblem(`FLOQIX_CONTAINER is ${text}, which isn't a container's name.`);
-    return text;
-  }
-
   // The port to publish the server on, from FLOQIX_PORT (text): 2222 unless it's given, and
   // 0 for any that's free.
   static portOf(text: string | undefined) {

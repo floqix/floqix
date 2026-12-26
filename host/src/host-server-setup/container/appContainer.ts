@@ -3,8 +3,8 @@
 // stay as it is.
 import type { Container } from './Container.ts';
 import { Docker } from './docker/docker.ts';
-import { SetupProblem } from '../../../../setupProblem.ts';
-import { ServerSettings } from '../../../../server-settings/serverSettings.ts';
+import { SetupProblem } from '../../setupProblem.ts';
+import { ServerSettings } from '../../server-settings/serverSettings.ts';
 
 export class AppContainer {
   // The container's volumes, after its name, and where each goes in it, as the docker run
@@ -21,6 +21,14 @@ export class AppContainer {
 
   // The port inside the container, as Docker names it.
   private static readonly PORT_KEY = `${ServerSettings.SSH_PORT}/tcp`;
+
+  // The container's name, from FLOQIX_CONTAINER (text): floqix unless it's given, and one
+  // that Docker would take, which its volumes' names start with.
+  static nameOf(text: string | undefined) {
+    if (text === undefined || text === '') return 'floqix';
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]+$/.test(text)) throw new SetupProblem(`FLOQIX_CONTAINER is ${text}, which isn't a container's name.`);
+    return text;
+  }
 
   // Starts the container, named name, with the server on port: the one there already, if it
   // can stay as it is (see reusable), or else a new one from setup's own image, self's, in

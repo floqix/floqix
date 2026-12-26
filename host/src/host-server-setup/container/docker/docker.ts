@@ -5,7 +5,7 @@
 import { DockerFrames } from './dockerFrames.ts';
 import { DockerSocket } from './dockerSocket.ts';
 import type { Container } from '../Container.ts';
-import { SetupProblem } from '../../../../../setupProblem.ts';
+import { SetupProblem } from '../../../setupProblem.ts';
 import { TriesLeft } from './triesLeft.ts';
 
 export class Docker {

@@ -1,7 +1,7 @@
 // Requests to Docker's API, through its socket, as the docker command makes them, and reading
 // what Docker answers. Which requests to make is Docker's to say (see docker.ts).
 import http from 'node:http';
-import { SetupProblem } from '../../../../../setupProblem.ts';
+import { SetupProblem } from '../../../setupProblem.ts';
 
 // A reply from Docker: its status, and what came with it.
 type Reply = { status: number; body: Buffer };

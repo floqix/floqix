@@ -12,7 +12,7 @@
 // app was given, and scripts/check.ts both, with 0 for any free port.
 import fs from 'node:fs';
 import os from 'node:os';
-import { SetupProblem } from '../../../../setupProblem.ts';
+import { SetupProblem } from '../../setupProblem.ts';
 import { HostServerSetup } from '../hostServerSetup.ts';
 import { AppContainer } from './appContainer.ts';
 import { Docker } from './docker/docker.ts';
@@ -25,11 +25,11 @@ export class ContainerSetup extends HostServerSetup {
   private id = '';
   private asked = 0;
 
-  // For the container named container.
-  constructor(container: string) {
+  // For the container that FLOQIX_CONTAINER (text) names (see AppContainer.nameOf).
+  constructor(text: string | undefined) {
     super();
-    this.container = container;
-    this.name = `The ${container} container`;
+    this.container = AppContainer.nameOf(text);
+    this.name = `The ${this.container} container`;
   }
 
   async start(port: number) {

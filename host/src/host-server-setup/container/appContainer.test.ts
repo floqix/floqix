@@ -1,9 +1,11 @@
-// Tests for the app's container on a host (appContainer.ts): what Docker creates it with, and
-// when the one there before is kept. scripts/check.ts starts one, with Docker.
+// Tests for the app's container on a host (appContainer.ts): its name, what Docker creates it
+// with, and when the one there before is kept. scripts/check.ts starts one, with Docker.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AppContainer } from './appContainer.ts';
 import type { Container } from './Container.ts';
+import { SetupProblem } from '../../setupProblem.ts';
+import { Testing } from '../../testing.ts';
 
 const ID = 'a'.repeat(64);
 
@@ -22,6 +24,28 @@ function container(given: { image?: string; env?: string[]; binds?: string[]; mo
     NetworkSettings: { Ports: {} },
   };
 }
+
+test('names the container floqix unless it’s told a name Docker would take, which goes in its volumes’ names', () => {
+  // Given
+  const texts = [undefined, '', 'floqix-check-a1b2c3-ssh'];
+
+  // When
+  const names = texts.map(AppContainer.nameOf);
+
+  // Then
+  assert.deepEqual(names, ['floqix', 'floqix', 'floqix-check-a1b2c3-ssh']);
+});
+
+test('refuses a name for the container that Docker wouldn’t take', () => {
+  // Given
+  const texts = ['/etc:/x', 'a:b', '-floqix', 'x', 'two words', '../up'];
+
+  // When
+  const refused = texts.filter((text) => Testing.failsWith(() => AppContainer.nameOf(text), SetupProblem));
+
+  // Then
+  assert.deepEqual(refused, texts);
+});
 
 test('keeps the container there before when it’s from this image, with the server on the port asked for', () => {
   // Given

@@ -40,15 +40,6 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `setup/`: `host-server setup`, which sets a host up, with the classes only it uses:
     - `setup/`: setting the host up, a container's or an SSH host, by the same steps (`setup.ts`), with the classes only it uses:
       - `setupInput.ts`: what the app's command gives it, checked.
-      - `hostServerSetup.ts`: the base class of getting the host server running, where the two kinds differ.
-      - `container-setup/`: getting it running in the app's container, through Docker's socket (`containerSetup.ts`), with the classes only it uses:
-        - `appContainer.ts`: the app's container on the host, which it starts, or recreates from a newer image.
-        - `docker/`: the calls of Docker's API it makes through the socket, each named for what it does, such as starting a container or running a command in one (`docker.ts`), with the classes only it uses:
-          - `dockerSocket.ts`: the requests themselves, through the socket, and reading what Docker answers.
-          - `dockerFrames.ts`: the frames Docker sends a command's output in, as `docker.ts` reads what `host-server authorize` prints in the container.
-          - `triesLeft.ts`: the attempts left at something retried until it works, as `docker.ts` asks Docker whether a command has ended.
-        - `Container.ts`: the parts of what Docker says of a container that setup reads.
-      - `service-setup/`: getting it running on an SSH host, as a systemd service (`serviceSetup.ts`), with that service (`systemdService.ts`) and whether a port is free (`portCheck.ts`).
       - `hostLine.ts`: the line it prints for an app from before pairing.
     - `pipedInput.ts`: what was piped to a program, as the app's command pipes setup its pairing code.
   - `authorize/`: `host-server authorize`, which authorizes an app's key, as setup runs it where the host server runs.
@@ -56,6 +47,15 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `run/`: `host-server run`, which runs a program with the user's own environment, as you can on an SSH host to run claude as the app does.
   - `ssh.ts`: the host server's own SSH server, as it runs it.
   - `loginEnvironment.ts`: the environment a terminal of the user's has, which the server takes on on an SSH host (see "On an SSH host").
+- `host-server-setup/`: getting the host server running on a host, as `setup` does (`hostServerSetup.ts`, the base class), where the two kinds differ:
+  - `container/`: getting it running in the app's container, through Docker's socket (`containerSetup.ts`), with the classes only it uses:
+    - `appContainer.ts`: the app's container on the host, which it starts, or recreates from a newer image.
+    - `docker/`: the calls of Docker's API it makes through the socket, each named for what it does, such as starting a container or running a command in one (`docker.ts`), with the classes only it uses:
+      - `dockerSocket.ts`: the requests themselves, through the socket, and reading what Docker answers.
+      - `dockerFrames.ts`: the frames Docker sends a command's output in, as `docker.ts` reads what `host-server authorize` prints in the container.
+      - `triesLeft.ts`: the attempts left at something retried until it works, as `docker.ts` asks Docker whether a command has ended.
+    - `Container.ts`: the parts of what Docker says of a container that setup reads.
+  - `ssh-host/`: getting it running on an SSH host, as a systemd service (`sshHostSetup.ts`), with that service (`systemdService.ts`) and whether a port is free (`portCheck.ts`).
 - `server-settings/`: where the server listens and what it runs with, from its environment (`serverSettings.ts`), with quoting a word for a shell (`shellWord.ts`), which only it uses.
 - `serverLog.ts`: the server's log, on stderr.
 - `claude-installer/`: Claude Code's installer, as the server runs it: Anthropic's own (`realClaudeInstaller.ts`), and the mock of it that the tests run, with the base class they share.
@@ -109,7 +109,7 @@ As the user asked, a container and an SSH host are set up, connected to and upda
 What differs, and why it can't be shared:
 
 - **How the host server gets there.** The container's image has it, with its Node. An SSH host has neither, so `site/host.sh` and `packaging/ssh-host/install.sh` download both (see "On an SSH host").
-- **What keeps it running.** Docker's restart policy, or a systemd service of the user's. Each is a class that extends `HostServerSetup`: `ContainerSetup` and `ServiceSetup`. `Setup`, which does the rest, doesn't know which it has.
+- **What keeps it running.** Docker's restart policy, or a systemd service of the user's. Each is a class that extends `HostServerSetup`: `ContainerSetup` and `SshHostSetup`. `Setup`, which does the rest, doesn't know which it has.
 - **Whose user, files and environment Claude has.** The container's own, or yours, with what a login of yours sets (`LoginEnvironment`). `floqix`, the user the app logs in as on both, is a second name for the `claude` user in the image, and on an SSH host for you, which takes `sudo` to add.
 - **Which ports it can listen on.** Docker publishes any. On an SSH host the SSH server runs as you, so it takes none below 1024.
 - **Claude Code's updates.** The host server updates it in the container. On an SSH host it's the user's own, so it leaves it alone.
@@ -159,14 +159,14 @@ It's one line, with the port after the key when it isn't 2222. Three programs ea
 
 1. `site/host.sh`, as root, checks that the host can run the server, adds the user `floqix`, turns on lingering for you, and hands over to you (see "The script for Add a host" in `site/CLAUDE.md`).
 2. `packaging/ssh-host/install.sh`, as you, installs the server's files and its Node, from the archive that `packaging/ssh-host/pack.sh` makes and the website publishes, `https://floqix.com/host-server.tar.gz`.
-3. `host-server setup`, as you, is the same as in the container: it starts the server (`ServiceSetup`), authorizes the app's key with the pairing code, and says it's ready.
+3. `host-server setup`, as you, is the same as in the container: it starts the server (`SshHostSetup`), authorizes the app's key with the pairing code, and says it's ready.
 
 The app then does what it does for a container: it connects, pairs, installs Claude Code unless you have it there, and signs Claude in. The host needs systemd, and OpenSSH's server installed, though not running, as the server runs an `sshd` of its own from it.
 
 What's on the host, all of it the user's but `floqix`:
 
 - `~/.floqix`, which only you can open: `bin/floqix`, the command that runs the rest (`packaging/ssh-host/floqix`), and beside it `floqix-browser`, which claude runs as its browser as the app signs it in (`packaging/ssh-host/floqix-browser`); `server/`, the server's files, with a hash of them all in `build`; `node/`, the Node it runs on; and `data/`, the server's records, with its SSH server's keys and pairing codes in `ssh/`.
-- `~/.config/systemd/user/floqix.service` runs the server from boot, whether you're logged in or not, and systemd starts it again if it stops. `ServiceSetup` writes it from `packaging/ssh-host/floqix.service`, adding the version of the files and the port.
+- `~/.config/systemd/user/floqix.service` runs the server from boot, whether you're logged in or not, and systemd starts it again if it stops. `SshHostSetup` writes it from `packaging/ssh-host/floqix.service`, adding the version of the files and the port.
 - The user `floqix`, in `/etc/passwd`, with your user ID, your group and your home folder, no password, and `/bin/sh`. An `sshd` that doesn't run as root can log in only its own user, so a user of its own wouldn't do. As one host can have one `floqix`, it runs Claude as one user, and `host.sh` refuses a second.
 - Claude Code is the user's own, in `~/.local/bin` when the app installed it.
 
@@ -232,7 +232,7 @@ docker exec -it floqix claude
 - The volume `floqix-server` holds the host server's record of each claude it runs, so the app can catch up on what a claude did while it was away, even after the container is recreated.
 - What Claude installs with `sudo` is in none of these volumes, so it's lost when the container is recreated (see "The container").
 - `--restart unless-stopped` has Docker start the container again after a crash, and when the host restarts.
-- What `docker run` is given after the image goes to `host-server`, as the image's entrypoint is `tini -- host-server`: given nothing, it serves, and `docker run --rm … floqix setup "<key>"` sets a host up (see "Setting a host up"), which creates the container as this `docker run` does, with port 2222 published, so a change here goes in `AppContainer.settings` in `src/command-handlers/setup/setup/container-setup/appContainer.ts` too.
+- What `docker run` is given after the image goes to `host-server`, as the image's entrypoint is `tini -- host-server`: given nothing, it serves, and `docker run --rm … floqix setup "<key>"` sets a host up (see "Setting a host up"), which creates the container as this `docker run` does, with port 2222 published, so a change here goes in `AppContainer.settings` in `src/host-server-setup/container/appContainer.ts` too.
 - A container started this way accepts no SSH connections, as no key has been authorized, and nor does it publish the port: that's for `setup`.
 - In Git Bash, an argument that looks like a Linux path, such as the folder after a volume's name, is rewritten into a Windows one before Docker sees it, so put `MSYS_NO_PATHCONV=1` before such a `docker` command.
 

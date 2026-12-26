@@ -6,14 +6,14 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { SetupProblem } from '../../../../setupProblem.ts';
+import { SetupProblem } from '../../setupProblem.ts';
 import { HostServerSetup } from '../hostServerSetup.ts';
 import { PortCheck } from './portCheck.ts';
 import { SystemdService } from './systemdService.ts';
 
-export class ServiceSetup extends HostServerSetup {
+export class SshHostSetup extends HostServerSetup {
   // The service's unit, as the files have it, without what differs from one host to the next.
-  private static readonly UNIT = fileURLToPath(new URL('../../../../../packaging/ssh-host/floqix.service', import.meta.url));
+  private static readonly UNIT = fileURLToPath(new URL('../../../packaging/ssh-host/floqix.service', import.meta.url));
 
   readonly name = 'This host';
 
@@ -34,10 +34,10 @@ export class ServiceSetup extends HostServerSetup {
   async start(port: number) {
     if (port < 1024) throw new SetupProblem(`The Floqix server can't listen on port ${port}, as it doesn't run as root. Enter a port from 1024 up in the app, then run the command it shows.`);
     this.asked = port;
-    const unit = ServiceSetup.unitOf(fs.readFileSync(ServiceSetup.UNIT, 'utf8'), this.build, port);
+    const unit = SshHostSetup.unitOf(fs.readFileSync(SshHostSetup.UNIT, 'utf8'), this.build, port);
     const before = this.service.isRunning() ? this.service.unit() : null;
     if (before === unit) return;
-    if (!ServiceSetup.listensOn(before, port) && !(await PortCheck.isFree(port))) {
+    if (!SshHostSetup.listensOn(before, port) && !(await PortCheck.isFree(port))) {
       throw new SetupProblem(`Port ${port} is already in use on this host. Enter another port in the app, then run the command it shows.`);
     }
     console.log(before === null ? 'Starting the Floqix server, now and each time this host boots…' : 'Restarting the Floqix server…');

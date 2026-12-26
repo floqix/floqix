@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SetupProblem } from '../../../../setupProblem.ts';
+import { SetupProblem } from '../../setupProblem.ts';
 
 export class SystemdService {
   private static readonly FOLDER = path.join(os.homedir(), '.config', 'systemd', 'user');
