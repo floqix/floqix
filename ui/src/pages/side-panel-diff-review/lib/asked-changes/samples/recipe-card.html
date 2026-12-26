@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Recipe card, two sizes</title>
+    <style>
+      :root {
+        --ink: #26201a;
+        --quiet: #746a5e;
+        --line: #e5dccf;
+        --paper: #fbf7f0;
+        --leaf: #4d7a4a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 28px 24px 40px;
+        color: var(--ink);
+        background: var(--paper);
+        font: 15px/1.5 system-ui, sans-serif;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 24px;
+      }
+      h2 {
+        margin: 28px 0 10px;
+        font-size: 15px;
+        color: var(--quiet);
+      }
+      p {
+        margin: 0;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+        gap: 14px;
+      }
+      .card {
+        display: grid;
+        gap: 6px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #fff;
+      }
+      .photo {
+        height: 104px;
+        border-radius: 8px;
+        background: var(--tint);
+      }
+      .name {
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .facts {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      .facts svg {
+        width: 14px;
+        height: 14px;
+        stroke: var(--leaf);
+      }
+      .facts b {
+        margin-right: 6px;
+        font-weight: 600;
+        color: var(--leaf);
+      }
+      .small {
+        padding: 8px 12px;
+      }
+      .small .name {
+        font-size: 14px;
+      }
+      .day {
+        font-size: 13px;
+        color: var(--quiet);
+      }
+      @media (max-width: 480px) {
+        body {
+          padding: 20px 0 32px;
+        }
+        h1,
+        h2,
+        .intro {
+          padding: 0 16px;
+        }
+        .cards {
+          grid-template-columns: 1fr;
+          gap: 8px;
+        }
+        .card {
+          border-inline: 0;
+          border-radius: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Recipe card</h1>
+    <p class="intro">The time a recipe takes, after a clock, before how many it serves.</p>
+
+    <h2>Large, in a list</h2>
+    <div class="cards" id="large"></div>
+
+    <h2>Small, in the week's plan</h2>
+    <div class="cards" id="small"></div>
+
+    <script>
+      const RECIPES = [
+        ['Lentil soup', '45 min', 4, '#e8c9a0'],
+        ['Leek and potato pie', '1 h 10 min', 6, '#cfdcb4'],
+        ['Tomato risotto', '35 min', 2, '#eab5a0'],
+        ['Baked aubergine', '1 h', 4, '#cbb8d6'],
+        ['Chickpea stew', '50 min', 4, '#ecd38f'],
+        ['Mushroom noodles', '20 min', 2, '#d8cbb8'],
+      ];
+      const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const clock =
+        '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>';
+      const facts = (time, serves) => `<p class="facts">${clock}<b>${time}</b><span>Serves ${serves}</span></p>`;
+      document.getElementById('large').innerHTML = RECIPES.map(
+        ([name, time, serves, tint]) => `<div class="card"><div class="photo" style="--tint: ${tint}"></div><p class="name">${name}</p>${facts(time, serves)}</div>`,
+      ).join('');
+      document.getElementById('small').innerHTML = RECIPES.map(
+        ([name, time, serves], index) => `<div class="card small"><p class="day">${DAYS[index]}</p><p class="name">${name}</p>${facts(time, serves)}</div>`,
+      ).join('');
+    </script>
+  </body>
+</html>

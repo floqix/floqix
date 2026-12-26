@@ -1,0 +1,39 @@
+@@ -1,22 +1,35 @@
+ .recipe-card {
+-  display: block;
++  display: grid;
++  gap: 6px;
+   padding: 12px;
+   border: 1px solid var(--line);
+   border-radius: 12px;
+ }
+ 
++.recipe-card-small {
++  padding: 8px 12px;
++}
++
+ .recipe-card h3 {
+-  margin: 10px 0 4px;
++  margin: 0;
+   font-size: 16px;
+ }
+ 
+-.recipe-card p {
++.recipe-card-small h3 {
++  font-size: 14px;
++}
++
++.recipe-card-facts {
++  display: flex;
++  align-items: center;
++  gap: 6px;
+   margin: 0;
+   color: var(--quiet);
+ }
+ 
+ @media (max-width: 480px) {
+   .recipe-card {
++    border-inline: 0;
+     border-radius: 0;
+   }
+ }

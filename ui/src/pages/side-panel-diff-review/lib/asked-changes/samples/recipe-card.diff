@@ -1,0 +1,41 @@
+@@ -1,17 +1,36 @@
+ import { Link } from 'react-router';
++import { Clock } from './icons/Clock';
+ import { Photo } from './Photo';
+ import type { Recipe } from './recipe';
+ 
+ interface RecipeCardProps {
+   recipe: Recipe;
++  size?: 'small' | 'large';
+ }
+ 
+-export function RecipeCard({ recipe }: RecipeCardProps) {
++// A recipe in a list, or small in the week's plan, where it has no photo.
++export function RecipeCard({ recipe, size = 'large' }: RecipeCardProps) {
++  const time = cookingTime(recipe.cookingMinutes);
++
+   return (
+-    <Link to={`/recipes/${recipe.id}`} className="recipe-card">
+-      <Photo recipe={recipe} />
++    <Link to={`/recipes/${recipe.id}`} className={`recipe-card recipe-card-${size}`} aria-label={`${recipe.name}, ${time.spoken}, serves ${recipe.servings}`}>
++      {size === 'large' && <Photo recipe={recipe} />}
+       <h3>{recipe.name}</h3>
+-      <p>Serves {recipe.servings}</p>
++      <p className="recipe-card-facts">
++        <Clock />
++        <span>{time.written}</span>
++        <span>Serves {recipe.servings}</span>
++      </p>
+     </Link>
+   );
+ }
++
++// How long a recipe takes, as its card writes it, such as 45 min or 1 h 10 min, and as a
++// screen reader says it.
++function cookingTime(minutes: number) {
++  const hours = Math.floor(minutes / 60);
++  const rest = minutes % 60;
++  const written = [hours > 0 ? `${hours} h` : '', rest > 0 ? `${rest} min` : ''];
++  const spoken = [hours > 0 ? `${hours} ${hours === 1 ? 'hour' : 'hours'}` : '', rest > 0 ? `${rest} minutes` : ''];
++  return { written: written.filter(Boolean).join(' '), spoken: spoken.filter(Boolean).join(' ') };
++}

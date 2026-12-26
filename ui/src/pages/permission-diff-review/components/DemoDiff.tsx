@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from 'react';
+import { memo, type ReactNode, type Ref } from 'react';
 import { DangerTriangle } from '@mynaui/icons-react';
 import type { ChangeLine } from '@/pages/permission-diff-review/lib/interfaces/ChangeLine';
 import type { SampleChange } from '@/pages/permission-diff-review/lib/interfaces/SampleChange';
@@ -39,14 +39,15 @@ const LINES = {
 // right.
 //
 // The keyboard scrolls it: the browser lets a box that scrolls take the focus, and one that
-// doesn't takes it here, to scroll what it's in.
+// doesn't takes it here, to scroll what it's in, as does one that boxRef gets, to be given it.
 interface DemoDiffProps {
   sample: SampleChange;
   size: keyof typeof FRAMES;
   wraps?: boolean;
+  boxRef?: Ref<HTMLDivElement>;
 }
 
-export function DemoDiff({ sample, size, wraps = false }: DemoDiffProps) {
+export function DemoDiff({ sample, size, wraps = false, boxRef }: DemoDiffProps) {
   const { path, lines, lineCount, notCompared } = sample;
   const truncated =
     lines.length < lineCount
@@ -66,8 +67,9 @@ export function DemoDiff({ sample, size, wraps = false }: DemoDiffProps) {
         </div>
       )}
       <div
+        ref={boxRef}
         role="group"
-        tabIndex={size === 'whole' ? 0 : undefined}
+        tabIndex={size === 'whole' || boxRef ? 0 : undefined}
         aria-label={notCompared ? `Claude's version of ${path}` : `Change to ${path}`}
         className={`font-mono text-small-code outline-none [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${BOXES[size]}`}
       >
