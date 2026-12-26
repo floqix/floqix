@@ -1,11 +1,15 @@
-// Tests for asking claude which MCP servers it has (mcpStatusCheck.main.ts), with the
-// claude that's installed, which says without calling the model. Each test starts it with
-// only the servers it gives it (--strict-mcp-config), never this machine's own, and is
-// skipped where claude isn't installed.
+// Tests for asking claude which MCP servers it has (mcpStatusCheck.main.ts), first with one that
+// answers as the test says, and then with the claude that's installed, which says without calling
+// the model. Each of those tests starts it with only the servers it gives it
+// (--strict-mcp-config), never this machine's own, and is skipped where claude isn't installed.
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import { test } from 'node:test';
-import { ClaudeCommand } from '../../../../lib/claudeCommand.main.ts';
+import { ChildProcessClaudeCli } from '../../../../lib/claude-cli/childProcessClaudeCli.main.ts';
+import { ClaudeClient } from '../../../../lib/claude-client/claudeClient.main.ts';
+import type { ClaudeMcpServer } from '../../../../lib/claude-client/interfaces/ClaudeMcpServer.main.ts';
+import { RecordingClaudeCli } from '../../../../lib/claude-client/recordingClaudeCli.main.ts';
+import { TestClaudeProcess } from '../../../../lib/claude-client/testClaudeProcess.main.ts';
 import { McpStatusCheck, type McpStatusAnswer } from './mcpStatusCheck.main.ts';
 
 // How long a test waits for claude: it connects to a server on the local machine in a
@@ -24,9 +28,28 @@ lines.on('line', (line) => {
 });
 `;
 
-// claude's arguments that give it only the servers in servers, as an MCP config gives them.
-function onlyServers(servers: Record<string, unknown>) {
-  return ['--strict-mcp-config', '--mcp-config', JSON.stringify({ mcpServers: servers })];
+// The claude that's installed, started with only the servers in servers, as an MCP config gives
+// them.
+function claudeWithOnly(servers: Record<string, unknown>) {
+  return new ChildProcessClaudeCli([...ClaudeClient.ARGS, '--strict-mcp-config', '--mcp-config', JSON.stringify({ mcpServers: servers })], os.tmpdir());
+}
+
+// A claude that names what each of reports gives in turn, once it's asked which servers it has,
+// and says nothing more after the last.
+class ReportingClaudeCli extends RecordingClaudeCli<{ request: { subtype: string } }> {
+  private readonly reports: ClaudeMcpServer[][];
+
+  constructor(...reports: ClaudeMcpServer[][]) {
+    super();
+    this.reports = reports;
+  }
+
+  override write(text: string) {
+    super.write(text);
+    if (this.written.at(-1)?.request.subtype === 'initialize') return this.answer({ subtype: 'success', response: {} });
+    const mcpServers = this.reports.shift();
+    if (mcpServers) this.answer({ subtype: 'success', response: { mcpServers } });
+  }
 }
 
 // The servers claude named in answer, each with its name, state and tools, or none when it
@@ -36,25 +59,49 @@ function reported(answer: McpStatusAnswer) {
   return answer.kind === 'answered' ? (answer.servers as { name?: string; status?: string; tools?: { name?: string }[] }[]) : [];
 }
 
-// Whether claude is installed: whether it starts, as it does here only to say its version.
-function claudeIsInstalled() {
-  const child = ClaudeCommand.spawn(['--version']);
-  return new Promise<boolean>((resolve) => {
-    child.on('error', (error: NodeJS.ErrnoException) => resolve(error.code !== 'ENOENT'));
-    child.on('close', () => resolve(true));
-  });
-}
+test('claude is asked again until it names a server and is done connecting to each', async () => {
+  // Given
+  const cli = new ReportingClaudeCli([], [{ name: 'notes', status: 'pending' }], [{ name: 'notes', status: 'connected' }]);
+
+  // When
+  const answer = await McpStatusCheck.run(cli, CHECK_MS);
+
+  // Then
+  assert.deepEqual(answer, { kind: 'answered', servers: [{ name: 'notes', status: 'connected' }], settled: true });
+});
+
+test('a server that never answers is still connecting once claude has had its time', async () => {
+  // Given
+  const cli = new ReportingClaudeCli([{ name: 'faraway', status: 'pending' }]);
+
+  // When
+  const answer = await McpStatusCheck.run(cli, 1000);
+
+  // Then
+  assert.deepEqual(answer, { kind: 'answered', servers: [{ name: 'faraway', status: 'pending' }], settled: false });
+});
+
+test('a claude that never names its servers is late', async () => {
+  // Given
+  const cli = new ReportingClaudeCli();
+
+  // When
+  const answer = await McpStatusCheck.run(cli, 100);
+
+  // Then
+  assert.deepEqual(answer, { kind: 'late' });
+});
 
 test('claude names a server once it has connected to it, with its tools', { timeout: 90_000 }, async (t) => {
   // Given
-  if (!(await claudeIsInstalled())) {
+  if (!(await TestClaudeProcess.isInstalled())) {
     t.skip('claude is not installed');
     return;
   }
-  const args = onlyServers({ tiny: { command: process.execPath, args: ['-e', TINY_SERVER] } });
+  const cli = claudeWithOnly({ tiny: { command: process.execPath, args: ['-e', TINY_SERVER] } });
 
   // When
-  const answer = await McpStatusCheck.run({ args, cwd: os.tmpdir(), ms: CHECK_MS });
+  const answer = await McpStatusCheck.run(cli, CHECK_MS);
 
   // Then
   const tiny = reported(answer).find((server) => server.name === 'tiny');
@@ -66,14 +113,14 @@ test('claude names a server once it has connected to it, with its tools', { time
 
 test('claude names a server it couldn\'t start as failed, once it has given up on it', { timeout: 90_000 }, async (t) => {
   // Given
-  if (!(await claudeIsInstalled())) {
+  if (!(await TestClaudeProcess.isInstalled())) {
     t.skip('claude is not installed');
     return;
   }
-  const args = onlyServers({ broken: { command: process.execPath, args: ['-e', 'process.exit(1)'] } });
+  const cli = claudeWithOnly({ broken: { command: process.execPath, args: ['-e', 'process.exit(1)'] } });
 
   // When
-  const answer = await McpStatusCheck.run({ args, cwd: os.tmpdir(), ms: CHECK_MS });
+  const answer = await McpStatusCheck.run(cli, CHECK_MS);
 
   // Then
   assert.deepEqual(

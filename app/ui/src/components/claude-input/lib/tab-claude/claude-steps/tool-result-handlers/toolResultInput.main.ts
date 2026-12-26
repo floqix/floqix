@@ -2,7 +2,7 @@
 // status says already whether it failed; the result's text; the details claude reports beside
 // it, if any; and for a write, what Claude called it with, whole (call).
 import type { ToolStep } from '../../../../../../lib/bridge.ts';
-import type { ToolUseResult } from '../../../interfaces/ToolUseResult.main.ts';
+import type { ToolUseResult } from '../../../../../../lib/claude-client/interfaces/ToolUseResult.main.ts';
 
 export class ToolResultInput {
   readonly step: ToolStep;

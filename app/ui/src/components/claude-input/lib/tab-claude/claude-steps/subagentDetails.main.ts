@@ -3,7 +3,7 @@
 // claude says how the subagent works.
 import type { AgentDetails, ToolStep } from '../../../../../lib/bridge.ts';
 import { ModelName } from '../../modelName.main.ts';
-import type { ToolUseResult } from '../../interfaces/ToolUseResult.main.ts';
+import type { ToolUseResult } from '../../../../../lib/claude-client/interfaces/ToolUseResult.main.ts';
 import { StepPayloads } from '../stepPayloads.main.ts';
 
 export class SubagentDetails {

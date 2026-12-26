@@ -5,10 +5,10 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { test } from 'node:test';
 import type { Step, ToolStep } from '../../../../../lib/bridge.ts';
-import type { ContentBlock } from '../../interfaces/StreamMessage.main.ts';
-import type { StreamMessage } from '../../interfaces/StreamMessage.main.ts';
+import type { ContentBlock } from '../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
+import type { StreamMessage } from '../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
 import { ClaudeSteps } from './claudeSteps.main.ts';
-import type { ToolUseResult } from '../../interfaces/ToolUseResult.main.ts';
+import type { ToolUseResult } from '../../../../../lib/claude-client/interfaces/ToolUseResult.main.ts';
 
 // A message of Claude's with these blocks, from the subagent started by the call with
 // the ID parent when there is one. Each has an ID of its own, as claude gives each.

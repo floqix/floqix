@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts): what a fork's Claude is told, with the
 // fork's first message (see MessageSending), about the folder it works in. It needs nothing
 // of Electron's, so the tests beside it can load it.
-import type { MessageContent } from '../attachments/attachments.main.ts';
+import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
 
 export class ForkNote {
   // Text that runs one of Claude Code's slash commands, such as /compact, as

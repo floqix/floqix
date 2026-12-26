@@ -1,4 +1,5 @@
-// Writes to a process's input.
+// Writes to a process's input: a message to Claude through the event bus (see
+// Processes.receiveMessage), and anything else at once.
 import type { Processes } from '../../../../processes/processes.ts';
 import { EmptyRequestOutput } from '../emptyRequestOutput.ts';
 import { RequestHandler } from '../requestHandler.ts';
@@ -19,7 +20,8 @@ export class WriteRequestHandler extends RequestHandler {
 
   handle(given: RequestInput) {
     const input = new WriteRequestInput(given);
-    this.processes.write(input.process, input.input, input.data);
+    if (input.message) this.processes.receiveMessage(input.process, input.input, input.data);
+    else this.processes.write(input.process, input.input, input.data);
     return new EmptyRequestOutput();
   }
 }

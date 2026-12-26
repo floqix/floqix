@@ -2,31 +2,27 @@
 // does (see MockClaudeUsage).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { HostConnection } from '../../host-connection/hostConnection.main.ts';
-import { HostProcessNames } from '../../hostProcessNames.main.ts';
-import { HostServerConnection } from '../../hostServerConnection.main.ts';
+import { TestHostClient } from '../../host-clients/host-client/testHostClient.main.ts';
 import type { MockHost } from '../../interfaces/MockHost.main.ts';
 import { MockAccount } from '../../mockAccount.main.ts';
 import { MockHostServer } from '../../mock-host-server/mockHostServer.main.ts';
 import { SignInVerification } from './signInVerification.main.ts';
 
-// The app's connection to host, once it's made, which closes once the test is done. server is
-// the host server there.
-async function connectionTo(t: TestContext, host: MockHost, server = new MockHostServer(host)) {
-  const open = () => HostServerConnection.open(server, 'container');
-  const connection = new HostConnection({ id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' }, open, new HostProcessNames('0123abcd'));
-  t.after(() => connection.close());
-  connection.connect();
-  await connection.untilConnected();
-  return connection;
+// The app's client of host, once the app has connected to it, which closes once the test is
+// done. server is the host server there.
+async function clientOf(t: TestContext, host: MockHost, server = new MockHostServer(host)) {
+  const client = new TestHostClient(() => server);
+  t.after(() => client.close());
+  await client.connected();
+  return client;
 }
 
 test('Anthropic accepts a sign-in that works', async (t) => {
   // Given
-  const connection = await connectionTo(t, { account: MockAccount.signedIn() });
+  const client = await clientOf(t, { account: MockAccount.signedIn() });
 
   // When
-  const accepted = await SignInVerification.isAccepted(connection);
+  const accepted = await SignInVerification.isAccepted(client);
 
   // Then
   assert.equal(accepted, true);
@@ -36,10 +32,10 @@ test("a sign-in that Anthropic has rejected isn't accepted", async (t) => {
   // Given
   const account = MockAccount.signedIn();
   account.reject();
-  const connection = await connectionTo(t, { account });
+  const client = await clientOf(t, { account });
 
   // When
-  const accepted = await SignInVerification.isAccepted(connection);
+  const accepted = await SignInVerification.isAccepted(client);
 
   // Then
   assert.equal(accepted, false);
@@ -47,10 +43,10 @@ test("a sign-in that Anthropic has rejected isn't accepted", async (t) => {
 
 test("a sign-in isn't accepted when claude there can't reach Anthropic", async (t) => {
   // Given
-  const connection = await connectionTo(t, { account: MockAccount.signedIn(), noInternet: true });
+  const client = await clientOf(t, { account: MockAccount.signedIn(), noInternet: true });
 
   // When
-  const accepted = await SignInVerification.isAccepted(connection);
+  const accepted = await SignInVerification.isAccepted(client);
 
   // Then
   assert.equal(accepted, false);
@@ -58,10 +54,10 @@ test("a sign-in isn't accepted when claude there can't reach Anthropic", async (
 
 test("a sign-in isn't accepted when Claude Code isn't installed there", async (t) => {
   // Given
-  const connection = await connectionTo(t, { account: MockAccount.signedIn(), install: async () => {} });
+  const client = await clientOf(t, { account: MockAccount.signedIn(), install: async () => {} });
 
   // When
-  const accepted = await SignInVerification.isAccepted(connection);
+  const accepted = await SignInVerification.isAccepted(client);
 
   // Then
   assert.equal(accepted, false);
@@ -73,11 +69,11 @@ test('lets claude finish there as the app quits, as it could be renewing the sig
   const server = new MockHostServer(host);
   let requests = '';
   server.stdin.on('data', (chunk: string) => (requests += chunk));
-  const connection = await connectionTo(t, host, server);
-  void SignInVerification.isAccepted(connection);
+  const client = await clientOf(t, host, server);
+  void SignInVerification.isAccepted(client);
 
   // When
-  await connection.quit();
+  await client.quit();
 
   // Then
   assert.doesNotMatch(requests, /"method":"kill"/);
@@ -85,11 +81,11 @@ test('lets claude finish there as the app quits, as it could be renewing the sig
 
 test("a sign-in isn't accepted when claude hasn't answered in time", async (t) => {
   // Given
-  const connection = await connectionTo(t, { account: MockAccount.signedIn() });
+  const client = await clientOf(t, { account: MockAccount.signedIn() });
   t.mock.timers.enable({ apis: ['setTimeout'] });
 
   // When
-  const accepted = SignInVerification.isAccepted(connection);
+  const accepted = SignInVerification.isAccepted(client);
   t.mock.timers.tick(10_000);
 
   // Then
