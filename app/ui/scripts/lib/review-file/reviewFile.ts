@@ -13,7 +13,7 @@ import { ArtifactsFolder } from './artifactsFolder.ts';
 import { InlinePage } from './inlinePage.ts';
 
 export class ReviewFile {
-  // The app's folder, ui/, with the reviews in src/pages/.
+  // The app's folder, app/ui/, with the reviews in src/pages/.
   private static readonly ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
   private static readonly PAGES = path.join(ReviewFile.ROOT, 'src', 'pages');
 

@@ -1,5 +1,5 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: how the app joins the host server on a host (see host/CLAUDE.md, at the
+// Electron: how the app joins the host server on a host (see app/host/CLAUDE.md, at the
 // repository's root), by what HostLine reads from the line the app keeps for the
 // host, as it last reached it when the host was set up: docker exec for the app's
 // container on the local machine (Docker), or ssh with the app's own key (Ssh) for a remote

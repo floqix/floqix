@@ -1,5 +1,5 @@
 // Tests for how the app creates its container on the local machine (docker.main.ts): the
-// same as a host's setup creates it (host/src/host-server-setup/container/appContainer.ts),
+// same as a host's setup creates it (app/host/src/host-server-setup/container/appContainer.ts),
 // so that a container keeps the same things whichever of the two created it. npm test runs
 // them. They run no docker, which a machine that runs them may not have.
 import assert from 'node:assert/strict';

@@ -1,5 +1,5 @@
 // For the tests of the app's connections to hosts (see HostConnection): a host server (see
-// host/CLAUDE.md, at the repository's root), run in the test's own process on a socket of
+// app/host/CLAUDE.md, at the repository's root), run in the test's own process on a socket of
 // its own, whose processes run the mocks of claude and of its installer that the host
 // server's own tests run (see MockClaudeCli and MockClaudeInstaller), and the command that
 // joins the app to it, host-server connect, as docker exec or ssh runs it on a host.

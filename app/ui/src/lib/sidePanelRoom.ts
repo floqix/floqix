@@ -7,7 +7,7 @@ import { useLayoutEffect, useState, type RefObject } from 'react';
 export class SidePanelRoom {
   // The least width that has room for both, in px: a side panel's narrowest, 340, and 440
   // for what's beside it, about what the centre panel has in the narrowest window (see
-  // minWidth in ui/main.ts).
+  // minWidth in app/ui/main.ts).
   private static readonly LEAST = 340 + 440;
 
   // Whether the element in row, which the two are in side by side, is too narrow for both:

@@ -13,16 +13,16 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // ms: several times what one that should takes.
 const QUIET_MS = 2000;
 
-// A repository laid out as the app's is, each file in a line: in ui/, a page, the main
-// process, Vite's config and a tsconfig; and in host/, the host server's code that the main
-// process runs too.
+// A repository laid out as the app's is, each file in a line: in app/ui/, a page, the main
+// process, Vite's config and a tsconfig; and in app/host/, the host server's code that the
+// main process runs too.
 const REPOSITORY = {
-  'ui/index.html': '<script type="module" src="/src/page.js"></script>\n',
-  'ui/src/page.js': 'export const page = 1;\n',
-  'ui/main.ts': '// The main process.\n',
-  'ui/vite.config.ts': 'export default {};\n',
-  'ui/tsconfig.json': '{}\n',
-  'host/src/worktrees/worktrees.ts': "// The forks' worktrees.\n",
+  'app/ui/index.html': '<script type="module" src="/src/page.js"></script>\n',
+  'app/ui/src/page.js': 'export const page = 1;\n',
+  'app/ui/main.ts': '// The main process.\n',
+  'app/ui/vite.config.ts': 'export default {};\n',
+  'app/ui/tsconfig.json': '{}\n',
+  'app/host/src/worktrees/worktrees.ts': "// The forks' worktrees.\n",
 };
 
 function write(root: string, name: string, text: string) {
@@ -35,7 +35,7 @@ function write(root: string, name: string, text: string) {
 async function serve(t: TestContext) {
   const repository = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-dev-server-'));
   for (const [name, text] of Object.entries(REPOSITORY)) write(repository, name, text);
-  const served = await DevServerUnderTest.start(t, path.join(repository, 'ui'));
+  const served = await DevServerUnderTest.start(t, path.join(repository, 'app', 'ui'));
   t.after(() => fs.rmSync(repository, { recursive: true, force: true }));
   return served;
 }

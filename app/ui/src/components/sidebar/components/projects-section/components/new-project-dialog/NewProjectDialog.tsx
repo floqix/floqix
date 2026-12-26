@@ -27,7 +27,7 @@ const HOST_FOLDER_EXAMPLE = '/home/you/code/my-project';
 
 // The folder a project in the app's container works in, which the container keeps in a
 // volume of its own, so its files stay when the container is recreated (see "Building and
-// starting it" in host/CLAUDE.md, at the repository's root).
+// starting it" in app/host/CLAUDE.md, at the repository's root).
 const CONTAINER_FOLDER = '/workspace';
 
 // What a step holds, under the title: a column that keeps to the dialog's height, fading in

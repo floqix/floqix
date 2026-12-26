@@ -267,7 +267,7 @@ export type FolderCheck = { path: string; error?: undefined } | { error: string;
 // another.
 export type HostProblem = { what: string; fix: string };
 
-// The kinds of host, as the host server names them (HostKind in host/src/protocol.ts): the
+// The kinds of host, as the host server names them (HostKind in app/host/src/protocol.ts): the
 // app's container, and an SSH host, where Claude runs directly, as one of its users.
 export type HostKind = 'container' | 'ssh-host';
 
@@ -452,7 +452,7 @@ export type PluginCheck = { plugins: Plugin[]; problem?: undefined } | { problem
 // why it couldn't be, in a sentence.
 export type PluginChange = { problem?: string };
 
-// The git worktree made for a fork (see Worktrees in host/src/worktrees/worktrees.ts): the
+// The git worktree made for a fork (see Worktrees in app/host/src/worktrees/worktrees.ts): the
 // folder the fork works in, its copy of the folder it was forked from (from); none of them,
 // when that folder isn't in a git repository, and the fork works in it too; or what kept
 // the worktree from being made (error).

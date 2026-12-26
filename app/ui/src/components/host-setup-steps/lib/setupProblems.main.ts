@@ -109,7 +109,7 @@ export class SetupProblems {
 
   // Whether said, what a host server said, means that it's from a newer version of the app: it
   // refuses an app that doesn't speak its version of the
-  // protocol, saying which of the two to update (see host/src/server/server.ts).
+  // protocol, saying which of the two to update (see app/host/src/server/server.ts).
   static isNewer(said: string) {
     return said.includes('update the app');
   }

@@ -39,7 +39,7 @@ export class AppPlugin {
 
   // The text of each file of the plugin in folder but its notes, by its path in the folder,
   // with slashes, for the host server to start a claude on a host with, as claude there can't
-  // reach the folder (see start in host/src/interfaces/Requests.ts); or undefined when the
+  // reach the folder (see start in app/host/src/interfaces/Requests.ts); or undefined when the
   // plugin isn't there, so that claude still starts.
   static files(folder: string): Record<string, string> | undefined {
     if (!fs.existsSync(folder)) return undefined;

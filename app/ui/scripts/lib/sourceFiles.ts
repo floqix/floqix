@@ -4,12 +4,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-// A file a check reads: its path from ui/, such as src/index.css, whether it's CSS, and its
+// A file a check reads: its path from app/ui/, such as src/index.css, whether it's CSS, and its
 // text, with its comments blanked.
 export type SourceFile = { where: string; css: boolean; text: string };
 
 export class SourceFiles {
-  // The app's folder, ui/, and its src/.
+  // The app's folder, app/ui/, and its src/.
   private static readonly ROOT = path.resolve(import.meta.dirname, '..', '..');
   static readonly SRC = path.join(SourceFiles.ROOT, 'src');
 

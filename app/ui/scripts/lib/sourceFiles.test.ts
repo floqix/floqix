@@ -36,7 +36,7 @@ test('keeps // in CSS, where it starts no comment', () => {
   assert.equal(blanked, text);
 });
 
-test('reads the code and the CSS in src/, each by its path from ui/', () => {
+test('reads the code and the CSS in src/, each by its path from app/ui/', () => {
   // Given
   const files = ['src/renderer.tsx', 'src/index.css'];
 

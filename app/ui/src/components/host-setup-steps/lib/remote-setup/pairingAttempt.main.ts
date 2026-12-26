@@ -4,8 +4,8 @@
 // ssh logs in with the app's key, trusting the host key it's shown, which it writes to a
 // known_hosts file of the attempt's own (knownHosts); the attempt says hello, as the app does
 // to any host server, and asks the host server to prove the pairing code that the command
-// piped it (see host/src/pairing.ts), for a nonce of the attempt's own. It ends with how that
-// went (PairingOutcome).
+// piped it (see app/host/src/pairing.ts), for a nonce of the attempt's own. It ends with how
+// that went (PairingOutcome).
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -71,9 +71,9 @@ export class PairingAttempt {
     this.child.stdin.write(`${JSON.stringify(hello)}\n${JSON.stringify(pair)}\n`);
   }
 
-  // The proof (see host/src/pairing.ts) that a host server knows code, for nonce and its host
-  // key (hostKey, as "ssh-ed25519 AAAA…"): an HMAC-SHA256 of the nonce and the key, a line
-  // each, keyed with the code, in hex.
+  // The proof (see app/host/src/pairing.ts) that a host server knows code, for nonce and its
+  // host key (hostKey, as "ssh-ed25519 AAAA…"): an HMAC-SHA256 of the nonce and the key, a
+  // line each, keyed with the code, in hex.
   static proofOf(code: string, nonce: string, hostKey: string) {
     return crypto.createHmac('sha256', code).update(`${nonce}\n${hostKey}`).digest('hex');
   }

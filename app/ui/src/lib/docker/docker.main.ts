@@ -24,7 +24,7 @@ export class Docker {
 
   // The container's volumes, after its name, and where each goes in it, as the host's
   // setup creates them (see AppContainer.VOLUMES in
-  // host/src/host-server-setup/container/appContainer.ts), so a container the app started
+  // app/host/src/host-server-setup/container/appContainer.ts), so a container the app started
   // and one a command did keep the same things.
   private static readonly VOLUMES = [
     ['home', '/home/claude'],
@@ -77,7 +77,7 @@ export class Docker {
   }
 
   // Joins a connection to the host server in the container, as ssh does on a remote host
-  // (see Ssh.connect and host/CLAUDE.md), once docker has started: docker exec -i floqix
+  // (see Ssh.connect and app/host/CLAUDE.md), once docker has started: docker exec -i floqix
   // host-server connect. windowsHide stops Windows from opening a console window for it.
   async connect() {
     const child = spawn('docker', ['exec', '-i', this.container, 'host-server', 'connect'], { windowsHide: true });

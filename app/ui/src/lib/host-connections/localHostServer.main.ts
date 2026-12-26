@@ -1,5 +1,5 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: the host server on the local machine (see host/CLAUDE.md, at the repository's
+// Electron: the host server on the local machine (see app/host/CLAUDE.md, at the repository's
 // root), which runs the chats' claudes there as the ones in a container and on an SSH host run
 // them there. It's a child process of the app's, host-server stdio, which the app talks to
 // over its stdin and stdout, as it does to a command that joins it to a host server elsewhere

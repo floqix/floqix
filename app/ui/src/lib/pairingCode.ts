@@ -1,6 +1,6 @@
 // The one-time pairing code in the command that the app gives you to run on a host to set it
 // up, by which the app verifies that it reached that host before it trusts its host key: 16
-// random bytes, in hex, as host/src/pairing.ts and site/host.sh take it.
+// random bytes, in hex, as app/host/src/pairing.ts and site/host.sh take it.
 export class PairingCode {
   private static readonly CODE = /^[0-9a-f]{32}$/;
 

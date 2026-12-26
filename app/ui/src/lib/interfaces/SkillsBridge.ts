@@ -37,7 +37,7 @@ export interface SkillsBridge {
   forTask(folder: string | undefined, hostId: number | null): Promise<SlashCommand[] | null>;
   // The skills in each of projects' .claude/skills, which Claude Code loads in every
   // session in the project, read on the host each is on, or the local machine (see
-  // ProjectSkills in host/src/project-skills/). A project whose host can't be reached
+  // ProjectSkills in app/host/src/project-skills/). A project whose host can't be reached
   // now, or whose host server is from before it could read them, has none.
   loadProjectSkills(projects: Project[]): Promise<Skill[]>;
   // Asks claude which MCP servers Claude has in every session, and how each is, which

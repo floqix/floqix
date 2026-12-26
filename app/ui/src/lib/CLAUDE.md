@@ -2,7 +2,7 @@
 
 ## Logic that only one component uses goes in that component's lib
 
-Prefer keeping JavaScript logic with each component. If something is used in only one component, it goes in the `lib` folder in that component's folder, not this one (see "Where files go" in the repository's `ui/CLAUDE.md`).
+Prefer keeping JavaScript logic with each component. If something is used in only one component, it goes in the `lib` folder in that component's folder, not this one (see "Where files go" in the repository's `app/ui/CLAUDE.md`).
 
 - The components in a component's folder count as part of it. Logic that several of them use goes in the `lib` folder of the closest component that holds them all, as a component they share would go in its `components` folder (see `src/components/CLAUDE.md`): `attachments.ts`, which the text box and a sent message's files both use, is in `src/components/claude-input/lib/attachments/`.
 - A page only lays out components (see `src/pages/CLAUDE.md`), so logic that a page uses goes in the `lib` or `services` folder of the component it's about, not beside the page: the sessions, a service (`Sessions`), are in `src/components/sidebar/services/sessions/`, with the notifications only they use, and their forks in `src/components/sidebar/lib/forks/`.
@@ -14,7 +14,7 @@ As the user asked, the page's services are classes that `renderer.tsx` makes onc
 
 ## How each host is
 
-As the user asked, the app knows whether a session would work on each container and SSH host it has, and on the local machine, not only whether it can reach it. Each host checks itself (see "Health checks" in `host/CLAUDE.md`, at the repository's root), and the app's main process asks it every 30 seconds for what it last found: `HostHealthMonitor`, in `host-health-monitor/`, one for each host, which `HostHealths` keeps.
+As the user asked, the app knows whether a session would work on each container and SSH host it has, and on the local machine, not only whether it can reach it. Each host checks itself (see "Health checks" in `app/host/CLAUDE.md`, at the repository's root), and the app's main process asks it every 30 seconds for what it last found: `HostHealthMonitor`, in `host-health-monitor/`, one for each host, which `HostHealths` keeps.
 
 **The page doesn't show it yet**, as the user asked for that as a change of its own. Until then, it goes by the connection to each host (`HostStatuses`), and by whether Claude Code is installed and Claude signed in there (`HostSignIns`), so a host whose disk is full says Connected. `HostAvailability`, in `host-availability/`, puts the two together for the Hosts page and the Projects page, so it's there that both would take in how a host is. `window.hosts` has all it needs (see `HostsBridge`):
 
@@ -34,4 +34,4 @@ Some of it a host can't find out by itself, so the app does:
 
 - A host that hangs sends nothing, so no chat there fails either. Once nothing has come from it in the ten seconds after it was asked, three times in a row, the app takes it as offline, and connects to it anew, which its sessions run on through. On the local machine it keeps the connection, as the sessions there would end with it.
 - When something goes wrong in a chat, it has the host check itself at once: when claude can't start or exits, when nothing comes from the API, or when a turn fails, and again once Claude answers (`HostHealthSignals`, in `src/components/claude-input/lib/tab-claude/`).
-- When Anthropic refuses Claude's sign-in in a chat, the host is unhealthy whatever its own checks say, and Claude counts as signed out there, until Claude answers in a chat there, you sign in again, or Anthropic accepts the sign-in after all (see "Signing Claude in" in `host/CLAUDE.md`, at the repository's root). claude goes on sending a refused request for minutes, so the second time counts already. The first may only be a token that has expired, which claude renews by itself. `RefusedSignIns` keeps these hosts in a file in the app's data folder, so that one is unhealthy still once the app has been opened again.
+- When Anthropic refuses Claude's sign-in in a chat, the host is unhealthy whatever its own checks say, and Claude counts as signed out there, until Claude answers in a chat there, you sign in again, or Anthropic accepts the sign-in after all (see "Signing Claude in" in `app/host/CLAUDE.md`, at the repository's root). claude goes on sending a refused request for minutes, so the second time counts already. The first may only be a token that has expired, which claude renews by itself. `RefusedSignIns` keeps these hosts in a file in the app's data folder, so that one is unhealthy still once the app has been opened again.

@@ -2,7 +2,7 @@
 // Electron: what the website says of the latest host server, host-server.json, which it
 // publishes with each image of the container, from the same files (see website.yml): its
 // version, the same for a container and an SSH host, and the version of the protocol it
-// speaks (see Protocol.VERSION in host/src/protocol.ts).
+// speaks (see Protocol.VERSION in app/host/src/protocol.ts).
 import { VersionNumbers } from '../versionNumbers.ts';
 
 export class PublishedHostVersion {

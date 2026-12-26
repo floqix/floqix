@@ -1,6 +1,6 @@
 // Tests for the command Add a container gives you to run on a remote host
 // (containerCommand.ts), which runs host-server setup from the container's image with the
-// app's key and a pairing code. npm test runs them. host/scripts/container/check.ts runs
+// app's key and a pairing code. npm test runs them. app/host/scripts/container/check.ts runs
 // setup itself, as the command does.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

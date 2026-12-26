@@ -1,9 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: a connection to the host server in the app's container on a host (see
-// host/CLAUDE.md, at the repository's root), through the command that joins the two
+// app/host/CLAUDE.md, at the repository's root), through the command that joins the two
 // (ConnectCommand): docker exec on the local machine, or ssh to a remote host, running
 // host-server connect there (see HostReach). It speaks the host server's protocol
-// (host/src/protocol.ts), a line of JSON each way: it sends the app's requests and
+// (app/host/src/protocol.ts), a line of JSON each way: it sends the app's requests and
 // resolves each with its answer (request), and hands on the events of the processes the
 // connection follows as they come (onEvent). open says hello first, as the server takes
 // nothing else before it, and keeps the version the server answers with (version).
@@ -32,7 +32,7 @@ type UnansweredRequest = { answer: PromiseWithResolvers<unknown>; bytes: number 
 
 export class HostServerConnection {
   // The version of the host server's protocol that the app speaks, as Protocol.VERSION in
-  // host/src/protocol.ts gives it: the server answers hello only when the app speaks its
+  // app/host/src/protocol.ts gives it: the server answers hello only when the app speaks its
   // own. It's a copy, so change the two together.
   static readonly PROTOCOL_VERSION = 1;
 
@@ -104,7 +104,7 @@ export class HostServerConnection {
     }
   }
 
-  // Sends the host server a request (see Requests in host/src/interfaces/Requests.ts), and
+  // Sends the host server a request (see Requests in app/host/src/interfaces/Requests.ts), and
   // resolves with its answer, or rejects with why the server rejected it, or why the
   // connection ended before it answered.
   request<M extends Method>(method: M, params: Requests[M]['params']): Promise<Requests[M]['result']> {

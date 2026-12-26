@@ -1,13 +1,13 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: one run of Claude Code's installer on a host, which ClaudeSignIn installs Claude
 // Code there with, before it signs Claude in. The installer is Anthropic's own, which the
-// host server downloads and runs there (see RealClaudeInstaller in host/src/), so neither
+// host server downloads and runs there (see RealClaudeInstaller in app/host/src/), so neither
 // the app nor the container's image has Claude Code in it. The host server runs it
 // as it runs a claude, so it goes on while the app's connection to the host is down.
 //
 // Where it has got to (stage) comes from what it prints: Anthropic's installer prints
 // nothing as it downloads Claude Code and verifies its checksum, so the host server prints a
-// line once it has downloaded the installer itself (see RealClaudeInstaller in host/src/),
+// line once it has downloaded the installer itself (see RealClaudeInstaller in app/host/src/),
 // and the installer says when it sets the claude command up. A host server from before it
 // printed that line goes on from downloading the installer straight to setting Claude Code up.
 import type { InstallStage } from '../../bridge.ts';
@@ -25,8 +25,8 @@ export class ClaudeInstaller extends HostClaudeCli {
   // why under it.
   private static readonly FAILED = /✘.*\s+(.+)/;
   // What the host server prints once it has downloaded Anthropic's installer
-  // (RealClaudeInstaller.DOWNLOADED in host/src/), and what the installer prints as it starts
-  // setting the claude command up.
+  // (RealClaudeInstaller.DOWNLOADED in app/host/src/), and what the installer prints as it
+  // starts setting the claude command up.
   private static readonly DOWNLOADED = "Downloaded Anthropic's installer.";
   private static readonly SETTING_UP = 'Setting up Claude Code';
 

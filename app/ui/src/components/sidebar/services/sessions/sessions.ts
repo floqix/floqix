@@ -341,7 +341,7 @@ export class Sessions {
   // this goes the same way wherever the tab's session runs, on the local machine or on a
   // host: when the tab's folder is in a git repository, the fork works in a git worktree of
   // its own, made first, with the files of that folder as they are now (see Worktrees.make
-  // in host/src/worktrees/worktrees.ts), so the fork and the tab never change each other's
+  // in app/host/src/worktrees/worktrees.ts), so the fork and the tab never change each other's
   // files; and its Claude is told the folders the conversation worked in before
   // (formerFolders). Otherwise the fork works in the tab's folder too. Its chat starts from
   // chat, which is saved for it first. Resolves with what kept the fork from opening

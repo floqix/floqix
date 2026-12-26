@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: signing Claude in on a host, which takes no terminal there, as the user asked.
 // A host has a sign-in of its own, as the local machine's is never copied there (see
-// "Signing Claude in" in host/CLAUDE.md, at the repository's root), so the app runs
+// "Signing Claude in" in app/host/CLAUDE.md, at the repository's root), so the app runs
 // claude's own sign-in there (ClaudeLogin), opens its page in the browser here (openPage),
 // and you sign in on that page. Then either the page redirects the browser back by
 // itself, to its OAuth callback, which the app takes to claude there (CallbackServer), or

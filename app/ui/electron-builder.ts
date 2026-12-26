@@ -63,11 +63,11 @@ export default {
   // goes beside the app rather than in it, as claude, another program, can't read into the
   // archive the app is packed in, app.asar. Its notes stay behind. With it go the app's
   // license and the notices of what the app takes from other projects, which their licenses
-  // ask any build of it to carry (see THIRD_PARTY_NOTICES.md), and the host server's code
-  // from the repository's host folder, which the main process runs on the local machine (see
-  // LocalHostServer), and some of which it runs itself, to give forks their worktrees (see
-  // forks.main.ts) and hash skills (see SkillCopy). So host has to be beside app.asar, as
-  // host/ is beside ui/, where its import finds it.
+  // ask any build of it to carry (see THIRD_PARTY_NOTICES.md), and the host server's code,
+  // from app/host/, which the main process runs on the local machine (see LocalHostServer),
+  // and some of which it runs itself, to give forks their worktrees (see forks.main.ts) and
+  // hash skills (see SkillCopy). So host has to be beside app.asar, as app/host/ is beside
+  // app/ui/, where its import finds it.
   extraResources: [
     { from: 'plugin', to: 'plugin', filter: ['**/*', '!CLAUDE.md'] },
     { from: '../host', to: 'host', filter: ['package.json', 'src/**/*.ts', '!src/**/*.test.ts'] },

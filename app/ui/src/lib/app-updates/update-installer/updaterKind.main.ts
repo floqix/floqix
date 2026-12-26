@@ -1,7 +1,7 @@
 // Runs in the main process (see updateInstaller.main.ts): which of electron-updater's
 // updaters installs a version of the app in place of this copy, or none. That depends on
 // the system and on how the copy was installed, as each system installs apps its own way
-// (see "Operating systems" in ui/CLAUDE.md), and this is the one place installing a
+// (see "Operating systems" in app/ui/CLAUDE.md), and this is the one place installing a
 // version branches by system:
 // - Windows: the copy came from the NSIS installer (see electron-builder.ts), and a new
 //   version installs by running its NSIS installer silently as the app restarts.

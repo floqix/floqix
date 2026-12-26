@@ -1,7 +1,7 @@
 // HostWorktrees, against a real host server in the test's process, joined through
 // host-server connect, as docker exec and ssh join one on a host (see TestHostServer), and
 // against a mock of one from before it made worktrees (see MockHostServer). The tests of the
-// worktrees themselves are beside Worktrees, in host/src/worktrees/.
+// worktrees themselves are beside Worktrees, in app/host/src/worktrees/.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';

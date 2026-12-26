@@ -68,7 +68,7 @@ Started with `--mock-claude`, every chat works with a mock claude that calls no 
 
 ## Sessions on the local machine
 
-As the user asked, the claude of a chat on the local machine is run by the same code as one in a container or on an SSH host: the host server, which the app starts there as a child process the first time a chat needs it (see "On the local machine" in `host/CLAUDE.md`, at the repository's root). It ends with the app, and Claude with it (see "When a session is cut off").
+As the user asked, the claude of a chat on the local machine is run by the same code as one in a container or on an SSH host: the host server, which the app starts there as a child process the first time a chat needs it (see "On the local machine" in `app/host/CLAUDE.md`, at the repository's root). It ends with the app, and Claude with it (see "When a session is cut off").
 
 - The requests the app makes of claude outside a chat's conversation, such as for its models and its MCP servers, and rollbacks, don't go through it: the app runs claude itself for those.
 
@@ -93,7 +93,7 @@ When something goes wrong in a chat, its host checks itself at once, on the loca
 
 The pages Claude previews there show in the side panel, and open in your browser, as on the local machine: the host server reads each one for the app (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`). It's the only kind of file the app reads there.
 
-Claude signs in in a container with a sign-in of its own, as Anthropic's terms keep the app from copying the local machine's there (see "Signing Claude in" in `host/CLAUDE.md`, at the repository's root). Add a container installs Claude Code there, which the container comes without, and signs it in, and until it has, a chat there ends in a card that does (see "SignInCard" in `components/message-list/components/turn/CLAUDE.md`), where claude itself would say to run /login, which needs a terminal. On an SSH host, where Claude uses the user's own Claude Code and sign-in, Add a host and the same card install the one and make the other when there's none.
+Claude signs in in a container with a sign-in of its own, as Anthropic's terms keep the app from copying the local machine's there (see "Signing Claude in" in `app/host/CLAUDE.md`, at the repository's root). Add a container installs Claude Code there, which the container comes without, and signs it in, and until it has, a chat there ends in a card that does (see "SignInCard" in `components/message-list/components/turn/CLAUDE.md`), where claude itself would say to run /login, which needs a terminal. On an SSH host, where Claude uses the user's own Claude Code and sign-in, Add a host and the same card install the one and make the other when there's none.
 
 ## While the session's container is offline
 

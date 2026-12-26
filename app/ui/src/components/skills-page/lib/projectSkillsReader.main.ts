@@ -2,7 +2,7 @@
 // Electron: the skills in each project's own .claude/skills, which Claude Code loads in
 // every session in the project, for the Skills page to list beside yours. They're read
 // where the project is, by the host server's code (see ProjectSkills in
-// host/src/project-skills/): run here for a project on the local machine, as forks'
+// app/host/src/project-skills/): run here for a project on the local machine, as forks'
 // worktrees are, and asked of the host server over the connection the app keeps to a
 // project's container or SSH host (projectSkills).
 import path from 'node:path';

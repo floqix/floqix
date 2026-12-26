@@ -6,11 +6,11 @@ A component's `CLAUDE.md`, or a folder's, says what the user sees and does with 
 
 - Leave out how the code works, such as which files, functions or state do what: an agent reads the code for that.
 - Don't repeat what other notes say. A component's notes don't explain what the components in it add: `ClaudeInput`'s don't explain the model picker or the permission mode picker, as an agent sees in the code that they're there and reads their own notes for what they do.
-- "What goes in CLAUDE.md" in the repository's `ui/CLAUDE.md` says what else the notes hold.
+- "What goes in CLAUDE.md" in the repository's `app/ui/CLAUDE.md` says what else the notes hold.
 
 ## A component that only one other component uses goes in that component's folder
 
-When a component is used by only one other component, give the parent a folder named after it, in lower case (see "Naming files and folders" in the `coding-style` skill, `.claude/skills/coding-style/SKILL.md` at the repository's root, which also says how components import each other), with the parent's file inside, and put the child in a `components` folder inside that. All of a parent's children go in its `components` folder, as its helpers go in its `lib` folder and its services in its `services` folder (see "Where files go" in the repository's `ui/CLAUDE.md`):
+When a component is used by only one other component, give the parent a folder named after it, in lower case (see "Naming files and folders" in the `coding-style` skill, `.claude/skills/coding-style/SKILL.md` at the repository's root, which also says how components import each other), with the parent's file inside, and put the child in a `components` folder inside that. All of a parent's children go in its `components` folder, as its helpers go in its `lib` folder and its services in its `services` folder (see "Where files go" in the repository's `app/ui/CLAUDE.md`):
 
 ```
 components/
@@ -61,17 +61,17 @@ New task, on the Tasks page, opens it in that page's place: laid out as a task's
 
 ## ClaudeSignInPanel: signing Claude in on a host
 
-Signs Claude in on a host without a terminal, as the user asked, as the last step of Add a container, Add a host and the Hosts page's Reconnect, and in the card a chat shows when it finds Claude signed out there. Sign in with your browser opens Claude's own page, and once you've signed in there, the panel goes on by itself, and says which account Claude is signed in as. Use a code instead is for a browser that can't come back to the app by itself: Claude's page then shows a code, which you paste here. What the app may do with a sign-in, by Anthropic's terms, is in "Signing Claude in" in `host/CLAUDE.md`, at the repository's root.
+Signs Claude in on a host without a terminal, as the user asked, as the last step of Add a container, Add a host and the Hosts page's Reconnect, and in the card a chat shows when it finds Claude signed out there. Sign in with your browser opens Claude's own page, and once you've signed in there, the panel goes on by itself, and says which account Claude is signed in as. Use a code instead is for a browser that can't come back to the app by itself: Claude's page then shows a code, which you paste here. What the app may do with a sign-in, by Anthropic's terms, is in "Signing Claude in" in `app/host/CLAUDE.md`, at the repository's root.
 
 - The page opens only when you press the button, so no browser window comes up over what you're doing.
-- It says that Claude is signed in only once Anthropic has accepted the sign-in there, where that can be told, as claude goes on saying that it's signed in after Anthropic has rejected its sign-in (see "Signing Claude in" in `host/CLAUDE.md`).
-- As the user asked, it installs Claude Code first where there's none, with Anthropic's own installer, as a container comes without it, and an SSH host may (see "Installing Claude Code" in `host/CLAUDE.md`, at the repository's root). Add a container, Add a host and Reconnect start that by themselves; in a chat, it waits for you to press Install Claude Code. When the install fails, it says why, with Try again.
+- It says that Claude is signed in only once Anthropic has accepted the sign-in there, where that can be told, as claude goes on saying that it's signed in after Anthropic has rejected its sign-in (see "Signing Claude in" in `app/host/CLAUDE.md`).
+- As the user asked, it installs Claude Code first where there's none, with Anthropic's own installer, as a container comes without it, and an SSH host may (see "Installing Claude Code" in `app/host/CLAUDE.md`, at the repository's root). Add a container, Add a host and Reconnect start that by themselves; in a chat, it waits for you to press Install Claude Code. When the install fails, it says why, with Try again.
 - Wherever a host's sign-in shows, it's the same one, so signing in, or installing Claude Code, at one place goes on at the others.
 - As the user picked in a design review, installing shows as steps, folded as each part of setting a host up is (see below): looking for claude, downloading Anthropic's installer, downloading Claude Code and verifying its checksum, and `claude install`. A failure shows at the step it reached. Add a container, Add a host and Reconnect show it as a numbered step of their own, Install Claude Code, before Sign Claude in.
 
 ## UpdateButton: the button that takes the app to another version
 
-Update, or Go back, wherever the app offers another version: the update banner and its What's new, and Settings' Updates tab, its recent versions and their dialogs. As the user asked, it installs the version in place of the one running, as VS Code and IntelliJ do, where the app can: a copy installed on Windows, or on Linux from the AppImage or the `.deb`, whose version's release carries the update files that takes (see "Operating systems" in `ui/CLAUDE.md`).
+Update, or Go back, wherever the app offers another version: the update banner and its What's new, and Settings' Updates tab, its recent versions and their dialogs. As the user asked, it installs the version in place of the one running, as VS Code and IntelliJ do, where the app can: a copy installed on Windows, or on Linux from the AppImage or the `.deb`, whose version's release carries the update files that takes (see "Operating systems" in `app/ui/CLAUDE.md`).
 
 - It downloads the version once you click it, saying how much has come, as the user chose, and then turns into Restart to update, which quits Floqix, installs the version and opens Floqix again. If you quit Floqix instead, the version installs as it quits. When the download fails, it turns into Try again.
 - While Claude works in a session on the local machine, Restart to update asks first, as restarting stops it. In one on a host, Claude works on.

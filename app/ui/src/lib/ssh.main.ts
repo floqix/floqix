@@ -1,9 +1,9 @@
 // Runs in the main process (see the top of main.ts): the system's ssh program, which the
-// app reaches a remote host with, as host/CLAUDE.md (at the repository's root) plans.
+// app reaches a remote host with, as app/host/CLAUDE.md (at the repository's root) plans.
 //
 // This is where the app depends on the operating system for it, as the user agreed: it runs
 // the ssh that's installed, and its ssh-keygen (see AppKey), found on the PATH as git is
-// (see Worktrees in host/src/worktrees/worktrees.ts). Windows 10 and later come with
+// (see Worktrees in app/host/src/worktrees/worktrees.ts). Windows 10 and later come with
 // OpenSSH's client (C:\Windows\System32\OpenSSH\ssh.exe), macOS has always had it, and most
 // Linux systems have it, in openssh-client. Where there's none, it fails to start with
 // ENOENT, which the steps that set a host up say (see SetupProblems). Every system's ssh is

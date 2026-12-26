@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: a claude on a host, as a ClaudeCli (claudeCli.main.ts): a process that the host
-// server there runs (see host/CLAUDE.md, at the repository's root), through the app's
+// server there runs (see app/host/CLAUDE.md, at the repository's root), through the app's
 // connection to the host (HostConnection). A chat whose session is on a host works with one
 // (see TabClaude in tabClaude.main.ts), and so does one on the local machine, whose host
 // server the app runs itself (see LocalHostServer), and another signs Claude in on a

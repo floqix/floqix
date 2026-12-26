@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the names the app gives the processes it runs on a host, which the host server
-// knows them by (see Protocol.PROCESS_NAME in host/src/protocol.ts). Each starts with this
+// knows them by (see Protocol.PROCESS_NAME in app/host/src/protocol.ts). Each starts with this
 // copy of the app's own mark, which it keeps in its data folder, so when it connects to a
 // host, it can tell its own processes there from those of the apps on other machines that
 // use the host too, and end any of its own that nothing runs any more (see HostConnection).
