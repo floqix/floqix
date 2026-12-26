@@ -5,6 +5,15 @@ import { fileURLToPath } from 'node:url';
 import { ClaudeCli } from '../claudeCli.ts';
 
 export class MockClaudeCli extends ClaudeCli {
+  private static readonly PROGRAM = fileURLToPath(new URL('./mockClaudeProgram.ts', import.meta.url));
+
   protected readonly program = process.execPath;
-  protected readonly programArgs = [fileURLToPath(new URL('./mockClaudeProgram.ts', import.meta.url))];
+  protected readonly programArgs: string[];
+
+  // One that's signed in, and says authStatus of its sign-in (`claude auth status --text`), or
+  // without that, one that isn't signed in.
+  constructor(authStatus?: string) {
+    super();
+    this.programArgs = [MockClaudeCli.PROGRAM, ...(authStatus === undefined ? [] : [`--auth-status=${authStatus}`])];
+  }
 }

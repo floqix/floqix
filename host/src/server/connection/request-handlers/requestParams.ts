@@ -7,9 +7,12 @@ import { Refusal } from '../../../refusal.ts';
 
 export class RequestParams {
   private readonly params: Record<string, unknown>;
+  private readonly local: boolean;
 
-  constructor(params: Record<string, unknown>) {
+  // The params as they came in, to the host server on the local machine (local) or another.
+  constructor(params: Record<string, unknown>, local = false) {
     this.params = params;
+    this.local = local;
   }
 
   // The param called name, as a string.
@@ -45,10 +48,11 @@ export class RequestParams {
   }
 
   // The claude to run called name, with its program and its environment, or undefined when the
-  // request leaves it out.
+  // request leaves it out. Only the server on the local machine takes one.
   claudeIfAny(name: string): ClaudeProgram | undefined {
     const value = this.params[name];
     if (value === undefined) return undefined;
+    if (!this.local) throw new Refusal('Only the host server on the local machine runs a claude that the app gives.');
     if (typeof value === 'object' && value !== null && 'program' in value && typeof value.program === 'string' && 'env' in value && RequestParams.isTexts(value.env)) {
       return { program: value.program, env: value.env };
     }

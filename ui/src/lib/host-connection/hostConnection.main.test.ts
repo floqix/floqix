@@ -120,6 +120,20 @@ test('connects again by itself once the connection drops, as when the network go
   assert.deepEqual(told, ['connected', 'offline', 'connected']);
 });
 
+test('reconnect ends the connection, and the app connects again by itself', async (t) => {
+  // Given
+  const { connection, told } = await hostConnection(t);
+  connection.connect();
+  await Testing.waitFor(() => told.includes('connected'));
+
+  // When
+  connection.reconnect();
+  await Testing.waitFor(() => told.length === 3);
+
+  // Then
+  assert.deepEqual(told, ['connected', 'offline', 'connected']);
+});
+
 test('says since when it is offline, from when its connection drops until it has another', async (t) => {
   // Given
   const { server, connection, told } = await hostConnection(t);

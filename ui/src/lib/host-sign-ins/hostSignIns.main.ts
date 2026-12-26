@@ -4,9 +4,11 @@
 // page asks through window.hosts (see preload.ts): where each sign-in has got to (signIns),
 // checking one, installing Claude Code, signing in, and giving claude the code its page
 // showed; and it tells the page each time one moves on ('hosts:sign-in'), for whatever
-// shows it (see HostSignIns in hostSignIns.ts). A chat's run tells it when the sign-in there
-// fails (signedOut), when there's no Claude Code (notInstalled), and when Claude has answered
-// (works).
+// shows it (see HostSignIns in hostSignIns.ts). A chat's run tells it when the claude there
+// says it isn't signed in (signedOut), when there's none (notInstalled), and through the
+// sign-in itself (of), when Anthropic refuses the sign-in there, and when Claude has answered
+// (see HostHealthSignals). Once Claude is signed in there, the host has itself checked again
+// (see HostHealths), as it may have been unhealthy for want of that.
 //
 // Each works over the app's connection to its host (HostConnections), made the first time
 // it's asked for, and stopped once the host goes.
@@ -16,7 +18,9 @@
 import { BrowserWindow } from 'electron';
 import type { SignInState } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
+import type { HostConnection } from '../host-connection/hostConnection.main.ts';
 import { HostConnections } from '../host-connections/hostConnections.main.ts';
+import { HostHealths } from '../hostHealths.main.ts';
 import { MockHosts } from '../mockHosts.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
 import type { Browser } from './browser/browser.main.ts';
@@ -46,16 +50,9 @@ export class HostSignIns {
     SessionStore.onTabs(() => HostSignIns.letGoOfGone());
   }
 
-  // The sign-in on the host whose ID is id has just failed in a chat there: claude isn't
-  // signed in, or Anthropic has rejected its sign-in.
+  // A chat on the host whose ID is id has just found Claude signed out there.
   static signedOut(id: number) {
     HostSignIns.of(id)?.signedOut();
-  }
-
-  // Claude has just answered in a chat on the host whose ID is id. A sign-in that nothing
-  // has asked about yet has nothing to put right.
-  static works(id: number) {
-    HostSignIns.signIns.get(id)?.works();
   }
 
   // A chat on the host whose ID is id has just found no Claude Code there.
@@ -65,12 +62,12 @@ export class HostSignIns {
 
   // The sign-in on the host whose ID is id, over the app's connection to it, or undefined
   // when the app has no such host.
-  private static of(id: number) {
+  static of(id: number) {
     const connection = HostConnections.of(id);
     if (!connection) return undefined;
     const made = HostSignIns.signIns.get(id);
     if (made) return made;
-    const signIn = new ClaudeSignIn(connection, (url) => HostSignIns.browser.open(url), (state) => HostSignIns.tell(id, state));
+    const signIn = new ClaudeSignIn(connection, HostHealths.refused(), (url) => HostSignIns.browser.open(url), (state) => HostSignIns.tell(connection, state));
     HostSignIns.signIns.set(id, signIn);
     return signIn;
   }
@@ -84,8 +81,10 @@ export class HostSignIns {
     }
   }
 
-  // Tells every window that the sign-in on the host whose ID is id has got to state.
-  private static tell(id: number, state: SignInState) {
-    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'hosts:sign-in', id, state);
+  // Tells every window that the sign-in on the host that connection reaches has got to state,
+  // and once Claude is signed in there, has the host check itself.
+  private static tell(connection: HostConnection, state: SignInState) {
+    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'hosts:sign-in', connection.host.id, state);
+    if (state.step === 'signed-in') HostHealths.of(connection)?.checkNow();
   }
 }

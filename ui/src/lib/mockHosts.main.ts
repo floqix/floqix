@@ -83,6 +83,15 @@ export class MockHosts {
     return MockHosts.hosts.get(line.trim())?.account ?? new MockAccount();
   }
 
+  // A mock of the host server on the local machine, in an app started with --mock-claude,
+  // whose chats there need none (see HostConnections): Claude Code is installed there, and
+  // Claude signed in, as where the app is in use.
+  static localMachine(): ConnectCommand {
+    const account = new MockAccount();
+    account.signIn();
+    return new MockHostServer({ account });
+  }
+
   // What joins the app to the mock host server of the host line says how to reach, in place
   // of docker or ssh, after a moment, when it has been set up since the app started, or else
   // a rejection, as for a host that doesn't answer.

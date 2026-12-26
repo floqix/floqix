@@ -16,15 +16,16 @@
 //
 // claude there says whether it's signed in (AuthStatus), but not whether Anthropic still
 // accepts its sign-in, which the app has it find out (SignInVerification). Where that can't
-// be told, a chat the sign-in has failed in (signedOut) says more than claude does: Claude
-// counts as signed out until you've signed it in again, or Anthropic, or Claude answering in
-// a chat (works), shows that the sign-in works.
+// be told, a chat the sign-in was refused in says more than claude does: Claude counts as
+// signed out until you've signed it in again, or Anthropic, or Claude answering in a chat,
+// shows that the sign-in works (see RefusedSignIns).
 //
 // Where it has got to (state) is told each time it changes (see onState), and stays here
 // rather than in the page, so the dialog and the chats that show it agree, and a page that
 // reloads finds it as it was.
 import type { SignInState, SignInWay } from '../../bridge.ts';
 import type { HostConnection } from '../../host-connection/hostConnection.main.ts';
+import type { RefusedSignIns } from '../../refusedSignIns.main.ts';
 import { AuthStatus } from './authStatus.main.ts';
 import { CallbackServer } from './callbackServer.main.ts';
 import { ClaudeInstaller } from './claudeInstaller.main.ts';
@@ -38,12 +39,11 @@ type SignInPress = { way: SignInWay; login: ClaudeLogin };
 export class ClaudeSignIn {
   // The app's connection to the host.
   private readonly connection: HostConnection;
+  // The hosts where a chat was refused (see above), this one among them while it holds.
+  private readonly refused: RefusedSignIns;
   private readonly openPage: (url: string) => void;
   private readonly onState: (state: SignInState) => void;
   private now: SignInState = { step: 'checking' };
-  // Whether the sign-in there has failed in a chat, and nothing has shown since that it
-  // works.
-  private failedInChat = false;
   // Claude Code's installer there, while it runs.
   private installer: ClaudeInstaller | undefined;
   // claude's sign-in there, while it runs, and what you pressed last.
@@ -52,15 +52,18 @@ export class ClaudeSignIn {
   // What waits for the callback of claude's page, once that's to be opened.
   private callbackServer: Promise<CallbackServer | undefined> | undefined;
 
-  // Signs Claude in on the host connection reaches. openPage opens a page in the browser on
-  // the local machine, and onState is told each new state.
-  constructor(connection: HostConnection, openPage: (url: string) => void, onState: (state: SignInState) => void) {
+  // Signs Claude in on the host connection reaches, which refused has while its sign-in was
+  // refused in a chat. openPage opens a page in the browser on the local machine, and onState
+  // is told each new state.
+  constructor(connection: HostConnection, refused: RefusedSignIns, openPage: (url: string) => void, onState: (state: SignInState) => void) {
     this.connection = connection;
+    this.refused = refused;
     this.openPage = openPage;
     this.onState = onState;
   }
 
-  // Where it has got to. It's checking until claude there has been asked (see check).
+  // Where it has got to. It's checking until claude there has been asked (see check), or a
+  // chat there has shown how it stands.
   state() {
     return this.now;
   }
@@ -93,18 +96,15 @@ export class ClaudeSignIn {
   }
 
   // The sign-in there has just failed in a chat: claude isn't signed in, or Anthropic has
-  // rejected its sign-in.
+  // refused its sign-in, which what watches the host remembers (see HostHealthMonitor).
   signedOut() {
-    if (this.busy()) return;
-    this.failedInChat = true;
-    this.tell({ step: 'signed-out' });
+    if (!this.busy()) this.tell({ step: 'signed-out' });
   }
 
   // Claude has just answered in a chat there, so it's installed and signed in, whatever the
   // app knew of it, as when someone has done that there themselves.
   works() {
-    this.failedInChat = false;
-    if (this.now.step === 'signed-out' || this.now.step === 'not-installed') this.tell({ step: 'signed-in' });
+    if (!this.busy() && this.now.step !== 'signed-in') this.tell({ step: 'signed-in' });
   }
 
   // There has just turned out to be no Claude Code there, as in a chat.
@@ -234,7 +234,7 @@ export class ClaudeSignIn {
       this.tell({ step: 'signed-out', problem });
       return;
     }
-    this.failedInChat = false;
+    this.signInWorks();
     this.tell({ step: 'finishing' });
     await this.askClaude();
   }
@@ -260,11 +260,17 @@ export class ClaudeSignIn {
     const state = await AuthStatus.on(this.connection);
     if (state.step !== 'signed-in') return state;
     if (await SignInVerification.isAccepted(this.connection)) {
-      this.failedInChat = false;
+      this.signInWorks();
       return state;
     }
     const since = await AuthStatus.on(this.connection);
-    return since.step === 'signed-in' && this.failedInChat ? { step: 'signed-out' } : since;
+    return since.step === 'signed-in' && this.refused.has(this.connection.host.id) ? { step: 'signed-out' } : since;
+  }
+
+  // You've just signed in there again, or Anthropic has just accepted the sign-in, so a
+  // refusal from before no longer holds.
+  private signInWorks() {
+    this.refused.remove(this.connection.host.id);
   }
 
   private tell(state: SignInState) {

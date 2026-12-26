@@ -1,5 +1,6 @@
 import type {
   AppKeyResult,
+  HostHealth,
   HostStatus,
   HostVersion,
   LocalSetupState,
@@ -14,8 +15,9 @@ import type {
 // HostSetupSteps.main.ts), the app's own SSH public key, for the command that authorizes it on
 // a host, and setting a host up, which goes on by itself and says where it has got to;
 // whether the app can reach each host it has, which the sidebar and the chats show (see
-// HostConnections in hostConnections.main.ts), and which version each runs, beside the latest
-// (see LatestHostVersion in latestHostVersion.main.ts); and signing Claude in on each (see
+// HostConnections in hostConnections.main.ts), and whether a session would work there (see
+// HostHealths in hostHealths.main.ts); which version each runs, beside the latest (see
+// LatestHostVersion in latestHostVersion.main.ts); and signing Claude in on each (see
 // HostSignIns in hostSignIns.main.ts).
 export interface HostsBridge {
   // The app's public key, generated the first time it's asked for, or what kept it from
@@ -45,6 +47,17 @@ export interface HostsBridge {
   // Calls listener with a host's ID and its status each time its status changes, and when a
   // try to reach it that you asked for ends.
   onStatus(listener: (id: number, status: HostStatus) => void): Unsubscribe;
+  // How each host is, by the host's ID: every container and SSH host the app has, and the
+  // local machine, as 0, once a chat there, or checkHealth, has had the app start its host
+  // server.
+  healths(): Promise<[id: number, health: HostHealth][]>;
+  // Has the host whose ID is id, or the local machine for 0, check itself now, rather than
+  // when it next would by itself, as when you open what shows how it is. What it finds comes
+  // to onHealth's listener, when it differs from before.
+  checkHealth(id: number): Promise<void>;
+  // Calls listener with a host's ID and how it is each time that changes, and as the app
+  // comes to have the host.
+  onHealth(listener: (id: number, health: HostHealth) => void): Unsubscribe;
   // The version of each host's host server that the app has connected to since it started,
   // by the host's ID.
   versions(): Promise<[id: number, version: HostVersion][]>;

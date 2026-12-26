@@ -7,6 +7,7 @@ import type { MockClaudeInstaller } from '../mockClaudeInstaller.main.ts';
 import type { MockHostClaude } from '../mockHostClaude.main.ts';
 import { CheckFolderMockRequestHandler } from './check-folder/checkFolderMockRequestHandler.main.ts';
 import { EndMockRequestHandler } from './end/endMockRequestHandler.main.ts';
+import { HealthMockRequestHandler } from './health/healthMockRequestHandler.main.ts';
 import { HelloMockRequestHandler } from './hello/helloMockRequestHandler.main.ts';
 import { InstallMockRequestHandler } from './install/installMockRequestHandler.main.ts';
 import { KillMockRequestHandler } from './kill/killMockRequestHandler.main.ts';
@@ -18,7 +19,6 @@ import { NothingToDoMockRequestHandler } from './nothing-to-do/nothingToDoMockRe
 import { PreviewPageMockRequestHandler } from './preview-page/previewPageMockRequestHandler.main.ts';
 import { ProjectSkillsMockRequestHandler } from './project-skills/projectSkillsMockRequestHandler.main.ts';
 import { StartMockRequestHandler } from './start/startMockRequestHandler.main.ts';
-
 import { UnknownMethodMockRequestHandler } from './unknown-method/unknownMethodMockRequestHandler.main.ts';
 import { VisitMockRequestHandler } from './visit/visitMockRequestHandler.main.ts';
 import { WriteMockRequestHandler } from './write/writeMockRequestHandler.main.ts';
@@ -46,6 +46,7 @@ export class MockRequestHandlers {
       new CheckFolderMockRequestHandler(host),
       new NothingToDoMockRequestHandler(host),
       new ProjectSkillsMockRequestHandler(host),
+      new HealthMockRequestHandler(host),
     ];
   }
 

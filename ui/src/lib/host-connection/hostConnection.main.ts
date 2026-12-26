@@ -87,6 +87,12 @@ export class HostConnection {
     return this.serverVersion;
   }
 
+  // How long nothing has come from the host, in ms, though the app has a connection to it
+  // (see HostServerConnection.silentFor), or 0 while the app has none.
+  silentFor() {
+    return this.server?.silentFor() ?? 0;
+  }
+
   // Whether it's to the host server on the local machine.
   isLocal() {
     return this.host === HostConnection.LOCAL_MACHINE;
@@ -126,6 +132,12 @@ export class HostConnection {
     this.trying = false;
     server?.close();
     this.connect(true);
+  }
+
+  // Ends the connection the app has to the host, as when nothing comes through it any more,
+  // and has the app try to make another, as after any drop.
+  reconnect() {
+    this.server?.close();
   }
 
   // Resolves once the app has a connection to the host: now, or as the next one is made.

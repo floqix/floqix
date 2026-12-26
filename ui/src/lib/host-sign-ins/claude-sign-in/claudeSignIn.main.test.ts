@@ -4,7 +4,10 @@
 // Code, as a new container does, with an installer that goes as the test says (install).
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import fs from 'node:fs';
 import net, { type AddressInfo } from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import { Testing } from '../../../../../host/src/testing.ts';
@@ -15,6 +18,7 @@ import { HostServerConnection } from '../../hostServerConnection.main.ts';
 import type { MockHost } from '../../interfaces/MockHost.main.ts';
 import { MockAccount } from '../../mockAccount.main.ts';
 import { MockHostServer } from '../../mock-host-server/mockHostServer.main.ts';
+import { RefusedSignIns } from '../../refusedSignIns.main.ts';
 import { ClaudeSignIn } from './claudeSignIn.main.ts';
 
 const HOST: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
@@ -39,10 +43,18 @@ async function freePort(t: TestContext) {
   return port;
 }
 
+// The hosts where Claude's sign-in was refused in a chat, none yet, kept in a folder of the
+// test's own, which is deleted once the test is done.
+function refusedSignIns(t: TestContext) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-refused-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  return new RefusedSignIns(folder);
+}
+
 // Signing Claude in on a mock host (options says how it differs from one that's just been
 // set up), with the pages it opened and each state it told, all ended once the test is
-// done.
-async function signInOn(t: TestContext, options: Partial<MockHost> = {}) {
+// done. refused has the hosts where the sign-in was refused in a chat before.
+async function signInOn(t: TestContext, options: Partial<MockHost> = {}, refused = refusedSignIns(t)) {
   const host: MockHost = { account: new MockAccount(), port: options.port ?? (await freePort(t)), ...options };
   const servers: MockHostServer[] = [];
   const open = () => {
@@ -55,7 +67,7 @@ async function signInOn(t: TestContext, options: Partial<MockHost> = {}) {
   connection.connect();
   const opened: string[] = [];
   const states: SignInState[] = [];
-  const signIn = new ClaudeSignIn(connection, (url) => opened.push(url), (state) => states.push(state));
+  const signIn = new ClaudeSignIn(connection, refused, (url) => opened.push(url), (state) => states.push(state));
   t.after(() => signIn.stop());
   return { host, servers, opened, states, signIn };
 }
@@ -127,10 +139,11 @@ test("takes claude's word that it's signed in while it can't reach Anthropic", a
   assert.deepEqual(signIn.state(), { step: 'signed-in', account: MockAccount.EMAIL });
 });
 
-test("counts Claude as signed out once its sign-in has failed in a chat, while Anthropic can't be asked about it", async (t) => {
+test("counts Claude as signed out where its sign-in was refused in a chat, while Anthropic can't be asked about it", async (t) => {
   // Given
-  const { signIn } = await signInOn(t, { account: MockAccount.signedIn(), noInternet: true });
-  signIn.signedOut();
+  const refused = refusedSignIns(t);
+  refused.add(HOST.id);
+  const { signIn } = await signInOn(t, { account: MockAccount.signedIn(), noInternet: true }, refused);
 
   // When
   signIn.check();
@@ -140,10 +153,11 @@ test("counts Claude as signed out once its sign-in has failed in a chat, while A
   assert.deepEqual(signIn.state(), { step: 'signed-out' });
 });
 
-test('says that Claude is signed in once Anthropic accepts a sign-in that failed in a chat', async (t) => {
+test('says that Claude is signed in once Anthropic accepts a sign-in that was refused in a chat', async (t) => {
   // Given
-  const { signIn } = await signInOn(t, { account: MockAccount.signedIn() });
-  signIn.signedOut();
+  const refused = refusedSignIns(t);
+  refused.add(HOST.id);
+  const { signIn } = await signInOn(t, { account: MockAccount.signedIn() }, refused);
 
   // When
   signIn.check();
@@ -151,6 +165,42 @@ test('says that Claude is signed in once Anthropic accepts a sign-in that failed
 
   // Then
   assert.deepEqual(signIn.state(), { step: 'signed-in', account: MockAccount.EMAIL });
+});
+
+test('forgets that a chat was refused once Anthropic accepts the sign-in', async (t) => {
+  // Given
+  const refused = refusedSignIns(t);
+  refused.add(HOST.id);
+  const { signIn } = await signInOn(t, { account: MockAccount.signedIn() }, refused);
+
+  // When
+  signIn.check();
+  await Testing.waitFor(() => signIn.state().step !== 'checking');
+
+  // Then
+  assert.equal(refused.has(HOST.id), false);
+});
+
+test('says at once that Claude is signed out when a chat finds that it is', async (t) => {
+  // Given
+  const { signIn } = await signInOn(t);
+
+  // When
+  signIn.signedOut();
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'signed-out' });
+});
+
+test('says that Claude is signed in once it answers in a chat, though nothing has asked yet', async (t) => {
+  // Given
+  const { signIn } = await signInOn(t);
+
+  // When
+  signIn.works();
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'signed-in' });
 });
 
 test('says that Claude is signed in once it answers in a chat again', async (t) => {
@@ -165,10 +215,11 @@ test('says that Claude is signed in once it answers in a chat again', async (t) 
   assert.deepEqual(signIn.state(), { step: 'signed-in' });
 });
 
-test('a new sign-in counts, whatever a chat found of the one before', async (t) => {
+test('a new sign-in counts, though the one before was refused in a chat', async (t) => {
   // Given
-  const { signIn } = await signInOn(t, { account: MockAccount.signedIn(), noInternet: true });
-  signIn.signedOut();
+  const refused = refusedSignIns(t);
+  refused.add(HOST.id);
+  const { signIn } = await signInOn(t, { account: MockAccount.signedIn(), noInternet: true }, refused);
   signIn.signIn('code');
   await reaches(signIn, 'code');
 
@@ -192,7 +243,7 @@ test("tries at once to reach a host the app can't reach, to ask whether Claude i
   t.after(() => connection.close());
   connection.connect();
   await setImmediate();
-  const signIn = new ClaudeSignIn(connection, () => {}, () => {});
+  const signIn = new ClaudeSignIn(connection, refusedSignIns(t), () => {}, () => {});
 
   // When
   signIn.check();
@@ -549,6 +600,19 @@ test("the browser finds nothing to come back to once you've stopped signing in",
 
   // Then
   await assert.rejects(coming);
+});
+
+test('a chat that Claude answers in leaves a sign-in under way as it is', async (t) => {
+  // Given
+  const { signIn } = await signInOn(t);
+  signIn.signIn('browser');
+  await reaches(signIn, 'browser');
+
+  // When
+  signIn.works();
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'browser' });
 });
 
 test('a chat that finds Claude signed out leaves a sign-in under way as it is', async (t) => {

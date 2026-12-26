@@ -17,7 +17,8 @@ export interface ProcessesOptions {
   // Linux host has its own.
   browser?: string;
   // The event bus that the state of each claude's session is published on (see
-  // SessionStatePublisher): the server's, unless a test has no use for it.
+  // SessionStatePublisher), and that an event is lost (see ProcessEventLostEvent): the
+  // server's, unless a test has no use for it.
   eventBus?: EventBus;
   // Told what happens, for the server's log.
   log?: (message: string) => void;
