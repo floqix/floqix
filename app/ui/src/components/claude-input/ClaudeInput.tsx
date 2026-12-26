@@ -24,7 +24,7 @@ import { ForkedChat } from './lib/forkedChat';
 import { GivenAnswers } from './lib/givenAnswers';
 import { KeptSidePanel } from './lib/kept-side-panel/keptSidePanel';
 import { MessageToResend } from './lib/messageToResend';
-import { NextMessagePicks } from './lib/nextMessagePicks';
+import { NextMessagePicks } from './lib/next-message-picks/nextMessagePicks';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback/rollback';
 import { RollbackConfirmation } from './lib/rollback-confirmation/rollbackConfirmation';

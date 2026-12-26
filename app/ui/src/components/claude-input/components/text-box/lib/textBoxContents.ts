@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { TakenBackMessage } from '@/components/claude-input/lib/interfaces/TakenBackMessage';
-import { NextMessagePicks } from '@/components/claude-input/lib/nextMessagePicks';
+import { NextMessagePicks } from '@/components/claude-input/lib/next-message-picks/nextMessagePicks';
 import type { ModelPick, PermissionMode } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import type { AttachedFile } from '@/lib/interfaces/AttachedFile';

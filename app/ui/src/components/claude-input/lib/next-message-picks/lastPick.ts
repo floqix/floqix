@@ -23,7 +23,7 @@ export class LastPick {
   }
 
   // Keeps effort as the effort level last picked.
-  static rememberEffort(effort: string | null) {
+  static rememberEffort(effort: string) {
     JsonStorage.write(localStorage, LastPick.KEY, { ...LastPick.starting(), effort });
   }
 
