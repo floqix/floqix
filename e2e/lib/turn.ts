@@ -88,6 +88,15 @@ export class Turn {
     return this.appTool(id, request, 'report_artifact', artifact, 'Done: it is listed in the side panel beside the chat.');
   }
 
+  // A subagent in the background reporting what it made (artifact), as report has it, once the
+  // app has answered what the subagent asked, in the request with the ID asked, whatever else
+  // the turn waits on then. claude prints no more of its call than the request to the app,
+  // with the ID request.
+  reportAfter(asked: string, request: string, artifact: object) {
+    this.lines.push({ at: this.at, line: this.appToolRequest(request, 'report_artifact', artifact), after: asked });
+    return this;
+  }
+
   // Claude setting the status of the task its session works on (status, as the Tasks page
   // names it), in the call with the ID id (see appTool).
   setTaskStatus(id: string, request: string, status: string) {
@@ -169,10 +178,14 @@ export class Turn {
   // the turn waits on until the app answers (see AppMcpServer in
   // app/ui/src/lib/app-mcp-server/), and Claude is told answer.
   private appTool(id: string, request: string, name: string, input: object, answer: string) {
+    return this.call(id, `mcp__floqix__${name}`, input).add(this.appToolRequest(request, name, input)).result(id, answer);
+  }
+
+  // The request, with the ID request, in which claude hands the app a call of one of its own
+  // tools (name) with input.
+  private appToolRequest(request: string, name: string, input: object) {
     const message = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: input } };
-    return this.call(id, `mcp__floqix__${name}`, input)
-      .add({ type: 'control_request', request_id: request, request: { subtype: 'mcp_message', server_name: 'floqix', message } })
-      .result(id, answer);
+    return { type: 'control_request', request_id: request, request: { subtype: 'mcp_message', server_name: 'floqix', message } };
   }
 
   // A message of Claude's with content, from the subagent started by the call parent

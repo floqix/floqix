@@ -110,6 +110,37 @@ test('several requests hold the rest of the turn until the app has answered them
   assert.deepEqual([early, printed], [requests, [...requests, 'result']]);
 });
 
+test("what one of several requests' subagents goes on to do comes once the app has answered that one, while the others wait", (t) => {
+  // Given
+  const goesOn = { at: 300, line: '{"type":"control_request","request_id":"mcp-1"}', after: 'ask-1' };
+  const { turn, printed } = started(t, [...TWO_AT_ONCE, goesOn]);
+  t.mock.timers.tick(10_000);
+  const whileBothWait = [...printed];
+
+  // When
+  turn.answered('ask-1');
+  t.mock.timers.tick(100);
+
+  // Then
+  assert.deepEqual([whileBothWait, printed.slice(whileBothWait.length)], [['control_request', 'control_request'], ['control_request']]);
+});
+
+test('it holds nothing of the turn, which goes on once the app has answered the others', (t) => {
+  // Given
+  const goesOn = { at: 300, line: '{"type":"control_request","request_id":"mcp-1"}', after: 'ask-1' };
+  const { turn, printed, done } = started(t, [...TWO_AT_ONCE, goesOn]);
+  t.mock.timers.tick(200);
+  turn.answered('ask-1');
+  t.mock.timers.tick(100);
+
+  // When
+  turn.answered('ask-2');
+  t.mock.timers.tick(300);
+
+  // Then
+  assert.deepEqual([printed.at(-1), done], ['result', [true]]);
+});
+
 test('a request the app answers before the next one at the same time has come leaves the turn waiting on that one', (t) => {
   // Given
   t.mock.timers.enable({ apis: ['setTimeout'] });
