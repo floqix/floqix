@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { Cog, Pencil, Trash } from '@mynaui/icons-react';
 import { EllipsisVertical } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
@@ -6,24 +7,27 @@ import { MenuFocus } from '@/components/common/lib/menuFocus';
 import { MenuStyles } from '@/components/common/lib/menuStyles';
 
 // The ⋮ on a project's row and the menu it opens: Rename, Project settings, then below a
-// line, Delete project. Choosing one calls onRename, onOpenSettings or onDelete;
-// ProjectItem turns the name into a field to type the new one into, opens the project's
-// settings, or asks before deleting. name names the project for screen readers, as
-// "Project actions for Website".
+// line, Delete project. Choosing one calls onRename, onOpenSettings or onDelete: the row
+// turns the name into a field to type the new one into, and ProjectActions opens the
+// project's settings, or asks before deleting. name names the project for screen readers,
+// as "Project actions for Website". ref is the ⋮.
 //
 // Its look: the quiet 24px button (IconButton) with lucide's vertical ellipsis at 14px
 // and its 1.5 stroke, which stays lit while the menu is open; and the menu 6px to the
-// right of it, lined up with its top, drawn as a session's right-click menu is (see
-// menuStyles), with Myna's pencil, cog and trash. Up and Down move between rows, Enter or
-// a click chooses one, and Escape or a click outside closes it, as with any menu.
-interface ProjectMenuProps {
+// right of it, lined up with its top, or in a table's row (inTable) 4px under it, its right
+// edge on the button's, as in the app's other tables, drawn as a session's right-click menu
+// is (see menuStyles), with Myna's pencil, cog and trash. Up and Down move between rows,
+// Enter or a click chooses one, and Escape or a click outside closes it, as with any menu.
+interface ProjectActionsMenuProps {
+  ref?: Ref<HTMLButtonElement>;
   name: string;
+  inTable: boolean;
   onRename: () => void;
   onOpenSettings: () => void;
   onDelete: () => void;
 }
 
-export function ProjectMenu({ name, onRename, onOpenSettings, onDelete }: ProjectMenuProps) {
+export function ProjectActionsMenu({ ref, name, inTable, onRename, onOpenSettings, onDelete }: ProjectActionsMenuProps) {
   function handleRename() {
     onRename();
   }
@@ -46,15 +50,15 @@ export function ProjectMenu({ name, onRename, onOpenSettings, onDelete }: Projec
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <IconButton label={`Project actions for ${name}`}>
+        <IconButton ref={ref} label={`Project actions for ${name}`}>
           <EllipsisVertical size={14} strokeWidth={1.5} aria-hidden="true" />
         </IconButton>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          side="right"
-          align="start"
-          sideOffset={6}
+          side={inTable ? 'bottom' : 'right'}
+          align={inTable ? 'end' : 'start'}
+          sideOffset={inTable ? 4 : 6}
           collisionPadding={8}
           onCloseAutoFocus={handleCloseAutoFocus}
           className={`${MenuStyles.PANEL} origin-(--radix-dropdown-menu-content-transform-origin)`}
