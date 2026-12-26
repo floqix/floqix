@@ -37,8 +37,11 @@ install_node() {
   work=$(mktemp -d ./node.XXXXXX)
   trap 'rm -rf "$work"' EXIT
   echo "Downloading Node.js $NODE_VERSION…"
-  curl -fL --progress-bar -o "$work/node.tar.gz" "https://nodejs.org/dist/v$NODE_VERSION/$name.tar.gz" </dev/null ||
+  curl -fL --progress-bar -o "$work/node.tar.gz" "https://nodejs.org/dist/v$NODE_VERSION/$name.tar.gz" </dev/null || {
+    # What curl exits with when it can't write what it downloads.
+    [ $? != 23 ] || stop "This host's disk is full. Make some room on it, then run the command again."
     stop "Node.js didn't download from nodejs.org. Check this host's internet connection, then run the command again."
+  }
   [ "$(sha256sum "$work/node.tar.gz" | cut -d ' ' -f 1)" = "$sha256" ] ||
     stop "The checksum of the downloaded Node.js $NODE_VERSION doesn't match the one nodejs.org published."
   tar -xzf "$work/node.tar.gz" -C "$work" "$name/bin/node" "$name/LICENSE"
