@@ -1,5 +1,6 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef } from 'react';
 import type { McpServer, McpServerChange } from '@/lib/bridge';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 import { IdSource } from '@/lib/idSource';
 
 // What the page knows of the MCP servers: yours, as claude last said them, or undefined
@@ -21,7 +22,7 @@ export type McpAttention = 'failed' | 'needs-sign-in';
 // for it by useMcpServerLists.
 export class McpServerLists {
   private lists: Lists = { yours: undefined, problem: undefined, checking: true, removed: [], system: [] };
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
   // Numbers each check, so that only the latest one's answer is taken (see check).
   private readonly checks = new IdSource();
   private latest = 0;
@@ -34,7 +35,7 @@ export class McpServerLists {
     const made = useRef<McpServerLists | null>(null);
     made.current ??= new McpServerLists();
     const lists = made.current;
-    useSyncExternalStore(lists.subscribe, lists.snapshot);
+    ChangeNotifier.useChanges(lists.changes);
     useEffect(() => lists.read(), [lists]);
     return lists;
   }
@@ -172,17 +173,8 @@ export class McpServerLists {
       .catch((error: unknown) => console.error("Couldn't read the removed MCP servers:", error));
   }
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly snapshot = () => this.lists;
-
   private change(what: Partial<Lists>) {
     this.lists = { ...this.lists, ...what };
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 }
