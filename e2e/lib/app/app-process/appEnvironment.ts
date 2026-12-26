@@ -19,7 +19,7 @@ export class AppEnvironment {
     return {
       ...process.env,
       ...AppEnvironment.folders(folders),
-      ...AppEnvironment.pathWithoutClaude(),
+      ...AppEnvironment.path(options.path),
       // Set, it would run Electron as plain Node, as some tools set it for their own children.
       ELECTRON_RUN_AS_NODE: undefined,
       // Set, it would move your personal skills, which the app looks for in ~/.claude
@@ -45,15 +45,15 @@ export class AppEnvironment {
     return { HOME: folders.home, USERPROFILE: folders.home, TMPDIR: folders.temp, TMP: folders.temp, TEMP: folders.temp };
   }
 
-  // PATH without the folders that hold claude. The app runs claude when it finds it (see
-  // app/ui/src/lib/claudeCommand.main.ts), to show the model claude works
-  // with in the text box, which differs from one machine to the next.
-  private static pathWithoutClaude() {
+  // PATH, as a test gives it (given), or else without the folders that hold claude. The app
+  // runs claude when it finds it (see app/ui/src/lib/claudeCommand.main.ts), to show the model
+  // claude works with in the text box, which differs from one machine to the next.
+  private static path(given: string | undefined) {
     // On Windows the variable is usually spelled Path, and setting PATH too would make two.
     const name = Object.keys(process.env).find((each) => each.toUpperCase() === 'PATH') ?? 'PATH';
+    if (given !== undefined) return { [name]: given };
     const folders = (process.env[name] ?? '').split(path.delimiter);
-    const withoutClaude = folders.filter((folder) => !AppEnvironment.CLAUDE.some((file) => fs.existsSync(path.join(folder, file))));
-    return { [name]: withoutClaude.join(path.delimiter) };
+    return { [name]: folders.filter((folder) => !AppEnvironment.CLAUDE.some((file) => fs.existsSync(path.join(folder, file)))).join(path.delimiter) };
   }
 
   // NODE_OPTIONS, with the files the app's main process loads before main.ts: the mocks,
