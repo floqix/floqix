@@ -79,7 +79,7 @@ The Plugins tab lists the plugins installed in Claude Code, each enabled or disa
 
 ### Tasks
 
-Write down what you want done as tasks, tickets for Claude to work on. Tasks in the sidebar, under Projects, opens a page with every task in a table, a row to each, which you drag into the order you want, and columns you can resize, showing the statuses you pick, all but Done at first. You write tasks down there, change a task's project, status or priority in its row, or several tasks' at once, selected with a click and a Shift-click, and open a task's own page for its description and images, which you paste, drop or pick as in the chat. Type / in a description to name one of the skills Claude has in the task's project, which then shows as a chip, with what it does, and a list under the description shows each skill the task names, warning of one the project doesn't have, with a fix for a typo. Claude reads a skill named there as your permission to use it.
+Write down what you want done as tasks, tickets for Claude to work on. Tasks in the sidebar, under Projects, opens a page with every task in a table, a row to each, which you drag into the order you want, and columns you can resize, showing the statuses you pick, all but Done at first. You write tasks down there, change a task's project, status or priority in its row, or several tasks' at once, selected with a click and a Shift-click, and open a task's own page for its description and images, which you paste, drop or pick as in the chat. Under the project you pick for it, the page names the skills, MCP servers and plugins that project gives Claude: click one to see what it is, or to add a skill to the description. Type / in a description to name one of the skills Claude has in the task's project, which then shows as a chip, with what it does, and a list under the description shows each skill the task names, warning of one the project doesn't have, with a fix for a typo. Claude reads a skill named there as your permission to use it.
 
 Press Start on a task, or set it to To do, and Claude picks it up in a session of its own, in the task's project, and keeps its status up to date as it works: In progress, Blocked, User input when it needs you, Review or Done. Open, in the task's row, takes you to that session. Delete the session and the task keeps its status, and its row says the session was deleted.
 
@@ -180,8 +180,8 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 - Dictation in a language other than English.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.
 - The CPU and memory usage of each subagent and each command, in the side panel's Performance tab, which shows only the whole session's for now.
-- Adding and signing in to MCP servers from the Skills page, and listing a project's own: for now, Claude Code's `claude mcp` and `/mcp` do those.
-- Installing plugins and adding marketplaces from the Skills page, listing a project's own plugins, and the plugins of Claude in a container or on an SSH host: for now, Claude Code's `claude plugin` and `/plugin` do those.
+- Adding and signing in to MCP servers from the Skills page, and listing a project's own there, as only a task's page does: for now, Claude Code's `claude mcp` and `/mcp` do those.
+- Installing plugins and adding marketplaces from the Skills page, listing a project's own plugins there, as only a task's page does, and the plugins of Claude in a container or on an SSH host: for now, Claude Code's `claude plugin` and `/plugin` do those.
 - Installing an update, or an earlier version, from inside the app on a Mac, which needs the app signed with an Apple Developer ID: for now, Update and Go back open the release on GitHub there, to download the installer.
 
 ## Acknowledgements

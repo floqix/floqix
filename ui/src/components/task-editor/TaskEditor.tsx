@@ -6,14 +6,14 @@ import type { Project } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { AddImagesButton } from './components/AddImagesButton';
 import { DescriptionEditor } from './components/description-editor/DescriptionEditor';
-import { ProjectSelect } from './components/ProjectSelect';
+import { ProjectField } from './components/project-field/ProjectField';
 import { SkillList } from './components/SkillList';
 import { TaskImageTile } from './components/task-image-tile/TaskImageTile';
+import { CustomizationStore } from './lib/customizationStore';
 import { DescriptionCursor } from './lib/descriptionCursor';
 import { SkillReferences } from './lib/skillReferences';
 import { SkillReveal } from './lib/skillReveal';
 import type { TaskImages } from './lib/taskImages';
-import { TaskSkills } from './lib/taskSkills';
 import type { TaskText } from './lib/taskText';
 
 // The longest name a task takes, in characters, as long as a session's.
@@ -25,7 +25,7 @@ const NOT_BLANK = '.*\\S.*';
 // What a task is written in, in the chat's place, which a task's page (TaskPage) and the
 // page New task opens (NewTaskPage) are drawn with: what the page is (label), such as
 // "Task", in small grey, then the task's name as the page's heading, typed straight into,
-// the project it's for under it (ProjectSelect: the one of projects whose ID is projectId,
+// the project it's for under it (ProjectField: the one of projects whose ID is projectId,
 // or none for null), and under a line its description, which grows as you write. Enter in
 // the name goes on to the description. The name and the description are kept as text says
 // (see TaskText), its images as images does (see TaskImages), and the project goes to
@@ -33,10 +33,13 @@ const NOT_BLANK = '.*\\S.*';
 // description (cursorIn), ready to type on, which also shows that the fields, which have
 // no box, can be typed in. Each skill the description names is a chip in its text (see
 // DescriptionEditor), checked against the skills a session on the task would have in its
-// project (see TaskSkills), and listed under it (SkillList). Tasks, over it, goes back to
-// the Tasks page (onBack). note is
-// what the page says across from Tasks, and foot holds the buttons it ends in, if it has
-// any, across from the + that adds images (AddImagesButton).
+// project (see CustomizationStore), and listed under it (SkillList). Tasks, over it, goes
+// back to the Tasks page (onBack). note is what the page says across from Tasks, and foot
+// holds the buttons it ends in, if it has any, across from the + that adds images
+// (AddImagesButton).
+//
+// Under the project are the skills, MCP servers and plugins it gives Claude, unless Claude
+// has started on the task (started), as its session is then running with what it has.
 //
 // Images are added as in the chat, as the user picked from a design review: pasted, dropped
 // anywhere on the page, or picked with the +. They show as tiles over the description
@@ -50,11 +53,11 @@ const NOT_BLANK = '.*\\S.*';
 // own, with a thin scrollbar, in the panel's column (centre-column), which stays put as
 // the panels beside it change (see ColumnArea.ref) and whose whole width it takes, as a
 // chat does, 32px from the bar. The name is in the pages' 21px semibold heading, with
-// "Task name" in light grey while it's empty, 6px under the label; Project,
-// in 13px grey, sits 12px before its 28px button; and the description is in the 14px body
-// text, ten lines tall at least, with its placeholder in light grey. They're 20px apart,
-// with a hairline under the project, and the images, 8px apart, between that and the
-// description. The fields have no box, so the page reads as the task itself; text is
+// "Task name" in light grey while it's empty, 6px under the label; the project is on a row
+// of its own, with its 28px button; and the description is in the 14px body text, ten lines
+// tall at least, with its placeholder in light grey. They're 20px apart, with a hairline
+// under the project, and the images, 8px apart, between that and the description. The
+// fields have no box, so the page reads as the task itself; text is
 // selected in the light selection blue, as a renamed session's name is. The list of
 // skills is 20px under the description. While files are
 // dragged over the page, it takes in a little of the accent blue (drop-target), as the
@@ -69,23 +72,23 @@ interface TaskEditorProps {
   projects: Project[];
   projectId: number | null;
   cursorIn: 'name' | 'description';
+  started?: boolean;
   note?: ReactNode;
   foot?: ReactNode;
   onProjectChange: (projectId: number | null) => void;
   onBack: () => void;
 }
 
-export function TaskEditor({ label, text, images, projects, projectId, cursorIn, note, foot, onProjectChange, onBack }: TaskEditorProps) {
-  const projectFieldId = useId();
+export function TaskEditor({ label, text, images, projects, projectId, cursorIn, started = false, note, foot, onProjectChange, onBack }: TaskEditorProps) {
   const problemId = useId();
   const descriptionCursor = DescriptionCursor.useDescriptionCursor(cursorIn === 'description');
   const [nameMissing, setNameMissing] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [reveal, setReveal] = useState<SkillReveal | undefined>(undefined);
   const project = projects.find((each) => each.id === projectId);
-  const skills = TaskSkills.useTaskSkills(project?.path, project?.hostId ?? null);
+  const customizations = CustomizationStore.useCustomizationStore(project?.path, project?.hostId ?? null);
   const whereLabel = project ? `in ${project.name}` : 'outside a project';
-  const references = SkillReferences.in(text.description(), skills.known());
+  const references = SkillReferences.in(text.description(), customizations.knownSkills());
 
   function handleNameChange(event: ChangeEvent<HTMLInputElement>) {
     setNameMissing(false);
@@ -115,6 +118,10 @@ export function TaskEditor({ label, text, images, projects, projectId, cursorIn,
   // goes on, such as a click on another row of the sidebar.
   function handleBlur() {
     text.leave();
+  }
+
+  function showSkill(name: string) {
+    setReveal(new SkillReveal(name));
   }
 
   function addImages(files: File[]) {
@@ -201,12 +208,15 @@ export function TaskEditor({ label, text, images, projects, projectId, cursorIn,
                 </p>
               )}
             </div>
-            <div className="flex items-center gap-3">
-              <label htmlFor={projectFieldId} className="text-control text-muted-foreground">
-                Project
-              </label>
-              <ProjectSelect id={projectFieldId} projects={projects} projectId={projectId} onChange={onProjectChange} />
-            </div>
+            <ProjectField
+              projects={projects}
+              projectId={projectId}
+              customizations={customizations}
+              showsCustomizations={!started}
+              references={references}
+              onChange={onProjectChange}
+              onShowSkill={showSkill}
+            />
             <div className="h-px bg-divider" />
             {images.list().length > 0 && (
               <ul aria-label="Images" className="flex flex-wrap gap-2">
@@ -222,14 +232,14 @@ export function TaskEditor({ label, text, images, projects, projectId, cursorIn,
             )}
             <DescriptionEditor
               description={text.description()}
-              skills={skills}
+              customizations={customizations}
               whereLabel={whereLabel}
               cursor={descriptionCursor}
               reveal={reveal}
               onChange={handleDescriptionChange}
               onLeave={handleBlur}
             />
-            <SkillList skills={skills} references={references} whereLabel={whereLabel} onReveal={(name) => setReveal(new SkillReveal(name))} />
+            <SkillList customizations={customizations} references={references} whereLabel={whereLabel} onReveal={showSkill} />
           </div>
           <div
             className={`sticky bottom-0 mt-5 flex items-center gap-2 border-t border-divider py-3 ${dragging ? 'bg-drop-target' : 'bg-background'}`}

@@ -103,6 +103,16 @@ export class ChipCaret {
     ChipCaret.use(range);
   }
 
+  // Puts the cursor where something is added to root: where it is, or at the end of what's
+  // selected there, or at the end of root when it isn't in root. Says where that is, as
+  // offsetIn does.
+  static toInsertion(root: HTMLElement): number {
+    const selection = window.getSelection();
+    if (ChipCaret.offsetIn(root) === undefined) ChipCaret.toEnd(root);
+    else if (!selection?.isCollapsed) selection?.collapseToEnd();
+    return ChipCaret.offsetIn(root) ?? 0;
+  }
+
   // Where the cursor is in root, as a place in the description's text, or undefined when
   // it isn't in root.
   static offsetIn(root: HTMLElement): number | undefined {
