@@ -7,14 +7,15 @@ import type { ClaudeListener } from './interfaces/ClaudeListener.main.ts';
 export class TestClaudeProcess {
   readonly client: ClaudeClient;
   private readonly cli: ChildProcessClaudeCli;
-  private readonly exited: Promise<void>;
+  // Resolves with claude's exit code once it has exited.
+  private readonly exited: Promise<number | null>;
 
   // Starts claude with args after those that have it talk to the app, in the folder cwd, for
   // listener to hear of what it does.
   constructor(args: string[], cwd?: string, listener?: Partial<ClaudeListener>) {
     this.cli = new ChildProcessClaudeCli([...ClaudeClient.ARGS, ...args], cwd);
     this.client = new ClaudeClient(this.cli, listener);
-    this.exited = new Promise((resolve) => this.cli.on('close', () => resolve()));
+    this.exited = new Promise((resolve) => this.cli.on('close', (code) => resolve(code)));
   }
 
   // Whether claude is installed: whether it starts, as it does here only to say its version. A
@@ -25,6 +26,12 @@ export class TestClaudeProcess {
       cli.on('error', (error) => resolve(error.code !== 'ENOENT'));
       cli.on('close', () => resolve(true));
     });
+  }
+
+  // Lets claude end by itself, once it has done what it was told, and resolves with its exit code.
+  end() {
+    this.cli.end();
+    return this.exited;
   }
 
   // Ends claude, and resolves once it has exited, such as before a test deletes the folder that

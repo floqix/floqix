@@ -2,11 +2,10 @@
 // Where a run's answers can be forked is tested beside forkPoints.main.ts. npm test runs
 // them.
 import assert from 'node:assert/strict';
-import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
 import { test } from 'node:test';
-import { ClaudeCommand } from '../../../../../lib/claudeCommand.main.ts';
 import type { StreamMessage } from '../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
+import { TestClaudeProcess } from '../../../../../lib/claude-client/testClaudeProcess.main.ts';
 import { ClaudeSession } from './claudeSession.main.ts';
 
 const SESSION = '098f1c0a-4483-4dca-9ac9-46470b514f0a';
@@ -61,52 +60,13 @@ test('a new chat starts a new session', () => {
   assert.deepEqual(args, []);
 });
 
-// Whether claude isn't installed, as the app can't find it to start it, asked only for
-// its version, which it gives without calling the model.
-function claudeIsMissing() {
-  return new Promise<boolean>((resolve) => {
-    const child = ClaudeCommand.spawn(['--version']);
-    child.stdout.resume();
-    child.stderr.resume();
-    child.on('error', (error: NodeJS.ErrnoException) => resolve(error.code === 'ENOENT'));
-    child.on('close', () => resolve(false));
-  });
-}
-
-// Starts claude as the app starts a fork of the session with the ID sessionId.
-function startFork(sessionId: string) {
-  const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'];
-  return ClaudeCommand.spawn([...args, ...ClaudeSession.args(null, { sessionId, at: crypto.randomUUID() })]);
-}
-
-// How claude (child) ended, given nothing to read: what it printed, and with what code it
-// exited. It fails with the error claude couldn't start with, if any.
-function ending(child: ChildProcessWithoutNullStreams) {
-  return new Promise<{ output: string; code: number | null }>((resolve, reject) => {
-    let output = '';
-    child.stdout.setEncoding('utf8');
-    child.stderr.setEncoding('utf8');
-    child.stdout.on('data', (chunk: string) => (output += chunk));
-    child.stderr.on('data', (chunk: string) => (output += chunk));
-    child.on('error', reject);
-    child.on('close', (code) => resolve({ output, code }));
-    child.stdin.on('error', () => {});
-    child.stdin.end();
-  });
-}
-
-// The result claude printed in output, the end of its answer, if it printed one.
-function resultIn(output: string) {
-  return output
-    .split('\n')
-    .map((line): StreamMessage | undefined => {
-      try {
-        return JSON.parse(line);
-      } catch {
-        return undefined;
-      }
-    })
-    .find((message) => message?.type === 'result');
+// How claude ends, started as the app starts a fork of the session with the ID sessionId, and
+// asked nothing: the result it ends its turn with, if it does, and its exit code.
+async function endOfFork(sessionId: string) {
+  let result: StreamMessage | undefined;
+  const claude = new TestClaudeProcess(ClaudeSession.args(null, { sessionId, at: crypto.randomUUID() }), undefined, { turnEnded: (message) => (result = message) });
+  const code = await claude.end();
+  return { result, code };
 }
 
 // claude's --resume-session-at isn't in its --help, so a claude that stopped taking it
@@ -117,33 +77,29 @@ function resultIn(output: string) {
 // installed.
 test('claude takes the arguments that fork a session, ending the turn with an error', { timeout: 60_000 }, async (t) => {
   // Given
-  if (await claudeIsMissing()) {
+  if (!(await TestClaudeProcess.isInstalled())) {
     t.skip('claude is not installed');
     return;
   }
-  const child = startFork(crypto.randomUUID());
-  t.after(() => child.kill());
 
   // When
-  const ended = await ending(child);
+  const { result, code } = await endOfFork(crypto.randomUUID());
 
   // Then
-  assert.equal(resultIn(ended.output)?.is_error, true, `claude exited with code ${ended.code} without an error result: ${ended.output}`);
+  assert.equal(result?.is_error, true, `claude exited with code ${code} without an error result`);
 });
 
 test("claude takes the arguments that fork a session, saying the session isn't there", { timeout: 60_000 }, async (t) => {
   // Given
-  if (await claudeIsMissing()) {
+  if (!(await TestClaudeProcess.isInstalled())) {
     t.skip('claude is not installed');
     return;
   }
   const missing = crypto.randomUUID();
-  const child = startFork(missing);
-  t.after(() => child.kill());
 
   // When
-  const ended = await ending(child);
+  const { result } = await endOfFork(missing);
 
   // Then
-  assert.match(ended.output, new RegExp(`No conversation found with session ID: ${missing}`));
+  assert.deepEqual(result?.errors, [`No conversation found with session ID: ${missing}`]);
 });

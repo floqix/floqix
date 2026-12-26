@@ -6,22 +6,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { ClaudeCommand } from './claudeCommand.main.ts';
 import { AppPlugin } from './appPlugin.main.ts';
+import { TestClaudeProcess } from './claude-client/testClaudeProcess.main.ts';
 
 // The app's folder, which the app runs from when it's run from source.
 const APP = path.resolve(import.meta.dirname, '..', '..');
-
-// How long claude has to say which commands it loaded, as it reads its settings, its
-// skills and its plugins first.
-const ANSWER_MS = 45_000;
-
-// What the test reads of a line claude prints: its answer to initialize, with the
-// commands it loaded, skills among them.
-type Message = {
-  type?: string;
-  response?: { request_id?: string; response?: { commands?: { name?: string }[] } };
-};
 
 // A folder for one test, deleted after it, with a space in its name, as the app's folder
 // can have one.
@@ -37,15 +26,6 @@ function makeSkill(folder: string) {
   fs.writeFileSync(path.join(folder, 'SKILL.md'), `---\nname: ${path.basename(folder)}\ndescription: A skill for the tests.\n---\n\nSay hi.\n`);
 }
 
-// Whether claude is installed: whether it starts, as it does here only to say its version.
-function claudeIsInstalled() {
-  const child = ClaudeCommand.spawn(['--version']);
-  return new Promise<boolean>((resolve) => {
-    child.on('error', (error: NodeJS.ErrnoException) => resolve(error.code !== 'ENOENT'));
-    child.on('close', () => resolve(true));
-  });
-}
-
 // The skills in the plugin in folder, each by the name claude gives it: the plugin's
 // name, then the skill's folder.
 function pluginSkills(folder: string) {
@@ -54,51 +34,16 @@ function pluginSkills(folder: string) {
   return AppPlugin.skillFolders(folder).map((skill) => `${name}:${path.basename(skill)}`);
 }
 
-// Starts claude as the app starts a chat's (see TabClaude in claude-input's lib/), with
-// args, in cwd, and resolves with the names of the commands it has loaded, skills among
-// them, which it gives without calling the model; then ends it. Rejects where claude
-// can't start, or doesn't say in time.
+// Starts claude with args, in cwd, and resolves with the names of the commands it has loaded,
+// skills among them, which it gives without calling the model. It's ended before the test's
+// folders are deleted, as Windows won't delete a folder claude still works in.
 async function loadedCommands(args: string[], cwd: string) {
-  const child = ClaudeCommand.spawn(['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', ...args], { cwd });
-  const exited = new Promise((resolve) => child.on('close', resolve));
-  child.stdin.on('error', () => {});
-  await new Promise<void>((resolve, reject) => {
-    child.on('error', reject);
-    child.on('spawn', () => resolve());
-  });
-
-  let timer: NodeJS.Timeout | undefined;
-  const answer = new Promise<string[]>((resolve, reject) => {
-    timer = setTimeout(() => reject(new Error("claude didn't say which commands it loaded")), ANSWER_MS);
-    child.on('close', () => reject(new Error('claude exited before it said which commands it loaded')));
-    let partial = '';
-    child.stdout.setEncoding('utf8');
-    child.stdout.on('data', (chunk: string) => {
-      const lines = (partial + chunk).split('\n');
-      partial = lines.pop() ?? '';
-      for (const line of lines) {
-        let message: Message;
-        try {
-          // A line of JSON from claude, which the test only reads.
-          message = JSON.parse(line) as Message;
-        } catch {
-          continue;
-        }
-        if (message.type !== 'control_response' || message.response?.request_id !== 'commands') continue;
-        resolve((message.response.response?.commands ?? []).flatMap((command) => command.name ?? []));
-      }
-    });
-  });
-  child.stdin.write(`${JSON.stringify({ type: 'control_request', request_id: 'commands', request: { subtype: 'initialize' } })}\n`);
-  try {
-    return await answer;
-  } finally {
-    // Ended before the test's folders are deleted, as Windows won't delete a folder
-    // claude still works in.
-    clearTimeout(timer);
-    child.kill();
-    await exited;
-  }
+  const claude = new TestClaudeProcess(args, cwd);
+  const start = await claude.client.initializationResult();
+  await claude.stop();
+  // claude's own list, which the test only reads.
+  const commands = (start?.commands ?? []) as { name?: string }[];
+  return commands.flatMap(({ name }) => name ?? []);
 }
 
 test("run from source, the plugin is in the app's folder", () => {
@@ -203,7 +148,7 @@ test("the app's plugin has a skill", () => {
 
 test("claude loads every skill in the app's plugin, each named after the plugin and its folder", { timeout: 90_000 }, async (t) => {
   // Given
-  if (!(await claudeIsInstalled())) {
+  if (!(await TestClaudeProcess.isInstalled())) {
     t.skip('claude is not installed');
     return;
   }
