@@ -1,18 +1,19 @@
-// host-server with no command: runs the server until it's told to stop, as docker stop does,
-// with SIGTERM. Then it ends every process it runs, which records how each ended, before it
-// goes. In the container, it runs the SSH server too, once a key has been authorized, proves
-// the pairing codes that apps' commands left, and updates Claude Code.
-import { LoginEnvironment } from '../loginEnvironment.ts';
+// host-server with no command: runs the server until it's told to stop, as docker stop and
+// systemctl stop do, with SIGTERM. Then it ends every process it runs, which records how each
+// ended, before it goes. It runs the SSH server too, once a key has been authorized, and
+// proves the pairing codes that apps' commands left. What it does as it starts on one kind of
+// host alone is in startup/.
 import { Pairing } from '../../pairing.ts';
 import { Processes } from '../../processes/processes.ts';
 import { Server } from '../../server/server.ts';
 import { ServerLog } from '../../serverLog.ts';
-import { ServerSettings } from '../serverSettings.ts';
+import { ServerSettings } from '../../server-settings/serverSettings.ts';
+import { ClaudeUpdate } from '../../startup/container/claudeUpdate.ts';
+import { LoginEnvironment } from '../../startup/ssh-host/loginEnvironment.ts';
 import { Ssh } from '../ssh.ts';
 import { StopSignals } from '../stopSignals.ts';
 import { CommandHandler } from '../commandHandler.ts';
 import type { CommandInput } from '../commandInput.ts';
-import { ClaudeUpdate } from './claudeUpdate.ts';
 import { ServeCommandOutput } from './serveCommandOutput.ts';
 
 export class ServeCommandHandler extends CommandHandler {

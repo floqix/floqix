@@ -8,7 +8,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
 import { SshKeys } from '../sshKeys.ts';
-import { ServerSettings } from './serverSettings.ts';
+import { ServerSettings } from '../server-settings/serverSettings.ts';
 
 export class Ssh {
   // Where a system has OpenSSH's server: sshd runs only when it's started by its path.

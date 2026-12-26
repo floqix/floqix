@@ -1,6 +1,6 @@
-// OpenSSH's client in the container of the image's check (check.ts, beside this file), which
-// logs in to another container's SSH server, as the app does from another machine, with keys
-// it generates.
+// OpenSSH's client in a check's container (check.ts, in container/ and in ssh-host/), which
+// logs in to a host server's SSH server, as the app does from another machine, with keys it
+// generates.
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { Protocol } from '../src/protocol.ts';
