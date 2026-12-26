@@ -18,6 +18,6 @@ export class SlashCommandLookup {
     const claude = new LookupClaude(ClaudeStart.startForLookup(purpose, cwd, host, skillsFolder));
     const start = await claude.ask({ subtype: 'initialize' });
     claude.end();
-    return start && SlashCommandReplies.commandsOf(start.commands);
+    return start && SlashCommandReplies.menuCommandsOf(start.commands);
   }
 }

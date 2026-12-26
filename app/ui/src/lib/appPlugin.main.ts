@@ -9,6 +9,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export class AppPlugin {
+  // The plugin's name, as its manifest gives it (.claude-plugin/plugin.json), which claude
+  // puts before the name of each of its skills, such as floqix:task.
+  static readonly NAME = 'floqix';
+
   // The plugin's folder, in the app's folder or beside it (see folder).
   static readonly FOLDER = 'plugin';
 

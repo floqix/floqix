@@ -16,11 +16,14 @@ const APP = path.resolve(import.meta.dirname, '..', '..');
 // skills and its plugins first.
 const ANSWER_MS = 45_000;
 
-// What the test reads of a line claude prints: its answer to initialize, with the
+// What the tests read of a command claude loaded: its name, and the others it goes by.
+type Command = { name?: string; aliases?: string[] };
+
+// What the tests read of a line claude prints: its answer to initialize, with the
 // commands it loaded, skills among them.
 type Message = {
   type?: string;
-  response?: { request_id?: string; response?: { commands?: { name?: string }[] } };
+  response?: { request_id?: string; response?: { commands?: Command[] } };
 };
 
 // A folder for one test, deleted after it, with a space in its name, as the app's folder
@@ -35,6 +38,17 @@ function tempFolder(t: TestContext) {
 function makeSkill(folder: string) {
   fs.mkdirSync(folder, { recursive: true });
   fs.writeFileSync(path.join(folder, 'SKILL.md'), `---\nname: ${path.basename(folder)}\ndescription: A skill for the tests.\n---\n\nSay hi.\n`);
+}
+
+// Has claude read its settings and skills from an empty folder of the test's own until the
+// test ends, so that yours change nothing.
+function ownClaudeSettings(t: TestContext) {
+  const before = process.env.CLAUDE_CONFIG_DIR;
+  process.env.CLAUDE_CONFIG_DIR = tempFolder(t);
+  t.after(() => {
+    if (before === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+    else process.env.CLAUDE_CONFIG_DIR = before;
+  });
 }
 
 // Whether claude is installed: whether it starts, as it does here only to say its version.
@@ -55,9 +69,9 @@ function pluginSkills(folder: string) {
 }
 
 // Starts claude as the app starts a chat's (see TabClaude in claude-input's lib/), with
-// args, in cwd, and resolves with the names of the commands it has loaded, skills among
-// them, which it gives without calling the model; then ends it. Rejects where claude
-// can't start, or doesn't say in time.
+// args, in cwd, and resolves with the commands it has loaded, skills among them, which it
+// gives without calling the model; then ends it. Rejects where claude can't start, or
+// doesn't say in time.
 async function loadedCommands(args: string[], cwd: string) {
   const child = ClaudeCommand.spawn(['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', ...args], { cwd });
   const exited = new Promise((resolve) => child.on('close', resolve));
@@ -68,7 +82,7 @@ async function loadedCommands(args: string[], cwd: string) {
   });
 
   let timer: NodeJS.Timeout | undefined;
-  const answer = new Promise<string[]>((resolve, reject) => {
+  const answer = new Promise<Command[]>((resolve, reject) => {
     timer = setTimeout(() => reject(new Error("claude didn't say which commands it loaded")), ANSWER_MS);
     child.on('close', () => reject(new Error('claude exited before it said which commands it loaded')));
     let partial = '';
@@ -85,7 +99,7 @@ async function loadedCommands(args: string[], cwd: string) {
           continue;
         }
         if (message.type !== 'control_response' || message.response?.request_id !== 'commands') continue;
-        resolve((message.response.response?.commands ?? []).flatMap((command) => command.name ?? []));
+        resolve(message.response.response?.commands ?? []);
       }
     });
   });
@@ -190,6 +204,18 @@ test("a plugin that isn't there has no files, so claude on a host starts without
   assert.equal(files, undefined);
 });
 
+test("the plugin's name is the one its manifest gives it", () => {
+  // Given
+  const manifest = path.join(AppPlugin.folder(APP), '.claude-plugin', 'plugin.json');
+
+  // When
+  // The plugin's manifest, which the test only reads.
+  const { name } = JSON.parse(fs.readFileSync(manifest, 'utf8')) as { name: string };
+
+  // Then
+  assert.equal(name, AppPlugin.NAME);
+});
+
 test("the app's plugin has a skill", () => {
   // Given
   const folder = AppPlugin.folder(APP);
@@ -216,7 +242,28 @@ test("claude loads every skill in the app's plugin, each named after the plugin 
 
   // Then
   assert.deepEqual(
-    skills.filter((skill) => loaded.includes(skill)),
+    skills.filter((skill) => loaded.some((command) => command.name === skill)),
     skills,
+  );
+});
+
+test("claude takes each skill in the app's plugin by its folder's name alone too, as the text box's menu lists it", { timeout: 90_000 }, async (t) => {
+  // Given
+  if (!(await claudeIsInstalled())) {
+    t.skip('claude is not installed');
+    return;
+  }
+  const folder = AppPlugin.folder(APP);
+  const skills = pluginSkills(folder);
+  const cwd = tempFolder(t);
+  ownClaudeSettings(t);
+
+  // When
+  const loaded = await loadedCommands(AppPlugin.args(folder), cwd);
+
+  // Then
+  assert.deepEqual(
+    skills.map((skill) => loaded.find((command) => command.name === skill)?.aliases),
+    AppPlugin.skillFolders(folder).map((skill) => [path.basename(skill)]),
   );
 });

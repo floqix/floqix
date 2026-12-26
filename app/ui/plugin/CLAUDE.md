@@ -1,6 +1,6 @@
 # plugin
 
-The app's own Claude Code plugin, which every chat's claude starts with, so every session has the skills in it, wherever it works, as Claude Code's own skills come with Claude Code. Each shows up as `floqix:<name>`, after the plugin's name in `.claude-plugin/plugin.json`.
+The app's own Claude Code plugin, which every chat's claude starts with, so every session has the skills in it, wherever it works, as Claude Code's own skills come with Claude Code. Each shows up as `floqix:<name>`, after the plugin's name in `.claude-plugin/plugin.json`, and in the text box's slash menu by its short name, such as /task (see "SlashMenu" in `src/components/claude-input/components/text-box/CLAUDE.md`).
 
 - As the user asked, these skills come with the app, for everyone who installs it, rather than from your own skills folder or the + menu.
 - The Skills page lists them as system skills, after yours, folded away under a line until you ask for them (see `src/components/skills-page/CLAUDE.md`).
