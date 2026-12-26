@@ -26,8 +26,11 @@ export class SubscriberQueue<E extends BusEvent> {
     this.log = log;
   }
 
+  // Resolves once the subscriber is done with event: it has handled it, failed to, passed it over,
+  // or unsubscribed before its turn.
   add(event: E) {
     this.handled = this.handled.then(() => this.handOver(event));
+    return this.handled;
   }
 
   end() {

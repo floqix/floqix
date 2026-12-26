@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { setTimeout as delay } from 'node:timers/promises';
+import fs from 'node:fs';
+import { test, type TestContext } from 'node:test';
+import { setImmediate as nextIteration, setTimeout as delay } from 'node:timers/promises';
 import { BusEvent } from '../bus-events/busEvent.ts';
+import { BusEventStore } from '../busEventStore.ts';
 import { Testing } from '../testing.ts';
 import { EventBus, type EventClass } from './eventBus.ts';
 
@@ -32,6 +34,20 @@ function received<E extends BusEvent>(bus: EventBus, eventClass: EventClass<E>) 
     events.push(event);
   });
   return events;
+}
+
+// A bus with a store, which goes once the test ends, what the bus has logged, and whether each
+// event is still on the bus, as the store has it, the newest first.
+function storedBus(t: TestContext) {
+  const folder = Testing.tempFolder();
+  const store = new BusEventStore(folder);
+  t.after(() => {
+    store.close();
+    fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10 });
+  });
+  const logged: string[] = [];
+  const onBus = () => store.list(100)?.events.map((event) => event.onBus);
+  return { bus: new EventBus((message) => logged.push(message), store), logged, onBus };
 }
 
 test('gives an event to every subscriber to its class', async () => {
@@ -353,4 +369,51 @@ test("keeps an event for others when a subscriber unsubscribes before it's its t
 
   // Then
   assert.deepEqual(events.map(({ number }) => number), [1]);
+});
+
+test('has an event on the bus in its store until every subscriber has handled it', async (t) => {
+  // Given
+  const { bus, onBus } = storedBus(t);
+  const slow = Promise.withResolvers<void>();
+  bus.subscribe(NumberedEvent, () => slow.promise);
+  const events = received(bus, NumberedEvent);
+  bus.publish(new NumberedEvent(1));
+  await Testing.waitFor(() => events.length > 0);
+  const whileOneIsAtIt = onBus();
+
+  // When
+  slow.resolve();
+  await nextIteration();
+
+  // Then
+  assert.deepEqual([whileOneIsAtIt, onBus()], [[true], [false]]);
+});
+
+test('has an event that no one subscribes to removed from the bus at once in its store', async (t) => {
+  // Given
+  const { bus, onBus } = storedBus(t);
+
+  // When
+  bus.publish(new NumberedEvent(1));
+  await nextIteration();
+
+  // Then
+  assert.deepEqual(onBus(), [false]);
+});
+
+test('has an event that stays until consumed on the bus in its store until a subscriber has consumed it', async (t) => {
+  // Given
+  const { bus, logged, onBus } = storedBus(t);
+  bus.subscribe(NumberedEvent, () => Promise.reject(new Error('nothing answered')));
+  bus.publish(new RetainedNumberedEvent(1));
+  await Testing.waitFor(() => logged.length > 0);
+  const afterOneFailed = onBus();
+
+  // When
+  const events = received(bus, NumberedEvent);
+  await Testing.waitFor(() => events.length > 0);
+  await nextIteration();
+
+  // Then
+  assert.deepEqual([afterOneFailed, onBus()], [[true], [false]]);
 });

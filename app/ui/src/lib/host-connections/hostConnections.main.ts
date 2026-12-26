@@ -159,11 +159,13 @@ export class HostConnections {
   }
 
   // Starts the host server on the local machine, from the host folder, which is beside the
-  // app's both in the repository and in an installed copy, or a mock of it (see the top of
-  // this file), and opens a connection to it.
+  // app's both in the repository and in an installed copy, with a folder for its data in the
+  // app's own data folder, or a mock of it (see the top of this file), and opens a connection
+  // to it.
   private static async openLocal() {
     if (HostConnections.MOCK_CLAUDE) return HostServerConnection.open(MockHosts.localMachine(), 'local-machine');
-    HostConnections.localServer = await LocalHostServer.start(path.join(app.getAppPath(), '..', 'host', 'src', 'main.ts'));
+    const main = path.join(app.getAppPath(), '..', 'host', 'src', 'main.ts');
+    HostConnections.localServer = await LocalHostServer.start(main, path.join(app.getPath('userData'), 'host-server'));
     return HostServerConnection.open(HostConnections.localServer, 'local-machine');
   }
 

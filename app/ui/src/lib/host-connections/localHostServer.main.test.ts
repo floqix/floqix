@@ -25,7 +25,7 @@ async function chatClaude(t: TestContext) {
   const folder = Testing.tempFolder();
   const servers: LocalHostServer[] = [];
   const open = async () => {
-    const server = await LocalHostServer.start(path.join(HOST, 'main.ts'));
+    const server = await LocalHostServer.start(path.join(HOST, 'main.ts'), path.join(folder, 'host-server'));
     servers.push(server);
     return HostServerConnection.open(server, 'local-machine');
   };

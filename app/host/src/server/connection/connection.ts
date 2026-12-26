@@ -3,6 +3,7 @@
 // What each request asks for is RequestHandlers' to do. It's the listener of the processes
 // it follows, which send it their events.
 import type { Readable, Writable } from 'node:stream';
+import type { BusEventStore } from '../../busEventStore.ts';
 import type { HostHealth } from '../../hostHealth.ts';
 import { IncomingLines } from '../../incomingLines.ts';
 import type { Listener } from '../../interfaces/Listener.ts';
@@ -32,8 +33,8 @@ export class Connection implements Listener {
 
   // Serves one connection: answers the requests that come in on input, a line each, in the
   // order they come (see protocol.ts for those that take longer), on output, which is the same
-  // stream for a socket, on a server that runs on kind, at version, and checks its host's
-  // health (health), if it does.
+  // stream for a socket, on a server that runs on kind, at version, checks its host's health
+  // (health), and stores the events that its event bus receives (busEvents), if it does.
   constructor(
     input: Readable,
     output: Writable,
@@ -43,10 +44,11 @@ export class Connection implements Listener {
     kind: HostKind,
     version: string,
     health?: HostHealth,
+    busEvents?: BusEventStore,
   ) {
     this.output = output;
     this.log = log;
-    this.requests = new RequestHandlers(processes, this, log, pairing, kind, version, health);
+    this.requests = new RequestHandlers(processes, this, log, pairing, kind, version, health, busEvents);
     log('a connection opened');
 
     input.setEncoding('utf8');

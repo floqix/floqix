@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { HostServerCommand } from './hostServerCommand.ts';
+import type { Requests } from './interfaces/Requests.ts';
 import { Protocol } from './protocol.ts';
 import { Testing } from './testing.ts';
 
@@ -12,6 +13,20 @@ const REQUESTS = [
   { id: 1, method: 'hello', params: { protocol: Protocol.VERSION } },
   { id: 2, method: 'list', params: {} },
 ];
+
+// What claude prints as its session starts to run, and the request for the events that its
+// changes of state then are on the event bus.
+const RUNNING = JSON.stringify({ type: 'system', subtype: 'session_state_changed', state: 'running', session_id: 'b8c14d7e' });
+const BUS_EVENTS = { id: 3, method: 'busEvents', params: { limit: 100 } };
+
+// The states of the session in the answer to BUS_EVENTS among answers, a line each, the last
+// first.
+function statesIn(answers: string) {
+  const answer = answers.split('\n').find((line) => line.startsWith('{"id":3,'));
+  // The server's own answer (see Requests).
+  const { result } = JSON.parse(answer ?? '{}') as { result: Requests['busEvents']['result'] };
+  return result.list?.events.map(({ metadata }) => metadata.state);
+}
 
 // A socket and a folder for a server of the test's own (where), which no server is at yet.
 function place() {
@@ -254,6 +269,52 @@ test('host-server stdio checks the local machine, and the claude that the app gi
 
   // Then
   assert.match(server.output(), /"failed":\["claude"\]/);
+});
+
+// The mock claude is a script, which Windows doesn't run as a program.
+test('host-server still has the events that its event bus received before it restarted', { skip: process.platform === 'win32' }, async (t) => {
+  // Given
+  const where = place();
+  const programs = Testing.tempFolder();
+  fs.writeFileSync(path.join(programs, 'claude'), `#!/bin/sh\necho '${RUNNING}'\n`, { mode: 0o700 });
+  const before = await serving(t, where, { PATH: `${programs}:${process.env.PATH}` });
+  const app = new HostServerCommand(['connect'], where);
+  t.after(() => app.child.kill());
+  app.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n${JSON.stringify({ id: 2, method: 'start', params: { process: 'chat', args: [] } })}\n`);
+  await Testing.waitFor(() => app.output().includes('"type":"exit"'));
+  before.child.kill();
+  await before.ended();
+
+  // When
+  await serving(t, where);
+  const again = new HostServerCommand(['connect'], where);
+  t.after(() => again.child.kill());
+  again.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n${JSON.stringify(BUS_EVENTS)}\n`);
+  await Testing.waitFor(() => again.output().includes('"id":3'));
+
+  // Then
+  assert.deepEqual(statesIn(again.output()), ['exited', 'running']);
+});
+
+test('host-server stdio still has the events that its event bus received before the app restarted', async (t) => {
+  // Given
+  const where = place();
+  const before = new HostServerCommand(['stdio'], where, { HOST_SERVER_KIND: 'local-machine' });
+  t.after(() => before.child.kill());
+  const start = { process: 'chat', args: ['-e', `console.log(${JSON.stringify(RUNNING)})`], claude: { program: process.execPath, env: process.env } };
+  before.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n${JSON.stringify({ id: 2, method: 'start', params: start })}\n`);
+  await Testing.waitFor(() => before.output().includes('"type":"exit"'));
+  before.child.stdin.end();
+  await before.ended();
+
+  // When
+  const again = new HostServerCommand(['stdio'], where, { HOST_SERVER_KIND: 'local-machine' });
+  t.after(() => again.child.stdin.end());
+  again.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n${JSON.stringify(BUS_EVENTS)}\n`);
+  await Testing.waitFor(() => again.output().includes('"id":3'));
+
+  // Then
+  assert.deepEqual(statesIn(again.output()), ['exited', 'running']);
 });
 
 test('host-server says nothing of an update where there’s no Claude Code yet', async (t) => {

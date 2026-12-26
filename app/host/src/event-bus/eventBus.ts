@@ -10,12 +10,13 @@
 // Each event says what removes it from the bus (see BusEvent.retention). Most only pass through:
 // one is gone once the last of its subscribers has handled it, or at once when it has none, and
 // whoever subscribes later doesn't get it. The others stay until a subscriber has consumed them
-// (see UnconsumedEvents).
+// (see UnconsumedEvents). A store keeps a record of both (see BusEventStore).
 //
 // It's all on the server's own event loop, so a subscriber that has a lot to work out, rather
 // than something to wait for, does that in a process or thread of its own (see "The event bus"
 // in CLAUDE.md, beside src/).
 import type { BusEvent } from '../bus-events/busEvent.ts';
+import type { BusEventStore } from '../busEventStore.ts';
 import { SubscriberQueue } from './subscriberQueue.ts';
 import { UnconsumedEvents } from './unconsumedEvents.ts';
 
@@ -24,19 +25,28 @@ import { UnconsumedEvents } from './unconsumedEvents.ts';
 export type EventClass<E extends BusEvent> = abstract new (...args: never[]) => E;
 
 export class EventBus {
-  // For each subscriber, what puts an event in its queue when it's one it subscribed to.
-  private readonly subscriptions = new Set<(event: BusEvent) => void>();
-  private readonly unconsumed = new UnconsumedEvents((event) => this.offer(event));
+  // For each subscriber, what puts an event in its queue when it's one it subscribed to, and
+  // resolves once the subscriber is done with it, or at once with any other.
+  private readonly subscriptions = new Set<(event: BusEvent) => Promise<void>>();
+  private readonly unconsumed = new UnconsumedEvents(
+    (event) => void this.offer(event),
+    (event) => this.store?.removed(event),
+  );
   private readonly log: (message: string) => void;
+  private readonly store: BusEventStore | undefined;
 
-  // A bus that tells log of each event that a subscriber fails to handle.
-  constructor(log: (message: string) => void = () => {}) {
+  // A bus that tells log of each event that a subscriber fails to handle, and store, if it has
+  // one, of each event it receives and removes.
+  constructor(log: (message: string) => void = () => {}, store?: BusEventStore) {
     this.log = log;
+    this.store = store;
   }
 
   publish(event: BusEvent) {
+    this.store?.received(event);
     if (event.retention === 'until-consumed') this.unconsumed.add(event);
-    this.offer(event);
+    const handled = this.offer(event);
+    if (event.retention === 'none') void handled.then(() => this.store?.removed(event));
   }
 
   // Has handle called with each event of the class eventClass, or of one that extends it: first
@@ -45,19 +55,20 @@ export class EventBus {
   // that unsubscribes, after which handle isn't called again.
   subscribe<E extends BusEvent>(eventClass: EventClass<E>, handle: (event: E) => void | Promise<void>) {
     const queue = new SubscriberQueue(handle, this.unconsumed, this.log);
-    const offer = (event: BusEvent) => {
-      if (event instanceof eventClass) queue.add(event);
+    const offer = async (event: BusEvent) => {
+      if (event instanceof eventClass) await queue.add(event);
     };
     this.subscriptions.add(offer);
-    for (const event of this.unconsumed.list()) offer(event);
+    for (const event of this.unconsumed.list()) void offer(event);
     return () => {
       this.subscriptions.delete(offer);
       queue.end();
     };
   }
 
-  // Puts event in the queue of each subscriber to its class.
-  private offer(event: BusEvent) {
-    for (const offer of this.subscriptions) offer(event);
+  // Puts event in the queue of each subscriber to its class, and resolves once each is done with
+  // it.
+  private async offer(event: BusEvent) {
+    await Promise.all([...this.subscriptions].map((offer) => offer(event)));
   }
 }

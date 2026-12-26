@@ -1,6 +1,7 @@
 // Carries out the requests of one connection (see Requests), each with a handler of its own, in
 // a folder with its input and output. It answers each with what the request asked for, or
 // throws a Refusal, saying why, for Connection to send.
+import type { BusEventStore } from '../../../busEventStore.ts';
 import type { HostHealth } from '../../../hostHealth.ts';
 import type { Listener } from '../../../interfaces/Listener.ts';
 import type { Pairing } from '../../../pairing.ts';
@@ -8,6 +9,7 @@ import type { Processes } from '../../../processes/processes.ts';
 import type { HostKind } from '../../../protocol.ts';
 import { Refusal } from '../../../refusal.ts';
 import { AttachRequestHandler } from './attach/attachRequestHandler.ts';
+import { BusEventsRequestHandler } from './bus-events/busEventsRequestHandler.ts';
 import { CheckFolderRequestHandler } from './check-folder/checkFolderRequestHandler.ts';
 import { DetachRequestHandler } from './detach/detachRequestHandler.ts';
 import { EndRequestHandler } from './end/endRequestHandler.ts';
@@ -39,8 +41,18 @@ export class RequestHandlers {
 
   // For the connection listener, which gets the events of the processes it follows, with
   // the pairing codes to prove (pairing), where there are any, on a server that
-  // runs on kind, at version, and checks its host's health (health), if it does.
-  constructor(processes: Processes, listener: Listener, log: (message: string) => void, pairing: Pairing | undefined, kind: HostKind, version: string, health?: HostHealth) {
+  // runs on kind, at version, checks its host's health (health), and stores the events that its
+  // event bus receives (busEvents), if it does.
+  constructor(
+    processes: Processes,
+    listener: Listener,
+    log: (message: string) => void,
+    pairing: Pairing | undefined,
+    kind: HostKind,
+    version: string,
+    health?: HostHealth,
+    busEvents?: BusEventStore,
+  ) {
     this.handshake = new Handshake(kind, version);
     this.local = kind === 'local-machine';
     this.handlers = [
@@ -60,6 +72,7 @@ export class RequestHandlers {
       new RemoveWorktreeRequestHandler(),
       new ProjectSkillsRequestHandler(),
       new HealthRequestHandler(health, listener),
+      new BusEventsRequestHandler(busEvents),
       new ListRequestHandler(processes),
       new ForgetRequestHandler(processes),
       new PairRequestHandler(pairing, log),
