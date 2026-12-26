@@ -69,8 +69,8 @@ export class Turn {
   }
 
   // claude asking the app, as it asks you in Claude Code, before Claude uses a tool, in a
-  // request with the ID id (see ToolPermissionAsk in app/ui/src/components/claude-input/lib/
-  // interfaces/). The turn waits there until the app answers.
+  // request with the ID id (see ToolPermissionAsk in app/ui/src/lib/claude-client/interfaces/).
+  // The turn waits there until the app answers.
   ask(id: string, request: object) {
     return this.askTogether({ [id]: request });
   }

@@ -9,7 +9,7 @@
 // chat's session into the chat folder's .claude/skills, named for the skill's folder,
 // which stays where it is. claude loads skills from a folder only if it started with it,
 // so each claude starts with its chat folder, even with no links in it yet. When the links
-// change while claude runs, it's asked to load its skills again at once (see requests):
+// change while claude runs, it's asked to load its skills again at once (see reload):
 // it watches the links too, but one the app ran took more than 15 seconds to notice a new
 // one, so /name didn't work for a skill just installed.
 //
@@ -17,9 +17,10 @@
 // you first unless that's in a folder Claude may read. So claude is also given each
 // skill's own folder to read, as the user asked: as it starts, in the settings it's
 // started with (see settingsArgs), and while it runs, in place of the ones it had (see
-// requests).
+// reload).
 import fs from 'node:fs';
 import path from 'node:path';
+import type { ClaudeClient } from '../../../../lib/claude-client/claudeClient.main.ts';
 import { NameCandidates } from '../../../../lib/nameCandidates.main.ts';
 import { SkillFolders } from '../../../../lib/skill-folders/skillFolders.main.ts';
 
@@ -90,13 +91,14 @@ export class SessionSkills {
     return folders.length > 0 ? ['--settings', JSON.stringify(SessionSkills.settings(folders))] : [];
   }
 
-  // The control requests that have a claude that runs take the links as they are now: one
-  // that gives it the skills' folders (folders; see linked) to read, in place of the ones
-  // it was given before, as it started too, by changing the settings it was started with
-  // (see settingsArgs), and one that has it load its skills again, which it answers once
-  // it has.
-  static requests(folders: string[]) {
-    return [{ subtype: 'apply_flag_settings', settings: SessionSkills.settings(folders) }, { subtype: 'reload_skills' }];
+  // Has a claude that runs (claude) take the links as they are now, and resolves with the
+  // skills it then has loaded, or with undefined when it couldn't: it's given the skills'
+  // folders (folders; see linked) to read, in place of the ones it was given before, as it
+  // started too, by changing the settings it was started with (see settingsArgs), and then
+  // loads its skills again.
+  static async reload(claude: Pick<ClaudeClient, 'applyFlagSettings' | 'reloadSkills'>, folders: string[]) {
+    const [, skills] = await Promise.all([claude.applyFlagSettings(SessionSkills.settings(folders)), claude.reloadSkills()]);
+    return skills;
   }
 
   // Deletes chatFolder, as its chat has been deleted, with its links, but not the skills

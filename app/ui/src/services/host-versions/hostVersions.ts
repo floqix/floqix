@@ -1,6 +1,6 @@
 // The version of the host server on each host, and the latest one, for the Hosts page and
 // the sidebar's Hosts row, which show which hosts have an update. The main process learns
-// a host's version as it connects (see HostConnections), and the latest from floqix.com
+// a host's version as it connects (see HostClients), and the latest from floqix.com
 // (see LatestHostVersion), and says each, then each time it changes, which this keeps for
 // the page.
 //

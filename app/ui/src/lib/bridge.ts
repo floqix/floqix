@@ -237,7 +237,7 @@ export type CommitPage =
 export type CommitMessageResult = { message: string; unavailable?: undefined } | { unavailable: 'not-found'; message?: undefined };
 
 // A page Claude made for you to look at, a preview, as its file holds it now (see
-// PreviewPages in artifact-list's lib/, and HostPreviewPages for one on a host): the
+// PreviewPages in artifact-list's lib/, and HostClient.previewPage for one on a host): the
 // page's HTML (html); or why it can't be shown (unavailable): there's no such file
 // (not-found), the file isn't a page, one whose name ends in .html or .htm (not-a-page),
 // it's bigger than the panel shows (too-big), the app can't reach the host it's on
@@ -318,7 +318,7 @@ export type RemoteSetupState =
   | { step: 'connected'; reach: string; user?: string }
   | { step: 'failed'; problem: HostProblem };
 
-// Whether the app can reach a host (see HostConnection in hostConnection.main.ts):
+// Whether the app can reach a host (see HostClient in hostClient.main.ts):
 // connected while it can; connecting while it tries because you asked, as with Retry; and
 // offline otherwise.
 export type HostStatus = 'connected' | 'connecting' | 'offline';
@@ -379,7 +379,7 @@ export type SignInState =
 export type SignInWay = 'browser' | 'code';
 
 // The app's own SSH public key, for what you run on a host to authorize it there (see
-// appKey.main.ts), or what kept it from being made.
+// Ssh.publicKey), or what kept it from being made.
 export type AppKeyResult = { key: string; error?: undefined } | { error: string; key?: undefined };
 
 // Where a skill's folder is, which says where Claude loads it (see skillFolders.main.ts):

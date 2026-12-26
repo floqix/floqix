@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import type { ProposedChange } from '../../../../../lib/bridge.ts';
 import { PermissionRequests } from './permissionRequests.main.ts';
 import { SampleAsks } from '../../sampleAsks.main.ts';
-import type { ToolPermissionAsk } from '../../interfaces/ToolPermissionAsk.main.ts';
+import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 
 // What an edit would change, as ProposedChanges works it out: in the file that RULED_EDIT is for,
 // and in the one that MANUAL_EDIT is.

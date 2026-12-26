@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts): the diff the chat shows for a file
 // Claude changes, from what claude called the tool with and what it reports of the result.
 import type { FileChange } from '../../../../lib/bridge.ts';
-import type { ToolUseResult } from '../interfaces/ToolUseResult.main.ts';
+import type { ToolUseResult } from '../../../../lib/claude-client/interfaces/ToolUseResult.main.ts';
 import { StepPayloads } from './stepPayloads.main.ts';
 
 export class WriteDiff {

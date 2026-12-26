@@ -5,9 +5,9 @@
 // SessionFiles), works out what the call would make of it (see FileVersions), and compares the two
 // (see TextComparison).
 import type { ProposedChange } from '../../../../../lib/bridge.ts';
-import type { HostConnection } from '../../../../../lib/host-connection/hostConnection.main.ts';
+import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
+import type { HostClient } from '../../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { AskText } from '../../askText.main.ts';
-import type { ToolPermissionAsk } from '../../interfaces/ToolPermissionAsk.main.ts';
 import { WriteDiff } from '../writeDiff.main.ts';
 import { ChangeNotes, type Uncompared } from './changeNotes.main.ts';
 import { FileVersions } from './file-versions/fileVersions.main.ts';
@@ -17,11 +17,10 @@ import { TruncatedPatch } from './truncatedPatch.main.ts';
 
 export class ProposedChanges {
   private readonly files: SessionFiles;
-  private readonly host: HostConnection | undefined;
+  private readonly host: HostClient | undefined;
 
-  // The changes of a session that works in folder, on the host that the connection host reaches, or
-  // without one on the local machine.
-  constructor(folder: string, host?: HostConnection) {
+  // The changes of a session that works in folder, on host, or without one on the local machine.
+  constructor(folder: string, host?: HostClient) {
     this.files = new SessionFiles(folder, host);
     this.host = host;
   }

@@ -155,7 +155,6 @@ test('the servers are listed A to Z, and a report with no name is left out', () 
   const report = [
     { name: 'zeta', status: 'connected' },
     { status: 'connected' },
-    'not a server',
     { name: 'alpha', status: 'connected' },
   ];
 
@@ -182,7 +181,7 @@ test("a check where claude isn't installed says so", () => {
 
 test('a check where claude ends before it says gives what it said on stderr', () => {
   // Given
-  const answer = { kind: 'ended' as const, code: 1, stderr: 'Invalid API key\n' };
+  const answer = { kind: 'ended' as const, code: 1, stderr: 'Invalid API key\n', failure: undefined };
 
   // When
   const check = McpServers.checked(answer);

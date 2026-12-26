@@ -71,6 +71,7 @@ After Docker, OpenSSH, VS Code's Remote - SSH and Dev Containers, JetBrains' rem
 | Docker CLI, Docker daemon | Docker's command line, Docker | The `docker` command, and the service it hands the work to. Say Docker alone for the two together: "Docker isn't running". |
 | publish a port | | Make a container's port reachable on its host, as `docker run -p` does. |
 | host server | | The app's own program on a host, which runs claude there. The app runs it on the local machine too: "the host server on the local machine". |
+| client | connection | What the app asks a host server for things through, one for each host, with a method for each thing it can ask: `HostClient` in code. The connection is what it's asked over, which drops and is made again. |
 | packaging | | What gets the host server onto a host and starts it there, in `app/host/packaging/`: the container's Dockerfile, and an SSH host's installer, `floqix` command and systemd service. |
 | hostname | name | What a host is reached by, when not by its IP address. An address field takes "a hostname or IP address". |
 | couldn't resolve the hostname | there's no computer called | What went wrong when a hostname has no address. |
@@ -219,8 +220,9 @@ After Electron, Chromium and web.dev.
 | string, array, integer | text, list, whole number | The type of a value, in JSON or in code. |
 | stdin, stdout, stderr | its errors | What a program reads from and prints to. |
 | sequence number | | An event's place in the order it was sent. |
-| event bus | message broker, event queue | What parts of the host server publish events on, for others to subscribe to. A message broker, such as RabbitMQ, is a program of its own. |
-| publish, subscribe, unsubscribe; publisher, subscriber | emit, fire, listen; producer, consumer | What the parts of the host server do with the events on the event bus, and what they are to it. |
+| event bus | message broker, event queue | What parts of a program publish events on, for others to subscribe to. The app has one, and so does each host server: say whose, "the app's event bus". A message broker, such as RabbitMQ, is a program of its own. |
+| publish, subscribe, unsubscribe; publisher, subscriber | emit, fire, listen; producer, consumer | What the parts of the app or the host server do with the events on its event bus, and what they are to it. |
+| dispatch; dispatcher | forward, route, deliver | What a subscriber does with each message on the event bus, which it hands to the claude it's for: `MessageDispatcher`. |
 | retention: none, until consumed | lifetime, persistence, durability | What removes an event from the event bus: all its subscribers having handled it, or the first having consumed it. |
 | consume | acknowledge, process | Handle an event that stays on the event bus until then, which removes it. Who does is still a subscriber. |
 | exit, exit code; terminated by a signal | end with, stop with | How a process ends: "claude exited with code 1", "claude was terminated by SIGKILL". |
@@ -241,7 +243,7 @@ After Electron, Chromium and web.dev.
 - **agent**: who works in a session is Claude, one that Claude starts is a subagent, and ssh's is the SSH agent.
 - **artifact**: what Claude made in a session, as the side panel lists it: a commit, a pull request or a preview. What a run of GitHub Actions uploads is the run's artifact.
 - **command**: one for a terminal. One that starts with a slash in the text box, such as `/compact`, is a slash command.
-- **event**: something that has happened in the host server, which is published on the event bus, a bus event in full. What a process sends the app, each with a sequence number, is that process's event.
+- **event**: something that has happened in the app or a host server, which is published on its event bus, a bus event in full. What a process sends the app, each with a sequence number, is that process's event.
 - **queue**: a session's, which holds its messages. Of the event bus, say a subscriber's queue, which holds the events it has still to handle.
 - **page**: the app's own, which the renderer process shows, one that opens in it, such as the Tasks page, or one on the web. One that Claude made for you to look at is a preview.
 - **run**: one of GitHub Actions'. Tool calls one after another, which the chat folds together, are a run of tool calls.

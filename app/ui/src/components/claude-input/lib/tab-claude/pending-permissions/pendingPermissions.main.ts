@@ -4,9 +4,9 @@
 import type { AppMcpServer } from '../../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import type { ToolPermission } from '../../../../../lib/app-mcp-server/interfaces/ToolPermission.main.ts';
 import type { PermissionDecision, PermissionRequest } from '../../../../../lib/bridge.ts';
-import type { ClaudeCli } from '../../../../../lib/claude-cli/claudeCli.main.ts';
+import type { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
 import type { QuestionsReply } from '../../askedQuestions.main.ts';
-import type { ToolPermissionAsk } from '../../interfaces/ToolPermissionAsk.main.ts';
+import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import { AskText } from '../../askText.main.ts';
 import { PermissionAnswers } from '../../permissionAnswers.main.ts';
 import type { SessionGrants } from '../../sessionGrants.main.ts';
@@ -21,7 +21,7 @@ import { PermissionRequests } from './permissionRequests.main.ts';
 type PendingPermission = { ask: ToolPermissionAsk; permission?: ToolPermission; request?: PermissionRequest };
 
 export class PendingPermissions {
-  private readonly cli: ClaudeCli;
+  private readonly claude: Pick<ClaudeClient, 'answerPermission'>;
   // What you've allowed for the tab's session (see SessionGrants).
   private readonly grants: SessionGrants;
   // The app's own MCP server, whose tools that need your permission each time say what the
@@ -34,8 +34,8 @@ export class PendingPermissions {
   // Each request that waits on you, by its ID, the oldest first.
   private readonly asked = new Map<string, PendingPermission>();
 
-  constructor(cli: ClaudeCli, grants: SessionGrants, appServer: AppMcpServer, changes: ProposedChanges, onAsk: () => void) {
-    this.cli = cli;
+  constructor(claude: Pick<ClaudeClient, 'answerPermission'>, grants: SessionGrants, appServer: AppMcpServer, changes: ProposedChanges, onAsk: () => void) {
+    this.claude = claude;
     this.grants = grants;
     this.appServer = appServer;
     this.changes = changes;
@@ -43,11 +43,10 @@ export class PendingPermissions {
   }
 
   // Takes in claude's request to use a tool (ask), with the ID id, which waits on you, unless it
-  // needs no answer of yours, and is answered at once instead (see allowUnasked).
+  // needs no answer of yours, and is allowed at once instead (see needsYou).
   add(id: string, ask: ToolPermissionAsk) {
-    const allowed = this.allowUnasked(id, ask);
-    if (allowed) {
-      this.cli.write(allowed);
+    if (!this.needsYou(ask)) {
+      this.claude.answerPermission(id, PermissionAnswers.allow(ask));
       return;
     }
     const permission = this.appServer.toolThatAsks(ask.tool_name)?.asks?.(ask.input);
@@ -93,7 +92,7 @@ export class PendingPermissions {
     this.asked.delete(id);
     if (decision !== 'deny') waitingOn.permission?.allowed();
     this.grants.grant(waitingOn.ask, decision);
-    this.cli.write(PermissionAnswers.answer(id, waitingOn.ask, decision));
+    this.claude.answerPermission(id, PermissionAnswers.answer(waitingOn.ask, decision));
     this.answerCovered();
   }
 
@@ -104,7 +103,7 @@ export class PendingPermissions {
     const waitingOn = this.asked.get(id);
     if (!waitingOn) return;
     this.asked.delete(id);
-    this.cli.write(PermissionAnswers.answerQuestions(id, waitingOn.ask, reply));
+    this.claude.answerPermission(id, PermissionAnswers.answerQuestions(waitingOn.ask, reply));
   }
 
   // claude no longer needs the answer to its request with the ID id. Says whether it waited
@@ -128,23 +127,21 @@ export class PendingPermissions {
   }
 
   // Lets each request still waiting on you that what you've allowed now covers go ahead (see
-  // allowUnasked).
+  // needsYou).
   private answerCovered() {
     for (const [id, waiting] of this.asked) {
-      const allowed = this.allowUnasked(id, waiting.ask);
-      if (!allowed) continue;
+      if (this.needsYou(waiting.ask)) continue;
       this.asked.delete(id);
-      this.cli.write(allowed);
+      this.claude.answerPermission(id, PermissionAnswers.allow(waiting.ask));
     }
   }
 
-  // claude's line allowing its request with the ID id (ask) without asking you, or undefined
-  // when only you can answer it: you've allowed the same call for the session (see
-  // SessionGrants.grantedAnswer), or it's for one of the app's own tools that has nothing to
-  // ask you, as when you've allowed it already, and which tells Claude so once it's called.
-  private allowUnasked(id: string, ask: ToolPermissionAsk) {
+  // Whether only you can answer claude's request (ask): not when you've allowed the same call
+  // for the session (see SessionGrants.allows), nor when it's for one of the app's own tools
+  // that has nothing to ask you, as when you've allowed it already, and which tells Claude so
+  // once it's called.
+  private needsYou(ask: ToolPermissionAsk) {
     const tool = this.appServer.toolThatAsks(ask.tool_name);
-    if (tool) return tool.asks?.(ask.input) ? undefined : PermissionAnswers.allow(id, ask);
-    return this.grants.grantedAnswer(id, ask);
+    return tool ? Boolean(tool.asks?.(ask.input)) : !this.grants.allows(ask);
   }
 }

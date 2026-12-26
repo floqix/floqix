@@ -16,25 +16,24 @@
 // The server runs in the app rather than as a program of its own, as the Claude Agent SDK
 // runs the tools an app gives Claude (its createSdkMcpServer): claude is started with the
 // server declared as an "sdk" one (see args), and then hands the app each MCP message for
-// it on its stdout, as a control_request of subtype mcp_message, and waits for the app's
-// answer on its stdin, as it does for a permission request (see
-// permissionRequests.main.ts in src/components/claude-input/lib/). So it needs no port,
-// socket or program, and works the same for a session whose claude runs on a host, as the
-// host server passes claude's input and output on as they are. While the app is closed, or
-// can't reach the host, nothing answers there, so a call times out (see TIMEOUT_MS), and what
-// it was to report, set or create still comes once the app is back. As it starts, claude asks
-// the server what it is (initialize) and which tools it has (tools/list); it calls one
-// (tools/call) when Claude does, by the server's name and its own, such as
-// mcp__floqix__report_artifact.
+// it through its own output, and waits for the app's answer on its input, as it does for a
+// permission request (see mcpMessage in ClaudeListener, in src/lib/claude-client/interfaces/).
+// So it needs no port, socket or program, and works the same for a session whose claude runs
+// on a host, as the host server passes claude's input and output on as they are. While the app
+// is closed, or can't reach the host, nothing answers there, so a call times out (see
+// TIMEOUT_MS), and what it was to report, set or create still comes once the app is back. As
+// it starts, claude asks the server what it is (initialize) and which tools it has
+// (tools/list); it calls one (tools/call) when Claude does, by the server's name and its own,
+// such as mcp__floqix__report_artifact.
 //
 // Every session's claude starts with one (see args, among ClaudeStart's in
-// src/components/claude-input/lib/tab-claude/claude-start/claudeStart.main.ts), and TabClaude hands it
-// each of its messages (see handles and answer). The Skills page lists the server as one
-// that comes with the app, with what it's for (see DESCRIPTION), which is why it's here
-// rather than with TabClaude.
+// src/components/claude-input/lib/tab-claude/claude-start/claudeStart.main.ts), and TabClaude
+// hands it each of its messages (see answer). The Skills page lists the server as one that
+// comes with the app, with what it's for (see DESCRIPTION), which is why it's here rather than
+// with TabClaude.
 import type { AllSessions } from '../allSessions.main.ts';
 import type { Artifact, McpTool } from '../bridge.ts';
-import type { McpMessageRequest } from './interfaces/McpMessageRequest.main.ts';
+import type { JsonRpcMessage } from '../claude-client/interfaces/JsonRpcMessage.main.ts';
 import type { SavedProjectAccess } from '../savedProjectAccess.main.ts';
 import type { SavedTasks } from '../savedTasks.main.ts';
 import type { SessionTask } from '../sessionTask.main.ts';
@@ -158,12 +157,6 @@ export class AppMcpServer {
     this.messages = new McpMessageHandlers({ name: AppMcpServer.NAME, version: AppMcpServer.VERSION }, instructions, this.tools);
   }
 
-  // Whether request, one that claude made of the app, is an MCP message for a server the
-  // app runs, which answer answers.
-  static handles(request: { subtype?: string } | undefined): request is McpMessageRequest {
-    return request?.subtype === 'mcp_message';
-  }
-
   // claude's arguments that start it with the server, declared as the Claude Agent SDK
   // declares one it runs itself, so claude hands the app the server's messages (see
   // answer), with how long a call may take (see TIMEOUT_MS), and with its tools allowed, so
@@ -187,17 +180,15 @@ export class AppMcpServer {
     return this.tools.find((tool) => tool.asks && AppMcpServer.nameToClaude(tool) === name);
   }
 
-  // claude's line answering its request with the ID id, an MCP message for a server the
-  // app runs (request; see handles), with what the server answers the message. A message
-  // for a server the app doesn't run is answered with an error, as the Agent SDK answers
+  // What the server answers an MCP message (message) that claude sends the server named name.
+  // One for a server the app doesn't run is answered with an error, as the Agent SDK answers
   // one, so claude doesn't wait on it for ever.
-  answer(id: string, request: McpMessageRequest) {
-    const message = request.message ?? {};
+  answer(name: string | undefined, message: JsonRpcMessage) {
     const { reply } =
-      request.server_name === AppMcpServer.NAME
+      name === AppMcpServer.NAME
         ? this.messages.handle(new McpMessageInput(message))
-        : new McpErrorOutput(message.id, -32601, `The app runs no MCP server named ${String(request.server_name)}.`);
-    return `${JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: id, response: { mcp_response: reply } } })}\n`;
+        : new McpErrorOutput(message.id, -32601, `The app runs no MCP server named ${String(name)}.`);
+    return reply;
   }
 
   // The name claude knows a tool of the server's by, such as mcp__floqix__report_artifact.

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { MessageReceivedEvent } from '../bus-events/messageReceivedEvent.ts';
 import { ProcessEventLostEvent } from '../bus-events/processEventLostEvent.ts';
 import { SessionStateChangedEvent } from '../bus-events/sessionStateChangedEvent.ts';
 import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
@@ -556,6 +557,51 @@ test('skips an input written already, even once the process has ended', async (t
 
   // Then
   assert.doesNotThrow(write);
+});
+
+test('publishes a message to Claude once, however often it comes', (t) => {
+  // Given
+  const eventBus = new RecordingEventBus();
+  const { processes } = mockClaudeProcesses(t, { eventBus });
+  processes.start('chat', [], Testing.tempFolder(), new RecordingListener());
+
+  // When
+  processes.receiveMessage('chat', 1, 'hello\n');
+  // Sent again, as the app sends what it isn't sure arrived.
+  processes.receiveMessage('chat', 1, 'hello\n');
+  const published = eventBus.events.map((event) => event instanceof MessageReceivedEvent && [event.process, event.input, event.data]);
+
+  // Then
+  assert.deepEqual(published, [['chat', 1, 'hello\n']]);
+});
+
+test('holds back what comes after a message until the message is written', async (t) => {
+  // Given
+  const { processes, listener } = typing(t);
+  processes.receiveMessage('typing', 1, 'hello\n');
+  processes.write('typing', 2, 'stop\n');
+  processes.end('typing', 3);
+
+  // When
+  processes.writeMessage(new MessageReceivedEvent('typing', 1, 'hello\n'));
+  await listener.until(Testing.ended);
+  // After the line that says how it was started.
+  const [, ...rest] = Testing.printed(listener.events);
+
+  // Then
+  assert.deepEqual(rest, [{ echo: 'hello' }, { echo: 'stop' }, { bye: true }]);
+});
+
+test('rejects a message to Claude once the process has ended', async (t) => {
+  // Given
+  const { processes, listener } = typed(t);
+
+  // When
+  await listener.until(Testing.ended);
+  const receive = () => processes.receiveMessage('typing', 4, 'hello\n');
+
+  // Then
+  assert.throws(receive, /has ended/);
 });
 
 test('passes on what claude writes to stderr', async (t) => {

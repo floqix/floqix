@@ -2,7 +2,7 @@
 // can be forked, for TabClaude (tabClaude.main.ts). It needs nothing of Electron's, so the
 // tests beside it can load it.
 import type { ForkPoint } from '../../../../lib/bridge.ts';
-import type { StreamMessage } from '../interfaces/StreamMessage.main.ts';
+import type { StreamMessage } from '../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
 
 // Follows where each answer in a run can be forked (see ForkPoint), from what claude
 // prints (read each message, as ClaudeSteps in claudeSteps.main.ts does), in the

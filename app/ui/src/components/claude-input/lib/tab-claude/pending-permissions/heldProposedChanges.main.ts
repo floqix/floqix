@@ -1,7 +1,7 @@
 // What the tests of PendingPermissions give it to compare changes with files: ProposedChanges, which
 // finishes no comparison until the test says so, as one with a file on a slow host takes a while.
 import os from 'node:os';
-import type { ToolPermissionAsk } from '../../interfaces/ToolPermissionAsk.main.ts';
+import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import { ProposedChanges } from '../proposed-changes/proposedChanges.main.ts';
 
 export class HeldProposedChanges extends ProposedChanges {

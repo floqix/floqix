@@ -1,0 +1,169 @@
+// Tests for an attempt at pairing with a remote host (pairingAttempt.main.ts): checking the
+// proof of the pairing code against the host key ssh was shown, and how an attempt ends,
+// against a real host server in the test's process (see TestHostServer), and programs that end
+// as ssh does when it can't log in. npm test runs them. They run no ssh, which would need a
+// container to log in to: check.ts, in app/host/scripts/container/ and in
+// app/host/scripts/ssh-host/, pairs with one over SSH, as the app does.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
+import { once } from 'node:events';
+import os from 'node:os';
+import { test, type TestContext } from 'node:test';
+import { Pairing } from '../../../../../../../host/src/pairing.ts';
+import type { PairingRequest } from '../../../../../lib/bridge.ts';
+import { TestHostServer } from '../../../../../lib/testHostServer.main.ts';
+import { PairingAttempt, type PairingLogin } from './pairingAttempt.main.ts';
+
+const CODE = '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5';
+const NONCE = '00112233445566778899aabbccddeeff';
+const APP_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICTQ0nXbWm8Yp5sLr2vK7dJh3uFq9aTz6eGc1iNoB4x floqix-app';
+const HOST_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X';
+const OTHER_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBhR7mWz0kYp4vN2cT8qLs5dJx1aE9fG3oU6iP2rQyZb';
+const REQUEST: PairingRequest = { kind: 'container', address: 'my-pc', port: 2222, code: CODE };
+
+const NEVER = new AbortController().signal;
+
+// A host server of the test t's own, and a login to it that was shown hostKey.
+async function serverWithLogin(t: TestContext, hostKey = TestHostServer.HOST_KEY) {
+  const server = await TestHostServer.start();
+  t.after(() => server.stop());
+  const login: PairingLogin = { command: await server.connectCommand(), hostKey: () => hostKey, whatItSaid: async () => '' };
+  return { server, login };
+}
+
+// A login by a program that runs script, in Node, in place of ssh, and says said.
+async function loginBy(script: string, said = ''): Promise<PairingLogin> {
+  const command = spawn(process.execPath, ['-e', script]);
+  await once(command, 'spawn');
+  return { command, hostKey: () => null, whatItSaid: async () => said };
+}
+
+test('pairs with a host server that proves the code for the host key ssh was shown', async (t) => {
+  // Given
+  const { server, login } = await serverWithLogin(t);
+  server.pairing.offer(APP_KEY, CODE);
+
+  // When
+  const outcome = await new PairingAttempt(login, APP_KEY, REQUEST).run(NEVER);
+
+  // Then
+  assert.deepEqual(outcome, { kind: 'paired', hostKey: TestHostServer.HOST_KEY, user: os.userInfo().username });
+});
+
+test("refuses a host whose SSH server showed another key than the proof's, as something in between would", async (t) => {
+  // Given
+  const { server, login } = await serverWithLogin(t, OTHER_KEY);
+  server.pairing.offer(APP_KEY, CODE);
+
+  // When
+  const outcome = await new PairingAttempt(login, APP_KEY, REQUEST).run(NEVER);
+
+  // Then
+  assert.deepEqual(outcome, { kind: 'refused' });
+});
+
+test('is refused by a host server that keeps no code for the app, as one the command has yet to run on', async (t) => {
+  // Given
+  const { login } = await serverWithLogin(t);
+
+  // When
+  const outcome = await new PairingAttempt(login, APP_KEY, REQUEST).run(NEVER);
+
+  // Then
+  assert.deepEqual(outcome, { kind: 'refused' });
+});
+
+test('says that the code has expired, once the host server has kept it for longer than it does', async (t) => {
+  // Given
+  const { server, login } = await serverWithLogin(t);
+  server.pairing.offer(APP_KEY, CODE, Date.now() - 16 * 60 * 1000);
+
+  // When
+  const outcome = await new PairingAttempt(login, APP_KEY, REQUEST).run(NEVER);
+
+  // Then
+  assert.deepEqual(outcome, { kind: 'code-expired' });
+});
+
+test('fails where it reached the other kind of host', async (t) => {
+  // Given
+  const { login } = await serverWithLogin(t);
+
+  // When
+  const outcome = await new PairingAttempt(login, APP_KEY, { ...REQUEST, kind: 'ssh-host' }).run(NEVER);
+
+  // Then
+  const problem = { what: 'my-pc on port 2222 is a container, not an SSH host.', fix: 'Enter another port, and run the command again, or add this as a container instead.' };
+  assert.deepEqual(outcome, { kind: 'failed', problem });
+});
+
+test("is refused by an SSH server that hasn't authorized the app's key, which ssh may say only as it ends", async () => {
+  // Given
+  const login = await loginBy('process.exitCode = 255', 'floqix@192.168.1.20: Permission denied (publickey).\r\n');
+
+  // When
+  const outcome = await new PairingAttempt(login, APP_KEY, REQUEST).run(NEVER);
+
+  // Then
+  assert.deepEqual(outcome, { kind: 'refused' });
+});
+
+test('drops with a connection that ends before anything answers', async () => {
+  // Given
+  const said = 'Connection closed by 192.168.1.20 port 2222';
+  const login = await loginBy(`console.error('${said}'); process.exitCode = 255`, said);
+
+  // When
+  const outcome = await new PairingAttempt(login, APP_KEY, REQUEST).run(NEVER);
+
+  // Then
+  assert.deepEqual(outcome, { kind: 'dropped' });
+});
+
+test('ends as soon as it is stopped, as dropped', async () => {
+  // Given
+  // It accepts the connection and says nothing, as something other than an SSH server may.
+  const login = await loginBy('setInterval(() => {}, 1000)');
+  const stopping = new AbortController();
+  const running = new PairingAttempt(login, APP_KEY, REQUEST).run(stopping.signal);
+
+  // When
+  stopping.abort();
+  const outcome = await running;
+
+  // Then
+  assert.deepEqual(outcome, { kind: 'dropped' });
+});
+
+test('takes a proof made with the code, for its nonce and the key ssh was shown, as the host server makes it', () => {
+  // Given
+  const proof = crypto.createHmac('sha256', CODE).update(`${NONCE}\n${HOST_KEY}`).digest('hex');
+
+  // When
+  const proves = PairingAttempt.proves(proof, CODE, NONCE, HOST_KEY);
+
+  // Then
+  assert.equal(proves, true);
+});
+
+test("rejects a proof made for another key, with another code, or for another nonce, or that isn't one", () => {
+  // Given
+  const proofs: unknown[] = [
+    Pairing.proofOf(CODE, NONCE, OTHER_KEY),
+    Pairing.proofOf('ffeeddccbbaa99887766554433221100', NONCE, HOST_KEY),
+    Pairing.proofOf(CODE, 'ffeeddccbbaa99887766554433221100', HOST_KEY),
+    '',
+    null,
+    Pairing.proofOf(CODE, NONCE, HOST_KEY).slice(1),
+  ];
+
+  // When
+  const proving = proofs.map((proof) => PairingAttempt.proves(proof, CODE, NONCE, HOST_KEY));
+
+  // Then
+  assert.deepEqual(
+    proving,
+    proofs.map(() => false),
+  );
+});
