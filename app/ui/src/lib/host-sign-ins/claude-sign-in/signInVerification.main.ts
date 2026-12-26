@@ -10,25 +10,13 @@
 // and for a token or an API key in its environment, which it knows no plan of. A rejected
 // sign-in it can't renew it removes, so it says it's signed out from then on, but one with
 // nothing to renew it with, it keeps.
+import { ClaudeClient } from '../../claude-client/claudeClient.main.ts';
 import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
-import { JsonLines } from '../../jsonLines.main.ts';
-import type { UsageAnswer } from './UsageAnswer.main.ts';
 
 export class SignInVerification {
-  // What claude there starts with: to take the app's request as a chat's claude takes one,
-  // but with none of the user's hooks, plugins or MCP servers, and keeping no session.
-  private static readonly ARGS = [
-    '-p',
-    '--input-format', 'stream-json',
-    '--output-format', 'stream-json',
-    '--verbose',
-    '--no-session-persistence',
-    '--strict-mcp-config',
-    '--setting-sources', '',
-  ];
-
-  // The app's request, without what claude would work out of its sessions' history.
-  private static readonly REQUEST = { type: 'control_request', request_id: 'floqix-usage', request: { subtype: 'get_usage', skip_behaviors: true } };
+  // What claude there starts with: none of the user's hooks, plugins or MCP servers, and keeping
+  // no session.
+  private static readonly ARGS = [...ClaudeClient.ARGS, '--no-session-persistence', '--strict-mcp-config', '--setting-sources', ''];
 
   // How long the app waits for claude's answer, in ms, which takes about a second.
   private static readonly ANSWER_MS = 10_000;
@@ -37,21 +25,15 @@ export class SignInVerification {
   // it rejects it, and when that can't be told. claude's input ends with the
   // request, so it exits by itself once it has answered, and is never stopped before, not even
   // as the app quits, as it could be renewing the sign-in, which would be lost.
-  static isAccepted(client: HostClient) {
-    const accepted = Promise.withResolvers<boolean>();
-    const late = setTimeout(() => accepted.resolve(false), SignInVerification.ANSWER_MS);
-    const claude = client.startClaude('usage', SignInVerification.ARGS);
-    claude.setOutlivesApp(true);
-    const printed = new JsonLines<UsageAnswer>();
-    claude.on('stdout', (text) => {
-      for (const line of printed.read(text)) {
-        if (line.type === 'control_response') accepted.resolve(Boolean(line.response?.response?.rate_limits));
-      }
-    });
-    claude.on('error', () => accepted.resolve(false));
-    claude.on('close', () => accepted.resolve(false));
-    claude.write(`${JSON.stringify(SignInVerification.REQUEST)}\n`);
-    claude.end();
-    return accepted.promise.finally(() => clearTimeout(late));
+  static async isAccepted(client: HostClient) {
+    const cli = client.startClaude('usage', SignInVerification.ARGS);
+    cli.setOutlivesApp(true);
+    const limits = new ClaudeClient(cli).planLimits();
+    cli.end();
+    const late = Promise.withResolvers<undefined>();
+    const timer = setTimeout(() => late.resolve(undefined), SignInVerification.ANSWER_MS);
+    const given = await Promise.race([limits, late.promise]);
+    clearTimeout(timer);
+    return Boolean(given);
   }
 }
