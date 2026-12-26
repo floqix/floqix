@@ -27,7 +27,7 @@ import { RealClaudeMcp } from './lib/claude-mcp/real-claude-mcp/realClaudeMcp.ma
 import { ProjectSkillsReader } from './lib/projectSkillsReader.main.ts';
 import type { ClaudePlugins } from './lib/claude-plugins/claudePlugins.main.ts';
 import { MockClaudePlugins } from './lib/claude-plugins/mockClaudePlugins.main.ts';
-import { RealClaudePlugins } from './lib/claude-plugins/real-claude-plugins/realClaudePlugins.main.ts';
+import { RealClaudePlugins } from './lib/claude-plugins/realClaudePlugins.main.ts';
 import { SavedSkills } from './lib/savedSkills.main.ts';
 import { SystemMcpServers } from './lib/systemMcpServers.main.ts';
 

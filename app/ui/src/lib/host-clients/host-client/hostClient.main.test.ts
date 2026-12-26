@@ -11,7 +11,7 @@ import { test, type TestContext } from 'node:test';
 import { Testing } from '../../../../../host/src/testing.ts';
 import { Worktrees } from '../../../../../host/src/worktrees/worktrees.ts';
 import type { Host } from '../../bridge.ts';
-import { ClaudeCommand } from '../../claudeCommand.main.ts';
+import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
 import type { ConnectCommand } from '../../hostServerConnection.main.ts';
 import { JsonLines } from '../../jsonLines.main.ts';
 import { MockAccount } from '../../mockAccount.main.ts';

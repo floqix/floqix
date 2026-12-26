@@ -1,18 +1,24 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: a claude started to run one of its claude plugin commands for the Skills page
-// (see RealClaudePlugins), such as claude plugin list --json, in your home folder. It says
-// what it printed and how it ended, or, once it has had its time, it's ended.
+// Electron: one of Claude Code's commands, such as claude plugin list --json, followed to its
+// end (see ClaudeCommand.run). It says what claude printed and how it ended, or, once it has
+// had its time, it's ended.
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
-import os from 'node:os';
-import { ClaudeCommand } from '../../../../../lib/claudeCommand.main.ts';
-import type { ClaudePluginOutcome } from '../claudePlugins.main.ts';
 
-export class ClaudePluginCommand {
+// What came of running a command of Claude Code's: it ended, with its exit code, what it
+// printed on stdout, and the end of all it said, on stdout and stderr (said); it couldn't
+// start (failed, with the error, whose code is ENOENT when claude isn't installed); or it
+// didn't end in time (late).
+export type ClaudeCommandOutcome =
+  | { kind: 'ended'; code: number | null; stdout: string; said: string }
+  | { kind: 'failed'; error: NodeJS.ErrnoException }
+  | { kind: 'late' };
+
+export class ClaudeCommandRun {
   // The most of all claude says that's kept, its last, for why it couldn't.
   private static readonly MAX_SAID = 1000;
 
   private readonly child: ChildProcessWithoutNullStreams;
-  private readonly outcome = Promise.withResolvers<ClaudePluginOutcome>();
+  private readonly result = Promise.withResolvers<ClaudeCommandOutcome>();
   // Whether what came of it is known (see settle).
   private settled = false;
   // What claude printed on stdout, all of it, and the end of all it said.
@@ -21,8 +27,9 @@ export class ClaudePluginCommand {
   // Ends claude when it times out.
   private readonly timer: NodeJS.Timeout;
 
-  private constructor(args: string[], ms: number) {
-    this.child = ClaudeCommand.spawn(['plugin', ...args], { cwd: os.homedir() });
+  // Follows the claude just started to run the command (child), which has ms to end.
+  constructor(child: ChildProcessWithoutNullStreams, ms: number) {
+    this.child = child;
     this.timer = setTimeout(() => {
       this.settle({ kind: 'late' });
       this.child.kill();
@@ -32,9 +39,9 @@ export class ClaudePluginCommand {
     this.child.stdin.end();
   }
 
-  // Runs claude plugin with args, giving it ms to end, and resolves with what came of it.
-  static run(args: string[], ms: number) {
-    return new ClaudePluginCommand(args, ms).outcome.promise;
+  // What came of the command, once it has ended or had its time.
+  outcome() {
+    return this.result.promise;
   }
 
   // Follows what claude says, and how it ends.
@@ -54,14 +61,14 @@ export class ClaudePluginCommand {
 
   // Keeps the end of what claude said (text), for why it couldn't.
   private keep(text: string) {
-    this.said = (this.said + text).slice(-ClaudePluginCommand.MAX_SAID);
+    this.said = (this.said + text).slice(-ClaudeCommandRun.MAX_SAID);
   }
 
   // Resolves with what came of it (outcome), once.
-  private settle(outcome: ClaudePluginOutcome) {
+  private settle(outcome: ClaudeCommandOutcome) {
     if (this.settled) return;
     this.settled = true;
     clearTimeout(this.timer);
-    this.outcome.resolve(outcome);
+    this.result.resolve(outcome);
   }
 }

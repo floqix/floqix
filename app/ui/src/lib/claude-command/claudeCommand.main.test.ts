@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { test } from 'node:test';
-import { TestClaudeProcess } from './claude-client/testClaudeProcess.main.ts';
+import { TestClaudeProcess } from '../claude-client/testClaudeProcess.main.ts';
 import { ClaudeCommand } from './claudeCommand.main.ts';
 
 // One of the options VS Code's debugger puts in NODE_OPTIONS in VS Code's terminals.

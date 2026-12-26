@@ -1,13 +1,14 @@
 // Runs in the main process (see the top of main.ts): how the app starts claude: itself, for a
-// question or two (see ChildProcessClaudeCli) or for a command such as claude mcp remove, and
-// through the host server on the local machine, which runs the claude a chat works with (see
-// forHostServer). It keeps track of the claude processes it started that still run, for the
-// Performance page to measure (see PerformanceMonitor.main.ts).
+// question or two (see ChildProcessClaudeCli) or for one of its commands, such as claude mcp
+// remove (see run), and through the host server on the local machine, which runs the claude a
+// chat works with (see forHostServer). It keeps track of the claude processes it started that
+// still run, for the Performance page to measure (see PerformanceMonitor.main.ts).
 import { spawn as spawnProcess, type ChildProcess, type SpawnOptionsWithoutStdio } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { ClaudeProgram } from '../../../host/src/interfaces/ClaudeProgram.ts';
+import type { ClaudeProgram } from '../../../../host/src/interfaces/ClaudeProgram.ts';
+import { type ClaudeCommandOutcome, ClaudeCommandRun } from './claudeCommandRun.main.ts';
 
 export class ClaudeCommand {
   // Claude Code's installer puts claude in ~/.local/bin, which isn't always on PATH.
@@ -61,6 +62,13 @@ export class ClaudeCommand {
     child.on('exit', () => ClaudeCommand.started.delete(child));
     child.on('error', () => ClaudeCommand.started.delete(child));
     return child;
+  }
+
+  // Runs one of Claude Code's commands, given its arguments (args), such as ['plugin', 'list'],
+  // which has ms to end, and resolves with what came of it. It runs in the folder cwd: by
+  // default your home folder, where claude finds your own settings, and no project's.
+  static run(args: string[], ms: number, cwd = os.homedir()): Promise<ClaudeCommandOutcome> {
+    return new ClaudeCommandRun(ClaudeCommand.spawn(args, { cwd }), ms).outcome();
   }
 
   // The claude that's installed, for the host server on the local machine to run (see

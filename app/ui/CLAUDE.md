@@ -36,7 +36,7 @@ The app is meant to run on Windows, macOS and Linux, and making its code as inde
 Where the code depends on the operating system now:
 
 - The title bar: on Windows the page draws the window's title bar and its buttons in place of Windows' own (`src/components/window-titlebar/`). Other systems keep theirs.
-- Finding claude: `src/lib/claudeCommand.main.ts` looks in `~/.local/bin` for `claude.exe` on Windows and `claude` elsewhere.
+- Finding claude: `src/lib/claude-command/claudeCommand.main.ts` looks in `~/.local/bin` for `claude.exe` on Windows and `claude` elsewhere.
 - The example folder in the New project dialog (`NewProjectDialog.tsx`): a Windows path on Windows, a macOS one elsewhere.
 - The installers: `electron-builder.ts` makes a different kind for each system, as each installs apps its own way, and each system checks a different signature, so only Windows' is signed for now (see "Installers").
 - Linking a skill installed in a chat's session into the chat's skills folder (`src/components/claude-input/lib/session-skills/sessionSkills.main.ts`): a junction on Windows, which any user may make, where a symbolic link needs Developer Mode or an administrator, and a symbolic link elsewhere, which needs nothing.
@@ -71,7 +71,7 @@ Everything about running the app is in the `run-floqix` skill (`.claude/skills/r
 ## Tests
 
 - How a test is written, in given, when and then with one assertion, is in "Tests" in the `coding-style` skill.
-- A test file sits beside the file it tests, with the same name ending in `.test.ts` instead of `.ts`, such as `src/lib/claudeCommand.main.test.ts`. The tests run on Node's own test runner (`node:test`), so they need no packages (see "Running the app").
+- A test file sits beside the file it tests, with the same name ending in `.test.ts` instead of `.ts`, such as `src/lib/claude-command/claudeCommand.main.test.ts`. The tests run on Node's own test runner (`node:test`), so they need no packages (see "Running the app").
 - The tests run in Node, not Electron, so a test can load a `.main.ts` file only when that file doesn't need Electron. Keep what a test needs in such a file, as `claudeCommand.main.ts` keeps how the app starts claude.
 - A test may start the real claude, if nothing it asks goes to the model, such as claude's settings. It skips itself where claude isn't installed.
 - The e2e tests, in `e2e/` at the repository's root, start the built app on Windows, macOS and Linux, use it as a user would, and compare each screen they reach with a reference screenshot for each system. A change to what one of those screens shows, such as the sidebar, a chat or a dialog, needs new screenshots from GitHub in the same merge: see "When what the app shows changes" in `e2e/CLAUDE.md`.
