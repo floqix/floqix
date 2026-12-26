@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import type { PlanUsage } from '@/lib/bridge';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 import { SavedPlanUsage } from './savedPlanUsage';
 
 // How much of your Claude plan is used, as the newest report of it in any chat's answers
@@ -23,7 +24,7 @@ export class AccountUsage {
   private static readonly LONGEST_WAIT = 2 ** 31 - 1;
 
   private current: PlanUsage | undefined = SavedPlanUsage.read();
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
 
   // The AccountUsage that renderer.tsx made, for a chat that reports its answers'
   // readings to it.
@@ -37,7 +38,7 @@ export class AccountUsage {
   // limits resets, so what shows it moves on then.
   static usePlanUsage(): PlanUsage | undefined {
     const usage = AccountUsage.useAccountUsage();
-    const reading = useSyncExternalStore(usage.subscribe, usage.latest);
+    const reading = ChangeNotifier.useValue(usage.changes, () => usage.current);
     AccountUsage.useRedrawAtNextReset(reading);
     return reading;
   }
@@ -48,17 +49,8 @@ export class AccountUsage {
     if (!usage || (this.current && usage.readAt <= this.current.readAt)) return;
     this.current = usage;
     SavedPlanUsage.write(usage);
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
-
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly latest = () => this.current;
 
   // Draws the component that calls it again when the next of a reading's limits to reset
   // does (see nextReset).
