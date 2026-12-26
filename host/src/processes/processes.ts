@@ -3,7 +3,8 @@
 // not; and Claude Code's installer, which is run in the same way where there's no claude
 // yet (see install). Each event of a process gets a sequence number and is kept on disk (see
 // ProcessFiles), so the app can catch up on what it missed, and each input the app writes
-// has a sequence number, so it's written once however often the app sends it.
+// has a sequence number, so it's written once however often the app sends it. The state of the
+// session that each claude works in is published on the event bus (see SessionStatePublisher).
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -12,6 +13,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { BrowserLinks } from './browserLinks.ts';
 import type { ClaudeCli } from '../claude-cli/claudeCli.ts';
 import type { ClaudeInstaller } from '../claude-installer/claudeInstaller.ts';
+import { EventBus } from '../event-bus/eventBus.ts';
 import type { ClaudeProgram } from '../interfaces/ClaudeProgram.ts';
 import type { Listener } from '../interfaces/Listener.ts';
 import type { Process } from './interfaces/Process.ts';
@@ -26,6 +28,7 @@ import { Protocol, type ProcessEventBody, type Signal } from '../protocol.ts';
 import { RealClaudeCli } from '../claude-cli/realClaudeCli.ts';
 import { RealClaudeInstaller } from '../claude-installer/realClaudeInstaller.ts';
 import { Refusal } from '../refusal.ts';
+import { SessionStatePublisher } from './sessionStatePublisher.ts';
 
 export class Processes {
   private readonly processes = new Map<string, Process>();
@@ -33,6 +36,7 @@ export class Processes {
   private readonly claude: ClaudeCli;
   private readonly claudeInstaller: ClaudeInstaller;
   private readonly browser: string;
+  private readonly eventBus: EventBus;
   private readonly log: (message: string) => void;
 
   // The processes, kept in the folder dataDir: those from before the server last started,
@@ -42,12 +46,14 @@ export class Processes {
     claude = new RealClaudeCli(),
     claudeInstaller = new RealClaudeInstaller(),
     browser = '/usr/local/bin/host-server-browser',
+    eventBus = new EventBus(),
     log = () => {},
   }: ProcessesOptions) {
     this.files = new ProcessFiles(dataDir);
     this.claude = claude;
     this.claudeInstaller = claudeInstaller;
     this.browser = browser;
+    this.eventBus = eventBus;
     this.log = log;
     this.addFromBefore();
   }
@@ -129,8 +135,9 @@ export class Processes {
   // follows from its first event. With links, the app opens the pages it opens in a
   // browser. With the files of a plugin of the app's (plugin), claude starts with that too,
   // kept in a folder of the process's own. The claude is the server's own, unless another is
-  // given (claude). Refused for a name that can't name a process, or names one already, and
-  // for a folder that isn't there.
+  // given (claude). The state of the session it works in is published on the event bus. Refused
+  // for a name that can't name a process, or names one already, and for a folder that isn't
+  // there.
   start(
     name: string,
     args: string[],
@@ -143,7 +150,9 @@ export class Processes {
     if (claude) proc.claude = claude;
     const cli = claude ? new RealClaudeCli(claude.program) : this.claude;
     const pluginArgs = plugin ? ['--plugin-dir', this.files.writePlugin(name, plugin)] : [];
-    this.run(proc, cli.start([...args, ...pluginArgs], cwd, this.environmentOf(proc)));
+    const child = cli.start([...args, ...pluginArgs], cwd, { ...this.environmentOf(proc), ...SessionStatePublisher.ENVIRONMENT });
+    this.run(proc, child);
+    SessionStatePublisher.follow(child, name, this.eventBus);
     return { ...Processes.stateOf(proc), ...(links ? { links: true } : {}) };
   }
 

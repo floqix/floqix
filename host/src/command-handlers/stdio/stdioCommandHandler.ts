@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { finished } from 'node:stream';
+import { EventBus } from '../../event-bus/eventBus.ts';
 import { Processes } from '../../processes/processes.ts';
 import { Connection } from '../../server/connection/connection.ts';
 import { ServerLog } from '../../serverLog.ts';
@@ -23,7 +24,8 @@ export class StdioCommandHandler extends CommandHandler {
 
   async handle() {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-host-server-'));
-    const processes = new Processes({ dataDir, browser: ServerSettings.BROWSER, log: ServerLog.write });
+    const eventBus = new EventBus(ServerLog.write);
+    const processes = new Processes({ dataDir, browser: ServerSettings.BROWSER, eventBus, log: ServerLog.write });
     // The app's own host server, so it has no version of its own to tell the app.
     new Connection(process.stdin, process.stdout, processes, ServerLog.write, undefined, ServerSettings.KIND, '');
     StopSignals.onStop(async () => {
