@@ -1,12 +1,11 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: where a commit Claude made is on the web (see CommitPage), for its menu in
-// the chat's side panel (see CommitRow.main.ts). It asks git, in the commit's repository,
-// which remotes have a remote-tracking branch that contains the commit, and makes the URL
-// of the commit's page on that remote's site (see CommitUrl). git updates a
-// remote-tracking branch as it pushes to it, so this needs no network, and a commit shows
-// as pushed from the moment git push is done.
-import type { CommitPage } from '../../../../../../../../../../lib/bridge.ts';
-import { RepositoryGit } from '../../../../lib/repositoryGit.main.ts';
+// Electron: where a commit Claude made is on the web (see CommitPage), for Commits. It asks
+// git, in the commit's repository, which remotes have a remote-tracking branch that contains
+// the commit, and makes the URL of the commit's page on that remote's site (see CommitUrl).
+// git updates a remote-tracking branch as it pushes to it, so this needs no network, and a
+// commit shows as pushed from the moment git push is done.
+import type { CommitPage } from '../../../../../../../../../lib/bridge.ts';
+import { RepositoryGit } from '../repositoryGit.main.ts';
 import { CommitUrl } from './commitUrl.main.ts';
 
 export class CommitPages {

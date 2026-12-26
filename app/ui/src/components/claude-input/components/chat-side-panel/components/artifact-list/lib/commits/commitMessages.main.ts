@@ -1,9 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the whole message of a commit Claude made, as git keeps it in the commit's
-// repository, for the commit's own view in the chat's side panel (see CommitView.main.ts).
-// Claude reports only the message's first line, its title, so the rest comes from git.
-import type { CommitMessageResult } from '../../../../../../../../../lib/bridge.ts';
-import { RepositoryGit } from '../../../lib/repositoryGit.main.ts';
+// repository, for Commits beside this file. Claude reports only the message's first line,
+// its title, so the rest comes from git.
+import type { CommitMessageResult } from '../../../../../../../../lib/bridge.ts';
+import { RepositoryGit } from './repositoryGit.main.ts';
 
 export class CommitMessages {
   // The whole message of the commit whose hash is sha, in full or abbreviated, as git

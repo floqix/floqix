@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the URL of a commit's page on the site a git remote is on, such as GitHub,
 // made from the remote's URL as git has it, for CommitPages beside this file.
-import type { CommitPage } from '../../../../../../../../../../lib/bridge.ts';
+import type { CommitPage } from '../../../../../../../../../lib/bridge.ts';
 
 export class CommitUrl {
   // The site a remote's host serves its pages from, where that isn't the host itself:

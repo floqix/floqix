@@ -2,8 +2,8 @@
 // browser asks.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import type { PreviewPage, PreviewRequest } from '../../../../../../../lib/bridge.ts';
-import { PreviewDocument } from './previewDocument.ts';
+import type { PreviewPage, PreviewRequest } from '../../../../../../../../lib/bridge.ts';
+import { PreviewDocument } from '../previewDocument.ts';
 import { PreviewServer } from './previewServer.main.ts';
 
 const PREVIEW: PreviewRequest = { file: '/workspace/pricing.html', hostId: 1 };

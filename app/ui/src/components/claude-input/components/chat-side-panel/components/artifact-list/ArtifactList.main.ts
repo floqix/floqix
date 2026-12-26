@@ -1,35 +1,8 @@
-// Runs in the main process (see the top of main.ts): the previews Claude made, for the
-// chat's side panel (ArtifactList.tsx beside this file), whose previews' cards and views
-// ask through window.artifacts (see preload.ts): each preview's page, as its file holds it
-// now, on the local machine (see PreviewPages) or on the host the chat works on (see
-// HostClient); and opening it in the app the system opens pages with, or, for one on
-// a host, in the browser, which the app hands the page itself (see PreviewServer).
-import type { PreviewPage, PreviewRequest } from '../../../../../../lib/bridge.ts';
+// Runs in the main process (see the top of main.ts): the previews Claude made, for the chat's
+// side panel (ArtifactList.tsx beside this file), whose previews' cards and views ask through
+// window.artifacts (see preload.ts) for a preview's page, or to open it outside the app.
 import { Bridge } from '../../../../../../lib/bridge/bridge.main.ts';
-import { Desktop } from '../../../../../../lib/desktop.main.ts';
-import { HostClients } from '../../../../../../lib/host-clients/hostClients.main.ts';
-import { PreviewPages } from './lib/previewPages.main.ts';
-import { PreviewServer } from './lib/previewServer.main.ts';
+import { Previews } from './lib/previews/previews.main.ts';
 
-// The page request is for, as its file holds it now, or why it can't be shown. The file
-// comes from the page, so whatever reads it, PreviewPages here or the host server there,
-// checks it before reading anything.
-async function read({ file, hostId }: PreviewRequest): Promise<PreviewPage> {
-  if (hostId === undefined) return PreviewPages.read(file);
-  return (await HostClients.of(hostId)?.previewPage(file)) ?? { unavailable: 'offline' };
-}
-
-// Shows the browser the previews on hosts, once one is opened there.
-const previewServer = new PreviewServer(read);
-
-Bridge.handle('artifacts:preview-page', (_event, request) => read(request));
-
-// Opens the preview's page in the app the system opens pages with, such as the browser.
-// On the local machine, only an absolute path to a page is opened, as the file comes from
-// the page.
-Bridge.handle('artifacts:open-preview', async (_event, request) => {
-  const { file, hostId } = request;
-  // The file is what a log says of it, not the URL, whose random part keeps others out.
-  if (hostId !== undefined) Desktop.openLink(await previewServer.urlOf(request), file);
-  else if (PreviewPages.isPage(file)) await Desktop.openFile(file);
-});
+Bridge.handle('artifacts:preview-page', (_event, request) => Previews.pageOf(request));
+Bridge.handle('artifacts:open-preview', (_event, request) => Previews.open(request));

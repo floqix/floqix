@@ -14,8 +14,8 @@ import crypto from 'node:crypto';
 import { once } from 'node:events';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { PreviewPage, PreviewRequest } from '../../../../../../../lib/bridge.ts';
-import { PreviewDocument } from './previewDocument.ts';
+import type { PreviewPage, PreviewRequest } from '../../../../../../../../lib/bridge.ts';
+import { PreviewDocument } from '../previewDocument.ts';
 
 export class PreviewServer {
   // The address it listens on, which only the local machine can reach.

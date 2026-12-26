@@ -1,9 +1,8 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: what the page asks git about a commit Claude made (see CommitRequest), such as
-// where it is on the web (see CommitRow.main.ts) or its whole message (see
-// CommitView.main.ts), checked, as it comes from the page.
+// Electron: what the page asks git about a commit Claude made (see CommitRequest), checked,
+// as it comes from the page, for Commits beside this file.
 import path from 'node:path';
-import type { CommitRequest } from '../../../../../../../lib/bridge.ts';
+import type { CommitRequest } from '../../../../../../../../lib/bridge.ts';
 
 export class CommitRequests {
   // A commit's hash, in full or abbreviated, as Claude reports it: never something git
