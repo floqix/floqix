@@ -3,8 +3,8 @@ import { MapText } from '@/components/claude-input/lib/mapText';
 import { CopiedNote } from '@/components/claude-input/components/command-card/lib/copiedNote';
 import { CommandIndicator } from '@/components/claude-input/components/CommandIndicator';
 import { BackgroundCommands, type BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';
-import { EachSecond } from '@/components/claude-input/lib/eachSecond';
 import { DIALOG_BUTTONS, Dialog } from '@/components/common/dialog/Dialog';
+import { Clock } from '@/lib/clock';
 import { OutputTail } from './components/OutputTail';
 
 // A command Claude ran in the background (command), in a dialog, as a subagent's card is
@@ -37,7 +37,7 @@ interface CommandCardProps {
 export function CommandCard({ open, command, startedBy, tabId, back = false, returnFocusTo, onBack, onClose }: CommandCardProps) {
   const { background } = command;
   const running = background.state === 'running';
-  const now = EachSecond.useEachSecond(open && running);
+  const now = Clock.useNow(Clock.SECOND, open && running);
   const ran = BackgroundCommands.ranFor(background, now);
 
   function handleOpenChange(next: boolean) {

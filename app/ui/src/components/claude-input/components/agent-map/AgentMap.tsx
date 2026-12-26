@@ -5,11 +5,11 @@
 
 import { useRef, useState, type ReactNode } from 'react';
 import { AgentDot } from '@/components/claude-input/components/AgentDot';
-import { EachSecond } from '@/components/claude-input/lib/eachSecond';
 import type { AgentState } from '@/components/claude-input/lib/subagents';
 import type { Subagent } from '@/components/claude-input/lib/interfaces/Subagent';
 import { Dialog } from '@/components/common/dialog/Dialog';
 import type { TextStep, ThinkingStep } from '@/lib/bridge';
+import { Clock } from '@/lib/clock';
 import { AgentTree } from './lib/agentTree';
 import type { AgentNode } from './lib/interfaces/AgentNode';
 import { AgentCard } from './components/AgentCard';
@@ -56,7 +56,7 @@ export function AgentMap({ open, onOpenChange, subagents, session, runId, render
   const working = session.working || subagents.some((subagent) => subagent.state === 'working');
   // The time now (a Date.now() time), read again each second while the map is open and
   // something works, for the times of subagents at work to count up, as the extension's do.
-  const now = EachSecond.useEachSecond(open && working);
+  const now = Clock.useNow(Clock.SECOND, open && working);
 
   function openCard(next: Card, row: HTMLButtonElement) {
     openedFrom.current = row;

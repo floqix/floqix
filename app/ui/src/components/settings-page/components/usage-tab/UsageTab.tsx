@@ -1,7 +1,7 @@
+import { Clock } from '@/lib/clock';
 import { PlanLimitWords } from '@/lib/planLimitWords';
 import { AccountUsage } from '@/services/account-usage/accountUsage';
 import { LimitRow } from './components/LimitRow';
-import { EachMinute } from './lib/eachMinute';
 import { UsageOutlook } from './lib/usageOutlook';
 
 // Where your plan's usage page is on claude.ai, with its usage credits and resets.
@@ -9,7 +9,7 @@ const CLAUDE_AI_USAGE = 'https://claude.ai/settings/usage';
 
 // Settings' Usage tab: how much of your Claude plan is used, as claude last reported it
 // in any chat (see AccountUsage), kept up to date by the minute as its limits count down
-// to their resets (EachMinute). What the figures cover; then how the use is going, in a
+// to their resets (Clock). What the figures cover; then how the use is going, in a
 // sentence (UsageOutlook), as claude.ai's usage page opens; each limit claude reported,
 // on a card (LimitRow); and when claude reported them, with a link to claude.ai's usage
 // page, where usage credits and resets are. Until an answer has brought a reading, it
@@ -21,7 +21,7 @@ const CLAUDE_AI_USAGE = 'https://claude.ai/settings/usage';
 // the figures were read, in 13px grey.
 export function UsageTab() {
   const usage = AccountUsage.usePlanUsage();
-  const now = EachMinute.useEachMinute();
+  const now = Clock.useNow(Clock.MINUTE);
   const outlook = usage ? UsageOutlook.of(usage, now) : undefined;
 
   return (
