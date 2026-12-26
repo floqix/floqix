@@ -21,6 +21,9 @@ import { SessionSkills } from './lib/session-skills/sessionSkills.main.ts';
 import { TabClaude } from './lib/tab-claude/tabClaude.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
 
+// Hands each message you send to the claude of its chat.
+import './lib/messageDispatcher.main.ts';
+
 // A run forgets the answers its chat's conversation is saved with (see ChatRuns).
 SessionStore.onChatSaved(ChatRuns.forgetSaved);
 

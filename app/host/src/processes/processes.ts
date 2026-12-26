@@ -5,17 +5,20 @@
 // ProcessFiles), so the app can catch up on what it missed, and each input the app writes
 // has a sequence number, so it's written once however often the app sends it. The state of the
 // session that each claude works in is published on the event bus (see SessionStatePublisher),
-// and so is that an event is lost, as it couldn't be kept (see ProcessEventLostEvent).
+// and so are that an event is lost, as it couldn't be kept (see ProcessEventLostEvent), and each
+// message to Claude, for MessageDispatcher to have it written (see MessageReceivedEvent).
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { BrowserLinks } from './browserLinks.ts';
+import { MessageReceivedEvent } from '../bus-events/messageReceivedEvent.ts';
 import { ProcessEventLostEvent } from '../bus-events/processEventLostEvent.ts';
 import type { ClaudeCli } from '../claude-cli/claudeCli.ts';
 import type { ClaudeInstaller } from '../claude-installer/claudeInstaller.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
+import { InputOrder } from './inputOrder.ts';
 import type { ClaudeProgram } from '../interfaces/ClaudeProgram.ts';
 import type { Listener } from '../interfaces/Listener.ts';
 import type { Process } from './interfaces/Process.ts';
@@ -102,7 +105,7 @@ export class Processes {
 
   private newProcess(name: string, started: StartInfo): Process {
     const events = this.files.eventsOf(name);
-    return { name, ...started, events, input: 0, inputEnded: false, listeners: new Set(), ended: Promise.withResolvers<void>() };
+    return { name, ...started, events, input: 0, inputEnded: false, inputOrder: new InputOrder(), listeners: new Set(), ended: Promise.withResolvers<void>() };
   }
 
   // Records what the process did (body): gives it the next sequence number, adds it to
@@ -231,7 +234,7 @@ export class Processes {
   }
 
   // Takes the process's input whose sequence number is input, and says whether it's new,
-  // rather than one written already. Rejected when the input before it hasn't come, and
+  // rather than one taken already. Rejected when the input before it hasn't come, and
   // once the process has ended or its input has.
   private static takeInput(proc: Process, input: number) {
     if (input <= proc.input) return false;
@@ -242,18 +245,41 @@ export class Processes {
     return true;
   }
 
-  // Writes data to the input of the process named name, with the sequence number input.
+  // Writes data to the input of the process named name, with the sequence number input, after
+  // every input before it.
   write(name: string, input: number, data: string) {
     const proc = this.known(name);
-    if (Processes.takeInput(proc, input)) proc.child?.stdin.write(data);
+    if (Processes.takeInput(proc, input)) Processes.writeInTurn(proc, input, data);
   }
 
-  // Ends the input of the process named name, with the sequence number input.
+  // Takes a message to the claude that the process named name runs (data), with the sequence
+  // number input, and publishes it on the event bus, for MessageDispatcher to have it written
+  // (see writeMessage).
+  receiveMessage(name: string, input: number, data: string) {
+    const proc = this.known(name);
+    if (Processes.takeInput(proc, input)) this.eventBus.publish(new MessageReceivedEvent(name, input, data));
+  }
+
+  // Writes a message that receiveMessage took to the claude it's for, after every input before
+  // it. One whose process the app has forgotten meanwhile goes nowhere.
+  writeMessage({ process, input, data }: MessageReceivedEvent) {
+    const proc = this.processes.get(process);
+    if (proc) Processes.writeInTurn(proc, input, data);
+  }
+
+  // Writes data to the process's input once every input before it, by its sequence number
+  // (input), has been written.
+  private static writeInTurn(proc: Process, input: number, data: string) {
+    proc.inputOrder.inTurn(input, () => proc.child?.stdin.write(data));
+  }
+
+  // Ends the input of the process named name, with the sequence number input, after every
+  // input before it.
   end(name: string, input: number) {
     const proc = this.known(name);
     if (!Processes.takeInput(proc, input)) return;
     proc.inputEnded = true;
-    proc.child?.stdin.end();
+    proc.inputOrder.inTurn(input, () => proc.child?.stdin.end());
   }
 
   kill(name: string, signal: Signal = 'SIGTERM') {

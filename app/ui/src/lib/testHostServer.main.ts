@@ -11,7 +11,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MockClaudeCli } from '../../../host/src/claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../../../host/src/claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
+import { EventBus } from '../../../host/src/event-bus/eventBus.ts';
 import type { HostServerUpdate } from '../../../host/src/host-server-update/hostServerUpdate.ts';
+import { MessageDispatcher } from '../../../host/src/messageDispatcher.ts';
 import { Processes } from '../../../host/src/processes/processes.ts';
 import { Server } from '../../../host/src/server/server.ts';
 import { Testing } from '../../../host/src/testing.ts';
@@ -20,8 +22,10 @@ export class TestHostServer {
   // The host-server command, whose connect joins a connection to the server.
   private static readonly HOST_SERVER = fileURLToPath(new URL('../../../host/src/main.ts', import.meta.url));
 
-  // The server's processes, which a test can start and list as the server does.
+  // The server's processes, which a test can start and list as the server does, and its event
+  // bus, which a test can subscribe to.
   readonly processes: Processes;
+  readonly eventBus: EventBus;
   // A folder of the test's own, which claude can start in.
   readonly folder: string;
   private readonly socketPath: string;
@@ -29,9 +33,10 @@ export class TestHostServer {
   // The connect commands started, for the test to drop their connections.
   private readonly commands: ChildProcessWithoutNullStreams[] = [];
 
-  private constructor(folder: string, processes: Processes, socketPath: string, server: net.Server) {
+  private constructor(folder: string, processes: Processes, eventBus: EventBus, socketPath: string, server: net.Server) {
     this.folder = folder;
     this.processes = processes;
+    this.eventBus = eventBus;
     this.socketPath = socketPath;
     this.server = server;
   }
@@ -40,10 +45,12 @@ export class TestHostServer {
   // itself with update, if it does.
   static async start(claudeInstaller = new MockClaudeInstaller(), update?: HostServerUpdate) {
     const folder = Testing.tempFolder();
-    const processes = new Processes({ dataDir: path.join(folder, 'data'), claude: new MockClaudeCli(), claudeInstaller });
+    const eventBus = new EventBus();
+    const processes = new Processes({ dataDir: path.join(folder, 'data'), claude: new MockClaudeCli(), claudeInstaller, eventBus });
+    new MessageDispatcher(processes, eventBus);
     const socketPath = Testing.socketPath();
     const server = await Server.listen(socketPath, processes, undefined, undefined, undefined, undefined, undefined, update);
-    return new TestHostServer(folder, processes, socketPath, server);
+    return new TestHostServer(folder, processes, eventBus, socketPath, server);
   }
 
   // host-server connect, started, joined to the server: what docker exec or ssh runs on a
