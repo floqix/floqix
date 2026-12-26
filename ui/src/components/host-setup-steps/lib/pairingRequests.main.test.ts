@@ -23,6 +23,24 @@ test('takes a pairing request from the page: a kind of host, an address, a port 
   ]);
 });
 
+test('takes the line that reached a host the app has already, and leaves out one that is no text', () => {
+  // Given
+  const reach = 'floqix@my-pc:2222 ssh-ed25519 AAAA';
+  const sent = [
+    { kind: 'container', address: 'my-pc', port: 2222, code: CODE, reach },
+    { kind: 'container', address: 'my-pc', port: 2222, code: CODE, reach: { line: reach } },
+  ];
+
+  // When
+  const requests = sent.map((each) => PairingRequests.read(each));
+
+  // Then
+  assert.deepEqual(requests, [
+    { kind: 'container', address: 'my-pc', port: 2222, code: CODE, reach },
+    { kind: 'container', address: 'my-pc', port: 2222, code: CODE },
+  ]);
+});
+
 test("takes nothing that isn't a pairing request, as what the page sends can't be trusted", () => {
   // Given
   const sent: unknown[] = [

@@ -269,10 +269,11 @@ export type HostProblem = { what: string; fix: string };
 // app's container, and an SSH host, where Claude runs directly, as one of its users.
 export type HostKind = 'container' | 'ssh-host';
 
-// A host that New project pairs with (see RemoteSetup in remoteSetup.main.ts): its kind; the
+// A host that the app pairs with (see RemoteSetup in remoteSetup.main.ts): its kind; the
 // address and port of the SSH server that the app's command starts there, as they were given;
-// and the one-time pairing code in that command.
-export type PairingRequest = { kind: HostKind; address: string; port: number; code: string };
+// the one-time pairing code in that command; and for a host the app has already, which it
+// reconnects to, the line that said how to reach it until now (reach, see HostLine).
+export type PairingRequest = { kind: HostKind; address: string; port: number; code: string; reach?: string };
 
 // Where getting the container running on the local machine has got to (see LocalSetup in
 // localSetup.main.ts):

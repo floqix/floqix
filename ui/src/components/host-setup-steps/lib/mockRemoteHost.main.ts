@@ -1,9 +1,10 @@
 // Runs in the main process (see the top of main.ts): a mock of a remote host, in an app
 // started with --mock-hosts, which reaches none and runs no ssh (see MockHosts), for Add a
-// container's and Add a host's wait for the host server there (RemoteSetup). The host is
-// reachable, whatever its address, and the command runs on it after a moment, or once
+// container's, Add a host's and Reconnect's wait for the host server there (RemoteSetup). The
+// host is reachable, whatever its address, and the command runs on it after a moment, or once
 // command-ran has happened, when a test holds that back (see MockEvents): the host server then
-// pairs. An address that never answers, and a hostname that never resolves, do here what they
+// pairs. One set up since the app started still knows the app where it was, so there it takes
+// no command. An address that never answers, and a hostname that never resolves, do here what they
 // do outside: 192.0.2.1 to 192.0.2.254, which RFC 5737 keeps for examples, and what ends in
 // .invalid, which RFC 2606 keeps for this. Where setting a host up fails (see
 // MockHosts.fails), its host server is from a newer version of the app.
@@ -15,7 +16,7 @@ import { MockHosts } from '../../../lib/mockHosts.main.ts';
 import { Ssh } from '../../../lib/ssh.main.ts';
 import type { PortAnswer } from './portProbe.main.ts';
 import { SetupProblems } from './setupProblems.main.ts';
-import type { RemotePairing } from './remote-setup/remoteHost.main.ts';
+import type { RemotePairing, RemoteReconnection } from './remote-setup/remoteHost.main.ts';
 
 export class MockRemoteHost {
   // How long a look and an attempt at pairing take, and how long the command takes to run,
@@ -41,7 +42,15 @@ export class MockRemoteHost {
     await sleep(MockRemoteHost.LOOK_MS, undefined, { signal });
     if (this.request.address.endsWith('.invalid')) return 'unresolved';
     if (this.request.address.startsWith('192.0.2.')) return 'no-answer';
+    if (this.knownLine() !== undefined) return 'open';
     return MockEvents.hasHappened('command-ran', this.began, MockRemoteHost.COMMAND_MS) ? 'open' : 'port-closed';
+  }
+
+  async reconnect(signal: AbortSignal): Promise<RemoteReconnection> {
+    const reach = this.knownLine();
+    if (reach === undefined) return { kind: 'unknown' };
+    await sleep(MockRemoteHost.PAIR_MS, undefined, { signal });
+    return { kind: 'paired', reach };
   }
 
   async pair(signal: AbortSignal): Promise<RemotePairing> {
@@ -51,5 +60,11 @@ export class MockRemoteHost {
     const reach = HostLine.lineOf({ kind: 'ssh', user: Ssh.USER, addresses: [{ host: address, port }], hostKey: MockRemoteHost.KEY });
     MockHosts.reached(reach);
     return { kind: 'paired', reach, user: MockRemoteHost.USER };
+  }
+
+  // The line that reached the host until now, when it still answers there.
+  private knownLine() {
+    const { address, port, reach } = this.request;
+    return reach !== undefined && MockHosts.has(reach) && HostLine.isAt(reach, address, port) ? reach : undefined;
   }
 }

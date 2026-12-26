@@ -12,13 +12,15 @@ import type { HostSetupRun } from './lib/host-setup-run/hostSetupRun';
 import { WaitingWords } from './lib/waitingWords';
 
 // The numbered steps that set a container or an SSH host up, as run goes through them, which
-// Add a container and Add a host show (AddHostStep), as the user picked in a design review: all
-// there from the start, each ticking itself off as it's done, with nothing to press between
-// them. First comes the host's address and port (AddressFields), which, as the user asked, can
-// be the local machine's or a remote host's, so nothing asks which of the two it is; then
-// getting the app's host server running there, which one command does (RemoteSetupSteps), but
-// for a container on the local machine, which the app gets running itself (LocalSetupSteps),
-// with the command showing until there's an address; then installing Claude Code there, a step
+// Add a container and Add a host show (AddHostStep), and Reconnect on the Hosts page
+// (ReconnectHostDialog), as the user picked in design reviews: all there from the start, each
+// ticking itself off as it's done, with nothing to press between them. First comes the host's
+// address and port (AddressFields), which, as the user asked, can be the local machine's or a
+// remote host's, so nothing asks which of the two it is; then getting the app's host server
+// running there, which one command does (RemoteSetupSteps), but for a container on the local
+// machine, which the app gets running itself (LocalSetupSteps), with the command showing until
+// there's an address, and for a host that the app has already, only once the app couldn't
+// connect to it as it did before; then installing Claude Code there, a step
 // for each thing the installer does (InstallSteps); and then signing Claude in there
 // (ClaudeSignInPanel). The app goes on by itself from the moment it has an address, and stops as
 // the steps go: the first ticks itself off once the host is found, and the second once the app
@@ -49,6 +51,8 @@ export function HostSetupSteps({ run, hostId, addressRef, onReached }: HostSetup
   const signIn = hostId === undefined ? undefined : signIns.stateOf(hostId);
   const installSteps = InstallSteps.useInstallSteps(signIn);
   const installed = hostId !== undefined && InstallSteps.installed(installSteps);
+  let gettingItRunning = run.takesCommand() ? `Run this on ${name}` : `Connect to ${name}`;
+  if (host.localSetup) gettingItRunning = 'Start the container on your local machine';
 
   useEffect(() => {
     if (reached) signIns.install(onReached({ address: name, ...reached }));
@@ -73,11 +77,11 @@ export function HostSetupSteps({ run, hostId, addressRef, onReached }: HostSetup
             onPortChange={run.changePort}
           />
         </NumberedStep>
-        <NumberedStep number={2} title={host.localSetup ? 'Start the container on your local machine' : `Run this on ${name}`} done={connected}>
+        <NumberedStep number={2} title={gettingItRunning} done={connected}>
           {host.localSetup ? (
             <LocalSetupSteps setup={host.localSetup} onRetry={run.retry} />
           ) : (
-            <RemoteSetupSteps host={host} code={run.code} onCopy={run.commandCopied} onRetry={run.retry} />
+            <RemoteSetupSteps host={host} takesCommand={run.takesCommand()} code={run.code} onCopy={run.commandCopied} onRetry={run.retry} />
           )}
         </NumberedStep>
         <NumberedStep number={3} title="Install Claude Code" done={installed} waiting={hostId === undefined}>

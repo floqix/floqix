@@ -1,7 +1,8 @@
-// Tests for how Add a container and Add a host wait for the host server on a remote host
-// (remoteSetup.main.ts), here in a container, with a mock of that host (ScriptedHost) and a clock that the tests
-// move on: what it says while there's nothing yet, and how it goes on by itself however the
-// container comes up. npm test runs them.
+// Tests for how Add a container, Add a host and Reconnect wait for the host server on a remote
+// host (remoteSetup.main.ts), here in a container, with a mock of that host (ScriptedHost) and
+// a clock that the tests move on: what it says while there's nothing yet, how it goes on by
+// itself however the container comes up, and when a host the app has already takes no pairing.
+// npm test runs them.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { RemoteSetupState } from '../../../../lib/bridge.ts';
@@ -172,6 +173,77 @@ test('forgets why it was refused once the container is gone, as when the command
     { step: 'pair' },
     { step: 'connected', reach: REACH, user: 'claude' },
   ]);
+});
+
+test('connects to a host that still knows the app without pairing with it, once it answers', async (t) => {
+  // Given
+  const host = new ScriptedHost();
+  host.looks = ['no-answer', 'open'];
+  host.reconnections = [{ kind: 'dropped' }, { kind: 'paired', reach: REACH }];
+  const { clock, setup, told } = setupWith(t, host);
+
+  // When
+  const running = setup.run();
+  await clock.pass(10_000);
+  await running;
+
+  // Then
+  const states = [
+    { step: 'look', found: 'looking' },
+    { step: 'look', found: 'no-answer' },
+    { step: 'pair' },
+    { step: 'connected', reach: REACH, user: undefined },
+  ];
+  assert.deepEqual({ told: told.all, pairings: host.times('pair') }, { told: states, pairings: 0 });
+});
+
+test("doesn't pair where the app's key is refused, as each log in that fails has an SSH server refuse the app for longer", async (t) => {
+  // Given
+  const host = new ScriptedHost();
+  host.reconnections = [{ kind: 'refused' }, { kind: 'refused' }, { kind: 'paired', reach: REACH }];
+  const { clock, setup, told } = setupWith(t, host);
+
+  // When
+  const running = setup.run();
+  await clock.pass(20_000);
+  await running;
+
+  // Then
+  const expected = { steps: ['look', 'pair', 'look', 'connected'], reconnections: 3, pairings: 0 };
+  assert.deepEqual({ steps: told.steps(), reconnections: host.times('reconnect'), pairings: host.times('pair') }, expected);
+});
+
+test('pairs with a host that proves another key than the one the app has, which it tries once', async (t) => {
+  // Given
+  const host = new ScriptedHost();
+  host.pairings = [{ kind: 'refused' }, { kind: 'refused' }, { kind: 'paired', reach: REACH, user: 'claude' }];
+  const { clock, setup, told } = setupWith(t, host);
+
+  // When
+  const running = setup.run();
+  await clock.pass(20_000);
+  await running;
+
+  // Then
+  const expected = { last: 'connected', reconnections: 1, pairings: 3 };
+  assert.deepEqual({ last: told.last()?.step, reconnections: host.times('reconnect'), pairings: host.times('pair') }, expected);
+});
+
+test('tries the key the app has again once something else answers there', async (t) => {
+  // Given
+  const host = new ScriptedHost();
+  host.looks = ['open', 'port-closed', 'open'];
+  host.reconnections = [{ kind: 'unknown' }, { kind: 'paired', reach: REACH }];
+  host.pairings = [{ kind: 'refused' }];
+  const { clock, setup, told } = setupWith(t, host);
+
+  // When
+  const running = setup.run();
+  await clock.pass(20_000);
+  await running;
+
+  // Then
+  assert.deepEqual({ last: told.last()?.step, pairings: host.times('pair') }, { last: 'connected', pairings: 1 });
 });
 
 test('ends with what went wrong when trying again would change nothing', async (t) => {

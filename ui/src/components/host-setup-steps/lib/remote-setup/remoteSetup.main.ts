@@ -1,21 +1,23 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: waiting for the host server that the app's command starts on a remote host, in a
-// container or on the host itself, and pairing with it, for Add a container and Add a host
-// (see HostSetupSteps), all by itself from the moment it has an address, so that nothing needs
-// pressing once the command has run there. It looks at the address and port again and again,
+// container or on the host itself, and pairing with it, for Add a container, Add a host and
+// Reconnect (see HostSetupSteps), all by itself from the moment it has an address, so that
+// nothing needs pressing once the command has run there. It looks at the address and port again and again,
 // for as long as the dialog is open, and tells what it finds there in the meantime
 // (RemoteSetupState), so a wrong address or a closed port shows while you can still do
 // something about it. Once something accepts connections there, it tries to pair with it,
 // again and again too, as what's there may be the host server only just starting, one from
-// before that the command replaces, or something else altogether. It ends once it's paired,
-// or once something keeps it from ever being.
+// before that the command replaces, or something else altogether. A host that the app has
+// already, it first tries to connect to as it did before, which takes no command, and it only
+// pairs with one that proves another host key. It ends once it's paired, or once something
+// keeps it from ever being.
 import type { HostKind, RemoteSetupState } from '../../../../lib/bridge.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
 import { HostSetup } from '../hostSetup.main.ts';
-import type { RemoteHost } from './remoteHost.main.ts';
+import type { RemoteHost, RemotePairing } from './remoteHost.main.ts';
 
 // What a setup asks of the remote host, or of a mock of one (see MockRemoteHost).
-export type SetupHost = Pick<RemoteHost, 'look' | 'pair'>;
+export type SetupHost = Pick<RemoteHost, 'look' | 'reconnect' | 'pair'>;
 
 export class RemoteSetup extends HostSetup<RemoteSetupState> {
   // How long it waits before it looks again, in ms.
@@ -36,6 +38,9 @@ export class RemoteSetup extends HostSetup<RemoteSetupState> {
   private droppingSince: number | undefined;
   // Why what's there didn't pair with the app, until it no longer answers.
   private refusal: 'unauthorized' | 'code-expired' | undefined;
+  // Whether what's there isn't a host that the app knows, so only pairing with it helps, until
+  // it no longer answers.
+  private unknown = false;
 
   // A wait for the host server on host, a host of the kind given, which tells what it finds
   // there.
@@ -50,7 +55,7 @@ export class RemoteSetup extends HostSetup<RemoteSetupState> {
     for (;;) {
       await this.findSomething();
       if (!this.refusal) this.say({ step: 'pair' });
-      const pairing = await this.host.pair(this.signal());
+      const pairing = await this.connect();
       if (pairing.kind === 'paired') return this.say({ step: 'connected', reach: pairing.reach, user: pairing.user });
       if (pairing.kind === 'failed') return this.say({ step: 'failed', problem: pairing.problem });
       if (pairing.kind === 'dropped') await this.dropped();
@@ -62,6 +67,17 @@ export class RemoteSetup extends HostSetup<RemoteSetupState> {
     return { step: 'failed', problem: SetupProblems.ofWaiting(this.kind, error) };
   }
 
+  // Connects to what's there, once: as the app did before, when it's a host it knows, or else
+  // by pairing with it.
+  private async connect(): Promise<RemotePairing> {
+    if (!this.unknown) {
+      const reconnection = await this.host.reconnect(this.signal());
+      if (reconnection.kind !== 'unknown') return reconnection;
+      this.unknown = true;
+    }
+    return this.host.pair(this.signal());
+  }
+
   // Resolves once something accepts connections at the address and port, however long that
   // takes, saying what's there in the meantime.
   private async findSomething() {
@@ -70,6 +86,7 @@ export class RemoteSetup extends HostSetup<RemoteSetupState> {
       if (answer === 'open') return;
       this.droppingSince = undefined;
       this.refusal = undefined;
+      this.unknown = false;
       this.say({ step: 'look', found: answer });
       await this.wait(RemoteSetup.RETRY_MS);
     }
