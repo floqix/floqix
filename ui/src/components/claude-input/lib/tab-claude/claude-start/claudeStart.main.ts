@@ -89,12 +89,12 @@ export class ClaudeStart {
   // the message, when either is (see ModelPicks.args), which holds for a session it
   // resumes too, as claude would otherwise resume it on the model it was saved on. Every
   // claude starts with the app's own MCP server, whose tools Claude reports what it made
-  // with, such as a commit, for the chat's side panel, and reads the tasks on the Tasks
-  // page and sets their statuses with, allowed without asking you (see AppMcpServer in
-  // appMcpServer.main.ts). The app answers it through claude's own input and output, so a
-  // claude on a host has it too. claude on the local machine also starts with the folders
-  // it may read without asking and the rest that depends on the local machine's files (see
-  // localArgs), and one on a host without it (see hostArgs).
+  // with, such as a commit, for the chat's side panel, lists your sessions with, and reads
+  // the tasks on the Tasks page and sets their statuses with, allowed without asking you
+  // (see AppMcpServer in appMcpServer.main.ts). The app answers it through claude's own
+  // input and output, so a claude on a host has it too. claude on the local machine also
+  // starts with the folders it may read without asking and the rest that depends on the
+  // local machine's files (see localArgs), and one on a host without it (see hostArgs).
   private args() {
     const { host, permissionMode, pick, sessionId, forkFrom, appServer } = this.options;
     return [

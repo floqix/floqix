@@ -5,15 +5,16 @@
 // fails, it tries again by itself, after a wait that grows while the host doesn't answer
 // (see ReconnectDelay), and at once when you ask (connect), as Retry does.
 //
-// It says whether the app can reach the host (status), and which version its host server
-// said it runs as the app last connected (version), asks the host server for what the
-// app needs there, such as a fork's worktree (request), and runs the app's processes there
-// (run): each is told of every connection made (HostProcess.connected), to start its
-// process the first time or take it up again after a drop, and handed its events as they
-// come (HostProcess.take). The host server keeps a process running while the app is away,
-// even once the app has quit when the process outlives it (see quit). Each time it
-// connects, it ends those of this copy of the app's there that nothing here runs any more,
-// such as one left when the app last quit while the host couldn't be reached (see sweep).
+// It says whether the app can reach the host (status), since when it can't (offlineSince),
+// and which version its host server said it runs as the app last connected (version), asks
+// the host server for what the app needs there, such as a fork's worktree (request), and
+// runs the app's processes there (run): each is told of every connection made
+// (HostProcess.connected), to start its process the first time or take it up again after a
+// drop, and handed its events as they come (HostProcess.take). The host server keeps a
+// process running while the app is away, even once the app has quit when the process
+// outlives it (see quit). Each time it connects, it ends those of this copy of the app's
+// there that nothing here runs any more, such as one left when the app last quit while the
+// host couldn't be reached (see sweep).
 import type { Requests } from '../../../../host/src/interfaces/Requests.ts';
 import type { Method } from '../../../../host/src/protocol.ts';
 import type { Host, HostStatus, HostVersion } from '../bridge.ts';
@@ -47,6 +48,8 @@ export class HostConnection {
   private closed = false;
   // The status last told (see onStatus).
   private told: HostStatus = 'offline';
+  // When the connection last dropped, until the app has another (see offlineSince).
+  private droppedAt: number | undefined;
   // The version the host server said it runs, as the app last connected, until it has.
   private serverVersion: HostVersion | undefined;
 
@@ -64,6 +67,12 @@ export class HostConnection {
   status(): HostStatus {
     if (this.server) return 'connected';
     return this.trying && this.asked ? 'connecting' : 'offline';
+  }
+
+  // Since when the app can't reach the host: when its connection to it dropped, as a
+  // Date.now() time. It's undefined while the app has a connection, and until it has had one.
+  offlineSince(): number | undefined {
+    return this.droppedAt;
   }
 
   // The version of the host's host server, as it said as the app last connected to it, which
@@ -187,6 +196,7 @@ export class HostConnection {
   // events, and the app's processes there that nothing runs any more end (see sweep).
   private connected(server: HostServerConnection) {
     this.server = server;
+    this.droppedAt = undefined;
     this.serverVersion = server.version();
     this.delay.reset();
     server.onEvent((event) => this.processes.get(event.process)?.take(event));
@@ -199,6 +209,7 @@ export class HostConnection {
   private dropped(server: HostServerConnection) {
     if (this.server !== server) return;
     this.server = undefined;
+    this.droppedAt = Date.now();
     this.tellStatus();
     this.retryLater();
   }
