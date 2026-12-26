@@ -7,6 +7,7 @@ import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { MessageReceivedEvent } from '../bus-events/messageReceivedEvent.ts';
 import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
@@ -25,10 +26,9 @@ const HAS_GIT = !spawnSync('git', ['--version']).error;
 // A server for the test t, which runs the mock claude, and the mock of its installer, at a
 // socket of its own (at), as one that runs on kind, the container unless another is given,
 // and proves the pairing codes of pairing, if it's given any, at version, if it's given one,
-// and checks its host's health, if it's given that. It's closed, and its processes ended, when
-// the test ends.
-async function startServer(t: TestContext, pairing?: Pairing, kind?: HostKind, version?: string, health?: HostHealth) {
-  const eventBus = new EventBus();
+// and checks its host's health, if it's given that, with an event bus of its own, unless it's
+// given one. It's closed, and its processes ended, when the test ends.
+async function startServer(t: TestContext, pairing?: Pairing, kind?: HostKind, version?: string, health?: HostHealth, eventBus = new EventBus()) {
   const processes = new Processes({ dataDir: Testing.tempFolder(), claude: new MockClaudeCli(), claudeInstaller: new MockClaudeInstaller(), eventBus });
   new MessageDispatcher(processes, eventBus);
   const at = Testing.socketPath();
@@ -473,6 +473,24 @@ test('rejects a folder that isn’t a string', async (t) => {
 
   // Then
   assert.ok(rejected(response, /cwd has to be a string/), JSON.stringify(response));
+});
+
+test('publishes a message to Claude on the event bus, and nothing else that the app writes', async (t) => {
+  // Given
+  const eventBus = new EventBus();
+  const published: string[] = [];
+  eventBus.subscribe(MessageReceivedEvent, ({ data }) => void published.push(data));
+  const app = await connectTo(t, await startServer(t, undefined, undefined, undefined, undefined, eventBus));
+  await app.request('hello', { protocol: Protocol.VERSION });
+  await app.request('start', { process: 'chat', args: [], cwd: Testing.tempFolder() });
+
+  // When
+  await app.request('write', { process: 'chat', input: 1, data: 'hello\n', message: true });
+  await app.request('write', { process: 'chat', input: 2, data: 'exit 0\n' });
+  await app.until(Testing.ended);
+
+  // Then
+  assert.deepEqual(published, ['hello\n']);
 });
 
 test('writes a message to Claude before what the app sends after it', async (t) => {
