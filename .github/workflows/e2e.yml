@@ -4,6 +4,9 @@
 # and each run on main updates the README's coverage badge for each system it ran on (see
 # "Coverage" in e2e/CLAUDE.md).
 #
+# On Linux, it also has the app set containers and SSH hosts up for real, and use them, with
+# what can go wrong at each step going wrong (see e2e/remote-hosts/CLAUDE.md).
+#
 # As the user asked, each pull request runs them on Windows and Linux, and merges once they
 # pass, nothing runs after the merge, and main runs them on every system once a day. A pull
 # request's run has macOS too, once Windows and Linux have run, if the screenshots change,
@@ -15,7 +18,7 @@ on:
   # merged, which GitHub checks out. Only when it changes something the tests cover.
   pull_request:
     branches: [main]
-    paths: ['app/**', 'e2e/**', '.github/workflows/e2e.yml', '!**/CLAUDE.md', '!app/ui/.claude/**']
+    paths: ['app/**', 'e2e/**', 'site/host.sh', '.github/workflows/e2e.yml', '!**/CLAUDE.md', '!app/ui/.claude/**']
   # Once a day, on every system, on main, where GitHub runs what's scheduled. Not on the
   # hour, when GitHub is at its busiest and starts what's scheduled late.
   schedule:
@@ -127,6 +130,63 @@ jobs:
           name: coverage-${{ runner.os }}
           path: e2e/coverage/
 
+  # The tests of remote hosts, on Linux alone, as the hosts run in the runner's own Docker (see
+  # e2e/remote-hosts/CLAUDE.md). They take a while, so Node splits their files into three
+  # parts, each for a runner of its own.
+  remote-hosts:
+    name: e2e (remote hosts, ${{ matrix.part }} of 3)
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    runs-on: ubuntu-24.04
+    # As the other tests have, and over three times what a part takes.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: app/ui/package-lock.json
+
+      - name: Install the app's packages
+        working-directory: app/ui
+        run: npm ci
+
+      - name: Build the app
+        working-directory: app/ui
+        run: npm run build
+
+      - name: Prepare the hosts
+        working-directory: e2e
+        run: node remote-hosts/prepare/prepare.ts
+
+      # Electron's sandbox needs the first, as above. With the second, the mock internet, which
+      # runs in the tests' own process, can listen on the ports of DNS and HTTPS without root.
+      - name: Let Electron's sandbox start, and the tests listen on any port
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 net.ipv4.ip_unprivileged_port_start=0
+
+      # One file at a time, as the tests in each run side by side already. The daily run has
+      # the hosts get the latest version of Claude Code, to find out what that breaks, and any
+      # other run the one that the tests were last changed for.
+      - name: Test
+        working-directory: e2e
+        env:
+          NEWEST_CLAUDE_CODE: ${{ github.event_name == 'schedule' }}
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" node --test --test-concurrency=1 --test-shard=${{ matrix.part }}/3 "remote-hosts/*.test.ts"
+
+      # What the app showed when a test timed out. Its name doesn't start with e2e-, as
+      # macos-needed takes what does for screenshots that changed.
+      - name: Upload the screenshots of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: remote-hosts-${{ matrix.part }}
+          path: e2e/results/
+          if-no-files-found: ignore
+
   # Whether to run on macOS: always in the daily run, and in a pull request's or
   # one started by hand, if it was started with macos, or if the screenshots change. They
   # do if a test on Windows or Linux found one that differs from its reference screenshot,
@@ -195,7 +255,7 @@ jobs:
   # nor when the run was cancelled, as a newer one does, which says nothing of the tests. A
   # job that times out counts as cancelled too, but its run doesn't.
   issue:
-    needs: [e2e, macos]
+    needs: [e2e, remote-hosts, macos]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -238,6 +298,8 @@ jobs:
             echo
             cat failures.md
             echo "If a screenshot differs, the new one is in the run's artifact for that system, such as \`e2e-macOS\`, with a diff image."
+            echo
+            echo "If a test of remote hosts passes in pull requests and fails here, a new version of Claude Code may be why, as only the daily run gets the latest: see \`e2e/remote-hosts/CLAUDE.md\`."
           } > report.md
 
           # GitHub's API knows the author as github-actions[bot]. Asked for the name that gh

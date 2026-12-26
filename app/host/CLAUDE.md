@@ -450,4 +450,8 @@ After a change to `site/host.sh`, `packaging/ssh-host/`, or what setup does, run
 
 A container can't check SELinux, which Fedora enforces, or a real boot. For those, boot Fedora's cloud image in QEMU, which itself runs in a container, and without hardware virtualization (`-accel tcg`) takes a few minutes.
 
-To see it in the app without mocks, add such a host in a hidden copy of the app (see the `run-floqix` skill). To get past signing in to Claude without an account, add `export ANTHROPIC_API_KEY=x` to the user's `~/.profile` before you run the command: claude then says that it's signed in, whatever the key.
+### From the app
+
+On each pull request, GitHub also has the app itself set both kinds of host up, sign Claude in there and work in a session, with what can go wrong at each step going wrong for real, such as another program on the port (see `e2e/remote-hosts/CLAUDE.md`). These tests compare what the command and the host server say word for word, so a change to that changes them too, and a new way for either to fail takes a test there. They run on GitHub alone.
+
+To see it in the app yourself without mocks, add such a host in a hidden copy of the app (see the `run-floqix` skill). To get past signing in to Claude without an account, add `export ANTHROPIC_API_KEY=x` to the user's `~/.profile` before you run the command: claude then says that it's signed in, whatever the key.
