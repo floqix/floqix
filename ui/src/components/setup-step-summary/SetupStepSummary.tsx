@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { MeterBar } from '@/components/common/MeterBar';
+import { MeasuredTime } from '@/components/MeasuredTime';
 import { StepLine } from '@/components/StepLine';
 import { TryAgain } from '@/components/TryAgain';
 import type { SetupStep } from '@/lib/interfaces/SetupStep';
@@ -55,7 +56,8 @@ export function SetupStepSummary({ steps, label, onRetry }: SetupStepSummaryProp
         className="flex w-fit cursor-pointer items-center gap-1 rounded-sm py-0.5 text-small text-muted-foreground tabular-nums outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:hover:text-muted-foreground"
       >
         <CollapseChevron open={shown} />
-        {!started ? `${steps.length} steps` : current ? `${done} of ${steps.length} steps done` : `${steps.length} steps done${total === undefined ? '' : ` in ${StepTimes.words(total)}`}`}
+        {!started ? `${steps.length} steps` : current ? `${done} of ${steps.length} steps done` : `${steps.length} steps done${total === undefined ? '' : ' in'}`}
+        {started && !current && total !== undefined && <MeasuredTime time={StepTimes.words(total)} />}
       </button>
       {shown && (
         <ol aria-label={label} className="flex flex-col gap-px border-l border-border pl-3">
@@ -96,11 +98,8 @@ interface SetupStepLineProps {
 }
 
 function SetupStepLine({ step, took, withCommand, onRetry }: SetupStepLineProps) {
-  const time = took === undefined ? undefined : StepTimes.words(took);
-  const detail = [step.detail, time].filter(Boolean).join(' · ') || undefined;
-
   return (
-    <StepLine state={step.state} title={step.title} detail={detail}>
+    <StepLine state={step.state} title={step.title} detail={step.detail} time={took === undefined ? undefined : StepTimes.words(took)}>
       {withCommand && step.command && <code className="font-mono text-small-code text-muted-foreground [overflow-wrap:anywhere]">{step.command}</code>}
       {step.progress !== undefined && step.state === 'running' && (
         <div className="pb-1">
