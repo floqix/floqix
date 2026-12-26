@@ -1,60 +1,59 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { DemoHost } from './demo-host/demoHost';
-import type { DemoFailure, DemoKind } from './demoScenario';
-import { DemoStatus } from './demoStatus';
+import type { AppKeyResult, Tab } from '@/lib/bridge';
+import type { DemoHost } from './DemoHost';
 
-// The containers and the SSH host on a demo's Hosts page, one of each kind, of which one has
-// failed. Nothing is wrong on the others, which can be reconnected too.
+// The containers and the SSH host on the demo's Hosts page, each with something else wrong, so
+// that the page can be seen to say the same of them all, and Reconnect to deal with each.
 export class DemoHosts {
-  private static readonly KINDS: DemoKind[] = ['local', 'container', 'ssh'];
+  static readonly ALL: DemoHost[] = [
+    {
+      id: 1,
+      name: 'build-box',
+      kind: 'container',
+      where: 'Container',
+      fault: 'sign-in-rejected',
+      wrong: "Anthropic rejected Claude's sign-in there, as it did on yours.",
+      sessions: DemoHosts.sessions(3, { working: true }),
+    },
+    {
+      id: 2,
+      name: 'web-01',
+      kind: 'container',
+      where: 'Container',
+      fault: 'stopped',
+      wrong: 'Its container stopped.',
+      sessions: DemoHosts.sessions(2),
+    },
+    {
+      id: 3,
+      name: 'gpu-01',
+      kind: 'ssh-host',
+      where: 'SSH host · dev@gpu-01',
+      fault: 'stopped',
+      wrong: 'Its host server stopped.',
+      sessions: DemoHosts.sessions(4),
+    },
+    {
+      id: 4,
+      name: 'localhost',
+      kind: 'container',
+      where: 'Container',
+      fault: 'stopped',
+      wrong: 'The container on your local machine stopped.',
+      sessions: DemoHosts.sessions(2),
+    },
+  ];
 
-  // How many of them each status that needs you counts, after the count, in the line under the
-  // page's heading (see HostListings.summary).
-  private static readonly COUNTED = ['Offline', 'Signed out'];
+  // The app's public key, as long as a real one, in the commands the demo shows. Its dashes
+  // keep it from being a key at all, so the host server refuses it, should anyone run one.
+  static readonly APP_KEY: AppKeyResult = { key: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI-made-up-for-this-demo-so-no-host-accepts-it floqix-app' };
 
-  private readonly hosts: DemoHost[];
-  private readonly failedKind: DemoKind;
-
-  private constructor(failure: DemoFailure, kind: DemoKind) {
-    this.failedKind = kind;
-    this.hosts = DemoHosts.KINDS.map((each) => new DemoHost(each, each === kind ? failure : undefined));
+  // The host at address, or undefined when there's none there.
+  static at(address: string) {
+    return DemoHosts.ALL.find((host) => host.name === address.trim().toLowerCase());
   }
 
-  // The hosts of the demo that calls it, where kind has failed with failure, made once for it,
-  // which draws the demo again each time something changes on one of them.
-  static useDemoHosts(failure: DemoFailure, kind: DemoKind) {
-    const [hosts] = useState(() => new DemoHosts(failure, kind));
-    useSyncExternalStore(hosts.subscribe, hosts.version);
-    useEffect(() => () => hosts.all().forEach((host) => host.stopTimers()), [hosts]);
-    return hosts;
+  // count sessions, each in the state given.
+  private static sessions(count: number, state: Partial<Tab> = {}): Tab[] {
+    return Array.from({ length: count }, (_, index) => ({ id: index + 1, title: `Session ${index + 1}`, projectId: 1, lastMessageAt: 1, ...state }));
   }
-
-  all() {
-    return this.hosts;
-  }
-
-  // The one that failed.
-  failed() {
-    const failed = this.of(this.failedKind);
-    if (!failed) throw new Error(`There's no host of kind ${this.failedKind}.`);
-    return failed;
-  }
-
-  of(kind: DemoKind | undefined) {
-    return this.hosts.find((host) => host.kind === kind);
-  }
-
-  // The line under the page's heading, which counts the local machine too.
-  summary() {
-    const words = this.hosts.map((host) => DemoStatus.of(host).words);
-    const counts = DemoHosts.COUNTED.map((status) => ({ status, count: words.filter((each) => each === status).length })).filter(({ count }) => count > 0);
-    return [`${this.hosts.length + 1} hosts`, ...counts.map(({ status, count }) => `${count} ${status.toLowerCase()}`)].join(' · ');
-  }
-
-  private readonly subscribe = (listener: () => void) => {
-    const stops = this.hosts.map((host) => host.subscribe(listener));
-    return () => stops.forEach((stop) => stop());
-  };
-
-  private readonly version = () => this.hosts.reduce((sum, host) => sum + host.version(), 0);
 }
