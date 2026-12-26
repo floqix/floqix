@@ -80,7 +80,7 @@ test("deleting a fork while its host is offline removes its worktree once the ap
   assert.equal(fs.existsSync(fork), false);
 });
 
-test('a container too old to make worktrees says how to update it', async (t) => {
+test('a container too old to make worktrees says where to update it', async (t) => {
   // Given
   const connection = await outdated(t, CONTAINER);
 
@@ -88,10 +88,10 @@ test('a container too old to make worktrees says how to update it', async (t) =>
   const making = HostWorktrees.make(connection, '/workspace');
 
   // Then
-  await assert.rejects(making, /^Error: The container build-box is too old to fork a session\. To update it, recreate the container from the latest image\.$/);
+  await assert.rejects(making, /^Error: The container build-box is too old to fork a session\. Update it on the Hosts page\.$/);
 });
 
-test('an SSH host whose host server is too old to make worktrees says how to update it', async (t) => {
+test('an SSH host whose host server is too old to make worktrees says where to update it', async (t) => {
   // Given
   const connection = await outdated(t, SSH_HOST);
 
@@ -99,5 +99,5 @@ test('an SSH host whose host server is too old to make worktrees says how to upd
   const making = HostWorktrees.make(connection, '/home/dev/garden');
 
   // Then
-  await assert.rejects(making, /^Error: The host server on build-box is too old to fork a session\. To update it, wait until Claude is done there, then add the host again from New project, at the same address, on port 2201\.$/);
+  await assert.rejects(making, /^Error: The host server on build-box is too old to fork a session\. Update it on the Hosts page\.$/);
 });
