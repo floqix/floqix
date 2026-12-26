@@ -1,3 +1,4 @@
+import { AgeWords } from '@/lib/ageWords';
 import type { Tab } from '@/lib/bridge';
 import { TimeAgo } from '@/lib/timeAgo';
 import { SessionWords } from '@/lib/sessionWords';
@@ -18,7 +19,7 @@ export function SessionSummary({ session, inLine, at }: SessionSummaryProps) {
   return (
     <>
       <span className="block">{inLine ?? SessionWords.withTime(session, age)}</span>
-      <span className="block text-muted-foreground">Last message {TimeAgo.inWords(age)}</span>
+      <span className="block text-muted-foreground">Last message {AgeWords.inWords(age)}</span>
     </>
   );
 }

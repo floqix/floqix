@@ -1,6 +1,6 @@
+import { AgeWords } from './ageWords.ts';
 import type { Tab } from './bridge.ts';
 import { SessionStates, type SessionState } from './sessionStates.ts';
-import { TimeAgo } from './timeAgo.ts';
 
 // What Claude is doing in a session, in words, as its indicator shows it (see
 // SessionStates): for the button that opens a task's session (OpenSessionButton), in its
@@ -29,6 +29,6 @@ export class SessionWords {
   // message there, in ms.
   static withTime(session: Tab, age: number) {
     if (SessionStates.of(session) !== 'working') return SessionWords.of(session);
-    return TimeAgo.terse(age) === 'now' ? 'Just started' : `Working for ${TimeAgo.terse(age)}`;
+    return AgeWords.terse(age) === 'now' ? 'Just started' : `Working for ${AgeWords.terse(age)}`;
   }
 }
