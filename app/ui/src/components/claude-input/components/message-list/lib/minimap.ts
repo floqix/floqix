@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 import { FollowEnd } from './followEnd';
 import type { MinimapGeometry } from './interfaces/MinimapGeometry';
 import type { TurnPlace } from './interfaces/TurnPlace';
@@ -27,11 +28,10 @@ import type { TurnPlaces } from './turnPlaces';
 // MessageList measures again on every scroll (measure); a ResizeObserver measures when
 // the list, its content or the minimap change size. The measurements are kept here
 // rather than in MessageList's state, so a scroll redraws the minimap and not every
-// message. TurnMinimap reads them with useSyncExternalStore.
+// message. TurnMinimap reads them with useGeometry.
 
-// The measurements of one list's minimap, which TurnMinimap reads with
-// useSyncExternalStore, and what scrolls the list from the minimap. useTurnMinimap makes
-// one for each list.
+// The measurements of one list's minimap, which TurnMinimap reads with useGeometry, and
+// what scrolls the list from the minimap. useTurnMinimap makes one for each list.
 export class Minimap {
   private static readonly TICK_PITCH_PX = 8;
   private static readonly TICK_ENDS_PX = 12;
@@ -62,7 +62,7 @@ export class Minimap {
   private readonly getContent: () => HTMLElement | null;
   // Where each turn's message is in the list.
   private readonly turns: TurnPlaces;
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
   private snapshot = Minimap.NOTHING;
 
   private constructor(getList: () => HTMLElement | null, getContent: () => HTMLElement | null, turns: TurnPlaces) {
@@ -89,6 +89,18 @@ export class Minimap {
     );
 
     return minimap.current;
+  }
+
+  // What minimap draws, as it last measured it, for the component that draws it, drawn
+  // again when that changes.
+  static useGeometry(minimap: Minimap) {
+    return ChangeNotifier.useValue(minimap.changes, () => minimap.snapshot);
+  }
+
+  // Whether the list is at its end, as minimap last measured it, for the component that
+  // calls it, drawn again when that changes.
+  static useAtEnd(minimap: Minimap) {
+    return ChangeNotifier.useValue(minimap.changes, () => minimap.snapshot.atEnd);
   }
 
   // Measures what the minimap draws, and tells its readers when that has changed.
@@ -198,13 +210,6 @@ export class Minimap {
     return { scrollTop: list.scrollTop, maxScroll: Minimap.maxScrollOf(list), clientHeight: list.clientHeight };
   }
 
-  readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  };
-
-  readonly getSnapshot = () => this.snapshot;
-
   // Measures whenever the list, its content or the minimap changes size, until the
   // returned function is called.
   private watch(list: HTMLElement | null, content: HTMLElement | null) {
@@ -221,7 +226,7 @@ export class Minimap {
   private publish(next: MinimapGeometry) {
     if (Minimap.looksTheSame(this.snapshot, next)) return;
     this.snapshot = next;
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 
   // Whether a reader would see two measurements the same: the same turn read, scroll, end

@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { FocusEvent, KeyboardEvent, PointerEvent, WheelEvent } from 'react';
-import type { Minimap } from '@/components/claude-input/components/message-list/lib/minimap';
+import { Minimap } from '@/components/claude-input/components/message-list/lib/minimap';
 import type { ChatMessage } from '@/lib/bridge';
 import { TurnPreview } from './components/TurnPreview';
 import type { Drag } from './lib/Drag';
@@ -44,7 +44,7 @@ interface TurnMinimapProps {
 }
 
 export function TurnMinimap({ minimap, messages, onUserScroll, onJump }: TurnMinimapProps) {
-  const geometry = useSyncExternalStore(minimap.subscribe, minimap.getSnapshot);
+  const geometry = Minimap.useGeometry(minimap);
   const previews = useMemo(() => TurnPreviews.of(messages), [messages]);
   // The tick nearest the pointer, or picked by keyboard focus.
   const [pointed, setPointed] = useState<number | null>(null);

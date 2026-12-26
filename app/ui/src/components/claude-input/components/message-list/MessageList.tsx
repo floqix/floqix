@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Transition } from 'motion/react';
@@ -148,8 +148,8 @@ export function MessageList({
   const rollbackable = useMemo(() => Rollback.points(messages), [messages]);
   // The jump-to-latest button shows while the list isn't following and isn't at its
   // end. Not following isn't enough: the end can come to you, with nowhere to jump.
-  const following = useSyncExternalStore(follow.subscribe, follow.isFollowing);
-  const atEnd = useSyncExternalStore(minimap.subscribe, () => minimap.getSnapshot().atEnd);
+  const following = FollowEnd.useFollowing(follow);
+  const atEnd = Minimap.useAtEnd(minimap);
   // The same functions from one render to the next, so a message's Turn isn't drawn
   // again only because the list was: renderText while the folder stays the same, and
   // what a turn's buttons call (see TurnHandlers).

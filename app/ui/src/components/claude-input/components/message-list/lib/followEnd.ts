@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import type { ChatMessage } from '@/lib/bridge';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 
 // Keeps a scrolling list at its end while you're reading there, so the newest thing in
 // it holds its distance from what sits under the list. MessageList uses it for the
@@ -27,8 +28,8 @@ import type { ChatMessage } from '@/lib/bridge';
 //   (jumpToLatest, the button that shows while you're away from the end), brings you
 //   back to the end even from far up: the list follows again at once, cuts to a screen
 //   short of the end and glides the rest.
-// - Whether the list is following can be watched (subscribe, isFollowing), as
-//   JumpToLatest's button shows only while it isn't.
+// - Whether the list is following can be watched (useFollowing), as JumpToLatest's
+//   button shows only while it isn't.
 // - A wheel, touch or key that could take you up, or anything you do on the minimap
 //   (pause), stops a glide where it is and holds the following for 250ms, so the
 //   scroll it causes decides.
@@ -66,7 +67,7 @@ export class FollowEnd {
   private readonly getContent: () => HTMLElement | null;
   private readonly getSpacer: () => HTMLElement | null;
   private following = true;
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
   // Where our last move sent the list, and while it glides there, where the glide
   // started and when it was last aimed: scroll events in between are the glide's.
   private sentTo: number | null = null;
@@ -136,6 +137,12 @@ export class FollowEnd {
     useLayoutEffect(() => follower.current?.setLive(live), [live]);
 
     return follower.current;
+  }
+
+  // Whether follow keeps the list at its end now, for the component that calls it, drawn
+  // again each time that starts or stops.
+  static useFollowing(follow: FollowEnd) {
+    return ChangeNotifier.useValue(follow.changes, () => follow.following);
   }
 
   // How far below the top of the scrolling list a message you sent parks, in px: where
@@ -233,13 +240,6 @@ export class FollowEnd {
     this.endHold();
     this.toEnd(true);
   };
-
-  readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  };
-
-  readonly isFollowing = () => this.following;
 
   // How far down the list is scrolled, or while it glides, will be once it lands.
   headedFor() {
@@ -365,7 +365,7 @@ export class FollowEnd {
   private setFollowing(value: boolean) {
     if (this.following === value) return;
     this.following = value;
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 
   // Sizes the spacer under the conversation so that, at the end, the latest message
