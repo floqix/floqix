@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MockClaudeCli } from '../../../host/src/claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../../../host/src/claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
+import type { HostServerUpdate } from '../../../host/src/host-server-update/hostServerUpdate.ts';
 import { Processes } from '../../../host/src/processes/processes.ts';
 import { Server } from '../../../host/src/server/server.ts';
 import { Testing } from '../../../host/src/testing.ts';
@@ -35,12 +36,14 @@ export class TestHostServer {
     this.server = server;
   }
 
-  // A host server, listening, which installs Claude Code with claudeInstaller.
-  static async start(claudeInstaller = new MockClaudeInstaller()) {
+  // A host server, listening, which installs Claude Code with claudeInstaller, and updates
+  // itself with update, if it does.
+  static async start(claudeInstaller = new MockClaudeInstaller(), update?: HostServerUpdate) {
     const folder = Testing.tempFolder();
     const processes = new Processes({ dataDir: path.join(folder, 'data'), claude: new MockClaudeCli(), claudeInstaller });
     const socketPath = Testing.socketPath();
-    return new TestHostServer(folder, processes, socketPath, await Server.listen(socketPath, processes));
+    const server = await Server.listen(socketPath, processes, undefined, undefined, undefined, undefined, undefined, update);
+    return new TestHostServer(folder, processes, socketPath, server);
   }
 
   // host-server connect, started, joined to the server: what docker exec or ssh runs on a

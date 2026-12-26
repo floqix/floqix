@@ -6,7 +6,8 @@
 // (host/src/protocol.ts), a line of JSON each way: it sends the app's requests and
 // resolves each with its answer (request), and hands on the events of the processes the
 // connection follows as they come (onEvent). open says hello first, as the server takes
-// nothing else before it, and keeps the version the server answers with (version).
+// nothing else before it, and keeps the version the server answers with (version), and
+// whether it can update itself (updatesItself).
 //
 // The connection ends when the command does, as when the network drops or the container
 // stops, or when it's closed (close): a request still waiting for its answer then rejects
@@ -64,8 +65,10 @@ export class HostServerConnection {
   private errors = '';
   // Why the connection ended, once it has.
   private endedBecause: string | undefined;
-  // The version the server answered hello with, or null for one from before servers said.
+  // The version the server answered hello with, or null for one from before servers said,
+  // and whether it said that it can update itself.
   private serverVersion: HostVersion = null;
+  private serverUpdatesItself = false;
 
   private constructor(command: ConnectCommand) {
     this.command = command;
@@ -93,8 +96,9 @@ export class HostServerConnection {
     const connection = new HostServerConnection(command);
     const late = setTimeout(() => connection.endWith("The container didn't answer."), HostServerConnection.HELLO_MS);
     try {
-      const { version } = await connection.request('hello', { protocol: HostServerConnection.PROTOCOL_VERSION, kind });
+      const { version, updatesItself } = await connection.request('hello', { protocol: HostServerConnection.PROTOCOL_VERSION, kind });
       connection.serverVersion = version ?? null;
+      connection.serverUpdatesItself = updatesItself ?? false;
       return connection;
     } catch (error) {
       connection.close();
@@ -122,6 +126,12 @@ export class HostServerConnection {
   // by hand, or null for one from before servers said.
   version() {
     return this.serverVersion;
+  }
+
+  // Whether the host server can update itself (see update in Requests), as it said in hello,
+  // which one from before servers could doesn't.
+  updatesItself() {
+    return this.serverUpdatesItself;
   }
 
   // Whether error, which a request was rejected with, says that the host server doesn't

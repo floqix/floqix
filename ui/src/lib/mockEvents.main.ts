@@ -4,7 +4,8 @@
 // after about as long as it would take. With --mock-hosts=<folder>, each happens once
 // there's a file named after it in that folder, so that a test can hold the app at a
 // moment to take its screenshot, and then have it go on. The install of Claude Code fails
-// instead while there's a file named installed-failed, which says why.
+// instead while there's a file named installed-failed, which says why, and so does a host
+// server's update with updated-failed.
 import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -12,8 +13,10 @@ import { app } from 'electron';
 
 // What can happen: Docker starting on the local machine (docker-running), the container's
 // download coming (downloaded), the app's command running on a remote host (command-ran),
-// Claude Code being installed there or in the container (installed), and you signing in on Claude's page (signed-in).
-export type MockEvent = 'docker-running' | 'downloaded' | 'command-ran' | 'installed' | 'signed-in';
+// Claude Code being installed there or in the container (installed), you signing in on Claude's
+// page (signed-in), and a host server that updates itself installing its latest version
+// (updated).
+export type MockEvent = 'docker-running' | 'downloaded' | 'command-ran' | 'installed' | 'signed-in' | 'updated';
 
 export class MockEvents {
   // How often it looks for an event's file, in ms.

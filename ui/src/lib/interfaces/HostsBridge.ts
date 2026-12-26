@@ -2,6 +2,7 @@ import type {
   AppKeyResult,
   HostHealth,
   HostStatus,
+  HostUpdateResult,
   HostVersion,
   LocalSetupState,
   PairingRequest,
@@ -17,8 +18,9 @@ import type {
 // whether the app can reach each host it has, which the sidebar and the chats show (see
 // HostConnections in hostConnections.main.ts), and whether a session would work there (see
 // HostHealths in hostHealths.main.ts); which version each runs, beside the latest (see
-// LatestHostVersion in latestHostVersion.main.ts); and signing Claude in on each (see
-// HostSignIns in hostSignIns.main.ts).
+// LatestHostVersion in latestHostVersion.main.ts), and having one update itself to that (see
+// UpdateHostDialog.main.ts); and signing Claude in on each (see HostSignIns in
+// hostSignIns.main.ts).
 export interface HostsBridge {
   // The app's public key, generated the first time it's asked for, or what kept it from
   // being generated.
@@ -59,15 +61,19 @@ export interface HostsBridge {
   // comes to have the host.
   onHealth(listener: (id: number, health: HostHealth) => void): Unsubscribe;
   // The version of each host's host server that the app has connected to since it started,
-  // by the host's ID.
-  versions(): Promise<[id: number, version: HostVersion][]>;
-  // Calls listener with a host's ID and its version each time the app connects to it.
-  onVersion(listener: (id: number, version: HostVersion) => void): Unsubscribe;
+  // by the host's ID, and whether it can update itself (see update).
+  versions(): Promise<[id: number, version: HostVersion, updatesItself: boolean][]>;
+  // Calls listener with a host's ID and the same of it each time the app connects to it.
+  onVersion(listener: (id: number, version: HostVersion, updatesItself: boolean) => void): Unsubscribe;
   // The latest version of the host server published that this version of the app can use,
   // or null while the app hasn't found one.
   latestVersion(): Promise<string | null>;
   // Calls listener with the latest version each time it changes.
   onLatestVersion(listener: (version: string | null) => void): Unsubscribe;
+  // Has the host server on the host whose ID is id update itself to the latest version, and
+  // resolves once it has installed it, or with why it couldn't. It then restarts, and the app
+  // connects to it again, on the version onVersion says.
+  update(id: number): Promise<HostUpdateResult>;
   // Where signing Claude in has got to on each host it has been asked about, by the host's
   // ID.
   signIns(): Promise<[id: number, state: SignInState][]>;

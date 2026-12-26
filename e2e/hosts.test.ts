@@ -13,7 +13,8 @@
 // ui/src/components/sidebar/components/projects-section/ and the notes in its folders).
 // The sidebar's Hosts row opens the Hosts page, which lists the local machine and every
 // host, with the sessions on each, and where Claude can't work on one, whatever is wrong,
-// says Offline, with Reconnect, which goes through the steps that added it again (see
+// says Offline, with Reconnect, which goes through the steps that added it again; and Update
+// to, where a host's host server isn't the latest, which has it updated (see
 // ui/src/components/hosts-page/).
 // Docker, the remote host, the host server and the browser are mocks (--mock-hosts), and a
 // test can hold back what happens in them, to check what the app shows until it does
@@ -61,6 +62,15 @@ const RECONNECT_LOCALHOST = { selector: 'td button', name: 'Reconnect localhost'
 const RECONNECT_BUILD_BOX = { selector: 'td button', name: 'Reconnect build-box' };
 const DONE_BUTTON = { selector: '[role="dialog"] button', name: 'Done' };
 
+// The first version of a mock host's host server that updates itself (see
+// MockHosts.FIRST_TO_UPDATE_ITSELF in ui/src/lib/mockHosts.main.ts); build-box's Update to on
+// the Hosts page, and the dialog's Update; and why it couldn't update, in a test that has it
+// fail.
+const UPDATES_ITSELF = '1.6.5';
+const UPDATE_BUILD_BOX = { selector: 'button', name: 'Update build-box to 1.6.7' };
+const UPDATE_BUTTON = { selector: '[role="dialog"] button', name: 'Update' };
+const UPDATE_PROBLEM = "Couldn't download the latest version of the host server: curl: (6) Could not resolve host: floqix.com";
+
 // What claude 2.1.357 says in a chat once Anthropic has rejected Claude's sign-in.
 const SIGN_IN_REJECTED = 'Failed to authenticate: OAuth session expired and could not be refreshed';
 
@@ -82,9 +92,12 @@ const LOCAL_PROJECT = 'Its sessions run in the container on localhost, in /works
 const REPLY = 'The site builds with Vite, into dist/.';
 const TURN = new Turn().thinking().reply(REPLY).lines;
 
+// A turn that lasts for as long as a test does, with Claude at work all the while.
+const WORKING_TURN = new Turn().thinking().wait(TIMEOUT).reply(REPLY).lines;
+
 // How a test starts the app: as AppOptions say, with the events of held held back until
 // the test has them happen, and with each mock host on hostVersion of the host server until
-// it's recreated, rather than the latest.
+// it's updated, rather than the latest.
 type HostOptions = AppOptions & { held?: OutsideEvent[]; hostVersion?: string };
 
 // Turns on Containers and hosts in Settings' In development tab, in app, then goes back to
@@ -158,6 +171,13 @@ async function enterLinuxHost(app: App, address: string) {
 async function setUpLinuxHost(app: App) {
   await enterLinuxHost(app, 'build-box');
   await app.find(SIGN_IN_BUTTON);
+}
+
+// Leaves New project, in app, once it has added the host build-box, without signing Claude in
+// there, nor a project there.
+async function skipSignIn(app: App) {
+  await app.click({ selector: 'button', name: 'Sign in later' });
+  await app.click({ selector: '[role="dialog"] button', name: 'Cancel' });
 }
 
 // Creates a project, Site, in the container that app's New project has just added.
@@ -400,16 +420,69 @@ test('Update to, on the Hosts page, has the app update the container on the loca
   Screenshots.check({ 'hosts-page-updated': await app.screenshot() });
 });
 
-test('Update to, on the Hosts page, shows the command that updates an SSH host', { timeout: TIMEOUT }, async (t) => {
+test('Update to, on the Hosts page, offers to update a container on a remote host from there, and says that it stops Claude at work', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await hostsOn(t, { hostVersion: '1.6.3' });
-  await setUpLinuxHost(app);
-  await app.click({ selector: 'button', name: 'Sign in later' });
-  await app.click({ selector: '[role="dialog"] button', name: 'Cancel' });
+  const { app } = await remoteAddress(t, { claude: [WORKING_TURN], hostVersion: UPDATES_ITSELF });
+  await app.click(SIGN_IN_BUTTON);
+  await app.click({ selector: '[role="dialog"] button:enabled', name: 'New project on build-box' });
+  await app.click('My project');
+  await app.type('Site');
+  await app.click({ selector: 'button', name: 'Create project' });
+  await app.send('How does the site build?');
   await openHosts(app);
 
   // When
-  await app.click({ selector: 'button', name: 'Update build-box to 1.6.7' });
+  await app.click(UPDATE_BUILD_BOX);
+  await app.find(UPDATE_BUTTON);
+
+  // Then
+  Screenshots.check({ 'hosts-page-update-in-place': await app.screenshot() });
+});
+
+test('an SSH host that updates itself goes through its steps, and is then up to date', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app, events } = await hostsOn(t, { hostVersion: UPDATES_ITSELF, held: ['updated'] });
+  await setUpLinuxHost(app);
+  await skipSignIn(app);
+  await openHosts(app);
+  await app.click(UPDATE_BUILD_BOX);
+
+  // When
+  await app.click(UPDATE_BUTTON);
+  await app.find('Installing version 1.6.7');
+  const installing = await app.screenshot();
+  events.happen('updated');
+  await app.find('build-box is up to date');
+
+  // Then
+  Screenshots.check({ 'hosts-page-updating-in-place': installing, 'hosts-page-updated-in-place': await app.screenshot() });
+});
+
+test("a container on a remote host that couldn't update itself says why, with the command that updates it instead", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app, events } = await remoteAddress(t, { hostVersion: UPDATES_ITSELF, held: ['updated'] });
+  await skipSignIn(app);
+  await openHosts(app);
+  events.failUpdate(UPDATE_PROBLEM);
+  await app.click(UPDATE_BUILD_BOX);
+
+  // When
+  await app.click(UPDATE_BUTTON);
+  await app.find({ ...COMMAND, name: /docker run/ });
+
+  // Then
+  Screenshots.check({ 'hosts-page-update-failed': await app.screenshot({ mask: [COMMAND] }) });
+});
+
+test("Update to, on the Hosts page, shows the command that updates an SSH host whose host server can't update itself yet", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsOn(t, { hostVersion: '1.6.3' });
+  await setUpLinuxHost(app);
+  await skipSignIn(app);
+  await openHosts(app);
+
+  // When
+  await app.click(UPDATE_BUILD_BOX);
   await app.find({ ...COMMAND, name: /sudo sh/ });
 
   // Then

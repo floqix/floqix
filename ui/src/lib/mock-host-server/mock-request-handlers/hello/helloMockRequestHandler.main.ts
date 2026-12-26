@@ -1,4 +1,5 @@
-// Answers hello, with the version of the protocol the app speaks, and the host's version.
+// Answers hello, with the version of the protocol the app speaks, the host's version, and
+// whether it can update itself, which one that can't leaves out.
 import { HostServerConnection } from '../../../hostServerConnection.main.ts';
 import type { MockHost } from '../../../interfaces/MockHost.main.ts';
 import { MockRequestHandler } from '../mockRequestHandler.main.ts';
@@ -18,6 +19,7 @@ export class HelloMockRequestHandler extends MockRequestHandler {
   }
 
   handle() {
-    return new MockRequestOutput({ result: { protocol: HostServerConnection.PROTOCOL_VERSION, version: this.host.version ?? '' } });
+    const result = { protocol: HostServerConnection.PROTOCOL_VERSION, version: this.host.version ?? '' };
+    return new MockRequestOutput({ result: this.host.update ? { ...result, updatesItself: true } : result });
   }
 }

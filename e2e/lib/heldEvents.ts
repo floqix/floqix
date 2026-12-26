@@ -1,16 +1,17 @@
 import type { AppFolders } from './app-folders/appFolders.ts';
 
-// Something that happens outside the app as it sets a host up, or as Claude is signed in
-// there: Docker starting on the local machine, the container's download coming, the app's
-// command running on a remote host, Claude Code being installed, and you signing in on
-// Claude's page (see MockEvent in ui/src/lib/mockEvents.main.ts).
-export type OutsideEvent = 'docker-running' | 'downloaded' | 'command-ran' | 'installed' | 'signed-in';
+// Something that happens outside the app as it sets a host up or updates it, or as Claude is
+// signed in there: Docker starting on the local machine, the container's download coming, the
+// app's command running on a remote host, Claude Code being installed, you signing in on
+// Claude's page, and a host server installing its latest version (see MockEvent in
+// ui/src/lib/mockEvents.main.ts).
+export type OutsideEvent = 'docker-running' | 'downloaded' | 'command-ran' | 'installed' | 'signed-in' | 'updated';
 
 // What happens outside an app started with mocks of hosts (--mock-hosts), for a test that
 // checks what the app shows until it has: each of held is held back until the test has it
 // happen, and the rest has happened from the start, so the app waits for nothing else.
 export class HeldEvents {
-  private static readonly ALL: readonly OutsideEvent[] = ['docker-running', 'downloaded', 'command-ran', 'installed', 'signed-in'];
+  private static readonly ALL: readonly OutsideEvent[] = ['docker-running', 'downloaded', 'command-ran', 'installed', 'signed-in', 'updated'];
 
   // The app's command line, to start it with these events (see AppOptions.args).
   readonly args: string[];
@@ -33,5 +34,10 @@ export class HeldEvents {
   // happens (installed).
   failInstall(why: string) {
     this.folders.write(['events', 'installed-failed'], why);
+  }
+
+  // Has each update of a host server fail, for the reason why, until it happens (updated).
+  failUpdate(why: string) {
+    this.folders.write(['events', 'updated-failed'], why);
   }
 }

@@ -53,13 +53,15 @@ export class MockHostServer {
   // over a connection is.
   private async take(request: MockRequest) {
     await sleep(this.host.paceMs ?? 0);
-    this.answer(request);
+    await this.answer(request);
   }
 
-  // Answers a request as the host server would, with what the claude it's for does after it.
-  private answer(request: MockRequest) {
+  // Answers a request as the host server would, once it has the answer, with what the claude
+  // it's for does after it. The requests after it don't wait for that.
+  private async answer(request: MockRequest) {
     const output = this.handlers.handle(request);
-    this.send({ id: request.id, ...output.answer });
+    const answer = output.answer instanceof Promise ? await output.answer : output.answer;
+    this.send({ id: request.id, ...answer });
     output.afterReply();
   }
 

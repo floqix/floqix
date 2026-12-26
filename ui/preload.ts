@@ -96,6 +96,7 @@ expose('hosts', {
   onVersion: subscribe('hosts:version'),
   latestVersion: invoke('hosts:latest-version'),
   onLatestVersion: subscribe('hosts:latest-version'),
+  update: invoke('hosts:update'),
   signIns: invoke('hosts:sign-ins'),
   checkSignIn: invoke('hosts:check-sign-in'),
   installClaude: invoke('hosts:install-claude'),
