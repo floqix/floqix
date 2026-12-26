@@ -315,7 +315,7 @@ test("doesn't give a subscriber an event again that it failed to consume", async
   // When
   bus.publish(new RetainedNumberedEvent(1));
   await Testing.waitFor(() => taken.length > 0);
-  // Its turn comes after the one before would have been given again.
+  // By its turn, the one before would have been given again.
   bus.publish(new NumberedEvent(2));
   await Testing.waitFor(() => taken.includes(2));
 

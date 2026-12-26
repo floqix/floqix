@@ -3,8 +3,7 @@
 // one before. The event loop gets to go on before each, so however many wait, the server takes
 // in what claude prints and what the app asks for in between. One that the subscriber fails to
 // handle is logged, and it goes on to the next. One that stays on the bus until it's consumed is
-// in the queues of other subscribers too, and only one of them gets to handle it (see
-// UnconsumedEvents).
+// passed over when another subscriber got to it first (see UnconsumedEvents).
 import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
 import type { BusEvent } from '../bus-events/busEvent.ts';
 import type { UnconsumedEvents } from './unconsumedEvents.ts';
