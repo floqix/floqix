@@ -2,6 +2,7 @@
 // see THIRD_PARTY_NOTICES.md. Modified from the original: taking a Date.now() time, and
 // keeping itself up to date as the time passes (see TimeAgo).
 
+import { AgeWords } from '@/lib/ageWords';
 import { TimeAgo } from '@/lib/timeAgo';
 
 // How long since you last sent a message in the tab (at, a Date.now() time). While Claude
@@ -25,10 +26,10 @@ export function MessageAge({ at }: MessageAgeProps) {
   return (
     <time
       dateTime={new Date(at).toISOString()}
-      title={`Last message ${TimeAgo.inWords(age)}`}
+      title={`Last message ${AgeWords.inWords(age)}`}
       className={`absolute inset-y-0 right-2 flex items-center text-micro whitespace-nowrap text-passive tabular-nums ${MAKES_WAY}`}
     >
-      {TimeAgo.terse(age)}
+      {AgeWords.terse(age)}
     </time>
   );
 }

@@ -1,4 +1,4 @@
-// One thing that a check (check.ts and checkSshHost.ts, beside this file) checks.
+// One thing that a check (check.ts, in container/ and in ssh-host/) checks.
 export class CheckStep {
   // Runs it (run), and says how it went, by its name.
   static async run(name: string, run: () => unknown) {

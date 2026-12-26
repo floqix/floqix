@@ -23,8 +23,9 @@ export class Docker {
   private static readonly ANSWER_MS = 10_000;
 
   // The container's volumes, after its name, and where each goes in it, as the host's
-  // setup creates them (see AppContainer.VOLUMES in host/src/command-handlers/setup/setup/appContainer.ts), so a container the
-  // app started and one a command did keep the same things.
+  // setup creates them (see AppContainer.VOLUMES in
+  // host/src/host-server-setup/container/appContainer.ts), so a container the app started
+  // and one a command did keep the same things.
   private static readonly VOLUMES = [
     ['home', '/home/claude'],
     ['claude', '/home/claude/.claude'],

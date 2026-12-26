@@ -18,14 +18,14 @@ const NEW_FOR_MS = 1200;
 
 // A task's row in the Tasks page's table, a field in each column, as Jira's list has
 // them: a checkbox that selects it (selected, onSelect), its ID, which says the day the
-// task was created when you point at it, its name, or "New task" while it has none, which
-// opens its page (onOpen), its other fields, which you change in their cells (FieldCells,
-// from projects, onChange), then, once Claude has picked the task up in a session (session),
-// a button that opens that session (OpenSessionButton, onOpenSession), which says where it
-// is in line while it waits its turn (positionInLine), or that the session was deleted
-// (DeletedSessionNote), and a ⋮ whose menu edits the task, marks it as done or deletes it
-// (TaskMenu, onDelete). What you do is reported with the
-// task's ID, or the session's.
+// task was created when you point at it, and whether Claude created it, its name, or "New
+// task" while it has none, which opens its page (onOpen), its other fields, which you change
+// in their cells (FieldCells, from projects, onChange), then, once Claude has picked the task
+// up in a session (session), a button that opens that session (OpenSessionButton,
+// onOpenSession), which says where it is in line while it waits its turn (positionInLine), or
+// that the session was deleted (DeletedSessionNote), and a ⋮ whose menu edits the task, marks
+// it as done or deletes it (TaskMenu, onDelete). What you do is reported with the task's ID,
+// or the session's.
 //
 // As the user asked, a click on the row itself, such as on its ID or the empty space in a
 // cell, rather than on one of its buttons, opens the task, as its name does (onOpen). With
@@ -41,9 +41,10 @@ const NEW_FOR_MS = 1200;
 //
 // The row of a task just created lights up once (ArrivalGlow), and its name takes the
 // focus, which brings the row into view, wherever sorting and grouping put it. While you
-// add tasks by name, the focus stays in the last row instead (see CreateTaskRow). The row
-// also lights up as Claude starts on the task in its session (session, if it has one),
-// together with the session's row in the sidebar (see SidebarTab).
+// add tasks by name, the focus stays in the last row instead (see CreateTaskRow). That of
+// one Claude created only lights up, as you didn't ask for it to be shown, and may be reading
+// another. The row also lights up as Claude starts on the task in its session (session, if it
+// has one), together with the session's row in the sidebar (see SidebarTab).
 //
 // Its look: a 40px row with a hairline under it, the checkbox showing while you point at
 // the row, while it has the keyboard's focus or once it's selected; the ID in 12px grey,
@@ -99,7 +100,7 @@ export function TaskRow({
     [dragRef],
   );
   // The clock may have been set back since, which puts the task's time ahead of now.
-  const isNew = Math.abs(Date.now() - task.createdAt) < NEW_FOR_MS;
+  const isNew = !task.createdBy && Math.abs(Date.now() - task.createdAt) < NEW_FOR_MS;
 
   useEffect(() => {
     if (isNew && document.activeElement === document.body) nameRef.current?.focus();

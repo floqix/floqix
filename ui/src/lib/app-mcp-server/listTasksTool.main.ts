@@ -30,7 +30,7 @@ export class ListTasksTool implements AppMcpTool {
   // What the list starts with, which says what each of its lines holds.
   private static readonly HEADING = 'ID: name | status | priority | project';
 
-  // What Claude is told once you've deleted the last task.
+  // What Claude is told while there's no task.
   private static readonly NONE = "There are no tasks on the user's Tasks page.";
 
   readonly name = ListTasksTool.NAME;

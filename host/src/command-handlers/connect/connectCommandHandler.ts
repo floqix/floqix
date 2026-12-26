@@ -7,7 +7,7 @@
 // the container for an SSH host asks for one, so it's told which it reached instead.
 import net from 'node:net';
 import { ServerLog } from '../../serverLog.ts';
-import { ServerSettings } from '../serverSettings.ts';
+import { ServerSettings } from '../../server-settings/serverSettings.ts';
 import { WrongHostKind } from '../../wrongHostKind.ts';
 import { CommandHandler } from '../commandHandler.ts';
 import type { CommandInput } from '../commandInput.ts';

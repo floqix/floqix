@@ -5,6 +5,9 @@ import type { Project, Task } from './bridge.ts';
 // day it was created. Node runs it too, for the main process and the tests, and finds our
 // files by their paths, with .ts.
 export class TaskFields {
+  // The longest name a task takes, in characters, as long as a session's.
+  static readonly MAX_NAME = 100;
+
   static readonly STATUSES: { value: Task['status']; label: string }[] = [
     { value: 'none', label: 'No status' },
     { value: 'todo', label: 'To do' },
@@ -29,7 +32,7 @@ export class TaskFields {
   private static readonly DAY_AND_YEAR = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 
   // The ID the app shows for a task, such as T-12, as Linear does for an issue.
-  static displayId(task: Task) {
+  static displayId(task: Pick<Task, 'id'>) {
     return `T-${task.id}`;
   }
 
@@ -52,9 +55,11 @@ export class TaskFields {
     return projects.find((project) => project.id === projectId)?.name ?? 'No project';
   }
 
-  // The day a task was created, such as "Dec 18".
+  // The day a task was created, such as "Dec 18", or "Dec 18 by Claude" for one that Claude
+  // created.
   static createdLabel(task: Task) {
     const created = new Date(task.createdAt);
-    return created.getFullYear() === new Date().getFullYear() ? TaskFields.DAY.format(created) : TaskFields.DAY_AND_YEAR.format(created);
+    const day = created.getFullYear() === new Date().getFullYear() ? TaskFields.DAY.format(created) : TaskFields.DAY_AND_YEAR.format(created);
+    return task.createdBy ? `${day} by Claude` : day;
   }
 }

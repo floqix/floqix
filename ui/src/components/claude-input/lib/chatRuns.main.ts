@@ -1,8 +1,10 @@
 // Runs in the main process (see the top of main.ts): the runs of the chats' claudes that
 // the main process keeps (see Run), until the page has saved what came of them.
 import type { WebContents } from 'electron';
-import type { Chat } from '../../../lib/bridge.ts';
+import type { Chat, ChatMessage } from '../../../lib/bridge.ts';
+import type { ConversationNow } from '../../../lib/interfaces/ConversationNow.main.ts';
 import { ClaudeRuns } from './claudeRuns.main.ts';
+import { Conversation } from './conversation.ts';
 import type { Run } from './interfaces/Run.main.ts';
 
 export class ChatRuns {
@@ -29,6 +31,22 @@ export class ChatRuns {
   // Whether claude still works on a run of the tab with the ID tabId.
   static atWork(tabId: number) {
     return [...ChatRuns.runs.values()].some((run) => run.tabId === tabId && !run.finished);
+  }
+
+  // Whether claude waits on you, in a run of the tab with the ID tabId, to allow or deny
+  // something, or to answer its questions.
+  static asking(tabId: number) {
+    return [...ChatRuns.runs.values()].some((run) => run.tabId === tabId && !run.finished && run.permissions.length > 0);
+  }
+
+  // What has been said in the conversation of the tab with the ID tabId, whose messages the
+  // page last saved (saved): those, with the answers that have come since, and the steps of
+  // what claude still works on.
+  static conversationNow(tabId: number, saved: ChatMessage[]): ConversationNow {
+    const runs = [...ChatRuns.runs.values()].filter((run) => run.tabId === tabId);
+    const messages = Conversation.withAnswers(saved, runs.flatMap((run) => run.answers));
+    const atWork = runs.filter((run) => !run.finished);
+    return atWork.length > 0 ? { messages, steps: atWork.flatMap((run) => run.steps) } : { messages };
   }
 
   // The ID of the tab of each run kept, once for each run.

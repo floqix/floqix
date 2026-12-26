@@ -1,6 +1,6 @@
 // Tests for the one-time pairing codes (pairing.ts): what's taken as a code, and how a
-// host proves one it keeps for an app's key. scripts/check.ts pairs with a container
-// itself, over SSH, as the app does.
+// host proves one it keeps for an app's key. scripts/container/check.ts pairs with a
+// container itself, over SSH, as the app does, and scripts/ssh-host/check.ts with an SSH host.
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';

@@ -1,6 +1,0 @@
-#!/bin/sh
-# What claude runs as its browser on a Linux host as the app signs it in: it hands the page to
-# the host server, which has the app open it on the local machine (see src/command-handlers/open-link/openedLink.ts). A
-# program of its own, as claude takes a browser's name alone, with no arguments. install.sh
-# puts it at ~/.floqix/bin/floqix-browser.
-exec "$HOME/.floqix/bin/floqix" open-link "$1"

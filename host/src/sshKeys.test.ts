@@ -1,5 +1,6 @@
-// Tests for the container's SSH server's keys (sshKeys.ts): what it takes as an app's key,
-// and how it authorizes one. scripts/check.ts logs in to the server itself, in the image.
+// Tests for the keys of the host server's own SSH server (sshKeys.ts): what it takes as an
+// app's key, and how it authorizes one. scripts/container/check.ts and
+// scripts/ssh-host/check.ts log in to the server itself, on each kind of host.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
