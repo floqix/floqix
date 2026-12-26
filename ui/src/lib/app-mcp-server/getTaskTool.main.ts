@@ -44,17 +44,18 @@ export class GetTaskTool implements AppMcpTool {
   }
 
   // The task Claude asks for (input), as it is now: a field to a line, by the names the
-  // Tasks page shows, with the session it's from, when a Claude created it, and then its
-  // description, with the images you added to it, if any.
+  // Tasks page shows, with the session whose Claude created it or changed what it says, when
+  // one did, and then its description, with the images you added to it, if any.
   call(input: unknown) {
     const task = this.finder.find(input);
     if (!task) return { text: this.finder.notFound(input), isError: true };
+    const claudesPart = TaskFields.claudesPart(task);
     const fields = [
       TaskFields.idAndName(task),
       `Status: ${TaskFields.statusLabel(task.status)}`,
       `Priority: ${TaskFields.priorityLabel(task.priority)}`,
       `Project: ${TaskFields.projectName(task.projectId, this.tasks.projects())}`,
-      ...(task.createdBy ? [`Created by: Claude in ${SessionFields.idAndTitle({ id: task.createdBy.tabId, title: task.createdBy.title })}`] : []),
+      ...(claudesPart ? [`${claudesPart.did === 'created' ? 'Created' : 'Changed'} by: Claude in ${SessionFields.idAndTitle({ id: claudesPart.author.tabId, title: claudesPart.author.title })}`] : []),
     ];
     const text = `${fields.join('\n')}\n\n${task.description.trim() || 'It has no description.'}`;
     const images = GetTaskTool.imagesOf(task);

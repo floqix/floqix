@@ -7,7 +7,7 @@ import type { SavedTasks } from './savedTasks.main.ts';
 export class SessionTask {
   // What Claude is told once its session no longer works on a task (see now).
   static readonly GONE =
-    'This session works on no task any more: the user has deleted the task, or put it in another project, where another session has picked it up.';
+    'This session works on no task any more: the task has been deleted, or put in another project, where another session has picked it up.';
 
   // The session's ID, and the tasks on the Tasks page, among which its own is.
   private readonly tabId: number;

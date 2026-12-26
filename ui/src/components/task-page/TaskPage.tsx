@@ -6,18 +6,20 @@ import { TaskEditor } from '@/components/task-editor/TaskEditor';
 import { TaskImages } from '@/components/task-editor/lib/taskImages';
 import { TaskText } from '@/components/task-editor/lib/taskText';
 import type { Project, Tab, Task } from '@/lib/bridge';
+import { TaskFields } from '@/lib/taskFields';
 import { ToDoNote } from '@/lib/toDoNote';
-import { CreatedByNote } from './components/CreatedByNote';
+import { ByClaudeNote } from './components/ByClaudeNote';
 import { SavedNote } from './components/SavedNote';
 
 // A task's page (task), which opens in the Tasks page's place, in the chat's: the task in
 // the editor every task's page is drawn with (TaskEditor), headed "Task", and for one that
-// Claude created, in which session (CreatedByNote), whose chat it opens if you haven't deleted
-// it since (creator), as Open session does the other's, below. What you type or
-// pick goes to onChange, with nothing to save, as Linear's and Notion's pages keep theirs:
-// a project as you pick it, from projects, and the name and description once you stop
-// typing for a moment, as you leave the field, and as the page closes (see TaskText), so
-// that a key draws only this page. Once it has handed on a change, it says so (SavedNote).
+// Claude created, or changed what it says, in which session (ByClaudeNote), whose chat it
+// opens if you haven't deleted it since (author), as Open session does the other's, below.
+// What you type or pick goes to onChange, with nothing to save, as Linear's and Notion's
+// pages keep theirs: a project as you pick it, from projects, and the name and description
+// once you stop typing for a moment, as you leave the field, and as the page closes (see
+// TaskText), so that a key draws only this page. Once it has handed on a change, it says so
+// (SavedNote).
 // It opens with the cursor at the end of the description, or, for a task with no name, as
 // New task created them before it asked for one, in the name. A name you empty comes
 // back. Tasks, over the page, goes back to the Tasks page (onBack). The page is made
@@ -39,16 +41,17 @@ import { SavedNote } from './components/SavedNote';
 interface TaskPageProps {
   task: Task;
   session: Tab | undefined;
-  creator: Tab | undefined;
+  author: Tab | undefined;
   projects: Project[];
   onChange: (changes: Partial<Omit<Task, 'id'>>) => void;
   onOpenSession: (id: number) => void;
   onBack: () => void;
 }
 
-export function TaskPage({ task, session, creator, projects, onChange, onOpenSession, onBack }: TaskPageProps) {
+export function TaskPage({ task, session, author, projects, onChange, onOpenSession, onBack }: TaskPageProps) {
   const [saved, setSaved] = useState(false);
   const [started] = useState(task.status !== 'none');
+  const claudesPart = TaskFields.claudesPart(task);
   const text = TaskText.useTaskText(task, handleChange, { keepsName: true });
   const images = TaskImages.useTaskImages(task.images, (added) => handleChange({ images: added }));
 
@@ -79,7 +82,7 @@ export function TaskPage({ task, session, creator, projects, onChange, onOpenSes
       label={
         <>
           Task
-          {task.createdBy && <CreatedByNote createdBy={task.createdBy} session={creator} onOpenSession={onOpenSession} />}
+          {claudesPart && <ByClaudeNote did={claudesPart.did} author={claudesPart.author} session={author} onOpenSession={onOpenSession} />}
         </>
       }
       text={text}

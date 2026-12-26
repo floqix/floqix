@@ -1,6 +1,6 @@
 // The list of projects, with a change made to it, and the tasks that are for them once some
-// of them go.
-import type { Project, TaskDraft } from '@/lib/bridge';
+// of them go. Its test runs it in Node, which finds our files by their paths, with .ts.
+import type { Project, TaskDraft } from '../../../../lib/bridge.ts';
 
 export class ProjectList {
   // The projects, with the one whose ID is projectId opened if it's folded, to show a tab
@@ -16,5 +16,11 @@ export class ProjectList {
   static tasksWithout<T extends TaskDraft>(tasks: T[], ids: number[]) {
     const forThem = (task: T) => task.projectId !== null && ids.includes(task.projectId);
     return tasks.some(forThem) ? tasks.map((task) => (forThem(task) ? { ...task, projectId: null } : task)) : tasks;
+  }
+
+  // The ID of the project that Claude has a task be for (projectId): null, for none, when
+  // you've just deleted that project, which leaves it out of projects.
+  static idForTask(projects: Project[], projectId: number | null) {
+    return projects.some((project) => project.id === projectId) ? projectId : null;
   }
 }

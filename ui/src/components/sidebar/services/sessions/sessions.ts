@@ -60,9 +60,10 @@
 // The Tasks row, under Projects, opens the Tasks page in the chat's place as they do
 // (page 'tasks'), a row to each task, each written down for Claude, as a ticket is for a
 // teammate: { id, name, description, images, projectId, status, priority, createdAt,
-// createdBy }, projectId being the project it's for, or null for none, status where it stands
-// (see Task), none for a new one, priority how much it matters, createdAt when it was created,
-// and createdBy the session whose Claude created it, when it wasn't you. A click
+// createdBy, changedBy }, projectId being the project it's for, or null for none, status where
+// it stands (see Task), none for a new one, priority how much it matters, createdAt when it was
+// created, createdBy the session whose Claude created it, when it wasn't you, and changedBy the
+// one whose Claude changed what one of yours says. A click
 // on a task's name opens the task's page in the page's place (page 'task', openTaskId),
 // whose back button goes back to the Tasks page. Either stays open through a reload. What
 // you pick in a task's row, in the bar for the rows selected, or on the task's page changes
@@ -114,6 +115,7 @@ import type { Chat, Host, PermissionRequest, Project, ProjectAccess, SavedSessio
 import { SessionStore } from '@/services/session-store/sessionStore';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
+import { TaskFields } from '@/lib/taskFields';
 import type { SettingsTab } from '@/components/settings-page/SettingsPage';
 import { ConcurrencyLimit } from './concurrencyLimit';
 import { DeletedSessions } from './deletedSessions';
@@ -185,18 +187,24 @@ export class Sessions {
     Notifications.onOpen((id) => {
       if (this.now.tabs.some((tab) => tab.id === id)) this.selectTab(id);
     });
-    // The status Claude sets for a task, the one its session works on or another (see
-    // SetTaskStatusTool in src/lib/app-mcp-server/), is the task's from then on, unless
-    // you've just set the task to To do. One at To do whose session was deleted has none to
-    // pick it up, so it takes the status.
-    store.onTaskStatus((id, status) => {
-      if (this.now.tasks.some((task) => task.id === id && (task.status !== 'todo' || task.sessionDeleted))) this.changeTasks([id], { status });
+    // What Claude changes of a task, the one its session works on or another, such as its
+    // status or its description (see SetTaskStatusTool and UpdateTaskTool in
+    // src/lib/app-mcp-server/), is so from then on, unless you've just set the task to To do,
+    // for a session to pick it up as it was.
+    store.onTaskChanged((id, changes) => {
+      const task = this.now.tasks.find((each) => each.id === id);
+      if (!task || TaskFields.waitsToBePickedUp(task)) return;
+      const { projectId } = changes;
+      this.changeTasks([id], projectId === undefined ? changes : { ...changes, projectId: ProjectList.idForTask(this.now.projects, projectId) });
     });
     // A task Claude creates, in any session (see CreateTaskTool there), goes after the others,
     // with no status, so Claude starts on it only once you've set it to To do.
     store.onTaskCreated((task) => {
       this.change({ tasks: [...this.now.tasks, this.items.taskFromClaude(task, this.now.projects)] });
     });
+    // Tasks Claude deletes, once you've allowed it in a chat (see DeleteTasksTool there), go as
+    // those you delete yourself do.
+    store.onTasksDeleted(this.deleteTasks);
     // What you let the sessions in a project read, as Claude asks you to in a chat (see
     // RequestAccessTool there), holds until you revoke it, unless either project has been
     // deleted since Claude asked.
@@ -318,7 +326,7 @@ export class Sessions {
   // none, or the one it works on isn't at To do.
   readonly taskPromptOf = (tab: Tab) => {
     const task = this.now.tasks.find((each) => each.id === tab.taskId);
-    return task?.status === 'todo' ? TaskPrompt.of(task, tab.lastMessageAt !== undefined) : undefined;
+    return task?.status === 'todo' ? TaskPrompt.of(task, tab) : undefined;
   };
 
   // The images that go with that message: those of the task the tab works on, if it has any.

@@ -17,8 +17,10 @@
 // To do, from that menu or with Start, which its row, its page and the bar have while it
 // has no status, or created there with Create and start, which Claude picks up in a
 // session of its own, setting its status as it goes, and which Open, in the task's row,
-// and Open session, on its page, open; and a task that Claude creates from a chat, whose
-// page says which one it came from (see ui/src/components/tasks-page/,
+// and Open session, on its page, open; and the tasks that Claude works with from a chat:
+// one it creates, whose page says which chat it came from; one it changes, whose page shows
+// that while it's open, and says the same; and those it deletes, once you've allowed it on
+// the card that lists them (see ui/src/components/tasks-page/,
 // ui/src/components/task-page/, ui/src/components/task-editor/ and NewTaskPage in
 // ui/src/components/, and their notes).
 import assert from 'node:assert/strict';
@@ -265,6 +267,36 @@ async function withCreatedTask(t: TestContext): Promise<App> {
   await app.send('Mulch the beds with straw');
   await app.find('Worked for 2s');
   return app;
+}
+
+// Claude changing T-1, which had no description, while it does something else, once there has
+// been time to open the task's page.
+const CHANGING = new Turn()
+  .call('read-1', 'Read', { file_path: 'notes.txt' })
+  .result('read-1', 'The community garden opened in April.')
+  .wait(3_000)
+  .updateTask('task-1', 'request-1', 'Order straw', { name: 'Order twelve bales of straw', description: 'Three bales are left, and the beds take twelve. Ask the farm on Mill Lane first.' })
+  .reply('The beds are mulched. There is little straw left, so I added how much to order to its task.').lines;
+
+// The row at the end of the conversation while Claude works, which never holds still: its
+// dots beat, a band of light sweeps its words, and its timer counts.
+const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
+
+// Claude's request to delete T-1 and T-3, as claude sends one for a tool that only you may
+// answer for (see DeleteTasksTool in ui/src/lib/app-mcp-server/), and a turn in which Claude
+// makes it and, allowed, goes on.
+const UNWANTED = { ids: ['T-1', 'T-3'] };
+const ASK_DELETE = { tool_name: 'mcp__floqix__delete_tasks', display_name: 'floqix - Delete tasks (MCP)', input: UNWANTED, requires_user_interaction: true, tool_use_id: 'delete-1' };
+const DELETING = new Turn()
+  .call('delete-1', 'mcp__floqix__delete_tasks', UNWANTED)
+  .ask('ask-1', ASK_DELETE)
+  .result('delete-1', "Deleted 2 tasks:\nT-1: Water the new beds\nT-3: Fix the shed's door")
+  .reply('Both are gone, so the compost is all that is left to do.').lines;
+
+// Has Claude ask, in app, to delete those two.
+async function askToDelete(app: App) {
+  await app.send('The shed and its beds are going, so delete their tasks');
+  await app.find('Do you want to delete these 2 tasks?');
 }
 
 // Opens that task's page, from the Tasks page.
@@ -1224,6 +1256,48 @@ test('once that session is deleted, the page still says its title, with nothing 
 
   // Then
   Screenshots.check({ 'task-page-creator-deleted': await app.screenshot() });
+});
+
+test("what Claude changes of a task in a chat shows on the task's page while it's open, with the session it came from", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await garden(t, [{ id: 1, name: 'Order straw', description: '', projectId: 1, status: 'none', priority: 'none', createdAt: daysBefore(1) }]).startApp({ claude: [CHANGING] });
+  await app.send('Mulch the beds with straw');
+  await app.click(TASKS_ROW);
+
+  // When
+  await app.click(taskName('Order straw'));
+  await app.find(/^Three bales are left/);
+  await app.find({ name: 'Projects, 1 unread' });
+  await app.find(SKILLS_READ);
+
+  // Then
+  Screenshots.check({ 'task-page-changed-by-claude': await app.screenshot() });
+});
+
+test('Claude asks before it deletes tasks, with a list of them', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await garden(t, GARDEN_TASKS).startApp({ claude: [DELETING] });
+
+  // When
+  await askToDelete(app);
+
+  // Then
+  Screenshots.check({ 'tasks-claude-delete-asks': await app.screenshot({ mask: [THINKING_ROW] }) });
+});
+
+test('Allow once there deletes them', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await garden(t, GARDEN_TASKS).startApp({ claude: [DELETING] });
+  await askToDelete(app);
+
+  // When
+  await app.click('Allow once');
+  await app.find(/^Worked for/);
+  await app.click(TASKS_ROW);
+  await app.find(TASKS_PAGE);
+
+  // Then
+  Screenshots.check({ 'tasks-claude-deleted': await app.screenshot() });
 });
 
 test("an image pasted into a new task's description shows over it", { timeout: TIMEOUT }, async (t) => {
