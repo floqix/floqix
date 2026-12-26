@@ -15,7 +15,6 @@
 //
 // claude's page opens in the browser on the local machine, or in an app started with
 // --mock-hosts, whose hosts are mocks, in a mock of it (MockBrowser).
-import { BrowserWindow } from 'electron';
 import type { SignInState } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import type { HostClient } from '../host-clients/host-client/hostClient.main.ts';
@@ -83,7 +82,7 @@ export class HostSignIns {
   // Tells every window that the sign-in on the host of client has got to state, and once
   // Claude is signed in there, has the host check itself.
   private static tell(client: HostClient, state: SignInState) {
-    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'hosts:sign-in', client.host.id, state);
+    Bridge.sendToAll('hosts:sign-in', client.host.id, state);
     if (state.step === 'signed-in') HostHealths.of(client)?.checkNow();
   }
 }

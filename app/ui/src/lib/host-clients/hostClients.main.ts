@@ -28,7 +28,7 @@
 // with --mock-claude, whose chats on the local machine need no host server there, that is one.
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { app, BrowserWindow } from 'electron';
+import { app } from 'electron';
 import type { Host, HostStatus, HostVersion } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import { HostClient } from './host-client/hostClient.main.ts';
@@ -140,8 +140,8 @@ export class HostClients {
     const made = HostClients.newHost(host, () => HostClients.open(host));
     const { connection } = made;
     connection.onStatus((status) => {
-      if (status === 'connected') HostClients.tellVersion(host.id, connection.version() ?? null);
-      HostClients.tell(host.id, status);
+      if (status === 'connected') Bridge.sendToAll('hosts:version', host.id, connection.version() ?? null);
+      Bridge.sendToAll('hosts:status', host.id, status);
     });
     connection.connect();
     return made;
@@ -182,16 +182,6 @@ export class HostClients {
   private static names() {
     HostClients.processNames ??= HostProcessNames.inFolder(app.getPath('userData'));
     return HostClients.processNames;
-  }
-
-  // Tells every window that the status of the host whose ID is id is now status.
-  private static tell(id: number, status: HostStatus) {
-    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'hosts:status', id, status);
-  }
-
-  // Tells every window the version of the host server on the host whose ID is id.
-  private static tellVersion(id: number, version: HostVersion) {
-    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'hosts:version', id, version);
   }
 
   // The hosts in what the page saved (tabs) that say how they're reached, each checked, as
