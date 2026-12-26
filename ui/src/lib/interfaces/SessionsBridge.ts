@@ -18,12 +18,15 @@ export interface SessionsBridge {
   saveChat(id: number, chat: Chat): Promise<void>;
   // Removes the conversation of the tab with the ID id.
   deleteChat(id: number): Promise<void>;
-  // Calls listener each time Claude sets a task's status, with the task's ID. It returns a
-  // function that stops the calls.
-  onTaskStatus(listener: (taskId: number, status: Task['status'], number: number) => void): () => void;
+  // Calls listener each time Claude changes a task, with the task's ID and what it changed of
+  // it, such as its status. It returns a function that stops the calls.
+  onTaskChanged(listener: (taskId: number, changes: Partial<Omit<Task, 'id'>>, number: number) => void): () => void;
   // Calls listener each time Claude creates a task, with the task. It returns a function that
   // stops the calls.
   onTaskCreated(listener: (task: Task, number: number) => void): () => void;
+  // Calls listener each time Claude deletes tasks, once you've allowed it, with their IDs. It
+  // returns a function that stops the calls.
+  onTasksDeleted(listener: (taskIds: number[], number: number) => void): () => void;
   // Calls listener each time you let the sessions in one project read those in another, as
   // Claude asked you to in a chat. It returns a function that stops the calls.
   onAccessAllowed(listener: (access: ProjectAccess, number: number) => void): () => void;

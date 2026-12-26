@@ -52,6 +52,18 @@ test('a task that Claude created says in which session, for Claude to read that 
   assert.deepEqual(answer, { text: expected });
 });
 
+test('so does a task of yours that Claude changed', () => {
+  // Given
+  const tool = toolOnTask(new MockSavedTabs({ changedBy: { tabId: 2, title: 'Plan the week' } }));
+
+  // When
+  const answer = tool.call({});
+
+  // Then
+  const expected = ['T-12: Water the tomatoes', 'Status: In progress', 'Priority: High', 'Project: Garden', 'Changed by: Claude in S-2: Plan the week', '', 'The south bed first.'].join('\n');
+  assert.deepEqual(answer, { text: expected });
+});
+
 test('Claude reads a task by its ID in a session that works on none', () => {
   // Given
   const tool = toolOnNoTask(new MockSavedTabs());

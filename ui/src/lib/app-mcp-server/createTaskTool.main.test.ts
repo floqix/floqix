@@ -74,41 +74,17 @@ test('a project that there is none of is an error that names them all, and creat
   assert.deepEqual({ says, isError, tasks: sessions.saved.tasks?.length }, { says: true, isError: true, tasks: 1 });
 });
 
-test('a name is put on one line, as the Tasks page has it', () => {
-  // Given
-  const sessions = new MockSavedTabs();
-  const tool = toolOf(sessions);
-
-  // When
-  tool.call({ name: ' Mulch\n  the beds ' });
-
-  // Then
-  assert.equal(sessions.saved.tasks?.at(-1)?.name, 'Mulch the beds');
-});
-
-test('a name that is missing, blank or longer than a task takes is an error that says so', () => {
+test('a name that is missing, or that a task does not take, is an error that says so', () => {
   // Given
   const tool = toolOf(new MockSavedTabs());
-  const inputs = [undefined, {}, { name: ' \n ' }, { name: 'M'.repeat(101) }];
+  const inputs = [undefined, {}, { name: ' \n ' }];
 
   // When
   const answers = inputs.map((input) => tool.call(input));
 
   // Then
   const missing = { text: 'name must say what there is to do.', isError: true };
-  const long = { text: "name must be at most 100 characters, and it's 101. The rest can go in description.", isError: true };
-  assert.deepEqual(answers, [missing, missing, missing, long]);
-});
-
-test('a name as long as a task takes is no error', () => {
-  // Given
-  const tool = toolOf(new MockSavedTabs());
-
-  // When
-  const answer = tool.call({ name: 'M'.repeat(100) });
-
-  // Then
-  assert.equal(answer.isError, undefined);
+  assert.deepEqual(answers, [missing, missing, missing]);
 });
 
 test('the same task again, as when both calls of one that timed out come late, is there once', () => {

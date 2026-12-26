@@ -11,6 +11,7 @@ import { TaskFields } from '../taskFields.ts';
 import type { AppMcpTool } from './interfaces/AppMcpTool.main.ts';
 import { ProjectFinder } from './projectFinder.main.ts';
 import { ProjectSessions } from './projectSessions.main.ts';
+import { TaskName } from './taskName.main.ts';
 import { ToolInput } from './toolInput.main.ts';
 
 export class CreateTaskTool implements AppMcpTool {
@@ -32,7 +33,7 @@ export class CreateTaskTool implements AppMcpTool {
     inputSchema: {
       type: 'object',
       properties: {
-        name: { type: 'string', description: `What there is to do, on one line of at most ${TaskFields.MAX_NAME} characters.` },
+        name: TaskName.ARGUMENT,
         description: {
           type: 'string',
           description: 'What Claude is to do, with all it needs to know for it, such as the files, commands and decisions it comes down to. Leave it out when the name says it all.',
@@ -65,18 +66,16 @@ export class CreateTaskTool implements AppMcpTool {
   // Claude may call again, and both calls come once the app is back.
   call(input: unknown) {
     const given = new ToolInput(input);
-    const name = given.text('name')?.replace(/\s+/g, ' ');
-    if (name === undefined) return { text: 'name must say what there is to do.', isError: true };
-    if (name.length > TaskFields.MAX_NAME) {
-      return { text: `name must be at most ${TaskFields.MAX_NAME} characters, and it's ${name.length}. The rest can go in description.`, isError: true };
-    }
+    const name = new TaskName(given.textOrEmpty('name') ?? '');
+    const problem = name.problem();
+    if (problem !== undefined) return { text: problem, isError: true };
     const projects = ProjectSessions.of(this.sessions);
     const finder = new ProjectFinder(projects);
     const wanted = given.text('project');
     const project = wanted === undefined ? ProjectSessions.withSession(projects, this.tabId) : finder.find(wanted);
     if (wanted !== undefined && !project) return { text: finder.notFound(wanted), isError: true };
 
-    const draft = { name, description: given.text('description') ?? '', projectId: project?.id ?? null };
+    const draft = { name: name.value, description: given.text('description') ?? '', projectId: project?.id ?? null };
     const already = this.tasks.createdAs(draft, this.tabId);
     if (already) {
       return { text: `This session has created that task already, so nothing changed: it's ${TaskFields.idAndName(already)}, at ${TaskFields.statusLabel(already.status)}.` };

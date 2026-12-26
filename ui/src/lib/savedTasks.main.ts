@@ -1,25 +1,38 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: every task on the Tasks page, which the app's own MCP server lets the Claude
-// of any session list, read, set the status of and add to (see ListTasksTool, GetTaskTool,
-// SetTaskStatusTool and CreateTaskTool in app-mcp-server/). They're read from the saved
-// sessions each time, as you may change a task, or delete it, while Claude works.
-import type { SavedTabs, Task, TaskDraft } from './bridge.ts';
+// of any session list, read, set the status of, add to, change and, once you've allowed it,
+// delete (see ListTasksTool, GetTaskTool, SetTaskStatusTool, CreateTaskTool, UpdateTaskTool and
+// DeleteTasksTool in app-mcp-server/). They're read from the saved sessions each time, as you
+// may change a task, or delete it, while Claude works.
+import type { SavedTabs, Task, TaskAuthor, TaskDraft } from './bridge.ts';
 import { TaskFields } from './taskFields.ts';
 
 // A task as Claude writes it, with no images.
 type ClaudeTaskDraft = Omit<TaskDraft, 'images'>;
 
-export class SavedTasks {
-  // How the saved sessions are read, and how a task's status is set there, by its ID, and a
-  // new task added (see SessionStore in sessionStore.main.ts).
-  private readonly savedTabs: () => SavedTabs | undefined;
-  private readonly saveStatus: (taskId: number, status: Task['status']) => void;
-  private readonly saveNew: (task: Task) => void;
+// What changes of a task: each of its fields that does, as it is from then on; and what
+// Claude may change of one besides its status.
+type TaskChanges = Partial<Omit<Task, 'id'>>;
+export type ClaudeTaskChanges = Partial<Pick<Task, 'name' | 'description' | 'priority' | 'projectId'>>;
 
-  constructor(savedTabs: () => SavedTabs | undefined, saveStatus: (taskId: number, status: Task['status']) => void, saveNew: (task: Task) => void) {
+export class SavedTasks {
+  // How the saved sessions are read, and how a task is changed there, by its ID, a new one
+  // added, and tasks deleted, by their IDs (see SessionStore in sessionStore.main.ts).
+  private readonly savedTabs: () => SavedTabs | undefined;
+  private readonly saveChanges: (taskId: number, changes: TaskChanges) => void;
+  private readonly saveNew: (task: Task) => void;
+  private readonly saveWithout: (taskIds: number[]) => void;
+
+  constructor(
+    savedTabs: () => SavedTabs | undefined,
+    saveChanges: (taskId: number, changes: TaskChanges) => void,
+    saveNew: (task: Task) => void,
+    saveWithout: (taskIds: number[]) => void,
+  ) {
     this.savedTabs = savedTabs;
-    this.saveStatus = saveStatus;
+    this.saveChanges = saveChanges;
     this.saveNew = saveNew;
+    this.saveWithout = saveWithout;
   }
 
   // The saved sessions (saved) with task, one that create has just made, after the others. Its
@@ -29,6 +42,16 @@ export class SavedTasks {
   static withNew(saved: SavedTabs, task: Task): SavedTabs {
     const id = Math.max(task.id, saved.nextTaskId ?? 1);
     return { ...saved, tasks: [...(saved.tasks ?? []), { ...task, id }], nextTaskId: id + 1 };
+  }
+
+  // The saved sessions (saved) with the task whose ID is taskId changed (changes).
+  static withChanged(saved: SavedTabs, taskId: number, changes: TaskChanges): SavedTabs {
+    return { ...saved, tasks: saved.tasks?.map((task) => (task.id === taskId ? { ...task, ...changes } : task)) };
+  }
+
+  // The saved sessions (saved) without the tasks whose IDs are taskIds.
+  static without(saved: SavedTabs, taskIds: number[]): SavedTabs {
+    return { ...saved, tasks: saved.tasks?.filter((task) => !taskIds.includes(task.id)) };
   }
 
   // Every task as it is now, in the order you keep them on the Tasks page. One saved before
@@ -67,15 +90,34 @@ export class SavedTasks {
   // Creates the task that the Claude of the session whose ID is tabId has written (draft), for
   // the Tasks page to show after the others, with no status or priority, and gives it back.
   create(draft: ClaudeTaskDraft, tabId: number): Task {
-    const saved = this.savedTabs();
-    const title = saved?.tabs.find((tab) => tab.id === tabId)?.title ?? `Session ${tabId}`;
-    const task: Task = { ...draft, id: saved?.nextTaskId ?? 1, status: 'none', priority: 'none', createdAt: Date.now(), createdBy: { tabId, title } };
+    const id = this.savedTabs()?.nextTaskId ?? 1;
+    const task: Task = { ...draft, id, status: 'none', priority: 'none', createdAt: Date.now(), createdBy: this.author(tabId) };
     this.saveNew(task);
     return task;
   }
 
+  // Changes task as the Claude of the session whose ID is tabId has it (changes), for the
+  // Tasks page to show. A task of yours whose name or description that changes keeps the
+  // session, so it says that its words aren't all yours. One that a Claude created says so
+  // already.
+  change(task: Task, changes: ClaudeTaskChanges, tabId: number) {
+    const rewords = changes.name !== undefined || changes.description !== undefined;
+    this.saveChanges(task.id, rewords && !task.createdBy ? { ...changes, changedBy: this.author(tabId) } : changes);
+  }
+
   // Sets the status of task, for the Tasks page to show.
   setStatus(task: Task, status: Task['status']) {
-    if (task.status !== status) this.saveStatus(task.id, status);
+    if (task.status !== status) this.saveChanges(task.id, { status });
+  }
+
+  // Deletes tasks, for the Tasks page to show without them.
+  delete(tasks: Task[]) {
+    this.saveWithout(tasks.map((task) => task.id));
+  }
+
+  // The session whose ID is tabId, as a task that its Claude has written keeps it.
+  private author(tabId: number): TaskAuthor {
+    const title = this.savedTabs()?.tabs.find((tab) => tab.id === tabId)?.title ?? `Session ${tabId}`;
+    return { tabId, title };
   }
 }

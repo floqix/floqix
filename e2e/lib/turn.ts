@@ -93,6 +93,12 @@ export class Turn {
     return this.appTool(id, request, 'create_task', task, `Created T-1: ${task.name}, in the project Garden. Claude picks it up once the user starts it on the Tasks page.`);
   }
 
+  // Claude changing T-1 on the Tasks page, which was called was, to have the name and the
+  // description given, in the call with the ID id (see appTool).
+  updateTask(id: string, request: string, was: string, { name, description }: { name: string; description: string }) {
+    return this.appTool(id, request, 'update_task', { id: 'T-1', name, description }, `Changed T-1: ${name}. Before the change:\nName: ${was}\nDescription: none`);
+  }
+
   // How close the account is to its usage limit, as claude reports it during a turn:
   // percent of the five-hour window used, which resets at resetsAt (a Date.now() time).
   // Claude Code warns of it, until it's reached at 100%.

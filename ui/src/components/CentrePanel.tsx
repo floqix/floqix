@@ -13,6 +13,7 @@ import { TaskPage } from '@/components/task-page/TaskPage';
 import { TasksPage } from '@/components/tasks-page/TasksPage';
 import type { Chat, Host, PermissionRequest, Project, SavedSessions, Tab, Task, TaskDraft, TaskImage } from '@/lib/bridge';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
+import { TaskFields } from '@/lib/taskFields';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { SessionStore } from '@/services/session-store/sessionStore';
 
@@ -325,7 +326,7 @@ export function CentrePanel({
               <TaskPage
                 task={openTask}
                 session={sessionOf(openTask)}
-                creator={tabs.find((tab) => tab.id === openTask.createdBy?.tabId)}
+                author={tabs.find((tab) => tab.id === TaskFields.claudesPart(openTask)?.author.tabId)}
                 projects={projects}
                 onChange={(changes) => onChangeTasks([openTask.id], changes)}
                 onOpenSession={onOpenTab}

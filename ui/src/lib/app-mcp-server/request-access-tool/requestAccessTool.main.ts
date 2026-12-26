@@ -13,6 +13,7 @@ import { ListSessionsTool } from '../list-sessions-tool/listSessionsTool.main.ts
 import { ProjectFinder } from '../projectFinder.main.ts';
 import { ProjectSessions } from '../projectSessions.main.ts';
 import { ToolInput } from '../toolInput.main.ts';
+import { UnaskedCall } from '../unaskedCall.main.ts';
 import { AccessRequest } from './accessRequest.main.ts';
 
 // What Claude asks for: that the sessions in its own project (own) may read those in another
@@ -75,18 +76,15 @@ export class RequestAccessTool implements AppMcpTool {
   }
 
   // Tells Claude whether its project's sessions may read those in the other now. It never lets
-  // them itself: your Allow does (see AccessRequest), so a call that Claude Code made without
-  // asking you, as one from before it knew requiresUserInteraction would where you've turned
-  // its permission prompts off, changes nothing.
-  call(input: unknown) {
+  // them itself: your Allow does (see AccessRequest), so a call you weren't asked about changes
+  // nothing.
+  call(input: unknown): { text: string; isError?: boolean } {
     const asked = this.askedFor(input);
     if ('problem' in asked) return { text: asked.problem, isError: true };
     if (this.access.allows(asked.own.id, asked.project.id)) {
       return { text: `This session can read those in ${asked.project.heading()}. ${RequestAccessTool.READ_SESSION} reads one by its ID.` };
     }
-    const text =
-      "The user wasn't asked, so nothing has changed: Claude Code made this call without asking them, which an old version does in some permission modes. Tell the user, who can update Claude Code on this machine or switch this session to Manual mode.";
-    return { text, isError: true };
+    return UnaskedCall.ANSWER;
   }
 
   // What Claude asks for with input.
