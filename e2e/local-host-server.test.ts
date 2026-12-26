@@ -2,6 +2,7 @@
 // sessions there (see LocalHostServer in app/ui/src/lib/host-connections/). The claude is a
 // mock, but a program of its own (see InstalledClaude), as the one --mock-claude gives runs
 // inside the app, without the host server.
+import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { InstalledClaude } from './lib/installedClaude.ts';
@@ -25,4 +26,22 @@ test('a session on the local machine has its answer from a claude that the host 
 
   // Then
   Screenshots.check({ 'local-session-answered': await app.screenshot({ mask: [WORKED_FOR] }) });
+});
+
+test('a message to a session on the local machine goes through the event bus of the app, then that of the host server', { timeout: TIMEOUT, skip: !InstalledClaude.CAN_INSTALL }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  InstalledClaude.install(folders, [new Turn().reply('The beds are watered.').lines]);
+  const app = await folders.startApp();
+
+  // When
+  await app.send('How are the beds?');
+  await app.find(/^Worked for/);
+  await app.click({ selector: 'button', name: 'Performance' });
+  await app.click({ selector: '[role="tab"]', name: /^Events/ });
+  await app.find({ selector: 'table button', name: /^MessageReceivedEvent/ });
+  const events = await app.texts({ selector: 'table button' });
+
+  // Then
+  assert.deepEqual(events, ['MessageReceivedEvent', 'MessageSentEvent']);
 });

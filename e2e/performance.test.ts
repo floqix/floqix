@@ -4,7 +4,7 @@
 // took, which differs from one run to the next, and with it which rows and tables show,
 // and which of its tabs are marked, so its tests check what it's made of, the sections
 // under each of its tabs, and how they're laid out, rather than a screenshot. Only its Events
-// tab, which lists what the event bus received, has screenshots, of events that the tests add.
+// tab, which lists what the event buses received, has screenshots, of events that the tests add.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ProcessEventLostEvent } from '../app/host/src/bus-events/processEventLostEvent.ts';
@@ -12,6 +12,7 @@ import { SessionStateChangedEvent, type SessionState } from '../app/host/src/bus
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
+import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
@@ -150,6 +151,22 @@ test('a click on an event opens its metadata beside the table, or over it in the
 
   // Then
   Screenshots.check({ 'performance-event-metadata': beside, 'performance-event-metadata-narrow': over });
+});
+
+test('the Events tab has a message that you send, which the app puts on an event bus of its own', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [new Turn().reply('The beds are watered.').lines] });
+
+  // When
+  await app.send('How are the beds?');
+  await app.click({ selector: 'button', name: 'Performance' });
+  await app.click({ selector: '[role="tab"]', name: /^Events/ });
+  await app.click({ selector: 'table button', name: /^MessageSentEvent/ });
+  await app.find('Metadata');
+  const [metadata = ''] = await app.texts({ selector: 'pre' });
+
+  // Then
+  assert.equal(JSON.parse(metadata).message.content, 'How are the beds?');
 });
 
 test('opening a session from the Performance page goes back to its chat', { timeout: TIMEOUT }, async (t) => {
