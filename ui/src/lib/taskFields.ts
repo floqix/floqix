@@ -55,9 +55,11 @@ export class TaskFields {
     return projects.find((project) => project.id === projectId)?.name ?? 'No project';
   }
 
-  // The day a task was created, such as "Dec 18".
+  // The day a task was created, such as "Dec 18", or "Dec 18 by Claude" for one that Claude
+  // created.
   static createdLabel(task: Task) {
     const created = new Date(task.createdAt);
-    return created.getFullYear() === new Date().getFullYear() ? TaskFields.DAY.format(created) : TaskFields.DAY_AND_YEAR.format(created);
+    const day = created.getFullYear() === new Date().getFullYear() ? TaskFields.DAY.format(created) : TaskFields.DAY_AND_YEAR.format(created);
+    return task.createdBy ? `${day} by Claude` : day;
   }
 }

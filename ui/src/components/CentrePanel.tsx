@@ -291,6 +291,7 @@ export function CentrePanel({
               <TaskPage
                 task={openTask}
                 session={sessionOf(openTask)}
+                creator={tabs.find((tab) => tab.id === openTask.createdBy?.tabId)}
                 projects={projects}
                 onChange={(changes) => onChangeTasks([openTask.id], changes)}
                 onOpenSession={onOpenTab}
