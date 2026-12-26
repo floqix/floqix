@@ -1,8 +1,10 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: a mock of Claude Code's installer on a host, which MockHostServer runs when the
-// app asks it to install Claude Code there. It installs nothing: it prints what Anthropic's
-// installer printed in a container of the app's in December 2026, and goes as the host says
-// (see install in MockHost), after which Claude Code counts as installed there.
+// app asks it to install Claude Code there. It installs nothing: it prints the line the host
+// server prints once it has downloaded Anthropic's installer, then what that installer
+// printed in a container of the app's in December 2026. It downloads Claude Code, as it seems
+// to, for as long as the host says (see install in MockHost), and sets it up at once after,
+// after which Claude Code counts as installed there.
 import type { ProcessEvent, ProcessEventBody } from '../../../../host/src/protocol.ts';
 import type { MockHost } from '../interfaces/MockHost.main.ts';
 
@@ -23,7 +25,7 @@ export class MockClaudeInstaller {
   }
 
   async run() {
-    this.tell({ type: 'stdout', data: 'Setting up Claude Code...\n\nChecking installation…\nInstalling Claude Code native build stable…\n' });
+    this.tell({ type: 'stdout', data: "Downloaded Anthropic's installer.\n" });
     try {
       await this.host.install?.();
     } catch (error) {
@@ -33,6 +35,7 @@ export class MockClaudeInstaller {
     }
     if (this.ended) return;
     this.host.install = undefined;
+    this.tell({ type: 'stdout', data: 'Setting up Claude Code...\n\nChecking installation…\nInstalling Claude Code native build stable…\n' });
     this.tell({ type: 'stdout', data: '✔ Claude Code successfully installed!\n' });
     this.end({ type: 'exit', code: 0, signal: null });
   }

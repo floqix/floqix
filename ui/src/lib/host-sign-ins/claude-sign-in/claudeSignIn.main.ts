@@ -130,14 +130,16 @@ export class ClaudeSignIn {
   // Runs Claude Code's installer there, and asks claude whether it's signed in once it's
   // installed, as an account signed in before stays so when the container is recreated.
   private async runInstaller() {
-    const installer = new ClaudeInstaller(this.connection);
+    const installer = new ClaudeInstaller(this.connection, (stage) => {
+      if (this.installer === installer) this.tell({ step: 'installing', stage });
+    });
     this.installer = installer;
-    this.tell({ step: 'installing' });
+    this.tell({ step: 'installing', stage: installer.stage() });
     const problem = await installer.outcome();
     if (this.installer !== installer) return;
     this.installer = undefined;
     if (problem === undefined) await this.askClaude();
-    else this.tell({ step: 'not-installed', problem });
+    else this.tell({ step: 'not-installed', problem, failedAt: installer.stage() });
   }
 
   private start() {
