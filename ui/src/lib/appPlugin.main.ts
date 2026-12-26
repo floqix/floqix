@@ -1,8 +1,10 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: where the app's own Claude Code plugin is, and the skills in it, which come
 // with the app (see plugin/CLAUDE.md in the app's folder). Every chat's claude starts
-// with the plugin, so every session has them (see ClaudeInput.main.ts), and the Skills
-// page lists them as system skills (see SkillsPage.main.ts).
+// with the plugin, so every session has them (see ClaudeStart), one on the local machine
+// from its folder (see args) and one in a container or on an SSH host from its files, which
+// the app sends there (see files), and the Skills page lists them as system skills (see
+// SkillsPage.main.ts).
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -15,6 +17,9 @@ export class AppPlugin {
 
   // The file that makes a folder a skill, named as Claude Code names it.
   private static readonly SKILL_FILE = 'SKILL.md';
+
+  // The plugin's notes, for those who work on it, which claude has no use for.
+  private static readonly NOTES = 'CLAUDE.md';
 
   // Where the plugin is, given the app's folder (appPath, as Electron's app.getAppPath()
   // gives it). Run from source, it's in the app's folder. Packed into an installer, the
@@ -30,6 +35,20 @@ export class AppPlugin {
   // there, so that claude still starts.
   static args(folder: string) {
     return fs.existsSync(folder) ? ['--plugin-dir', folder] : [];
+  }
+
+  // The text of each file of the plugin in folder but its notes, by its path in the folder,
+  // with slashes, for the host server to start a claude on a host with, as claude there can't
+  // reach the folder (see start in host/src/interfaces/Requests.ts); or undefined when the
+  // plugin isn't there, so that claude still starts.
+  static files(folder: string): Record<string, string> | undefined {
+    if (!fs.existsSync(folder)) return undefined;
+    const files = fs
+      .readdirSync(folder, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)))
+      .filter((file) => file !== AppPlugin.NOTES);
+    return Object.fromEntries(files.map((file) => [file.split(path.sep).join('/'), fs.readFileSync(path.join(folder, file), 'utf8')]));
   }
 
   // The folders of the skills in the plugin in folder, A to Z: each folder in its skills

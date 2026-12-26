@@ -31,7 +31,7 @@ Claude in a container or on an SSH host can't reach the skills on the local mach
 - Turned on or off while the host is offline, a skill waits for it, across runs of the app. Claudes running in the project load their skills again once one changes.
 - Taking a skill off the page deletes its copies on hosts, which the dialog says. Removing a host or a project from the app leaves what's there as it is.
 - Everything in the skill's folder is copied but `.git`, up to 20 MB, and the details say so, as secrets in it would leave the local machine. A link that leads out of the folder fails the skill, rather than have it arrive without a part.
-- System skills aren't synced yet.
+- System skills need no sync, as the app gives them to each claude it starts on a host (see `plugin/CLAUDE.md` in the app's folder), so their details have no Synced to.
 
 ## MCP servers
 

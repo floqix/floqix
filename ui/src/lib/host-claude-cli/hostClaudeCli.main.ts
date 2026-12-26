@@ -10,6 +10,9 @@
 // is also told which claude to run (claude), as the app finds it. ClaudeInstaller, which
 // extends it, has the host server run Claude Code's installer in the same way.
 //
+// With plugin, claude there starts with the app's own plugin too, whose files the app sends
+// along, as claude can't reach the local machine's (see AppPlugin).
+//
 // With links, the app also opens the pages claude opens in a browser, as a container has
 // none: each comes as an event (link), and the page can redirect that browser back to
 // claude, which waits for it on the host, as claude's sign-in does (visit).
@@ -49,6 +52,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   private readonly args: string[];
   private readonly cwd: string | undefined;
   private readonly links: boolean;
+  private readonly plugin: Record<string, string> | undefined;
   private readonly claude: ClaudeProgram | undefined;
   private readonly inputs: HostInputs;
   private readonly events = new ProcessEventHandlers(this, (exit) => this.ended(exit));
@@ -77,8 +81,9 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
 
   // Starts claude with args, in the folder cwd on the host connection reaches, or in the
   // home folder there, as the process named name, as soon as the app can reach the host;
-  // with links, for the app to open the pages it opens in a browser (see above), and on
-  // the local machine, with the claude to run (claude).
+  // with links, for the app to open the pages it opens in a browser, and with the files of
+  // the app's own plugin (plugin; see above); and on the local machine, with the claude to
+  // run (claude).
   // Given how far the app that ran before had got with it (left), it's running already (see
   // takeUp).
   constructor(
@@ -86,7 +91,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     name: string,
     args: string[],
     cwd: string | undefined,
-    { links = false, claude, left }: { links?: boolean; claude?: ClaudeProgram; left?: HostClaudeProgress } = {},
+    { links = false, plugin, claude, left }: { links?: boolean; plugin?: Record<string, string>; claude?: ClaudeProgram; left?: HostClaudeProgress } = {},
   ) {
     super();
     this.connection = connection;
@@ -94,6 +99,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     this.args = args;
     this.cwd = cwd;
     this.links = links;
+    this.plugin = plugin;
     this.claude = claude;
     this.left = left;
     this.inputs = new HostInputs(left?.inputs, left?.unconfirmed);
@@ -233,8 +239,15 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   // Sends the request that has the host server (server) start claude, and resolves with its
   // answer.
   protected requestStart(server: HostServerConnection): Promise<StartedProcess> {
-    const { name, args, cwd, links, claude } = this;
-    return server.request('start', { process: name, args, ...(cwd === undefined ? {} : { cwd }), ...(links ? { links } : {}), ...(claude ? { claude } : {}) });
+    const { name, args, cwd, links, plugin, claude } = this;
+    return server.request('start', {
+      process: name,
+      args,
+      ...(cwd === undefined ? {} : { cwd }),
+      ...(links ? { links } : {}),
+      ...(plugin ? { plugin } : {}),
+      ...(claude ? { claude } : {}),
+    });
   }
 
   // Takes claude up on a new connection (server): the events after the last the app has

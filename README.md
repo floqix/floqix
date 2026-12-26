@@ -177,7 +177,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 
 ## Not built yet
 
-- In a container or on an SSH host: restoring the files in a rollback, attaching files other than images, and the skills that come with the app, as Claude there can't reach your local machine's files; picking a project's folder on an SSH host rather than typing its path, as the app can't list the folders there; and a session's CPU and memory usage there, in the side panel's Performance tab.
+- In a container or on an SSH host: restoring the files in a rollback, and attaching files other than images, as Claude there can't reach your local machine's files; picking a project's folder on an SSH host rather than typing its path, as the app can't list the folders there; and a session's CPU and memory usage there, in the side panel's Performance tab.
 - Previews of a page that a server serves, such as a dev server's: for now, a page Claude shows you is one it wrote in a file.
 - Dictation in a language other than English.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.
