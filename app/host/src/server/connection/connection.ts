@@ -3,17 +3,18 @@
 // What each request asks for is RequestHandlers' to do. It's the listener of the processes
 // it follows, which send it their events.
 import type { Readable, Writable } from 'node:stream';
+import type { HostServerUpdate } from '../../host-server-update/hostServerUpdate.ts';
 import type { HostHealth } from '../../hostHealth.ts';
 import { IncomingLines } from '../../incomingLines.ts';
 import type { Listener } from '../../interfaces/Listener.ts';
-import type { Requests } from '../../interfaces/Requests.ts';
 import type { Pairing } from '../../pairing.ts';
 import type { Processes } from '../../processes/processes.ts';
-import type { HostKind, Method, Response } from '../../protocol.ts';
+import type { HostKind, Response } from '../../protocol.ts';
 import { Refusal } from '../../refusal.ts';
 import { IncomingRequest } from './incomingRequest.ts';
 import { InvalidRequest } from './invalidRequest.ts';
 import { RequestHandlers } from './request-handlers/requestHandlers.ts';
+import type { RequestOutput } from './request-handlers/requestOutput.ts';
 
 export class Connection implements Listener {
   // The longest request a connection may send, in characters. A message to claude can carry
@@ -33,7 +34,7 @@ export class Connection implements Listener {
   // Serves one connection: answers the requests that come in on input, a line each, in the
   // order they come (see protocol.ts for those that take longer), on output, which is the same
   // stream for a socket, on a server that runs on kind, at version, and checks its host's
-  // health (health), if it does.
+  // health (health) and updates itself (update), if it does.
   constructor(
     input: Readable,
     output: Writable,
@@ -43,10 +44,11 @@ export class Connection implements Listener {
     kind: HostKind,
     version: string,
     health?: HostHealth,
+    update?: HostServerUpdate,
   ) {
     this.output = output;
     this.log = log;
-    this.requests = new RequestHandlers(processes, this, log, pairing, kind, version, health);
+    this.requests = new RequestHandlers(processes, this, log, pairing, kind, version, health, update);
     log('a connection opened');
 
     input.setEncoding('utf8');
@@ -87,13 +89,16 @@ export class Connection implements Listener {
     this.reply({ id, error: { message: error instanceof Error ? error.message : String(error) } });
   }
 
-  // Answers the request id, for method, once answer has resolved, with what it resolved
-  // with, or with why it rejected. The requests after it don't wait for that.
-  private replyLater(id: number | string, method: string, answer: Promise<Requests[Method]['result']>) {
-    answer.then(
-      (result) => this.reply({ id, result }),
-      (error: unknown) => this.replyFailure(id, method, error),
-    );
+  // Answers the request id, for method, once output's answer has resolved, with what it
+  // resolved with, or with why it rejected. The requests after it don't wait for that.
+  private async replyLater(id: number | string, method: string, output: RequestOutput) {
+    try {
+      this.reply({ id, result: await output.result });
+    } catch (error) {
+      this.replyFailure(id, method, error);
+      return;
+    }
+    output.afterReply();
   }
 
   // Answers the request in line, or says why line isn't one.
@@ -110,8 +115,11 @@ export class Connection implements Listener {
   private carryOut({ id, method, params }: IncomingRequest) {
     try {
       const output = this.requests.handle(method, params);
-      if (output.result instanceof Promise) this.replyLater(id, method, output.result);
-      else this.reply({ id, result: output.result });
+      if (output.result instanceof Promise) {
+        void this.replyLater(id, method, output);
+        return;
+      }
+      this.reply({ id, result: output.result });
       output.afterReply();
     } catch (error) {
       this.replyFailure(id, method, error);

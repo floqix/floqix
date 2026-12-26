@@ -12,11 +12,14 @@ import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
 import { MockHealthChecks } from '../health-checks/mockHealthChecks.ts';
+import type { HostServerUpdate } from '../host-server-update/hostServerUpdate.ts';
+import { MockHostServerUpdate } from '../host-server-update/mockHostServerUpdate.ts';
 import { HostHealth } from '../hostHealth.ts';
 import { MessageDispatcher } from '../messageDispatcher.ts';
 import { Pairing } from '../pairing.ts';
 import { Processes } from '../processes/processes.ts';
 import { Protocol, type HostKind, type Response } from '../protocol.ts';
+import { Refusal } from '../refusal.ts';
 import { RecordingConnection } from './recordingConnection.ts';
 import { Server } from './server.ts';
 import { Testing } from '../testing.ts';
@@ -26,13 +29,21 @@ const HAS_GIT = !spawnSync('git', ['--version']).error;
 // A server for the test t, which runs the mock claude, and the mock of its installer, at a
 // socket of its own (at), as one that runs on kind, the container unless another is given,
 // and proves the pairing codes of pairing, if it's given any, at version, if it's given one,
-// and checks its host's health, if it's given that, with an event bus of its own, unless it's
-// given one. It's closed, and its processes ended, when the test ends.
-async function startServer(t: TestContext, pairing?: Pairing, kind?: HostKind, version?: string, health?: HostHealth, eventBus = new EventBus()) {
+// and checks its host's health, and updates itself, if it's given that, with an event bus of its
+// own, unless it's given one. It's closed, and its processes ended, when the test ends.
+async function startServer(
+  t: TestContext,
+  pairing?: Pairing,
+  kind?: HostKind,
+  version?: string,
+  health?: HostHealth,
+  eventBus = new EventBus(),
+  update?: HostServerUpdate,
+) {
   const processes = new Processes({ dataDir: Testing.tempFolder(), claude: new MockClaudeCli(), claudeInstaller: new MockClaudeInstaller(), eventBus });
   new MessageDispatcher(processes, eventBus);
   const at = Testing.socketPath();
-  const server = await Server.listen(at, processes, () => {}, pairing, kind, version, health);
+  const server = await Server.listen(at, processes, () => {}, pairing, kind, version, health, update);
   t.after(async () => {
     server.close();
     await processes.shutdown(2000);
@@ -59,6 +70,13 @@ async function greeted(t: TestContext) {
 // The same, to a server that runs on kind and checks its host's health.
 async function greetedWithHealth(t: TestContext, health: HostHealth, kind: HostKind = 'container') {
   const app = await connectTo(t, await startServer(t, undefined, kind, undefined, health));
+  await app.request('hello', { protocol: Protocol.VERSION });
+  return app;
+}
+
+// The same, to a server that updates itself.
+async function greetedWithUpdate(t: TestContext, update: HostServerUpdate) {
+  const app = await connectTo(t, await startServer(t, undefined, undefined, undefined, undefined, undefined, update));
   await app.request('hello', { protocol: Protocol.VERSION });
   return app;
 }
@@ -253,6 +271,17 @@ test('answers hello with the server’s own version', async (t) => {
 
   // Then
   assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '1.6.7' } });
+});
+
+test('says in its answer to hello that it can update itself, when it can', async (t) => {
+  // Given
+  const app = await connectTo(t, await startServer(t, undefined, 'container', '1.6.7', undefined, undefined, new MockHostServerUpdate('1.7.0')));
+
+  // When
+  const response = await app.request('hello', { protocol: Protocol.VERSION });
+
+  // Then
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '1.6.7', updatesItself: true } });
 });
 
 test('answers an app only once it has said hello with the server’s protocol', async (t) => {
@@ -853,6 +882,82 @@ test('rejects health on a server that doesn’t check its host’s', async (t) =
 
   // Then
   assert.ok(rejected(response, /doesn't check its host's health/), JSON.stringify(response));
+});
+
+test('updates itself when the app asks, and answers with the version it has installed', async (t) => {
+  // Given
+  const app = await greetedWithUpdate(t, new MockHostServerUpdate('1.7.0'));
+
+  // When
+  const response = await app.request('update', {});
+
+  // Then
+  assert.deepEqual(response, { id: response.id, result: { version: '1.7.0' } });
+});
+
+test('restarts once it has answered that it has updated itself', async (t) => {
+  // Given
+  const update = new MockHostServerUpdate('1.7.0');
+  const app = await greetedWithUpdate(t, update);
+
+  // When
+  await app.request('update', {});
+
+  // Then
+  assert.equal(update.restarts, 1);
+});
+
+test('goes on, without restarting, while its update is being installed', async (t) => {
+  // Given
+  const update = new MockHostServerUpdate('1.7.0');
+  const { promise, resolve } = Promise.withResolvers<void>();
+  t.after(() => resolve());
+  update.finish = promise;
+  const app = await greetedWithUpdate(t, update);
+  void app.request('update', {});
+
+  // When
+  await app.request('list', {});
+
+  // Then
+  assert.deepEqual({ installs: update.installs, restarts: update.restarts }, { installs: 1, restarts: 0 });
+});
+
+test('says why it couldn’t update itself', async (t) => {
+  // Given
+  const update = new MockHostServerUpdate('1.7.0');
+  update.failure = new Refusal('No space left on device');
+  const app = await greetedWithUpdate(t, update);
+
+  // When
+  const response = await app.request('update', {});
+
+  // Then
+  assert.ok(rejected(response, /^No space left on device$/), JSON.stringify(response));
+});
+
+test('goes on as it was when it couldn’t update itself', async (t) => {
+  // Given
+  const update = new MockHostServerUpdate('1.7.0');
+  update.failure = new Refusal('No space left on device');
+  const app = await greetedWithUpdate(t, update);
+
+  // When
+  await app.request('update', {});
+
+  // Then
+  assert.equal(update.restarts, 0);
+});
+
+test('rejects update on a server that doesn’t update itself', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.request('update', {});
+
+  // Then
+  assert.ok(rejected(response, /doesn't update itself/), JSON.stringify(response));
 });
 
 test('won’t listen where a server answers already', async (t) => {

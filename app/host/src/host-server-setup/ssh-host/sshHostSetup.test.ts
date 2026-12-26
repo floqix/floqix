@@ -20,8 +20,19 @@ test('tells which port a service has its SSH server on', () => {
   const unit = SshHostSetup.unitOf('[Service]\nExecStart=server\n', 'abc', 2300);
 
   // When
-  const listens = [SshHostSetup.listensOn(unit, 2300), SshHostSetup.listensOn(unit, 230), SshHostSetup.listensOn(null, 2300)];
+  const port = SshHostSetup.portOf(unit);
 
   // Then
-  assert.deepEqual(listens, [true, false, false]);
+  assert.equal(port, 2300);
+});
+
+test('has no port for a service that has no unit', () => {
+  // Given
+  const unit = null;
+
+  // When
+  const port = SshHostSetup.portOf(unit);
+
+  // Then
+  assert.equal(port, null);
 });
