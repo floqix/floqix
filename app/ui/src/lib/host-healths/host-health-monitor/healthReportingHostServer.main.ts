@@ -3,11 +3,11 @@
 // nothing while it hangs (hang), or can't say, as one from before the health checks (old). It
 // keeps what the app asked it about that (asked).
 import { PassThrough } from 'node:stream';
-import type { EventMessage } from '../../../../host/src/interfaces/EventMessage.ts';
-import type { HealthReport } from '../../../../host/src/interfaces/HealthReport.ts';
-import type { Requests } from '../../../../host/src/interfaces/Requests.ts';
-import { Protocol, type Method, type Response } from '../../../../host/src/protocol.ts';
-import { JsonLines } from '../jsonLines.main.ts';
+import type { EventMessage } from '../../../../../host/src/interfaces/EventMessage.ts';
+import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
+import type { Requests } from '../../../../../host/src/interfaces/Requests.ts';
+import { Protocol, type Method, type Response } from '../../../../../host/src/protocol.ts';
+import { JsonLines } from '../../jsonLines.main.ts';
 
 // A request of the app's: hello, list or health, the last of which has the params given here.
 type AppRequest = { id: string; method: Method; params: Requests['health']['params'] };

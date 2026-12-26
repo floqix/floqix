@@ -10,13 +10,13 @@
 // how it is, through the app's client of it (see HostClients). The local machine is from the
 // first time its host server is needed, for a chat there or as the page has it checked.
 import { app, BrowserWindow } from 'electron';
-import type { HostHealth } from './bridge.ts';
-import { Bridge } from './bridge/bridge.main.ts';
-import type { HostClient } from './host-clients/host-client/hostClient.main.ts';
-import { HostClients } from './host-clients/hostClients.main.ts';
+import type { HostHealth } from '../bridge.ts';
+import { Bridge } from '../bridge/bridge.main.ts';
+import type { HostClient } from '../host-clients/host-client/hostClient.main.ts';
+import { HostClients } from '../host-clients/hostClients.main.ts';
 import { HostHealthMonitor } from './host-health-monitor/hostHealthMonitor.main.ts';
-import { RefusedSignIns } from './refusedSignIns.main.ts';
-import { SessionStore } from '../services/session-store/sessionStore.main.ts';
+import { RefusedSignIns } from '../refusedSignIns.main.ts';
+import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
 
 export class HostHealths {
   private static readonly monitors = new Map<number, HostHealthMonitor>();

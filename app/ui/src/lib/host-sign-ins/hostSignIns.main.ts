@@ -20,7 +20,7 @@ import type { SignInState } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import type { HostClient } from '../host-clients/host-client/hostClient.main.ts';
 import { HostClients } from '../host-clients/hostClients.main.ts';
-import { HostHealths } from '../hostHealths.main.ts';
+import { HostHealths } from '../host-healths/hostHealths.main.ts';
 import { MockHosts } from '../mockHosts.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
 import type { Browser } from './browser/browser.main.ts';

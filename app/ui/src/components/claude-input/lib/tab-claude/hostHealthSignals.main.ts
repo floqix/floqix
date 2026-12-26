@@ -6,8 +6,12 @@
 // What went wrong doesn't decide it, as it's often something else: but for a refused sign-in,
 // which the host's own checks can't find out. Claude's sign-in there (see ClaudeSignIn) is told
 // of that too, for the Hosts page, which shows how it stands.
-import type { HostHealthMonitor } from '../../../../lib/host-health-monitor/hostHealthMonitor.main.ts';
+import type { HostHealthMonitor } from '../../../../lib/host-healths/host-health-monitor/hostHealthMonitor.main.ts';
 import type { ClaudeSignIn } from '../../../../lib/host-sign-ins/claude-sign-in/claudeSignIn.main.ts';
+
+// What the signals go to: what watches the host, and Claude's sign-in there.
+export type SignalledMonitor = Pick<HostHealthMonitor, 'checkNow' | 'signInRefused' | 'signInWorks'>;
+export type SignalledSignIn = Pick<ClaudeSignIn, 'signedOut' | 'works'>;
 
 export class HostHealthSignals {
   // The errors that say that the account, or the credentials, that claude uses on the host
@@ -15,15 +19,15 @@ export class HostHealthSignals {
   // (SDKAssistantMessageError).
   private static readonly REFUSALS = ['authentication_failed', 'oauth_org_not_allowed', 'account_on_hold', 'cloud_credential_error'];
 
-  private readonly monitor: () => HostHealthMonitor | undefined;
-  private readonly signIn: () => ClaudeSignIn | undefined;
+  private readonly monitor: () => SignalledMonitor | undefined;
+  private readonly signIn: () => SignalledSignIn | undefined;
   // Whether nothing came from the API for a request of claude's, in the turn it works on now,
   // and Claude hasn't answered since.
   private unanswered = false;
 
   // monitor gives what watches the host now, while anything does, and signIn Claude's sign-in
   // there, which the local machine has none of.
-  constructor(monitor: () => HostHealthMonitor | undefined, signIn: () => ClaudeSignIn | undefined) {
+  constructor(monitor: () => SignalledMonitor | undefined, signIn: () => SignalledSignIn | undefined) {
     this.monitor = monitor;
     this.signIn = signIn;
   }

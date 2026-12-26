@@ -17,9 +17,9 @@
 // from then on, whatever its own checks say, until Claude answers in a chat there
 // (signInWorks), or its sign-in there is found to work, as once you've signed in again (see
 // ClaudeSignIn). The app remembers it when it's opened again too (see RefusedSignIns).
-import type { HostHealth, HostHealthStatus } from '../bridge.ts';
-import type { HostClient } from '../host-clients/host-client/hostClient.main.ts';
-import type { RefusedSignIns } from '../refusedSignIns.main.ts';
+import type { HostHealth, HostHealthStatus } from '../../bridge.ts';
+import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
+import type { RefusedSignIns } from '../../refusedSignIns.main.ts';
 
 export class HostHealthMonitor {
   // How long after the host has said how it is it's asked again, in ms, and how long while its

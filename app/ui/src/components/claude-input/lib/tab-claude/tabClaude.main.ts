@@ -125,7 +125,7 @@ import type { ClaudeCli } from '../../../../lib/claude-cli/claudeCli.main.ts';
 import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
 import { HostSignIns } from '../../../../lib/host-sign-ins/hostSignIns.main.ts';
-import { HostHealths } from '../../../../lib/hostHealths.main.ts';
+import { HostHealths } from '../../../../lib/host-healths/hostHealths.main.ts';
 import { SavedProjectAccess } from '../../../../lib/savedProjectAccess.main.ts';
 import { SavedTasks } from '../../../../lib/savedTasks.main.ts';
 import { SessionStore } from '../../../../services/session-store/sessionStore.main.ts';
