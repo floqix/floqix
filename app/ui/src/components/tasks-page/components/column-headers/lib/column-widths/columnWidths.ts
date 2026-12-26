@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useSyncExternalStore, type PointerEvent, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type PointerEvent, type RefObject } from 'react';
 import { EdgeDrag } from '@/components/common/lib/edgeDrag';
 import type { SortColumn } from '@/components/tasks-page/lib/taskRows';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 import { ColumnLayout, type ChosenWidths } from './columnLayout';
 
 // What the column headers draw: how wide each column is (layout), and the column whose
@@ -26,9 +27,9 @@ export class ColumnWidths {
   private room = 0;
   private chosen = ColumnLayout.chosenIn(localStorage.getItem(ColumnWidths.KEY));
   private drag: Drag | null = null;
-  // What's drawn, as those have it, and what to tell when it changes.
+  // What's drawn, as those have it, and what has the headers drawn again when it changes.
   private drawn = this.laidOut();
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
 
   private constructor() {}
 
@@ -39,7 +40,7 @@ export class ColumnWidths {
     const made = useRef<ColumnWidths | null>(null);
     made.current ??= new ColumnWidths();
     const widths = made.current;
-    useSyncExternalStore(widths.subscribe, widths.snapshot);
+    ChangeNotifier.useChanges(widths.changes);
     // The room is measured before the window paints, and again as it changes. It's what
     // the table sits in that's measured, as columns too wide for it would widen the table.
     useLayoutEffect(() => {
@@ -116,15 +117,6 @@ export class ColumnWidths {
 
   private change() {
     this.drawn = this.laidOut();
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
-
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly snapshot = () => this.drawn;
 }
