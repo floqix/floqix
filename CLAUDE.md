@@ -73,6 +73,14 @@ As the user asked, sessions in a container and on an SSH host work the same, and
 - Check a change on both, or say which you didn't check.
 - As the user asked, a pull request for any of this makes clear which it's for. Its title names them, "containers", "SSH hosts" or "containers and SSH hosts", never "hosts" alone, which could mean either. Its description starts with a line that says so, "Applies to: containers and SSH hosts", or "Applies to: SSH hosts only", with why the other is left out, and says which of them it was checked on, and how. Commit messages and what you tell the user name them the same way.
 
+## Testing beside the user
+
+As the user asked, no test does anything destructive to what they're using, and anything whose name starts with `test` is safe to test on. They develop Floqix while they work in it, so the containers, SSH hosts and sessions the app has are in use, the one you run in too, and breaking one stops the user and every other session there.
+
+- You may change, break or remove a session whose name starts with `test`, a container whose name in Docker does, an SSH host whose hostname does, and what you made for a test of your own. That's `test` in lower case, as a session on a task takes the task's name, so one called "Test the installer" is real work. Take everything else as in use, even when it looks idle or you can't tell.
+- When a test could be destructive, run it on a container or an SSH host you create for it, with a name that starts with `test`, such as `test-<worktree>`. That goes for a test that signs Claude in or out, changes its settings or a system file such as `/etc/hosts`, ends a process you didn't start, or stops, restarts, recreates or removes a container or its volumes. "Checking the app" in the `run-floqix` skill (`ui/.claude/skills/run-floqix/SKILL.md`) and "Checking a change" in `host/CLAUDE.md` say how to create one. Where you can't, as in a container, which has no Docker, ask the user for one.
+- A `HOME` of its own doesn't keep a test away from Claude's sign-in. In a container, `CLAUDE_CONFIG_DIR` names the folder that holds it, so give the test a `CLAUDE_CONFIG_DIR` of its own too. On 25 December 2026, a mock `claude auth login` with only its own `HOME` replaced the sign-in in the user's container, and every session there failed with a 401.
+
 ## Coding style
 
 As the user asked, how code in this repository is written, such as classes rather than loose functions, the TypeScript we use, how files and folders are named, and how the app's components take props and write their classes, is in the `coding-style` skill (`.claude/skills/coding-style/SKILL.md`). Load it before you write, change or review code, and follow it.

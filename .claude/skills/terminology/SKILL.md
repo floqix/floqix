@@ -115,8 +115,8 @@ After Claude Code's own documentation. VS Code, Codex, Zed and opencode agree on
 | connected, connecting, needs sign-in, failed, disabled | on, waiting, broken, off | An MCP server's states. In a sentence, it failed to connect. |
 | user, project, local and managed scope | | Where an MCP server or a setting comes from: your own settings, a project's, your own for one project, or your organization's. |
 | in-process MCP server | | One that runs inside the app rather than in a process of its own. |
+| project skill, personal skill, system skill | repo skill, workspace skill, global skill, built-in skill | Where a skill is: in a project's own `.claude/skills`, in your `~/.claude/skills`, or one the app comes with. Claude Code's own words for the first two. |
 | enabled, disabled; enable, disable, uninstall; built-in plugin; marketplace | on, off, turn on, remove, delete, system plugin, store | A plugin's states, what you do with one, one that comes with Claude Code itself, and where plugins are installed from. |
-| sync, synced, sync folder | upload, push, install there | Copying a skill from the local machine to a container or an SSH host, and again when it changes; and the folder it goes in, `floqix_skill_sync`. |
 | description, supporting files | what it's for, other files | What a skill's `SKILL.md` says it's for, and the files beside it in its folder. |
 
 ### Files, the web and Git

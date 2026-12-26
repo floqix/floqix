@@ -6,8 +6,10 @@ import type { SkillScope } from '../bridge.ts';
 // its SKILL.md; files are its supporting files, the other files and folders in its
 // folder, a folder's name ending in a slash; scope is where it is (see SkillScope), and
 // place what the Skills page calls that: Personal, the project's name, the folder it's
-// in, or, for a system skill, Comes with Floqix. missing is set when its folder or its
-// SKILL.md is gone.
+// in, or, for a system skill, Comes with Floqix. projectId is the project whose
+// .claude/skills it was read from, for a project skill the page lists by itself (see
+// ProjectSkillsReader), whose path is on that project's host. missing is set when its
+// folder or its SKILL.md is gone.
 export interface Skill {
   path: string;
   name: string;
@@ -16,5 +18,6 @@ export interface Skill {
   files: string[];
   scope: SkillScope;
   place: string;
+  projectId?: number;
   missing?: boolean;
 }
