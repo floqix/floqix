@@ -116,6 +116,7 @@ After Claude Code's own documentation. VS Code, Codex, Zed and opencode agree on
 | wait its turn; next in line, 2nd in line | queued, pending, blocked | What a session does while as many of its project's run as may, and where it is then. The queue is a session's messages. |
 | usage limit, usage credits | quota, extra usage | What a Claude plan allows, and what pays past it. |
 | skill, plugin, MCP server, connector | | A connector is an MCP server added to a claude.ai account. |
+| customizations, in code alone | capabilities, extensions, tools | The skills, MCP servers and plugins that a task's project gives Claude, taken together. What the app shows names the three. |
 | connected, connecting, needs sign-in, failed, disabled | on, waiting, broken, off | An MCP server's states. In a sentence, it failed to connect. |
 | user, project, local and managed scope | | Where an MCP server or a setting comes from: your own settings, a project's, your own for one project, or your organization's. |
 | in-process MCP server | | One that runs inside the app rather than in a process of its own. |

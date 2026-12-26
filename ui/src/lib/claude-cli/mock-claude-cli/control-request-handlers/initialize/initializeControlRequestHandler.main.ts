@@ -1,6 +1,8 @@
 // Answers with the slash commands the mock claude has, as claude lists them as it
-// initializes: some of Claude Code's own, a skill, a plugin's skill and an MCP server's
-// prompt, for the text box's menu to list (see SlashCommandLookup).
+// initializes, for the text box's menu to list (see SlashCommandLookup): some of Claude
+// Code's own, a skill, a plugin's skill, an MCP server's prompt, and the skills of the
+// project it works in.
+import type { MockProject } from '../../mockProject.main.ts';
 import { ControlRequestHandler } from '../controlRequestHandler.main.ts';
 import type { ControlRequestInput } from '../controlRequestInput.main.ts';
 import { ControlRequestOutput } from '../controlRequestOutput.main.ts';
@@ -19,11 +21,18 @@ export class InitializeControlRequestHandler extends ControlRequestHandler {
     { name: 'calendar:schedule (MCP)', description: 'Schedule a meeting', argumentHint: '<when>' },
   ];
 
+  private readonly project: MockProject;
+
+  constructor(project: MockProject) {
+    super();
+    this.project = project;
+  }
+
   isMatch(given: ControlRequestInput) {
     return given.request.subtype === 'initialize';
   }
 
   handle() {
-    return new ControlRequestOutput({ commands: InitializeControlRequestHandler.COMMANDS });
+    return new ControlRequestOutput({ commands: [...InitializeControlRequestHandler.COMMANDS, ...this.project.skills()] });
   }
 }

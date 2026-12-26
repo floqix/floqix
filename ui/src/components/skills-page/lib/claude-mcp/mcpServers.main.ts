@@ -6,7 +6,8 @@
 // A to Z; or, when claude couldn't say, why not. And the servers removed on the page that
 // Claude Code's settings now block, which claude doesn't report, by their names.
 import type { McpCheck, McpConfigScope, McpServer, McpServerScope, McpServerStatus, McpTransport } from '../../../../lib/bridge.ts';
-import type { ClaudeMcpServer } from './interfaces/ClaudeMcpServer.main.ts';
+import type { ClaudeMcpServer } from '../../../../lib/interfaces/ClaudeMcpServer.main.ts';
+import { McpServerConfig } from '../../../../lib/mcpServerConfig.main.ts';
 import type { McpStatusAnswer } from './mcpStatusCheck.main.ts';
 
 // Where a server comes from, in the page's words (see McpServers.SCOPES).
@@ -124,7 +125,7 @@ export class McpServers {
       place,
       ...(configScope && { configScope }),
       transport: McpServers.transportOf(server.config),
-      runs: McpServers.runsOf(server.config),
+      runs: McpServerConfig.runs(server.config),
       tools: McpServers.toolsOf(server.tools),
     };
   }
@@ -145,17 +146,6 @@ export class McpServers {
   private static transportOf(config: ClaudeMcpServer['config']): McpTransport {
     if (typeof config?.type === 'string' && McpServers.TRANSPORTS[config.type]) return McpServers.TRANSPORTS[config.type];
     return typeof config?.command === 'string' ? 'stdio' : 'web';
-  }
-
-  // What a server runs, by its config: the command claude starts, with its arguments, an
-  // argument with a space in it in double quotes, as a terminal takes it; or its URL; or
-  // '' when its config says neither.
-  private static runsOf(config: ClaudeMcpServer['config']) {
-    if (typeof config?.command === 'string') {
-      const args = Array.isArray(config.args) ? config.args.filter((arg) => typeof arg === 'string') : [];
-      return [config.command, ...args].map((part) => (/\s/.test(part) ? `"${part}"` : part)).join(' ');
-    }
-    return typeof config?.url === 'string' ? config.url : '';
   }
 
   // A server's tools, by name, as claude reported them (tools): claude doesn't say what

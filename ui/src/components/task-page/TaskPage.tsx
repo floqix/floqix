@@ -30,6 +30,10 @@ import { SavedNote } from './components/SavedNote';
 // session's ID. Once you've deleted that session, the page says so there
 // (DeletedSessionNote).
 //
+// The page says what the task's project gives Claude only when it opens on a task that
+// Claude hasn't started on (see TaskEditor). It goes on saying so once you press Start, so
+// that nothing moves under what you're reading.
+//
 // Its look: the editor, with the button at a page's size, 12px after Saved: Start in
 // near-black, as the page's one main action, and Open session in light grey.
 interface TaskPageProps {
@@ -44,6 +48,7 @@ interface TaskPageProps {
 
 export function TaskPage({ task, session, creator, projects, onChange, onOpenSession, onBack }: TaskPageProps) {
   const [saved, setSaved] = useState(false);
+  const [started] = useState(task.status !== 'none');
   const text = TaskText.useTaskText(task, handleChange, { keepsName: true });
   const images = TaskImages.useTaskImages(task.images, (added) => handleChange({ images: added }));
 
@@ -82,6 +87,7 @@ export function TaskPage({ task, session, creator, projects, onChange, onOpenSes
       projects={projects}
       projectId={task.projectId}
       cursorIn={task.name ? 'description' : 'name'}
+      started={started}
       note={
         <div className="flex items-center gap-3">
           <SavedNote saved={saved} />

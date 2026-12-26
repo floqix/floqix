@@ -10,14 +10,17 @@
 // where nothing is a task until Create task, which asks for a name first, and what you've
 // written stays until you create it or cancel; a task's page, which opens ready to type
 // on at the end of its description, keeps what you type and goes back to the Tasks page,
-// as you left it, as you do from a session; the images you paste, drop or pick on either
-// page, which go to Claude with the task; and a task set to To do, from that menu or with
-// Start, which its row, its page and the bar have while it has no status, or created
-// there with Create and start, which Claude picks up in a session of its own, setting its
-// status as it goes, and which Open, in the task's row, and Open session, on its page,
-// open; and a task that Claude creates from a chat, whose page says which one it came from
-// (see ui/src/components/tasks-page/, ui/src/components/task-page/ and NewTaskPage
-// in ui/src/components/, and their notes).
+// as you left it, as you do from a session; the skills, MCP servers and plugins that a
+// task's project gives Claude, by name under it on either page until Claude has started on
+// the task, each with a card, which for a skill adds it to the description; the images you
+// paste, drop or pick on either page, which go to Claude with the task; and a task set to
+// To do, from that menu or with Start, which its row, its page and the bar have while it
+// has no status, or created there with Create and start, which Claude picks up in a
+// session of its own, setting its status as it goes, and which Open, in the task's row,
+// and Open session, on its page, open; and a task that Claude creates from a chat, whose
+// page says which one it came from (see ui/src/components/tasks-page/,
+// ui/src/components/task-page/, ui/src/components/task-editor/ and NewTaskPage in
+// ui/src/components/, and their notes).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
@@ -120,10 +123,11 @@ function daysBefore(days: number) {
 }
 
 // The folders of an app with a project, Garden, holding Session 1, which is open, and the
-// other sessions given (sessions), and the tasks given (tasks).
-function garden(t: TestContext, tasks: object[] = [], sessions: object[] = []) {
+// other sessions given (sessions), and the tasks given (tasks). The project's folder holds
+// files beside its notes, each by its path in it.
+function garden(t: TestContext, tasks: object[] = [], sessions: object[] = [], files: Record<string, string> = {}) {
   const folders = AppFolders.make(t);
-  const folder = folders.repository('garden', { 'notes.txt': 'The community garden opened in April.\n' });
+  const folder = folders.repository('garden', { 'notes.txt': 'The community garden opened in April.\n', ...files });
   folders.sessions({
     tabs: [{ id: 1, title: 'Session 1', projectId: 1 }, ...sessions],
     selectedId: 1,
@@ -175,6 +179,40 @@ const DOOR_SESSION = {
 
 // The session Claude works on T-2 in, which has nothing new.
 const COMPOST_SESSION = { id: 2, title: 'Find a compost supplier', projectId: 1, renamed: true, taskId: 2, lastMessageAt: App.NOW - 180 * 60_000 };
+
+// The file of a project's skill named name, whose description is description, by its path
+// in the project's folder.
+function skillFile(name: string, description: string) {
+  return { [`.claude/skills/${name}/SKILL.md`]: `---\nname: ${name}\ndescription: ${description}\n---\n` };
+}
+
+// The files that give Garden two skills, an MCP server, and the mock claude's plugin, which
+// brings one of each (see "The mock claude" in ui/src/components/claude-input/CLAUDE.md).
+const GARDEN_CUSTOMIZATIONS = {
+  ...skillFile('order-seeds', 'Orders the seeds for next season, from what grew well in this one.'),
+  ...skillFile('water-beds', 'Waters the beds that need it, driest first, and says how much each took.'),
+  '.mcp.json': JSON.stringify({ mcpServers: { 'soil-sensors': { command: 'node', args: ['tools/soil-sensors.mjs'] } } }),
+  '.claude/settings.json': JSON.stringify({ enabledPlugins: { 'garden@community': true } }),
+};
+
+// The line beside a task's project that counts those, and folds their names away, and one
+// of the names under it, whose card has a button that adds a skill to the description.
+const GARDEN_COUNTS = { selector: 'button', name: '3 skills · 2 MCP servers · 1 plugin' };
+const ADD_SKILL = { selector: '[role="dialog"] button', name: 'Add to the description' };
+function pill(name: string) {
+  return { selector: '[role="group"] button', name };
+}
+
+// The page of T-1, a task for Garden that Claude hasn't started on, in an app whose mock
+// claude says that Garden has the skills, MCP servers and plugin above.
+async function wateringTask(t: TestContext): Promise<App> {
+  const app = await garden(t, GARDEN_TASKS, [], GARDEN_CUSTOMIZATIONS).startApp({ claude: true });
+  await app.click(TASKS_ROW);
+  await app.click(taskName('Water the new beds'));
+  await app.waitForFocus(DESCRIPTION);
+  await app.find(GARDEN_COUNTS);
+  return app;
+}
 
 // An app with Garden, as above, and its three tasks, started as options say (see
 // AppOptions), with the Tasks page open.
@@ -696,6 +734,8 @@ test("Ctrl+Enter creates the task too, even on its project's button, which has t
   // Given
   const app = await garden(t).startApp();
   await writeTask(app);
+  // Reading what Garden gives Claude leaves the focus there too.
+  await app.find(SKILLS_READ);
   await app.waitForFocus({ selector: 'button', name: 'Garden', within: { selector: 'form' } });
 
   // When
@@ -1038,6 +1078,115 @@ test("Open session on a task's page opens the session Claude picked it up in", {
   // Then
   // The chat looks as it does when you open it from the sidebar.
   Screenshots.check({ 'tasks-picked-up-chat': await app.screenshot() });
+});
+
+test("picking a new task's project names the skills, MCP servers and plugins it gives Claude", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await garden(t, [], [], GARDEN_CUSTOMIZATIONS).startApp({ claude: true });
+
+  // When
+  await writeTask(app);
+  await app.find(GARDEN_COUNTS);
+
+  // Then
+  Screenshots.check({ 'tasks-project-customizations': await app.screenshot() });
+});
+
+test("clicking one of a project's skills says what it does", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await wateringTask(t);
+
+  // When
+  await app.click(pill('/water-beds'));
+  await app.find(ADD_SKILL);
+
+  // Then
+  Screenshots.check({ 'tasks-skill-card': await app.screenshot() });
+});
+
+test("a skill's card adds it to the description, where the cursor is", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await wateringTask(t);
+  await app.click(pill('/water-beds'));
+
+  // When
+  await app.click(ADD_SKILL);
+  await app.waitForFocus(DESCRIPTION);
+  await app.type('does it.');
+  await app.find('Saved');
+
+  // Then
+  Screenshots.check({ 'tasks-skill-added': await app.screenshot() });
+});
+
+test("clicking one of a project's MCP servers says what it runs, and a plugin, where it's from and what it brings", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await wateringTask(t);
+
+  // When
+  await app.click(pill('garden:weather'));
+  await app.find('garden-weather --town "Elm Street"');
+  const server = await app.screenshot();
+  await app.press('Escape');
+  await app.click(pill('garden'));
+  await app.find(/^From the community marketplace/);
+  const plugin = await app.screenshot();
+
+  // Then
+  Screenshots.check({ 'tasks-mcp-server-card': server, 'tasks-plugin-card': plugin });
+});
+
+test('the names you fold away under a project stay folded when the app starts again', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = garden(t, GARDEN_TASKS, [], GARDEN_CUSTOMIZATIONS);
+  const first = await folders.startApp({ claude: true });
+  await first.click(TASKS_ROW);
+  await first.click(taskName('Water the new beds'));
+  await first.click(GARDEN_COUNTS);
+  await first.waitUntilGone(pill('/water-beds'));
+  await first.close();
+
+  // When
+  const again = await folders.startApp({ claude: true });
+  await again.click(TASKS_ROW);
+  await again.click(taskName('Water the new beds'));
+  await again.waitForFocus(DESCRIPTION);
+  await again.find(GARDEN_COUNTS);
+
+  // Then
+  Screenshots.check({ 'tasks-customizations-folded': await again.screenshot() });
+});
+
+test('a project with more than nine skills shows the rest once you ask for them', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const names = ['book-a-visit', 'check-the-greenhouse-heating', 'compost-rota', 'draw-a-planting-plan', 'find-volunteers', 'label-seedlings', 'order-seeds', 'plan-the-open-day', 'rotate-crops', 'sharpen-tools', 'water-beds', 'write-newsletter'];
+  const server = 'soil-moisture-sensors-in-the-greenhouse-and-the-beds-by-the-shed-and-the-gate';
+  const files = names.reduce((all, name) => ({ ...all, ...skillFile(name, 'What it does.') }), { '.mcp.json': JSON.stringify({ mcpServers: { [server]: { command: 'sensors' } } }) });
+  const app = await garden(t, GARDEN_TASKS, [], files).startApp({ claude: true });
+  await app.click(TASKS_ROW);
+  await app.click(taskName('Water the new beds'));
+  await app.waitForFocus(DESCRIPTION);
+
+  // When
+  await app.click(pill('Show 4 more'));
+  await app.find(pill('/write-newsletter'));
+
+  // Then
+  Screenshots.check({ 'tasks-many-customizations': await app.screenshot() });
+});
+
+test("the page of a task that Claude has started on doesn't name what its project gives Claude", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await garden(t, GARDEN_TASKS, [], GARDEN_CUSTOMIZATIONS).startApp({ claude: true });
+  await app.click(TASKS_ROW);
+
+  // When
+  await app.click(taskName("Fix the shed's door"));
+  await app.waitForFocus(DESCRIPTION);
+  await app.find(SKILLS_READ);
+
+  // Then
+  Screenshots.check({ 'task-page-started': await app.screenshot() });
 });
 
 test('a task that Claude creates in a chat is on the Tasks page, and its page says which session it came from', { timeout: TIMEOUT }, async (t) => {

@@ -330,7 +330,11 @@
      that set a container or a host up, src/components/StepLine.tsx (what came of a step,
      after its line), src/components/setup-step-summary/SetupStepSummary.tsx (how many of a
      part's steps are done, with tabular-nums) and src/components/CommandBox.tsx (the systems
-     the command is for, and what it needs there). */
+     the command is for, and what it needs there), and under a task's project, in
+     src/components/task-editor/components/project-field/components/: CustomizationsLine.tsx
+     (how many skills, MCP servers and plugins the project gives Claude) and, in
+     customization-rows/components/, CustomizationPill.tsx (the name of each) and
+     PillRow.tsx (how many more there are). */
   --text-small: 12px;
   --text-small--line-height: 16px;
 
@@ -375,7 +379,10 @@
      QuestionCard.tsx ("Pick as many as you like.") and
      components/choice-list/components/ChoiceRow.tsx (what an option means) and
      src/components/skills-page/components/SkillDetails.tsx
-     (a skill's instructions, in font-mono, as a code block in a reply). */
+     (a skill's instructions, in font-mono, as a code block in a reply), and in
+     src/components/task-editor/components/: SkillDetails.tsx (what a skill does, on its
+     card) and project-field/components/customization-rows/components/PluginPill.tsx (where
+     a plugin is from and what it gives Claude, on its card). */
   --text-small-relaxed: 12px;
   --text-small-relaxed--line-height: 1.6;
 
@@ -383,6 +390,7 @@
      - the diff of a file Claude changed, and a diff in a reply, drawn the same
        way
      - what a tool was called with
+     - the command an MCP server runs, on its card
      In this repo:
      src/components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/components/ToolBody.tsx
      (what a tool was called with),
@@ -392,9 +400,11 @@
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
      (the command, path or input a permission request is about),
      src/components/claude-input/components/message-list/components/question-step/components/question-card/components/choice-list/ChoiceList.tsx
-     (an option's preview, beside the options of a question Claude asks you) and
+     (an option's preview, beside the options of a question Claude asks you),
      src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
-     (a diff in a reply). */
+     (a diff in a reply) and
+     src/components/task-editor/components/project-field/components/customization-rows/components/McpServerPill.tsx
+     (what an MCP server that a task's project gives Claude runs, or its URL). */
   --text-small-code: 12px;
   --text-small-code--line-height: 1.55;
 
@@ -463,7 +473,11 @@
      components/commit-row/CommitRow.tsx and components/PullRequestCard.tsx (a
      commit's title, and a pull request's, font-medium), and in its Performance tab,
      src/components/claude-input/components/chat-side-panel/components/chat-performance/ChatPerformance.tsx
-     (why the session isn't measured). */
+     (why the session isn't measured), and in src/components/task-editor/components/:
+     project-field/ProjectField.tsx ("Project", muted) and, in its
+     components/customization-rows/components/, PillRow.tsx ("Skills", "MCP servers" and
+     "Plugins" under it, muted), and SkillDetails.tsx, McpServerPill.tsx and PluginPill.tsx
+     (the name on each one's card). */
   --text-control: 13px;
   --text-control--line-height: 20px;
 

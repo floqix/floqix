@@ -8,10 +8,11 @@
 // (see MockScriptFile), and while Claude isn't signed in where it runs, each says so
 // instead (see RecordedTurns.SIGNED_OUT), as after a turn that says Anthropic has rejected
 // its sign-in, which claude then removes. It answers the app's control requests as claude
-// does, and a stop ends the turn under way as claude ends it. A request of its own to the
-// app, such as to use a tool, holds the rest of the turn until the app answers it, as
-// claude waits on the answer. A line of a turn of its own, { type: 'exit', code }, has it
-// exit there with code, printing nothing more, as claude does when it fails, such as
+// does, such as with the skills, MCP servers and plugins of the project it works in (see
+// MockProject), and a stop ends the turn under way as claude ends it. A request of its own
+// to the app, such as to use a tool, holds the rest of the turn until the app answers it,
+// as claude waits on the answer. A line of a turn of its own, { type: 'exit', code }, has
+// it exit there with code, printing nothing more, as claude does when it fails, such as
 // while a command runs in the background (see play). It needs nothing of Electron's, so
 // the tests beside it can load it.
 import crypto from 'node:crypto';
@@ -22,6 +23,7 @@ import type { MockMessage } from './interfaces/MockMessage.main.ts';
 import type { MockScript } from './interfaces/MockScript.main.ts';
 import { ControlRequestHandlers } from './control-request-handlers/controlRequestHandlers.main.ts';
 import { ControlRequestInput, type ControlRequest } from './control-request-handlers/controlRequestInput.main.ts';
+import { MockProject } from './mockProject.main.ts';
 import { MockTurns } from './mockTurns.main.ts';
 import { PrintingTurn } from './printingTurn.main.ts';
 import { RecordedTurns } from './recordedTurns.main.ts';
@@ -92,13 +94,14 @@ export class MockClaudeCli extends ClaudeCli {
     super();
     this.turns = new MockTurns(script.turns);
     this.account = account;
+    this.cwd = cwd ?? process.cwd();
     this.requests = new ControlRequestHandlers(
+      new MockProject(this.cwd),
       MockClaudeCli.EFFORT,
       script.outputs,
       (id, cancelQueued) => this.stop(id, cancelQueued),
       (mode) => (this.mode = mode ?? this.mode),
     );
-    this.cwd = cwd ?? process.cwd();
     this.session = MockClaudeCli.sessionOf(args);
     this.mode = MockClaudeCli.modeOf(args);
   }
