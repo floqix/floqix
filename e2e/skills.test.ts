@@ -9,8 +9,8 @@
 // .claude/skills, listed beside yours, each ending with its project's name, and their
 // details; the page in the narrowest window, where the details cover the list
 // until you close them; and the + menu under a chat's text box, which installs a skill from
-// the page in the chat's session (see ui/src/components/skills-page/ and
-// ui/src/components/claude-input/components/text-box/components/add-menu/).
+// the page in the chat's session (see app/ui/src/components/skills-page/ and
+// app/ui/src/components/claude-input/components/text-box/components/add-menu/).
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -95,7 +95,7 @@ async function skillsPageWithProject(t: TestContext) {
 }
 
 // An app with the mock claude (--mock-claude), which has an MCP server in each
-// state (see ui/src/components/skills-page/lib/claude-mcp/mockClaudeMcp.main.ts), with the
+// state (see app/ui/src/components/skills-page/lib/claude-mcp/mockClaudeMcp.main.ts), with the
 // Skills page open on its MCP servers tab, once the tab lists them.
 async function mcpServersTab(t: TestContext) {
   const app = await AppFolders.make(t).startApp({ claude: true });
@@ -106,7 +106,7 @@ async function mcpServersTab(t: TestContext) {
 }
 
 // An app with the mock claude (--mock-claude), which has plugins of each kind (see
-// ui/src/components/skills-page/lib/claude-plugins/mockClaudePlugins.main.ts), with the
+// app/ui/src/components/skills-page/lib/claude-plugins/mockClaudePlugins.main.ts), with the
 // Skills page open on its Plugins tab, once the tab lists them.
 async function pluginsTab(t: TestContext) {
   const app = await AppFolders.make(t).startApp({ claude: true });

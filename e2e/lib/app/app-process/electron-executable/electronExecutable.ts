@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { DownloadTurn } from './downloadTurn.ts';
 
-// Electron's executable for this system, which the electron package in ui/ names, and
+// Electron's executable for this system, which the electron package in app/ui/ names, and
 // downloads the first time it's asked for when npm didn't. The tests' files run side by
 // side, each in a process of its own, so they take turns asking: the first downloads it
 // while the others wait, rather than each unpacking it over the others' as they start it.

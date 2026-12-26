@@ -69,7 +69,7 @@ export class Turn {
   }
 
   // claude asking the app, as it asks you in Claude Code, before Claude uses a tool, in a
-  // request with the ID id (see ToolPermissionAsk in ui/src/components/claude-input/lib/
+  // request with the ID id (see ToolPermissionAsk in app/ui/src/components/claude-input/lib/
   // interfaces/). The turn waits there until the app answers.
   ask(id: string, request: object) {
     return this.add({ type: 'control_request', request_id: id, request: { subtype: 'can_use_tool', ...request } });
@@ -159,8 +159,8 @@ export class Turn {
 
   // Claude calling one of the app's own tools (name) with input, as the call with the ID
   // id: claude hands the app the MCP message for it, in a request with the ID request, which
-  // the turn waits on until the app answers (see AppMcpServer in ui/src/lib/app-mcp-server/),
-  // and Claude is told answer.
+  // the turn waits on until the app answers (see AppMcpServer in
+  // app/ui/src/lib/app-mcp-server/), and Claude is told answer.
   private appTool(id: string, request: string, name: string, input: object, answer: string) {
     const message = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: input } };
     return this.call(id, `mcp__floqix__${name}`, input)

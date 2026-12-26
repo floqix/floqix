@@ -2,7 +2,7 @@
 // lib/interfaces/): a message and its reply, the steps Claude took, stopping Claude,
 // steering a message into its turn, a long message folded, the conversation's scrollbar,
 // and the bar over it that keeps your last message in view (see
-// ui/src/components/claude-input/ and the notes in its folders).
+// app/ui/src/components/claude-input/ and the notes in its folders).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';

@@ -9,8 +9,8 @@ import type { AppOptions } from '../../interfaces/AppOptions.ts';
 import { TimeLimit } from '../timeLimit.ts';
 import { Wait } from '../wait.ts';
 
-// The app's process: Electron, running the app from ui/ on what `npm run build` put in
-// ui/dist/, as `npm start` runs it, but hidden (see ui/main.ts), so it never shows a
+// The app's process: Electron, running the app from app/ui/ on what `npm run build` put in
+// app/ui/dist/, as `npm start` runs it, but hidden (see app/ui/main.ts), so it never shows a
 // window, here or on GitHub's runners, in the folders a test starts it in (see
 // AppFolders), with what it prints kept, for when the test fails.
 export class AppProcess {
@@ -104,7 +104,7 @@ export class AppProcess {
 
   // Throws unless the app is built, as the tests run what's built.
   private static checkBuilt() {
-    if (!fs.existsSync(path.join(AppProcess.UI, 'dist', 'index.html'))) throw new Error("The app isn't built: run npm run build in ui/ first.");
+    if (!fs.existsSync(path.join(AppProcess.UI, 'dist', 'index.html'))) throw new Error("The app isn't built: run npm run build in app/ui/ first.");
   }
 
   // The app's command line: hidden, with its data in folders, its DevTools on a port that

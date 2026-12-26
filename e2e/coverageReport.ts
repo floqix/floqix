@@ -24,14 +24,15 @@ export class CoverageReport {
     const coverage = MCR({
       name: 'e2e coverage',
       outputDir: CoverageReport.FOLDER,
-      // So each file is named by its path from the repository, such as ui/src/renderer.tsx.
+      // So each file is named by its path from the repository, such as app/ui/src/renderer.tsx.
       baseDir: CoverageReport.REPOSITORY,
       // Each file's table names it in full, and lists up to 150 characters of the lines the
       // tests didn't run.
       reports: ['v8', 'console-summary', 'markdown-summary', ['markdown-details', { metrics: ['lines', 'functions'], maxCols: 150 }]],
       logging: 'error',
-      // What V8 ran of the files in ui/ outside its packages: main.ts and the .main.ts files
-      // it imports, in the main process, and the preload and the page's bundle, from dist/.
+      // What V8 ran of the files in app/ui/ outside its packages: main.ts and the .main.ts
+      // files it imports, in the main process, and the preload and the page's bundle, from
+      // dist/.
       entryFilter: (entry) => {
         const file = path.relative(CoverageReport.UI, fileURLToPath(entry.url));
         return !file.startsWith('..') && !path.isAbsolute(file) && !file.split(path.sep).includes('node_modules');

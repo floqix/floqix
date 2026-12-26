@@ -1,5 +1,5 @@
 // The Performance page, which the sidebar's Performance row opens in the chat's place, to
-// find what makes the app slow (see ui/src/components/performance-monitor/). What it
+// find what makes the app slow (see app/ui/src/components/performance-monitor/). What it
 // shows is what it measures as the test runs, such as how long the click that opened it
 // took, which differs from one run to the next, and with it which rows and tables show,
 // and which of its tabs are marked, so its tests check what it's made of, the sections

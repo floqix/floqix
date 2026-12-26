@@ -18,8 +18,8 @@
 // open; and the tasks that Claude works with from a chat: one it creates, whose page says
 // which chat it came from; one it changes, whose page shows that while it's open, and says the
 // same; and those it deletes, once you've allowed it on the card that lists them (see
-// ui/src/components/tasks-page/, ui/src/components/task-page/ and NewTaskPage in
-// ui/src/components/, and their notes).
+// app/ui/src/components/tasks-page/, app/ui/src/components/task-page/ and NewTaskPage in
+// app/ui/src/components/, and their notes).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
@@ -245,8 +245,8 @@ const CHANGING = new Turn()
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
 // Claude's request to delete T-1 and T-3, as claude sends one for a tool that only you may
-// answer for (see DeleteTasksTool in ui/src/lib/app-mcp-server/), and a turn in which Claude
-// makes it and, allowed, goes on.
+// answer for (see DeleteTasksTool in app/ui/src/lib/app-mcp-server/), and a turn in which
+// Claude makes it and, allowed, goes on.
 const UNWANTED = { ids: ['T-1', 'T-3'] };
 const ASK_DELETE = { tool_name: 'mcp__floqix__delete_tasks', display_name: 'floqix - Delete tasks (MCP)', input: UNWANTED, requires_user_interaction: true, tool_use_id: 'delete-1' };
 const DELETING = new Turn()

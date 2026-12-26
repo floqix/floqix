@@ -4,8 +4,8 @@
 // version, with What's new, Update, and its ✕, which hides it for good; Settings in the
 // narrowest window; and installing a version in place of the one running, through a mock
 // of electron-updater, as an installed copy does where its release carries the update
-// files that takes (see ui/src/components/settings-page/,
-// ui/src/components/update-banner/ and ui/src/components/UpdateButton.tsx). GitHub's
+// files that takes (see app/ui/src/components/settings-page/,
+// app/ui/src/components/update-banner/ and app/ui/src/components/UpdateButton.tsx). GitHub's
 // latest release and its releases are the mocks' (see lib/mocks.cts): RELEASE or the
 // latest of RELEASES, with RELEASES, or none.
 import assert from 'node:assert/strict';
@@ -71,7 +71,7 @@ const CHECK_UPDATES = ['--check-updates'];
 // A copy run from source installs a version itself with this, as an installed copy does,
 // through a mock of electron-updater that downloads a tenth every 300 ms and
 // installs nothing; with the second, its downloads stop halfway, as when the connection
-// drops (see ui/src/lib/app-updates/update-installer/updater/mockUpdater.main.ts).
+// drops (see app/ui/src/lib/app-updates/update-installer/updater/mockUpdater.main.ts).
 const MOCK_UPDATER = ['--mock-updater'];
 const MOCK_UPDATER_OFFLINE = ['--mock-updater=offline'];
 
