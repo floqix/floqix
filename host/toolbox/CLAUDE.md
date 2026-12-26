@@ -22,7 +22,7 @@ Each run first installs the host server's packages for Linux, in place of the on
 ## Keep in mind
 
 - Nothing here is in the host's image, so `.github/workflows/host-image.yml` leaves this folder out of the changes that publish one.
-- What the toolbox runs with Docker runs on this machine's Docker daemon, which can't see the toolbox's own folders: a path such as `/host` in `docker run -v` would be one on the machine itself, not the host folder. So `host/scripts/check.ts` gives the containers it starts volumes, never bind mounts. `docker build` is fine, as the CLI sends the daemon the build context.
+- What the toolbox runs with Docker runs on this machine's Docker daemon, which can't see the toolbox's own folders: a path such as `/host` in `docker run -v` would be one on the machine itself, not the host folder. So `host/scripts/container/check.ts` gives the containers it starts volumes, never bind mounts. `docker build` is fine, as the CLI sends the daemon the build context.
 - Anything that runs in the toolbox can do whatever this machine's Docker daemon can, through the socket `compose.yaml` mounts.
 - The first run builds the toolbox's image, `floqix-toolbox`. After a change to `Dockerfile`, add `--build` after `run` to rebuild it.
 - To remove it from a machine: `docker image rm floqix-toolbox` and `docker volume rm floqix-toolbox_npm-cache`.

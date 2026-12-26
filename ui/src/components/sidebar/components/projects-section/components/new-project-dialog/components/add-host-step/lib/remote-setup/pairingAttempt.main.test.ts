@@ -1,7 +1,8 @@
-// Tests for an attempt at pairing with a remote host (pairingAttempt.main.ts): checking the proof of the pairing code against the host key ssh
-// was shown, and what each answer that isn't a proof means. npm test runs them. They run no
-// ssh, which would need a container to log in to: host/scripts/check.ts and
-// checkSshHost.ts pair with one over SSH, as the app does.
+// Tests for an attempt at pairing with a remote host (pairingAttempt.main.ts): checking the
+// proof of the pairing code against the host key ssh was shown, and what each answer that
+// isn't a proof means. npm test runs them. They run no ssh, which would need a container to
+// log in to: check.ts, in host/scripts/container/ and in host/scripts/ssh-host/, pairs with
+// one over SSH, as the app does.
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { test } from 'node:test';

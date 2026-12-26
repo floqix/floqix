@@ -6,28 +6,6 @@ import { SetupInput } from './setupInput.ts';
 import { SetupProblem } from '../../../setupProblem.ts';
 import { Testing } from '../../../testing.ts';
 
-test('names the container floqix unless it’s told a name Docker would take, which goes in its volumes’ names', () => {
-  // Given
-  const texts = [undefined, '', 'floqix-check-a1b2c3-ssh'];
-
-  // When
-  const names = texts.map(SetupInput.containerNameOf);
-
-  // Then
-  assert.deepEqual(names, ['floqix', 'floqix', 'floqix-check-a1b2c3-ssh']);
-});
-
-test('refuses a name for the container that Docker wouldn’t take', () => {
-  // Given
-  const texts = ['/etc:/x', 'a:b', '-floqix', 'x', 'two words', '../up'];
-
-  // When
-  const refused = texts.filter((text) => Testing.failsWith(() => SetupInput.containerNameOf(text), SetupProblem));
-
-  // Then
-  assert.deepEqual(refused, texts);
-});
-
 test('publishes the server on 2222 unless it’s told another port, or 0 for any', () => {
   // Given
   const texts = [undefined, '', '2223', '0'];

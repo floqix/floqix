@@ -1,0 +1,6 @@
+# What a build from the host folder, host/, leaves out of what it sends to Docker, which finds
+# this file by its name, beside the Dockerfile: the packages that check the server's types,
+# which the image doesn't need. A build from a tar archive on standard input, as the app sends
+# that folder to a host, doesn't read this file, so the archive leaves them out itself (see
+# "Building and starting it" in host/CLAUDE.md).
+node_modules
