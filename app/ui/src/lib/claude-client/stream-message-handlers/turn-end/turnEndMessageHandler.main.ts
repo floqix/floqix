@@ -8,10 +8,10 @@ export class TurnEndMessageHandler extends StreamMessageHandler {
   }
 
   handle(given: StreamMessageInput) {
-    this.listener.turnEnded(given.message);
+    this.listener.turnEnded?.(given.message);
   }
 
   override handleEarlier(given: StreamMessageInput) {
-    this.listener.turnEndedEarlier(given.message);
+    this.listener.turnEndedEarlier?.(given.message);
   }
 }

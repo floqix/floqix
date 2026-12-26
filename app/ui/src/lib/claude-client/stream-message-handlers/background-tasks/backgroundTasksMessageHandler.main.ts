@@ -9,6 +9,6 @@ export class BackgroundTasksMessageHandler extends StreamMessageHandler {
   }
 
   handle() {
-    this.listener.backgroundTasksChanged();
+    this.listener.backgroundTasksChanged?.();
   }
 }

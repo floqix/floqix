@@ -10,11 +10,11 @@ export class SessionTitleMessageHandler extends StreamMessageHandler {
 
   handle(given: StreamMessageInput) {
     const input = new SessionTitleMessageInput(given);
-    this.listener.titleChanged(input.title);
+    this.listener.titleChanged?.(input.title);
   }
 
   override handleEarlier(given: StreamMessageInput) {
     const input = new SessionTitleMessageInput(given);
-    this.listener.titleChanged(input.title);
+    this.listener.titleChanged?.(input.title);
   }
 }

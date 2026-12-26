@@ -10,6 +10,6 @@ export class PermissionModeMessageHandler extends StreamMessageHandler {
 
   handle(given: StreamMessageInput) {
     const input = new PermissionModeMessageInput(given);
-    this.listener.permissionModeChanged(input.permissionMode);
+    this.listener.permissionModeChanged?.(input.permissionMode);
   }
 }

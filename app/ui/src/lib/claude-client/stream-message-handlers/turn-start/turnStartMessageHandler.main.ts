@@ -10,11 +10,11 @@ export class TurnStartMessageHandler extends StreamMessageHandler {
 
   handle(given: StreamMessageInput) {
     const input = new TurnStartMessageInput(given);
-    this.listener.turnStarted(input.model, input.permissionMode);
+    this.listener.turnStarted?.(input.model, input.permissionMode);
   }
 
   override handleEarlier(given: StreamMessageInput) {
     const input = new TurnStartMessageInput(given);
-    this.listener.turnStartedEarlier(input.model);
+    this.listener.turnStartedEarlier?.(input.model);
   }
 }

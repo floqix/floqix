@@ -10,11 +10,11 @@ export class RateLimitMessageHandler extends StreamMessageHandler {
 
   handle(given: StreamMessageInput) {
     const input = new RateLimitMessageInput(given);
-    this.listener.usageReported(input.info);
+    this.listener.usageReported?.(input.info);
   }
 
   override handleEarlier(given: StreamMessageInput) {
     const input = new RateLimitMessageInput(given);
-    this.listener.usageReportedEarlier(input.info);
+    this.listener.usageReportedEarlier?.(input.info);
   }
 }

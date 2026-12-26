@@ -1,13 +1,14 @@
 // The base class of what takes in one kind of message that claude prints (see
-// StreamMessageHandlers), and tells the listener, TabClaude, what it says. Nothing comes
-// back of a message, so a handler returns nothing.
+// StreamMessageHandlers), and tells the listener what it says. Nothing comes back of a message,
+// so a handler returns nothing.
+import type { ClaudeListener } from '../interfaces/ClaudeListener.main.ts';
 import type { StreamMessageInput } from './streamMessageInput.main.ts';
-import type { StreamMessageListener } from './StreamMessageListener.main.ts';
 
 export abstract class StreamMessageHandler {
-  protected readonly listener: StreamMessageListener;
+  // What hears of what claude does, with a method for each thing it cares about.
+  protected readonly listener: Partial<ClaudeListener>;
 
-  constructor(listener: StreamMessageListener) {
+  constructor(listener: Partial<ClaudeListener>) {
     this.listener = listener;
   }
 

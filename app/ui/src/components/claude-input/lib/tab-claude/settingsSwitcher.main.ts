@@ -2,29 +2,30 @@
 // level that the claude a chat works with (see TabClaude in tabClaude.main.ts) works with
 // now, and switching it, as it runs, to those each message goes with.
 import type { ModelPick, PermissionMode } from '../../../../lib/bridge.ts';
+import type { ClaudeClient } from '../../../../lib/claude-client/claudeClient.main.ts';
 import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
-import type { ControlRequests } from '../controlRequests.main.ts';
-import type { ControlResponse } from '../../../../lib/claude-client/interfaces/ControlResponse.main.ts';
 import { ModelReplies } from '../modelReplies.main.ts';
-import { ModelSettings } from '../modelSettings.main.ts';
+
+// What the switcher has claude do.
+type SwitchableClaude = Pick<ClaudeClient, 'setPermissionMode' | 'setModel' | 'applyFlagSettings' | 'settings'>;
 
 export class SettingsSwitcher {
   // What the chat is told of a message that goes in Bypass Permissions, which claude
   // doesn't allow as root, on a host where it runs as root.
   private static readonly NO_BYPASS_AS_ROOT = "Claude Code doesn't allow Bypass Permissions as root, which it runs as on this host. Pick another permission mode, then send the message again.";
 
-  private readonly requests: ControlRequests;
-  private readonly host: HostClient | undefined;
+  private readonly claude: SwitchableClaude;
+  private readonly host: Pick<HostClient, 'runsAsRoot'> | undefined;
   // The permission mode as claude names it (see claudeMode), as it last said.
   private currentMode: string;
   // The model and effort level, as picked for the chat's messages, each null while it's left
   // to Claude Code's settings (see switchPick).
   private currentPick: ModelPick;
 
-  // For a claude asked through requests, on host or on the local machine, which starts in the
-  // permission mode mode, as claude names it, with the model and effort level picked (pick).
-  constructor(requests: ControlRequests, host: HostClient | undefined, mode: string, pick: ModelPick) {
-    this.requests = requests;
+  // For claude, on host or on the local machine, which starts in the permission mode mode, as
+  // claude names it, with the model and effort level picked (pick).
+  constructor(claude: SwitchableClaude, host: Pick<HostClient, 'runsAsRoot'> | undefined, mode: string, pick: ModelPick) {
+    this.claude = claude;
     this.host = host;
     this.currentMode = mode;
     this.currentPick = pick;
@@ -59,20 +60,14 @@ export class SettingsSwitcher {
   // Switches claude to the permission mode a message goes in (wanted), from whatever it
   // works in now, and resolves with why it couldn't, if it couldn't, such as when an
   // organization's settings rule out Bypass Permissions, or claude runs as root.
-  switchMode(wanted: PermissionMode) {
-    if (wanted === 'bypassPermissions' && this.host?.runsAsRoot()) return Promise.resolve(SettingsSwitcher.NO_BYPASS_AS_ROOT);
+  async switchMode(wanted: PermissionMode) {
+    if (wanted === 'bypassPermissions' && this.host?.runsAsRoot()) return SettingsSwitcher.NO_BYPASS_AS_ROOT;
     const name = SettingsSwitcher.claudeMode(wanted);
-    if (name === this.currentMode) return Promise.resolve(undefined);
-    return new Promise<string | undefined>((resolve) => {
-      this.requests.ask('mode', { subtype: 'set_permission_mode', mode: name }, (response) => {
-        if (response.subtype !== 'success') {
-          resolve(`Claude couldn't switch permission modes: ${response.error || 'it gave no reason.'}`);
-          return;
-        }
-        this.currentMode = name;
-        resolve(undefined);
-      });
-    });
+    if (name === this.currentMode) return undefined;
+    const problem = await this.claude.setPermissionMode(name);
+    if (problem) return `Claude couldn't switch permission modes: ${problem}`;
+    this.currentMode = name;
+    return undefined;
   }
 
   // Switches claude to the model and effort level a message goes with (pick), from those it
@@ -88,10 +83,9 @@ export class SettingsSwitcher {
   // Claude Code's settings name (see ModelReplies.settingsModelOf), which claude says when
   // asked, or else to its own default.
   private async switchModel(model: string | null) {
-    const settings = model === null ? await this.request('settings', ModelSettings.GET_SETTINGS) : undefined;
-    const name = model ?? ModelReplies.settingsModelOf(settings?.response) ?? 'default';
-    const response = await this.request('model', { subtype: 'set_model', model: name });
-    if (response.subtype !== 'success') return `Claude couldn't switch to ${model ?? 'the default model'}: ${response.error || 'it gave no reason.'}`;
+    const name = model ?? ModelReplies.settingsModelOf(await this.claude.settings()) ?? 'default';
+    const problem = await this.claude.setModel(name);
+    if (problem) return `Claude couldn't switch to ${model ?? 'the default model'}: ${problem}`;
     this.currentPick = { ...this.currentPick, model };
     return undefined;
   }
@@ -100,15 +94,9 @@ export class SettingsSwitcher {
   // one Claude Code's settings give, as a level picked in a session does, which claude
   // keeps apart from its settings files.
   private async switchEffort(effort: string | null) {
-    const response = await this.request('effort', { subtype: 'apply_flag_settings', settings: { effortLevel: effort } });
-    if (response.subtype !== 'success') return `Claude couldn't switch effort levels: ${response.error || 'it gave no reason.'}`;
+    const problem = await this.claude.applyFlagSettings({ effortLevel: effort });
+    if (problem) return `Claude couldn't switch effort levels: ${problem}`;
     this.currentPick = { ...this.currentPick, effort };
     return undefined;
-  }
-
-  // Asks claude request, with an ID of its own that starts with kind (see
-  // ControlRequests.ask), and resolves with its answer.
-  private request(kind: string, request: Record<string, unknown>) {
-    return new Promise<ControlResponse>((resolve) => this.requests.ask(kind, request, resolve));
   }
 }

@@ -11,7 +11,7 @@ export class AssistantMessageHandler extends StreamMessageHandler {
 
   handle(given: StreamMessageInput) {
     const input = new AssistantMessageInput(given);
-    if (input.error !== undefined) this.listener.requestFailed(input.error);
-    else if (input.byClaude) this.listener.claudeWrote();
+    if (input.error !== undefined) this.listener.requestFailed?.(input.error);
+    else if (input.byClaude) this.listener.claudeWrote?.();
   }
 }

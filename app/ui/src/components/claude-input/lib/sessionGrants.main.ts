@@ -5,20 +5,19 @@
 // It's kept with the chat, because the claude the chat works with keeps it only while it
 // runs, and the one the chat starts after it, as once it has been closed for having
 // nothing to do, knows nothing of it; and because an ask rule asks whatever claude has
-// been allowed. So the app answers a call you've allowed for the session itself
-// (grantedAnswer), and starts each later claude with the rules and folders you've
+// been allowed. So the app allows a call you've allowed for the session itself (see allows),
+// and starts each later claude with the rules and folders you've
 // allowed it for the session (grantArgs, grantedFolders).
 import fs from 'node:fs';
 import path from 'node:path';
 import type { PermissionDecision } from '../../../lib/bridge.ts';
 import type { KeptGrants } from './interfaces/KeptGrants.main.ts';
 import type { ToolPermissionAsk } from '../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
-import { PermissionAnswers } from './permissionAnswers.main.ts';
 import { PermissionOffers } from './permissionOffers.main.ts';
 
 // An instance is what you've allowed for the rest of a chat's session, beyond answering
 // each request (see grant): the calls Claude may make again without asking you (calls,
-// by the keys callGrantOf gives them), which the app answers itself (see grantedAnswer);
+// by the keys callGrantOf gives them), which the app allows itself (see allows);
 // and the rules and folders that claude's offers allowed for the session (rules, written
 // as --allowedTools takes them, and folders), which each claude the chat starts later is
 // started with (see grantArgs and grantedFolders). A permission mode that an offer
@@ -93,14 +92,13 @@ export class SessionGrants {
     }
   }
 
-  // claude's line allowing its request with the ID id (ask) without asking you, as you've
-  // allowed the same call for the session (see grant), or undefined when you haven't, or
-  // when claude says nothing kept from an earlier answer may answer it.
-  grantedAnswer(id: string, ask: ToolPermissionAsk) {
-    if (ask.suppress_always_allow_rule === true || ask.requires_user_interaction === true) return undefined;
+  // Whether claude's request (ask) can go ahead without asking you, as you've allowed the same
+  // call for the session (see grant): not when claude says nothing kept from an earlier answer
+  // may answer it.
+  allows(ask: ToolPermissionAsk) {
+    if (ask.suppress_always_allow_rule === true || ask.requires_user_interaction === true) return false;
     const call = PermissionOffers.callGrantOf(ask);
-    if (!call || !this.calls.has(call.key)) return undefined;
-    return PermissionAnswers.allow(id, ask);
+    return call !== undefined && this.calls.has(call.key);
   }
 
   // claude's arguments that start a claude the chat starts later with the rules you've

@@ -4,11 +4,8 @@
 // ClaudeCommand.environment in claudeCommand.main.ts). It needs nothing of Electron's, so
 // the test beside it can load it.
 import crypto from 'node:crypto';
+import type { Rewind } from '../../../lib/claude-client/claudeClient.main.ts';
 import { OneOffClaude, type OneOffAnswer } from './oneOffClaude.main.ts';
-
-// What came of asking claude to restore the files: the files it changes, or would, by
-// their absolute paths (files), or why it can't (error).
-export type Rewind = { files: string[]; error?: undefined } | { error: string; files?: undefined };
 
 export class RewindFiles {
   // How long claude has to answer before it times out: it answers in a second or two,

@@ -9,10 +9,10 @@ export class CommandsChangedMessageHandler extends StreamMessageHandler {
   }
 
   handle(given: StreamMessageInput) {
-    this.listener.commandsChanged(given.message.commands);
+    this.listener.commandsChanged?.(given.message.commands);
   }
 
   override handleEarlier(given: StreamMessageInput) {
-    this.listener.commandsChanged(given.message.commands);
+    this.listener.commandsChanged?.(given.message.commands);
   }
 }

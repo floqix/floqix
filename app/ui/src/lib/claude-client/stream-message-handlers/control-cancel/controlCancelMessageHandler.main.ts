@@ -10,6 +10,6 @@ export class ControlCancelMessageHandler extends StreamMessageHandler {
 
   handle(given: StreamMessageInput) {
     const input = new ControlCancelMessageInput(given);
-    this.listener.requestCancelled(input.id);
+    this.listener.requestCancelled?.(input.id);
   }
 }

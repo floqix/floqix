@@ -5,9 +5,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { Artifact } from '../bridge.ts';
-import { ClaudeCommand } from '../claudeCommand.main.ts';
+import type { ClaudeClient } from '../claude-client/claudeClient.main.ts';
 import type { JsonRpcMessage } from '../claude-client/interfaces/JsonRpcMessage.main.ts';
+import { TestClaudeProcess } from '../claude-client/testClaudeProcess.main.ts';
 import { MockSavedTabs } from '../mockSavedTabs.main.ts';
 import { AppMcpServer } from './appMcpServer.main.ts';
 
@@ -15,8 +17,7 @@ import { AppMcpServer } from './appMcpServer.main.ts';
 // first.
 const ANSWER_MS = 45_000;
 
-// What the tests read of the server's answer to a message, in JSON-RPC, inside claude's
-// control_response (mcp_response).
+// What the tests read of the server's answer to a message, in JSON-RPC.
 type Reply = {
   jsonrpc?: string;
   id?: string | number | null;
@@ -28,18 +29,6 @@ type Reply = {
     isError?: boolean;
   };
   error?: { code?: number; message?: string };
-};
-
-// What claude prints that the last test reads: an MCP message it hands the app, and the
-// answer to the app's mcp_status request, with the servers and their tools.
-type Printed = {
-  type?: string;
-  request_id?: string;
-  request?: { subtype?: string; server_name?: string; message?: JsonRpcMessage };
-  response?: {
-    request_id?: string;
-    response?: { mcpServers?: { name?: string; status?: string; tools?: { name?: string }[] }[] };
-  };
 };
 
 // What the server is given for a session that works on no task (onNoTask), and for one that
@@ -54,13 +43,12 @@ function onTask() {
 }
 
 // The answer to message, sent under the name server, from the server of session, or of one
-// that works on no task, as claude would read it, with the artifacts it handed on.
+// that works on no task, with the artifacts it handed on.
 function send(message: JsonRpcMessage, session: ConstructorParameters<typeof AppMcpServer>[1] = onNoTask(), server = AppMcpServer.NAME) {
   const reported: Artifact[] = [];
-  const line = new AppMcpServer((artifact) => reported.push(artifact), session).answer('request-1', { subtype: 'mcp_message', server_name: server, message });
-  // The app's own line, which the test only reads.
-  const answer = JSON.parse(line) as { response?: { response?: { mcp_response?: Reply } } };
-  return { reply: answer.response?.response?.mcp_response, reported };
+  // The server's own answer, which the test only reads.
+  const reply = new AppMcpServer((artifact) => reported.push(artifact), session).answer(server, message) as Reply;
+  return { reply, reported };
 }
 
 test('claude starts with the server declared as one the app runs, whose calls time out after ten seconds, and its tools allowed but for those that ask you', () => {
@@ -88,30 +76,15 @@ test("only the server's own tools that need your permission each time say what t
   assert.deepEqual(tools, ['request_access', 'delete_tasks', undefined, undefined, undefined, undefined]);
 });
 
-test('only an MCP message is for the server', () => {
+test('a ping gets an empty answer, with its ID', () => {
   // Given
-  const requests = [{ subtype: 'mcp_message' }, { subtype: 'can_use_tool' }, undefined];
+  const ping = { jsonrpc: '2.0', id: 3, method: 'ping' };
 
   // When
-  const handled = requests.map((request) => AppMcpServer.handles(request));
+  const { reply } = send(ping);
 
   // Then
-  assert.deepEqual(handled, [true, false, false]);
-});
-
-test("the answer is one line of claude's control_response, with the request's ID", () => {
-  // Given
-  const server = new AppMcpServer(() => {}, onNoTask());
-  const ping = { subtype: 'mcp_message' as const, server_name: AppMcpServer.NAME, message: { jsonrpc: '2.0', id: 3, method: 'ping' } };
-
-  // When
-  const line = server.answer('request-9', ping);
-
-  // Then
-  assert.equal(
-    line,
-    '{"type":"control_response","response":{"subtype":"success","request_id":"request-9","response":{"mcp_response":{"jsonrpc":"2.0","id":3,"result":{}}}}}\n',
-  );
+  assert.deepEqual(reply, { jsonrpc: '2.0', id: 3, result: {} });
 });
 
 test('it says who it is and that it has tools, in the version of MCP claude asks for', () => {
@@ -290,10 +263,11 @@ test("a tool's images follow its text, as MCP has them", (t) => {
   const message = { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'get_task', arguments: { id: 'T-12' } } };
 
   // When
-  const answer = JSON.parse(server.answer('request-1', { subtype: 'mcp_message', server_name: AppMcpServer.NAME, message }));
+  // The server's own answer, which the test only reads.
+  const reply = server.answer(AppMcpServer.NAME, message) as Reply;
 
   // Then
-  const [, image] = answer.response.response.mcp_response.result.content;
+  const image = reply.result?.content?.[1];
   assert.deepEqual(image, { type: 'image', data: png.toString('base64'), mimeType: 'image/png' });
 });
 
@@ -370,76 +344,38 @@ test("a message for a server the app doesn't run is an error, and calls no tool"
   assert.deepEqual({ code: reply?.error?.code, reported }, { code: -32601, reported: [] });
 });
 
+// How claude says the app's server is, once it has connected to it, or couldn't: until then, it
+// names no server or says it's still connecting, so it's asked again. Undefined when claude has
+// ended, or takes longer than ANSWER_MS.
+async function connected(claude: ClaudeClient) {
+  const until = Date.now() + ANSWER_MS;
+  while (Date.now() < until) {
+    const servers = await claude.mcpServerStatus();
+    if (!servers) return undefined;
+    // claude's own report of a server, which the test only reads.
+    const server = servers.find(({ name }) => name === AppMcpServer.NAME) as { status?: string; tools?: { name?: string }[] } | undefined;
+    if (server && server.status !== 'pending') return server;
+    await sleep(250);
+  }
+  return undefined;
+}
+
 test('claude connects to the server and lists its tools, without calling the model', { timeout: 90_000 }, async (t) => {
   // Given
-  const server = new AppMcpServer(() => {}, onTask());
-  // --strict-mcp-config keeps claude from starting the MCP servers in this
-  // machine's own settings, which the test has no business with.
-  const child = ClaudeCommand.spawn([
-    '-p',
-    '--input-format',
-    'stream-json',
-    '--output-format',
-    'stream-json',
-    '--verbose',
-    '--strict-mcp-config',
-    ...server.args(),
-  ]);
-  const exited = new Promise((resolve) => child.on('close', resolve));
-  child.stdin.on('error', () => {});
-  const missing = await new Promise<boolean>((resolve) => {
-    child.on('error', (error: NodeJS.ErrnoException) => resolve(error.code === 'ENOENT'));
-    child.on('spawn', () => resolve(false));
-  });
-  if (missing) {
+  if (!(await TestClaudeProcess.isInstalled())) {
     t.skip('claude is not installed');
     return;
   }
-  let timer: NodeJS.Timeout | undefined;
-  // Ended before the test does, as Windows won't delete a folder claude still works in.
-  t.after(async () => {
-    clearTimeout(timer);
-    child.kill();
-    await exited;
-  });
-  // Asks claude which MCP servers it has, and how each is.
-  function askStatus() {
-    child.stdin.write(`${JSON.stringify({ type: 'control_request', request_id: 'status', request: { subtype: 'mcp_status' } })}\n`);
-  }
-  const status = new Promise<Printed>((resolve, reject) => {
-    timer = setTimeout(() => reject(new Error("claude didn't connect to the server")), ANSWER_MS);
-    child.on('close', () => reject(new Error('claude ended before it connected to the server')));
-    let partial = '';
-    child.stdout.setEncoding('utf8');
-    child.stdout.on('data', (chunk: string) => {
-      const lines = (partial + chunk).split('\n');
-      partial = lines.pop() ?? '';
-      for (const line of lines) {
-        let printed: Printed;
-        try {
-          // A line of JSON from claude, which the test only reads.
-          printed = JSON.parse(line) as Printed;
-        } catch {
-          continue;
-        }
-        if (printed.type === 'control_request' && typeof printed.request_id === 'string' && AppMcpServer.handles(printed.request)) {
-          child.stdin.write(server.answer(printed.request_id, printed.request));
-          // claude lists the tools as the server starts, and says it's connected a little
-          // after: until then, the status names no server, so it's asked again.
-          if (printed.request.message?.method === 'tools/list') askStatus();
-        } else if (printed.type === 'control_response' && printed.response?.request_id === 'status') {
-          const servers = printed.response.response?.mcpServers ?? [];
-          if (servers.some((each) => each.name === AppMcpServer.NAME && each.status !== 'pending')) resolve(printed);
-          else setTimeout(askStatus, 250);
-        }
-      }
-    });
-  });
+  const server = new AppMcpServer(() => {}, onTask());
+  // --strict-mcp-config keeps claude from starting the MCP servers in this
+  // machine's own settings, which the test has no business with.
+  const claude = new TestClaudeProcess(['--strict-mcp-config', ...server.args()], undefined, { mcpMessage: (name, message) => server.answer(name, message) });
+  t.after(() => claude.stop());
 
   // When
-  child.stdin.write(`${JSON.stringify({ type: 'control_request', request_id: 'start', request: { subtype: 'initialize' } })}\n`);
-  const connected = (await status).response?.response?.mcpServers?.find((each) => each.name === AppMcpServer.NAME);
+  await claude.client.initializationResult();
+  const status = await connected(claude.client);
 
   // Then
-  assert.deepEqual({ status: connected?.status, tools: connected?.tools?.map((tool) => tool.name) }, { status: 'connected', tools: ['report_artifact', 'list_sessions', 'read_session', 'request_access', 'list_tasks', 'get_task', 'set_task_status', 'create_task', 'update_task', 'delete_tasks'] });
+  assert.deepEqual({ status: status?.status, tools: status?.tools?.map((tool) => tool.name) }, { status: 'connected', tools: ['report_artifact', 'list_sessions', 'read_session', 'request_access', 'list_tasks', 'get_task', 'set_task_status', 'create_task', 'update_task', 'delete_tasks'] });
 });

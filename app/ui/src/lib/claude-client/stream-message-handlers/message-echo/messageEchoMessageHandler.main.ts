@@ -10,6 +10,6 @@ export class MessageEchoMessageHandler extends StreamMessageHandler {
 
   handle(given: StreamMessageInput) {
     const input = new MessageEchoMessageInput(given);
-    this.listener.messageTaken(input.id);
+    this.listener.messageTaken?.(input.id);
   }
 }

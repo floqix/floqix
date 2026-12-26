@@ -1,7 +1,9 @@
-// Takes in what claude prints, for TabClaude, which listens: each kind of message with a
-// handler of its own, in a folder with its input. A message of any other kind says nothing
-// that TabClaude needs, but for what ClaudeSteps, ForkPoints and BackgroundTaskTracker read
-// of it themselves.
+// Takes in what claude prints, for ClaudeClient: each kind of message with a handler of its own,
+// in a folder with its input, which tells the client's listener what it says, or answers claude.
+// A message of any other kind says nothing that a listener hears of but through messageRead.
+import type { ControlAnswers } from '../controlAnswers.main.ts';
+import type { ControlRequests } from '../controlRequests.main.ts';
+import type { ClaudeListener } from '../interfaces/ClaudeListener.main.ts';
 import type { StreamMessage } from '../interfaces/StreamMessage.main.ts';
 import { ApiRetryMessageHandler } from './api-retry/apiRetryMessageHandler.main.ts';
 import { AssistantMessageHandler } from './assistant/assistantMessageHandler.main.ts';
@@ -18,12 +20,13 @@ import { TurnEndMessageHandler } from './turn-end/turnEndMessageHandler.main.ts'
 import { TurnStartMessageHandler } from './turn-start/turnStartMessageHandler.main.ts';
 import type { StreamMessageHandler } from './streamMessageHandler.main.ts';
 import { StreamMessageInput } from './streamMessageInput.main.ts';
-import type { StreamMessageListener } from './StreamMessageListener.main.ts';
 
 export class StreamMessageHandlers {
   private readonly handlers: StreamMessageHandler[];
 
-  constructor(listener: StreamMessageListener) {
+  // The handlers that tell listener, with the app's requests (requests), which claude's answers
+  // go to, and its answers to claude's (answers).
+  constructor(listener: Partial<ClaudeListener>, requests: ControlRequests, answers: ControlAnswers) {
     this.handlers = [
       new TurnStartMessageHandler(listener),
       new PermissionModeMessageHandler(listener),
@@ -31,8 +34,8 @@ export class StreamMessageHandlers {
       new SessionTitleMessageHandler(listener),
       new CommandsChangedMessageHandler(listener),
       new RateLimitMessageHandler(listener),
-      new ControlResponseMessageHandler(listener),
-      new ControlRequestMessageHandler(listener),
+      new ControlResponseMessageHandler(listener, requests),
+      new ControlRequestMessageHandler(listener, answers),
       new ControlCancelMessageHandler(listener),
       new MessageEchoMessageHandler(listener),
       new AssistantMessageHandler(listener),

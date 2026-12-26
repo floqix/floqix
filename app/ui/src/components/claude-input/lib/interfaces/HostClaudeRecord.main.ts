@@ -1,6 +1,6 @@
 import type { HostClaudeProgress } from '../../../../lib/host-clients/host-client/host-claude-cli/HostClaudeProgress.main.ts';
 import type { Answer, AnswerContent, ModelPick, PermissionMode } from '../../../../lib/bridge.ts';
-import type { MessageContent } from '../attachments/attachments.main.ts';
+import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
 import type { CallTimes } from './CallTimes.main.ts';
 import type { KeptGrants } from './KeptGrants.main.ts';
 
