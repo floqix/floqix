@@ -106,6 +106,16 @@ export class HostLine {
     return one.addresses.some((each) => two.addresses.some((its) => its.host.toLowerCase() === each.host.toLowerCase() && its.port === each.port));
   }
 
+  // Whether line reaches its host at address, on port: for the container on the local
+  // machine, which the app reaches through Docker, at any of that machine's own addresses,
+  // on the usual port.
+  static isAt(line: string, address: string, port: number) {
+    const target = HostLine.read(line);
+    if ('problem' in target) return false;
+    if (target.kind === 'local') return HostLine.isLocalMachine(address) && port === HostLine.DEFAULT_PORT;
+    return target.addresses.some((each) => each.host.toLowerCase() === address.toLowerCase() && each.port === port);
+  }
+
   // The addresses of target, for saying where something went wrong: "192.168.1.20" or
   // "192.168.1.20 or 203.0.113.7".
   static addressesOf(target: Extract<HostTarget, { kind: 'ssh' }>) {

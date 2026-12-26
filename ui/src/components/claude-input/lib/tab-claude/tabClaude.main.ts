@@ -125,6 +125,7 @@ import type { ClaudeCli } from '../../../../lib/claude-cli/claudeCli.main.ts';
 import { HostClaudeCli } from '../../../../lib/host-claude-cli/hostClaudeCli.main.ts';
 import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
 import { HostConnections } from '../../../../lib/host-connections/hostConnections.main.ts';
+import { HostSignIns } from '../../../../lib/host-sign-ins/hostSignIns.main.ts';
 import { HostHealths } from '../../../../lib/hostHealths.main.ts';
 import { SavedProjectAccess } from '../../../../lib/savedProjectAccess.main.ts';
 import { SavedTasks } from '../../../../lib/savedTasks.main.ts';
@@ -354,7 +355,10 @@ export class TabClaude implements StreamMessageListener {
     this.permissions = new PendingPermissions(this.cli, this.tabGrants, this.appServer);
     this.recorder = new HostClaudeRecorder(tabId, this.cli, TabClaude.records, () => this.record());
     this.problems = new ClaudeProblems(host);
-    this.healthSignals = new HostHealthSignals(() => HostHealths.of(host));
+    this.healthSignals = new HostHealthSignals(
+      () => HostHealths.of(host),
+      () => host && HostSignIns.of(host.host.id),
+    );
     this.page = sender;
     this.session = sessionId ?? undefined;
     this.outputReader = new CommandOutputReader(

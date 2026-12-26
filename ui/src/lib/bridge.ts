@@ -262,7 +262,7 @@ export type RollbackPreview = { files: string[]; unavailable?: undefined } | { u
 // dialog.
 export type FolderCheck = { path: string; error?: undefined } | { error: string; path?: undefined };
 
-// What keeps Add a container or Add a host from going on (see SetupProblems in
+// What keeps setting a host up from going on (see SetupProblems in
 // setupProblems.main.ts): what went wrong, in a sentence, and what to do about it, in
 // another.
 export type HostProblem = { what: string; fix: string };
@@ -271,10 +271,11 @@ export type HostProblem = { what: string; fix: string };
 // app's container, and an SSH host, where Claude runs directly, as one of its users.
 export type HostKind = 'container' | 'ssh-host';
 
-// A host that New project pairs with (see RemoteSetup in remoteSetup.main.ts): its kind; the
+// A host that the app pairs with (see RemoteSetup in remoteSetup.main.ts): its kind; the
 // address and port of the SSH server that the app's command starts there, as they were given;
-// and the one-time pairing code in that command.
-export type PairingRequest = { kind: HostKind; address: string; port: number; code: string };
+// the one-time pairing code in that command; and for a host the app has already, which it
+// reconnects to, the line that said how to reach it until now (reach, see HostLine).
+export type PairingRequest = { kind: HostKind; address: string; port: number; code: string; reach?: string };
 
 // Where getting the container running on the local machine has got to (see LocalSetup in
 // localSetup.main.ts):
@@ -340,12 +341,18 @@ export type HostHealthStatus = 'healthy' | 'unhealthy' | 'connecting' | 'offline
 // empty for one built by hand, which has none; or null for one from before hosts said.
 export type HostVersion = string | null;
 
+// Where Claude Code's installer on a host has got to, as what it prints says (see
+// ClaudeInstaller in claudeInstaller.main.ts): downloading Anthropic's installer
+// ('installer'); downloading Claude Code and verifying its checksum ('claude-code'); and
+// setting up the claude command, with claude install ('set-up').
+export type InstallStage = 'installer' | 'claude-code' | 'set-up';
+
 // Where signing Claude in on a host has got to, with Claude Code installed there first, as a
 // new container comes without it (see ClaudeSignIn in claudeSignIn.main.ts):
 // - 'checking': claude there is being asked whether it's signed in.
 // - 'not-installed': there's no claude there to ask, as Claude Code isn't installed, with why
-//   the last attempt to install it failed (problem).
-// - 'installing': Claude Code's installer is running there.
+//   the last attempt to install it failed (problem), and the stage it failed at (failedAt).
+// - 'installing': Claude Code's installer is running there, at stage (see InstallStage).
 // - 'signed-out': it isn't signed in, with why the last attempt to sign it in failed
 //   (problem).
 // - 'opening': claude's sign-in is starting there, and its page is about to open.
@@ -357,8 +364,8 @@ export type HostVersion = string | null;
 //   (account), which it doesn't for a token or an API key.
 export type SignInState =
   | { step: 'checking' }
-  | { step: 'not-installed'; problem?: string }
-  | { step: 'installing' }
+  | { step: 'not-installed'; problem?: string; failedAt?: InstallStage }
+  | { step: 'installing'; stage: InstallStage }
   | { step: 'signed-out'; problem?: string }
   | { step: 'opening' }
   | { step: 'browser' }

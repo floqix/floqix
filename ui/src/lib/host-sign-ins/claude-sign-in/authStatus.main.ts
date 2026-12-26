@@ -1,6 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: whether Claude is signed in on a host, as claude there says when asked
-// (`claude auth status`), without calling the model.
+// (`claude auth status`), without calling the model. It asks no one else, so whether
+// Anthropic accepts the sign-in is SignInVerification's to find out.
 import type { SignInState } from '../../bridge.ts';
 import { HostClaudeCli } from '../../host-claude-cli/hostClaudeCli.main.ts';
 import type { HostConnection } from '../../host-connection/hostConnection.main.ts';

@@ -1,6 +1,6 @@
-// The list of hosts, and which of them is the one that New project adds again. Its imports
-// come by their path rather than through @/, and with their extension, so the test beside
-// this file, which Node runs, can load it.
+// The list of hosts: which of them is the one that New project adds again, and what one is
+// once Reconnect has found it. Its imports come by their path rather than through @/, and
+// with their extension, so the test beside this file, which Node runs, can load it.
 import type { Host } from '../../../../lib/bridge.ts';
 import { HostLine } from '../../../../lib/hostLine.ts';
 
@@ -14,6 +14,12 @@ export class HostList {
   // place.
   static known(hosts: Host[], { address, reach, linux }: Pick<Host, 'address' | 'reach' | 'linux'>) {
     return hosts.find((each) => (linux ? HostList.isLinuxHostAt(each, address, linux.port) : HostList.isContainerAt(each, reach)));
+  }
+
+  // host once the app has reconnected it, at the address and in the way given: the same one,
+  // with its name, but for one named by its address, which takes its new one.
+  static reconnected(host: Host, given: Pick<Host, 'address' | 'reach' | 'linux'>): Host {
+    return { ...host, ...given, name: host.name === host.address ? given.address : host.name };
   }
 
   // Whether host is a container that the app reaches where the line reach does (see

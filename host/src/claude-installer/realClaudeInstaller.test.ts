@@ -29,7 +29,7 @@ test('runs the installer that Anthropic publishes', NEEDS_LINUX, async () => {
   const ran = await installWith(curl);
 
   // Then
-  assert.deepEqual(ran, { code: 0, stdout: 'ran what came from https://claude.ai/install.sh\n', stderr: '' });
+  assert.deepEqual(ran, { code: 0, stdout: `${RealClaudeInstaller.DOWNLOADED}\nran what came from https://claude.ai/install.sh\n`, stderr: '' });
 });
 
 test('exits with the code the installer exits with', NEEDS_LINUX, async () => {

@@ -5,6 +5,7 @@
 // Node's mock clock runs a timer twice when it starts one due at the same moment.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
+import { MockAccount } from '../../mockAccount.main.ts';
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
 import type { MockScript } from './interfaces/MockScript.main.ts';
 import { MockClaudeCli } from './mockClaudeCli.main.ts';
@@ -461,13 +462,13 @@ test('given turns, it answers each message with the next, and every message afte
 test("while Claude isn't signed in, each message is told so, and once it is, the next gets the first turn", (t) => {
   // Given
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  let signedIn = false;
-  const cli = new RecordingMockClaudeCli([], { turns: [saying('One', 2000), saying('Two', 2000)], outputs: {} }, () => signedIn);
+  const account = new MockAccount();
+  const cli = new RecordingMockClaudeCli([], { turns: [saying('One', 2000), saying('Two', 2000)], outputs: {} }, account);
   cli.write(messageLine(FIRST, 'First'));
   t.mock.timers.tick(2000);
 
   // When
-  signedIn = true;
+  account.signIn();
   cli.write(messageLine(SECOND, 'Second'));
   t.mock.timers.tick(2000);
 
@@ -477,6 +478,21 @@ test("while Claude isn't signed in, each message is told so, and once it is, the
     { is_error: true, result: 'Not logged in · Please run /login' },
     { is_error: false, result: 'One' },
   ]);
+});
+
+test("Claude is signed out from a turn on that says its sign-in doesn't work, as claude removes it", (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const account = MockAccount.signedIn();
+  const failing: MockMessage[] = [{ at: 1800, line: JSON.stringify({ type: 'assistant', message: { content: [] }, error: 'authentication_failed' }) }];
+  const cli = new RecordingMockClaudeCli([], { turns: [failing], outputs: {} }, account);
+
+  // When
+  cli.write(messageLine(FIRST, 'First'));
+  t.mock.timers.tick(2000);
+
+  // Then
+  assert.equal(account.isSignedIn(), false);
 });
 
 // A turn that answers at 2000, then has the mock exit with code 1 at 3000, as claude

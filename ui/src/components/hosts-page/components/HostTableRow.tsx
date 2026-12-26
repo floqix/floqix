@@ -1,3 +1,4 @@
+import { useRef, type RefObject } from 'react';
 import { Box, Monitor, Servers } from '@mynaui/icons-react';
 import type { HostListing } from '../lib/HostListing';
 import { HostActionsMenu } from './HostActionsMenu';
@@ -10,10 +11,11 @@ const ICONS = { local: Monitor, container: Box, ssh: Servers };
 
 // A host's row in the Hosts page's table (listing): the icon of its kind, its name, which
 // opens and closes the panel beside the table (open, onToggle), its kind and address under
-// it, its status, with what puts a problem right (HostStatusCell), the version of its host
-// server, with a link to its update when it has one (HostVersionCell, onUpdate), its sessions by what
-// Claude is doing in them (SessionCounts), but while the app can't reach it, as it can't tell
-// then, and a ⋮ (HostActionsMenu).
+// it, its status, with Reconnect while it's offline (HostStatusCell), the version of its host
+// server, with a link to its update when it has one (HostVersionCell, onUpdate), its sessions
+// by what Claude is doing in them (SessionCounts), but while it's offline, as Claude can't
+// work there then, and a ⋮ (HostActionsMenu). onReconnect takes its name's button, which has
+// the focus once the host is reconnected and Reconnect has gone.
 //
 // Its look: a 52px row with a hairline under it, tinted 4% as you point at it and 7% while
 // its panel is open; the name in 13px medium near-black, underlined while you point at it,
@@ -22,20 +24,22 @@ interface HostTableRowProps {
   listing: HostListing;
   open: boolean;
   onToggle: () => void;
-  onRetry: () => void;
-  onInstall: () => void;
-  onSignIn: () => void;
+  onReconnect: (returnFocusTo: RefObject<HTMLElement | null>) => void;
   onUpdate: () => void;
   onNewProject: () => void;
   onRemove: () => void;
 }
 
-export function HostTableRow({ listing, open, onToggle, onRetry, onInstall, onSignIn, onUpdate, onNewProject, onRemove }: HostTableRowProps) {
+export function HostTableRow({ listing, open, onToggle, onReconnect, onUpdate, onNewProject, onRemove }: HostTableRowProps) {
+  const nameRef = useRef<HTMLButtonElement>(null);
   const Icon = ICONS[listing.kind];
-  const unreached = listing.status === 'offline' || listing.status === 'not-set-up';
 
   function handleToggle() {
     onToggle();
+  }
+
+  function handleReconnect() {
+    onReconnect(nameRef);
   }
 
   return (
@@ -45,6 +49,7 @@ export function HostTableRow({ listing, open, onToggle, onRetry, onInstall, onSi
           <Icon size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
           <span className="flex min-w-0 flex-col items-start">
             <button
+              ref={nameRef}
               type="button"
               aria-expanded={open}
               onClick={handleToggle}
@@ -57,13 +62,13 @@ export function HostTableRow({ listing, open, onToggle, onRetry, onInstall, onSi
         </span>
       </td>
       <td className="pl-1.5">
-        <HostStatusCell name={listing.name} status={listing.status} onRetry={onRetry} onInstall={onInstall} onSignIn={onSignIn} />
+        <HostStatusCell name={listing.name} status={listing.status} onReconnect={handleReconnect} />
       </td>
       <td className="pl-1.5">
         <HostVersionCell listing={listing} onUpdate={onUpdate} />
       </td>
       <td className="overflow-hidden pl-1.5 @max-lg:invisible">
-        {unreached ? <span className="text-small text-passive">–</span> : <SessionCounts sessions={listing.sessions} />}
+        {listing.status === 'offline' ? <span className="text-small text-passive">–</span> : <SessionCounts sessions={listing.sessions} />}
       </td>
       <td>
         <span className="flex justify-center">

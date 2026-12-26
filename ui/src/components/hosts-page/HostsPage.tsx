@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { ToolbarSearch } from '@/components/common/ToolbarSearch';
 import type { Host, Project, Tab } from '@/lib/bridge';
@@ -11,6 +11,7 @@ import { HostVersions } from '@/services/host-versions/hostVersions';
 import { NewProjectOpener } from '@/services/newProjectOpener';
 import { HostPanel } from './components/HostPanel';
 import { HostTableRow } from './components/HostTableRow';
+import { ReconnectHostDialog } from './components/ReconnectHostDialog';
 import { UpdateHostDialog } from './components/UpdateHostDialog';
 import type { HostListing } from './lib/HostListing';
 import { HostListings } from './lib/hostListings';
@@ -22,12 +23,13 @@ import { HostListings } from './lib/hostListings';
 // table (HostPanel) with the host's sessions, which open with a click (onOpenSession), and
 // its projects; a second click, or the panel's ✕, closes it.
 //
-// Status holds what puts a problem right: Retry, on a host the app can't reach; Install, where
-// Claude Code isn't installed; and Sign in, where Claude is signed out, which opens Claude's
-// page in your browser. Those two open the panel too, which goes on with them. Version says
-// which version of the host server each host runs, and under one that isn't the latest, Update
-// to opens a dialog that updates it (UpdateHostDialog). As the page opens, and as a host connects, claude there is
-// asked whether it's signed in, unless it's known to be.
+// Status says only whether Claude can work on a host, not what's wrong, as the user picked in
+// a design review: while the app can't reach one, or Claude Code isn't installed or signed in
+// there, it's Offline, with Reconnect, in the panel too, which opens the dialog it was added
+// with (ReconnectHostDialog), and what that finds goes to onReconnectHost. Version says which
+// version of the host server each host runs, and under one that isn't the latest, Update to
+// opens a dialog that updates it (UpdateHostDialog). As the page opens, and as a host
+// connects, claude there is asked whether it's signed in, unless it's known to be.
 //
 // At the top, over the table, are the page's heading with a line under it that says how many
 // hosts there are and what needs you, the search, once there's more than one, and Add, which
@@ -45,16 +47,20 @@ interface HostsPageProps {
   tabs: Tab[];
   positionInLineOf: (tab: Tab) => PositionInLine | undefined;
   onOpenSession: (id: number) => void;
+  onReconnectHost: (id: number, host: Pick<Host, 'address' | 'reach' | 'linux'>) => void;
   onRemoveHost: (id: number) => void;
 }
 
-export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSession, onRemoveHost }: HostsPageProps) {
+export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSession, onReconnectHost, onRemoveHost }: HostsPageProps) {
   const statuses = HostStatuses.useHostStatuses();
   const signIns = HostSignIns.useHostSignIns();
   const versions = HostVersions.useHostVersions();
   const newProject = NewProjectOpener.useNewProjectOpener();
   const [query, setQuery] = useState('');
   const [openKey, setOpenKey] = useState<string | null>(null);
+  // The host whose Reconnect was pressed, as it was then, while its dialog is open, with what
+  // takes the focus once Reconnect has gone.
+  const [reconnecting, setReconnecting] = useState<{ host: Host; returnFocusTo: RefObject<HTMLElement | null> } | null>(null);
   // The host whose Update to was pressed, while its dialog is open.
   const [updatingKey, setUpdatingKey] = useState<string | null>(null);
   // The page, and whether it's too narrow for the panel beside the table.
@@ -63,7 +69,7 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
   const listings = HostListings.of(
     { hosts, projects, tabs },
     (id) => statuses.statusOf(id),
-    (id) => signIns.stateOf(id),
+    (id) => signIns.canWorkOn(id),
     { versionOf: (id) => versions.versionOf(id), latest: versions.latest() },
   );
   const shown = HostListings.matching(listings, query);
@@ -92,20 +98,18 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
     setOpenKey(key === openKey ? null : key);
   }
 
-  function handleRetry({ host }: HostListing) {
-    if (host) statuses.retry(host.id);
+  function handleReconnect({ host }: HostListing, returnFocusTo: RefObject<HTMLElement | null>) {
+    if (host) setReconnecting({ host, returnFocusTo });
   }
 
-  function handleInstall({ host, key }: HostListing) {
-    if (!host) return;
-    setOpenKey(key);
-    signIns.install(host.id);
+  function handleReconnectOpenChange(isOpen: boolean) {
+    if (!isOpen) setReconnecting(null);
   }
 
-  function handleSignIn({ host, key }: HostListing) {
-    if (!host) return;
-    setOpenKey(key);
-    signIns.signIn(host.id, 'browser');
+  // The app has connected to the host with the ID id, in the way host gives.
+  function handleReached(id: number, host: Pick<Host, 'address' | 'reach' | 'linux'>) {
+    onReconnectHost(id, host);
+    statuses.reached(id);
   }
 
   function handleUpdate({ key }: HostListing) {
@@ -177,9 +181,7 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
                   listing={listing}
                   open={listing === open}
                   onToggle={() => handleToggle(listing)}
-                  onRetry={() => handleRetry(listing)}
-                  onInstall={() => handleInstall(listing)}
-                  onSignIn={() => handleSignIn(listing)}
+                  onReconnect={(returnFocusTo) => handleReconnect(listing, returnFocusTo)}
                   onUpdate={() => handleUpdate(listing)}
                   onNewProject={() => handleNewProject(listing)}
                   onRemove={() => handleRemove(listing)}
@@ -197,6 +199,15 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
           )}
         </div>
       </section>
+      {reconnecting && (
+        <ReconnectHostDialog
+          host={reconnecting.host}
+          hosts={hosts}
+          returnFocusTo={reconnecting.returnFocusTo}
+          onReached={(host) => handleReached(reconnecting.host.id, host)}
+          onOpenChange={handleReconnectOpenChange}
+        />
+      )}
       {updating?.host && latest !== null && (
         <UpdateHostDialog key={updating.key} listing={{ ...updating, host: updating.host }} latest={latest} onOpenChange={handleUpdateOpenChange} />
       )}
@@ -208,7 +219,7 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
           positionInLineOf={positionInLineOf}
           onOpenSession={onOpenSession}
           onNewProject={() => handleNewProject(open)}
-          onRetry={() => handleRetry(open)}
+          onReconnect={(returnFocusTo) => handleReconnect(open, returnFocusTo)}
           onClose={handleClose}
         />
       )}

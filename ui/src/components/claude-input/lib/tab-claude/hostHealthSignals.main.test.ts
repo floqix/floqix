@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import type { Host } from '../../../../lib/bridge.ts';
 import { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
 import { HostHealthMonitor } from '../../../../lib/host-health-monitor/hostHealthMonitor.main.ts';
+import { ClaudeSignIn } from '../../../../lib/host-sign-ins/claude-sign-in/claudeSignIn.main.ts';
 import { HostProcessNames } from '../../../../lib/hostProcessNames.main.ts';
 import { RefusedSignIns } from '../../../../lib/refusedSignIns.main.ts';
 import { HostHealthSignals } from './hostHealthSignals.main.ts';
@@ -34,10 +35,29 @@ class RecordingMonitor extends HostHealthMonitor {
   }
 }
 
-// The signals of a chat, and what watches its host.
+// Claude's sign-in on a host that the app never reaches, which records what it's told rather
+// than act on it, so it never writes to the folder it's given either.
+class RecordingSignIn extends ClaudeSignIn {
+  readonly signals: string[] = [];
+
+  constructor() {
+    super(new HostConnection(HOST, () => Promise.reject(new Error('Never opened.')), new HostProcessNames('0123abcd')), new RefusedSignIns(os.tmpdir()), () => {}, () => {});
+  }
+
+  override signedOut() {
+    this.signals.push('signed out');
+  }
+
+  override works() {
+    this.signals.push('works');
+  }
+}
+
+// The signals of a chat, what watches its host, and Claude's sign-in there.
 function newSignals() {
   const monitor = new RecordingMonitor();
-  return { monitor, signals: new HostHealthSignals(() => monitor) };
+  const signIn = new RecordingSignIn();
+  return { monitor, signIn, signals: new HostHealthSignals(() => monitor, () => signIn) };
 }
 
 test('a request that nothing comes back for has the host checked, once while claude goes on sending it', () => {
@@ -171,6 +191,39 @@ test('a message Claude writes says the sign-in works', () => {
   assert.deepEqual(monitor.signals, ['sign-in works']);
 });
 
+test('a refused request counts Claude as signed out there', () => {
+  // Given
+  const { signIn, signals } = newSignals();
+
+  // When
+  signals.requestFailed('authentication_failed');
+
+  // Then
+  assert.deepEqual(signIn.signals, ['signed out']);
+});
+
+test('a request that fails for another reason leaves the sign-in there as it was', () => {
+  // Given
+  const { signIn, signals } = newSignals();
+
+  // When
+  signals.requestFailed('overloaded');
+
+  // Then
+  assert.deepEqual(signIn.signals, []);
+});
+
+test('a message Claude writes counts Claude as signed in there', () => {
+  // Given
+  const { signIn, signals } = newSignals();
+
+  // When
+  signals.claudeWrote();
+
+  // Then
+  assert.deepEqual(signIn.signals, ['works']);
+});
+
 test('a turn that fails has the host checked', () => {
   // Given
   const { monitor, signals } = newSignals();
@@ -206,7 +259,7 @@ test('a claude that has exited by itself has the host checked', () => {
 
 test("nothing fails where the app doesn't watch the host", () => {
   // Given
-  const signals = new HostHealthSignals(() => undefined);
+  const signals = new HostHealthSignals(() => undefined, () => undefined);
 
   // When
   const fail = () => signals.turnEnded(true);

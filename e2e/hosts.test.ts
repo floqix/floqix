@@ -12,7 +12,8 @@
 // that fails (see
 // ui/src/components/sidebar/components/projects-section/ and the notes in its folders).
 // The sidebar's Hosts row opens the Hosts page, which lists the local machine and every
-// host, with the sessions on each, and puts right what keeps Claude from working there (see
+// host, with the sessions on each, and where Claude can't work on one, whatever is wrong,
+// says Offline, with Reconnect, which goes through the steps that added it again (see
 // ui/src/components/hosts-page/).
 // Docker, the remote host, the host server and the browser are mocks (--mock-hosts), and a
 // test can hold back what happens in them, to check what the app shows until it does
@@ -47,12 +48,21 @@ const COMMAND = { selector: 'code' };
 const SIGN_IN_BUTTON = { selector: 'button:enabled', name: 'Sign in with your browser' };
 const USE_CODE_BUTTON = { selector: 'button:enabled', name: 'Use a code instead' };
 
-// The button that installs Claude Code, where it isn't, and the Hosts page's for a container
-// on the local machine; and why it couldn't be installed the last time, in a test that has it
-// fail.
+// The button that installs Claude Code, where it isn't, in a chat's card; what tries again,
+// at the step of an install that failed; and why it couldn't be installed the last time, in a
+// test that has it fail.
 const INSTALL_BUTTON = { selector: 'button:enabled', name: 'Install Claude Code' };
-const INSTALL_ON_LOCALHOST = { selector: 'button', name: 'Install Claude Code on localhost' };
+const TRY_AGAIN = { selector: 'button:enabled', name: 'Try again' };
 const INSTALL_PROBLEM = 'curl: (6) Could not resolve host: claude.ai';
+
+// The Hosts page's Reconnect on the container on the local machine, and on build-box; and
+// what closes its dialog, once Claude is signed in there.
+const RECONNECT_LOCALHOST = { selector: 'td button', name: 'Reconnect localhost' };
+const RECONNECT_BUILD_BOX = { selector: 'td button', name: 'Reconnect build-box' };
+const DONE_BUTTON = { selector: '[role="dialog"] button', name: 'Done' };
+
+// What claude 2.1.357 says in a chat once Anthropic has rejected Claude's sign-in.
+const SIGN_IN_REJECTED = 'Failed to authenticate: OAuth session expired and could not be refreshed';
 
 // The address of a mock host that can't be set up (see MockHosts.fails in
 // ui/src/lib/mockHosts.main.ts).
@@ -215,6 +225,12 @@ const OFFLINE_HOST_SESSIONS = {
   nextHostId: 2,
 };
 
+// The same, but the container is on the local machine.
+const STOPPED_CONTAINER_SESSIONS = {
+  ...OFFLINE_HOST_SESSIONS,
+  hosts: [{ id: 1, name: 'localhost', address: 'localhost', reach: 'localhost' }],
+};
+
 // The sessions of an app with an SSH host, build-box, where Claude runs as me, and nothing
 // on it yet. The app hasn't reached it since it started.
 const LINUX_HOST_SESSIONS = {
@@ -251,6 +267,18 @@ async function offlineHost(t: TestContext) {
   return app;
 }
 
+// An app started with sessions, on the Hosts page, and what happens outside it, with held
+// held back.
+async function hostsPageWith(t: TestContext, sessions: object, held: OutsideEvent[] = []) {
+  const folders = AppFolders.make(t);
+  folders.sessions(sessions);
+  const events = new HeldEvents(folders, held);
+  const app = await folders.startApp({ args: events.args });
+  await turnOnHosts(app);
+  await openHosts(app);
+  return { app, events };
+}
+
 // Opens the Hosts page from app's sidebar, from the Hosts row, whose name goes on to how
 // many hosts have an update, when any has.
 async function openHosts(app: App) {
@@ -274,7 +302,7 @@ async function containerWithoutClaude(t: TestContext) {
   const { app, events } = await addingContainer(t, { held: ['installed'] });
   events.failInstall(INSTALL_PROBLEM);
   await enterAddress(app, 'localhost');
-  await app.find(INSTALL_BUTTON);
+  await app.find(TRY_AGAIN);
   await app.click({ selector: 'button', name: 'Sign in later' });
   await createSite(app);
   return { app, events };
@@ -401,59 +429,109 @@ test("a click on a session in a container's panel, on the Hosts page, opens its 
   Screenshots.check({ 'hosts-page-session-opened': await app.screenshot() });
 });
 
-test('Sign in, on the Hosts page, opens the panel, which signs Claude in there', { timeout: TIMEOUT }, async (t) => {
+test('Reconnect, on the Hosts page, goes through the steps that added a container again, down to signing Claude in, where it was signed out', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await signedOutContainer(t);
 
   // When
-  await app.click({ selector: 'button', name: 'Sign in on localhost' });
-  await app.find('Waiting for your browser. This goes on by itself once you\'ve signed in there.');
+  await app.click(RECONNECT_LOCALHOST);
+  await app.find(SIGN_IN_BUTTON);
 
   // Then
-  Screenshots.check({ 'hosts-page-signing-in': await app.screenshot() });
+  Screenshots.check({ 'hosts-page-reconnect': await app.screenshot() });
 });
 
-test("a container that Claude has just been signed in to from the Hosts page is connected", { timeout: TIMEOUT }, async (t) => {
+test("a container is connected again on the Hosts page, once you've signed Claude in from Reconnect", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app, events } = await signedOutContainer(t);
-  await app.click({ selector: 'button', name: 'Sign in on localhost' });
-  await app.find('Waiting for your browser. This goes on by itself once you\'ve signed in there.');
+  await app.click(RECONNECT_LOCALHOST);
+  await app.click(SIGN_IN_BUTTON);
+  await app.find({ selector: 'button', name: 'Open the page again' });
 
   // When
   events.happen('signed-in');
-  await app.waitUntilGone('Signing in');
+  await app.find(DONE_BUTTON);
+  const signedIn = await app.screenshot();
+  await app.click(DONE_BUTTON);
+  await app.waitUntilGone({ selector: '[role="dialog"]' });
 
   // Then
-  Screenshots.check({ 'hosts-page-signed-in': await app.screenshot() });
+  Screenshots.check({ 'hosts-page-reconnect-signed-in': signedIn, 'hosts-page-reconnected': await app.screenshot() });
 });
 
-test('a container without Claude Code says so on the Hosts page, with Install', { timeout: TIMEOUT }, async (t) => {
-  // Given
-  const { app } = await containerWithoutClaude(t);
-
-  // When
-  await openHosts(app);
-  await app.find(INSTALL_ON_LOCALHOST);
-
-  // Then
-  Screenshots.check({ 'hosts-page-not-installed': await app.screenshot() });
-});
-
-test('Install, on the Hosts page, opens the panel, which installs Claude Code and goes on to signing Claude in', { timeout: TIMEOUT }, async (t) => {
+test('Reconnect installs Claude Code by itself in a container without it, and goes on to signing Claude in', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app, events } = await containerWithoutClaude(t);
   await openHosts(app);
   events.happen('installed');
 
   // When
-  await app.click(INSTALL_ON_LOCALHOST);
+  await app.click(RECONNECT_LOCALHOST);
   await app.find(SIGN_IN_BUTTON);
 
   // Then
-  Screenshots.check({ 'hosts-page-installed': await app.screenshot() });
+  Screenshots.check({ 'hosts-page-reconnect-installed': await app.screenshot() });
 });
 
-test('a container that the app can\'t reach is offline on the Hosts page, with Retry', { timeout: TIMEOUT }, async (t) => {
+test('Reconnect gets the container on the local machine running again by itself, with no command to run', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsPageWith(t, STOPPED_CONTAINER_SESSIONS);
+
+  // When
+  await app.click(RECONNECT_LOCALHOST);
+  await app.find(SIGN_IN_BUTTON);
+
+  // Then
+  Screenshots.check({ 'hosts-page-reconnect-local': await app.screenshot() });
+});
+
+test("Reconnect shows the command that sets an SSH host up again, once the app couldn't connect to it by itself", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsPageWith(t, LINUX_HOST_NOT_SET_UP_SESSIONS, ['command-ran']);
+
+  // When
+  await app.click(RECONNECT_BUILD_BOX);
+  await app.find({ ...COMMAND, name: /sudo sh/ });
+
+  // Then
+  Screenshots.check({ 'hosts-page-reconnect-command': await app.screenshot({ mask: [COMMAND] }) });
+});
+
+test('a container that has moved keeps its projects, once Reconnect has been given its new address', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app, events } = await hostsPageWith(t, OFFLINE_HOST_SESSIONS, ['command-ran']);
+  await app.click(RECONNECT_BUILD_BOX);
+  await app.find({ ...COMMAND, name: /docker run/ });
+
+  // When
+  // The field's text is shorter than the field, so a click in its middle goes to its end.
+  await app.click(ADDRESS_FIELD);
+  await app.type('-2');
+  events.happen('command-ran');
+  await app.click(SIGN_IN_BUTTON);
+  await app.click(DONE_BUTTON);
+  await app.click({ selector: 'td button', name: 'build-box-2' });
+  await app.find({ selector: 'aside h2', name: 'build-box-2' });
+
+  // Then
+  Screenshots.check({ 'hosts-page-reconnect-moved': await app.screenshot() });
+});
+
+test("a container is offline on the Hosts page once Anthropic has rejected Claude's sign-in there, in a chat", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await signedInSession(t, { claude: [new Turn().signInFailed(SIGN_IN_REJECTED).lines] });
+  await app.send('How does the site build?');
+  await app.find(SIGN_IN_REJECTED);
+
+  // When
+  await openHosts(app);
+  await app.find(RECONNECT_LOCALHOST);
+
+  // Then
+  Screenshots.check({ 'hosts-page-sign-in-rejected': await app.screenshot() });
+});
+
+test("a container that the app can't reach is offline on the Hosts page, and in its panel, with Reconnect", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await offlineHost(t);
   await turnOnHosts(app);
@@ -477,7 +555,7 @@ test('in the narrowest window, the Hosts page keeps the names and Status, and le
 
   // When
   await app.resize(App.NARROWEST, 600);
-  await app.find({ selector: 'td button', name: `Retry ${name}` });
+  await app.find({ selector: 'td button', name: `Reconnect ${name}` });
 
   // Then
   Screenshots.check({ 'hosts-page-narrow': await app.screenshot() });
@@ -568,7 +646,7 @@ test('Add a container installs Claude Code in the container by itself, as it com
 
   // When
   await enterAddress(app, 'localhost');
-  await app.find(/^Installing Claude Code/);
+  await app.find('Downloading Claude Code and verifying its checksum');
 
   // Then
   Screenshots.check({ 'hosts-installing': await app.screenshot() });
@@ -581,7 +659,7 @@ test("Add a container says why Claude Code couldn't be installed in the containe
 
   // When
   await enterAddress(app, 'localhost');
-  await app.find(INSTALL_BUTTON);
+  await app.find(TRY_AGAIN);
 
   // Then
   Screenshots.check({ 'hosts-install-failed': await app.screenshot() });
@@ -958,7 +1036,7 @@ test("Install Claude Code, in a chat's card, installs it in the container and go
   const { app, events } = await addingContainer(t, { claude: [TURN], held: ['installed'] });
   events.failInstall(INSTALL_PROBLEM);
   await enterAddress(app, 'localhost');
-  await app.find(INSTALL_BUTTON);
+  await app.find(TRY_AGAIN);
   await app.click({ selector: 'button', name: 'Sign in later' });
   await createSite(app);
   await app.send('How does the site build?');

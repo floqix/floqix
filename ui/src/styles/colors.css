@@ -157,8 +157,8 @@
   /* A text field's fill in a dialog, 2% of black, and a search field's and a
      checkbox's.
      In this repo: src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx,
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/AddressFields.tsx
-     (Add a container's and Add a host's address and port),
+     src/components/host-setup-steps/components/AddressFields.tsx
+     (the address and port of a container or a host you set up),
      src/components/claude-sign-in-panel/components/CodeForm.tsx (the code that signs
      Claude in on a container),
      src/components/common/ToolbarSearch.tsx (the Skills page's
@@ -178,7 +178,7 @@
   /* The band across the top of a table or a code block in a reply, and of the command
      that Add a container and Add a host have you run on a remote host.
      In this repo: src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
-     and src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/remote-setup-steps/components/CommandBox.tsx. */
+     and src/components/CommandBox.tsx. */
   --color-block-header: color-mix(in oklab, var(--color-muted) 40%, transparent);
 
   /* A command step's card, white with a little of the grey, and the band its
@@ -330,7 +330,7 @@
      reached, the red, with 20% of near-black; and in the red, the line of a step of a
      container's or a host's setup that failed.
      In this repo: src/components/claude-input/components/text-box/components/usage-limit-indicator/UsageLimitIndicator.css
-     and src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/setupStepStyles.ts. */
+     and src/lib/setupStepStyles.ts. */
   --color-caution-heading: color-mix(in srgb, var(--color-caution) 80%, var(--color-foreground));
   --color-destructive-heading: color-mix(in srgb, var(--color-destructive) 80%, var(--color-foreground));
 
@@ -368,8 +368,7 @@
      up that waits on you, with its words, and the icons of a task that needs your input or your review.
      In this repo: src/components/status-indicator/StatusIndicator.tsx,
      src/components/tasks-page/components/StatusIcon.tsx,
-     and in src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/:
-     components/StepStatusIcon.tsx and lib/setupStepStyles.ts. */
+     src/components/StepStatusIcon.tsx and src/lib/setupStepStyles.ts. */
   --color-needs-input: color-mix(in srgb, var(--color-caution) 80%, var(--color-foreground));
 
   /* The dot of a tab with nothing new, the grey at 60%, of a subagent that finished or

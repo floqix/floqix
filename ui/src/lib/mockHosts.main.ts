@@ -1,12 +1,12 @@
 // Runs in the main process (see the top of main.ts): mocks of hosts, in an app started with
 // --mock-hosts, which reaches no real one, as few machines can show what comes once a host
 // is reached. A mock claude (--mock-claude) works in their chats (see ClaudeInput.main.ts).
-// A host that Add a container or Add a host has set up since the app started (reached)
-// connects to a mock of its host server (MockHostServer) after a moment, as a host that
-// answers would, where Claude Code isn't installed yet, nor Claude signed in, as on a new
-// one. Any other stays offline, as a host that doesn't answer would.
+// A host that has been set up since the app started, by Add a container, Add a host or
+// Reconnect (reached), connects to a mock of its host server (MockHostServer) after a moment,
+// as a host that answers would, where Claude Code isn't installed yet, nor Claude signed in,
+// as on a new one. Any other stays offline, as a host that doesn't answer would.
 // One at an address from 198.51.100.1 to 198.51.100.254, which RFC 5737 keeps for examples,
-// can't be set up (fails), to see what Add a container and Add a host say then.
+// can't be set up (fails), to see what the dialog says then.
 // Each runs the latest version of the host server (LATEST_VERSION), unless the app was
 // started with --mock-host-version=<version>, such as 1.6.3, which each runs until the app
 // recreates it, as it does the container on the local machine to update it (recreated).
@@ -43,13 +43,13 @@ export class MockHosts {
   // The connections to each mock host's host server, by its line, which recreating it ends.
   private static readonly servers = new Map<string, Set<MockHostServer>>();
 
-  // Whether Add a container or Add a host has set up the host line says how to reach.
+  // Whether the host line says how to reach has been set up since the app started.
   static has(line: string) {
     return MockHosts.hosts.has(line.trim());
   }
 
-  // Add a container or Add a host has set up the host line says how to reach, so it answers
-  // from now on, unless it did before. It comes without Claude Code, whose install a test can
+  // The host line says how to reach has just been set up, so it answers from now on, unless it
+  // did before. It comes without Claude Code, whose install a test can
   // hold back, or have fail (see MockEvents).
   static reached(line: string) {
     if (MockHosts.has(line)) return;
@@ -77,9 +77,10 @@ export class MockHosts {
     return address.startsWith('198.51.100.');
   }
 
-  // Whether Claude is signed in on the host line says how to reach.
-  static isSignedIn(line: string) {
-    return MockHosts.hosts.get(line.trim())?.account.isSignedIn() ?? false;
+  // Claude's sign-in on the host line says how to reach, or none on one that hasn't been set
+  // up.
+  static accountOf(line: string) {
+    return MockHosts.hosts.get(line.trim())?.account ?? new MockAccount();
   }
 
   // A mock of the host server on the local machine, in an app started with --mock-claude,
@@ -97,7 +98,7 @@ export class MockHosts {
   static async command(line: string): Promise<ConnectCommand> {
     await sleep(MockHosts.CONNECT_MS);
     const host = MockHosts.hosts.get(line.trim());
-    if (!host) throw new Error("A mock host doesn't answer until Add a container or Add a host has set it up.");
+    if (!host) throw new Error("A mock host doesn't answer until it has been set up.");
     const server = new MockHostServer(host);
     MockHosts.servers.set(line.trim(), (MockHosts.servers.get(line.trim()) ?? new Set()).add(server));
     return server;

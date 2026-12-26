@@ -31,9 +31,10 @@ interface UpdateHostDialogProps {
 
 export function UpdateHostDialog({ listing, latest, onOpenChange }: UpdateHostDialogProps) {
   const { host, name, version } = listing;
+  const connected = HostStatuses.useHostStatuses().statusOf(host.id) === 'connected';
   const local = host.reach !== undefined && HostLine.isLocalMachine(host.reach);
   const [localSetup, setLocalSetup] = useState<LocalSetupState | undefined>(undefined);
-  const upToDate = listing.status !== 'offline' && listing.status !== 'connecting' && version !== undefined && !listing.update;
+  const upToDate = connected && version !== undefined && !listing.update;
   const busy = localSetup !== undefined && localSetup.step !== 'failed' && !upToDate;
   const what = listing.kind === 'ssh' ? `The host server on ${name} is` : `${name}'s image is`;
   const description = upToDate ? undefined : `${what} ${version ? `version ${version}` : 'from before versions'}, and ${latest} is the latest.`;
@@ -114,8 +115,9 @@ interface RemoteUpdateProps {
 }
 
 function RemoteUpdate({ listing }: RemoteUpdateProps) {
-  const { host, name, status } = listing;
+  const { host, name } = listing;
   const statuses = HostStatuses.useHostStatuses();
+  const status = statuses.statusOf(host.id);
   const appKey = AppKey.useAppKey();
   const [code] = useState(() => PairingCode.create());
   const target = HostLine.read(host.reach ?? '');

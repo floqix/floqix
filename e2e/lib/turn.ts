@@ -126,6 +126,24 @@ export class Turn {
     return this.end({ subtype: 'error_during_execution', is_error: true, result: message }, used);
   }
 
+  // The turn ending at once because Claude's sign-in doesn't work, as when Anthropic has
+  // rejected it, without asking the model: message is what claude says of it. On a mock host,
+  // Claude is signed out from then on (see MockClaudeCli.play).
+  signInFailed(message: string) {
+    const said = { model: '<synthetic>', role: 'assistant', content: [{ type: 'text', text: message }] };
+    return this.add({ type: 'assistant', message: said, parent_tool_use_id: null, error: 'authentication_failed' }).add({
+      type: 'result',
+      subtype: 'success',
+      is_error: true,
+      api_error_status: null,
+      result: message,
+      num_turns: 1,
+      usage: { input_tokens: 0, output_tokens: 0 },
+      modelUsage: {},
+      permission_denials: [],
+    });
+  }
+
   // claude exiting with code, as when it fails, rather than printing the rest of the turn,
   // whether its answer has come or not: the mock's own line, which it prints nothing
   // for (see MockClaudeCli.play).

@@ -1,5 +1,6 @@
 import type { HostProblem, LocalSetupState } from '../../../lib/bridge.ts';
-import type { StartStep } from './StartStep.ts';
+import { ContainerImage } from '../../../lib/containerImage.ts';
+import type { SetupStep } from '../../../lib/interfaces/SetupStep.ts';
 
 // The three steps of getting the app's container running on the local machine, as Add a
 // container shows them, from where the app has got to with it (LocalSetupState): finding
@@ -7,26 +8,31 @@ import type { StartStep } from './StartStep.ts';
 // from the start, so you see what's to come, and each says what it's doing, and then what
 // came of it.
 export class StartSteps {
+  // What downloading the image and starting the container do, as Docker's commands: the
+  // app asks the Docker daemon itself, rather than run the Docker CLI.
+  private static readonly PULL = `docker pull ${ContainerImage.NAME}`;
+  private static readonly RUN = `docker run -d ${ContainerImage.NAME}`;
+
   // A megabyte, as Docker counts it.
   private static readonly MB = 1_000_000;
 
   // The steps, in the order they run, as they are now.
-  static of(state: LocalSetupState): StartStep[] {
-    return [StartSteps.docker(state), StartSteps.download(state), StartSteps.start(state)];
+  static of(state: LocalSetupState): SetupStep[] {
+    return [StartSteps.docker(state), { ...StartSteps.download(state), command: StartSteps.PULL }, { ...StartSteps.start(state), command: StartSteps.RUN }];
   }
 
   // The app looks for Docker until it's there, so what keeps it from being there is yours
   // to do something about, and not where it ends.
-  private static docker(state: LocalSetupState): StartStep {
+  private static docker(state: LocalSetupState): SetupStep {
     if (state.step !== 'docker') return { id: 'docker', state: 'done', title: 'Docker is running' };
     if (state.problem) return { id: 'docker', state: 'needs', ...StartSteps.wordsOf(state.problem) };
     return { id: 'docker', state: 'running', title: 'Looking for Docker' };
   }
 
-  private static download(state: LocalSetupState): StartStep {
+  private static download(state: LocalSetupState): SetupStep {
     if (state.step === 'docker') return { id: 'download', state: 'pending', title: "Download the container's image" };
     if (state.step === 'download') {
-      const running: StartStep = { id: 'download', state: 'running', title: "Downloading the container's image" };
+      const running: SetupStep = { id: 'download', state: 'running', title: "Downloading the container's image" };
       if (state.size === undefined) return running;
       return { ...running, detail: `${StartSteps.megabytes(state.received)} of ${StartSteps.megabytes(state.size)} MB`, progress: state.received / state.size };
     }
@@ -36,7 +42,7 @@ export class StartSteps {
     return { id: 'download', state: 'done', title: "Downloaded the container's image", ...StartSteps.sizeOf(state) };
   }
 
-  private static start(state: LocalSetupState): StartStep {
+  private static start(state: LocalSetupState): SetupStep {
     if (state.step === 'start') return { id: 'start', state: 'running', title: 'Starting the container' };
     if (state.step === 'connected') return { id: 'start', state: 'done', title: 'The container is running' };
     if (state.step === 'failed' && state.at === 'start') return { id: 'start', state: 'failed', ...StartSteps.wordsOf(state.problem) };
