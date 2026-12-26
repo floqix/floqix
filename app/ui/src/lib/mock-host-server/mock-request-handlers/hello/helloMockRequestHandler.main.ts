@@ -1,5 +1,5 @@
 // Answers hello, with the version of the protocol the app speaks, and the host's version.
-import { HostServerConnection } from '../../../hostServerConnection.main.ts';
+import { Protocol } from '../../../../../../host/src/protocol.ts';
 import type { MockHost } from '../../../interfaces/MockHost.main.ts';
 import { MockRequestHandler } from '../mockRequestHandler.main.ts';
 import type { MockRequestInput } from '../mockRequestInput.main.ts';
@@ -18,6 +18,6 @@ export class HelloMockRequestHandler extends MockRequestHandler {
   }
 
   handle() {
-    return new MockRequestOutput({ result: { protocol: HostServerConnection.PROTOCOL_VERSION, version: this.host.version ?? '' } });
+    return new MockRequestOutput({ result: { protocol: Protocol.VERSION, version: this.host.version ?? '' } });
   }
 }

@@ -6,8 +6,7 @@ import { PassThrough } from 'node:stream';
 import type { EventMessage } from '../../../../host/src/interfaces/EventMessage.ts';
 import type { HealthReport } from '../../../../host/src/interfaces/HealthReport.ts';
 import type { Requests } from '../../../../host/src/interfaces/Requests.ts';
-import type { Method, Response } from '../../../../host/src/protocol.ts';
-import { HostServerConnection } from '../hostServerConnection.main.ts';
+import { Protocol, type Method, type Response } from '../../../../host/src/protocol.ts';
 import { JsonLines } from '../jsonLines.main.ts';
 
 // A request of the app's: hello, list or health, the last of which has the params given here.
@@ -76,7 +75,7 @@ export class HealthReportingHostServer {
   }
 
   private answer({ id, method }: AppRequest) {
-    if (method === 'hello') this.send({ id, result: { protocol: HostServerConnection.PROTOCOL_VERSION, version: '' } });
+    if (method === 'hello') this.send({ id, result: { protocol: Protocol.VERSION, version: '' } });
     else if (method === 'list') this.send({ id, result: { processes: [] } });
     else if (this.isOld) this.send({ id, error: { message: `The host server has no method called ${method}.` } });
     else this.send({ id, result: { report: this.report } });

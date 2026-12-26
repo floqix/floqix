@@ -11,9 +11,9 @@
 // In an app started with --mock-hosts, it looks nowhere: the latest is the mock hosts' (see
 // MockHosts.LATEST_VERSION).
 import { app, BrowserWindow, net } from 'electron';
+import { Protocol } from '../../../../host/src/protocol.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import { HostClients } from '../host-clients/hostClients.main.ts';
-import { HostServerConnection } from '../hostServerConnection.main.ts';
 import { MockHosts } from '../mockHosts.main.ts';
 import { PublishedHostVersion } from './publishedHostVersion.main.ts';
 
@@ -47,7 +47,7 @@ export class LatestHostVersion {
     try {
       const response = await net.fetch(LatestHostVersion.PUBLISHED);
       if (!response.ok) return;
-      const found = PublishedHostVersion.usable(await response.json(), HostServerConnection.PROTOCOL_VERSION);
+      const found = PublishedHostVersion.usable(await response.json(), Protocol.VERSION);
       if (found === LatestHostVersion.latest) return;
       LatestHostVersion.latest = found;
       for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'hosts:latest-version', found);

@@ -9,8 +9,8 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { Protocol } from '../../../../../../host/src/protocol.ts';
 import type { HostProblem, PairingRequest } from '../../../../lib/bridge.ts';
-import { HostServerConnection } from '../../../../lib/hostServerConnection.main.ts';
 import { Ssh } from '../../../../lib/ssh.main.ts';
 import { WrongHostKind } from '../../../../lib/wrongHostKind.main.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
@@ -66,7 +66,7 @@ export class PairingAttempt {
     this.late = setTimeout(() => this.stop(), PairingAttempt.LONGEST_MS);
     // What's written can't arrive when ssh has already ended, which close says.
     this.child.stdin.on('error', () => {});
-    const hello = { id: 1, method: 'hello', params: { protocol: HostServerConnection.PROTOCOL_VERSION, kind: request.kind } };
+    const hello = { id: 1, method: 'hello', params: { protocol: Protocol.VERSION, kind: request.kind } };
     const pair = { id: 2, method: 'pair', params: { key: appKey, nonce: this.nonce } };
     this.child.stdin.write(`${JSON.stringify(hello)}\n${JSON.stringify(pair)}\n`);
   }
