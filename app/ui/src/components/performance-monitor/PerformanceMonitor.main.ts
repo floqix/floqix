@@ -5,9 +5,11 @@
 // What has passed between the page and the main process is counted in bridge.main.ts,
 // and how busy the app and the system are is measured over time, only while the page
 // reads it, by BusyMeasures (see src/lib/busy-measures/busyMeasures.main.ts). The events
-// that its Events tab lists come from every host (see BusEventReader).
+// that its Events tab lists are those of the app's own event bus and of every host's (see
+// BusEventReader).
 import os from 'node:os';
 import { app } from 'electron';
+import { AppEventBus } from '../../lib/appEventBus.main.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { BusyMeasures } from '../../lib/busy-measures/busyMeasures.main.ts';
 import { ClaudeCommand } from '../../lib/claudeCommand.main.ts';
@@ -26,7 +28,7 @@ function claudes() {
   return [...ClaudeCommand.running(), ...TabClaude.localProcesses()];
 }
 
-const busEventReader = new BusEventReader(HostConnections.all);
+const busEventReader = new BusEventReader(AppEventBus.store, HostConnections.all);
 
 Bridge.handle('performance:traffic', () => Bridge.traffic());
 
