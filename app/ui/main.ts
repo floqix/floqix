@@ -54,7 +54,7 @@ import * as titlebar from './src/components/window-titlebar/WindowTitlebar.main.
 // .claude/skills/run-floqix/SKILL.md). The page draws offscreen,
 // through the same renderer, so its screenshots over the DevTools protocol come out
 // as the window's would. Nothing else of the app comes up on the screen either: a
-// link or a notification is only logged (see src/lib/externalLinks.main.ts and
+// link, a file or a notification is only logged (see src/lib/desktop.main.ts and
 // src/components/sidebar/services/sessions/notifications.main.ts), and the title bar's minimize and
 // maximize do nothing (see WindowTitlebar.main.ts).
 const HIDDEN = app.commandLine.hasSwitch('hidden');

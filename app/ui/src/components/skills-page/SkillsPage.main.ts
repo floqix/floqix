@@ -13,11 +13,11 @@
 // project's .claude/skills, which the page lists beside yours, are read where the project
 // is (see ProjectSkillsReader).
 import path from 'node:path';
-import { app, shell } from 'electron';
+import { app } from 'electron';
 import type { Project, SessionSkill, Skill } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { AppPlugin } from '../../lib/appPlugin.main.ts';
-import { FolderPicker } from '../../lib/folderPicker.main.ts';
+import { Desktop } from '../../lib/desktop.main.ts';
 import { SkillFolders } from '../../lib/skill-folders/skillFolders.main.ts';
 import { HostClients } from '../../lib/host-clients/hostClients.main.ts';
 import { SkillFinder } from './lib/skill-finder/skillFinder.main.ts';
@@ -33,13 +33,6 @@ import { SystemMcpServers } from './lib/systemMcpServers.main.ts';
 
 // What the Skills page calls where a system skill is, under its name in its details.
 const SYSTEM_PLACE = 'Comes with Floqix';
-
-// An app started with --hidden (see main.ts) shows neither the folder picker nor the file
-// manager, as either would come up on the screen: it only logs them. Its folder picker
-// answers with the folder given as --pick-folder=<folder>, so a check can add skills, or
-// with none.
-const HIDDEN = app.commandLine.hasSwitch('hidden');
-const PICKED = app.commandLine.getSwitchValue('pick-folder');
 
 // --mock-claude has the app work with a mock claude, which calls no model (see
 // TabClaude in claude-input's lib/tab-claude/tabClaude.main.ts), and which has MCP
@@ -102,13 +95,7 @@ Bridge.handle('skills:save', (_event, paths) => {
 
 // Opens the system's folder picker over the window that asked, and resolves with the
 // folder picked, or null.
-Bridge.handle('skills:choose-folder', (event) => {
-  if (HIDDEN) {
-    console.log(`Hidden, so not showing the folder picker; picking ${PICKED || 'nothing'}`);
-    return PICKED || null;
-  }
-  return FolderPicker.pick(event.sender, 'Choose a folder to search for skills');
-});
+Bridge.handle('skills:choose-folder', (event) => Desktop.pickFolder(event.sender, 'Choose a folder to search for skills'));
 
 Bridge.handle('skills:search', (_event, folder) => {
   if (!SavedSkills.isFolder(folder)) return { name: '', skills: [], leftOutForOtherTools: 0, leftOutAsTests: 0, stopped: false };
@@ -158,11 +145,7 @@ Bridge.handle('skills:uninstall-plugin', (_event, plugin) => {
   return CLAUDE_PLUGINS.uninstall(plugin);
 });
 
-// Shows the skill's SKILL.md picked out in its folder, which is the system's file
-// manager's way to show a file.
+// Shows the skill's SKILL.md picked out in its folder, in the system's file manager.
 Bridge.handle('skills:show-in-folder', (_event, folder) => {
-  if (!SavedSkills.isFolder(folder)) return;
-  const file = path.join(folder, 'SKILL.md');
-  if (HIDDEN) console.log(`Hidden, so not showing ${file}`);
-  else shell.showItemInFolder(file);
+  if (SavedSkills.isFolder(folder)) Desktop.showInFolder(path.join(folder, SkillFolders.SKILL_FILE));
 });

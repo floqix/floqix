@@ -2,13 +2,9 @@
 // link in one of Claude's replies points to, for the reply beside this file
 // (ReplyMarkdown.tsx), which asks through window.files (see preload.ts). main.ts opens
 // web and mail links.
-import { app, shell } from 'electron';
 import { Bridge } from '../../../../../../lib/bridge/bridge.main.ts';
+import { Desktop } from '../../../../../../lib/desktop.main.ts';
 import { FileLinks } from '../../../../lib/fileLinks.main.ts';
-
-// An app started with --hidden (see main.ts) only logs what it would open, as the file
-// manager or a file's app would come up on the screen.
-const HIDDEN = app.commandLine.hasSwitch('hidden');
 
 // Opens what link points to (see FileLinks.linkedFile), from folder, the folder Claude
 // works in, or for a chat in no project (null), the folder the app started in, where
@@ -25,11 +21,5 @@ Bridge.handle('files:open', async (_event, link, folder) => {
     console.log(`Nothing to open at ${link}`);
     return;
   }
-  const inFolder = FileLinks.showsInFolder(target);
-  if (HIDDEN) {
-    console.log(`Hidden, so not ${inFolder ? 'showing' : 'opening'} ${target.path}`);
-    return;
-  }
-  // openPath resolves with what went wrong, or '' once the file is open.
-  if (inFolder || (await shell.openPath(target.path))) shell.showItemInFolder(target.path);
+  if (FileLinks.showsInFolder(target) || !(await Desktop.openFile(target.path))) Desktop.showInFolder(target.path);
 });
