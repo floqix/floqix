@@ -12,6 +12,21 @@ Prefer keeping JavaScript logic with each component. If something is used in onl
 
 As the user asked, the page's services are classes that `renderer.tsx` makes once and hands down through React context (see "Classes" in the `coding-style` skill, `.claude/skills/coding-style/SKILL.md` at the repository's root): `PagePerformance`, in `src/services/page-performance/`, `FeaturesInDevelopment`, which features still being built are on, in `src/services/features-in-development/`, `HostStatuses`, how the connection to each host is, in `src/services/hostStatuses.ts`, `HostVersions`, the version of each host's host server and the latest one, in `src/services/host-versions/hostVersions.ts`, and `SessionStore`, the sessions as the app has saved them, in `src/services/session-store/sessionStore.ts`; `AccountUsage`, how much of your Claude plan is used, which the chats, the banner over them and Settings' Usage tab share, in `src/services/account-usage/accountUsage.ts`; `HostSignIns`, signing Claude in on each container and host, with Claude Code installed there first, which Add a container, Add a host, the Hosts page and the chats share, in `src/services/hostSignIns.ts`; and the sidebar's `Sessions`, which the main page gets once the sessions are read, in `src/components/sidebar/services/sessions/`. Only `HostStatuses` and `SessionStore` haven't moved yet.
 
+## The app's event bus
+
+As the user asked, a message you send in a chat goes on the app's own event bus, and from there a subscriber dispatches it, to claude or to the event bus of the host its session is on. That bus is `AppEventBus.bus` (`appEventBus.main.ts`), one for the whole app. It's in the main process, as only that has a connection to every host. It's the host server's own `EventBus`, so how to publish and subscribe, and what an event's `retention` means, is in "The event bus" in `app/host/CLAUDE.md`, at the repository's root.
+
+How a message gets to Claude, with the classes in `src/components/claude-input/lib/`:
+
+1. `MessageSending` checks the message, copies its files, and publishes a `MessageSentEvent`, or for one steered into the turn under way, a `MessageSteeredEvent`.
+2. `MessageDispatcher` subscribes to both, and hands the message to the claude that the chat works with (`TabClaude`), starting one when there's none.
+3. That claude runs on a host server, in the container, on the SSH host, or on the local machine, whose host server the app runs itself. So the message goes to that server, marked as one (`ClaudeCli.sendMessage`), which puts it on its own event bus, and a subscriber there has it written to claude (see "How a message gets to Claude" in `app/host/CLAUDE.md`).
+
+- An event never leaves the bus it's published on. When something is for a host, a subscriber here sends it to the host server, which publishes an event of its own.
+- A subscriber gets one event at a time, so what can take a while, such as copying a message's files, comes before the message is published. In the subscriber, it would hold up the messages of every other chat.
+- A message's run is kept (`ChatRuns`) before the message is published, so that Stop finds it at once, and the dispatcher then drops a message you've stopped.
+- Only messages go on the bus, whether you typed them or the app sent them for you, as it does for a task. A queued message goes on it once it's sent. Stop, and your answers to what Claude asks, don't: they go straight to the claude that's at work.
+
 ## How each host is
 
 As the user asked, the app knows whether a session would work on each container and SSH host it has, and on the local machine, not only whether it can reach it. Each host checks itself (see "Health checks" in `app/host/CLAUDE.md`, at the repository's root), and the app's main process asks it every 30 seconds for what it last found: `HostHealthMonitor`, in `host-health-monitor/`, one for each host, which `HostHealths` keeps.

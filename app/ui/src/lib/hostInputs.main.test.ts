@@ -18,6 +18,22 @@ test('gives each input a sequence number, from 1 in the order it was written, th
   ]);
 });
 
+test('says which text written to claude is a message to Claude', () => {
+  // Given
+  const inputs = new HostInputs();
+  inputs.addData('hello\n', true);
+  inputs.addData('stop\n');
+
+  // When
+  const unsent = inputs.takeUnsent();
+
+  // Then
+  assert.deepEqual(unsent, [
+    { input: 1, data: 'hello\n', message: true },
+    { input: 2, data: 'stop\n' },
+  ]);
+});
+
 test('an input taken to send is not taken again on the same connection', () => {
   // Given
   const inputs = new HostInputs();
