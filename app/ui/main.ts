@@ -39,7 +39,7 @@ import './src/components/skills-page/SkillsPage.main.ts';
 import './src/components/claude-input/lib/modelSettings.main.ts';
 import './src/components/task-editor/TaskEditor.main.ts';
 import './src/services/session-store/sessionStore.main.ts';
-import './src/lib/host-clients/hostConnections.main.ts';
+import './src/lib/host-clients/hostClients.main.ts';
 import './src/lib/hostHealths.main.ts';
 import './src/lib/host-sign-ins/hostSignIns.main.ts';
 import './src/lib/latest-host-version/latestHostVersion.main.ts';

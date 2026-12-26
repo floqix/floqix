@@ -2,7 +2,7 @@
 // AskRequest), as the page can't be trusted, before it starts a run.
 import path from 'node:path';
 import type { AskRequest } from '../../../lib/bridge.ts';
-import { HostConnections } from '../../../lib/host-clients/hostConnections.main.ts';
+import { HostClients } from '../../../lib/host-clients/hostClients.main.ts';
 import { SessionStore } from '../../../services/session-store/sessionStore.main.ts';
 import { ChatRuns } from './chatRuns.main.ts';
 import { ModelPicks } from './modelPicks.main.ts';
@@ -18,7 +18,7 @@ export class AskRequestCheck {
     const unknownPick = ModelPicks.problemWith(pick ?? ModelPicks.NONE);
     if (unknownPick) return unknownPick;
     if (!AskRequestCheck.areFolders(formerFolders ?? [])) return "The app couldn't tell which folders the session was forked from.";
-    if (hostId != null && !HostConnections.of(hostId)) return "The app can't reach the container or host this session is on.";
+    if (hostId != null && !HostClients.of(hostId)) return "The app can't reach the container or host this session is on.";
     return undefined;
   }
 

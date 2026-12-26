@@ -3,16 +3,16 @@
 // On a host where Claude Code isn't installed or Claude isn't signed in, the error is marked
 // (signIn), for the chat to install it or sign it in there, and whatever shows the sign-in
 // on the host hears of it (see HostSignIns).
-import type { HostConnection } from '../../../../../lib/host-clients/host-client/host-connection/hostConnection.main.ts';
+import type { HostClient } from '../../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { HostSignIns } from '../../../../../lib/host-sign-ins/hostSignIns.main.ts';
 import type { StreamMessage } from '../../interfaces/StreamMessage.main.ts';
 import { SignedOutNotice } from './signedOutNotice.main.ts';
 
 export class ClaudeProblems {
-  // The connection to the host claude runs on, or undefined for one on the local machine.
-  private readonly host: HostConnection | undefined;
+  // The host claude runs on, or undefined for one on the local machine.
+  private readonly host: HostClient | undefined;
 
-  constructor(host: HostConnection | undefined) {
+  constructor(host: HostClient | undefined) {
     this.host = host;
   }
 

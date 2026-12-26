@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import type { WebContents } from 'electron';
 import type { ForkPoint, ModelPick, PermissionMode, SendResult } from '../../../../lib/bridge.ts';
-import type { HostConnection } from '../../../../lib/host-clients/host-client/host-connection/hostConnection.main.ts';
+import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { Attachments, type MessageContent } from '../attachments/attachments.main.ts';
 import { ChatRuns } from '../chatRuns.main.ts';
 import { ClaudeRuns } from '../claudeRuns.main.ts';
@@ -35,7 +35,7 @@ export class MessageSending {
   // involved.
   //
   // A chat whose session is on a host has its claude run there, through the app's
-  // connection to the host (host; see TabClaude), in its project's folder there, which the
+  // client of the host (host; see TabClaude), in its project's folder there, which the
   // host server checks as it starts claude. claude there can't read files on the local
   // machine, so only images go with its messages (see Attachments.hostMessageContent).
   static async ask(
@@ -50,7 +50,7 @@ export class MessageSending {
     files: string[] = [],
     cwd: string | undefined = undefined,
     formerFolders: string[] = [],
-    host: HostConnection | undefined = undefined,
+    host: HostClient | undefined = undefined,
   ): Promise<void> {
     const run = ClaudeRuns.newRun(runId, tabId);
     ChatRuns.keep(runId, run);

@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the app's connection to the host server on a host (see HostServerConnection),
-// kept for as long as the app has the host (see HostConnections). When it drops, as
+// kept for as long as the app has the host (see HostClients). When it drops, as
 // whenever the local machine sleeps or the network goes, or an attempt to reach the host
 // fails, it tries again by itself, after a wait that grows while the host doesn't answer
 // (see ReconnectDelay), and at once when you ask (connect), as Retry does.
@@ -96,11 +96,6 @@ export class HostConnection {
   // Whether it's to the host server on the local machine.
   isLocal() {
     return this.host === HostConnection.LOCAL_MACHINE;
-  }
-
-  // Whether claude runs as root there, as on an SSH host that was set up as root.
-  runsAsRoot() {
-    return this.host.linux?.user === 'root';
   }
 
   // Calls listener with the status each time it changes.

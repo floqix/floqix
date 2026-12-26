@@ -9,8 +9,7 @@
 // says how it came out (outcome). A page that isn't one of Anthropic's ends it (see
 // SignInPage).
 import type { PageResponse } from '../../../../../host/src/interfaces/PageResponse.ts';
-import { HostClaudeCli } from '../../host-clients/host-client/host-claude-cli/hostClaudeCli.main.ts';
-import type { HostConnection } from '../../host-clients/host-client/host-connection/hostConnection.main.ts';
+import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
 import { SignInPage } from './signInPage.main.ts';
 
 // How a sign-in came out: undefined when Claude is signed in, or else what went wrong, in
@@ -21,7 +20,7 @@ export class ClaudeLogin {
   // What claude says before why it couldn't sign you in, as its last words.
   private static readonly COULD_NOT = /^couldn't log in:\s*/i;
 
-  private readonly claude: HostClaudeCli;
+  private readonly claude: ReturnType<HostClient['startClaude']>;
   private readonly forBrowser = Promise.withResolvers<SignInPage | undefined>();
   private readonly forCode = Promise.withResolvers<SignInPage>();
   private readonly result = Promise.withResolvers<LoginProblem>();
@@ -31,13 +30,12 @@ export class ClaudeLogin {
   // Called with what claude says is wrong with a code, while it waits for another.
   private readonly onRejectedCode: (problem: string) => void;
 
-  // Starts claude's sign-in on the host connection reaches, as soon as the app can reach
-  // it. onRejectedCode is told what claude says is wrong with a code you gave, when it
-  // takes another.
-  constructor(connection: HostConnection, onRejectedCode: (problem: string) => void) {
+  // Starts claude's sign-in on the host of client, as soon as the app can reach it.
+  // onRejectedCode is told what claude says is wrong with a code you gave, when it takes
+  // another.
+  constructor(client: HostClient, onRejectedCode: (problem: string) => void) {
     this.onRejectedCode = onRejectedCode;
-    const folder = HostClaudeCli.folderOn(connection.host);
-    this.claude = new HostClaudeCli(connection, connection.newProcessName('signin'), ['auth', 'login'], folder, { links: true });
+    this.claude = client.startClaude('signin', ['auth', 'login'], { links: true });
     this.claude.on('link', (url) => this.takePage(url, (page) => this.forBrowser.resolve(page)));
     this.claude.on('noLinks', () => this.forBrowser.resolve(undefined));
     this.claude.on('stdout', (text) => this.readPrinted(text));

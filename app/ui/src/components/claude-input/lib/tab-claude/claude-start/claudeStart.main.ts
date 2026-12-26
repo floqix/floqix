@@ -3,10 +3,9 @@
 // and what it's started with.
 import { app } from 'electron';
 import { AppPlugin } from '../../../../../lib/appPlugin.main.ts';
-import { ClaudeCommand } from '../../../../../lib/claudeCommand.main.ts';
 import type { ClaudeCli } from '../../../../../lib/claude-cli/claudeCli.main.ts';
-import { HostClaudeCli } from '../../../../../lib/host-clients/host-client/host-claude-cli/hostClaudeCli.main.ts';
-import { HostConnections } from '../../../../../lib/host-clients/hostConnections.main.ts';
+import type { HostClient } from '../../../../../lib/host-clients/host-client/hostClient.main.ts';
+import { HostClients } from '../../../../../lib/host-clients/hostClients.main.ts';
 import { MockHosts } from '../../../../../lib/mockHosts.main.ts';
 import { ClaudeSession } from './claudeSession.main.ts';
 import { FileLinks } from '../../fileLinks.main.ts';
@@ -14,7 +13,6 @@ import { Attachments } from '../../attachments/attachments.main.ts';
 import { ModelPicks } from '../../modelPicks.main.ts';
 import { SessionSkills } from '../../session-skills/sessionSkills.main.ts';
 import type { ClaudeStartOptions } from './ClaudeStartOptions.main.ts';
-import type { HostConnection } from '../../../../../lib/host-clients/host-client/host-connection/hostConnection.main.ts';
 import { MockClaudeCli } from '../../../../../lib/claude-cli/mock-claude-cli/mockClaudeCli.main.ts';
 import { MockScriptFile } from './mockScriptFile.main.ts';
 
@@ -50,11 +48,10 @@ export class ClaudeStart {
   // Starts a claude only to say what it has, such as which slash commands (see
   // LookupClaude), for purpose, such as commands3 for the chat of the tab with the ID 3,
   // before the chat's own claude has started, or task-skills for a task's page: in the
-  // folder cwd, on the host the connection host reaches when the session is on one, with
-  // what the chat's claude loads its skills and plugins from (see skillArgs), whose skills
-  // are linked into skillsFolder on the local machine, as it then has the same. It calls no
-  // model, as it's sent no message.
-  static startForLookup(purpose: string, cwd: string | undefined, host: HostConnection | undefined, skillsFolder: string) {
+  // folder cwd, on host when the session is on one, with what the chat's claude loads its
+  // skills and plugins from (see skillArgs), whose skills are linked into skillsFolder on the
+  // local machine, as it then has the same. It calls no model, as it's sent no message.
+  static startForLookup(purpose: string, cwd: string | undefined, host: HostClient | undefined, skillsFolder: string) {
     const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', ...ClaudeStart.skillArgs(host, skillsFolder)];
     return ClaudeStart.startCli(purpose, cwd, host, args);
   }
@@ -67,7 +64,7 @@ export class ClaudeStart {
   // host, none: claude there finds the project's own skills and those on the host itself,
   // and gets the app's own plugin from the files startCli sends, but can't reach the local
   // machine's skills.
-  private static skillArgs(host: HostConnection | undefined, skillsFolder: string) {
+  private static skillArgs(host: HostClient | undefined, skillsFolder: string) {
     if (host) return [];
     const skills = SessionSkills.prepare(skillsFolder);
     return ['--add-dir', skills, ...SessionSkills.settingsArgs(SessionSkills.linked(skills)), ...AppPlugin.args(AppPlugin.folder(app.getAppPath()))];
@@ -148,14 +145,13 @@ export class ClaudeStart {
   // reach the plugin's folder (see AppPlugin.files). On a mock host without Claude Code,
   // there's no claude to mock, so its host server is asked for one, and says so, as a real
   // one does.
-  private static startCli(purpose: string, cwd: string | undefined, host: HostConnection | undefined, args: string[]): ClaudeCli {
+  private static startCli(purpose: string, cwd: string | undefined, host: HostClient | undefined, args: string[]): ClaudeCli {
     const reach = MockHosts.ON ? host?.host.reach : undefined;
     const account = reach === undefined ? undefined : MockHosts.accountOf(reach);
     const isInstalled = reach === undefined || MockHosts.hasClaudeCode(reach);
     if (ClaudeStart.MOCK_CLAUDE && isInstalled) return new MockClaudeCli(args, cwd, ClaudeStart.MOCK_SCRIPT, account);
-    if (host) return new HostClaudeCli(host, host.newProcessName(purpose), args, cwd ?? '', { plugin: AppPlugin.files(AppPlugin.folder(app.getAppPath())) });
-    const local = HostConnections.local();
-    return new HostClaudeCli(local, local.newProcessName(purpose), args, cwd ?? process.cwd(), { claude: ClaudeCommand.forHostServer() });
+    const plugin = host ? AppPlugin.files(AppPlugin.folder(app.getAppPath())) : undefined;
+    return (host ?? HostClients.local()).startClaude(purpose, args, { cwd, plugin });
   }
 
   // The turns that the mock claude answers with, from the file --mock-claude names

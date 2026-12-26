@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Bridge } from '../../../../../../lib/bridge/bridge.main.ts';
 import { FolderPicker } from '../../../../../../lib/folderPicker.main.ts';
-import { HostConnections } from '../../../../../../lib/host-clients/hostConnections.main.ts';
+import { HostClients } from '../../../../../../lib/host-clients/hostClients.main.ts';
 import { HostFolder } from './lib/hostFolder.main.ts';
 
 // Opens the system's folder picker over the window that asked, in the folder typed so far
@@ -35,5 +35,5 @@ Bridge.handle('projects:check-folder', async (_event, text) => {
 Bridge.handle('projects:check-host-folder', (_event, text, hostId, hostName) => {
   const typed = typeof text === 'string' ? text : '';
   const name = typeof hostName === 'string' ? hostName : 'the host';
-  return HostFolder.check(typeof hostId === 'number' ? HostConnections.of(hostId) : undefined, typed, name);
+  return HostFolder.check(typeof hostId === 'number' ? HostClients.of(hostId) : undefined, typed, name);
 });

@@ -1,4 +1,4 @@
-// HostHealthMonitor, on the app's connection to a mock host server that says how its host is as
+// HostHealthMonitor, on the app's client of a mock host server that says how its host is as
 // the test has it (see HealthReportingHostServer). Time passes only as a test has it.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,15 +9,13 @@ import { setImmediate } from 'node:timers/promises';
 import type { HealthReport } from '../../../../host/src/interfaces/HealthReport.ts';
 import type { Host, HostHealth } from '../bridge.ts';
 import { ClaudeCommand } from '../claudeCommand.main.ts';
-import { HostConnection } from '../host-clients/host-client/host-connection/hostConnection.main.ts';
-import { HostProcessNames } from '../host-clients/host-client/hostProcessNames.main.ts';
-import { HostServerConnection, type ConnectCommand } from '../hostServerConnection.main.ts';
+import { TestHostClient } from '../host-clients/host-client/testHostClient.main.ts';
+import type { ConnectCommand } from '../hostServerConnection.main.ts';
 import { RefusedSignIns } from '../refusedSignIns.main.ts';
 import { HealthReportingHostServer } from './healthReportingHostServer.main.ts';
 import { HostHealthMonitor } from './hostHealthMonitor.main.ts';
 
-const HOST: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
-const NAMES = new HostProcessNames('0123abcd');
+const HOST = TestHostClient.CONTAINER;
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -48,14 +46,14 @@ function refusedSignIns(t: TestContext) {
 // Claude's sign-in was refused before.
 async function watched(t: TestContext, host: Host, open: () => ConnectCommand, refused = refusedSignIns(t)) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
-  const connection = new HostConnection(host, async () => HostServerConnection.open(open(), 'container'), NAMES);
+  const client = new TestHostClient(open, host);
   const told: HostHealth[] = [];
-  const monitor = new HostHealthMonitor(connection, refused, (health) => told.push(health));
+  const monitor = new HostHealthMonitor(client, refused, (health) => told.push(health));
   t.after(() => monitor.stop());
-  t.after(() => connection.close());
-  connection.connect();
+  t.after(() => client.close());
+  client.connect();
   await setImmediate();
-  return { connection, monitor, told };
+  return { client, monitor, told };
 }
 
 // The same, for a host whose host server says report of it on each connection, with the host
@@ -171,7 +169,7 @@ test('how a host is is told each time that changes, and only then', async (t) =>
 
 test('on the local machine, the host server is told which claude to check', async (t) => {
   // Given
-  const local = HostConnection.LOCAL_MACHINE;
+  const local = TestHostClient.LOCAL_MACHINE;
 
   // When
   const { server } = await reporting(t, ALL_PASS, local);
@@ -235,19 +233,19 @@ test("a host that doesn't answer, while what its claudes print still comes, stay
 
 test("the local machine is offline while its host server doesn't answer, and the app stays connected to it", async (t) => {
   // Given
-  const { server, connection, monitor } = await reporting(t, ALL_PASS, HostConnection.LOCAL_MACHINE);
+  const { server, client, monitor } = await reporting(t, ALL_PASS, TestHostClient.LOCAL_MACHINE);
   server.hang();
 
   // When
   await pass(t, 5 * MINUTE);
 
   // Then
-  assert.deepEqual([monitor.health().status, connection.status()], ['offline', 'connected']);
+  assert.deepEqual([monitor.health().status, client.status()], ['offline', 'connected']);
 });
 
 test('the local machine is healthy again once its host server answers after all', async (t) => {
   // Given
-  const { server, monitor } = await reporting(t, ALL_PASS, HostConnection.LOCAL_MACHINE);
+  const { server, monitor } = await reporting(t, ALL_PASS, TestHostClient.LOCAL_MACHINE);
   server.hang();
   await pass(t, 5 * MINUTE);
 

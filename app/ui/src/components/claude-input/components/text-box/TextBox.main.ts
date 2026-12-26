@@ -7,7 +7,7 @@ import { app } from 'electron';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { Attachments } from '../../lib/attachments/attachments.main.ts';
 import { TabClaude } from '../../lib/tab-claude/tabClaude.main.ts';
-import { HostConnections } from '../../../../lib/host-clients/hostConnections.main.ts';
+import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
 import { MockSpeechRecognizer } from './lib/speech-recognizer/mockSpeechRecognizer.main.ts';
 import { RealSpeechRecognizer } from './lib/speech-recognizer/real-speech-recognizer/realSpeechRecognizer.main.ts';
 import type { SpeechRecognizer } from './lib/speech-recognizer/speechRecognizer.main.ts';
@@ -44,7 +44,7 @@ Bridge.handle('speech:transcribe', (_event, samples) => speechRecognizer.transcr
 // TabClaude.commandsOf), working in folder, on the host with the ID hostId, or null for
 // the local machine. A host the app doesn't know has none.
 Bridge.handle('claude:slash-commands', (_event, tabId, folder, hostId) => {
-  const host = hostId === null ? undefined : HostConnections.of(hostId);
+  const host = hostId === null ? undefined : HostClients.of(hostId);
   if (hostId !== null && !host) return [];
   return TabClaude.commandsOf(tabId, folder, host);
 });

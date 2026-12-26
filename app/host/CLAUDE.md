@@ -146,7 +146,7 @@ As the user asked, a part of the host server that has something to tell others p
 
 As the user asked, the app forks a session by one rule wherever it runs: when the session's folder is in a git repository, the fork gets a git worktree of its own, and otherwise it only forks the conversation, and works in the same folder. `Worktrees`, in `src/worktrees/`, is where that rule is, and where the worktrees are made and removed. What a fork gets is in `app/ui/src/components/claude-input/components/message-list/components/turn/components/reply-actions/CLAUDE.md`.
 
-- The host server makes and removes the worktrees of sessions on its host, as the app asks it to (`makeWorktree` and `removeWorktree`), and answers once git is done, going on with other requests meanwhile. A server from before that has neither method, so `Protocol.VERSION` didn't change for them, and the app then says in Fork's tooltip how to update it (see `HostWorktrees` in the app's `src/components/sidebar/lib/forks/`).
+- The host server makes and removes the worktrees of sessions on its host, as the app asks it to (`makeWorktree` and `removeWorktree`), and answers once git is done, going on with other requests meanwhile. A server from before that has neither method, so `Protocol.VERSION` didn't change for them, and the app then says in Fork's tooltip how to update it (see `HostClient.makeWorktree` in the app's `src/lib/host-clients/host-client/`).
 - The app runs the same code itself for sessions on the local machine (see `forks.main.ts` there), from this folder, or from the copy of it that its installers carry. So it has to work on Windows and macOS as well, and its messages, which Fork's tooltip shows, don't say where the session runs.
 
 ## Project skills
@@ -259,7 +259,7 @@ The Node is nodejs.org's own build, for x86-64 or ARM64, whose SHA-256 the scrip
 
 ## On the local machine
 
-As the user asked, the host server runs claude for the sessions on the local machine too, so the code that runs a session is the same there, in a container and on an SSH host. The app starts it as a child process, `host-server stdio`, and talks to it over its stdin and stdout, in the same protocol (see `LocalHostServer` in the app's `src/lib/host-connections/`).
+As the user asked, the host server runs claude for the sessions on the local machine too, so the code that runs a session is the same there, in a container and on an SSH host. The app starts it as a child process, `host-server stdio`, and talks to it over its stdin and stdout, in the same protocol (see `LocalHostServer` in the app's `src/lib/host-clients/`).
 
 - It ends with the app, with every claude it runs, as the user chose: they want the shared code, not sessions that go on once the app has closed. It does so as its stdin closes, which it does however the app ends, and on Windows too, which has no signal that a program can act on before it ends. So it keeps its records only for as long as it runs, in a temporary folder.
 - It runs on the app's own Electron, as plain Node, so it has to run on that version of Node, and on Windows and macOS too, where the rest of this folder never runs: keep what depends on Linux out of `stdio` and what it uses.

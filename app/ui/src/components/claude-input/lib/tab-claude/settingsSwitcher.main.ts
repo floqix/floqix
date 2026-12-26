@@ -2,7 +2,7 @@
 // level that the claude a chat works with (see TabClaude in tabClaude.main.ts) works with
 // now, and switching it, as it runs, to those each message goes with.
 import type { ModelPick, PermissionMode } from '../../../../lib/bridge.ts';
-import type { HostConnection } from '../../../../lib/host-clients/host-client/host-connection/hostConnection.main.ts';
+import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import type { ControlRequests } from '../controlRequests.main.ts';
 import type { ControlResponse } from '../interfaces/ControlResponse.main.ts';
 import { ModelReplies } from '../modelReplies.main.ts';
@@ -14,17 +14,16 @@ export class SettingsSwitcher {
   private static readonly NO_BYPASS_AS_ROOT = "Claude Code doesn't allow Bypass Permissions as root, which it runs as on this host. Pick another permission mode, then send the message again.";
 
   private readonly requests: ControlRequests;
-  private readonly host: HostConnection | undefined;
+  private readonly host: HostClient | undefined;
   // The permission mode as claude names it (see claudeMode), as it last said.
   private currentMode: string;
   // The model and effort level, as picked for the chat's messages, each null while it's left
   // to Claude Code's settings (see switchPick).
   private currentPick: ModelPick;
 
-  // For a claude asked through requests, on the host the connection host reaches or on the
-  // local machine, which starts in the permission mode mode, as claude names it, with the
-  // model and effort level picked (pick).
-  constructor(requests: ControlRequests, host: HostConnection | undefined, mode: string, pick: ModelPick) {
+  // For a claude asked through requests, on host or on the local machine, which starts in the
+  // permission mode mode, as claude names it, with the model and effort level picked (pick).
+  constructor(requests: ControlRequests, host: HostClient | undefined, mode: string, pick: ModelPick) {
     this.requests = requests;
     this.host = host;
     this.currentMode = mode;

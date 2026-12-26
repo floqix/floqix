@@ -3,15 +3,16 @@
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import { test } from 'node:test';
-import type { Host } from '../../../../lib/bridge.ts';
-import { HostConnection } from '../../../../lib/host-clients/host-client/host-connection/hostConnection.main.ts';
+import { TestHostClient } from '../../../../lib/host-clients/host-client/testHostClient.main.ts';
 import { HostHealthMonitor } from '../../../../lib/host-health-monitor/hostHealthMonitor.main.ts';
 import { ClaudeSignIn } from '../../../../lib/host-sign-ins/claude-sign-in/claudeSignIn.main.ts';
-import { HostProcessNames } from '../../../../lib/host-clients/host-client/hostProcessNames.main.ts';
 import { RefusedSignIns } from '../../../../lib/refusedSignIns.main.ts';
 import { HostHealthSignals } from './hostHealthSignals.main.ts';
 
-const HOST: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
+// The app's client of a host that the app never reaches.
+function unreachedHost() {
+  return new TestHostClient(() => Promise.reject(new Error('Never opened.')));
+}
 
 // What watches a host that the app never reaches, which records what it's told rather than act
 // on it, so it never writes to the folder it's given.
@@ -19,7 +20,7 @@ class RecordingMonitor extends HostHealthMonitor {
   readonly signals: string[] = [];
 
   constructor() {
-    super(new HostConnection(HOST, () => Promise.reject(new Error('Never opened.')), new HostProcessNames('0123abcd')), new RefusedSignIns(os.tmpdir()), () => {});
+    super(unreachedHost(), new RefusedSignIns(os.tmpdir()), () => {});
   }
 
   override checkNow() {
@@ -41,7 +42,7 @@ class RecordingSignIn extends ClaudeSignIn {
   readonly signals: string[] = [];
 
   constructor() {
-    super(new HostConnection(HOST, () => Promise.reject(new Error('Never opened.')), new HostProcessNames('0123abcd')), new RefusedSignIns(os.tmpdir()), () => {}, () => {});
+    super(unreachedHost(), new RefusedSignIns(os.tmpdir()), () => {}, () => {});
   }
 
   override signedOut() {

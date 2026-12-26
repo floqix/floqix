@@ -34,7 +34,6 @@ import type { Exit } from '../../../../../../host/src/interfaces/Exit.ts';
 import type { PageResponse } from '../../../../../../host/src/interfaces/PageResponse.ts';
 import type { StartedProcess } from '../../../../../../host/src/interfaces/StartedProcess.ts';
 import type { ProcessEvent } from '../../../../../../host/src/protocol.ts';
-import type { Host } from '../../../bridge.ts';
 import { ClaudeCli } from '../../../claude-cli/claudeCli.main.ts';
 import type { HostConnection } from '../host-connection/hostConnection.main.ts';
 import type { HostServerConnection } from '../../../hostServerConnection.main.ts';
@@ -44,9 +43,6 @@ import { HostInputs } from './hostInputs.main.ts';
 import { ProcessEventHandlers } from './process-event-handlers/processEventHandlers.main.ts';
 
 export class HostClaudeCli extends ClaudeCli implements HostProcess {
-  // The folder the projects in the app's container work in, which every container has.
-  static readonly WORKSPACE = '/workspace';
-
   readonly name: string;
   private readonly connection: HostConnection;
   private readonly args: string[];
@@ -139,13 +135,6 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   // from now on is for the app that takes it up.
   leave() {
     this.over = true;
-  }
-
-  // The folder for a claude on host that isn't at work in a project, such as one that signs
-  // Claude in: the projects' own in a container, or, as undefined, the home folder on a
-  // host that Claude runs on directly.
-  static folderOn(host: Host) {
-    return host.linux ? undefined : HostClaudeCli.WORKSPACE;
   }
 
   write(text: string) {

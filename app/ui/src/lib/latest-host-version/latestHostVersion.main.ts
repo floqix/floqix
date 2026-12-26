@@ -12,7 +12,7 @@
 // MockHosts.LATEST_VERSION).
 import { app, BrowserWindow, net } from 'electron';
 import { Bridge } from '../bridge/bridge.main.ts';
-import { HostConnections } from '../host-clients/hostConnections.main.ts';
+import { HostClients } from '../host-clients/hostClients.main.ts';
 import { HostServerConnection } from '../hostServerConnection.main.ts';
 import { MockHosts } from '../mockHosts.main.ts';
 import { PublishedHostVersion } from './publishedHostVersion.main.ts';
@@ -43,7 +43,7 @@ export class LatestHostVersion {
   // Looks for the latest version, while the app has a host, and tells every window when
   // it's another than before.
   private static readonly look = async () => {
-    if (!HostConnections.hasAny()) return;
+    if (!HostClients.hasAny()) return;
     try {
       const response = await net.fetch(LatestHostVersion.PUBLISHED);
       if (!response.ok) return;

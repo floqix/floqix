@@ -3,7 +3,7 @@
 // into them, and stopping them, which the claude the chat works with from one message to
 // the next answers (see TabClaude, in lib/tab-claude/tabClaude.main.ts).
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
-import { HostConnections } from '../../lib/host-clients/hostConnections.main.ts';
+import { HostClients } from '../../lib/host-clients/hostClients.main.ts';
 import { PermissionAnswers } from './lib/permissionAnswers.main.ts';
 import { SessionGrants } from './lib/sessionGrants.main.ts';
 import { SessionFolder } from './lib/sessionFolder.main.ts';
@@ -60,7 +60,7 @@ Bridge.handle('claude:ask', (event, request) => {
   const problem = AskRequestCheck.problemWith(request);
   if (problem) return { error: problem };
   const { runId, tabId, prompt, sessionId, forkFrom, permissionMode, pick, files, cwd, formerFolders, hostId } = request;
-  const host = hostId == null ? undefined : HostConnections.of(hostId);
+  const host = hostId == null ? undefined : HostClients.of(hostId);
   void MessageSending.ask(event.sender, runId, tabId, prompt, sessionId, forkFrom ?? null, permissionMode, pick ?? ModelPicks.NONE, files, cwd ?? undefined, formerFolders ?? [], host);
   return {};
 });
@@ -204,6 +204,6 @@ Bridge.handle('claude:replay-runs', (event, tabId) => {
 // at work on hosts are taken up first (see TabClaude.takeUpLeft), so their chats are among
 // them.
 Bridge.handle('claude:running-tabs', (event) => {
-  TabClaude.takeUpLeft(event.sender, HostConnections.of, ChatRuns.keep);
+  TabClaude.takeUpLeft(event.sender, HostClients.of, ChatRuns.keep);
   return [...new Set([...ChatRuns.tabIds(), ...TabClaude.busyTabs()])];
 });

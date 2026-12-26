@@ -18,8 +18,7 @@
 // (signInWorks), or its sign-in there is found to work, as once you've signed in again (see
 // ClaudeSignIn). The app remembers it when it's opened again too (see RefusedSignIns).
 import type { HostHealth, HostHealthStatus } from '../bridge.ts';
-import { ClaudeCommand } from '../claudeCommand.main.ts';
-import type { HostConnection } from '../host-clients/host-client/host-connection/hostConnection.main.ts';
+import type { HostClient } from '../host-clients/host-client/hostClient.main.ts';
 import type { RefusedSignIns } from '../refusedSignIns.main.ts';
 
 export class HostHealthMonitor {
@@ -33,7 +32,8 @@ export class HostHealthMonitor {
   private static readonly ANSWER_MS = 10_000;
   private static readonly IN_A_ROW = 3;
 
-  readonly connection: HostConnection;
+  // The app's client of the host.
+  private readonly client: HostClient;
   // The hosts where a chat was refused (see above), this one among them while it holds.
   private readonly refused: RefusedSignIns;
   private readonly onHealth: (health: HostHealth) => void;
@@ -53,13 +53,13 @@ export class HostHealthMonitor {
   private told: string | undefined;
   private stopped = false;
 
-  // Watches the host that connection, just made, is to reach, and keeps in refused whether
-  // Claude's sign-in is refused there. onHealth is told how it is each time that changes.
-  constructor(connection: HostConnection, refused: RefusedSignIns, onHealth: (health: HostHealth) => void) {
-    this.connection = connection;
+  // Watches the host of client, just made, and keeps in refused whether Claude's sign-in is
+  // refused there. onHealth is told how it is each time that changes.
+  constructor(client: HostClient, refused: RefusedSignIns, onHealth: (health: HostHealth) => void) {
+    this.client = client;
     this.refused = refused;
     this.onHealth = onHealth;
-    connection.onStatus(() => this.connectionChanged());
+    client.onStatus(() => this.connectionChanged());
   }
 
   // How the host is now.
@@ -73,20 +73,20 @@ export class HostHealthMonitor {
   // the host checks itself once the app has connected.
   checkNow() {
     this.checkWanted = true;
-    this.connection.connect();
+    this.client.connect();
     this.checkIfWanted();
   }
 
   // A chat there was just refused: the account, or the credentials, that claude uses there
   // aren't accepted.
   signInRefused() {
-    this.refused.add(this.connection.host.id);
+    this.refused.add(this.client.host.id);
     this.tell();
   }
 
   // Claude has just answered in a chat there, so a refusal from before no longer holds.
   signInWorks() {
-    this.refused.remove(this.connection.host.id);
+    this.refused.remove(this.client.host.id);
     this.tell();
   }
 
@@ -97,7 +97,7 @@ export class HostHealthMonitor {
   }
 
   private status(): HostHealthStatus {
-    const status = this.connection.status();
+    const status = this.client.status();
     if (status !== 'connected') return status;
     if (this.isSilent()) return 'offline';
     if (this.failures().length > 0) return 'unhealthy';
@@ -108,7 +108,7 @@ export class HostHealthMonitor {
   // The checks that fail there, with claude's among them when a chat was refused.
   private failures() {
     const failed = this.failed ?? [];
-    return this.refused.has(this.connection.host.id) && !failed.includes('claude') ? [...failed, 'claude'] : failed;
+    return this.refused.has(this.client.host.id) && !failed.includes('claude') ? [...failed, 'claude'] : failed;
   }
 
   private isSilent() {
@@ -130,7 +130,7 @@ export class HostHealthMonitor {
 
   // Has the host check itself, if that's wanted and the app is connected to it.
   private checkIfWanted() {
-    if (!this.checkWanted || this.connection.status() !== 'connected') return;
+    if (!this.checkWanted || this.client.status() !== 'connected') return;
     this.checkWanted = false;
     void this.request(true);
   }
@@ -138,22 +138,19 @@ export class HostHealthMonitor {
   // Asks the host how it is, and again later, whether it answers or not, for as long as the
   // app is connected to it.
   private ask() {
-    if (this.connection.status() !== 'connected') return;
+    if (this.client.status() !== 'connected') return;
     void this.request(false);
     this.timer = setTimeout(() => this.unanswered(), HostHealthMonitor.ANSWER_MS);
   }
 
   // Asks the host how it is, once it has checked itself again when it's to do so now, and takes
-  // its answer. On the local machine, the app also says which claude it's to check, as it does
-  // for each it has the host server run there.
+  // its answer.
   private async request(now: boolean) {
-    const { connection } = this;
     try {
-      const { report } = await connection.request('health', { ...(now ? { now } : {}), ...(connection.isLocal() ? { claude: ClaudeCommand.forHostServer() } : {}) });
-      this.answered(report?.failed);
+      this.answered(await this.client.failedChecks({ now }));
     } catch {
       // One that a dropped connection leaves unanswered is asked again on the next.
-      if (connection.status() === 'connected') this.rejected();
+      if (this.client.status() === 'connected') this.rejected();
     }
   }
 
@@ -180,14 +177,14 @@ export class HostHealthMonitor {
   // app connects anew, but on the local machine, where its answer, if one comes after all, has
   // it asked again.
   private unanswered() {
-    this.silences = this.connection.silentFor() < HostHealthMonitor.ANSWER_MS ? 0 : this.silences + 1;
+    this.silences = this.client.silentFor() < HostHealthMonitor.ANSWER_MS ? 0 : this.silences + 1;
     if (!this.isSilent()) {
       this.ask();
       return;
     }
-    console.error(`Nothing comes from ${this.connection.host.name} any more.`);
-    if (this.connection.isLocal()) this.tell();
-    else this.connection.reconnect();
+    console.error(`Nothing comes from ${this.client.host.name} any more.`);
+    if (this.client.isLocal()) this.tell();
+    else this.client.reconnect();
   }
 
   // Tells onHealth how the host is, when that has changed since it was last told.

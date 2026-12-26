@@ -3,17 +3,16 @@
 // (`claude auth status`), without calling the model. It asks no one else, so whether
 // Anthropic accepts the sign-in is SignInVerification's to find out.
 import type { SignInState } from '../../bridge.ts';
-import { HostClaudeCli } from '../../host-clients/host-client/host-claude-cli/hostClaudeCli.main.ts';
-import type { HostConnection } from '../../host-clients/host-client/host-connection/hostConnection.main.ts';
+import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
 
 export class AuthStatus {
-  // Whether Claude is signed in on the host connection reaches, as a sign-in's state, once
-  // the app can reach it: with the account's email address when claude names one, which it
+  // Whether Claude is signed in on the host of client, as a sign-in's state, once the app can
+  // reach it: with the account's email address when claude names one, which it
   // doesn't for a token or an API key, or with why it couldn't be asked; or that Claude Code
   // isn't installed there, so there's no claude to ask.
-  static async on(connection: HostConnection): Promise<SignInState> {
+  static async on(client: HostClient): Promise<SignInState> {
     try {
-      return AuthStatus.stateIn(await AuthStatus.printed(connection));
+      return AuthStatus.stateIn(await AuthStatus.printed(client));
     } catch (error) {
       if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return { step: 'not-installed' };
       return { step: 'signed-out', problem: `Couldn't ask claude there whether it's signed in: ${error instanceof Error ? error.message : String(error)}` };
@@ -22,9 +21,9 @@ export class AuthStatus {
 
   // What claude there prints, once it has ended, or what it said when it printed nothing,
   // as one that can't be asked does.
-  private static printed(connection: HostConnection) {
+  private static printed(client: HostClient) {
     return new Promise<string>((resolve, reject) => {
-      const claude = new HostClaudeCli(connection, connection.newProcessName('authstatus'), ['auth', 'status'], HostClaudeCli.folderOn(connection.host));
+      const claude = client.startClaude('authstatus', ['auth', 'status']);
       let printed = '';
       let errors = '';
       claude.on('stdout', (text) => (printed += text));

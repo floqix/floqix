@@ -6,7 +6,7 @@
 import path from 'node:path';
 import { app } from 'electron';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
-import { HostConnections } from '../../lib/host-clients/hostConnections.main.ts';
+import { HostClients } from '../../lib/host-clients/hostClients.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
 import { TabClaude } from '../claude-input/lib/tab-claude/tabClaude.main.ts';
 import { TaskImageFiles } from './lib/taskImageFiles.main.ts';
@@ -31,7 +31,7 @@ Bridge.handle('files:read-task-image', (_event, file) => images().read(file));
 // hostId, or null for the local machine (see TabClaude.customizationsForTask), or null when
 // it can't be read: while that host isn't connected, or when claude can't say.
 Bridge.handle('skills:for-task', async (_event, folder, hostId) => {
-  const host = hostId === null ? undefined : HostConnections.of(hostId);
+  const host = hostId === null ? undefined : HostClients.of(hostId);
   if (hostId !== null && host?.status() !== 'connected') return null;
   return (await TabClaude.customizationsForTask(folder, host)) ?? null;
 });

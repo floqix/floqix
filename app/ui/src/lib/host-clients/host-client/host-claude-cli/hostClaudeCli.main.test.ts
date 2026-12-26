@@ -128,17 +128,6 @@ test('starts claude in the home folder there when it’s given no folder', async
   assert.equal(fs.realpathSync(started.cwd), fs.realpathSync(os.homedir()));
 });
 
-test('a claude at no project works in the projects’ folder of a container, and in the home folder of a host', () => {
-  // Given
-  const linux: Host = { id: 2, name: 'dev-box', address: 'dev-box', linux: { user: 'dev', port: 22 } };
-
-  // When
-  const folders = [HOST, linux].map((host) => HostClaudeCli.folderOn(host));
-
-  // Then
-  assert.deepEqual(folders, ['/workspace', undefined]);
-});
-
 test('writes claude what the chat writes', async (t) => {
   // Given
   const { claude, recording } = await startedHostClaude(t);

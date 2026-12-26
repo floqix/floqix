@@ -1,0 +1,225 @@
+// HostClient, against a real host server in the test's process, joined through host-server
+// connect, as docker exec and ssh join one on a host (see TestHostServer), and against a mock
+// of one from before it could do what it's asked, or that keeps what it's asked (see
+// MockHostServer). What the connection under it does is tested beside HostConnection, and the
+// worktrees themselves beside Worktrees, in app/host/src/worktrees/.
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { test, type TestContext } from 'node:test';
+import { Testing } from '../../../../../host/src/testing.ts';
+import { Worktrees } from '../../../../../host/src/worktrees/worktrees.ts';
+import type { Host } from '../../bridge.ts';
+import { ClaudeCommand } from '../../claudeCommand.main.ts';
+import type { ConnectCommand } from '../../hostServerConnection.main.ts';
+import { JsonLines } from '../../jsonLines.main.ts';
+import { MockAccount } from '../../mockAccount.main.ts';
+import { MockHostServer } from '../../mock-host-server/mockHostServer.main.ts';
+import { TestHostServer } from '../../testHostServer.main.ts';
+import { TestHostClient } from './testHostClient.main.ts';
+
+const HAS_GIT = !spawnSync('git', ['--version']).error;
+
+// The app's client of host, whose host server open joins it to, closed once the test t is
+// done. It's offline until it connects.
+function clientOf(t: TestContext, open: () => ConnectCommand | Promise<ConnectCommand>, host?: Host) {
+  const client = new TestHostClient(open, host);
+  t.after(() => client.close());
+  return client;
+}
+
+// A container's host server, and the app's client of the container, offline until it connects.
+async function container(t: TestContext) {
+  const server = await TestHostServer.start();
+  t.after(() => server.stop());
+  return { server, client: clientOf(t, () => server.connectCommand()) };
+}
+
+// The same, once the app has connected to it.
+async function connectedContainer(t: TestContext) {
+  const made = await container(t);
+  await made.client.connected();
+  return made;
+}
+
+// A git repository with a commit in the folder of a container's host server (server), for a
+// session to work in, by its path as git says it.
+function repositoryIn(server: TestHostServer) {
+  const repository = path.join(fs.realpathSync.native(server.folder), 'garden');
+  fs.mkdirSync(repository);
+  execFileSync('git', ['init', '--quiet'], { cwd: repository });
+  fs.writeFileSync(path.join(repository, 'notes.txt'), 'notes\n');
+  return repository;
+}
+
+// The app's client of host, once it has connected to the host server there, one from before it
+// could do what a client asks.
+async function outdated(t: TestContext, host?: Host) {
+  const client = clientOf(t, () => new MockHostServer({ account: new MockAccount(), old: true }), host);
+  await client.connected();
+  return client;
+}
+
+// What the host server on host is asked to start for a claude in no project, without the name
+// of its process there.
+async function startAsked(t: TestContext, host: Host) {
+  const server = new MockHostServer({ account: new MockAccount() });
+  const lines = new JsonLines<{ method: string; params: { process?: string } }>();
+  const starts: { process?: string }[] = [];
+  server.stdin.on('data', (chunk: string) => {
+    for (const { method, params } of lines.read(chunk)) if (method === 'start') starts.push(params);
+  });
+  const client = clientOf(t, () => server, host);
+  await client.connected();
+  client.startClaude('authstatus', ['auth', 'status']);
+  await Testing.waitFor(() => starts.length > 0);
+  const { process: _process, ...asked } = starts[0];
+  return asked;
+}
+
+test('a page of many MB is read whole from its file on the host', async (t) => {
+  // Given
+  const { server, client } = await connectedContainer(t);
+  const file = path.join(server.folder, 'pricing.html');
+  const html = `<h1>10 €</h1>\n${'<p>"é"</p>\n'.repeat(1_000_000)}`;
+  fs.writeFileSync(file, html);
+
+  // When
+  const page = await client.previewPage(file);
+
+  // Then
+  // Compared here, as a failure would otherwise print both pages.
+  assert.ok(page.html === html);
+});
+
+test("a page that isn't on the host is not found", async (t) => {
+  // Given
+  const { server, client } = await connectedContainer(t);
+
+  // When
+  const page = await client.previewPage(path.join(server.folder, 'gone.html'));
+
+  // Then
+  assert.deepEqual(page, { unavailable: 'not-found' });
+});
+
+test('a page on a host whose host server is from before it could read one is outdated', async (t) => {
+  // Given
+  const client = await outdated(t);
+
+  // When
+  const page = await client.previewPage('/workspace/pricing.html');
+
+  // Then
+  assert.deepEqual(page, { unavailable: 'outdated' });
+});
+
+test("a page on a host the app can't reach is offline", async (t) => {
+  // Given
+  const { client } = await container(t);
+
+  // When
+  const page = await client.previewPage('/workspace/pricing.html');
+
+  // Then
+  assert.deepEqual(page, { unavailable: 'offline' });
+});
+
+test("a project's skills are read on its host", async (t) => {
+  // Given
+  const { server, client } = await connectedContainer(t);
+  const skill = path.join(server.folder, '.claude', 'skills', 'weed');
+  fs.mkdirSync(skill, { recursive: true });
+  fs.writeFileSync(path.join(skill, 'SKILL.md'), 'Pull the weeds.\n');
+
+  // When
+  const skills = await client.projectSkills(server.folder);
+
+  // Then
+  assert.deepEqual(skills, [{ folder: skill, text: 'Pull the weeds.\n', files: [] }]);
+});
+
+test("a session forks on a host into a worktree of the session's repository there", { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const { server, client } = await connectedContainer(t);
+  const repository = repositoryIn(server);
+
+  // When
+  const made = await client.makeWorktree(repository);
+
+  // Then
+  assert.deepEqual(made, { folder: path.join(repository, '.claude', 'worktrees', 'fork-1'), from: repository });
+});
+
+test("deleting a fork while its host is offline removes its worktree once the app connects to the host", { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const { server, client } = await container(t);
+  const repository = repositoryIn(server);
+  await Worktrees.make(repository);
+  const fork = path.join(repository, '.claude', 'worktrees', 'fork-1');
+  const removing = client.removeWorktree(fork);
+
+  // When
+  client.connect();
+  await removing;
+
+  // Then
+  assert.equal(fs.existsSync(fork), false);
+});
+
+test('a container too old to make worktrees says how to update it', async (t) => {
+  // Given
+  const client = await outdated(t);
+
+  // When
+  const making = client.makeWorktree('/workspace');
+
+  // Then
+  await assert.rejects(making, /^Error: The container build-box is too old to fork a session\. To update it, recreate the container from the latest image\.$/);
+});
+
+test('an SSH host whose host server is too old to make worktrees says how to update it', async (t) => {
+  // Given
+  const client = await outdated(t, TestHostClient.SSH_HOST);
+
+  // When
+  const making = client.makeWorktree('/home/dev/garden');
+
+  // Then
+  await assert.rejects(making, /^Error: The host server on build-box is too old to fork a session\. To update it, wait until Claude is done there, then add the host again from New project, at the same address, on port 2201\.$/);
+});
+
+test('a claude in no project works in the projects’ folder of a container, and in the home folder of an SSH host', async (t) => {
+  // Given
+  const hosts = [TestHostClient.CONTAINER, TestHostClient.SSH_HOST];
+
+  // When
+  const asked = await Promise.all(hosts.map((host) => startAsked(t, host)));
+
+  // Then
+  assert.deepEqual(asked, [{ args: ['auth', 'status'], cwd: '/workspace' }, { args: ['auth', 'status'] }]);
+});
+
+test('a claude in no project on the local machine is the one installed there, and works where the app was started', async (t) => {
+  // Given
+  const host = TestHostClient.LOCAL_MACHINE;
+
+  // When
+  const asked = await startAsked(t, host);
+
+  // Then
+  assert.deepEqual(asked, { args: ['auth', 'status'], cwd: process.cwd(), claude: ClaudeCommand.forHostServer() });
+});
+
+test('claude runs as root only on an SSH host that was set up as root', () => {
+  // Given
+  const hosts: Host[] = [TestHostClient.CONTAINER, TestHostClient.SSH_HOST, { ...TestHostClient.SSH_HOST, linux: { user: 'root', port: 22 } }];
+  const clients = hosts.map((host) => new TestHostClient(() => Promise.reject(new Error('Never opened.')), host));
+
+  // When
+  const asRoot = clients.map((client) => client.runsAsRoot());
+
+  // Then
+  assert.deepEqual(asRoot, [false, false, true]);
+});

@@ -91,8 +91,8 @@
 // model and effort level it works with, which go to the page as a 'claude:settings'
 // event, so it shows them as they are.
 //
-// A chat whose session is on a host works with a claude there (HostClaudeCli), through
-// the app's connection to the host (host), which runs as one here does, but for what
+// A chat whose session is on a host works with a claude there, which the app's client of
+// the host (host) starts, and which runs as one here does, but for what
 // needs the local machine's files: it starts without the skills installed in the session
 // and the folders of the attached files, gets the files of the app's plugin sent to it, as
 // it can't reach the plugin's folder, and isn't asked to link the files it names, which the
@@ -122,9 +122,8 @@ import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { AllSessions } from '../../../../lib/allSessions.main.ts';
 import { AppMcpServer } from '../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import type { ClaudeCli } from '../../../../lib/claude-cli/claudeCli.main.ts';
-import { HostClaudeCli } from '../../../../lib/host-clients/host-client/host-claude-cli/hostClaudeCli.main.ts';
-import type { HostConnection } from '../../../../lib/host-clients/host-client/host-connection/hostConnection.main.ts';
-import { HostConnections } from '../../../../lib/host-clients/hostConnections.main.ts';
+import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
+import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
 import { HostSignIns } from '../../../../lib/host-sign-ins/hostSignIns.main.ts';
 import { HostHealths } from '../../../../lib/hostHealths.main.ts';
 import { SavedProjectAccess } from '../../../../lib/savedProjectAccess.main.ts';
@@ -207,7 +206,7 @@ export class TabClaude implements StreamMessageListener {
   private static quitting = false;
 
   // Ahead of the connections to the hosts, which end the claudes there that don't outlive
-  // the app (see HostConnections.quit).
+  // the app (see HostClients.quit).
   static {
     app.prependListener('before-quit', () => {
       if (TabClaude.quitting) return;
@@ -224,9 +223,8 @@ export class TabClaude implements StreamMessageListener {
 
   private readonly tabId: number;
   private readonly cwd: string | undefined;
-  // The connection to the host the session is on, for a chat on a host (see the top of
-  // this file).
-  private readonly host: HostConnection | undefined;
+  // The host the session is on, for a chat on a host (see the top of this file).
+  private readonly host: HostClient | undefined;
   // What you've allowed for the tab's session (see SessionGrants).
   private readonly tabGrants: SessionGrants;
   // The app's own MCP server, which this claude starts with (see ClaudeStart).
@@ -313,7 +311,7 @@ export class TabClaude implements StreamMessageListener {
     tabId: number,
     sender: WebContents,
     cwd: string | undefined,
-    host: HostConnection | undefined,
+    host: HostClient | undefined,
     permissionMode: PermissionMode,
     pick: ModelPick,
     sessionId: string | null,
@@ -329,7 +327,7 @@ export class TabClaude implements StreamMessageListener {
     const tasks = new SavedTasks(SessionStore.savedTabs, SessionStore.changeTask, SessionStore.addTask, SessionStore.deleteTasks);
     this.appServer = new AppMcpServer(this.reportArtifact, {
       tabId,
-      sessions: new AllSessions(SessionStore.savedTabs, TabClaude.activityOf, HostConnections.of, TabClaude.conversationOf),
+      sessions: new AllSessions(SessionStore.savedTabs, TabClaude.activityOf, HostClients.of, TabClaude.conversationOf),
       access: new SavedProjectAccess(SessionStore.savedTabs, SessionStore.allowAccess),
       tasks,
       task: SessionTask.of(tabId, tasks),
@@ -337,7 +335,7 @@ export class TabClaude implements StreamMessageListener {
     });
     this.cli =
       left && host
-        ? HostClaudeCli.takeUp(host, left.progress)
+        ? host.takeUpClaude(left.progress)
         : ClaudeStart.start({
             tabId,
             cwd,
@@ -371,33 +369,32 @@ export class TabClaude implements StreamMessageListener {
   }
 
   // The slash commands the chat of the tab with the ID tabId has, for the text box's menu,
-  // working in the folder cwd, on the host the connection host reaches when the session is
-  // on one: those its claude last said it has, or until it has, those a claude started
-  // only to say would have (see SlashCommandLookup).
-  static commandsOf(tabId: number, cwd: string | undefined, host: HostConnection | undefined) {
+  // working in the folder cwd, on host when the session is on one: those its claude last said
+  // it has, or until it has, those a claude started only to say would have (see
+  // SlashCommandLookup).
+  static commandsOf(tabId: number, cwd: string | undefined, host: HostClient | undefined) {
     const known = TabClaude.claudes.get(tabId)?.slashCommands;
     if (known) return Promise.resolve(known);
     return SlashCommandLookup.list(`commands${tabId}`, cwd, host, TabClaude.skillsFolderOf(tabId)).then((commands) => commands ?? []);
   }
 
   // What Claude would have in a session that works on a task, for the task's page (see
-  // TaskEditor), working in the folder cwd, on the host the connection host reaches when
-  // the task's project is on one, with no skills installed in the session, as a new one has
-  // none (see TaskCustomizations). undefined when claude couldn't say.
-  static customizationsForTask(cwd: string | undefined, host: HostConnection | undefined): Promise<TaskCustomizations | undefined> {
+  // TaskEditor), working in the folder cwd, on host when the task's project is on one, with no
+  // skills installed in the session, as a new one has none (see TaskCustomizations). undefined
+  // when claude couldn't say.
+  static customizationsForTask(cwd: string | undefined, host: HostClient | undefined): Promise<TaskCustomizations | undefined> {
     return CustomizationsLookup.read(new LookupClaude(ClaudeStart.startForLookup('task-skills', cwd, host, TabClaude.taskSkillsFolder())));
   }
 
   // Starts a claude for the chat of the tab with the ID tabId (see the top of this file),
-  // in the folder cwd, on the host the connection host reaches when the session is on
-  // one, with the model and effort level picked (pick), which the chat then works with,
-  // in place of any it worked with before. keepRun keeps a turn it starts by itself as a
-  // run of its own (see adopt).
+  // in the folder cwd, on host when the session is on one, with the model and effort level
+  // picked (pick), which the chat then works with, in place of any it worked with before.
+  // keepRun keeps a turn it starts by itself as a run of its own (see adopt).
   static start(
     tabId: number,
     sender: WebContents,
     cwd: string | undefined,
-    host: HostConnection | undefined,
+    host: HostClient | undefined,
     permissionMode: PermissionMode,
     pick: ModelPick,
     sessionId: string | null,
@@ -411,10 +408,10 @@ export class TabClaude implements StreamMessageListener {
 
   // Takes up each claude that the app left at work on a host when it last quit (see the top
   // of this file), for the chats in the page sender, the first time the page asks what runs.
-  // hostOf gives the connection to a host by its ID, and keepRun keeps each run as the
-  // chat's own. One whose tab or host has gone is forgotten, and the connection to its host,
-  // if there is one, ends it (see HostConnection.sweep).
-  static takeUpLeft(sender: WebContents, hostOf: (hostId: number) => HostConnection | undefined, keepRun: (runId: string, run: Run) => void) {
+  // hostOf gives the host with an ID, and keepRun keeps each run as the chat's own. One whose
+  // tab or host has gone is forgotten, and its host, if there is one, is told to end it as the
+  // app connects there (see HostConnection.sweep).
+  static takeUpLeft(sender: WebContents, hostOf: (hostId: number) => HostClient | undefined, keepRun: (runId: string, run: Run) => void) {
     if (TabClaude.tookUp) return;
     TabClaude.tookUp = true;
     const tabs = new Set(SessionStore.savedTabs()?.tabs.map((tab) => tab.id));
@@ -425,8 +422,8 @@ export class TabClaude implements StreamMessageListener {
     }
   }
 
-  // Takes up the claude that record tells of, on the host the connection host reaches.
-  private static takeUp(record: HostClaudeRecord, sender: WebContents, host: HostConnection, keepRun: (runId: string, run: Run) => void) {
+  // Takes up the claude that record tells of, on host.
+  private static takeUp(record: HostClaudeRecord, sender: WebContents, host: HostClient, keepRun: (runId: string, run: Run) => void) {
     const { tabId, cwd, pick, session, grants } = record;
     SessionGrants.takeUp(tabId, grants);
     TabClaude.claudes.set(tabId, new TabClaude(tabId, sender, cwd, host, 'manual', pick, session ?? null, null, keepRun, record));
@@ -438,11 +435,12 @@ export class TabClaude implements StreamMessageListener {
   }
 
   // The process IDs of the chats' claudes on the local machine, which the host server there
-  // runs, for the Performance page to measure (see PerformanceMonitor.main.ts).
+  // runs, for the Performance page to measure (see PerformanceMonitor.main.ts). A mock claude
+  // has none of its own, as it runs in the app's (see MockClaudeCli.pid).
   static localProcesses() {
-    return [...TabClaude.claudes.values()].flatMap(({ cli }) => {
-      const pid = cli instanceof HostClaudeCli ? cli.pid() : undefined;
-      return pid === undefined ? [] : [pid];
+    return [...TabClaude.claudes.values()].flatMap((claude) => {
+      const pid = claude.pid();
+      return pid === undefined || pid === process.pid ? [] : [pid];
     });
   }
 
@@ -500,9 +498,9 @@ export class TabClaude implements StreamMessageListener {
   }
 
   // Whether it can take the chat's next message, in the session wanted and the folder
-  // folder, on the host the connection host reaches or on the local machine: it's still
-  // there, and works in that session and folder, there.
-  takes(wanted: string | null, folder: string | undefined, host: HostConnection | undefined) {
+  // folder, on host or on the local machine: it's still there, and works in that session and
+  // folder, there.
+  takes(wanted: string | null, folder: string | undefined, host: HostClient | undefined) {
     return !this.ending && folder === this.cwd && host === this.host && wanted !== null && wanted === this.session;
   }
 

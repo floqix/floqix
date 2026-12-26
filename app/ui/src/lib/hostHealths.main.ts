@@ -7,13 +7,13 @@
 // HostSignIns).
 //
 // Each host is watched from the moment the app comes to have it, whether or not anything shows
-// how it is, over the app's connection to it (HostConnections). The local machine is from the
+// how it is, through the app's client of it (see HostClients). The local machine is from the
 // first time its host server is needed, for a chat there or as the page has it checked.
 import { app, BrowserWindow } from 'electron';
 import type { HostHealth } from './bridge.ts';
 import { Bridge } from './bridge/bridge.main.ts';
-import { HostConnection } from './host-clients/host-client/host-connection/hostConnection.main.ts';
-import { HostConnections } from './host-clients/hostConnections.main.ts';
+import type { HostClient } from './host-clients/host-client/hostClient.main.ts';
+import { HostClients } from './host-clients/hostClients.main.ts';
 import { HostHealthMonitor } from './host-health-monitor/hostHealthMonitor.main.ts';
 import { RefusedSignIns } from './refusedSignIns.main.ts';
 import { SessionStore } from '../services/session-store/sessionStore.main.ts';
@@ -25,19 +25,19 @@ export class HostHealths {
   private static refusedSignIns: RefusedSignIns | undefined;
 
   // Answers the page, and watches each host, from the moment main.ts imports this file.
-  // HostConnections, imported above, hears of the page's hosts first, so a host that has gone
-  // has no connection by the time its monitor is let go.
+  // HostClients, imported above, hears of the page's hosts first, so a host that has gone has
+  // no client by the time its monitor is let go.
   static {
     Bridge.handle('hosts:healths', () => [...HostHealths.monitors].map(([id, monitor]): [number, HostHealth] => [id, monitor.health()]));
     Bridge.handle('hosts:check-health', (_event, id) => HostHealths.checkNow(id));
-    HostConnections.onConnection((connection) => HostHealths.watch(connection));
+    HostClients.onClient((client) => HostHealths.watch(client));
     SessionStore.onTabs(() => HostHealths.letGoOfGone());
   }
 
-  // What watches the host that connection reaches, or for undefined, the local machine: there's
-  // none while the app doesn't have the host, or hasn't needed the local machine's host server.
-  static of(connection: HostConnection | undefined) {
-    return HostHealths.monitors.get((connection?.host ?? HostConnection.LOCAL_MACHINE).id);
+  // What watches the host of client, or for undefined, the local machine: there's none while
+  // the app doesn't have the host, or hasn't needed the local machine's host server.
+  static of(client: HostClient | undefined) {
+    return HostHealths.monitors.get(client?.host.id ?? HostClients.LOCAL_ID);
   }
 
   // The hosts where Claude's sign-in was refused, and hasn't worked since.
@@ -49,15 +49,15 @@ export class HostHealths {
   // Has the host whose ID is id check itself now, as the page asks. The local machine's host
   // server is started for it, which shows as connecting until it has.
   private static checkNow(id: number) {
-    if (id === HostConnection.LOCAL_MACHINE.id) HostConnections.local().connect(true);
+    if (id === HostClients.LOCAL_ID) HostClients.local().connect(true);
     HostHealths.monitors.get(id)?.checkNow();
   }
 
-  // Watches the host that connection, just made, is to reach, also once the host has moved,
-  // as its connection moves with it (see HostConnection.moveTo).
-  private static watch(connection: HostConnection) {
-    const { id } = connection.host;
-    const monitor = new HostHealthMonitor(connection, HostHealths.refused(), (health) => HostHealths.tell(id, health));
+  // Watches the host of client, just made, also once the host has moved, as its client moves
+  // with it.
+  private static watch(client: HostClient) {
+    const { id } = client.host;
+    const monitor = new HostHealthMonitor(client, HostHealths.refused(), (health) => HostHealths.tell(id, health));
     HostHealths.monitors.set(id, monitor);
     HostHealths.tell(id, monitor.health());
   }
@@ -65,7 +65,7 @@ export class HostHealths {
   // Stops watching the hosts the app no longer has.
   private static letGoOfGone() {
     for (const [id, monitor] of HostHealths.monitors) {
-      if (monitor.connection.isLocal() || HostConnections.of(id)) continue;
+      if (id === HostClients.LOCAL_ID || HostClients.of(id)) continue;
       monitor.stop();
       HostHealths.monitors.delete(id);
       HostHealths.refused().remove(id);

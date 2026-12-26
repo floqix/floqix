@@ -10,8 +10,7 @@
 // and for a token or an API key in its environment, which it knows no plan of. A rejected
 // sign-in it can't renew it removes, so it says it's signed out from then on, but one with
 // nothing to renew it with, it keeps.
-import { HostClaudeCli } from '../../host-clients/host-client/host-claude-cli/hostClaudeCli.main.ts';
-import type { HostConnection } from '../../host-clients/host-client/host-connection/hostConnection.main.ts';
+import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
 import { JsonLines } from '../../jsonLines.main.ts';
 import type { UsageAnswer } from './UsageAnswer.main.ts';
 
@@ -34,14 +33,14 @@ export class SignInVerification {
   // How long the app waits for claude's answer, in ms, which takes about a second.
   private static readonly ANSWER_MS = 10_000;
 
-  // Whether Anthropic accepts the sign-in that claude has on the host connection reaches:
-  // false when it rejects it, and when that can't be told. claude's input ends with the
+  // Whether Anthropic accepts the sign-in that claude has on the host of client: false when
+  // it rejects it, and when that can't be told. claude's input ends with the
   // request, so it exits by itself once it has answered, and is never stopped before, not even
   // as the app quits, as it could be renewing the sign-in, which would be lost.
-  static isAccepted(connection: HostConnection) {
+  static isAccepted(client: HostClient) {
     const accepted = Promise.withResolvers<boolean>();
     const late = setTimeout(() => accepted.resolve(false), SignInVerification.ANSWER_MS);
-    const claude = new HostClaudeCli(connection, connection.newProcessName('usage'), SignInVerification.ARGS, HostClaudeCli.folderOn(connection.host));
+    const claude = client.startClaude('usage', SignInVerification.ARGS);
     claude.setOutlivesApp(true);
     const printed = new JsonLines<UsageAnswer>();
     claude.on('stdout', (text) => {
