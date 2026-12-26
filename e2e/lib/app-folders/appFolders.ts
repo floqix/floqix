@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { TestContext } from 'node:test';
 import { App } from '../app/app.ts';
 import { GitRepository } from './gitRepository.ts';
+import { LocalEventStore } from './localEventStore.ts';
 import type { AppOptions } from '../interfaces/AppOptions.ts';
 
 // The folders one test starts the app in, made empty for it in the system's temporary
@@ -24,6 +25,7 @@ export class AppFolders {
   readonly start: string;
   readonly temp: string;
   private readonly apps: App[] = [];
+  private openedEventStore: LocalEventStore | undefined;
 
   private constructor(test: string, root: string) {
     this.test = test;
@@ -99,9 +101,17 @@ export class AppFolders {
     for (const [id, chat] of Object.entries(chats)) this.write(['data', 'sessions', `${id}.json`], JSON.stringify(chat));
   }
 
+  // The event store of the app's host server on the local machine, in its data folder, for
+  // the test to add events to, before the app starts or while it runs.
+  eventStore() {
+    this.openedEventStore ??= new LocalEventStore(this.data);
+    return this.openedEventStore;
+  }
+
   // Closes each app still running in them, then deletes them.
   private async dispose() {
     for (const app of this.apps) await app.dispose();
+    this.openedEventStore?.close();
     // On Windows, Chromium's helpers can hold a file in it for a moment after the app quits.
     fs.rmSync(this.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }

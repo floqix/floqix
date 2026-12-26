@@ -3,9 +3,13 @@
 // shows is what it measures as the test runs, such as how long the click that opened it
 // took, which differs from one run to the next, and with it which rows and tables show,
 // and which of its tabs are marked, so its tests check what it's made of, the sections
-// under each of its tabs, and how they're laid out, rather than a screenshot.
+// under each of its tabs, and how they're laid out, rather than a screenshot. Only its Events
+// tab, which lists what the event bus received, has screenshots, of events that the tests add.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { ProcessEventLostEvent } from '../app/host/src/bus-events/processEventLostEvent.ts';
+import { SessionStateChangedEvent, type SessionState } from '../app/host/src/bus-events/sessionStateChangedEvent.ts';
+import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 
@@ -20,9 +24,43 @@ const LAST = {
   Responsiveness: { selector: 'table', name: 'The code that ran longest in long animation frames' },
   Processes: { selector: 'table', name: 'IPC messages between the page and the main process' },
   Setup: { selector: 'section h2', name: 'Page' },
+  Events: { selector: 'section p', name: /^No events yet/ },
 };
 
-test("the sidebar's Performance row opens the Performance page, with its sections under three tabs", { timeout: TIMEOUT }, async (t) => {
+// The page's tabs, which a screenshot leaves out, as they're marked by what the page measured.
+const TABS = { selector: '[aria-label="What the page shows"]' };
+
+// A window with room for all the columns of the Events tab's table, and for the panel beside it.
+const WIDE = { width: 1200, height: 700 };
+
+// A turn that a session did on the morning of the test, in which Claude asked for your permission:
+// each state it was in, when that event came, in UTC, and how long it was on the event bus, in ms.
+const TURN: { state: SessionState; previous?: SessionState; at: string; for: number }[] = [
+  { state: 'running', at: '09:12:40.118', for: 1 },
+  { state: 'requires_action', previous: 'running', at: '09:13:05.402', for: 2 },
+  { state: 'running', previous: 'requires_action', at: '09:13:21.950', for: 1 },
+  { state: 'idle', previous: 'running', at: '09:13:48.007', for: 1 },
+];
+
+// Adds that turn's events to the event store of the app in folders, after one of another type.
+function addEvents(folders: AppFolders) {
+  const store = folders.eventStore();
+  const lostAt = Date.parse('2026-12-01T08:57:02.300Z');
+  store.add(new ProcessEventLostEvent('floqix-e2e-tab1'), { receivedAt: lostAt, removedAt: lostAt });
+  for (const { state, previous, at, for: stayed } of TURN) {
+    const receivedAt = Date.parse(`2026-12-01T${at}Z`);
+    store.add(new SessionStateChangedEvent('floqix-e2e-tab1', 'c94e2f60-7a1b-4d35-8e0f-16b3a5d9c872', state, previous), { receivedAt, removedAt: receivedAt + stayed });
+  }
+}
+
+// Opens the Performance page's Events tab in app, and waits until it lists the events.
+async function openEvents(app: App) {
+  await app.click({ selector: 'button', name: 'Performance' });
+  await app.click({ selector: '[role="tab"]', name: 'Events' });
+  await app.find({ selector: 'table button', name: /^ProcessEventLostEvent/ });
+}
+
+test("the sidebar's Performance row opens the Performance page, with its sections under four tabs", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp();
 
@@ -40,14 +78,18 @@ test("the sidebar's Performance row opens the Performance page, with its section
   await app.click({ selector: '[role="tab"]', name: /^Setup/ });
   await app.find({ selector: 'section h2', name: 'Setup' });
   const setup = await app.texts({ selector: 'section h2' });
+  await app.click({ selector: '[role="tab"]', name: 'Events' });
+  await app.find({ selector: 'section h2', name: 'Event bus' });
+  const events = await app.texts({ selector: 'section h2' });
 
   // Then
   const expected = {
     responsiveness: ['Typing', 'Long animation frames', 'React renders'],
     processes: ['CPU', 'Processes', 'Main process'],
     setup: ['Setup', 'Page'],
+    events: ['Event bus'],
   };
-  assert.deepEqual({ responsiveness, processes, setup }, expected);
+  assert.deepEqual({ responsiveness, processes, setup, events }, expected);
 });
 
 test("each of the Performance page's tabs is laid out right, in the narrowest window too", { timeout: TIMEOUT }, async (t) => {
@@ -69,7 +111,45 @@ test("each of the Performance page's tabs is laid out right, in the narrowest wi
   }
 
   // Then
-  assert.deepEqual(problems, { Responsiveness: [[], []], Processes: [[], []], Setup: [[], []] });
+  assert.deepEqual(problems, { Responsiveness: [[], []], Processes: [[], []], Setup: [[], []], Events: [[], []] });
+});
+
+test('the Events tab lists every event that the event bus received, the one still on it first', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  addEvents(folders);
+  const app = await folders.startApp();
+  await app.resize(WIDE.width, WIDE.height);
+  await openEvents(app);
+
+  // When
+  // It comes in only now, as what's on the bus as the host server first opens the store was left
+  // there by one that was killed, so it counts as removed.
+  const event = new SessionStateChangedEvent('floqix-e2e-tab2', '5a0c7be1-3d42-4f8e-9b16-d27c40e8f3a5', 'running', undefined);
+  folders.eventStore().add(event, { receivedAt: App.NOW - 5_000 });
+  await app.find('On the bus');
+
+  // Then
+  Screenshots.check({ 'performance-events': await app.screenshot({ mask: [TABS] }) });
+});
+
+test('a click on an event opens its metadata beside the table, or over it in the narrowest window', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  addEvents(folders);
+  const app = await folders.startApp();
+  await app.resize(WIDE.width, WIDE.height);
+  await openEvents(app);
+
+  // When
+  await app.click({ selector: 'table button', name: /09:13:05\.402$/ });
+  await app.find('Metadata');
+  const beside = await app.screenshot({ mask: [TABS] });
+  await app.resize(App.NARROWEST, 600);
+  const over = await app.screenshot();
+
+  // Then
+  Screenshots.check({ 'performance-event-metadata': beside, 'performance-event-metadata-narrow': over });
 });
 
 test('opening a session from the Performance page goes back to its chat', { timeout: TIMEOUT }, async (t) => {
