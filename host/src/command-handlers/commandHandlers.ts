@@ -6,6 +6,7 @@ import type { CommandHandler } from './commandHandler.ts';
 import type { CommandInput } from './commandInput.ts';
 import { CommandOutput } from './commandOutput.ts';
 import { ConnectCommandHandler } from './connect/connectCommandHandler.ts';
+import { InstallServiceCommandHandler } from './install-service/installServiceCommandHandler.ts';
 import { OpenLinkCommandHandler } from './open-link/openLinkCommandHandler.ts';
 import { RunCommandHandler } from './run/runCommandHandler.ts';
 import { ServeCommandHandler } from './serve/serveCommandHandler.ts';
@@ -19,6 +20,7 @@ export class CommandHandlers {
     new StdioCommandHandler(),
     new SetupCommandHandler(),
     new AuthorizeCommandHandler(),
+    new InstallServiceCommandHandler(),
     new OpenLinkCommandHandler(),
     new RunCommandHandler(),
   ];
