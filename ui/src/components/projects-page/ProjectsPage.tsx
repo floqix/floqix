@@ -4,6 +4,7 @@ import { SortButton } from '@/components/common/SortButton';
 import { ToolbarSearch } from '@/components/common/ToolbarSearch';
 import type { Host, Project, Tab } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
+import { HostAvailability } from '@/lib/host-availability/hostAvailability';
 import { NewProjectOpener } from '@/services/newProjectOpener';
 import { ProjectTableRow } from './components/ProjectTableRow';
 import { FolderColumn } from './lib/folderColumn';
@@ -21,7 +22,8 @@ const COLUMNS: { column: ProjectColumn; label: string }[] = [
 // picked from a design review: every project (projects) in a table, a line to each
 // (ProjectTableRow), with its name, the host it's on (from hosts), its folder and when you were
 // last in it (from tabs), and nothing of what Claude is doing there, which the sidebar shows.
-// While no project is on a host, there's no Host column.
+// While no project is on a host, there's no Host column. Beside a host's name, it says while
+// Claude can't work there, as the Hosts page does (see HostAvailability).
 //
 // Those you were last in come first. A click on a column header (SortButton) sorts them by it, a
 // second one the other way. At the top, over the table, are the page's heading, the search, once
@@ -54,6 +56,7 @@ export function ProjectsPage({
   onDeleteProject,
 }: ProjectsPageProps) {
   const newProject = NewProjectOpener.useNewProjectOpener();
+  const statusOf = HostAvailability.useStatusOf(hosts);
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState(ProjectListings.LATEST_FIRST);
   const listings = ProjectListings.of({ projects, hosts, tabs });
@@ -129,6 +132,7 @@ export function ProjectsPage({
                   key={listing.project.id}
                   listing={listing}
                   showsHost={showsHosts}
+                  hostStatus={listing.host && statusOf(listing.host.id)}
                   onNewSession={() => onNewSession(listing.project.id)}
                   onRename={(name) => onRenameProject(listing.project.id, name)}
                   onSaveSettings={(settings) => onSaveProjectSettings(listing.project.id, settings)}
