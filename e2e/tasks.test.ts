@@ -554,6 +554,26 @@ test('a Ctrl- or Cmd-click on a row and a Shift-click on another select the rows
   Screenshots.check({ 'tasks-selected': await app.screenshot() });
 });
 
+test("once a row is selected, a click on another row's empty space selects it too, rather than opening it", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await showEveryColumn(app);
+  await selectTask(app, 'Water the new beds', 'T-1');
+
+  // When
+  await app.click(taskId('T-2'));
+  await app.find({ selector: '[role="checkbox"][aria-checked="true"]', name: 'Select T-2' });
+  await app.resize(800, 600);
+  await app.click({ selector: 'button', name: 'Set the priority of the selected tasks' });
+  await app.click({ selector: '[role="menuitemradio"]', name: 'Urgent' });
+  await app.find({ selector: 'button', name: 'Priority of T-2: Urgent' });
+  await app.waitUntilGone({ selector: '[role="menu"]' });
+
+  // Then
+  // The page looks as it does when the checkboxes select the same rows.
+  Screenshots.check({ 'tasks-selected': await app.screenshot() });
+});
+
 test("the bar's Delete asks before it deletes the tasks selected", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t);
