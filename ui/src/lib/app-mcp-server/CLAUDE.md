@@ -1,6 +1,6 @@
 # app-mcp-server
 
-The app's own MCP server, `floqix`, which gives the Claude of every session tools for what only the app has: to report what Claude made (see "What Claude made: artifacts" in `src/components/claude-input/CLAUDE.md`), to see and read your other sessions, and to work with your tasks and create new ones (see `src/components/tasks-page/CLAUDE.md`).
+The app's own MCP server, `floqix`, which gives the Claude of every session tools for what only the app has: to report what Claude made (see "What Claude made: artifacts" in `src/components/claude-input/CLAUDE.md`), to see and read your other sessions, and to work with your tasks: to list and read them, set their statuses, create new ones and change them (see `src/components/tasks-page/CLAUDE.md`).
 
 - As the user asked, a session sees and does the same with it wherever it runs, on the local machine, in a container or on an SSH host. The app keeps everything and answers each call itself, through claude's own input and output. So nothing is copied to a host, where it would go out of date, and a new tool needs no new host server.
 - Every session gets the same tools. What a session may not do, a tool says when it's called, so Claude can tell you why, rather than not have the tool.

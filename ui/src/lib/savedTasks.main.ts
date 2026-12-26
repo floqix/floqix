@@ -1,16 +1,19 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: every task on the Tasks page, which the app's own MCP server lets the Claude
-// of any session list, read, set the status of and add to (see ListTasksTool, GetTaskTool,
-// SetTaskStatusTool and CreateTaskTool in app-mcp-server/). They're read from the saved
-// sessions each time, as you may change a task, or delete it, while Claude works.
-import type { SavedTabs, Task, TaskDraft } from './bridge.ts';
+// of any session list, read, set the status of, add to and change (see ListTasksTool,
+// GetTaskTool, SetTaskStatusTool, CreateTaskTool and UpdateTaskTool in app-mcp-server/).
+// They're read from the saved sessions each time, as you may change a task, or delete it,
+// while Claude works.
+import type { SavedTabs, Task, TaskAuthor, TaskDraft } from './bridge.ts';
 import { TaskFields } from './taskFields.ts';
 
 // A task as Claude writes it, with no images.
 type ClaudeTaskDraft = Omit<TaskDraft, 'images'>;
 
-// What changes of a task: each of its fields that does, as it is from then on.
+// What changes of a task: each of its fields that does, as it is from then on; and what
+// Claude may change of one besides its status.
 type TaskChanges = Partial<Omit<Task, 'id'>>;
+export type ClaudeTaskChanges = Partial<Pick<Task, 'name' | 'description' | 'priority' | 'projectId'>>;
 
 export class SavedTasks {
   // How the saved sessions are read, and how a task is changed there, by its ID, and a new
@@ -75,15 +78,29 @@ export class SavedTasks {
   // Creates the task that the Claude of the session whose ID is tabId has written (draft), for
   // the Tasks page to show after the others, with no status or priority, and gives it back.
   create(draft: ClaudeTaskDraft, tabId: number): Task {
-    const saved = this.savedTabs();
-    const title = saved?.tabs.find((tab) => tab.id === tabId)?.title ?? `Session ${tabId}`;
-    const task: Task = { ...draft, id: saved?.nextTaskId ?? 1, status: 'none', priority: 'none', createdAt: Date.now(), createdBy: { tabId, title } };
+    const id = this.savedTabs()?.nextTaskId ?? 1;
+    const task: Task = { ...draft, id, status: 'none', priority: 'none', createdAt: Date.now(), createdBy: this.author(tabId) };
     this.saveNew(task);
     return task;
+  }
+
+  // Changes task as the Claude of the session whose ID is tabId has it (changes), for the
+  // Tasks page to show. A task of yours whose name or description that changes keeps the
+  // session, so it says that its words aren't all yours. One that a Claude created says so
+  // already.
+  change(task: Task, changes: ClaudeTaskChanges, tabId: number) {
+    const rewords = changes.name !== undefined || changes.description !== undefined;
+    this.saveChanges(task.id, rewords && !task.createdBy ? { ...changes, changedBy: this.author(tabId) } : changes);
   }
 
   // Sets the status of task, for the Tasks page to show.
   setStatus(task: Task, status: Task['status']) {
     if (task.status !== status) this.saveChanges(task.id, { status });
+  }
+
+  // The session whose ID is tabId, as a task that its Claude has written keeps it.
+  private author(tabId: number): TaskAuthor {
+    const title = this.savedTabs()?.tabs.find((tab) => tab.id === tabId)?.title ?? `Session ${tabId}`;
+    return { tabId, title };
   }
 }

@@ -4,13 +4,13 @@
 // ReportArtifactTool in reportArtifactTool.main.ts), tools to list your sessions, wherever
 // they run, to read what was said in one, and to ask you for access to another project's (see
 // ListSessionsTool, ReadSessionTool and RequestAccessTool, each in its own folder), and tools
-// to list the tasks on the Tasks page, to read one, to set its status, and to create one, for
-// that page to show (see ListTasksTool, GetTaskTool, SetTaskStatusTool and CreateTaskTool,
-// beside it). Its instructions, which claude tells Claude from the start, say how to reach you
-// while something runs in the background (see ATTENTION_INSTRUCTIONS), how to see your other
-// sessions (see SESSIONS_INSTRUCTIONS), in a session on a host, that you may have no terminal
-// there (see HOST_INSTRUCTIONS), and in one on a task, to keep its status true (see
-// TASK_INSTRUCTIONS).
+// to list the tasks on the Tasks page, to read one, to set its status, to create one, and to
+// change one, for that page to show (see ListTasksTool, GetTaskTool, SetTaskStatusTool and
+// CreateTaskTool, beside it, and UpdateTaskTool, in its own folder). Its instructions, which
+// claude tells Claude from the start, say how to reach you while something runs in the
+// background (see ATTENTION_INSTRUCTIONS), how to see your other sessions (see
+// SESSIONS_INSTRUCTIONS), in a session on a host, that you may have no terminal there (see
+// HOST_INSTRUCTIONS), and in one on a task, to keep its status true (see TASK_INSTRUCTIONS).
 //
 // The server runs in the app rather than as a program of its own, as the Claude Agent SDK
 // runs the tools an app gives Claude (its createSdkMcpServer): claude is started with the
@@ -49,6 +49,7 @@ import { ReadSessionTool } from './read-session-tool/readSessionTool.main.ts';
 import { ReportArtifactTool } from './report-artifact-tool/reportArtifactTool.main.ts';
 import { RequestAccessTool } from './request-access-tool/requestAccessTool.main.ts';
 import { SetTaskStatusTool } from './setTaskStatusTool.main.ts';
+import { UpdateTaskTool } from './update-task-tool/updateTaskTool.main.ts';
 
 export class AppMcpServer {
   // The server's name, as claude knows it, which comes before its tools' names for Claude
@@ -59,7 +60,7 @@ export class AppMcpServer {
   // app's own MCP servers (see SystemMcpServers in skills-page's
   // lib/systemMcpServers.main.ts), with the tools it gives Claude.
   static readonly DESCRIPTION =
-    "Lets Claude show you what it made in a session, in the side panel beside the chat: each commit it makes, each pull request it opens, and each page it makes for you to look at, such as a mockup. It also lets Claude list your sessions, wherever they run, and read what was said in those in its own project, and once you've allowed it, in another. And it lets Claude list the tasks on your Tasks page, read each one, set its status and create new ones, which wait there until you start them.";
+    "Lets Claude show you what it made in a session, in the side panel beside the chat: each commit it makes, each pull request it opens, and each page it makes for you to look at, such as a mockup. It also lets Claude list your sessions, wherever they run, and read what was said in those in its own project, and once you've allowed it, in another. And it lets Claude list the tasks on your Tasks page, read and change each one, set its status, and create new ones, which wait there until you start them.";
   static readonly TOOLS: McpTool[] = [
     { name: ReportArtifactTool.NAME, description: ReportArtifactTool.DESCRIPTION },
     { name: ListSessionsTool.NAME, description: ListSessionsTool.DESCRIPTION },
@@ -69,6 +70,7 @@ export class AppMcpServer {
     { name: GetTaskTool.NAME, description: GetTaskTool.DESCRIPTION },
     { name: SetTaskStatusTool.NAME, description: SetTaskStatusTool.DESCRIPTION_ON_NO_TASK },
     { name: CreateTaskTool.NAME, description: CreateTaskTool.DESCRIPTION },
+    { name: UpdateTaskTool.NAME, description: UpdateTaskTool.DESCRIPTION },
   ];
 
   // What the server tells every session's Claude, as claude starts: that the app doesn't
@@ -141,6 +143,7 @@ export class AppMcpServer {
       new GetTaskTool(tasks, task),
       new SetTaskStatusTool(tasks, task),
       new CreateTaskTool(tasks, sessions, tabId),
+      new UpdateTaskTool(tasks, sessions, tabId, task),
     ];
     const instructions = [
       AppMcpServer.ATTENTION_INSTRUCTIONS,

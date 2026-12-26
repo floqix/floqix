@@ -72,7 +72,7 @@ test('claude starts with the server declared as one the app runs, whose calls ti
 
   // Then
   const config = '{"mcpServers":{"floqix":{"type":"sdk","name":"floqix","timeout":10000}}}';
-  const allowed = ['report_artifact', 'list_sessions', 'read_session', 'list_tasks', 'get_task', 'set_task_status', 'create_task'];
+  const allowed = ['report_artifact', 'list_sessions', 'read_session', 'list_tasks', 'get_task', 'set_task_status', 'create_task', 'update_task'];
   assert.deepEqual(args, ['--mcp-config', config, '--allowedTools', ...allowed.map((name) => `mcp__floqix__${name}`)]);
 });
 
@@ -166,6 +166,7 @@ test('it lists its tools, with report_artifact and those for the tasks loaded fr
     { name: 'get_task', meta },
     { name: 'set_task_status', meta },
     { name: 'create_task', meta },
+    { name: 'update_task', meta },
   ]);
 });
 
@@ -439,5 +440,5 @@ test('claude connects to the server and lists its tools, without calling the mod
   const connected = (await status).response?.response?.mcpServers?.find((each) => each.name === AppMcpServer.NAME);
 
   // Then
-  assert.deepEqual({ status: connected?.status, tools: connected?.tools?.map((tool) => tool.name) }, { status: 'connected', tools: ['report_artifact', 'list_sessions', 'read_session', 'request_access', 'list_tasks', 'get_task', 'set_task_status', 'create_task'] });
+  assert.deepEqual({ status: connected?.status, tools: connected?.tools?.map((tool) => tool.name) }, { status: 'connected', tools: ['report_artifact', 'list_sessions', 'read_session', 'request_access', 'list_tasks', 'get_task', 'set_task_status', 'create_task', 'update_task'] });
 });

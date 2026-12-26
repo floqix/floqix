@@ -4,6 +4,7 @@ import type { Host, Project, Tab, Task, TaskDraft } from '@/lib/bridge';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import { IdSource } from '@/lib/idSource';
 import { ItemName } from './itemName';
+import { ProjectList } from './projectList';
 
 // The IDs the next new tab, project, host and task get.
 type UpcomingIds = Pick<OpenTabs, 'nextId' | 'nextProjectId' | 'nextHostId' | 'nextTaskId'>;
@@ -58,11 +59,10 @@ export class ItemFactory {
 
   // A task that Claude has created (task), which the main process gave the next ID, so that new
   // ones go on after it. When you've created one in the same moment, which has that ID already,
-  // it gets the one after, as it's saved with too (see SavedTasks.withNew). When you've just
-  // deleted the project it's for, which leaves it out of projects, it's in none.
+  // it gets the one after, as it's saved with too (see SavedTasks.withNew). Its project is one
+  // of projects, or none.
   taskFromClaude(task: Task, projects: Project[]): Task {
-    const hasProject = projects.some((project) => project.id === task.projectId);
-    return { ...task, id: this.taskIdSource.newId(task.id), projectId: hasProject ? task.projectId : null };
+    return { ...task, id: this.taskIdSource.newId(task.id), projectId: ProjectList.idForTask(projects, task.projectId) };
   }
 
   // The IDs the next new ones get, to save, so the IDs go on from them when the app opens

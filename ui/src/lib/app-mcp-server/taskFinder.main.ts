@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: finds the task that Claude calls one of the app's own MCP server's tools for
-// (see GetTaskTool and SetTaskStatusTool): any task on the Tasks page by its ID, in any
-// session, or in a session working on a task, that one without its ID.
+// (see GetTaskTool, SetTaskStatusTool and UpdateTaskTool): any task on the Tasks page by its
+// ID, in any session, or in a session working on a task, that one without its ID.
 import type { SavedTasks } from '../savedTasks.main.ts';
 import { SessionTask } from '../sessionTask.main.ts';
 import { ListTasksTool } from './listTasksTool.main.ts';

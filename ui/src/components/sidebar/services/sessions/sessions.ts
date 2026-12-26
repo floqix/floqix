@@ -115,6 +115,7 @@ import type { Chat, Host, PermissionRequest, Project, ProjectAccess, SavedSessio
 import { SessionStore } from '@/services/session-store/sessionStore';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
+import { TaskFields } from '@/lib/taskFields';
 import type { SettingsTab } from '@/components/settings-page/SettingsPage';
 import { ConcurrencyLimit } from './concurrencyLimit';
 import { DeletedSessions } from './deletedSessions';
@@ -187,11 +188,14 @@ export class Sessions {
       if (this.now.tabs.some((tab) => tab.id === id)) this.selectTab(id);
     });
     // What Claude changes of a task, the one its session works on or another, such as its
-    // status (see SetTaskStatusTool in src/lib/app-mcp-server/), is so from then on, unless
-    // you've just set the task to To do. One at To do whose session was deleted has none to
-    // pick it up, so it takes the change.
+    // status or its description (see SetTaskStatusTool and UpdateTaskTool in
+    // src/lib/app-mcp-server/), is so from then on, unless you've just set the task to To do,
+    // for a session to pick it up as it was.
     store.onTaskChanged((id, changes) => {
-      if (this.now.tasks.some((task) => task.id === id && (task.status !== 'todo' || task.sessionDeleted))) this.changeTasks([id], changes);
+      const task = this.now.tasks.find((each) => each.id === id);
+      if (!task || TaskFields.waitsToBePickedUp(task)) return;
+      const { projectId } = changes;
+      this.changeTasks([id], projectId === undefined ? changes : { ...changes, projectId: ProjectList.idForTask(this.now.projects, projectId) });
     });
     // A task Claude creates, in any session (see CreateTaskTool there), goes after the others,
     // with no status, so Claude starts on it only once you've set it to To do.
