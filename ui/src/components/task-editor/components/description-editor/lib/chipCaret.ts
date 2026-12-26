@@ -1,0 +1,148 @@
+import type { SlashCommand } from '@/lib/bridge';
+import { SkillReferences } from '../../../lib/skillReferences';
+import { ChipContent } from './chipContent';
+import type { ChipToken } from './interfaces/ChipToken';
+import type { TextReference } from './interfaces/TextReference';
+
+// Where the cursor is in a task's editable description (root), and what's at it: the
+// /name being typed, as the chat's text box finds the slash command being typed (see
+// SlashToken), the chip just before it, or a skill named in text around it; and moving it,
+// by element or by its place in the description's text, which a chip counts as its /name.
+// Where these are drawn is EditorPoints'.
+export class ChipCaret {
+  private static readonly BEFORE_CURSOR = /(^|\s)\/([^\s/]*)$/;
+  private static readonly AFTER_CURSOR = /^\S*/;
+  // A skill's /name, then the space or line break just typed after it, at the cursor.
+  private static readonly ENDED_NAME = /(^|\s)\/([A-Za-z0-9][\w:.-]*)\s$/;
+
+  // The /name typed at the cursor in root, or undefined.
+  static tokenAt(root: HTMLElement): ChipToken | undefined {
+    const at = ChipCaret.textAt(root);
+    if (!at) return undefined;
+    const found = ChipCaret.BEFORE_CURSOR.exec(at.node.data.slice(0, at.offset));
+    if (!found) return undefined;
+    const after = ChipCaret.AFTER_CURSOR.exec(at.node.data.slice(at.offset))?.[0] ?? '';
+    if (after.includes('/')) return undefined;
+    return { node: at.node, start: found.index + found[1].length, end: at.offset + after.length, query: found[2] };
+  }
+
+  // The /name of a skill in skills that was just ended with a space or a line break at
+  // the cursor in root, without the space, for it to become a chip, or undefined.
+  static endedNameAt(root: HTMLElement, skills: SlashCommand[]): ChipToken | undefined {
+    const at = ChipCaret.textAt(root);
+    if (!at) return undefined;
+    const found = ChipCaret.ENDED_NAME.exec(at.node.data.slice(0, at.offset));
+    if (!found || !skills.some((skill) => skill.name.toLowerCase() === found[2].toLowerCase())) return undefined;
+    const start = found.index + found[1].length;
+    return { node: at.node, start, end: start + 1 + found[2].length, query: found[2] };
+  }
+
+  // The chip just before the cursor in root, or undefined.
+  static chipBefore(root: HTMLElement): HTMLElement | undefined {
+    const selection = window.getSelection();
+    const node = selection?.anchorNode;
+    if (!selection?.isCollapsed || !node || !root.contains(node)) return undefined;
+    const before = node === root ? root.childNodes[selection.anchorOffset - 1] : selection.anchorOffset === 0 ? node.previousSibling : null;
+    return before instanceof HTMLElement && ChipContent.chipName(before) !== undefined ? before : undefined;
+  }
+
+  // The skill named in text that the cursor is in or just after in root, against skills,
+  // or undefined.
+  static textReferenceAt(root: HTMLElement, skills: SlashCommand[]): TextReference | undefined {
+    const at = ChipCaret.textAt(root);
+    if (!at) return undefined;
+    const reference = SkillReferences.in(at.node.data, skills).find((each) => at.offset > each.start && at.offset <= each.end);
+    return reference && { node: at.node, reference };
+  }
+
+  // Puts the cursor in root on the first chip of the skill named name, just after it, or
+  // else at the end of the first place its text names it. Says whether it found one.
+  static placeAtSkill(root: HTMLElement, name: string, skills: SlashCommand[]): boolean {
+    for (const node of Array.from(root.childNodes)) {
+      if (ChipContent.chipName(node) === name) {
+        ChipCaret.placeAfter(node);
+        return true;
+      }
+      const reference = node instanceof Text ? SkillReferences.in(node.data, skills).find((each) => each.name === name) : undefined;
+      if (node instanceof Text && reference) {
+        ChipCaret.select(node, reference.end, reference.end);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Puts the cursor just after node.
+  static placeAfter(node: Node) {
+    const range = document.createRange();
+    range.setStartAfter(node);
+    range.collapse(true);
+    ChipCaret.use(range);
+  }
+
+  // Selects node from start to end, or puts the cursor there when they're the same.
+  static select(node: Node, start: number, end: number) {
+    const range = document.createRange();
+    range.setStart(node, start);
+    range.setEnd(node, end);
+    ChipCaret.use(range);
+  }
+
+  // Selects node itself, such as a chip, for the browser to replace it.
+  static selectNode(node: Node) {
+    const range = document.createRange();
+    range.selectNode(node);
+    ChipCaret.use(range);
+  }
+
+  // Puts the cursor at the end of root.
+  static toEnd(root: HTMLElement) {
+    const range = document.createRange();
+    range.selectNodeContents(root);
+    range.collapse(false);
+    ChipCaret.use(range);
+  }
+
+  // Where the cursor is in root, as a place in the description's text, or undefined when
+  // it isn't in root.
+  static offsetIn(root: HTMLElement): number | undefined {
+    const selection = window.getSelection();
+    const node = selection?.anchorNode;
+    if (!selection || !node || !root.contains(node)) return undefined;
+    const children = Array.from(root.childNodes);
+    const index = node === root ? selection.anchorOffset : children.findIndex((child) => child === node || child.contains(node));
+    const before = children.slice(0, index).reduce((sum, child) => sum + ChipContent.lengthOf(child), 0);
+    return node === root || !(node instanceof Text) ? before : before + selection.anchorOffset;
+  }
+
+  // Puts the cursor in root at offset, a place in the description's text, as offsetIn says.
+  static placeAt(root: HTMLElement, offset: number) {
+    let left = offset;
+    for (const child of Array.from(root.childNodes)) {
+      const length = ChipContent.lengthOf(child);
+      if (child instanceof Text && left <= length) {
+        ChipCaret.select(child, left, left);
+        return;
+      }
+      if (left < length) {
+        ChipCaret.placeAfter(child);
+        return;
+      }
+      left -= length;
+    }
+    ChipCaret.toEnd(root);
+  }
+
+  private static textAt(root: HTMLElement): { node: Text; offset: number } | undefined {
+    const selection = window.getSelection();
+    const node = selection?.anchorNode;
+    if (!selection?.isCollapsed || !(node instanceof Text) || !root.contains(node)) return undefined;
+    return { node, offset: selection.anchorOffset };
+  }
+
+  private static use(range: Range) {
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  }
+}

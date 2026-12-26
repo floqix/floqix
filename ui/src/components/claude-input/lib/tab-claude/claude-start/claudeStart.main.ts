@@ -47,15 +47,16 @@ export class ClaudeStart {
     return ClaudeStart.startCli(`tab${tabId}`, cwd, host, start.args());
   }
 
-  // Starts a claude only to say which slash commands the chat of the tab with the ID tabId
-  // has (see SlashCommandLookup), before the chat's own claude has started: in the folder
+  // Starts a claude only to say which slash commands it has (see SlashCommandLookup), for
+  // purpose, such as commands3 for the chat of the tab with the ID 3, before the chat's
+  // own claude has started, or task-skills for a task's page: in the folder
   // cwd, on the host the connection host reaches when the session is on one, with what the
   // chat's claude loads its skills and plugins from (see skillArgs), whose skills are
   // linked into skillsFolder on the local machine, as it then lists the same commands. It
   // calls no model, as it's sent no message.
-  static startForCommands(tabId: number, cwd: string | undefined, host: HostConnection | undefined, skillsFolder: string) {
+  static startForCommands(purpose: string, cwd: string | undefined, host: HostConnection | undefined, skillsFolder: string) {
     const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', ...ClaudeStart.skillArgs(host, skillsFolder)];
-    return ClaudeStart.startCli(`commands${tabId}`, cwd, host, args);
+    return ClaudeStart.startCli(purpose, cwd, host, args);
   }
 
   // The arguments that give claude its skills and plugins, beyond those Claude Code finds
@@ -63,8 +64,9 @@ export class ClaudeStart {
   // installed in the chat's session from, with those skills' own folders to read (see
   // SessionSkills in sessionSkills.main.ts), and the app's own plugin, so every session has
   // the skills that come with the app (see AppPlugin in src/lib/appPlugin.main.ts). On a
-  // host, none: claude there has the project's own skills and those on the host, which it
-  // finds itself, as it can't reach the local machine's.
+  // host, none: claude there finds the project's own skills and those on the host itself,
+  // and gets the app's own plugin from the files startCli sends, but can't reach the local
+  // machine's skills.
   private static skillArgs(host: HostConnection | undefined, skillsFolder: string) {
     if (host) return [];
     const skills = SessionSkills.prepare(skillsFolder);
@@ -141,14 +143,16 @@ export class ClaudeStart {
   // claude installed here, which the host server there runs, as a process with a name of
   // the tab's (purpose, such as tab3). A session on a host is always in a project there,
   // whose folder claude starts in (cwd), and one here that's in none starts where the app
-  // did. On a mock host without Claude Code, there's no claude to mock, so its host server
-  // is asked for one, and says so, as a real one does.
+  // did. The files of the app's own plugin go with claude to a host, as claude there can't
+  // reach the plugin's folder (see AppPlugin.files). On a mock host without Claude Code,
+  // there's no claude to mock, so its host server is asked for one, and says so, as a real
+  // one does.
   private static startCli(purpose: string, cwd: string | undefined, host: HostConnection | undefined, args: string[]): ClaudeCli {
     const reach = MockHosts.ON ? host?.host.reach : undefined;
     const isSignedIn = () => reach === undefined || MockHosts.isSignedIn(reach);
     const isInstalled = reach === undefined || MockHosts.hasClaudeCode(reach);
     if (ClaudeStart.MOCK_CLAUDE && isInstalled) return new MockClaudeCli(args, cwd, ClaudeStart.MOCK_SCRIPT, isSignedIn);
-    if (host) return new HostClaudeCli(host, host.newProcessName(purpose), args, cwd ?? '');
+    if (host) return new HostClaudeCli(host, host.newProcessName(purpose), args, cwd ?? '', { plugin: AppPlugin.files(AppPlugin.folder(app.getAppPath())) });
     const local = HostConnections.local();
     return new HostClaudeCli(local, local.newProcessName(purpose), args, cwd ?? process.cwd(), { claude: ClaudeCommand.forHostServer() });
   }

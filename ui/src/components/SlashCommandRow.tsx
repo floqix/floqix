@@ -1,15 +1,15 @@
 import { useEffect, useRef } from 'react';
-import type { SlashMatch } from '../../../lib/interfaces/SlashMatch';
+import type { SlashMatch } from '@/lib/interfaces/SlashMatch';
 
 // What each kind of command says at the end of its row: what it is, as claude says no
 // more of where it comes from.
 const KINDS = { builtin: 'Built-in', skill: 'Skill', plugin: 'Plugin', mcp: 'MCP' };
 
-// A command's row in the slash menu (match), drawn as the + menu's skill rows are, 32px
-// tall: /name, then what it takes after its name in grey, then its description, or the
+// A command's row (match) in the text box's slash menu (SlashMenu) and in a task's skill
+// menu (SkillMenu), drawn as the + menu's skill rows are, 32px tall: /name, then what it takes after its name in grey, then its description, or the
 // alias that matched and the description, truncated to the row, and at its end what it
 // is. The picked row is filled, and scrolled into view as the arrows pick it. A press
-// keeps the focus in the text box (see TextBox's handleMouseDown).
+// keeps the focus in the text box (see TextBox's handleMouseDown) or the description.
 interface SlashCommandRowProps {
   id: string;
   match: SlashMatch;

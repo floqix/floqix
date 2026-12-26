@@ -1,6 +1,6 @@
 import { useRef, useSyncExternalStore } from 'react';
 import type { SlashCommand } from '@/lib/bridge';
-import { SlashMatches } from './slashMatches';
+import { SlashMatches } from '@/lib/slashMatches';
 import { SlashToken } from './slashToken';
 import type { SlashMenuView } from './interfaces/SlashMenuView';
 

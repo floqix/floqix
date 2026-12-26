@@ -141,13 +141,30 @@ async function browserOf(t: TestContext, { links }: { links: boolean }) {
   return Testing.printed(listener.events).slice(1, -1);
 }
 
-// The process 'done', followed by listener, which the app has tried to forget while it
-// runs, which is rejected (see "won’t forget a process that runs"), and then has
-// ended the input of.
+// The files of a plugin with one skill, the text of each by its path in the plugin's folder.
+const PLUGIN = {
+  '.claude-plugin/plugin.json': '{ "name": "check" }',
+  'skills/hello/SKILL.md': 'Say hi.',
+};
+
+// The text of each file in folder, by its path there, with slashes, as PLUGIN has them.
+function filesIn(folder: string) {
+  const files = fs.readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
+  return Object.fromEntries(
+    files.map((entry) => {
+      const file = path.join(entry.parentPath, entry.name);
+      return [path.relative(folder, file).split(path.sep).join('/'), fs.readFileSync(file, 'utf8')];
+    }),
+  );
+}
+
+// The process 'done', which has a plugin, followed by listener, which the app has tried to
+// forget while it runs, which is rejected (see "won’t forget a process that runs"), and then
+// has ended the input of.
 function toForget(t: TestContext) {
   const { dataDir, processes } = mockClaudeProcesses(t);
   const listener = new RecordingListener();
-  processes.start('done', [], Testing.tempFolder(), listener);
+  processes.start('done', [], Testing.tempFolder(), listener, { plugin: PLUGIN });
   ignoringRejection(() => processes.forget('done'));
   processes.end('done', 1);
   return { dataDir, processes, listener };
@@ -278,6 +295,32 @@ test('gives claude no browser when the app doesn’t open its links', async (t) 
 
   // Then
   assert.deepEqual(given, [{ env: null }, { env: null }]);
+});
+
+test('starts claude with the plugin the app gives, from a folder of the process’s own', async (t) => {
+  // Given
+  const { dataDir, processes } = mockClaudeProcesses(t);
+  const listener = new RecordingListener();
+
+  // When
+  processes.start('chat', ['-p'], Testing.tempFolder(), listener, { plugin: PLUGIN });
+  await listener.until((events) => Testing.printed(events).length === 1);
+
+  // Then
+  // The mock claude prints how it was started first (see mockClaudeProgram.ts).
+  const [started] = Testing.printed(listener.events) as [{ args: string[] }];
+  assert.deepEqual(started.args, ['-p', '--plugin-dir', path.join(dataDir, 'chat.plugin')]);
+});
+
+test('keeps each file of the plugin where the app says it is', (t) => {
+  // Given
+  const { dataDir, processes } = mockClaudeProcesses(t);
+
+  // When
+  processes.start('chat', [], Testing.tempFolder(), new RecordingListener(), { plugin: PLUGIN });
+
+  // Then
+  assert.deepEqual(filesIn(path.join(dataDir, 'chat.plugin')), PLUGIN);
 });
 
 test('says as it starts a process that the app opens its links', (t) => {

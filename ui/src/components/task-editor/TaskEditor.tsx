@@ -5,10 +5,15 @@ import { PageButtons } from '@/components/common/lib/pageButtons';
 import type { Project } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { AddImagesButton } from './components/AddImagesButton';
+import { DescriptionEditor } from './components/description-editor/DescriptionEditor';
 import { ProjectSelect } from './components/ProjectSelect';
+import { SkillList } from './components/SkillList';
 import { TaskImageTile } from './components/task-image-tile/TaskImageTile';
 import { DescriptionCursor } from './lib/descriptionCursor';
+import { SkillReferences } from './lib/skillReferences';
+import { SkillReveal } from './lib/skillReveal';
 import type { TaskImages } from './lib/taskImages';
+import { TaskSkills } from './lib/taskSkills';
 import type { TaskText } from './lib/taskText';
 
 // The longest name a task takes, in characters, as long as a session's.
@@ -26,7 +31,10 @@ const NOT_BLANK = '.*\\S.*';
 // (see TaskText), its images as images does (see TaskImages), and the project goes to
 // onProjectChange as you pick it. It opens with the cursor at the end of the name or the
 // description (cursorIn), ready to type on, which also shows that the fields, which have
-// no box, can be typed in. Tasks, over it, goes back to the Tasks page (onBack). note is
+// no box, can be typed in. Each skill the description names is a chip in its text (see
+// DescriptionEditor), checked against the skills a session on the task would have in its
+// project (see TaskSkills), and listed under it (SkillList). Tasks, over it, goes back to
+// the Tasks page (onBack). note is
 // what the page says across from Tasks, and foot holds the buttons it ends in, if it has
 // any, across from the + that adds images (AddImagesButton).
 //
@@ -47,7 +55,8 @@ const NOT_BLANK = '.*\\S.*';
 // text, ten lines tall at least, with its placeholder in light grey. They're 20px apart,
 // with a hairline under the project, and the images, 8px apart, between that and the
 // description. The fields have no box, so the page reads as the task itself; text is
-// selected in the light selection blue, as a renamed session's name is. While files are
+// selected in the light selection blue, as a renamed session's name is. The list of
+// skills is 20px under the description. While files are
 // dragged over the page, it takes in a little of the accent blue (drop-target), as the
 // chat's text box does. The foot is a bar 20px under the description, with a hairline
 // over it, the + at its left and the buttons at its right, 8px apart, as a dialog has
@@ -72,6 +81,11 @@ export function TaskEditor({ label, text, images, projects, projectId, cursorIn,
   const descriptionCursor = DescriptionCursor.useDescriptionCursor(cursorIn === 'description');
   const [nameMissing, setNameMissing] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [reveal, setReveal] = useState<SkillReveal | undefined>(undefined);
+  const project = projects.find((each) => each.id === projectId);
+  const skills = TaskSkills.useTaskSkills(project?.path, project?.hostId ?? null);
+  const whereLabel = project ? `in ${project.name}` : 'outside a project';
+  const references = SkillReferences.in(text.description(), skills.known());
 
   function handleNameChange(event: ChangeEvent<HTMLInputElement>) {
     setNameMissing(false);
@@ -93,8 +107,8 @@ export function TaskEditor({ label, text, images, projects, projectId, cursorIn,
     setNameMissing(true);
   }
 
-  function handleDescriptionChange(event: ChangeEvent<HTMLTextAreaElement>) {
-    text.type({ description: event.target.value });
+  function handleDescriptionChange(description: string) {
+    text.type({ description });
   }
 
   // Leaving a field hands on what was typed in it at once, before whatever took the focus
@@ -206,15 +220,16 @@ export function TaskEditor({ label, text, images, projects, projectId, cursorIn,
                 {images.problem()}
               </p>
             )}
-            <textarea
-              ref={descriptionCursor.ref}
-              aria-label="Description"
-              value={text.description()}
+            <DescriptionEditor
+              description={text.description()}
+              skills={skills}
+              whereLabel={whereLabel}
+              cursor={descriptionCursor}
+              reveal={reveal}
               onChange={handleDescriptionChange}
-              onBlur={handleBlur}
-              placeholder="Add a description: what Claude should do, and how you'll know it's done."
-              className="min-h-[10lh] w-full resize-none appearance-none border-0 bg-transparent p-0 text-body text-foreground outline-none field-sizing-content selection:bg-selection selection:text-foreground placeholder:text-passive"
+              onLeave={handleBlur}
             />
+            <SkillList skills={skills} references={references} whereLabel={whereLabel} onReveal={(name) => setReveal(new SkillReveal(name))} />
           </div>
           <div
             className={`sticky bottom-0 mt-5 flex items-center gap-2 border-t border-divider py-3 ${dragging ? 'bg-drop-target' : 'bg-background'}`}

@@ -276,6 +276,42 @@ test('rejects a claude that the app gives, except on the local machine', async (
   assert.ok(rejected(response, /Only the host server on the local machine runs a claude that the app gives/));
 });
 
+test('starts claude with the plugin the app gives', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  await app.request('start', { process: 'chat', args: [], cwd: Testing.tempFolder(), plugin: { 'skills/hello/SKILL.md': 'Say hi.' } });
+  await app.until((events) => Testing.printed(events).length === 1);
+
+  // Then
+  // The mock claude prints how it was started, with its arguments, as its first line.
+  const [started] = Testing.printed(app.events) as [{ args: string[] }];
+  assert.equal(started.args[0], '--plugin-dir');
+});
+
+test('rejects a plugin with a file outside its folder', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.request('start', { process: 'chat', args: [], plugin: { '../escaped': '' } });
+
+  // Then
+  assert.ok(rejected(response, /plugin can't have a file at "..\/escaped"/), JSON.stringify(response));
+});
+
+test('rejects a plugin whose files aren’t strings', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.raw('{"id": 14, "method": "start", "params": {"process": "x", "args": [], "plugin": {"plugin.json": 7}}}', 14);
+
+  // Then
+  assert.ok(rejected(response, /plugin has to be an object of strings/), JSON.stringify(response));
+});
+
 test('rejects a request that isn’t JSON', async (t) => {
   // Given
   const app = await greeted(t);

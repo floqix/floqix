@@ -164,6 +164,32 @@ test('a plugin without a skills folder has no skills', (t) => {
   assert.deepEqual(folders, []);
 });
 
+test("a plugin's files are each by its path in the folder, with slashes, without its notes", (t) => {
+  // Given
+  const plugin = tempFolder(t);
+  fs.mkdirSync(path.join(plugin, 'skills', 'hello'), { recursive: true });
+  fs.writeFileSync(path.join(plugin, 'CLAUDE.md'), 'Notes for those who work on it.\n');
+  fs.writeFileSync(path.join(plugin, 'plugin.json'), '{}\n');
+  fs.writeFileSync(path.join(plugin, 'skills', 'hello', 'SKILL.md'), 'Say hi.\n');
+
+  // When
+  const files = AppPlugin.files(plugin);
+
+  // Then
+  assert.deepEqual(files, { 'plugin.json': '{}\n', 'skills/hello/SKILL.md': 'Say hi.\n' });
+});
+
+test("a plugin that isn't there has no files, so claude on a host starts without it", (t) => {
+  // Given
+  const gone = path.join(tempFolder(t), 'gone');
+
+  // When
+  const files = AppPlugin.files(gone);
+
+  // Then
+  assert.equal(files, undefined);
+});
+
 test("the app's plugin has a skill", () => {
   // Given
   const folder = AppPlugin.folder(APP);

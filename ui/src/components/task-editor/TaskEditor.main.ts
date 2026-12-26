@@ -1,11 +1,14 @@
 // Runs in the main process (see the top of main.ts): what the task editor beside it
-// (TaskEditor.tsx) asks for that the page can't do itself, through window.files (see
-// preload.ts): keeping the images you add to a task, and reading them back to show them,
-// which the chat that starts on the task does too (see ImagePreview in src/lib/).
+// (TaskEditor.tsx) asks for that the page can't do itself, through window.files and
+// window.skills (see preload.ts): keeping the images you add to a task, and reading them
+// back to show them, which the chat that starts on the task does too (see ImagePreview in
+// src/lib/), and the skills the task's description can name.
 import path from 'node:path';
 import { app } from 'electron';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
+import { HostConnections } from '../../lib/host-connections/hostConnections.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
+import { TabClaude } from '../claude-input/lib/tab-claude/tabClaude.main.ts';
 import { TaskImageFiles } from './lib/taskImageFiles.main.ts';
 
 // The app's data folder is set before the page asks for anything (see main.ts).
@@ -23,6 +26,15 @@ Bridge.handle('files:save-task-image', async (_event, bytes) => {
 });
 
 Bridge.handle('files:read-task-image', (_event, file) => images().read(file));
+
+// The skills a session on the task would have, working in folder, on the host with the ID
+// hostId, or null for the local machine (see TabClaude.skillsForTask), or null when they
+// can't be read: while that host isn't connected, or when claude can't say.
+Bridge.handle('skills:for-task', async (_event, folder, hostId) => {
+  const host = hostId === null ? undefined : HostConnections.of(hostId);
+  if (hostId !== null && host?.status() !== 'connected') return null;
+  return (await TabClaude.skillsForTask(folder, host)) ?? null;
+});
 
 // The images of tasks deleted since are deleted as the page opens, rather than with their
 // tasks, as a session that worked on one may still show them.

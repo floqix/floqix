@@ -127,14 +127,23 @@ export class Processes {
 
   // Starts claude with args in the folder cwd, as the process named name, which listener
   // follows from its first event. With links, the app opens the pages it opens in a
-  // browser. The claude is the server's own, unless another is given (claude). Refused for a
-  // name that can't name a process, or names one already, and for a folder that isn't there.
-  start(name: string, args: string[], cwd: string, listener: Listener, { links = false, claude }: { links?: boolean; claude?: ClaudeProgram } = {}): StartedProcess {
+  // browser. With the files of a plugin of the app's (plugin), claude starts with that too,
+  // kept in a folder of the process's own. The claude is the server's own, unless another is
+  // given (claude). Refused for a name that can't name a process, or names one already, and
+  // for a folder that isn't there.
+  start(
+    name: string,
+    args: string[],
+    cwd: string,
+    listener: Listener,
+    { links = false, plugin, claude }: { links?: boolean; plugin?: Record<string, string>; claude?: ClaudeProgram } = {},
+  ): StartedProcess {
     const proc = this.add(name, args, cwd, listener);
     if (links) proc.links = new BrowserLinks();
     if (claude) proc.claude = claude;
     const cli = claude ? new RealClaudeCli(claude.program) : this.claude;
-    this.run(proc, cli.start(args, cwd, this.environmentOf(proc)));
+    const pluginArgs = plugin ? ['--plugin-dir', this.files.writePlugin(name, plugin)] : [];
+    this.run(proc, cli.start([...args, ...pluginArgs], cwd, this.environmentOf(proc)));
     return { ...Processes.stateOf(proc), ...(links ? { links: true } : {}) };
   }
 

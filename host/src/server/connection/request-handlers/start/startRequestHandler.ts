@@ -27,6 +27,7 @@ export class StartRequestHandler extends RequestHandler {
   handle(given: RequestInput) {
     const input = new StartRequestInput(given);
     if (input.claude && !this.local) throw new Refusal('Only the host server on the local machine runs a claude that the app gives.');
-    return new StartRequestOutput(this.processes.start(input.process, input.args, input.cwd, this.listener, { links: input.links, claude: input.claude }));
+    const { links, plugin, claude } = input;
+    return new StartRequestOutput(this.processes.start(input.process, input.args, input.cwd, this.listener, { links, plugin, claude }));
   }
 }

@@ -55,6 +55,24 @@ export class RequestParams {
     throw new Refusal(`${name} has to have a program, a string, and env, an object of strings.`);
   }
 
+  // The files called name, the text of each by its path in their folder, or undefined when
+  // the request leaves them out. A path that leads out of the folder is refused, so that
+  // nothing is written outside it.
+  filesIfAny(name: string) {
+    const value = this.params[name];
+    if (value === undefined) return undefined;
+    if (!RequestParams.isTexts(value)) throw new Refusal(`${name} has to be an object of strings.`);
+    const outside = Object.keys(value).find((file) => !RequestParams.isInFolder(file));
+    if (outside !== undefined) throw new Refusal(`${name} can't have a file at ${JSON.stringify(outside)}.`);
+    return value;
+  }
+
+  // Whether file is the path of a file in a folder, with a slash between its parts whatever
+  // the system, and doesn't lead out of it.
+  private static isInFolder(file: string) {
+    return !/[\\\0]/.test(file) && file.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
+  }
+
   private static isTexts(value: unknown): value is Record<string, string> {
     return typeof value === 'object' && value !== null && !Array.isArray(value) && Object.values(value).every((each) => typeof each === 'string');
   }
