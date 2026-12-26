@@ -2,8 +2,9 @@
 # Debian, with git, and the host server, which runs claude for the app and keeps it
 # running while the app is away. As the user asked, Claude Code itself isn't in the image:
 # the app has the host server install it in the container, with Anthropic's own installer,
-# before it signs Claude in (see "Installing Claude Code" in CLAUDE.md, beside this file,
-# which also says how to build the image and start it). It builds from this folder.
+# before it signs Claude in (see "Installing Claude Code" in host/CLAUDE.md, which also says
+# how to build the image and start it). It builds from the host folder, host/, whose files an
+# SSH host gets too, so each path it copies from is one there.
 FROM debian:trixie-slim
 
 # curl and zstd are for Anthropic's installer of Claude Code, which downloads with curl, and
@@ -80,8 +81,9 @@ RUN printf '#!/bin/sh\nexec /usr/local/bin/node /opt/host-server/src/main.ts "$@
     && chmod 755 /usr/local/bin/host-server
 
 # What claude runs as its browser as the app signs it in, as the container has none: it
-# hands the page to the host server, which has the app open it (see src/command-handlers/open-link/openedLink.ts). A
-# program of its own, as claude takes a browser's name alone, with no arguments.
+# hands the page to the host server, which has the app open it (see
+# src/command-handlers/open-link/openedLink.ts). A program of its own, as claude takes a
+# browser's name alone, with no arguments.
 RUN printf '#!/bin/sh\nexec host-server open-link "$1"\n' > /usr/local/bin/host-server-browser \
     && chmod 755 /usr/local/bin/host-server-browser
 

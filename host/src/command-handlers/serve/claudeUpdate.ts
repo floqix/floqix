@@ -1,9 +1,9 @@
 // Claude Code's own update, `claude update`, which the host server runs as it starts in the
-// container (see HOST_SERVER_UPDATE_CLAUDE in Dockerfile). claude looks for a newer version
-// by itself only while it runs in a terminal, which it doesn't for the app, and recreating
-// the container keeps the one that's installed, as it's in the home folder's volume. The
-// newer version comes from the release channel that Claude Code's settings name, which is
-// stable in the container.
+// container (see HOST_SERVER_UPDATE_CLAUDE in packaging/container/Dockerfile, beside src/).
+// claude looks for a newer version by itself only while it runs in a terminal, which it doesn't
+// for the app, and recreating the container keeps the one that's installed, as it's in the home
+// folder's volume. The newer version comes from the release channel that Claude Code's settings
+// name, which is stable in the container.
 import { execFile } from 'node:child_process';
 
 export class ClaudeUpdate {

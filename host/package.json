@@ -17,7 +17,7 @@
     "start": "node src/main.ts",
     "test": "node --test \"src/**/*.test.ts\"",
     "typecheck": "tsc",
-    "build": "docker build -t floqix .",
+    "build": "docker build -t floqix -f packaging/container/Dockerfile .",
     "check": "node scripts/check.ts",
     "check:ssh-host": "node scripts/checkSshHost.ts"
   },

@@ -31,8 +31,9 @@ import { ProcessOutput } from './process-output/processOutput.ts';
 import { SetupCommand } from './setupCommand.ts';
 import { SshClient } from './sshClient.ts';
 
-// The folder the image builds from: host/, beside scripts/.
+// The folder the image builds from: host/, beside scripts/, and its Dockerfile in it.
 const HOST_FOLDER = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const DOCKERFILE = path.join(HOST_FOLDER, 'packaging', 'container', 'Dockerfile');
 const NAME = CheckResources.newName();
 
 // How the app starts claude (see TabClaude in the app's tabClaude.main.ts), and a
@@ -68,7 +69,7 @@ async function main() {
   let first: ProcessEvent[] = [];
 
   await CheckStep.run('builds the image', () => {
-    const build = spawnSync('docker', ['build', '--label', CheckResources.labelOf(NAME), '-t', NAME, HOST_FOLDER], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+    const build = spawnSync('docker', ['build', '--label', CheckResources.labelOf(NAME), '-t', NAME, '-f', DOCKERFILE, HOST_FOLDER], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
     if (build.error) throw new Error(`Couldn't run docker: ${build.error.message}`);
     if (build.status !== 0) throw new Error(`docker build failed:\n${`${build.stdout}${build.stderr}`.trim().split('\n').slice(-30).join('\n')}`);
   });

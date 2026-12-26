@@ -1,6 +1,6 @@
 # host
 
-What runs on a host, a machine that a project's sessions run on (see "Projects in a container" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`): `Dockerfile` builds the container's image, and `src/` is the host server, its main program. A command the app shows runs `host-server setup` on a remote host, which starts the container there and authorizes the app's key in it (see "Setting a host up"), and the app reaches the host server through the container's own SSH server, with a key of its own, or through docker itself when the container is on the local machine, the one the app runs on. The Dockerfile's comments say why each part is there. As the user asked, what the app shows calls all this the container, never a host, so the server's messages that reach the app do too. On an SSH host, a Linux host where Claude runs directly, as one of its users, a command installs the same host server without the container, and the app reaches it the same way (see "One model for containers and SSH hosts" and "On an SSH host"), so a message that both send names neither. And the app runs it on the local machine too, as a child process of its own, for the sessions there (see "On the local machine").
+What runs on a host, a machine that a project's sessions run on (see "Projects in a container" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`): `packaging/container/Dockerfile` builds the container's image, and `src/` is the host server, its main program. A command the app shows runs `host-server setup` on a remote host, which starts the container there and authorizes the app's key in it (see "Setting a host up"), and the app reaches the host server through the container's own SSH server, with a key of its own, or through docker itself when the container is on the local machine, the one the app runs on. The Dockerfile's comments say why each part is there. As the user asked, what the app shows calls all this the container, never a host, so the server's messages that reach the app do too. On an SSH host, a Linux host where Claude runs directly, as one of its users, a command installs the same host server without the container, and the app reaches it the same way (see "One model for containers and SSH hosts" and "On an SSH host"), so a message that both send names neither. And the app runs it on the local machine too, as a child process of its own, for the sessions there (see "On the local machine").
 
 ## The container
 
@@ -211,10 +211,10 @@ In this folder, `npm install`, then `npm test` and `npm run typecheck`.
 
 ## Building and starting it
 
-This folder is the image's build context. The app is to send it to a host as a tar archive over SSH, which `docker build` takes on standard input as its build context: `tar -c --exclude=node_modules . | ssh <host> docker build -t floqix -`. Docker doesn't read `.dockerignore` from such an archive, so the archive leaves out `node_modules` itself. Here, in this folder, where `npm run build` runs the first of these:
+This folder is the image's build context. The app is to send it to a host as a tar archive over SSH, which `docker build` takes on standard input as its build context: `tar -c --exclude=node_modules . | ssh <host> docker build -t floqix -f packaging/container/Dockerfile -`. Docker doesn't read `Dockerfile.dockerignore`, beside the Dockerfile, from such an archive, so the archive leaves out `node_modules` itself. Here, in this folder, where `npm run build` runs the first of these:
 
 ```sh
-docker build -t floqix .
+docker build -t floqix -f packaging/container/Dockerfile .
 docker run -d --name floqix --restart unless-stopped \
   -v floqix-home:/home/claude \
   -v floqix-claude:/home/claude/.claude \
@@ -280,7 +280,7 @@ Claude signs in once on each host, with a sign-in of its own: the local machine'
 
 As the user asked, that takes no terminal: the app runs claude's own sign-in there, `claude auth login`, and you sign in on Claude's page in your browser. The app never sees the account's password or the tokens claude gets, which stay there. It passes on one thing, the one-time authorization code that the page redirects the browser with, straight to claude, and neither keeps it nor logs it:
 
-- claude opens its page in the browser that `BROWSER` names, which for a process started with `links` the host server sets to `host-server-browser` (see `Dockerfile`), or on an SSH host, to `linux/floqix-browser`, as `linux/floqix` tells it to (`HOST_SERVER_BROWSER`). That hands the page to the server, which sends it to the app, and the app opens it in the browser on the local machine.
+- claude opens its page in the browser that `BROWSER` names, which for a process started with `links` the host server sets to `host-server-browser` (see `packaging/container/Dockerfile`), or on an SSH host, to `linux/floqix-browser`, as `linux/floqix` tells it to (`HOST_SERVER_BROWSER`). That hands the page to the server, which sends it to the app, and the app opens it in the browser on the local machine.
 - The page then redirects the browser to claude's OAuth callback, on a port of `localhost` that claude picked and listens on there. The app listens on that port on the local machine, and has the server go to the callback for the browser (`visit`), which goes only to a redirect URI that a page of that process named. It's what forwarding the port over SSH would do, which the host server's SSH server doesn't allow.
 - Where the browser can't come back, as with a container from before `links`, or when the port is already in use on the local machine, the page shows a code instead, which you paste into the app, and it writes that to claude.
 
