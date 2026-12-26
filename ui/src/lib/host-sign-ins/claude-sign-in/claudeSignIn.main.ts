@@ -14,6 +14,12 @@
 // A container comes without Claude Code, as the user asked, so this installs it there first
 // (install), with Anthropic's own installer (ClaudeInstaller).
 //
+// claude there says whether it's signed in (AuthStatus), but not whether Anthropic still
+// accepts its sign-in, which the app has it find out (SignInVerification). Where that can't
+// be told, a chat the sign-in has failed in (signedOut) says more than claude does: Claude
+// counts as signed out until you've signed it in again, or Anthropic, or Claude answering in
+// a chat (works), shows that the sign-in works.
+//
 // Where it has got to (state) is told each time it changes (see onState), and stays here
 // rather than in the page, so the dialog and the chats that show it agree, and a page that
 // reloads finds it as it was.
@@ -24,6 +30,7 @@ import { CallbackServer } from './callbackServer.main.ts';
 import { ClaudeInstaller } from './claudeInstaller.main.ts';
 import { ClaudeLogin } from './claudeLogin.main.ts';
 import type { SignInPage } from './signInPage.main.ts';
+import { SignInVerification } from './signInVerification.main.ts';
 
 // A press on a way to sign in: the way, and the run of claude's sign-in it's for.
 type SignInPress = { way: SignInWay; login: ClaudeLogin };
@@ -34,6 +41,9 @@ export class ClaudeSignIn {
   private readonly openPage: (url: string) => void;
   private readonly onState: (state: SignInState) => void;
   private now: SignInState = { step: 'checking' };
+  // Whether the sign-in there has failed in a chat, and nothing has shown since that it
+  // works.
+  private failedInChat = false;
   // Claude Code's installer there, while it runs.
   private installer: ClaudeInstaller | undefined;
   // claude's sign-in there, while it runs, and what you pressed last.
@@ -55,9 +65,9 @@ export class ClaudeSignIn {
     return this.now;
   }
 
-  // Asks claude there whether it's signed in, unless it's being installed or signed in now.
-  // While the app can't reach the host, it tries again at once, rather than when it next
-  // would by itself.
+  // Asks claude there whether it's signed in, and Anthropic whether it accepts the sign-in,
+  // unless claude is being installed or signed in now. While the app can't reach the host, it
+  // tries again at once, rather than when it next would by itself.
   check() {
     if (this.busy()) return;
     this.connection.connect();
@@ -72,7 +82,7 @@ export class ClaudeSignIn {
     this.connection.connect();
     if (this.now.step !== 'not-installed') {
       this.tell({ step: 'checking' });
-      const state = await AuthStatus.on(this.connection);
+      const state = await this.signInThere();
       if (this.busy()) return;
       if (state.step !== 'not-installed') {
         this.tell(state);
@@ -82,9 +92,19 @@ export class ClaudeSignIn {
     await this.runInstaller();
   }
 
-  // claude there has just said it isn't signed in, as in a chat.
+  // The sign-in there has just failed in a chat: claude isn't signed in, or Anthropic has
+  // rejected its sign-in.
   signedOut() {
-    if (!this.busy()) this.tell({ step: 'signed-out' });
+    if (this.busy()) return;
+    this.failedInChat = true;
+    this.tell({ step: 'signed-out' });
+  }
+
+  // Claude has just answered in a chat there, so it's installed and signed in, whatever the
+  // app knew of it, as when someone has done that there themselves.
+  works() {
+    this.failedInChat = false;
+    if (this.now.step === 'signed-out' || this.now.step === 'not-installed') this.tell({ step: 'signed-in' });
   }
 
   // There has just turned out to be no Claude Code there, as in a chat.
@@ -214,6 +234,7 @@ export class ClaudeSignIn {
       this.tell({ step: 'signed-out', problem });
       return;
     }
+    this.failedInChat = false;
     this.tell({ step: 'finishing' });
     await this.askClaude();
   }
@@ -225,11 +246,25 @@ export class ClaudeSignIn {
     this.callbackServer = undefined;
   }
 
-  // Tells what claude there says of its sign-in, unless it's being installed or signed in
-  // again meanwhile.
+  // Tells how Claude's sign-in there stands, unless it's being installed or signed in again
+  // meanwhile.
   private async askClaude() {
-    const state = await AuthStatus.on(this.connection);
+    const state = await this.signInThere();
     if (!this.installer && !this.login) this.tell(state);
+  }
+
+  // How Claude's sign-in there stands, as claude says, and as Anthropic does of one it has (see
+  // the top of this file). claude is asked again once Anthropic hasn't accepted it, as it
+  // removes one that was rejected.
+  private async signInThere(): Promise<SignInState> {
+    const state = await AuthStatus.on(this.connection);
+    if (state.step !== 'signed-in') return state;
+    if (await SignInVerification.isAccepted(this.connection)) {
+      this.failedInChat = false;
+      return state;
+    }
+    const since = await AuthStatus.on(this.connection);
+    return since.step === 'signed-in' && this.failedInChat ? { step: 'signed-out' } : since;
   }
 
   private tell(state: SignInState) {

@@ -4,8 +4,9 @@
 // page asks through window.hosts (see preload.ts): where each sign-in has got to (signIns),
 // checking one, installing Claude Code, signing in, and giving claude the code its page
 // showed; and it tells the page each time one moves on ('hosts:sign-in'), for whatever
-// shows it (see HostSignIns in hostSignIns.ts). A chat's run tells it when the claude there
-// says it isn't signed in (signedOut), and when there's none (notInstalled).
+// shows it (see HostSignIns in hostSignIns.ts). A chat's run tells it when the sign-in there
+// fails (signedOut), when there's no Claude Code (notInstalled), and when Claude has answered
+// (works).
 //
 // Each works over the app's connection to its host (HostConnections), so one is made the
 // first time it's asked for, and again once the app reaches the host another way, and
@@ -46,9 +47,16 @@ export class HostSignIns {
     SessionStore.onTabs(() => HostSignIns.letGoOfGone());
   }
 
-  // The claude in a chat on the host whose ID is id has just said that it isn't signed in.
+  // The sign-in on the host whose ID is id has just failed in a chat there: claude isn't
+  // signed in, or Anthropic has rejected its sign-in.
   static signedOut(id: number) {
     HostSignIns.of(id)?.signedOut();
+  }
+
+  // Claude has just answered in a chat on the host whose ID is id. A sign-in that nothing
+  // has asked about yet has nothing to put right.
+  static works(id: number) {
+    HostSignIns.signIns.get(id)?.works();
   }
 
   // A chat on the host whose ID is id has just found no Claude Code there.

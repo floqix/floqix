@@ -1,21 +1,23 @@
 import type { MockAccount } from '../mockAccount.main.ts';
 
-// A mock of a host, as its host server knows it (see MockHostServer): whether Claude is
-// signed in there (account); how Claude Code's installer goes there, while Claude Code isn't
-// installed, as in a new container: it resolves once it has been installed, or rejects with
-// why it couldn't be (install); the port that claude there waits at for the browser to come
-// back from its page, when a test picks it, rather than claude as it opens the page (port);
-// the page it opens in a browser, unless it's claude's own (page); how long it takes to
-// answer a request, in ms (paceMs); whether its host server is from before it could hand on
-// the pages claude opens, read those Claude makes, give a fork its worktree, install Claude
-// Code, list a project's skills, or say what's at a new project's folder (old); and the
-// version of its host server (version), none, as one built by hand has, unless it says.
+// A mock of a host, as its host server knows it (see MockHostServer): Claude's sign-in there
+// (account); how Claude Code's installer goes there, while Claude Code isn't installed, as in
+// a new container: it resolves once it has been installed, or rejects with why it couldn't be
+// (install); the port that claude there waits at for the browser to come back from its page,
+// when a test picks it, rather than claude as it opens the page (port); the page it opens in
+// a browser, unless it's claude's own (page); how long it takes to answer a request, in ms
+// (paceMs); whether claude there can't reach Anthropic, as the host has no internet access
+// (noInternet); whether its host server is from before it could hand on the pages claude
+// opens, read those Claude makes, give a fork its worktree, install Claude Code, list a
+// project's skills, or say what's at a new project's folder (old); and the version of its
+// host server (version), none, as one built by hand has, unless it says.
 export interface MockHost {
   account: MockAccount;
   install?: () => Promise<void>;
   port?: number;
   page?: string;
   paceMs?: number;
+  noInternet?: boolean;
   old?: boolean;
   version?: string;
 }

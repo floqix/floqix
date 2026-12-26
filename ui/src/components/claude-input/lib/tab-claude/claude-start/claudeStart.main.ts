@@ -149,9 +149,9 @@ export class ClaudeStart {
   // one does.
   private static startCli(purpose: string, cwd: string | undefined, host: HostConnection | undefined, args: string[]): ClaudeCli {
     const reach = MockHosts.ON ? host?.host.reach : undefined;
-    const isSignedIn = () => reach === undefined || MockHosts.isSignedIn(reach);
+    const account = reach === undefined ? undefined : MockHosts.accountOf(reach);
     const isInstalled = reach === undefined || MockHosts.hasClaudeCode(reach);
-    if (ClaudeStart.MOCK_CLAUDE && isInstalled) return new MockClaudeCli(args, cwd, ClaudeStart.MOCK_SCRIPT, isSignedIn);
+    if (ClaudeStart.MOCK_CLAUDE && isInstalled) return new MockClaudeCli(args, cwd, ClaudeStart.MOCK_SCRIPT, account);
     if (host) return new HostClaudeCli(host, host.newProcessName(purpose), args, cwd ?? '', { plugin: AppPlugin.files(AppPlugin.folder(app.getAppPath())) });
     const local = HostConnections.local();
     return new HostClaudeCli(local, local.newProcessName(purpose), args, cwd ?? process.cwd(), { claude: ClaudeCommand.forHostServer() });

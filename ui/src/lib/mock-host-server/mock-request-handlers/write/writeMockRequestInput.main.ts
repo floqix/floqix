@@ -1,9 +1,9 @@
 // The claude, and what to write to it.
-import type { MockClaudeAuth } from '../../mockClaudeAuth.main.ts';
+import type { MockHostClaude } from '../../mockHostClaude.main.ts';
 import { MockRequestInput, type MockClaudeRequestInput } from '../mockRequestInput.main.ts';
 
 export class WriteMockRequestInput extends MockRequestInput {
-  override readonly claude: MockClaudeAuth;
+  override readonly claude: MockHostClaude;
   readonly data: string;
 
   constructor(given: MockClaudeRequestInput) {

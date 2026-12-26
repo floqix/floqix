@@ -101,6 +101,85 @@ test('says which account Claude is signed in with on the host', async (t) => {
   assert.deepEqual(signIn.state(), { step: 'signed-in', account: MockAccount.EMAIL });
 });
 
+test('says that Claude is signed out once Anthropic has rejected its sign-in, though claude still says otherwise', async (t) => {
+  // Given
+  const account = MockAccount.signedIn();
+  account.reject();
+  const { signIn } = await signInOn(t, { account });
+
+  // When
+  signIn.check();
+  await Testing.waitFor(() => signIn.state().step !== 'checking');
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'signed-out' });
+});
+
+test("takes claude's word that it's signed in while it can't reach Anthropic", async (t) => {
+  // Given
+  const { signIn } = await signInOn(t, { account: MockAccount.signedIn(), noInternet: true });
+
+  // When
+  signIn.check();
+  await Testing.waitFor(() => signIn.state().step !== 'checking');
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'signed-in', account: MockAccount.EMAIL });
+});
+
+test("counts Claude as signed out once its sign-in has failed in a chat, while Anthropic can't be asked about it", async (t) => {
+  // Given
+  const { signIn } = await signInOn(t, { account: MockAccount.signedIn(), noInternet: true });
+  signIn.signedOut();
+
+  // When
+  signIn.check();
+  await Testing.waitFor(() => signIn.state().step !== 'checking');
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'signed-out' });
+});
+
+test('says that Claude is signed in once Anthropic accepts a sign-in that failed in a chat', async (t) => {
+  // Given
+  const { signIn } = await signInOn(t, { account: MockAccount.signedIn() });
+  signIn.signedOut();
+
+  // When
+  signIn.check();
+  await Testing.waitFor(() => signIn.state().step !== 'checking');
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'signed-in', account: MockAccount.EMAIL });
+});
+
+test('says that Claude is signed in once it answers in a chat again', async (t) => {
+  // Given
+  const { signIn } = await signInOn(t);
+  signIn.signedOut();
+
+  // When
+  signIn.works();
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'signed-in' });
+});
+
+test('a new sign-in counts, whatever a chat found of the one before', async (t) => {
+  // Given
+  const { signIn } = await signInOn(t, { account: MockAccount.signedIn(), noInternet: true });
+  signIn.signedOut();
+  signIn.signIn('code');
+  await reaches(signIn, 'code');
+
+  // When
+  signIn.giveCode('whole#code');
+  await reaches(signIn, 'signed-in');
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'signed-in', account: MockAccount.EMAIL });
+});
+
 test("tries at once to reach a host the app can't reach, to ask whether Claude is signed in there", async (t) => {
   // Given
   const attempts: Promise<never>[] = [];

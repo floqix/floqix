@@ -77,9 +77,10 @@ export class MockHosts {
     return address.startsWith('198.51.100.');
   }
 
-  // Whether Claude is signed in on the host line says how to reach.
-  static isSignedIn(line: string) {
-    return MockHosts.hosts.get(line.trim())?.account.isSignedIn() ?? false;
+  // Claude's sign-in on the host line says how to reach, or none on one that hasn't been set
+  // up.
+  static accountOf(line: string) {
+    return MockHosts.hosts.get(line.trim())?.account ?? new MockAccount();
   }
 
   // What joins the app to the mock host server of the host line says how to reach, in place
