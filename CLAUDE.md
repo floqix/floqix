@@ -84,7 +84,7 @@ As the user asked, no test does anything destructive to what they're using, and 
 
 ## Coding style
 
-As the user asked, how code in this repository is written, such as classes rather than loose functions, the TypeScript we use, how files and folders are named, and how the app's components take props and write their classes, is in the `coding-style` skill (`.claude/skills/coding-style/SKILL.md`). Load it before you write, change or review code, and follow it.
+As the user asked, how code in this repository is written, such as one public class in front of the code for each unit of work, classes rather than loose functions, the TypeScript we use, how files and folders are named, and how the app's components take props and write their classes, is in the `coding-style` skill (`.claude/skills/coding-style/SKILL.md`). Load it before you write, change or review code, and follow it.
 
 ## Terminology
 
