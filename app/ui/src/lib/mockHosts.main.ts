@@ -86,11 +86,12 @@ export class MockHosts {
   }
 
   // The host line says how to reach has been updated, by recreating its container or by its
-  // host server itself, so it runs the latest version from now on, and its connections end,
-  // as either ends them, for the app to connect again.
+  // host server itself, so it runs the latest version from now on, which says all that its
+  // health checks found, and its connections end, as either ends them, for the app to connect
+  // again.
   static updated(line: string) {
     const host = MockHosts.hosts.get(line.trim());
-    if (host) host.version = MockHosts.LATEST_VERSION;
+    if (host) Object.assign(host, { version: MockHosts.LATEST_VERSION, healthReport: undefined });
     for (const server of MockHosts.servers.get(line.trim()) ?? []) server.kill();
     MockHosts.servers.delete(line.trim());
   }
