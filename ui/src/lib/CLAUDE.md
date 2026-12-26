@@ -16,7 +16,7 @@ As the user asked, the page's services are classes that `renderer.tsx` makes onc
 
 As the user asked, the app knows whether a session would work on each container and SSH host it has, and on the local machine, not only whether it can reach it. Each host checks itself (see "Health checks" in `host/CLAUDE.md`, at the repository's root), and the app's main process asks it every 30 seconds for what it last found: `HostHealthMonitor`, in `host-health-monitor/`, one for each host, which `HostHealths` keeps.
 
-**The page doesn't show it yet**, as the user asked for that as a change of its own. Until then, it goes by the connection to each host (`HostStatuses`), and by whether Claude Code is installed and Claude signed in there (`HostSignIns`), so a host whose disk is full says Connected. `window.hosts` has all it needs (see `HostsBridge`):
+**The page doesn't show it yet**, as the user asked for that as a change of its own. Until then, it goes by the connection to each host (`HostStatuses`), and by whether Claude Code is installed and Claude signed in there (`HostSignIns`), so a host whose disk is full says Connected. `HostAvailability`, in `host-availability/`, puts the two together for the Hosts page and the Projects page, so it's there that both would take in how a host is. `window.hosts` has all it needs (see `HostsBridge`):
 
 - `healths()` gives how each host is, by its ID, and `onHealth(listener)` each change.
 - `checkHealth(id)` has the host check itself now, as when you open what shows how it is, and `onHealth` hears of it within about a second when that differs from before.

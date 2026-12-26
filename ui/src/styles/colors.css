@@ -374,12 +374,14 @@
   /* The dot of a tab with nothing new, the grey at 60%, of a subagent that finished or
      was stopped, and of the agents pill under the text box while no subagent works; and
      the square of a command in the background that finished or was stopped, and of the
-     commands pill while none runs.
+     commands pill while none runs; and the dot of a host the app is connecting to, on the
+     Projects page.
      In this repo: src/components/status-indicator/StatusIndicator.tsx,
      src/components/claude-input/components/AgentDot.tsx,
      src/components/claude-input/components/CommandIndicator.tsx,
-     src/components/claude-input/components/text-box/components/AgentsPill.tsx
-     and src/components/claude-input/components/text-box/components/CommandsPill.tsx. */
+     src/components/claude-input/components/text-box/components/AgentsPill.tsx,
+     src/components/claude-input/components/text-box/components/CommandsPill.tsx
+     and src/components/projects-page/components/HostName.tsx. */
   --color-status-quiet: color-mix(in oklch, var(--color-muted-foreground) 60%, transparent);
 
   /* The glow of a tab just renamed, of a host's row just added, of a commit or pull

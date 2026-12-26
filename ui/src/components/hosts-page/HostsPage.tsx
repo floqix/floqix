@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { ToolbarSearch } from '@/components/common/ToolbarSearch';
 import type { Host, Project, Tab } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
+import { HostAvailability } from '@/lib/host-availability/hostAvailability';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { SidePanelRoom } from '@/lib/sidePanelRoom';
-import { HostSignIns } from '@/services/hostSignIns';
 import { HostStatuses } from '@/services/hostStatuses';
 import { HostVersions } from '@/services/host-versions/hostVersions';
 import { NewProjectOpener } from '@/services/newProjectOpener';
@@ -25,11 +25,10 @@ import { HostListings } from './lib/hostListings';
 //
 // Status says only whether Claude can work on a host, not what's wrong, as the user picked in
 // a design review: while the app can't reach one, or Claude Code isn't installed or signed in
-// there, it's Offline, with Reconnect, in the panel too, which opens the dialog it was added
-// with (ReconnectHostDialog), and what that finds goes to onReconnectHost. Version says which
-// version of the host server each host runs, and under one that isn't the latest, Update to
-// opens a dialog that updates it (UpdateHostDialog). As the page opens, and as a host
-// connects, claude there is asked whether it's signed in, unless it's known to be.
+// there, it's Offline (see HostAvailability), with Reconnect, in the panel too, which opens the
+// dialog it was added with (ReconnectHostDialog), and what that finds goes to onReconnectHost.
+// Version says which version of the host server each host runs, and under one that isn't the
+// latest, Update to opens a dialog that updates it (UpdateHostDialog).
 //
 // At the top, over the table, are the page's heading with a line under it that says how many
 // hosts there are and what needs you, the search, once there's more than one, and Add, which
@@ -53,7 +52,7 @@ interface HostsPageProps {
 
 export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSession, onReconnectHost, onRemoveHost }: HostsPageProps) {
   const statuses = HostStatuses.useHostStatuses();
-  const signIns = HostSignIns.useHostSignIns();
+  const statusOf = HostAvailability.useStatusOf(hosts);
   const versions = HostVersions.useHostVersions();
   const newProject = NewProjectOpener.useNewProjectOpener();
   const [query, setQuery] = useState('');
@@ -68,23 +67,13 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
   const tooNarrow = SidePanelRoom.useTooNarrow(pageRef);
   const listings = HostListings.of(
     { hosts, projects, tabs },
-    (id) => statuses.statusOf(id),
-    (id) => signIns.canWorkOn(id),
+    statusOf,
     { versionOf: (id) => versions.versionOf(id), latest: versions.latest() },
   );
   const shown = HostListings.matching(listings, query);
   const open = shown.find((each) => each.key === openKey);
   const updating = listings.find((each) => each.key === updatingKey);
   const latest = versions.latest();
-  const connected = hosts.filter((host) => !HostStatuses.neverSetUp(host) && statuses.statusOf(host.id) === 'connected').map((host) => host.id);
-
-  // Claude Code may have been installed, or Claude signed in, from a terminal there since.
-  useEffect(() => {
-    for (const id of connected) {
-      const step = signIns.stateOf(id)?.step;
-      if (step === undefined || step === 'not-installed' || step === 'signed-out') signIns.check(id);
-    }
-  }, [connected.join()]);
 
   function handleAdd() {
     newProject.openToAddHost();

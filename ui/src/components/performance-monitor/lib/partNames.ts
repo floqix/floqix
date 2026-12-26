@@ -15,6 +15,7 @@ export class PartNames {
     task: "A task's page",
     'new-task': 'New task page',
     hosts: 'Hosts page',
+    projects: 'Projects page',
   };
 
   // What each part of a chat that they time is called (see its IDs in CentrePanel and

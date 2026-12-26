@@ -9,13 +9,11 @@ import type { HostListing } from './HostListing.ts';
 
 export class HostListings {
   // The local machine, then each host in the order they were added, with what's on it, whether
-  // Claude can work there, from whether the app can reach it (statusOf) and Claude is
-  // installed and signed in there (canWorkOn), and its version (versionOf) and whether it has
-  // an update to latest.
+  // Claude can work there (statusOf, see HostAvailability), and its version (versionOf) and
+  // whether it has an update to latest.
   static of(
     { hosts, projects, tabs }: { hosts: Host[]; projects: Project[]; tabs: Tab[] },
     statusOf: (id: number) => HostStatus,
-    canWorkOn: (id: number) => boolean,
     { versionOf, latest }: { versionOf: (id: number) => HostVersion | undefined; latest: string | null } = { versionOf: () => undefined, latest: null },
   ): HostListing[] {
     const localProjects = projects.filter((project) => project.hostId === undefined);
@@ -32,7 +30,6 @@ export class HostListings {
       local,
       ...hosts.map((host): HostListing => {
         const its = projects.filter((project) => project.hostId === host.id);
-        const status = statusOf(host.id);
         const version = versionOf(host.id);
         return {
           key: String(host.id),
@@ -40,7 +37,7 @@ export class HostListings {
           name: host.name,
           kind: host.linux ? 'ssh' : 'container',
           where: HostListings.whereOf(host),
-          status: status === 'connected' && !canWorkOn(host.id) ? 'offline' : status,
+          status: statusOf(host.id),
           version,
           update: latest !== null && HostUpdate.isAvailable(version, latest) ? latest : undefined,
           projects: its,

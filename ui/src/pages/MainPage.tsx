@@ -86,6 +86,9 @@ export function MainPage({ saved }: MainPageProps) {
           onOpenTab={sessions.selectTab}
           onReconnectHost={sessions.reconnectHost}
           onRemoveHost={sessions.removeHost}
+          onAddTab={sessions.addTab}
+          onRenameProject={sessions.renameProject}
+          onDeleteProject={sessions.deleteProject}
           restored={saved?.chats}
           folderOf={sessions.folderOf}
           projectOf={sessions.projectOf}

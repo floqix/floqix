@@ -1,6 +1,7 @@
 // Opens the New project dialog from outside the sidebar, whose Projects section has it (see
-// ProjectsSection): the Hosts page opens it to add a container or host, or for a project on
-// one. So there's one dialog, and a host added from either shows and connects the same way.
+// ProjectsSection): the Projects page opens it for a project, and the Hosts page to add a
+// container or host, or for a project on one. So there's one dialog, and a host added from any of
+// them shows and connects the same way.
 //
 // One NewProjectOpener serves the whole page, a service that components are handed rather
 // than import: renderer.tsx makes it as the page loads and provides it
@@ -43,6 +44,11 @@ export class NewProjectOpener {
         opener.listeners.delete(listener);
       };
     }, [opener]);
+  }
+
+  // Opens the dialog where it starts from the sidebar's +.
+  openAtStart() {
+    this.open({});
   }
 
   // Opens the dialog on the page that adds a container or a host.

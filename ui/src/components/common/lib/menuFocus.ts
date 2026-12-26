@@ -1,5 +1,5 @@
 // Where focus goes as one of the app's menus closes: a session's right-click menu
-// (TabMenu), and the ⋮ menus of a project, a host and a task (ProjectMenu, HostMenu,
+// (TabMenu), and the ⋮ menus of a project, a host and a task (ProjectActionsMenu, HostMenu,
 // TaskMenu). Once a menu has gone, Radix puts focus back on what opened it, a moment
 // later. A choice may have moved focus on by then, such as to the field to rename
 // something in, or to the dialog that asks before deleting it, and then focus stays there

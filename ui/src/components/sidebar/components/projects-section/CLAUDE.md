@@ -1,8 +1,8 @@
 # ProjectsSection
 
-Projects in the sidebar: a project's row, with its chevron, + and ⋮ menu (Rename, Project settings, Delete project), and its sessions under it. Project settings opens the dialog noted in `src/components/project-settings-dialog/CLAUDE.md`. Deleting a project asks first, and says when its forks' worktrees go too.
+Projects in the sidebar: a project's row, with its chevron, its + and its ⋮ menu (see `src/components/project-actions/CLAUDE.md`), and its sessions under it.
 
-- As the user asked, a project always shows its chevron, with no icon, and its menu has only those three rows.
+- As the user asked, a project always shows its chevron, with no icon.
 - From a design review, the user picked how unread sessions show: while sessions in a project are unread, its name is semibold and near-black with their number after it, folded or not, as the Sessions and Projects headings are for the sessions under them. A session in which Claude waits on you to allow something counts too, as the user asked.
 
 ## Projects in a container

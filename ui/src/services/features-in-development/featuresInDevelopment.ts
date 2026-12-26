@@ -27,10 +27,18 @@ export class FeaturesInDevelopment {
     what: "Add a container or an SSH host from New project, to run a project's sessions in the app's container or directly on a Linux host, and show Hosts in the sidebar.",
   };
 
+  // The Projects page, which lists every project in a table (see ProjectsPage): until it's on,
+  // the sidebar has no All projects row, which opens it (see AllProjectsRow).
+  static readonly PROJECTS: FeatureInDevelopment = {
+    id: 'projects',
+    name: 'Projects page',
+    what: 'Show All projects in the sidebar, which opens a page that lists every project with its host, its folder, and when it was last active.',
+  };
+
   // Each feature merged before it's finished, which the In development tab lists. Add one
   // when its code is merged unfinished, with what draws it asking isOn first, and take it
   // out, with those questions, once it's done.
-  static readonly ALL: readonly FeatureInDevelopment[] = [FeaturesInDevelopment.HOSTS];
+  static readonly ALL: readonly FeatureInDevelopment[] = [FeaturesInDevelopment.HOSTS, FeaturesInDevelopment.PROJECTS];
 
   // Hands the one FeaturesInDevelopment down from renderer.tsx to every part of the page.
   // It holds null outside it, where there's none.

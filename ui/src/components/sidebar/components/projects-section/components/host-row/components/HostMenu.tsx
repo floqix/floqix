@@ -8,7 +8,7 @@ import { MenuStyles } from '@/components/common/lib/menuStyles';
 // The ⋮ on a host's row and the menu it opens, with one row, Remove container, or Remove
 // host for a Linux host where Claude runs directly (kind), which calls onRemove; HostRow
 // asks before removing it. name names it for screen readers, as "Container actions for
-// build-box". It looks and works as a project's ⋮ menu does (ProjectMenu).
+// build-box". It looks and works as a project's ⋮ menu does (ProjectActionsMenu).
 interface HostMenuProps {
   name: string;
   kind: 'container' | 'host';
