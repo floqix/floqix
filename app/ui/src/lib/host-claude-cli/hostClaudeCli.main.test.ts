@@ -11,6 +11,7 @@ import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { MessageReceivedEvent } from '../../../../host/src/bus-events/messageReceivedEvent.ts';
 import { Testing } from '../../../../host/src/testing.ts';
 import type { Host } from '../bridge.ts';
 import type { ClaudeCli } from '../claude-cli/claudeCli.main.ts';
@@ -76,6 +77,13 @@ async function startedHostClaude(t: TestContext, options: { links?: boolean } = 
   const started = await hostClaude(t, options);
   await Testing.waitFor(() => started.recording.lines.length > 0);
   return started;
+}
+
+// The messages to Claude that come to the event bus of the host server (server), from now on.
+function messagesOn(server: TestHostServer) {
+  const messages: string[] = [];
+  server.eventBus.subscribe(MessageReceivedEvent, ({ data }) => void messages.push(data));
+  return messages;
 }
 
 // A page that waits for a browser at localhost, as claude's sign-in does on the host, which
@@ -164,6 +172,35 @@ test('what the chat writes before the app reaches the host goes once claude has 
   assert.deepEqual(recording.echoed(), [{ echo: 'first' }, { echo: 'second' }]);
 });
 
+test('sends a message to Claude through the host server’s event bus, and nothing else the chat writes', async (t) => {
+  // Given
+  const { server, claude, recording } = await startedHostClaude(t);
+  const messages = messagesOn(server);
+
+  // When
+  claude.write('settings\n');
+  claude.sendMessage('hello\n');
+  claude.write('stop\n');
+  await Testing.waitFor(() => recording.echoed().length === 3);
+
+  // Then
+  assert.deepEqual(messages, ['hello\n']);
+});
+
+test('claude gets a message in order with the rest of what the chat writes', async (t) => {
+  // Given
+  const { claude, recording } = await startedHostClaude(t);
+
+  // When
+  claude.write('settings\n');
+  claude.sendMessage('hello\n');
+  claude.write('stop\n');
+  await Testing.waitFor(() => recording.echoed().length === 3);
+
+  // Then
+  assert.deepEqual(recording.echoed(), [{ echo: 'settings' }, { echo: 'hello' }, { echo: 'stop' }]);
+});
+
 test('ends once its input ends, as claude does, saying how it ended', async (t) => {
   // Given
   const { claude, recording } = await startedHostClaude(t);
@@ -214,6 +251,20 @@ test('takes claude up again after the connection drops, and what was written whi
 
   // Then
   assert.deepEqual(recording.echoed(), [{ echo: 'before' }, { echo: 'while down' }]);
+});
+
+test('a message sent while the connection is down goes through the event bus once', async (t) => {
+  // Given
+  const { server, claude, recording } = await startedHostClaude(t);
+  const messages = messagesOn(server);
+
+  // When
+  await server.dropConnections();
+  claude.sendMessage('while down\n');
+  await Testing.waitFor(() => recording.echoed().length > 0);
+
+  // Then
+  assert.deepEqual({ messages, echoed: recording.echoed() }, { messages: ['while down\n'], echoed: [{ echo: 'while down' }] });
 });
 
 test('what claude does while the connection is down comes once the app connects again', async (t) => {
@@ -335,6 +386,22 @@ test('takes up a claude the app left running: all it printed comes again, then w
   // How it was started, and before, had come when the app quit.
   const expected = { echoed: [{ echo: 'before' }, { echo: 'while closed' }, { echo: 'after' }], caughtUpAt: 2 };
   assert.deepEqual({ echoed: recording.echoed(), caughtUpAt: recording.caughtUpAt }, expected);
+});
+
+test('sends a message through the event bus to a claude the app left running, before it knows how far the host has got', async (t) => {
+  // Given
+  const { server, connection, left } = await leftClaude(t);
+  const messages = messagesOn(server);
+  const claude = HostClaudeCli.takeUp(connection, left);
+  const recording = new ClaudeRecording(claude);
+
+  // When
+  claude.sendMessage('after\n');
+  connection.connect();
+  await Testing.waitFor(() => recording.echoed().length === 2);
+
+  // Then
+  assert.deepEqual(messages, ['after\n']);
 });
 
 test('sends what the host had not confirmed as the app quit, once', async (t) => {

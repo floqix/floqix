@@ -12,6 +12,7 @@ import { BusEventStore } from '../../busEventStore.ts';
 import { EventBus } from '../../event-bus/eventBus.ts';
 import { RealHealthChecks } from '../../health-checks/real-health-checks/realHealthChecks.ts';
 import { HostHealth } from '../../hostHealth.ts';
+import { MessageDispatcher } from '../../messageDispatcher.ts';
 import { Processes } from '../../processes/processes.ts';
 import { Connection } from '../../server/connection/connection.ts';
 import { ServerLog } from '../../serverLog.ts';
@@ -31,6 +32,7 @@ export class StdioCommandHandler extends CommandHandler {
     const busEvents = new BusEventStore(ServerSettings.DATA, ServerLog.write);
     const eventBus = new EventBus(ServerLog.write, busEvents);
     const processes = new Processes({ dataDir, browser: ServerSettings.BROWSER, eventBus, log: ServerLog.write });
+    new MessageDispatcher(processes, eventBus);
     // It leaves out the memory, which only Linux says enough of (see MemoryCheck).
     const health = new HostHealth(new RealHealthChecks({ memory: false }), eventBus, ServerLog.write);
     // The app's own host server, so it has no version of its own to tell the app.

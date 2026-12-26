@@ -44,8 +44,11 @@ export interface Requests {
   detach: { params: { process: string }; result: Empty };
   // Writes data to the process's input. input is its sequence number, one more than that
   // of the last written. An input already written is skipped, as the app sends again what
-  // it isn't sure arrived.
-  write: { params: { process: string; input: number; data: string }; result: Empty };
+  // it isn't sure arrived. With message, data is a message to Claude, which goes to it through
+  // the server's event bus (see MessageReceivedEvent), in its turn all the same. A server from
+  // before that ignores message and writes data at once, so Protocol.VERSION didn't change for
+  // it.
+  write: { params: { process: string; input: number; data: string; message?: boolean }; result: Empty };
   // Ends the process's input, with the sequence number input (see write).
   end: { params: { process: string; input: number }; result: Empty };
   // Sends the process a signal, SIGTERM unless another is given.

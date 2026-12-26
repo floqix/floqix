@@ -1,6 +1,7 @@
-// The event bus: where one part of the host server publishes what has happened, as an event (see
+// An event bus: where one part of a program publishes what has happened, as an event (see
 // BusEvent), and others subscribe to it. Neither knows of the other: a publisher only has the
-// bus, and so does a subscriber.
+// bus, and so does a subscriber. The host server has one, and the app's main process has one of
+// its own (see AppEventBus in the app's src/lib/), so this needs nothing of the host server's.
 //
 // Publishing only puts the event in the queue of each subscriber to its class (see
 // SubscriberQueue), so it never waits. Each subscriber gets its events in the order they were
@@ -12,7 +13,7 @@
 // whoever subscribes later doesn't get it. The others stay until a subscriber has consumed them
 // (see UnconsumedEvents). A store keeps a record of both (see BusEventStore).
 //
-// It's all on the server's own event loop, so a subscriber that has a lot to work out, rather
+// It's all on the program's own event loop, so a subscriber that has a lot to work out, rather
 // than something to wait for, does that in a process or thread of its own (see "The event bus"
 // in CLAUDE.md, beside src/).
 import type { BusEvent } from '../bus-events/busEvent.ts';
