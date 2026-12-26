@@ -125,10 +125,13 @@ export class DevServer {
     return name === 'main.ts' || name === 'preload.ts' || name === 'vite.config.ts' || name.endsWith('.main.ts') || name.startsWith('..');
   }
 
-  // The host server's code that the main process runs too, for the worktrees of forks on
-  // the local machine (see forks.main.ts): each file's path from the root.
+  // The host server's code that the main process runs too, for the app's event bus (see
+  // appEventBus.main.ts), and on the local machine, for the skills of a project (see
+  // projectSkillsReader.main.ts) and the worktrees of forks (see forks.main.ts): each
+  // file's path from the root.
   private static hostCode(root: string) {
-    return fs.globSync('../host/src/{refusal,worktrees/*}.ts', { cwd: root }).filter((file) => !file.endsWith('.test.ts'));
+    const files = fs.globSync('../host/src/{refusal,bus-events/busEvent,event-bus/*,project-skills/*,worktrees/*}.ts', { cwd: root });
+    return files.filter((file) => !file.endsWith('.test.ts'));
   }
 
   // That code as it is now, for the app in root, each file's name and what's in it.
