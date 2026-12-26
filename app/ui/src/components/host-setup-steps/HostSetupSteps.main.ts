@@ -1,16 +1,16 @@
 // Runs in the main process (see the top of main.ts): what the steps that set a container or an
 // SSH host up (HostSetupSteps.tsx, beside it) ask for through window.hosts (see preload.ts):
 // the app's own SSH public key, for the command that authorizes it on a host
-// (see AppKey); and setting a host up, which goes on by itself here, telling the page where it
+// (see Ssh); and setting a host up, which goes on by itself here, telling the page where it
 // has got to: a container on the local machine (LocalSetup), or what the command starts on a
 // remote host (RemoteSetup); and updating the container on the local machine, which the
 // Hosts page's Update asks for, with the same setup. In an app started with --mock-hosts, which runs neither docker
 // nor ssh (see MockHosts), mocks of them do.
 import { app } from 'electron';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
-import { AppKey } from '../../lib/appKey.main.ts';
-import { MockHosts } from '../../lib/mockHosts.main.ts';
 import { Docker } from '../../lib/docker/docker.main.ts';
+import { MockHosts } from '../../lib/mockHosts.main.ts';
+import { Ssh } from '../../lib/ssh/ssh.main.ts';
 import { PairingRequests } from './lib/pairingRequests.main.ts';
 import { SetupProblems } from './lib/setupProblems.main.ts';
 import { LocalSetup } from './lib/local-setup/localSetup.main.ts';
@@ -24,7 +24,7 @@ import { SetupUnderWay } from './lib/setupUnderWay.main.ts';
 // being generated.
 Bridge.handle('hosts:app-key', async () => {
   try {
-    return { key: await AppKey.publicKey(app.getPath('userData')) };
+    return { key: await new Ssh(app.getPath('userData')).publicKey() };
   } catch (error) {
     const { what, fix } = SetupProblems.ofKey(error);
     return { error: `${what} ${fix}` };

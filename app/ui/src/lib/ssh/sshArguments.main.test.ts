@@ -1,18 +1,20 @@
-// Tests for what the app hands ssh (ssh.main.ts), which is what keeps the user's own SSH out
-// of it. npm test runs them.
+// Tests for what the app hands ssh (sshArguments.main.ts), which is what keeps the user's own
+// SSH out of it. npm test runs them.
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
 import { AppKey } from './appKey.main.ts';
 import { KnownHosts } from './knownHosts.main.ts';
-import { Ssh } from './ssh.main.ts';
+import { SshArguments } from './sshArguments.main.ts';
+
+const AT = { host: '203.0.113.7', port: 2222 };
 
 test("hands ssh the app's key and nothing of the user's, trusting only the pinned keys", () => {
   // Given
   const folder = path.join('C:\\Users\\Some One\\AppData\\Roaming', 'floqix');
 
   // When
-  const args = Ssh.args(folder, 'ubuntu', '203.0.113.7', 22);
+  const args = SshArguments.trustingPinned(folder, 'ubuntu', AT);
 
   // Then
   const known = `"${KnownHosts.file(folder).replaceAll('\\', '/')}"`;
@@ -49,7 +51,7 @@ test("hands ssh the app's key and nothing of the user's, trusting only the pinne
     '-o',
     'ServerAliveCountMax=3',
     '-p',
-    '22',
+    '2222',
     '-l',
     'ubuntu',
     '203.0.113.7',
@@ -57,16 +59,25 @@ test("hands ssh the app's key and nothing of the user's, trusting only the pinne
   assert.deepEqual(args, expected);
 });
 
-test('has ssh trust only the host keys in the known_hosts file it is given', () => {
+test("logs in the first time trusting the host key it's shown, in a known_hosts file of its own, and adds no other", () => {
   // Given
-  const knownHosts = '/home/me/known_hosts.setup';
+  const knownHosts = 'C:\\Users\\me\\AppData\\Roaming\\floqix\\ssh\\known_hosts.pairing-1';
 
   // When
-  const args = Ssh.args('/home/me', 'ubuntu', '203.0.113.7', 22, knownHosts);
+  const args = SshArguments.trustingFirst('C:\\data', knownHosts, 'floqix', AT);
 
   // Then
-  const trust = args.filter((arg) => /^(StrictHostKeyChecking|UserKnownHostsFile|GlobalKnownHostsFile)=/.test(arg));
-  assert.deepEqual(trust, ['StrictHostKeyChecking=yes', `UserKnownHostsFile="${knownHosts}"`, `GlobalKnownHostsFile="${knownHosts}"`]);
+  const options = args.filter((_, index) => args[index - 1] === '-o');
+  assert.deepEqual(
+    options.filter((option) => /^(StrictHostKeyChecking|UpdateHostKeys|UserKnownHostsFile|GlobalKnownHostsFile|BatchMode)=/.test(option)),
+    [
+      'BatchMode=yes',
+      'StrictHostKeyChecking=accept-new',
+      'UpdateHostKeys=no',
+      'UserKnownHostsFile="C:/Users/me/AppData/Roaming/floqix/ssh/known_hosts.pairing-1"',
+      'GlobalKnownHostsFile="C:/Users/me/AppData/Roaming/floqix/ssh/known_hosts.pairing-1"',
+    ],
+  );
 });
 
 test('doubles a % in a path, which ssh would read as a token', () => {
@@ -74,7 +85,7 @@ test('doubles a % in a path, which ssh would read as a token', () => {
   const folder = '/home/a%d';
 
   // When
-  const args = Ssh.args(folder, 'ubuntu', '203.0.113.7', 22);
+  const args = SshArguments.trustingPinned(folder, 'ubuntu', AT);
 
   // Then
   const key = AppKey.keyFile(folder).replaceAll('\\', '/').replaceAll('%', '%%');

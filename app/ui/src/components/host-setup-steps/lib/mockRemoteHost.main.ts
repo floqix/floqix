@@ -13,7 +13,7 @@ import type { PairingRequest } from '../../../lib/bridge.ts';
 import { HostLine } from '../../../lib/hostLine.ts';
 import { MockEvents } from '../../../lib/mockEvents.main.ts';
 import { MockHosts } from '../../../lib/mockHosts.main.ts';
-import { Ssh } from '../../../lib/ssh.main.ts';
+import { Ssh } from '../../../lib/ssh/ssh.main.ts';
 import type { PortAnswer } from './portProbe.main.ts';
 import { SetupProblems } from './setupProblems.main.ts';
 import type { RemotePairing, RemoteReconnection } from './remote-setup/remoteHost.main.ts';

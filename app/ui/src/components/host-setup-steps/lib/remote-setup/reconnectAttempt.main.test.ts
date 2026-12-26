@@ -70,33 +70,3 @@ test('says that ssh is missing where there is none', async () => {
   // Then
   assert.deepEqual(outcome, { kind: 'failed', problem: { what: "ssh isn't installed.", fix: 'Install the OpenSSH client, then try again.' } });
 });
-
-test("tells a host the command puts right, whose key or version isn't the app's any more, from a connection that dropped", () => {
-  // Given
-  const said = [
-    'floqix@192.168.1.20: Permission denied (publickey).',
-    "The app speaks version 2 of the container's protocol, and this container speaks 1: update the container.",
-    'Connection closed by 192.168.1.20 port 2222',
-    "The container didn't answer.",
-  ];
-
-  // When
-  const outcomes = said.map((each) => ReconnectAttempt.outcomeOf(new Error(each), REQUEST).kind);
-
-  // Then
-  assert.deepEqual(outcomes, ['refused', 'refused', 'dropped', 'dropped']);
-});
-
-test('fails where only a newer app, or another address, helps', () => {
-  // Given
-  const said = ["The app speaks version 1 of the container's protocol, and this container speaks 2: update the app.", "This is an SSH host, not Floqix's container."];
-
-  // When
-  const problems = said.map((each) => {
-    const outcome = ReconnectAttempt.outcomeOf(new Error(each), REQUEST);
-    return outcome.kind === 'failed' ? outcome.problem.what : outcome.kind;
-  });
-
-  // Then
-  assert.deepEqual(problems, ['The container on my-pc is from a newer version of Floqix.', 'my-pc on port 2222 is an SSH host, not a container.']);
-});

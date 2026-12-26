@@ -378,7 +378,7 @@ export type SignInState =
 export type SignInWay = 'browser' | 'code';
 
 // The app's own SSH public key, for what you run on a host to authorize it there (see
-// appKey.main.ts), or what kept it from being made.
+// Ssh.publicKey), or what kept it from being made.
 export type AppKeyResult = { key: string; error?: undefined } | { error: string; key?: undefined };
 
 // Where a skill's folder is, which says where Claude loads it (see skillFolders.main.ts):

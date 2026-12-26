@@ -1,4 +1,5 @@
-// Runs in the main process (see the top of main.ts): the app's own SSH key, which the command
+// Runs in the main process (see the top of main.ts), and in the tests, as it needs no
+// Electron: the app's own SSH key, which the command
 // that sets a remote host up authorizes on the app's own SSH server there alone, in the
 // container (see ContainerCommand) or on an SSH host (see SshHostCommand). It's in an ssh
 // folder in the app's data folder, beside the host keys the app trusts (see KnownHosts),

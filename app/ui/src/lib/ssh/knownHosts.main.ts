@@ -4,8 +4,8 @@
 // ~/.ssh.
 import fs from 'node:fs';
 import path from 'node:path';
+import { HostLine, type HostTarget } from '../hostLine.ts';
 import { AppKey } from './appKey.main.ts';
-import { HostLine, type HostTarget } from './hostLine.ts';
 
 export class KnownHosts {
   // The app's known_hosts file, with the keys of the hosts it trusts.
@@ -22,16 +22,11 @@ export class KnownHosts {
     await fs.promises.writeFile(KnownHosts.file(folder), `${[...kept, HostLine.knownHostsLine(target)].join('\n')}\n`, { mode: 0o600 });
   }
 
-  // Whether the app trusts target's key at its addresses already, as it does once pin has
-  // had it.
-  static async trusts(folder: string, target: Extract<HostTarget, { kind: 'ssh' }>) {
-    return (await KnownHosts.trustedLines(folder)).includes(HostLine.knownHostsLine(target));
-  }
-
-  // Whether the app trusts a key at one of target's addresses, whichever key that is.
-  static async knows(folder: string, target: Extract<HostTarget, { kind: 'ssh' }>) {
-    const hosts = KnownHosts.namesOf(HostLine.knownHostsLine(target));
-    return (await KnownHosts.trustedLines(folder)).some((line) => KnownHosts.namesOf(line).some((host) => hosts.includes(host)));
+  // The first host key in the text of a known_hosts file, as "ssh-ed25519 AAAA…", or null
+  // when it holds none.
+  static keyIn(text: string) {
+    const [, type, base64] = text.split('\n').find((line) => line.trim())?.trim().split(/\s+/) ?? [];
+    return type && base64 ? `${type} ${base64}` : null;
   }
 
   // The addresses that a line of known_hosts is for, as it names them.

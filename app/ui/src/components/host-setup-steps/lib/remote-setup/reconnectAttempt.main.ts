@@ -6,18 +6,16 @@
 import type { PairingRequest } from '../../../../lib/bridge.ts';
 import type { HostReach } from '../../../../lib/host-reach/hostReach.main.ts';
 import { HostServerConnection, type ConnectCommand } from '../../../../lib/hostServerConnection.main.ts';
-import { WrongHostKind } from '../../../../lib/wrongHostKind.main.ts';
+import { Ssh } from '../../../../lib/ssh/ssh.main.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
-import { PairingAttempt, type PairingOutcome } from './pairingAttempt.main.ts';
+import { ConnectFailures, type ConnectFailure } from './connectFailures.main.ts';
 
 // How an attempt at reconnecting ended:
 // - 'connected': the host server answered, on the host whose key the app has.
 // - 'unknown': the SSH server there proved another host key, so it may be another host, or
 //   the same one set up anew, which only pairing with it can tell.
-// - 'dropped', 'refused' or 'failed', as an attempt at pairing ends (see PairingOutcome). A
-//   host server from an older version of the app counts as refused too, as the command
-//   updates it.
-export type ReconnectOutcome = { kind: 'connected' } | { kind: 'unknown' } | Exclude<PairingOutcome, { kind: 'paired' }>;
+// - 'dropped', 'refused' or 'failed', as any attempt at connecting may (see ConnectFailure).
+export type ReconnectOutcome = { kind: 'connected' } | { kind: 'unknown' } | ConnectFailure;
 
 export class ReconnectAttempt {
   private readonly hostReach: HostReach;
@@ -48,19 +46,10 @@ export class ReconnectAttempt {
       (await HostServerConnection.open(command, this.request.kind)).close();
       return { kind: 'connected' };
     } catch (error) {
-      return ReconnectAttempt.outcomeOf(error, this.request);
+      if (error instanceof Error && Ssh.showedAnotherKey(error.message)) return { kind: 'unknown' };
+      return ConnectFailures.of(error, this.request);
     } finally {
       signal.removeEventListener('abort', stop);
     }
-  }
-
-  // How the attempt at the host that request names ended, by error, which kept the
-  // connection from opening: what ssh said last, or the host server, for tests.
-  static outcomeOf(error: unknown, { kind, address, port }: PairingRequest): ReconnectOutcome {
-    const said = error instanceof Error ? error.message : String(error);
-    if (said.includes('Host key verification failed')) return { kind: 'unknown' };
-    if (WrongHostKind.isSaid(said)) return { kind: 'failed', problem: SetupProblems.wrongKind(kind, address, port) };
-    if (SetupProblems.isNewer(said)) return { kind: 'failed', problem: SetupProblems.newer(kind, address) };
-    return { kind: PairingAttempt.wasRefused(said) || SetupProblems.isAnotherVersion(error) ? 'refused' : 'dropped' };
   }
 }

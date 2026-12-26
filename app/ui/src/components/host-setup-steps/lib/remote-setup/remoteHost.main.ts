@@ -2,17 +2,12 @@
 // Electron: a remote host, at the address and port you gave Add a container, Add a host or
 // Reconnect, where the app looks for the host server that its command starts, and pairs with
 // it, over SSH (see RemoteSetup). Paired with it, the app trusts the host key it proved, and
-// it alone there, from then on (KnownHosts.pin). With a host it has already, it first tries the
+// it alone there, from then on (Ssh.trust). With a host it has already, it first tries the
 // host key it trusts, as one that still has the app's key needs no pairing (reconnect).
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { AppKey } from '../../../../lib/appKey.main.ts';
-import { RealHostReach } from '../../../../lib/host-reach/realHostReach.main.ts';
-import { KnownHosts } from '../../../../lib/knownHosts.main.ts';
 import type { PairingRequest } from '../../../../lib/bridge.ts';
+import { RealHostReach } from '../../../../lib/host-reach/realHostReach.main.ts';
 import { HostLine } from '../../../../lib/hostLine.ts';
-import { Ssh } from '../../../../lib/ssh.main.ts';
+import { Ssh, type FirstLogin } from '../../../../lib/ssh/ssh.main.ts';
 import { PortProbe, type PortAnswer } from '../portProbe.main.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
 import { PairingAttempt, type PairingOutcome } from './pairingAttempt.main.ts';
@@ -30,11 +25,13 @@ export type RemoteReconnection = RemotePairing | Exclude<ReconnectOutcome, { kin
 export class RemoteHost {
   private readonly request: PairingRequest;
   private readonly folder: string;
+  private readonly ssh: Ssh;
 
   // The host that request names, for the app whose files are in its data folder (folder).
   constructor(request: PairingRequest, folder: string) {
     this.request = request;
     this.folder = folder;
+    this.ssh = new Ssh(folder);
   }
 
   // What's at the address and port now. signal ends the look.
@@ -60,19 +57,23 @@ export class RemoteHost {
   async pair(signal: AbortSignal): Promise<RemotePairing> {
     let appKey: string;
     try {
-      appKey = await AppKey.publicKey(this.folder);
+      appKey = await this.ssh.publicKey();
     } catch (error) {
       return { kind: 'failed', problem: SetupProblems.ofKey(error) };
     }
     signal.throwIfAborted();
-    const knownHosts = path.join(AppKey.folderIn(this.folder), `known_hosts.pairing-${crypto.randomUUID()}`);
-    const attempt = new PairingAttempt(this.folder, appKey, this.request, knownHosts);
-    signal.addEventListener('abort', attempt.stop, { once: true });
-    const outcome = await attempt.result();
-    signal.removeEventListener('abort', attempt.stop);
-    await fs.promises.rm(knownHosts, { force: true });
-    if (outcome.kind !== 'paired') return outcome;
-    return this.trust(outcome.hostKey, outcome.user);
+    let login: FirstLogin;
+    try {
+      login = await this.ssh.firstLogin(this.request.address, this.request.port);
+    } catch (error) {
+      return { kind: 'failed', problem: SetupProblems.ofSsh(error) };
+    }
+    try {
+      const outcome = await new PairingAttempt(login, appKey, this.request).run(signal);
+      return outcome.kind === 'paired' ? await this.trust(outcome.hostKey, outcome.user) : outcome;
+    } finally {
+      await login.end();
+    }
   }
 
   // Trusts the host key (hostKey) from now on, and gives the line that reaches the host, where
@@ -81,7 +82,7 @@ export class RemoteHost {
     const { address, port } = this.request;
     const target = { kind: 'ssh' as const, user: Ssh.USER, addresses: [{ host: address, port }], hostKey };
     try {
-      await KnownHosts.pin(this.folder, target);
+      await this.ssh.trust(target);
     } catch (error) {
       return { kind: 'failed', problem: SetupProblems.ofKeeping(error) };
     }
