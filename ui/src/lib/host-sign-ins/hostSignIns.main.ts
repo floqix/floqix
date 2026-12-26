@@ -8,9 +8,8 @@
 // fails (signedOut), when there's no Claude Code (notInstalled), and when Claude has answered
 // (works).
 //
-// Each works over the app's connection to its host (HostConnections), so one is made the
-// first time it's asked for, and again once the app reaches the host another way, and
-// stopped once the host goes.
+// Each works over the app's connection to its host (HostConnections), made the first time
+// it's asked for, and stopped once the host goes.
 //
 // claude's page opens in the browser on the local machine, or in an app started with
 // --mock-hosts, whose hosts are mocks, in a mock of it (MockBrowser).
@@ -64,14 +63,13 @@ export class HostSignIns {
     HostSignIns.of(id)?.notInstalled();
   }
 
-  // The sign-in on the host whose ID is id, over the connection the app has to it now, or
-  // undefined when the app has no such host.
+  // The sign-in on the host whose ID is id, over the app's connection to it, or undefined
+  // when the app has no such host.
   private static of(id: number) {
     const connection = HostConnections.of(id);
     if (!connection) return undefined;
-    const now = HostSignIns.signIns.get(id);
-    if (now?.connection === connection) return now;
-    now?.stop();
+    const made = HostSignIns.signIns.get(id);
+    if (made) return made;
     const signIn = new ClaudeSignIn(connection, (url) => HostSignIns.browser.open(url), (state) => HostSignIns.tell(id, state));
     HostSignIns.signIns.set(id, signIn);
     return signIn;

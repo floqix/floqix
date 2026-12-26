@@ -27,10 +27,10 @@ export class HostConnection {
   // LocalHostServer), which the page has none for.
   static readonly LOCAL_MACHINE: Host = { id: 0, name: 'your local machine', address: 'localhost' };
 
-  // The host, as the page keeps it (see Host).
-  readonly host: Host;
-  // Opens a connection to the host's server, or rejects with what kept it from opening.
-  private readonly open: () => Promise<HostServerConnection>;
+  // The host, and what opens a connection to its server, or rejects with what kept it from
+  // opening, until the host moves (see moveTo).
+  private now: Host;
+  private open: () => Promise<HostServerConnection>;
   private readonly names: HostProcessNames;
   private readonly delay = new ReconnectDelay();
   // The processes the app runs on the host, by their names there.
@@ -53,9 +53,14 @@ export class HostConnection {
   // The connection to host, which open makes, with names for the app's processes there.
   // It's offline until it has tried (see connect).
   constructor(host: Host, open: () => Promise<HostServerConnection>, names: HostProcessNames) {
-    this.host = host;
+    this.now = host;
     this.open = open;
     this.names = names;
+  }
+
+  // The host, as the page keeps it (see Host).
+  get host() {
+    return this.now;
   }
 
   // Whether the app can reach the host: connected while it can; connecting while it tries
@@ -95,6 +100,21 @@ export class HostConnection {
     if (asked) this.asked = true;
     if (!this.trying) void this.tryToConnect();
     this.tellStatus();
+  }
+
+  // The app reaches the host another way from now on (host), through the connections that
+  // open makes, as when it has another address, or was set up again. It lets go of the
+  // connection it has and connects there at once, as you asked for it. Its processes there
+  // are kept, and each is taken up where it was, or finds that it has ended, as when the
+  // host's container was recreated.
+  moveTo(host: Host, open: () => Promise<HostServerConnection>) {
+    const { server } = this;
+    this.now = host;
+    this.open = open;
+    this.server = undefined;
+    this.trying = false;
+    server?.close();
+    this.connect(true);
   }
 
   // Resolves once the app has a connection to the host: now, or as the next one is made.
@@ -162,25 +182,33 @@ export class HostConnection {
     server?.close();
   }
 
-  // Tries to reach the host, and takes up the connection made, or else tries again later.
-  // An attempt you asked for that fails says why in the app's log.
+  // Tries to reach the host, and takes up the connection made, or else tries again later. An
+  // attempt still under way as the host moves (see moveTo) comes to nothing.
   private async tryToConnect() {
+    const { open } = this;
     this.trying = true;
     clearTimeout(this.retry);
     try {
-      const server = await this.open();
-      if (this.closed) server.close();
+      const server = await open();
+      if (this.closed || open !== this.open) server.close();
       else this.connected(server);
     } catch (error) {
-      const why = error instanceof Error ? error.message : String(error);
-      if (this.asked) console.error(`Couldn't reach ${this.host.name}: ${why}`);
-      for (const process of [...this.processes.values()]) process.unreached?.(why);
-      this.retryLater();
+      if (open === this.open) this.unreached(error instanceof Error ? error.message : String(error));
     } finally {
-      this.trying = false;
-      this.asked = false;
-      this.tellStatus();
+      if (open === this.open) {
+        this.trying = false;
+        this.asked = false;
+        this.tellStatus();
+      }
     }
+  }
+
+  // The app couldn't reach the host (why): each process is told so, and the app tries again
+  // later. An attempt you asked for says why in the app's log.
+  private unreached(why: string) {
+    if (this.asked) console.error(`Couldn't reach ${this.host.name}: ${why}`);
+    for (const process of [...this.processes.values()]) process.unreached?.(why);
+    this.retryLater();
   }
 
   // Takes up a connection just made (server): each process is told of it, and handed its

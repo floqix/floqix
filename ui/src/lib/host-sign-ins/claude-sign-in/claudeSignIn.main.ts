@@ -37,7 +37,7 @@ type SignInPress = { way: SignInWay; login: ClaudeLogin };
 
 export class ClaudeSignIn {
   // The app's connection to the host.
-  readonly connection: HostConnection;
+  private readonly connection: HostConnection;
   private readonly openPage: (url: string) => void;
   private readonly onState: (state: SignInState) => void;
   private now: SignInState = { step: 'checking' };

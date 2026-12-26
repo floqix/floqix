@@ -2,6 +2,7 @@
 // host-server connect, as docker exec and ssh join one on a host (see TestHostServer).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
+import { setImmediate } from 'node:timers/promises';
 import type { ProcessEvent } from '../../../../host/src/protocol.ts';
 import { Testing } from '../../../../host/src/testing.ts';
 import type { Host, HostStatus } from '../bridge.ts';
@@ -12,6 +13,8 @@ import type { HostProcess } from '../interfaces/HostProcess.main.ts';
 import { TestHostServer } from '../testHostServer.main.ts';
 
 const HOST: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
+// The same host, at another address.
+const MOVED: Host = { id: 1, name: 'gpu-01', address: 'gpu-01', reach: 'localhost' };
 
 // The names of this copy of the app's processes, and of another's, as on another machine.
 const OWN = new HostProcessNames('0123abcd');
@@ -172,6 +175,59 @@ test('says once it has connected, to what waits for that', async (t) => {
 
   // Then
   assert.equal(status, 'connected');
+});
+
+test("moving to the host's new address keeps the app's processes there running", async (t) => {
+  // Given
+  const { server, connection, told } = await hostConnection(t);
+  connection.run(new StartingProcess(server.folder));
+  connection.connect();
+  await Testing.waitFor(() => server.processes.list().some((each) => each.running));
+
+  // When
+  connection.moveTo(MOVED, async () => HostServerConnection.open(await server.connectCommand(), 'container'));
+  await Testing.waitFor(() => told.length === 3);
+
+  // Then
+  const after = { host: connection.host, told, running: server.processes.list().map((each) => each.running) };
+  assert.deepEqual(after, { host: MOVED, told: ['connected', 'connecting', 'connected'], running: [true] });
+});
+
+test('an attempt under way as the host moves comes to nothing', async (t) => {
+  // Given
+  const server = await TestHostServer.start();
+  t.after(() => server.stop());
+  const open = async () => HostServerConnection.open(await server.connectCommand(), 'container');
+  const before = Promise.withResolvers<HostServerConnection>();
+  const connection = new HostConnection(HOST, () => before.promise, OWN);
+  t.after(() => connection.close());
+  connection.connect();
+  connection.moveTo(MOVED, open);
+  await connection.untilConnected();
+  const late = await open();
+
+  // When
+  before.resolve(late);
+  await Testing.waitFor(() => late.isClosed());
+
+  // Then
+  assert.equal(connection.status(), 'connected');
+});
+
+test('an attempt under way as the host moves that fails leaves the new one going', async (t) => {
+  // Given
+  const before = Promise.withResolvers<HostServerConnection>();
+  const connection = new HostConnection(HOST, () => before.promise, OWN);
+  t.after(() => connection.close());
+  connection.connect();
+  connection.moveTo(MOVED, () => new Promise(() => {}));
+
+  // When
+  before.reject(new Error('Nothing answered at build-box.'));
+  await setImmediate();
+
+  // Then
+  assert.equal(connection.status(), 'connecting');
 });
 
 test("closing ends the app's processes on the host", async (t) => {
