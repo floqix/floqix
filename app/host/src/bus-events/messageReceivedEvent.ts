@@ -17,4 +17,19 @@ export class MessageReceivedEvent extends BusEvent {
     this.input = input;
     this.data = data;
   }
+
+  // The message as what its line says.
+  override metadata() {
+    const { process, input, data } = this;
+    return { process, input, data: MessageReceivedEvent.parsed(data) };
+  }
+
+  // What line says as JSON, or line as it is when it isn't any, which the server doesn't check.
+  private static parsed(line: string): unknown {
+    try {
+      return JSON.parse(line);
+    } catch {
+      return line;
+    }
+  }
 }

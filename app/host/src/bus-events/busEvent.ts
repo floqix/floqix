@@ -18,4 +18,12 @@ export abstract class BusEvent {
   // until-consumed, it stays until the first subscriber has consumed it, however long that
   // takes, and no other gets it (see UnconsumedEvents).
   readonly retention: Retention = 'none';
+
+  // The event's details, as JSON can hold them, for whoever looks at them once it's gone (see
+  // BusEventStore): the fields that its class adds to those here. A class overrides this when one
+  // of its fields isn't data, or reads better another way.
+  metadata(): Record<string, unknown> {
+    const { occurredAt, retention, ...details }: BusEvent = this;
+    return details;
+  }
 }

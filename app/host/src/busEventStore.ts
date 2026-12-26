@@ -1,14 +1,16 @@
-// The events that the event bus has received, on disk, along with when each was removed from it,
+// The events that an event bus has received, on disk, along with when each was removed from it,
 // for the app to list on its Performance page. The bus tells it of both itself (see EventBus).
 // It's no subscriber, as one that's handed an event that stays until it's consumed consumes it.
+// Each bus has a store of its own, the host server's and the app's (see AppEventBus in the app's
+// src/lib/).
 //
-// They're in an SQLite database in the host server's data folder, so they outlast the server, and
-// two servers can write to it at once, as on the local machine, where two copies of the app can
-// share that folder. Nothing deletes any of them yet.
+// They're in an SQLite database in the data folder of the program whose bus it is, so they outlast
+// the program, and two can write to it at once, as two copies of the app can share a data folder.
+// Nothing deletes any of them yet.
 //
 // What the store can't write, such as when the disk is full, is only logged: the bus passes the
 // event on all the same. It opens the database as it first needs it, and tries again the next
-// time when it can't, so the server starts and runs without it too.
+// time when it can't, so the program starts and runs without it too.
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -23,8 +25,12 @@ export class BusEventStore {
   // The database's file, in the data folder.
   private static readonly FILE = 'bus-events.db';
 
-  // How long a write waits for another server's to end, in ms.
+  // How long a write waits for another program's to end, in ms.
   private static readonly BUSY_MS = 250;
+
+  // How much of each string in an event's metadata it keeps, in characters, as a message to Claude
+  // can be of any length, and the app gets the metadata of every event it lists.
+  private static readonly STRING_LENGTH = 1_000;
 
   // With a write-ahead log, a write waits neither for the disk nor for a read, and the database
   // stays intact when the machine loses power, though the last events may be missing. An event
@@ -43,7 +49,7 @@ export class BusEventStore {
     CREATE INDEX IF NOT EXISTS events_as_listed ON events (on_bus, received_at);
   `;
 
-  private readonly folder: string;
+  private readonly folder: string | (() => string);
   private readonly log: (message: string) => void;
   // The database, once it has been needed, until the store closes.
   private opened: DatabaseSync | undefined;
@@ -51,9 +57,10 @@ export class BusEventStore {
   // The ID in the database of each event that's on the bus now.
   private readonly idsOnBus = new Map<BusEvent, number | bigint>();
 
-  // The store in folder, the server's data folder, which is made if it isn't there. log is told
-  // of what can't be written.
-  constructor(folder: string, log: (message: string) => void = () => {}) {
+  // The store in folder, the program's data folder, which is made if it isn't there, or in the
+  // one that folder gives as the database is first needed, where the program doesn't know it
+  // sooner. log is told of what can't be written.
+  constructor(folder: string | (() => string), log: (message: string) => void = () => {}) {
     this.folder = folder;
     this.log = log;
   }
@@ -99,7 +106,7 @@ export class BusEventStore {
     return { events: rows.map(BusEventStore.eventOf), ...counts, revision };
   }
 
-  // The server stops, and with it the bus, so the events that are still on it are gone too. The
+  // The program stops, and with it the bus, so the events that are still on it are gone too. The
   // store writes nothing more.
   close() {
     for (const event of [...this.idsOnBus.keys()]) this.removed(event);
@@ -119,14 +126,15 @@ export class BusEventStore {
   }
 
   private database() {
-    if (this.closed) throw new Error('The host server is stopping.');
+    if (this.closed) throw new Error('The event store is closed.');
     this.opened ??= this.open();
     return this.opened;
   }
 
   private open() {
-    fs.mkdirSync(this.folder, { recursive: true });
-    const database = new DatabaseSync(path.join(this.folder, BusEventStore.FILE), { timeout: BusEventStore.BUSY_MS });
+    const folder = typeof this.folder === 'string' ? this.folder : this.folder();
+    fs.mkdirSync(folder, { recursive: true });
+    const database = new DatabaseSync(path.join(folder, BusEventStore.FILE), { timeout: BusEventStore.BUSY_MS });
     try {
       database.exec(BusEventStore.SCHEMA);
       BusEventStore.recover(database);
@@ -137,9 +145,9 @@ export class BusEventStore {
     return database;
   }
 
-  // The events that were on the bus as a server was killed are gone with it, at a time that no
-  // one knows. One that's on the bus of another server that shares the database still gets its
-  // time, as that server removes it.
+  // The events that were on the bus as its program was killed are gone with it, at a time that no
+  // one knows. One that's on the bus of another program that shares the database still gets its
+  // time, as that program removes it.
   private static recover(database: DatabaseSync) {
     database.exec('UPDATE events SET on_bus = 0 WHERE on_bus = 1');
   }
@@ -161,10 +169,26 @@ export class BusEventStore {
     return [...Object.values(parts ?? {}), limit].join('-');
   }
 
-  // The details of event that its class has, as JSON.
+  // The metadata of event as JSON, with only the start of each long string, and of the bytes of an
+  // image, which nobody reads and can be megabytes, only how many characters they take.
   private static metadataOf(event: BusEvent) {
-    const { occurredAt, retention, ...metadata } = event;
-    return JSON.stringify(metadata);
+    return JSON.stringify(event.metadata(), (_name, value: unknown) => {
+      if (typeof value === 'string') return BusEventStore.startOf(value);
+      if (BusEventStore.isImageSource(value)) return { ...value, data: `(${value.data.length.toLocaleString('en-US')} characters)` };
+      return value;
+    });
+  }
+
+  // text, or when it's longer than the store keeps, its start, with how much of it that is.
+  private static startOf(text: string) {
+    const kept = BusEventStore.STRING_LENGTH;
+    if (text.length <= kept) return text;
+    return `${text.slice(0, kept)}… (the first ${kept.toLocaleString('en-US')} of ${text.length.toLocaleString('en-US')} characters)`;
+  }
+
+  // Whether value has the bytes of an image in a message to Claude, in base64, as claude takes them.
+  private static isImageSource(value: unknown): value is { type: 'base64'; data: string } {
+    return typeof value === 'object' && value !== null && 'type' in value && value.type === 'base64' && 'data' in value && typeof value.data === 'string';
   }
 
   private static eventOf({ id, type, metadata, receivedAt, onBus, removedAt }: EventRow): StoredBusEvent {

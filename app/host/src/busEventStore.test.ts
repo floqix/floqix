@@ -1,9 +1,10 @@
-// Tests for the store of the events that the event bus has received (busEventStore.ts), each with
+// Tests for the store of the events that an event bus has received (busEventStore.ts), each with
 // a database of its own, in a folder of its own. What the bus tells the store, and when, is in
 // event-bus/eventBus.test.ts.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test, type TestContext } from 'node:test';
+import { MessageReceivedEvent } from './bus-events/messageReceivedEvent.ts';
 import { ProcessEventLostEvent } from './bus-events/processEventLostEvent.ts';
 import { SessionStateChangedEvent } from './bus-events/sessionStateChangedEvent.ts';
 import { BusEventStore } from './busEventStore.ts';
@@ -16,7 +17,8 @@ function mockTime(t: TestContext) {
   t.mock.timers.enable({ apis: ['Date'], now: NOW });
 }
 
-// A folder that goes once the test ends, and with it, the stores there that the test has open.
+// A folder that goes once the test ends, and with it, the stores there that the test has open. One
+// can be given the folder in another way (where).
 function dataFolder(t: TestContext) {
   const folder = Testing.tempFolder();
   const stores: BusEventStore[] = [];
@@ -24,8 +26,8 @@ function dataFolder(t: TestContext) {
     for (const store of stores) store.close();
     fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10 });
   });
-  const open = (log?: (message: string) => void) => {
-    const store = new BusEventStore(folder, log);
+  const open = (log?: (message: string) => void, where: string | (() => string) = folder) => {
+    const store = new BusEventStore(where, log);
     stores.push(store);
     return store;
   };
@@ -76,6 +78,34 @@ test('lists an event that was removed from the bus, with when that was', (t) => 
   // Then
   const removed = { id: 1, type: 'ProcessEventLostEvent', metadata: { process: 'claude' }, receivedAt: NOW, onBus: false, removedAt: NOW + 1500 };
   assert.deepEqual(list, { events: [removed], count: 1, onBus: 0, revision: list?.revision });
+});
+
+test('has a string of 1,000 characters whole, and only the start of a longer one', (t) => {
+  // Given
+  mockTime(t);
+  const store = dataFolder(t).open();
+  receive(t, store, 'a'.repeat(1_000), 0);
+  receive(t, store, 'b'.repeat(1_234_567), 1000);
+
+  // When
+  const processes = processesIn(store);
+
+  // Then
+  assert.deepEqual(processes, [`${'b'.repeat(1_000)}… (the first 1,000 of 1,234,567 characters)`, 'a'.repeat(1_000)]);
+});
+
+test('has how long an image in a message is, rather than its bytes', (t) => {
+  // Given
+  mockTime(t);
+  const store = dataFolder(t).open();
+  const messageWith = (data: string) => ({ content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data } }, { type: 'text', text: 'Water these' }] });
+  store.received(new MessageReceivedEvent('claude', 1, JSON.stringify(messageWith('iVBORw0K'.repeat(1_000)))));
+
+  // When
+  const metadata = store.list(100)?.events.map((event) => event.metadata);
+
+  // Then
+  assert.deepEqual(metadata, [{ process: 'claude', input: 1, data: messageWith('(8,000 characters)') }]);
 });
 
 test('lists the events still on the bus first, then the rest, each the newest first', (t) => {
@@ -150,6 +180,22 @@ test('gives a new list once another event has come, one has been removed, or mor
 
   // Then
   assert.equal([withAnother, withOneRemoved, withMore].includes(undefined), false);
+});
+
+test('stores events in the folder that it asks for as it first needs one', (t) => {
+  // Given
+  mockTime(t);
+  const { folder, open } = dataFolder(t);
+  // Not known yet as the store is made, as the app's data folder isn't.
+  let known = '';
+  const store = open(undefined, () => known);
+  known = folder;
+
+  // When
+  receive(t, store, 'claude', 0);
+
+  // Then
+  assert.deepEqual(processesIn(open()), ['claude']);
 });
 
 test('has the events from before its server restarted', (t) => {

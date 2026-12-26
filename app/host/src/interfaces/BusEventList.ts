@@ -1,7 +1,7 @@
 import type { StoredBusEvent } from './StoredBusEvent.ts';
 
-// The newest of the events that the event bus of a host server has received, as its store of
-// them has them (see BusEventStore.list).
+// The newest of the events that an event bus has received, as its store has them (see
+// BusEventStore.list).
 export interface BusEventList {
   // As many as were asked for: first those still on the bus, then the rest, each the newest
   // first.
