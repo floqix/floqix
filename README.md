@@ -37,7 +37,7 @@ A project can have a limit on how many of its sessions run at the same time, und
 
 Each session keeps one Claude Code process running from one message to the next, so what you've allowed, the tools it has loaded and the commands it left running in the background are still there for your next message.
 
-In any session, you can ask Claude about the others, such as which ones are waiting for you, as it can list them all, whether they run on your local machine, in a container or on an SSH host.
+In any session, you can ask Claude about the others, such as which ones are waiting for you, as it can list them all, whether they run on your local machine, in a container or on an SSH host. It can also read what was said in its own project's sessions. To read another project's, it asks you first, and what you allow holds until you revoke it in the Settings page's Project access tab.
 
 ### Every step in view
 
