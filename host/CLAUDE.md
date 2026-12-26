@@ -123,7 +123,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 
 ## The event bus
 
-As the user asked, a part of the host server that has something to tell others publishes it on an event bus (`EventBus`, in `src/event-bus/`), as an event, and every part that subscribes to its kind gets it. Publishers and subscribers know nothing of each other, only of the bus and the events. Each kind of event is a class in `src/bus-events/` that extends `BusEvent` with its own details. So far there's one, `SessionStateChangedEvent` (see "A session's state"), and nothing subscribes to it yet. The user wants the statuses of pull requests and commits, notifications and each project's concurrency limit to work through the bus later.
+As the user asked, a part of the host server that has something to tell others publishes it on an event bus (`EventBus`, in `src/event-bus/`), as an event, and every part that subscribes to its kind gets it. Publishers and subscribers know nothing of each other, only of the bus and the events. Each kind of event is a class in `src/bus-events/` that extends `BusEvent` with its own details. So far there are two: `SessionStateChangedEvent` (see "A session's state"), which nothing subscribes to yet, and `ProcessEventLostEvent`, that an event of a process couldn't be kept, which `HostHealth` does (see "Health checks"). The user wants the statuses of pull requests and commits, notifications and each project's concurrency limit to work through the bus later.
 
 - The server has one bus, which `serve` and `stdio` each make and hand on to what publishes or subscribes, through its constructor. So it's the same in a container, on an SSH host and on the local machine.
 - To publish, call `eventBus.publish(new SessionStateChangedEvent(…))` where it happens. It returns before any subscriber has the event. For a new kind, write its class, named for what happened.
@@ -174,7 +174,7 @@ How it goes:
 - As the user asked, no check sends Claude a message, and nothing finds out why claude doesn't work. The reasons that the checks do give go to the server's log, once each. So whether Anthropic accepts the sign-in, only a chat can tell, as `claude auth status` reads the one that's saved.
 - Don't add a check that uses the sign-in, such as one that asks for the usage: claude renews one that's about to expire, and until Claude Code 2.1.352, stopping it as it did could sign the host out. For the same reason, the server never stops a `claude auth status`, however long it takes.
 - The checks run in rounds, while an app that has asked is connected. A round that fails is tried again after five seconds, and counts once three in a row have failed, so that a blip changes nothing. While the host is unhealthy, there's one a minute, and one that passes puts it right.
-- A round that the app asks for (`now`) counts by itself. The server also has one run when it can't store an event of a claude, as on a full disk, as the chat only goes quiet then.
+- A round that the app asks for (`now`) counts by itself. The server also has one run, once a minute at most, when it can't store an event of a claude (`ProcessEventLostEvent`), as on a full disk, as the chat only goes quiet then.
 - `health` is answered at once, with what was last found, whatever the checks are doing. So when no answer comes, the server hangs, or it's gone.
 
 ## One model for containers and SSH hosts

@@ -4,13 +4,15 @@
 // yet (see install). Each event of a process gets a sequence number and is kept on disk (see
 // ProcessFiles), so the app can catch up on what it missed, and each input the app writes
 // has a sequence number, so it's written once however often the app sends it. The state of the
-// session that each claude works in is published on the event bus (see SessionStatePublisher).
+// session that each claude works in is published on the event bus (see SessionStatePublisher),
+// and so is that an event is lost, as it couldn't be kept (see ProcessEventLostEvent).
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { BrowserLinks } from './browserLinks.ts';
+import { ProcessEventLostEvent } from '../bus-events/processEventLostEvent.ts';
 import type { ClaudeCli } from '../claude-cli/claudeCli.ts';
 import type { ClaudeInstaller } from '../claude-installer/claudeInstaller.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
@@ -39,7 +41,6 @@ export class Processes {
   private readonly browser: string;
   private readonly eventBus: EventBus;
   private readonly log: (message: string) => void;
-  private readonly onEventLost: () => void;
 
   // The processes, kept in the folder dataDir: those from before the server last started,
   // from their files, and those started since.
@@ -50,7 +51,6 @@ export class Processes {
     browser = '/usr/local/bin/host-server-browser',
     eventBus = new EventBus(),
     log = () => {},
-    onEventLost = () => {},
   }: ProcessesOptions) {
     this.files = new ProcessFiles(dataDir);
     this.claude = claude;
@@ -58,7 +58,6 @@ export class Processes {
     this.browser = browser;
     this.eventBus = eventBus;
     this.log = log;
-    this.onEventLost = onEventLost;
     this.addFromBefore();
   }
 
@@ -116,7 +115,7 @@ export class Processes {
       proc.events.append(line);
     } catch (error) {
       this.log(`couldn't keep an event of ${proc.name}: ${error instanceof Error ? error.message : String(error)}`);
-      this.onEventLost();
+      this.eventBus.publish(new ProcessEventLostEvent(proc.name));
       return;
     }
     if (body.type === 'exit') proc.exit = { code: body.code, signal: body.signal, ...(body.lost ? { lost: true } : {}) };

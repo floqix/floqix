@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
+import { ProcessEventLostEvent } from './bus-events/processEventLostEvent.ts';
+import { EventBus } from './event-bus/eventBus.ts';
 import { MockHealthChecks } from './health-checks/mockHealthChecks.ts';
 import { HostHealth } from './hostHealth.ts';
 import type { HealthProblem } from './interfaces/HealthProblem.ts';
@@ -24,13 +26,22 @@ async function pass(t: TestContext, ms: number) {
   await settled();
 }
 
-// A host's health, checked by checks, a mock, with what it logs. The time passes only as the test
-// t has it.
+// Publishes on eventBus that an event of a process is lost, and resolves once what that starts
+// has finished, which it does after the bus has handed the event over.
+async function loseEvent(eventBus: EventBus) {
+  eventBus.publish(new ProcessEventLostEvent('chat'));
+  await settled();
+  await settled();
+}
+
+// A host's health, checked by checks, a mock, with the event bus it hears of what goes wrong on,
+// and what it logs. The time passes only as the test t has it.
 function newHealth(t: TestContext) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.UTC(2026, 11, 26) });
   const checks = new MockHealthChecks();
+  const eventBus = new EventBus();
   const logged: string[] = [];
-  return { checks, logged, health: new HostHealth(checks, (message) => logged.push(message)) };
+  return { checks, eventBus, logged, health: new HostHealth(checks, eventBus, (message) => logged.push(message)) };
 }
 
 // The same, once app has asked and the first round has passed.
@@ -298,14 +309,13 @@ test('forgets what it found once all who asked have left', async (t) => {
   assert.equal(report, undefined);
 });
 
-test('checks again when something goes wrong that no app can see', async (t) => {
+test('checks again when an event of a process is lost, which no app can see', async (t) => {
   // Given
-  const { health, checks, app } = await healthy(t);
+  const { health, checks, eventBus, app } = await healthy(t);
   checks.found = [FULL_DISK];
 
   // When
-  health.recheck();
-  await settled();
+  await loseEvent(eventBus);
 
   // Then
   assert.deepEqual(health.report(app)?.failed, ['disk']);
@@ -313,14 +323,13 @@ test('checks again when something goes wrong that no app can see', async (t) => 
 
 test('does so once a minute at most', async (t) => {
   // Given
-  const { health, checks } = await healthy(t);
+  const { checks, eventBus } = await healthy(t);
   const runs: number[] = [];
 
   // When
   for (const wait of [0, 0, 59 * SECOND, SECOND]) {
     await pass(t, wait);
-    health.recheck();
-    await settled();
+    await loseEvent(eventBus);
     runs.push(checks.runs());
   }
 
@@ -330,11 +339,10 @@ test('does so once a minute at most', async (t) => {
 
 test('doesn’t while no one asks', async (t) => {
   // Given
-  const { health, checks } = newHealth(t);
+  const { checks, eventBus } = newHealth(t);
 
   // When
-  health.recheck();
-  await settled();
+  await loseEvent(eventBus);
 
   // Then
   assert.equal(checks.runs(), 0);

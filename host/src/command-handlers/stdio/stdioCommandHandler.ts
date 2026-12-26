@@ -26,10 +26,10 @@ export class StdioCommandHandler extends CommandHandler {
 
   async handle() {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-host-server-'));
-    // It leaves out the memory, which only Linux says enough of (see MemoryCheck).
-    const health = new HostHealth(new RealHealthChecks({ memory: false }), ServerLog.write);
     const eventBus = new EventBus(ServerLog.write);
-    const processes = new Processes({ dataDir, browser: ServerSettings.BROWSER, eventBus, log: ServerLog.write, onEventLost: () => health.recheck() });
+    const processes = new Processes({ dataDir, browser: ServerSettings.BROWSER, eventBus, log: ServerLog.write });
+    // It leaves out the memory, which only Linux says enough of (see MemoryCheck).
+    const health = new HostHealth(new RealHealthChecks({ memory: false }), eventBus, ServerLog.write);
     // The app's own host server, so it has no version of its own to tell the app.
     new Connection(process.stdin, process.stdout, processes, ServerLog.write, undefined, ServerSettings.KIND, '', health);
     StopSignals.onStop(async () => {

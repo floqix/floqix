@@ -27,9 +27,9 @@ export class ServeCommandHandler extends CommandHandler {
   async handle() {
     const { SOCKET, DATA, BROWSER, KIND, VERSION, LOGIN, UPDATE_CLAUDE } = ServerSettings;
     if (LOGIN) await LoginEnvironment.enter();
-    const health = new HostHealth(new RealHealthChecks({ dataDir: DATA, memory: true }), ServerLog.write);
     const eventBus = new EventBus(ServerLog.write);
-    const processes = new Processes({ dataDir: DATA, browser: BROWSER, eventBus, log: ServerLog.write, onEventLost: () => health.recheck() });
+    const processes = new Processes({ dataDir: DATA, browser: BROWSER, eventBus, log: ServerLog.write });
+    const health = new HostHealth(new RealHealthChecks({ dataDir: DATA, memory: true }), eventBus, ServerLog.write);
     const server = await Server.listen(SOCKET, processes, ServerLog.write, new Pairing(DATA), KIND, VERSION, health);
     ServerLog.write(`listening at ${SOCKET}, with its records in ${DATA}`);
     const ssh = Ssh.start(DATA, ServerLog.write);

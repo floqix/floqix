@@ -6,6 +6,8 @@
 // A round that fails is tried again soon, and a failure counts only after three rounds in a
 // row, so that a blip changes nothing. One that an app asks for (checkNow), as something there
 // has just gone wrong or been put right, counts by itself. A round that passes always counts.
+import { ProcessEventLostEvent } from './bus-events/processEventLostEvent.ts';
+import { EventBus } from './event-bus/eventBus.ts';
 import type { HealthChecks } from './health-checks/healthChecks.ts';
 import type { ClaudeProgram } from './interfaces/ClaudeProgram.ts';
 import type { HealthProblem } from './interfaces/HealthProblem.ts';
@@ -42,9 +44,12 @@ export class HostHealth {
   // When it last checked again for itself, in ms since 1970.
   private recheckedAt = 0;
 
-  constructor(checks: HealthChecks, log: (message: string) => void = () => {}) {
+  // The health of the host that checks tries, which hears on eventBus what has gone wrong there
+  // that an app can't see, and tells log what fails.
+  constructor(checks: HealthChecks, eventBus = new EventBus(), log: (message: string) => void = () => {}) {
     this.checks = checks;
     this.log = log;
+    eventBus.subscribe(ProcessEventLostEvent, () => this.recheck());
   }
 
   // What the checks last found, or undefined while they have found nothing since the first of
@@ -62,15 +67,6 @@ export class HostHealth {
     this.admit(asker, claude);
     await this.nextRound();
     return this.latest();
-  }
-
-  // Has the checks run again as something has gone wrong here that an app can't see, such as an
-  // event of a claude's that couldn't be kept. That can happen many times a second, so it does
-  // so once a minute at most.
-  recheck() {
-    if (this.askers.size === 0 || Date.now() - this.recheckedAt < HostHealth.RECHECK_MS) return;
-    this.recheckedAt = Date.now();
-    void this.nextRound();
   }
 
   // asker asks no more, as when its connection has closed. Once the last one has left, the
@@ -95,6 +91,14 @@ export class HostHealth {
     if (!this.found) return undefined;
     const { problems, at } = this.found;
     return { failed: problems.map(({ check }) => check), secondsAgo: Math.max(0, Math.round((Date.now() - at) / 1000)) };
+  }
+
+  // Has the checks run again as an event of a process is lost, which an app can't see. That can
+  // happen many times a second, so it does so once a minute at most.
+  private recheck() {
+    if (this.askers.size === 0 || Date.now() - this.recheckedAt < HostHealth.RECHECK_MS) return;
+    this.recheckedAt = Date.now();
+    void this.nextRound();
   }
 
   // Resolves once a round has run that hadn't started yet, which counts by itself: one for all
