@@ -37,9 +37,7 @@ export class SshHostSetup extends HostServerSetup {
     const unit = SshHostSetup.unitOf(fs.readFileSync(SshHostSetup.UNIT, 'utf8'), this.build, port);
     const before = this.service.isRunning() ? this.service.unit() : null;
     if (before === unit) return;
-    if (!SshHostSetup.listensOn(before, port) && !(await PortCheck.isFree(port))) {
-      throw new SetupProblem(`Port ${port} is already in use on this host. Enter another port in the app, then run the command it shows.`);
-    }
+    if (!SshHostSetup.listensOn(before, port) && !(await PortCheck.isFree(port))) throw HostServerSetup.portInUse(port);
     console.log(before === null ? 'Starting the Floqix server, now and each time this host boots…' : 'Restarting the Floqix server…');
     this.service.install(unit);
     this.service.restart();
