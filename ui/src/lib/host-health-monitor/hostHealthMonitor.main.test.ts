@@ -1,6 +1,9 @@
 // HostHealthMonitor, on the app's connection to a mock host server that says how its host is as
 // the test has it (see HealthReportingHostServer). Time passes only as a test has it.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import type { HealthReport } from '../../../../host/src/interfaces/HealthReport.ts';
@@ -9,6 +12,7 @@ import { ClaudeCommand } from '../claudeCommand.main.ts';
 import { HostConnection } from '../host-connection/hostConnection.main.ts';
 import { HostProcessNames } from '../hostProcessNames.main.ts';
 import { HostServerConnection, type ConnectCommand } from '../hostServerConnection.main.ts';
+import { RefusedSignIns } from '../refusedSignIns.main.ts';
 import { HealthReportingHostServer } from './healthReportingHostServer.main.ts';
 import { HostHealthMonitor } from './hostHealthMonitor.main.ts';
 
@@ -32,13 +36,21 @@ async function pass(t: TestContext, ms: number) {
   }
 }
 
+// The hosts where Claude's sign-in was refused, none so far, kept in a folder of the test t's own.
+function refusedSignIns(t: TestContext) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-refused-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  return new RefusedSignIns(folder);
+}
+
 // What watches host, which each attempt to reach joins the app to as open does, once the first
-// attempt has ended, with each thing it has told, in order.
-async function watched(t: TestContext, host: Host, open: () => ConnectCommand) {
+// attempt has ended, with each thing it has told, in order. refused has the hosts where
+// Claude's sign-in was refused before.
+async function watched(t: TestContext, host: Host, open: () => ConnectCommand, refused = refusedSignIns(t)) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const connection = new HostConnection(host, async () => HostServerConnection.open(open(), 'container'), NAMES);
   const told: HostHealth[] = [];
-  const monitor = new HostHealthMonitor(connection, (health) => told.push(health));
+  const monitor = new HostHealthMonitor(connection, refused, (health) => told.push(health));
   t.after(() => monitor.stop());
   t.after(() => connection.close());
   connection.connect();
@@ -48,12 +60,13 @@ async function watched(t: TestContext, host: Host, open: () => ConnectCommand) {
 
 // The same, for a host whose host server says report of it on each connection, with the host
 // server of each connection made so far, and the first of them.
-async function reporting(t: TestContext, report: HealthReport | undefined, host = HOST) {
+async function reporting(t: TestContext, report: HealthReport | undefined, host = HOST, refused?: RefusedSignIns) {
   const servers: HealthReportingHostServer[] = [];
-  const made = await watched(t, host, () => {
+  const open = () => {
     servers.push(new HealthReportingHostServer(report));
     return servers[servers.length - 1];
-  });
+  };
+  const made = await watched(t, host, open, refused);
   return { ...made, servers, server: servers[0] };
 }
 
@@ -368,6 +381,35 @@ test("a host where Claude was refused is unhealthy even when its host server can
 
   // Then
   assert.deepEqual(monitor.health(), { status: 'unhealthy', failed: ['claude'] });
+});
+
+test('a host where Claude was refused is unhealthy still once the app has been opened again', async (t) => {
+  // Given
+  const refused = refusedSignIns(t);
+  refused.add(HOST.id);
+  const { monitor } = await reporting(t, ALL_PASS, HOST, refused);
+
+  // When
+  const health = monitor.health();
+
+  // Then
+  assert.deepEqual(health, { status: 'unhealthy', failed: ['claude'] });
+});
+
+test('a host where Claude was refused is remembered for the app that opens next, until its sign-in works', async (t) => {
+  // Given
+  const refused = refusedSignIns(t);
+  const { monitor } = await reporting(t, ALL_PASS, HOST, refused);
+  const remembered: boolean[] = [];
+
+  // When
+  monitor.signInRefused();
+  remembered.push(refused.has(HOST.id));
+  monitor.signInWorks();
+  remembered.push(refused.has(HOST.id));
+
+  // Then
+  assert.deepEqual(remembered, [true, false]);
 });
 
 test('the check of claude is named once where it fails and Claude was refused too', async (t) => {

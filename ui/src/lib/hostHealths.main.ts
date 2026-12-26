@@ -9,16 +9,20 @@
 // Each host is watched from the moment the app comes to have it, whether or not anything shows
 // how it is, over the app's connection to it (HostConnections). The local machine is from the
 // first time its host server is needed, for a chat there or as the page has it checked.
-import { BrowserWindow } from 'electron';
+import { app, BrowserWindow } from 'electron';
 import type { HostHealth } from './bridge.ts';
 import { Bridge } from './bridge/bridge.main.ts';
 import { HostConnection } from './host-connection/hostConnection.main.ts';
 import { HostConnections } from './host-connections/hostConnections.main.ts';
 import { HostHealthMonitor } from './host-health-monitor/hostHealthMonitor.main.ts';
+import { RefusedSignIns } from './refusedSignIns.main.ts';
 import { SessionStore } from '../services/session-store/sessionStore.main.ts';
 
 export class HostHealths {
   private static readonly monitors = new Map<number, HostHealthMonitor>();
+  // The hosts where Claude's sign-in was refused, read the first time they're needed, once the
+  // app's data folder is known (see refused).
+  private static refusedSignIns: RefusedSignIns | undefined;
 
   // Answers the page, and watches each host, from the moment main.ts imports this file.
   // HostConnections, imported above, hears of the page's hosts first, so a host that has gone
@@ -48,7 +52,7 @@ export class HostHealths {
   private static watch(connection: HostConnection) {
     const { id } = connection.host;
     HostHealths.monitors.get(id)?.stop();
-    const monitor = new HostHealthMonitor(connection, (health) => HostHealths.tell(id, health));
+    const monitor = new HostHealthMonitor(connection, HostHealths.refused(), (health) => HostHealths.tell(id, health));
     HostHealths.monitors.set(id, monitor);
     HostHealths.tell(id, monitor.health());
   }
@@ -59,7 +63,13 @@ export class HostHealths {
       if (monitor.connection.isLocal() || HostConnections.of(id)) continue;
       monitor.stop();
       HostHealths.monitors.delete(id);
+      HostHealths.refused().remove(id);
     }
+  }
+
+  private static refused() {
+    HostHealths.refusedSignIns ??= new RefusedSignIns(app.getPath('userData'));
+    return HostHealths.refusedSignIns;
   }
 
   // Tells every window how the host whose ID is id is now.

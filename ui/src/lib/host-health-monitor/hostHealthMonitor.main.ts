@@ -15,10 +15,12 @@
 // The one thing a host can't find out by itself is that Anthropic refuses its sign-in, as claude
 // there still says it's signed in. A chat finds out (signInRefused), and the host is unhealthy
 // from then on, whatever its own checks say, until Claude answers in a chat there or you've
-// signed in there again (signInWorks).
+// signed in there again (signInWorks). The app remembers it when it's opened again too (see
+// RefusedSignIns).
 import type { HostHealth, HostHealthStatus } from '../bridge.ts';
 import { ClaudeCommand } from '../claudeCommand.main.ts';
 import type { HostConnection } from '../host-connection/hostConnection.main.ts';
+import type { RefusedSignIns } from '../refusedSignIns.main.ts';
 
 export class HostHealthMonitor {
   // How long after the host has said how it is it's asked again, in ms, and how long while its
@@ -32,14 +34,14 @@ export class HostHealthMonitor {
   private static readonly IN_A_ROW = 3;
 
   readonly connection: HostConnection;
+  // The hosts where a chat was refused (see above), this one among them while it holds.
+  private readonly refused: RefusedSignIns;
   private readonly onHealth: (health: HostHealth) => void;
   // The checks that failed there, as the host last said since the app connected to it, or
   // undefined until it has.
   private failed: string[] | undefined;
   // Whether its host server can't say, as one from before the health checks.
   private cantSay = false;
-  // Whether a chat there was refused (see above).
-  private refused = false;
   // Whether the host is to check itself now, as soon as the app is connected to it (see
   // checkNow).
   private checkWanted = false;
@@ -51,10 +53,11 @@ export class HostHealthMonitor {
   private told: string | undefined;
   private stopped = false;
 
-  // Watches the host that connection, just made, is to reach. onHealth is told how it is each
-  // time that changes.
-  constructor(connection: HostConnection, onHealth: (health: HostHealth) => void) {
+  // Watches the host that connection, just made, is to reach, and keeps in refused whether
+  // Claude's sign-in is refused there. onHealth is told how it is each time that changes.
+  constructor(connection: HostConnection, refused: RefusedSignIns, onHealth: (health: HostHealth) => void) {
     this.connection = connection;
+    this.refused = refused;
     this.onHealth = onHealth;
     connection.onStatus(() => this.connectionChanged());
   }
@@ -77,24 +80,21 @@ export class HostHealthMonitor {
   // A chat there was just refused: the account, or the credentials, that claude uses there
   // aren't accepted.
   signInRefused() {
-    this.setRefused(true);
+    this.refused.add(this.connection.host.id);
+    this.tell();
   }
 
   // Claude has just answered in a chat there, or you've just signed in there again, so a
   // refusal from before no longer holds.
   signInWorks() {
-    this.setRefused(false);
+    this.refused.remove(this.connection.host.id);
+    this.tell();
   }
 
   // Watches the host no more, as when the app no longer has it.
   stop() {
     this.stopped = true;
     clearTimeout(this.timer);
-  }
-
-  private setRefused(refused: boolean) {
-    this.refused = refused;
-    this.tell();
   }
 
   private status(): HostHealthStatus {
@@ -109,7 +109,7 @@ export class HostHealthMonitor {
   // The checks that fail there, with claude's among them when a chat was refused.
   private failures() {
     const failed = this.failed ?? [];
-    return this.refused && !failed.includes('claude') ? [...failed, 'claude'] : failed;
+    return this.refused.has(this.connection.host.id) && !failed.includes('claude') ? [...failed, 'claude'] : failed;
   }
 
   private isSilent() {
