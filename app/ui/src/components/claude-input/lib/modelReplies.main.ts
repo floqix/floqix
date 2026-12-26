@@ -4,8 +4,8 @@
 // modelSettings.main.ts, and TabClaude in tabClaude.main.ts).
 import type { ClaudeSettings, ModelChoice } from '../../../lib/bridge.ts';
 import { ModelName } from './modelName.main.ts';
-import type { InitializeReply } from './interfaces/InitializeReply.main.ts';
-import type { SettingsReply } from './interfaces/SettingsReply.main.ts';
+import type { InitializeReply } from '../../../lib/claude-client/interfaces/InitializeReply.main.ts';
+import type { SettingsReply } from '../../../lib/claude-client/interfaces/SettingsReply.main.ts';
 
 export class ModelReplies {
   // The environment variable that sets the effort level, which outranks a level picked in a

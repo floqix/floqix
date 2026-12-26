@@ -1,11 +1,13 @@
 // host-server with no command: runs the server until it's told to stop, as docker stop and
 // systemctl stop do, with SIGTERM. Then it ends every process it runs, which records how each
 // ended, before it goes. It runs the SSH server too, once a key has been authorized, proves the
-// pairing codes that apps' commands left, and checks its host's health for the apps that ask.
+// pairing codes that apps' commands left, dispatches the messages to Claude that come in, and
+// checks its host's health for the apps that ask.
 // What it does as it starts on one kind of host alone is in startup/.
 import { EventBus } from '../../event-bus/eventBus.ts';
 import { RealHealthChecks } from '../../health-checks/real-health-checks/realHealthChecks.ts';
 import { HostHealth } from '../../hostHealth.ts';
+import { MessageDispatcher } from '../../messageDispatcher.ts';
 import { Pairing } from '../../pairing.ts';
 import { Processes } from '../../processes/processes.ts';
 import { Server } from '../../server/server.ts';
@@ -29,6 +31,7 @@ export class ServeCommandHandler extends CommandHandler {
     if (LOGIN) await LoginEnvironment.enter();
     const eventBus = new EventBus(ServerLog.write);
     const processes = new Processes({ dataDir: DATA, browser: BROWSER, eventBus, log: ServerLog.write });
+    new MessageDispatcher(processes, eventBus);
     const health = new HostHealth(new RealHealthChecks({ dataDir: DATA, memory: true }), eventBus, ServerLog.write);
     const server = await Server.listen(SOCKET, processes, ServerLog.write, new Pairing(DATA), KIND, VERSION, health);
     ServerLog.write(`listening at ${SOCKET}, with its records in ${DATA}`);

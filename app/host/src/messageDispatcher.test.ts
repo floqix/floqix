@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { MockClaudeCli } from './claude-cli/mock-claude-cli/mockClaudeCli.ts';
+import { EventBus } from './event-bus/eventBus.ts';
+import { MessageDispatcher } from './messageDispatcher.ts';
+import { Processes } from './processes/processes.ts';
+import { Testing } from './testing.ts';
+
+test('has each message that comes in written to the claude it’s for', async (t) => {
+  // Given
+  const eventBus = new EventBus();
+  const processes = new Processes({ dataDir: Testing.tempFolder(), claude: new MockClaudeCli(), eventBus });
+  t.after(() => processes.shutdown(2000));
+  new MessageDispatcher(processes, eventBus);
+  for (const name of ['first', 'second']) processes.start(name, [], Testing.tempFolder(), { send: () => {} });
+
+  // When
+  // The mock claude exits with the code that a message says (see mockClaudeProgram.ts).
+  processes.receiveMessage('first', 1, 'exit 3\n');
+  processes.receiveMessage('second', 1, 'exit 4\n');
+  await Testing.waitFor(() => processes.list().every(({ running }) => !running));
+
+  // Then
+  const codes = processes.list().map(({ process, exit }) => [process, exit?.code]);
+  assert.deepEqual(codes, [['first', 3], ['second', 4]]);
+});

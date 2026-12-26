@@ -8,14 +8,11 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
+import type { ImageBlock } from '../../../../lib/claude-client/interfaces/ImageBlock.main.ts';
 import { ImageKinds } from '../../../../lib/imageKinds.main.ts';
 import { NameCandidates } from '../../../../lib/nameCandidates.main.ts';
 import { ImageRoom } from './imageRoom.main.ts';
-import type { ImageBlock } from './ImageBlock.main.ts';
-
-// What a message says to claude (see Attachments.messageContent): its text alone, or its
-// images and then its text.
-export type MessageContent = string | (ImageBlock | { type: 'text'; text: string })[];
 
 export class Attachments {
   // Where the files you attach to a message are copied for Claude to read: a folder of

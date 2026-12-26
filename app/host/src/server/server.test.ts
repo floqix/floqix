@@ -7,10 +7,13 @@ import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { MessageReceivedEvent } from '../bus-events/messageReceivedEvent.ts';
 import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
+import { EventBus } from '../event-bus/eventBus.ts';
 import { MockHealthChecks } from '../health-checks/mockHealthChecks.ts';
 import { HostHealth } from '../hostHealth.ts';
+import { MessageDispatcher } from '../messageDispatcher.ts';
 import { Pairing } from '../pairing.ts';
 import { Processes } from '../processes/processes.ts';
 import { Protocol, type HostKind, type Response } from '../protocol.ts';
@@ -23,10 +26,11 @@ const HAS_GIT = !spawnSync('git', ['--version']).error;
 // A server for the test t, which runs the mock claude, and the mock of its installer, at a
 // socket of its own (at), as one that runs on kind, the container unless another is given,
 // and proves the pairing codes of pairing, if it's given any, at version, if it's given one,
-// and checks its host's health, if it's given that. It's closed, and its processes ended, when
-// the test ends.
-async function startServer(t: TestContext, pairing?: Pairing, kind?: HostKind, version?: string, health?: HostHealth) {
-  const processes = new Processes({ dataDir: Testing.tempFolder(), claude: new MockClaudeCli(), claudeInstaller: new MockClaudeInstaller() });
+// and checks its host's health, if it's given that, with an event bus of its own, unless it's
+// given one. It's closed, and its processes ended, when the test ends.
+async function startServer(t: TestContext, pairing?: Pairing, kind?: HostKind, version?: string, health?: HostHealth, eventBus = new EventBus()) {
+  const processes = new Processes({ dataDir: Testing.tempFolder(), claude: new MockClaudeCli(), claudeInstaller: new MockClaudeInstaller(), eventBus });
+  new MessageDispatcher(processes, eventBus);
   const at = Testing.socketPath();
   const server = await Server.listen(at, processes, () => {}, pairing, kind, version, health);
   t.after(async () => {
@@ -469,6 +473,53 @@ test('rejects a folder that isn’t a string', async (t) => {
 
   // Then
   assert.ok(rejected(response, /cwd has to be a string/), JSON.stringify(response));
+});
+
+test('publishes a message to Claude on the event bus, and nothing else that the app writes', async (t) => {
+  // Given
+  const eventBus = new EventBus();
+  const published: string[] = [];
+  eventBus.subscribe(MessageReceivedEvent, ({ data }) => void published.push(data));
+  const app = await connectTo(t, await startServer(t, undefined, undefined, undefined, undefined, eventBus));
+  await app.request('hello', { protocol: Protocol.VERSION });
+  await app.request('start', { process: 'chat', args: [], cwd: Testing.tempFolder() });
+
+  // When
+  await app.request('write', { process: 'chat', input: 1, data: 'hello\n', message: true });
+  await app.request('write', { process: 'chat', input: 2, data: 'exit 0\n' });
+  await app.until(Testing.ended);
+
+  // Then
+  assert.deepEqual(published, ['hello\n']);
+});
+
+test('writes a message to Claude before what the app sends after it', async (t) => {
+  // Given
+  const app = await greeted(t);
+  await app.request('start', { process: 'chat', args: [], cwd: Testing.tempFolder() });
+
+  // When
+  // Together, as the app doesn't wait for one's answer before it sends the next.
+  void app.request('write', { process: 'chat', input: 1, data: 'hello\n', message: true });
+  void app.request('write', { process: 'chat', input: 2, data: 'stop\n' });
+  void app.request('end', { process: 'chat', input: 3 });
+  await app.until(Testing.ended);
+  // After the line that says how it was started.
+  const [, ...rest] = Testing.printed(app.events);
+
+  // Then
+  assert.deepEqual(rest, [{ echo: 'hello' }, { echo: 'stop' }, { bye: true }]);
+});
+
+test('rejects a write whose message isn’t true or false', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.raw('{"id": 15, "method": "write", "params": {"process": "x", "input": 1, "data": "hi", "message": "hi"}}', 15);
+
+  // Then
+  assert.ok(rejected(response, /message has to be true or false/), JSON.stringify(response));
 });
 
 test('sends a connection no events of a process it doesn’t follow', async (t) => {

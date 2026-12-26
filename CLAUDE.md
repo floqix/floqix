@@ -69,7 +69,7 @@ Build the smallest thing that does what was asked. For a "hello world" or a star
 
 As the user asked, sessions in a container and on an SSH host work the same, and share their code, wherever that's feasible. When the user asks for something for one of them, a feature, a fix or a change of wording, ask yourself whether it holds for the other too, whichever word they used. If it does, do both in the same change, without waiting to be asked: it's part of what they asked for, not beyond "Scope".
 
-- Write it once, in what the two share, such as the host server, `HostConnection` and `HostClaudeCli`, rather than once for each. Where they have to differ, keep the difference in one small place, as `HostReach` keeps how the app connects to each. In `app/host/`, that's a folder for each kind (see "Where containers and SSH hosts differ" in `app/host/CLAUDE.md`).
+- Write it once, in what the two share, such as the host server and `HostClient`, which the app does everything on a host through, rather than once for each. Where they have to differ, keep the difference in one small place, as `HostReach` keeps how the app connects to each. In `app/host/`, that's a folder for each kind (see "Where containers and SSH hosts differ" in `app/host/CLAUDE.md`).
 - As the user asked, the two follow one model, and their code diverges only where it's absolutely necessary: where one can't do what the other does. That it's easier to write, or that the code already differs, isn't a reason. That goes for how each is set up, connected to and updated too (see "One model for containers and SSH hosts" in `app/host/CLAUDE.md`). Beyond that they differ only where the user chose so, such as the folder its projects are in, and what the app calls it (see "Projects in a container" in `app/ui/src/components/sidebar/components/projects-section/CLAUDE.md`). When you leave one out, tell the user which, and why.
 - Check a change on both, or say which you didn't check.
 - As the user asked, a pull request for any of this makes clear which it's for. Its title names them, "containers", "SSH hosts" or "containers and SSH hosts", never "hosts" alone, which could mean either. Its description starts with a line that says so, "Applies to: containers and SSH hosts", or "Applies to: SSH hosts only", with why the other is left out, and says which of them it was checked on, and how. Commit messages and what you tell the user name them the same way.
@@ -86,7 +86,7 @@ As the user asked, no test does anything destructive to what they're using, and 
 
 ## Coding style
 
-As the user asked, how code in this repository is written, such as classes rather than loose functions, the TypeScript we use, how files and folders are named, and how the app's components take props and write their classes, is in the `coding-style` skill (`.claude/skills/coding-style/SKILL.md`). Load it before you write, change or review code, and follow it.
+As the user asked, how code in this repository is written, such as one public class in front of the code for each unit of work, classes rather than loose functions, the TypeScript we use, how files and folders are named, and how the app's components take props and write their classes, is in the `coding-style` skill (`.claude/skills/coding-style/SKILL.md`). Load it before you write, change or review code, and follow it.
 
 ## Terminology
 

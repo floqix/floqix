@@ -1,7 +1,7 @@
 // Requests of claude's to use a tool, for the tests of the app's part in them
 // (permissionRequests, pendingPermissions, permissionAnswers and sessionGrants), written as
 // claude 2.1.332 printed them, started with --permission-prompt-tool stdio.
-import type { ToolPermissionAsk } from './interfaces/ToolPermissionAsk.main.ts';
+import type { ToolPermissionAsk } from '../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 
 export class SampleAsks {
   // An edit that an ask rule in the project's .claude/settings.json holds for you.

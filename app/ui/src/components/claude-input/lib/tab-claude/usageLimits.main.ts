@@ -4,8 +4,8 @@
 // AccountUsage, in src/services/account-usage/accountUsage.ts, shares it with every chat, and the
 // indicator under the text box, the banner over the chat and Settings' Usage tab show it.
 import type { PlanLimit, PlanUsage } from '../../../../lib/bridge.ts';
-import type { RateLimitInfo } from '../interfaces/RateLimitInfo.main.ts';
-import type { RateLimitWindow } from '../interfaces/RateLimitWindow.main.ts';
+import type { RateLimitInfo } from '../../../../lib/claude-client/interfaces/RateLimitInfo.main.ts';
+import type { RateLimitWindow } from '../../../../lib/claude-client/interfaces/RateLimitWindow.main.ts';
 
 // A window of the usage limit as claude reports it, with its name, such as 'five_hour'.
 type NamedReading = RateLimitWindow & { window?: string };

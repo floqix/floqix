@@ -6,7 +6,7 @@
 // A to Z; or, when claude couldn't say, why not. And the servers removed on the page that
 // Claude Code's settings now block, which claude doesn't report, by their names.
 import type { McpCheck, McpConfigScope, McpServer, McpServerScope, McpServerStatus, McpTransport } from '../../../../lib/bridge.ts';
-import type { ClaudeMcpServer } from '../../../../lib/interfaces/ClaudeMcpServer.main.ts';
+import type { ClaudeMcpServer } from '../../../../lib/claude-client/interfaces/ClaudeMcpServer.main.ts';
 import { McpServerConfig } from '../../../../lib/mcpServerConfig.main.ts';
 import type { McpStatusAnswer } from './mcpStatusCheck.main.ts';
 
@@ -78,9 +78,9 @@ export class McpServers {
 
   // The servers claude reported (report), each as the page lists it, by name; a report
   // with no name is left out.
-  static fromReport(report: unknown[]): McpServer[] {
+  static fromReport(report: ClaudeMcpServer[]): McpServer[] {
     return report
-      .map((each) => McpServers.serverOf(each))
+      .map(McpServers.serverOf)
       .filter((server) => server !== undefined)
       .sort((a, b) => a.name.localeCompare(b.name));
   }
@@ -106,13 +106,10 @@ export class McpServers {
       });
   }
 
-  // A server as claude reported it (report), as the page lists it, or undefined when it
+  // A server as claude reported it (server), as the page lists it, or undefined when it
   // has no name. A state the page doesn't know is taken as failed, saying what claude
   // called it.
-  private static serverOf(report: unknown): McpServer | undefined {
-    if (typeof report !== 'object' || report === null) return undefined;
-    // What claude reported of the server: each field is checked below before use.
-    const server = report as ClaudeMcpServer;
+  private static serverOf(server: ClaudeMcpServer): McpServer | undefined {
     if (typeof server.name !== 'string' || !server.name) return undefined;
     const known = typeof server.status === 'string' ? McpServers.STATUSES[server.status] : undefined;
     const problem = McpServers.problemOf(server, known);
