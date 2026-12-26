@@ -239,7 +239,7 @@ test('host-server checks its host for the app, which passes but for a Claude Cod
   await Testing.waitFor(() => app.output().includes('"id":2'));
 
   // Then
-  assert.match(app.output(), /"failed":\["claude"\]/);
+  assert.match(app.output(), /"failed":\["claude"\].*"problem":"not-installed"/);
 });
 
 test('host-server stdio checks the local machine, and the claude that the app gives', async (t) => {

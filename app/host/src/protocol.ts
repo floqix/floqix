@@ -33,12 +33,28 @@ export type Response =
   | { id: number | string; result: Requests[Method]['result'] }
   | { id: number | string | null; error: { message: string } };
 
-// What a host server checks of its host (see HealthChecks): that there's room on the disks that
-// claude and the server use, and files can be written to them (disk); that there's memory left
-// (memory); that a program can start and end there (process); and that claude is installed and
-// signed in, and the host can connect to the server that claude uses (claude). A newer server
-// may check more.
+// What a host server checks of its host (see HealthChecks), by the names that every app knows:
+// that there's room on the disks that claude and the server use, and files can be written to
+// them (disk); that there's memory left (memory); that a program can start and exit there
+// (process); and that claude is installed and signed in, and the host can connect to the server
+// that claude uses (claude). A newer server may check more.
 export type HealthCheckName = 'disk' | 'memory' | 'process' | 'claude';
+
+// What one health check found: that all is well, or what's wrong (problem), and why, in words
+// that go to the server's log too, and are all that not-working says. What HealthCheckName calls
+// claude is three checks here: that Claude Code is installed and answers (claude-code), that
+// it's signed in (sign-in), and that the host can connect to the server it uses, at hostname
+// (api). A disk is that of folder, with how much of it is free and how big it is, in bytes,
+// where its file system says, and the memory has how much of it is available. A newer server may
+// check more, and find other problems.
+export type HealthCheckResult = { why?: string } & (
+  | { check: 'claude-code'; problem?: 'not-installed' | 'not-working' }
+  | { check: 'sign-in'; problem?: 'signed-out' }
+  | { check: 'api'; hostname: string; problem?: 'no-connection' }
+  | { check: 'disk'; folder?: string; free?: number; total?: number; problem?: 'low-space' | 'low-inodes' | 'not-working' }
+  | { check: 'memory'; available: number; total: number; problem?: 'low-memory' }
+  | { check: 'process'; problem?: 'not-exiting' | 'not-working' }
+);
 
 // What a process did: wrote to stdout or to stderr; couldn't start, or couldn't be sent a
 // signal (error, with Node's code for it, such as ENOENT when Claude Code isn't installed,

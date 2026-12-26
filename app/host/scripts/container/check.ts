@@ -114,8 +114,10 @@ async function main() {
 
   await CheckStep.run('checks its own health, which only claude fails, as it isn’t signed in', async () => {
     const app = await container.connect();
-    assert.deepEqual(await app.request('health', { now: true }), { report: { failed: ['claude'], secondsAgo: 0 } });
-    assert.match(DockerCli.run(['logs', NAME]), /the health check claude failed: claude isn't signed in$/m);
+    const { report } = await app.request('health', { now: true });
+    const found = report?.results?.map(({ check, problem }) => `${check}: ${problem ?? 'passes'}`);
+    assert.deepEqual([report?.failed, found], [['claude'], ['process: passes', 'disk: passes', 'memory: passes', 'claude-code: passes', 'sign-in: signed-out']]);
+    assert.match(DockerCli.run(['logs', NAME]), /the health check sign-in failed: claude isn't signed in$/m);
     await app.close();
   });
 

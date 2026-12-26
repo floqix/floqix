@@ -10,6 +10,7 @@
 // it ends, as what the container's check makes does.
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import type { Requests } from '../../src/interfaces/Requests.ts';
 import { Pairing } from '../../src/pairing.ts';
 import { Protocol } from '../../src/protocol.ts';
 import { CheckSshHost } from './check-ssh-host/checkSshHost.ts';
@@ -73,7 +74,10 @@ async function main(name: string, distribution: string) {
   await CheckStep.run('checks its own health, which only claude fails, as there’s no Claude Code yet', () => {
     // The connection stays open for a while after them, as the last answer takes a moment.
     const printed = host.as('dev', `(printf '%s\\n' '${HELLO}' '${CHECK_NOW}'; sleep 5) | ~/.floqix/bin/floqix connect`);
-    assert.deepEqual(JSON.parse(printed.split('\n')[1] ?? 'null'), { id: 2, result: { report: { failed: ['claude'], secondsAgo: 0 } } });
+    // The server's answer to health.
+    const { result } = JSON.parse(printed.split('\n')[1] ?? '{}') as { result?: Requests['health']['result'] };
+    const found = result?.report?.results?.map(({ check, problem }) => `${check}: ${problem ?? 'passes'}`);
+    assert.deepEqual([result?.report?.failed, found], [['claude'], ['process: passes', 'disk: passes', 'memory: passes', 'claude-code: not-installed']]);
   });
 
   await CheckStep.run('goes on as it was when it’s set up again, for a second app, which it pairs with once', () => {
