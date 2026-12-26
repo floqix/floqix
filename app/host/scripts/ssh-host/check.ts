@@ -109,6 +109,19 @@ async function main(name: string, distribution: string) {
     assert.equal(client.logIn(name, hostKey, '/tmp/app_a').status, 0);
   });
 
+  await CheckStep.run('says that its own port is in use when another program took it first, and has it back once that has stopped', () => {
+    host.as('dev', 'systemctl --user stop floqix');
+    // On IPv4 alone, as a program may, which leaves sshd the port on IPv6.
+    host.root("systemd-run --quiet --unit first /home/dev/.floqix/node/bin/node -e 'require(\"net\").createServer().listen(2222, \"0.0.0.0\")' && sleep 1");
+    host.as('dev', 'systemctl --user start floqix && sleep 3');
+    const taken = host.setUp('dev', keyA, newCode());
+    assert.equal(taken.status, 1, taken.printed);
+    assert.match(taken.printed, /Port 2222 is already in use on this host/);
+    host.root('systemctl stop first');
+    assert.equal(host.setUp('dev', keyA, newCode()).status, 0);
+    assert.equal(client.logIn(name, hostKey, '/tmp/app_a').status, 0);
+  });
+
   await CheckStep.run('refuses a second user, and is undone as host.sh says, for root to be set up', () => {
     const root = host.setUp('root', keyA, newCode());
     assert.match(root.printed, /already runs Claude on this host as dev/);

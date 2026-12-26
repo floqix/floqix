@@ -78,7 +78,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
       - `dockerFrames.ts`: the frames Docker sends a command's output in, as `docker.ts` reads what `host-server authorize` prints in the container.
       - `triesLeft.ts`: the attempts left at something retried until it works, as `docker.ts` asks Docker whether a command has ended.
     - `Container.ts`: the parts of what Docker says of a container that setup reads.
-  - `ssh-host/`: getting it running on an SSH host, as a systemd service (`sshHostSetup.ts`), with that service (`systemdService.ts`) and whether a port is free (`portCheck.ts`).
+  - `ssh-host/`: getting it running on an SSH host, as a systemd service (`sshHostSetup.ts`), with that service (`systemdService.ts`).
 - `startup/`: what the host server does as it starts on one kind of host alone:
   - `container/`: updating Claude Code (`claudeUpdate.ts`, see "Installing Claude Code").
   - `ssh-host/`: taking on the environment that a terminal of the user's has (`loginEnvironment.ts`, see "On an SSH host"), as `host-server run` does too.
@@ -120,6 +120,8 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `forkNames.ts`: the names to try for a worktree, `fork-1`, `fork-2` and so on.
 - `project-skills/`: the skills in a project's own `.claude/skills` (`projectSkills.ts`, see "Project skills").
 - `sshKeys.ts`: the SSH server's host key, and the apps' keys it authorizes.
+- `sshPidFile.ts`: the SSH server's PID file, which is there while it listens on its port.
+- `portCheck.ts`: whether a port of the host is free for the SSH server.
 - `pairing.ts`: the one-time pairing codes that apps' commands leave, and the proof of one that `pair` answers with.
 - `setupProblem.ts`: what went wrong in `host-server setup`, said for the person who ran it.
 - `interfaces/`: the interfaces of these files, each in a file of its own.
@@ -238,6 +240,7 @@ The SSH server (`sshd_config`, `src/command-handlers/ssh.ts`, `src/sshKeys.ts`):
 
 - As the user asked, the app logs in as `floqix`, as it does on an SSH host (`Ssh.USER` in the app). In the container that's a second name for the `claude` user, with the same user ID, as the server runs as `claude`, not root, so it can log in no one else. On an SSH host it's one for the user in the same way. It takes `claude` too, which apps from before that log in as, and which the lines of the containers they added have. The host server starts it only once a key is authorized: until then, it accepts no SSH connections.
 - It accepts keys alone, and an authorized key runs `host-server connect` and nothing else, which the config says (`ForceCommand`) and so does each key's line in `authorized_keys` (`restrict` and a `command`): no shell, no other command, no terminal, no forwarding of any kind, no sftp.
+- It starts only once no other program has its port, which it looks for each second, as on an SSH host another program can take the port first while the host boots. On its own, sshd would start all the same when that program has the port on IPv4 alone, and listen on IPv6. sshd writes its PID file, `ssh/sshd.pid` in the server's data, once it listens on the port, so that `authorize` and `setup` can tell this server from another program that answers there, and setup then says that the port is in use.
 - Its host key and the keys it authorizes are in `/var/lib/host-server/ssh`, in the `floqix-server` volume, so they stay when the container is recreated, and on an SSH host in `~/.floqix/data/ssh`, with the pairing codes not yet proved, in `pairing/`, which only the user the server runs as can read. The image has no SSH keys of its own: the server generates its host key the first time a key is authorized.
 - Docker's socket is root on the host, so only `setup`'s own container, which goes when it ends, has it, never the `floqix` container.
 
@@ -442,6 +445,7 @@ After a change to `site/host.sh`, `packaging/ssh-host/`, or what setup does, run
 - the server checks the host's health, and finds that only `claude` fails, as there's no Claude Code yet;
 - set up again for a second app, the server goes on as it was, and pairs with that app once;
 - a port that's in use, or below 1024, is refused with the server going on, and it moves to another port and back with its keys;
+- setup says that the port is in use when another program took it before the server started, and the server has it back once that program has stopped;
 - a second user is refused, and undoing it as `host.sh` says leaves `dev`'s files and processes alone.
 
 A container can't check SELinux, which Fedora enforces, or a real boot. For those, boot Fedora's cloud image in QEMU, which itself runs in a container, and without hardware virtualization (`-accel tcg`) takes a few minutes.

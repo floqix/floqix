@@ -6,9 +6,11 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { PortCheck } from '../../portCheck.ts';
+import { ServerSettings } from '../../server-settings/serverSettings.ts';
 import { SetupProblem } from '../../setupProblem.ts';
+import { SshPidFile } from '../../sshPidFile.ts';
 import { HostServerSetup } from '../hostServerSetup.ts';
-import { PortCheck } from './portCheck.ts';
 import { SystemdService } from './systemdService.ts';
 
 export class SshHostSetup extends HostServerSetup {
@@ -30,27 +32,34 @@ export class SshHostSetup extends HostServerSetup {
   }
 
   // A port that something else listens on is refused before the service stops, so it goes on
-  // as it was. The one it listens on itself is its own to keep.
+  // as it was. The one it listens on itself is its own to keep, but a service that runs may not
+  // have got its port, when another program took it first as the host booted.
   async start(port: number) {
     if (port < 1024) throw new SetupProblem(`The Floqix server can't listen on port ${port}, as it doesn't run as root. Enter a port from 1024 up in the app, then run the command it shows.`);
     this.asked = port;
     const unit = SshHostSetup.unitOf(fs.readFileSync(SshHostSetup.UNIT, 'utf8'), this.build, port);
     const before = this.service.isRunning() ? this.service.unit() : null;
-    if (before === unit) return;
-    if (!SshHostSetup.listensOn(before, port) && !(await PortCheck.isFree(port))) throw HostServerSetup.portInUse(port);
+    const isUpToDate = before === unit;
+    const hasPort = isUpToDate ? SshPidFile.exists(ServerSettings.DATA) : SshHostSetup.listensOn(before, port);
+    if (!hasPort && !(await PortCheck.isFree(port))) throw HostServerSetup.portInUse(port);
+    if (isUpToDate) return;
     console.log(before === null ? 'Starting the Floqix server, now and each time this host boots…' : 'Restarting the Floqix server…');
     this.service.install(unit);
     this.service.restart();
   }
 
-  // Whether a service that runs with unit, or none (null), has its SSH server on port.
+  // Whether a service that runs with unit, or none (null), is to have its SSH server on port.
   static listensOn(unit: string | null, port: number) {
     return unit?.split(/\s/).includes(`HOST_SERVER_SSH_PORT=${port}`) ?? false;
   }
 
+  // When the SSH server doesn't start because another program has its port, that's what's wrong.
+  // start can't tell for a service of another version, which it takes to have the port that its
+  // unit says.
   async authorize(key: string, code: string | null) {
     const env = { ...process.env, HOST_SERVER_SSH_PORT: String(this.asked), ...(code && { FLOQIX_PAIRING: code }) };
     const ran = spawnSync(this.command, ['authorize', key], { env, encoding: 'utf8' });
+    if (!SshPidFile.exists(ServerSettings.DATA) && !(await PortCheck.isFree(this.asked))) throw HostServerSetup.portInUse(this.asked);
     return { exitCode: ran.status ?? 1, stdout: ran.stdout ?? '', why: ran.error?.message ?? ran.stderr.trim() };
   }
 
