@@ -19,10 +19,10 @@ export class ReportArtifactTool implements AppMcpTool {
 
   // What Claude reads of when and how to call the tool, which the Skills page shows too:
   // the standard way, which what you prefer comes before (see "What the app tells Claude"
-  // in CLAUDE.md in the app's folder). A session on a host has it without the harness
-  // skill, so it says so itself. It has Claude keep its pages where you can still open
-  // them when all else is done (see "What Claude made: artifacts" in claude-input's
-  // CLAUDE.md).
+  // in CLAUDE.md in the app's folder). Claude has it from the start, and the harness
+  // skill's text only once it reads that, so it says so itself. It has Claude keep its
+  // pages where you can still open them when all else is done (see "What Claude made:
+  // artifacts" in claude-input's CLAUDE.md).
   static readonly DESCRIPTION =
     "Shows the user something you made in this session, in the side panel beside the chat: a git commit, a pull request, or a preview, a page you made as an HTML file for them to look at, such as a mockup of a design. It's the standard way to show these in Floqix, the app you run in: the user opens a page from the panel when they're ready, so there's no need to open it in a browser or a window. It's for them to review your work when all else is done, so a page has to outlast the code, the branch and the worktree you made it in: keep it in a .artifacts folder at the root of the project, out of git, with a name that says what it shows and tells it from the others there. When they prefer another way, do it their way. Report each as soon as git or gh has printed its hash or URL, or you've written the page; reporting it again updates what the panel shows. It changes nothing in the repository, on GitHub or in the file.";
 

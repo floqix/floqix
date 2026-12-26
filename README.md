@@ -67,7 +67,7 @@ When Claude starts subagents, the agent map shows them all, with any subagents t
 
 The Skills page gathers the skills you've found on your local machine, each a folder with a SKILL.md in it, and shows each one's description, where Claude uses it and its instructions. Beside them, by name, it lists each project's own skills, those in its `.claude/skills`, which Claude Code loads in that project's sessions, on the local machine, in a container or on an SSH host, each ending its row with its project's name. Add skills searches a folder, and the folders in it, for more, and lists each skill once, even when a repository keeps a copy of it for each AI tool, adding the copy made for Claude Code.
 
-Under the text box, the + menu's Skills installs any of them in that session. Claude gets it at once, even in a session it's already working in, so its slash command works straight away. A session in a container or on an SSH host can't reach the skills on the local machine, so there it has only the project's own skills and those on that host.
+Under the text box, the + menu's Skills installs any of them in that session. Claude gets it at once, even in a session it's already working in, so its slash command works straight away. A session in a container or on an SSH host can't reach the skills on the local machine, so there it has only the project's own skills, those on that host and the ones that come with Floqix.
 
 The page's MCP servers tab lists the MCP servers Claude has in every session, from your Claude Code settings and your claude.ai account, as Claude Code connects to each: how many tools each gives Claude, or that it needs you to sign in or failed to connect, which also marks the tab. Under them, folded away as the skills that come with Floqix are, are the servers that come with it, such as the one Claude reports its commits, pull requests and previews through.
 
@@ -79,7 +79,7 @@ The Plugins tab lists the plugins installed in Claude Code, each enabled or disa
 
 ### Tasks
 
-Write down what you want done as tasks, tickets for Claude to work on. Tasks in the sidebar, under Projects, opens a page with every task in a table, a row to each, which you drag into the order you want, and columns you can resize, showing the statuses you pick, all but Done at first. You write tasks down there, change a task's project, status or priority in its row, or several tasks' at once, selected with a click and a Shift-click, and open a task's own page for its description and images, which you paste, drop or pick as in the chat.
+Write down what you want done as tasks, tickets for Claude to work on. Tasks in the sidebar, under Projects, opens a page with every task in a table, a row to each, which you drag into the order you want, and columns you can resize, showing the statuses you pick, all but Done at first. You write tasks down there, change a task's project, status or priority in its row, or several tasks' at once, selected with a click and a Shift-click, and open a task's own page for its description and images, which you paste, drop or pick as in the chat. Type / in a description to name one of the skills Claude has in the task's project, which then shows as a chip, with what it does, and a list under the description shows each skill the task names, warning of one the project doesn't have, with a fix for a typo. Claude reads a skill named there as your permission to use it.
 
 Press Start on a task, or set it to To do, and Claude picks it up in a session of its own, in the task's project, and keeps its status up to date as it works: In progress, Blocked, User input when it needs you, Review or Done. Open, in the task's row, takes you to that session. Delete the session and the task keeps its status, and its row says the session was deleted.
 
@@ -167,7 +167,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 ## Repository layout
 
 - [`ui/`](ui/): the desktop app, in Electron, React and TypeScript.
-- [`host/`](host/): what runs on a host: the app's container, which is a Docker image with the host server, and what installs the same host server on an SSH host, with the toolbox, a container for testing, building and checking them the same way on any machine.
+- [`host/`](host/): what runs on a host: the app's container, which is a Docker image with the host server, and what installs the same host server on an SSH host, with the toolbox, a container for testing, building and checking them the same way on any machine. Where the two differ, as in [`packaging/`](host/packaging/), each has a folder of its own, `container/` or `ssh-host/`.
 - [`e2e/`](e2e/): the end-to-end tests, which start the whole app and check it from outside.
 - [`site/`](site/): the website, [floqix.com](https://floqix.com), in plain HTML, CSS and JavaScript.
 - [`docs/images/`](docs/images/): the screenshots in this README.
@@ -175,7 +175,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 
 ## Not built yet
 
-- In a container or on an SSH host: restoring the files in a rollback, attaching files other than images, and the skills that come with the app, as Claude there can't reach your local machine's files; picking a project's folder on an SSH host rather than typing its path, as the app can't list the folders there; and a session's CPU and memory usage there, in the side panel's Performance tab.
+- In a container or on an SSH host: restoring the files in a rollback, and attaching files other than images, as Claude there can't reach your local machine's files; picking a project's folder on an SSH host rather than typing its path, as the app can't list the folders there; and a session's CPU and memory usage there, in the side panel's Performance tab.
 - Previews of a page that a server serves, such as a dev server's: for now, a page Claude shows you is one it wrote in a file.
 - Dictation in a language other than English.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.

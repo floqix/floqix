@@ -5,7 +5,7 @@ A chat with Claude: the conversation, and the text box under it, which sits in t
 - When Claude is done and waits for you, it says so, for the notifications noted in `src/components/sidebar/CLAUDE.md`.
 - In a session on a task, the chat asks Claude to pick the task up while it's at To do, as a message of yours that goes after those queued, whether you've opened the chat or not (see `src/components/tasks-page/CLAUDE.md`).
 - Forking the conversation at a reply, or where you stopped Claude, and rolling it back to before one, are noted in `components/message-list/components/turn/components/reply-actions/CLAUDE.md`.
-- Every session on the local machine has the skills that come with the app, noted in `plugin/CLAUDE.md` in the app's folder.
+- Every session has the skills that come with the app, noted in `plugin/CLAUDE.md` in the app's folder.
 
 ## One claude for the whole chat
 
@@ -78,12 +78,12 @@ A chat in a project in the app's container, on a host, works with a claude there
 
 A chat in a project on an SSH host, where Claude runs directly rather than in a container, works the same way, in the project's folder there. Claude there runs as the user, with their own settings, skills and MCP servers on that host, and what the chat shows calls it a host. Where that's root, a message in Bypass Permissions fails, saying so, as Claude Code doesn't allow it as root, and every other permission mode works.
 
-As the user asked, Claude there knows that its session is remote and that you may have no terminal on the host. So it runs a command itself rather than ask you to, and where only you can do something, such as sign in, it gives you the URL to open in your browser. The app's own MCP server tells it so as claude starts (`HOST_INSTRUCTIONS` in `src/lib/app-mcp-server/appMcpServer.main.ts`), as the skills that come with the app don't reach a host.
+As the user asked, Claude there knows that its session is remote and that you may have no terminal on the host. So it runs a command itself rather than ask you to, and where only you can do something, such as sign in, it gives you the URL to open in your browser. The app's own MCP server tells it so as claude starts (`HOST_INSTRUCTIONS` in `src/lib/app-mcp-server/appMcpServer.main.ts`), rather than the app's `harness` skill, which is the same in every session, and which Claude has to read first.
 
 Claude there can't reach the local machine's files, so for now:
 
 - Only images go with a message, inside it: another file is rejected, saying so.
-- It has the project's own skills, and those on the host, but neither the local machine's nor those that come with the app, so the + menu's Skills is disabled there.
+- It has the project's own skills, those on the host, and those that come with the app, which the app sends as it starts claude there (see `plugin/CLAUDE.md` in the app's folder), but not the local machine's, so the + menu's Skills is disabled there.
 - It isn't asked to link the files it names, which the chat couldn't open.
 - A rollback leaves the files as they are, saying so in its dialog.
 - The model and effort pickers offer what claude on the local machine offers, and Default names the model its Claude Code settings give. A pick goes to claude on the host.

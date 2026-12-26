@@ -1,4 +1,4 @@
-// What a run of the image's check (check.ts, beside this file) makes in Docker, its image,
+// What a run of a check (check.ts, in container/ and in ssh-host/) makes in Docker, its image,
 // containers and volumes: how they're named and labelled, so that they can be told from
 // others, and removing them.
 import { randomBytes } from 'node:crypto';

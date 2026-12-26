@@ -62,8 +62,9 @@ export class AppMcpServer {
   // (see "Notifications when Claude is done" in src/components/sidebar/CLAUDE.md), so to
   // end those first, or when one has to go on, such as a sign-in that ends only once you
   // approve it, to ask you with a question, which the app tells you of whatever else runs.
-  // The app's harness skill says so at more length, but a session on a host starts without
-  // it, and Claude there ended its turn on such a sign-in, which left you with a spinner.
+  // The app's harness skill says so at more length, but only once Claude reads it, and
+  // Claude on a host, which had no skill to read then, ended its turn on such a sign-in,
+  // which left you with a spinner.
   private static readonly ATTENTION_INSTRUCTIONS =
     'Floqix, the app you run in, tells the user when you end a turn, but not while a command or subagent you started in the background is still running, as the session then counts as still at work. So when you need something from the user, first stop what you no longer need, and wait for what will end by itself. When something has to keep running meanwhile, such as a sign-in that waits for them or a dev server they asked for, ask with AskUserQuestion, which reaches them all the same.';
 

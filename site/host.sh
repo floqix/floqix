@@ -118,7 +118,9 @@ keep_services_running() {
 }
 
 # Downloads Floqix's server to ~/.floqix/server.new, as you, and runs its installer, which
-# installs it and has it authorize the app's key (see linux/install.sh in host/).
+# installs it and has it authorize the app's key (see packaging/ssh-host/install.sh in
+# host/). It was in linux/ before, and the server that's published may still have it there,
+# so this takes it from either.
 install_server() {
   # What this runs, as you: it expands there, with your home directory.
   # shellcheck disable=SC2016
@@ -135,7 +137,9 @@ install_server() {
     }
     tar -xzf server.new/files.tar.gz -C server.new
     rm server.new/files.tar.gz
-    exec sh server.new/linux/install.sh "$1"
+    installer=server.new/packaging/ssh-host/install.sh
+    [ -f "$installer" ] || installer=server.new/linux/install.sh
+    exec sh "$installer" "$1"
   '
   uid=$(id -u "$user")
   home=$(getent passwd "$user" | cut -d: -f6)

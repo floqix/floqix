@@ -93,14 +93,15 @@
 //
 // A chat whose session is on a host works with a claude there (HostClaudeCli), through
 // the app's connection to the host (host), which runs as one here does, but for what
-// needs the local machine's files: it starts without the app's plugin, the skills
-// installed in the session and the folders of the attached files, and isn't asked to link
-// the files it names, which the chat can't open (see ClaudeStart); and isn't asked for
-// the model it works with, as the text box shows the local machine's (see begin). When it
-// says it isn't signed in, its answer is marked (signIn), for the chat to sign it in
-// there (see ClaudeProblems). It reads its sign-in afresh for each message, so the same claude
-// answers the next one after that. The run's answer is marked in the same way where Claude
-// Code isn't installed, for the chat to install it first.
+// needs the local machine's files: it starts without the skills installed in the session
+// and the folders of the attached files, gets the files of the app's plugin sent to it, as
+// it can't reach the plugin's folder, and isn't asked to link the files it names, which the
+// chat can't open (see ClaudeStart); and isn't asked for the model it works with, as the
+// text box shows the local machine's (see begin). When it says it isn't signed in, its
+// answer is marked (signIn), for the chat to sign it in there (see ClaudeProblems). It reads
+// its sign-in afresh for each message, so the same claude answers the next one after that.
+// The run's answer is marked in the same way where Claude Code isn't installed, for the
+// chat to install it first.
 //
 // A claude at work on a host runs on when the app quits, as the host server keeps it
 // running, so as the user asked, its session isn't cut off. While it's at work, the app
@@ -354,7 +355,19 @@ export class TabClaude implements StreamMessageListener {
   // only to say would have (see SlashCommandLookup).
   static commandsOf(tabId: number, cwd: string | undefined, host: HostConnection | undefined) {
     const known = TabClaude.claudes.get(tabId)?.slashCommands;
-    return known ? Promise.resolve(known) : SlashCommandLookup.list(tabId, cwd, host, TabClaude.skillsFolderOf(tabId));
+    if (known) return Promise.resolve(known);
+    return SlashCommandLookup.list(`commands${tabId}`, cwd, host, TabClaude.skillsFolderOf(tabId)).then((commands) => commands ?? []);
+  }
+
+  // The skills a session that works on a task would have, for the task's page to name and
+  // check them by (see TaskEditor), working in the folder cwd, on the host the connection
+  // host reaches when the task's project is on one: its skills and plugins' skills, but
+  // not Claude Code's own commands or MCP servers' prompts, which a message can't use, read
+  // as the text box's menu reads them before a chat's claude has started, with no skills
+  // installed in the session, as a new one has none. undefined when claude couldn't say.
+  static async skillsForTask(cwd: string | undefined, host: HostConnection | undefined) {
+    const commands = await SlashCommandLookup.list('task-skills', cwd, host, TabClaude.taskSkillsFolder());
+    return commands?.filter((command) => command.kind === 'skill' || command.kind === 'plugin');
   }
 
   // Starts a claude for the chat of the tab with the ID tabId (see the top of this file),
@@ -423,6 +436,12 @@ export class TabClaude implements StreamMessageListener {
   // The claude the chat of the tab with the ID tabId works with, while it has one.
   static of(tabId: number) {
     return TabClaude.claudes.get(tabId);
+  }
+
+  // The folder a task's page reads its skills with (see skillsForTask), which has no
+  // skills linked into it, as a new session has none installed.
+  private static taskSkillsFolder() {
+    return path.join(app.getPath('userData'), 'chat-skills', 'task');
   }
 
   // The folder the app keeps in its data folder for the chat of the tab with the ID
