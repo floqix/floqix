@@ -2,6 +2,28 @@
 
 What runs on a host, a machine that a project's sessions run on (see "Projects in a container" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`): `packaging/container/Dockerfile` builds the container's image, and `src/` is the host server, its main program. A command the app shows runs `host-server setup` on a remote host, which starts the container there and authorizes the app's key in it (see "Setting a host up"), and the app reaches the host server through the container's own SSH server, with a key of its own, or through docker itself when the container is on the local machine, the one the app runs on. The Dockerfile's comments say why each part is there. As the user asked, what the app shows calls all this the container, never a host, so the server's messages that reach the app do too. On an SSH host, a Linux host where Claude runs directly, as one of its users, a command installs the same host server without the container, and the app reaches it the same way (see "One model for containers and SSH hosts" and "On an SSH host"), so a message that both send names neither. And the app runs it on the local machine too, as a child process of its own, for the sessions there (see "On the local machine").
 
+## Where containers and SSH hosts differ
+
+As the user asked, most of this folder is for both kinds of host, and where they differ, the folders show it, so that a reader sees where the two part: a folder named for what differs, and in it one for each kind, `container/` and `ssh-host/`, with what only that kind has. These are all of them:
+
+| Folder | What differs | `container/` | `ssh-host/` |
+| --- | --- | --- | --- |
+| `packaging/` | What gets the host server onto a host and starts it there, none of it TypeScript | the image's Dockerfile | the installer, the `floqix` command, claude's browser and the systemd service, with the script that packs them |
+| `src/host-server-setup/` | Getting the host server running, for `host-server setup` | the app's container, through Docker | a systemd service of the user's |
+| `src/startup/` | What the host server does as it starts | updates Claude Code | takes on the environment of the user's terminal |
+| `scripts/` | Checking a change for real, with Docker | `npm run check` | `npm run check:ssh-host` |
+
+Only `site/host.sh`, which an SSH host's command downloads and runs first, is elsewhere, as the website publishes it.
+
+When something else has to differ, follow the same pattern. When it may, and what to ask the user first, is in "One model for containers and SSH hosts".
+
+- Put it in its kind's folder, in the folder for what it's about. If there's none, add one, named for what differs rather than for a kind, at the top of `src/`, or of this folder when it isn't TypeScript, and add it to the table. Do so even when only one kind has anything there, or only one class uses it.
+- Keep what both use out of the two folders: beside them, as `scripts/sshClient.ts` is, or where it would go anyway, as `sshd_config` is. Nothing in one kind's folder uses what's in the other's.
+- Where each kind does the same thing in its own way, an abstract class beside the two folders says what it is, a class in each extends it, and one place picks between them, as `SetupCommandHandler` does for `HostServerSetup`. Where only one kind does something, a setting that its files in `packaging/` make turns it on, as `HOST_SERVER_LOGIN` does (see `ServerSettings`). The rest of the code asks which of the two it runs on only to tell the app (see "Which kind of host it is").
+- A value that differs, such as a path, is one of those settings, and words that differ go in a table by kind, as in `WrongHostKind`. Neither needs a folder.
+
+To the code, the local machine is a third kind (`HostKind` in `src/protocol.ts`). Little is only its own, such as its command, `stdio` (see "On the local machine"), so it has no folder in these. If it comes to need one, name it `local-machine/`, as `HostKind` does.
+
 ## The container
 
 Debian, with git and Node, and claude, once the app has installed it (see "Installing Claude Code"), run as a user of its own, `claude`, not root, as is the host server, which starts it. So is the container's SSH server, OpenSSH's, which the host server runs too, on port 2222, once it has authorized an app's key (see `sshd_config`).
@@ -108,7 +130,7 @@ The app's Skills page lists the skills in each project's own `.claude/skills`, w
 
 As the user asked, a container and an SSH host are set up, connected to and updated the same way, by the same code, which diverges only where it's absolutely necessary. One command, run on the host, sets up the host server, which runs an SSH server of its own, on a port of its own, 2222 unless it's another, and authorizes the app's key there for `host-server connect` alone. The app doesn't go through the host's own SSH server.
 
-What differs, and why it can't be shared:
+What differs, and why it can't be shared (where each is in the code is in "Where containers and SSH hosts differ"):
 
 - **How the host server gets there.** The container's image has it, with its Node. An SSH host has neither, so `site/host.sh` and `packaging/ssh-host/install.sh` download both (see "On an SSH host").
 - **What keeps it running.** Docker's restart policy, or a systemd service of the user's. Each is a class that extends `HostServerSetup`: `ContainerSetup` and `SshHostSetup`. `Setup`, which does the rest, doesn't know which it has.
@@ -119,7 +141,7 @@ What differs, and why it can't be shared:
 When you design or change anything here:
 
 - Write it once, in what the two share: `setup`, `authorize`, `Ssh`, `SshKeys`, `Pairing` and `sshd_config`, and in the app, `AddHostStep`, which adds either. What differs in `packaging/ssh-host/floqix` and the Dockerfile is only what they set in the server's environment (see `ServerSettings`).
-- Before you add another difference, say what makes it impossible to share, and ask the user. Write each they agree to here, with why.
+- Before you add another difference, say what makes it impossible to share, and ask the user. Write each they agree to here, with why, and put it in a folder for its kind, as "Where containers and SSH hosts differ" says.
 
 ## Setting a host up
 
@@ -209,7 +231,7 @@ In this folder, `npm install`, then `npm test` and `npm run typecheck`.
 - It runs on Node's own modules and needs no packages, so the image has none. Keep it that way. `package.json`'s `"//"` key lists the packages that check it, with why each is there, as the app's does.
 - The tests run a mock claude, `MockClaudeCli`, in `src/claude-cli/` beside the real one and the base class they share (see "Mocks" in the `coding-style` skill), and a mock of its installer, `MockClaudeInstaller`, in `src/claude-installer/` in the same way, and share their helpers in `src/testing.ts`, with `src/eventRecorder.ts`, which records a process's events as they come, `src/idSource.ts`, which gives each request a connection sends its id, in the tests and in `scripts/container/check.ts`, and `src/hostServerCommand.ts`, which runs the `host-server` command for `main.test.ts`. A helper that only one class's test uses is in that class's folder, such as `src/processes/recordingListener.ts` and `src/server/recordingConnection.ts`. They go into the image with the server, so they can run in a container on a host too: `docker exec <name> sh -c 'cd /opt/host-server && node --test "src/**/*.test.ts"'`.
 - `scripts/` checks both kinds of host for real, with Docker (see "Checking a change"), each with a `check.ts` in a folder of its own, which says what to check, and hands how to the classes beside it. In `container/`, `check-container/` starts its container and connects to the server in it, `setupCommand.ts` runs `host-server setup`, and `process-output/` reads what a process printed. In `ssh-host/`, `check-ssh-host/` makes its host. What both use is above them: `sshClient.ts` logs in to a host over SSH, `dockerCli.ts` runs docker, `checkStep.ts` runs each step and says how it went, and `checkResources.ts` names what a check makes, and removes it.
-- The server runs on Linux only, in the container, but the tests run on Windows too, where sessions here work. There a server listens on a named pipe, as Node does on Windows for what is a Unix socket elsewhere (see `Testing.socketPath` in `src/testing.ts`), so the test of a socket file left behind is skipped, as is the one of the SSH server's files' modes, which Windows doesn't give a file. So run them on Linux as well, in the toolbox (see `host/toolbox/CLAUDE.md`): `docker compose -f host/toolbox/compose.yaml run --rm toolbox test`, from the repository's folder.
+- On a host, the server runs on Linux only, but the tests run on Windows too, where sessions here work. There a server listens on a named pipe, as Node does on Windows for what is a Unix socket elsewhere (see `Testing.socketPath` in `src/testing.ts`), so the test of a socket file left behind is skipped, as is the one of the SSH server's files' modes, which Windows doesn't give a file. So run them on Linux as well, in the toolbox (see `host/toolbox/CLAUDE.md`): `docker compose -f host/toolbox/compose.yaml run --rm toolbox test`, from the repository's folder.
 
 ## Building and starting it
 
