@@ -155,7 +155,6 @@ import { ReportedArtifacts } from '../reportedArtifacts.main.ts';
 import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
 import { SettingsSwitcher } from './settingsSwitcher.main.ts';
 import { CustomizationsLookup } from './customizations-lookup/customizationsLookup.main.ts';
-import { LookupClaude } from './lookupClaude.main.ts';
 import { SlashCommandLookup } from './slashCommandLookup.main.ts';
 import { SlashCommandReplies } from './slashCommandReplies.main.ts';
 import { StepList } from '../stepList.ts';
@@ -372,7 +371,7 @@ export class TabClaude implements ClaudeListener {
   // skills installed in the session, as a new one has none (see TaskCustomizations). undefined
   // when claude couldn't say.
   static customizationsForTask(cwd: string | undefined, host: HostClient | undefined): Promise<TaskCustomizations | undefined> {
-    return CustomizationsLookup.read(new LookupClaude(ClaudeStart.startForLookup('task-skills', cwd, host, TabClaude.taskSkillsFolder())));
+    return CustomizationsLookup.read(ClaudeStart.startForLookup('task-skills', cwd, host, TabClaude.taskSkillsFolder()));
   }
 
   // Starts a claude for the chat of the tab with the ID tabId (see the top of this file),

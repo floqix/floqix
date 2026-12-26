@@ -7,53 +7,27 @@
 // src/lib/bridge.ts).
 import type { ModelOptions } from '../../../lib/bridge.ts';
 import { Bridge } from '../../../lib/bridge/bridge.main.ts';
-import { ControlRequests } from './controlRequests.main.ts';
+import { ChildProcessClaudeCli } from '../../../lib/claude-cli/childProcessClaudeCli.main.ts';
+import { ClaudeClient } from '../../../lib/claude-client/claudeClient.main.ts';
+import { OneOffClaude } from '../../../lib/oneOffClaude.main.ts';
 import { ModelReplies } from './modelReplies.main.ts';
-import { OneOffClaude } from './oneOffClaude.main.ts';
 
 export class ModelSettings {
-  // Asks claude, on its stdin, for the model and effort level it works with, as Claude
-  // Code settles them from its settings and the environment. claude answers at once, with
-  // no call to the model, in a control_response line with this request_id (see
-  // ModelReplies.settingsOf).
-  static readonly ID = 'settings';
-  static readonly GET_SETTINGS = { subtype: 'get_settings' };
-  static readonly REQUEST = ControlRequests.line(ModelSettings.ID, ModelSettings.GET_SETTINGS);
-
-  // Asks claude what an app asks it as it starts, which says, among the rest, the models
-  // claude offers, as the Claude Code extension for VS Code lists them (see
-  // ModelReplies.choicesOf). claude answers at once, with no call to the model.
-  private static readonly MODELS_ID = 'models';
-  private static readonly INITIALIZE = { subtype: 'initialize' };
-
-  // How long ask waits for claude to say: it says at once, once it has started, which can
-  // take a few seconds.
-  private static readonly ANSWER_MS = 30_000;
-
   // Answers the page from the moment main.ts imports this file.
   static {
     Bridge.handle('claude:settings', () => ModelSettings.ask());
   }
 
-  // The model and effort level Claude Code's settings give, and the models claude offers,
-  // from a claude given no prompt, so nothing goes to the model (see OneOffClaude), which
-  // is asked both at once; undefined when it doesn't say within ANSWER_MS. The page asks
-  // once, to show them before the first message (each run of a chat that has picked
-  // neither a model nor an effort level also says; see TabClaude in
-  // lib/tab-claude/tabClaude.main.ts).
+  // The model and effort level Claude Code's settings give, and the models claude offers, as
+  // the Claude Code extension for VS Code lists them, from a claude given no prompt, so nothing
+  // goes to the model; undefined when it doesn't say in time. The page asks once, to show them
+  // before the first message (each run of a chat that has picked neither a model nor an effort
+  // level also says; see TabClaude in lib/tab-claude/tabClaude.main.ts).
   private static async ask(): Promise<ModelOptions | undefined> {
-    const asked = await OneOffClaude.askEach({
-      args: ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'],
-      cwd: undefined,
-      requests: [
-        { id: ModelSettings.MODELS_ID, request: ModelSettings.INITIALIZE },
-        { id: ModelSettings.ID, request: ModelSettings.GET_SETTINGS },
-      ],
-      ms: ModelSettings.ANSWER_MS,
-    });
-    if (asked.kind !== 'answered') return undefined;
-    const [models, settings] = asked.responses;
-    const applied = ModelReplies.settingsOf(settings.response);
-    return applied && { settings: applied, choices: ModelReplies.choicesOf(models.response) };
+    const { answer, problem } = await OneOffClaude.ask(new ChildProcessClaudeCli(ClaudeClient.ARGS), (claude) => Promise.all([claude.initializationResult(), claude.settings()]));
+    if (problem) return undefined;
+    const [start, settings] = answer;
+    const applied = ModelReplies.settingsOf(settings);
+    return applied && { settings: applied, choices: ModelReplies.choicesOf(start) };
   }
 }

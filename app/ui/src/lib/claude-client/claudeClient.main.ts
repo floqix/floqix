@@ -13,7 +13,7 @@
 // ends is its ClaudeCli's (see claudeCli.main.ts).
 import type { TaskOutput } from '../bridge.ts';
 import type { ClaudeCli } from '../claude-cli/claudeCli.main.ts';
-import type { ClaudeMcpServer } from '../interfaces/ClaudeMcpServer.main.ts';
+import type { ClaudeMcpServer } from './interfaces/ClaudeMcpServer.main.ts';
 import { JsonLines } from '../jsonLines.main.ts';
 import { ControlAnswers } from './controlAnswers.main.ts';
 import { type ControlRequest, ControlRequests } from './controlRequests.main.ts';
@@ -170,6 +170,14 @@ export class ClaudeClient {
   // permissionAsked in ClaudeListener).
   answerPermission(requestId: string, result: PermissionResult) {
     this.answers.give(requestId, result);
+  }
+
+  // Gives up on claude, as when it hasn't answered in time: what it was asked is answered as it
+  // is once claude has ended, and so is whatever it's asked from now on, and it's ended as its
+  // ClaudeCli ends one (see giveUp there).
+  giveUp() {
+    this.requests.end();
+    this.cli.giveUp();
   }
 
   // Asks claude for a change (request), and resolves with why it couldn't make it, if it

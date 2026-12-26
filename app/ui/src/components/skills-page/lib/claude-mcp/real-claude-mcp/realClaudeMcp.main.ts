@@ -4,6 +4,8 @@
 // rather than in any project's, whose .mcp.json would add its own.
 import os from 'node:os';
 import type { McpServer } from '../../../../../lib/bridge.ts';
+import { ChildProcessClaudeCli } from '../../../../../lib/claude-cli/childProcessClaudeCli.main.ts';
+import { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
 import { ClaudeMcp } from '../claudeMcp.main.ts';
 import { McpStatusCheck } from '../mcpStatusCheck.main.ts';
 import { McpServerRemoval } from './mcp-server-removal/mcpServerRemoval.main.ts';
@@ -23,7 +25,7 @@ export class RealClaudeMcp extends ClaudeMcp {
   }
 
   protected ask() {
-    return McpStatusCheck.run({ args: [], cwd: os.homedir(), ms: RealClaudeMcp.CHECK_MS });
+    return McpStatusCheck.run(new ChildProcessClaudeCli(ClaudeClient.ARGS, os.homedir()), RealClaudeMcp.CHECK_MS);
   }
 
   protected blockedNames() {

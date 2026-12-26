@@ -3,10 +3,9 @@
 // from what a claude started in the task's project's folder says (see CustomizationsLookup).
 // Nothing promises the shape of what it says, so each field is checked before use.
 import type { ProjectMcpServer, ProjectPlugin, SlashCommand, TaskCustomizations } from '../../../../../lib/bridge.ts';
-import type { ClaudeMcpServer } from '../../../../../lib/interfaces/ClaudeMcpServer.main.ts';
+import type { ClaudeMcpServer } from '../../../../../lib/claude-client/interfaces/ClaudeMcpServer.main.ts';
 import { McpServerConfig } from '../../../../../lib/mcpServerConfig.main.ts';
 import type { InitializeReply } from '../../../../../lib/claude-client/interfaces/InitializeReply.main.ts';
-import type { McpStatusReply } from '../../../../../lib/claude-client/interfaces/McpStatusReply.main.ts';
 import type { PluginsReply } from '../../../../../lib/claude-client/interfaces/PluginsReply.main.ts';
 import type { SettingsReply } from '../../../../../lib/claude-client/interfaces/SettingsReply.main.ts';
 import { SlashCommandReplies } from '../slashCommandReplies.main.ts';
@@ -38,13 +37,13 @@ export class CustomizationReplies {
   }
 
   // What Claude has, from what claude says as it initializes (start), of its settings
-  // (settings), of its MCP servers (status) and of the plugins that loaded (loaded). Of
+  // (settings), of its MCP servers (reported) and of the plugins that loaded (loaded). Of
   // the commands, a message can use the skills and the plugins' skills, but not Claude
   // Code's own commands or MCP servers' prompts, so only those are skills here.
-  static customizations(start: InitializeReply, settings: SettingsReply | undefined, status: McpStatusReply | undefined, loaded: PluginsReply | undefined): TaskCustomizations {
+  static customizations(start: InitializeReply, settings: SettingsReply | undefined, reported: ClaudeMcpServer[] | undefined, loaded: PluginsReply | undefined): TaskCustomizations {
     const skills = SlashCommandReplies.commandsOf(start.commands).filter(({ kind }) => kind === 'skill' || kind === 'plugin');
     const plugins = CustomizationReplies.projectPlugins(loaded, CustomizationReplies.enabledPlugins(settings));
-    const mcpServers = CustomizationReplies.projectMcpServers(status, plugins);
+    const mcpServers = CustomizationReplies.projectMcpServers(reported ?? [], plugins);
     return { skills, project: { skills: CustomizationReplies.projectSkills(start, skills, plugins), mcpServers, plugins } };
   }
 
@@ -63,13 +62,11 @@ export class CustomizationReplies {
     return CustomizationReplies.byName(skills.filter(({ name }) => own.has(name) || CustomizationReplies.isOfPlugin(name, plugins)));
   }
 
-  // The MCP servers claude reports (status) that are the project's or come with one of its
+  // The MCP servers claude reports (reported) that are the project's or come with one of its
   // plugins, but for those you've disabled there, which Claude hasn't. claude names each
   // before it has connected to it.
-  private static projectMcpServers(status: McpStatusReply | undefined, plugins: ProjectPlugin[]): ProjectMcpServer[] {
-    const servers = CustomizationReplies.objectsIn(status?.mcpServers).flatMap((report) => {
-      // What claude reports of a server: each field is checked before use.
-      const server = report as ClaudeMcpServer;
+  private static projectMcpServers(reported: ClaudeMcpServer[], plugins: ProjectPlugin[]): ProjectMcpServer[] {
+    const servers = reported.flatMap((server) => {
       const name = CustomizationReplies.projectServerName(server, plugins);
       return name === undefined || server.status === 'disabled' ? [] : [{ name, runs: McpServerConfig.runs(server.config) }];
     });

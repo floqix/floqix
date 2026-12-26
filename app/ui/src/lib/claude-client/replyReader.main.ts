@@ -2,7 +2,7 @@
 // it in. Nothing promises the shape of what claude says back, so each field is checked before
 // use.
 import type { TaskOutput } from '../bridge.ts';
-import type { ClaudeMcpServer } from '../interfaces/ClaudeMcpServer.main.ts';
+import type { ClaudeMcpServer } from './interfaces/ClaudeMcpServer.main.ts';
 import type { Rewind } from './claudeClient.main.ts';
 import type { ControlResponse } from './interfaces/ControlResponse.main.ts';
 import type { McpStatusReply } from './interfaces/McpStatusReply.main.ts';

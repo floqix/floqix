@@ -3,9 +3,9 @@
 // 'claude:rollback' in ClaudeInput.main.ts), from the file checkpoints claude keeps (see
 // ClaudeCommand.environment in claudeCommand.main.ts). It needs nothing of Electron's, so
 // the test beside it can load it.
-import crypto from 'node:crypto';
-import type { Rewind } from '../../../lib/claude-client/claudeClient.main.ts';
-import { OneOffClaude, type OneOffAnswer } from './oneOffClaude.main.ts';
+import { ChildProcessClaudeCli } from '../../../lib/claude-cli/childProcessClaudeCli.main.ts';
+import { ClaudeClient, type Rewind } from '../../../lib/claude-client/claudeClient.main.ts';
+import { OneOffClaude, type OneOffProblem } from '../../../lib/oneOffClaude.main.ts';
 
 export class RewindFiles {
   // How long claude has to answer before it times out: it answers in a second or two,
@@ -22,8 +22,7 @@ export class RewindFiles {
   // Resolves with what came of it (see Rewind).
   //
   // A claude of its own resumes the session in that folder and does it, without calling
-  // the model, as asked on its stdin (a rewind_files control request; see OneOffClaude),
-  // and exits once stdin closes. claude keeps a checkpoint before Claude first changes each
+  // the model (see OneOffClaude). claude keeps a checkpoint before Claude first changes each
   // file after each message you send (see ClaudeCommand.environment in
   // claudeCommand.main.ts), and restores every file it has a checkpoint of: one Claude
   // created since goes, and one it changed gets its contents back. A file changed only by
@@ -34,43 +33,21 @@ export class RewindFiles {
     if (!RewindFiles.UUID.test(sessionId) || !RewindFiles.UUID.test(messageId)) {
       return { error: "The app couldn't tell which message to go back to." };
     }
-    const asked = await OneOffClaude.ask({
-      args: ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--resume', sessionId],
-      cwd,
-      id: `rewind-${crypto.randomUUID()}`,
-      request: { subtype: 'rewind_files', user_message_id: messageId, dry_run: dryRun },
-      ms: RewindFiles.ANSWER_MS,
-    });
-    return RewindFiles.outcomeOf(asked);
+    const cli = new ChildProcessClaudeCli([...ClaudeClient.ARGS, '--resume', sessionId], cwd);
+    const { answer, problem } = await OneOffClaude.ask(cli, (claude) => claude.rewindFiles(messageId, { dryRun }), RewindFiles.ANSWER_MS);
+    return problem ? { error: RewindFiles.whyNot(problem) } : answer;
   }
 
-  // What came of the rewind, from what came of asking claude for it (asked; see
-  // OneOffAnswer): what claude's answer says (see rewindOf), or why it couldn't restore
-  // the files, such as a session that isn't there, in claude's words when it gave some.
-  private static outcomeOf(asked: OneOffAnswer): Rewind {
-    switch (asked.kind) {
-      case 'answered':
-        if (asked.response.subtype !== 'success') return { error: asked.response.error || "Claude couldn't restore the files." };
-        return RewindFiles.rewindOf(asked.response.response);
+  // Why claude couldn't restore the files when it didn't answer (problem), such as a session
+  // that isn't there, in claude's words when it gave some.
+  private static whyNot(problem: OneOffProblem) {
+    switch (problem.kind) {
       case 'late':
-        return { error: "Claude didn't answer in time." };
+        return "Claude didn't answer in time.";
       case 'failed':
-        return { error: asked.error.code === 'ENOENT' ? 'Could not find the claude command. Is Claude Code installed?' : asked.error.message };
+        return problem.error.code === 'ENOENT' ? 'Could not find the claude command. Is Claude Code installed?' : problem.error.message;
       case 'ended':
-        return { error: asked.failure || asked.stderr.trim() || `claude exited with code ${asked.code} without restoring the files.` };
+        return problem.failure || problem.stderr.trim() || `claude exited with code ${problem.code} without restoring the files.`;
     }
-  }
-
-  // What a rewind came to, from claude's answer to the request (reply): whether it can
-  // restore the files (canRewind), and why not (error); and for a dry run, the files it
-  // would change, by their absolute paths (filesChanged).
-  static rewindOf(reply: unknown): Rewind {
-    if (typeof reply !== 'object' || reply === null) return { error: "Claude couldn't restore the files." };
-    if (!('canRewind' in reply) || reply.canRewind !== true) {
-      const error = 'error' in reply && typeof reply.error === 'string' ? reply.error : '';
-      return { error: error || "Claude couldn't restore the files." };
-    }
-    const changed = 'filesChanged' in reply && Array.isArray(reply.filesChanged) ? reply.filesChanged : [];
-    return { files: changed.filter((file): file is string => typeof file === 'string') };
   }
 }

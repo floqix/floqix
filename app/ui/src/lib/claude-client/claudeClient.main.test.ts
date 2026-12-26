@@ -112,7 +112,7 @@ test('claude is asked only once what it says as an app starts to talk to it', as
 
   // When
   const second = claude.initializationResult();
-  cli.print({ type: 'control_response', response: { subtype: 'success', request_id: cli.written[0].request_id, response: { commands: [] } } });
+  cli.answer({ subtype: 'success', response: { commands: [] } });
 
   // Then
   assert.deepEqual({ answers: [await first, await second], asked: cli.written.length }, { answers: [{ commands: [] }, { commands: [] }], asked: 1 });

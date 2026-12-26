@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: how claude reaches an MCP server, from the config it reports for it (see
 // ClaudeMcpServer), as the Skills page and a task's page show it.
-import type { ClaudeMcpServer } from './interfaces/ClaudeMcpServer.main.ts';
+import type { ClaudeMcpServer } from './claude-client/interfaces/ClaudeMcpServer.main.ts';
 
 export class McpServerConfig {
   // What the server with config runs: the command claude starts, with its arguments, an

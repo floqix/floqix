@@ -4,6 +4,7 @@
 import { app } from 'electron';
 import { AppPlugin } from '../../../../../lib/appPlugin.main.ts';
 import type { ClaudeCli } from '../../../../../lib/claude-cli/claudeCli.main.ts';
+import { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
 import type { HostClient } from '../../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { HostClients } from '../../../../../lib/host-clients/hostClients.main.ts';
 import { MockHosts } from '../../../../../lib/mockHosts.main.ts';
@@ -46,14 +47,13 @@ export class ClaudeStart {
   }
 
   // Starts a claude only to say what it has, such as which slash commands (see
-  // LookupClaude), for purpose, such as commands3 for the chat of the tab with the ID 3,
+  // OneOffClaude), for purpose, such as commands3 for the chat of the tab with the ID 3,
   // before the chat's own claude has started, or task-skills for a task's page: in the
   // folder cwd, on host when the session is on one, with what the chat's claude loads its
   // skills and plugins from (see skillArgs), whose skills are linked into skillsFolder on the
   // local machine, as it then has the same. It calls no model, as it's sent no message.
   static startForLookup(purpose: string, cwd: string | undefined, host: HostClient | undefined, skillsFolder: string) {
-    const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', ...ClaudeStart.skillArgs(host, skillsFolder)];
-    return ClaudeStart.startCli(purpose, cwd, host, args);
+    return ClaudeStart.startCli(purpose, cwd, host, [...ClaudeClient.ARGS, ...ClaudeStart.skillArgs(host, skillsFolder)]);
   }
 
   // The arguments that give claude its skills and plugins, beyond those Claude Code finds
@@ -70,10 +70,10 @@ export class ClaudeStart {
     return ['--add-dir', skills, ...SessionSkills.settingsArgs(SessionSkills.linked(skills)), ...AppPlugin.args(AppPlugin.folder(app.getAppPath()))];
   }
 
-  // The arguments claude starts with. stream-json needs --verbose in print mode. Messages
-  // go in as stream-json too, so stdin stays open for the chat's next ones, and for
-  // steered ones. Claude is asked to write each file or folder it names as a link the
-  // chat opens (see FileLinks.PROMPT). claude keeps the system prompt a conversation
+  // The arguments claude starts with: those that have it talk to the app (see
+  // ClaudeClient.ARGS), and say which messages it has taken in (--replay-user-messages; see
+  // the top of tabClaude.main.ts). Claude is asked to write each file or folder it names as
+  // a link the chat opens (see FileLinks.PROMPT). claude keeps the system prompt a conversation
   // started with and sends it again on --resume, until the conversation is compacted, so
   // one started before it was asked goes without it till then. --permission-prompt-tool
   // stdio has claude ask the app what it would ask you, rather than deny it (see "Asking
@@ -96,10 +96,7 @@ export class ClaudeStart {
   private args() {
     const { host, permissionMode, pick, sessionId, forkFrom, appServer } = this.options;
     return [
-      '-p',
-      '--input-format', 'stream-json',
-      '--output-format', 'stream-json',
-      '--verbose',
+      ...ClaudeClient.ARGS,
       '--replay-user-messages',
       '--permission-mode', permissionMode,
       ...ModelPicks.args(pick),
