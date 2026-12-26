@@ -87,6 +87,12 @@ export class Turn {
     return this.appTool(id, request, 'set_task_status', { status }, `T-1 is at ${status} now. It was at In progress.`);
   }
 
+  // Claude creating a task on the Tasks page (task), as its first there, in the call with the ID
+  // id (see appTool).
+  createTask(id: string, request: string, task: { name: string; description?: string; project?: string }) {
+    return this.appTool(id, request, 'create_task', task, `Created T-1: ${task.name}, in the project Garden. Claude picks it up once the user starts it on the Tasks page.`);
+  }
+
   // How close the account is to its usage limit, as claude reports it during a turn:
   // percent of the five-hour window used, which resets at resetsAt (a Date.now() time).
   // Claude Code warns of it, until it's reached at 100%.

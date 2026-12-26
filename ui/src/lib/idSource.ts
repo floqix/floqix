@@ -20,10 +20,11 @@ export class IdSource {
     return ids;
   }
 
-  // An ID that hasn't been handed out before.
-  newId() {
-    const id = this.next;
-    this.next += 1;
+  // An ID that hasn't been handed out before: the next one, or for a thing that has been
+  // given an ID elsewhere (given), that one, unless it has been handed out here since.
+  newId(given = this.next) {
+    const id = Math.max(given, this.next);
+    this.next = id + 1;
     return id;
   }
 

@@ -38,7 +38,10 @@ interface PermissionPromptProps {
 // It asks the question, with why claude asks under it when claude says, such as an ask
 // rule in the project's settings. Then what it's about: the change to a file, as the
 // conversation draws one (Diff), or else the command, path or input, in a small grey
-// well that scrolls past eight lines. Under them, at the right, Deny and Allow once.
+// well that scrolls past eight lines. Under them, at the right, Deny and Allow once, or
+// what allowing it is, where once wouldn't be true (allowLabel), as for a permission that
+// holds until you revoke it.
+//
 // When the call can be allowed for the rest of the session, such as every edit to that
 // file, or claude offers to allow more from now on, such as the command in this
 // project, a chevron beside Allow once opens a menu with those, the session's first,
@@ -159,7 +162,7 @@ export function PermissionPrompt({ request, more, onAnswer, onModeChange }: Perm
             onClick={() => answer('allow')}
             className={`${ALLOW} ${offers ? 'rounded-l-full' : 'rounded-full'}`}
           >
-            Allow once
+            {request.allowLabel ?? 'Allow once'}
           </button>
           {offers && (
             <DropdownMenu.Root onOpenChange={handleMenuOpenChange}>

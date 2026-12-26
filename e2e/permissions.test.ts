@@ -1,8 +1,11 @@
 // The card that asks you before Claude acts, in the text box's place, and what each of
 // your answers does: allowing a call once, for the session or from now on, or denying it,
 // which stops Claude (see ui/src/components/claude-input/components/text-box/components/
-// permission-prompt/).
+// permission-prompt/); and letting a project's sessions read another's, which Claude asks you
+// for on the same card, and which Settings' Project access tab lists, to revoke it (see
+// ui/src/components/settings-page/components/project-access-tab/).
 import { test, type TestContext } from 'node:test';
+import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
@@ -48,6 +51,55 @@ async function asking(t: TestContext, turn: TurnLine[] = EDITING) {
   await app.send('Note that every bed is tended');
   await app.find('Allow once');
   return app;
+}
+
+// Claude's request to read the sessions in Orchard, as claude sends one for a tool that only you
+// may answer for (see RequestAccessTool in ui/src/lib/app-mcp-server/), and a turn in which
+// Claude makes it and, allowed, goes on.
+const ACCESS = { project: 'Orchard', reason: 'To see how you had the trees watered there, as these beds are on the same tap.' };
+const ASK_ACCESS = { tool_name: 'mcp__floqix__request_access', display_name: 'floqix - Request access to a project (MCP)', input: ACCESS, requires_user_interaction: true, tool_use_id: 'access-1' };
+const READING_ORCHARD = new Turn()
+  .call('access-1', 'mcp__floqix__request_access', ACCESS)
+  .ask('ask-1', ASK_ACCESS)
+  .result('access-1', 'The user let the sessions in Garden read those in Orchard.')
+  .reply('The trees are watered on Tuesdays and Fridays, so I put the beds on the other days.').lines;
+
+// The question on the card then.
+const ACCESS_QUESTION = /^Do you want to let the sessions in Garden read/;
+
+// An app with a session in each of those projects, the one in Garden open, whose Claude asks
+// for that.
+async function twoProjects(t: TestContext) {
+  const folders = AppFolders.make(t);
+  folders.sessions({
+    tabs: [
+      { id: 1, title: 'Session 1', projectId: 1 },
+      { id: 2, title: 'Water the trees', projectId: 2 },
+    ],
+    selectedId: 1,
+    nextId: 3,
+    projects: [
+      { id: 1, name: 'Garden', path: folders.folder('garden'), open: true },
+      { id: 2, name: 'Orchard', path: folders.folder('orchard'), open: true },
+    ],
+    nextProjectId: 3,
+  });
+  return folders.startApp({ claude: [READING_ORCHARD] });
+}
+
+// Has Claude ask, in app, for access to Orchard's sessions.
+async function askForAccess(app: App) {
+  await app.send('Put the beds on a watering rota');
+  await app.find(ACCESS_QUESTION);
+}
+
+// Allows it, and opens the tab of Settings that lists what you've allowed.
+async function allowAccess(app: App) {
+  await app.click({ selector: 'button', name: 'Allow' });
+  await app.find(/^The trees are watered on Tuesdays/);
+  await app.click({ selector: 'button', name: 'Settings' });
+  await app.click('Project access');
+  await app.find(/^Sessions in Garden can read/);
 }
 
 test('Claude asks before it edits a file, with the change as a diff, in the text box\'s place', { timeout: TIMEOUT }, async (t) => {
@@ -168,4 +220,41 @@ test('Claude asks before it runs a command, showing the command', { timeout: TIM
 
   // Then
   Screenshots.check({ 'permissions-command': await app.screenshot({ mask: [THINKING_ROW] }) });
+});
+
+test("Claude asks before the sessions in its project may read another's, saying which and why", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await twoProjects(t);
+
+  // When
+  await askForAccess(app);
+
+  // Then
+  Screenshots.check({ 'permissions-access': await app.screenshot({ mask: [THINKING_ROW] }) });
+});
+
+test("Settings lists what you've let a project's sessions read", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await twoProjects(t);
+  await askForAccess(app);
+
+  // When
+  await allowAccess(app);
+
+  // Then
+  Screenshots.check({ 'settings-project-access': await app.screenshot() });
+});
+
+test('Revoke there takes the access away', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await twoProjects(t);
+  await askForAccess(app);
+  await allowAccess(app);
+
+  // When
+  await app.click({ selector: 'button', name: /^Revoke/ });
+  await app.find('No access between projects');
+
+  // Then
+  Screenshots.check({ 'settings-project-access-none': await app.screenshot() });
 });

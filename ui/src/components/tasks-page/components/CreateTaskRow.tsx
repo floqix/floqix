@@ -4,9 +4,7 @@ import { Plus } from '@mynaui/icons-react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { StatusIcon } from '@/components/tasks-page/components/StatusIcon';
 import { TaskColumns } from '@/components/tasks-page/lib/taskColumns';
-
-// The longest name a task takes, in characters, as long as a session's.
-const MAX_NAME = 100;
+import { TaskFields } from '@/lib/taskFields';
 
 // Where the page's sessionStorage, which lasts until the app closes, keeps a name you've
 // typed and not created a task from yet.
@@ -122,7 +120,7 @@ export function CreateTaskRow({ onCreate }: CreateTaskRowProps) {
             value={name}
             onChange={handleChange}
             onKeyDown={handleKeyDown}
-            maxLength={MAX_NAME}
+            maxLength={TaskFields.MAX_NAME}
             autoComplete="off"
             placeholder="What needs doing?"
             className="h-full min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-control text-foreground outline-none selection:bg-selection selection:text-foreground placeholder:text-passive"

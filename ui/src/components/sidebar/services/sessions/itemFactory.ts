@@ -56,6 +56,15 @@ export class ItemFactory {
     return { ...draft, id: this.taskIdSource.newId(), name: draft.name.trim(), status: 'none', priority: 'none', createdAt: Date.now() };
   }
 
+  // A task that Claude has created (task), which the main process gave the next ID, so that new
+  // ones go on after it. When you've created one in the same moment, which has that ID already,
+  // it gets the one after, as it's saved with too (see SavedTasks.withNew). When you've just
+  // deleted the project it's for, which leaves it out of projects, it's in none.
+  taskFromClaude(task: Task, projects: Project[]): Task {
+    const hasProject = projects.some((project) => project.id === task.projectId);
+    return { ...task, id: this.taskIdSource.newId(task.id), projectId: hasProject ? task.projectId : null };
+  }
+
   // The IDs the next new ones get, to save, so the IDs go on from them when the app opens
   // again.
   upcomingIds(): UpcomingIds {

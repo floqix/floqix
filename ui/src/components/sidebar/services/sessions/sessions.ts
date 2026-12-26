@@ -59,9 +59,10 @@
 //
 // The Tasks row, under Projects, opens the Tasks page in the chat's place as they do
 // (page 'tasks'), a row to each task, each written down for Claude, as a ticket is for a
-// teammate: { id, name, description, images, projectId, status, priority, createdAt },
-// projectId being the project it's for, or null for none, status where it stands (see Task), none
-// for a new one, priority how much it matters, and createdAt when it was created. A click
+// teammate: { id, name, description, images, projectId, status, priority, createdAt,
+// createdBy }, projectId being the project it's for, or null for none, status where it stands
+// (see Task), none for a new one, priority how much it matters, createdAt when it was created,
+// and createdBy the session whose Claude created it, when it wasn't you. A click
 // on a task's name opens the task's page in the page's place (page 'task', openTaskId),
 // whose back button goes back to the Tasks page. Either stays open through a reload. What
 // you pick in a task's row, in the bar for the rows selected, or on the task's page changes
@@ -109,7 +110,7 @@
 // dev, finds them as they were.
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
-import type { Chat, Host, PermissionRequest, Project, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
+import type { Chat, Host, PermissionRequest, Project, ProjectAccess, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
 import { SessionStore } from '@/services/session-store/sessionStore';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
@@ -123,6 +124,7 @@ import { ItemName } from './itemName';
 import { KeptPage } from './keptPage';
 import { Notifications } from './notifications';
 import { OpeningSessions } from './openingSessions';
+import { ProjectAccessList } from './projectAccessList';
 import { ProjectList } from './projectList';
 import { TabList } from './tabList';
 import { TaskOrder } from './taskOrder';
@@ -133,11 +135,12 @@ import { TaskTabs } from './taskTabs';
 import type { Page } from '../../Sidebar';
 
 // The sessions as they are at one moment: the tabs, the projects, the hosts, the tasks and
-// the one you're writing (taskDraft), the ID of the tab selected (selectedId), what the
-// panel shows (page), the tab the Settings page shows (settingsTab), and the task whose
-// page the panel shows while page is 'task' (openTaskId). Each change makes a new one,
-// with a new list for each list that changed, so React tells one from the next.
-type SessionsNow = Pick<OpenTabs, 'tabs' | 'selectedId' | 'projects' | 'hosts' | 'tasks' | 'taskDraft'> & {
+// the one you're writing (taskDraft), which projects' sessions you've let read those in
+// another (projectAccess), the ID of the tab selected (selectedId), what the panel shows
+// (page), the tab the Settings page shows (settingsTab), and the task whose page the panel
+// shows while page is 'task' (openTaskId). Each change makes a new one, with a new list for
+// each list that changed, so React tells one from the next.
+type SessionsNow = Pick<OpenTabs, 'tabs' | 'selectedId' | 'projects' | 'hosts' | 'tasks' | 'taskDraft' | 'projectAccess'> & {
   page: Page;
   settingsTab: SettingsTab;
   openTaskId: number | null;
@@ -171,6 +174,7 @@ export class Sessions {
       hosts: opening.hosts,
       tasks: opening.tasks,
       taskDraft: opening.taskDraft,
+      projectAccess: opening.projectAccess,
       page,
       settingsTab: KeptPage.settingsTab(),
       openTaskId: page === 'task' ? keptTaskId : null,
@@ -187,6 +191,17 @@ export class Sessions {
     // pick it up, so it takes the status.
     store.onTaskStatus((id, status) => {
       if (this.now.tasks.some((task) => task.id === id && (task.status !== 'todo' || task.sessionDeleted))) this.changeTasks([id], { status });
+    });
+    // A task Claude creates, in any session (see CreateTaskTool there), goes after the others,
+    // with no status, so Claude starts on it only once you've set it to To do.
+    store.onTaskCreated((task) => {
+      this.change({ tasks: [...this.now.tasks, this.items.taskFromClaude(task, this.now.projects)] });
+    });
+    // What you let the sessions in a project read, as Claude asks you to in a chat (see
+    // RequestAccessTool there), holds until you revoke it, unless either project has been
+    // deleted since Claude asked.
+    store.onAccessAllowed((access) => {
+      this.change({ projectAccess: ProjectAccessList.among([...this.now.projectAccess, access], this.now.projects) });
     });
   }
 
@@ -218,6 +233,11 @@ export class Sessions {
   // The task you're writing on the page New task opens, which isn't created yet.
   get taskDraft() {
     return this.now.taskDraft;
+  }
+
+  // Which projects' sessions you've let read those in another, the first you allowed first.
+  get projectAccess() {
+    return this.now.projectAccess;
   }
 
   // What the panel shows: the chat of the tab selected, or a page in its place.
@@ -588,6 +608,12 @@ export class Sessions {
     });
   };
 
+  // The sessions in a project can no longer read those in another, as you take back what you
+  // allowed (access), one of projectAccess. Claude can't from its next try.
+  readonly revokeAccess = (access: ProjectAccess) => {
+    this.change({ projectAccess: this.now.projectAccess.filter((each) => each !== access) });
+  };
+
   // The project goes, with its tabs and their chats, and its forks' worktrees; its folder
   // stays.
   readonly deleteProject = (id: number) => {
@@ -675,8 +701,9 @@ export class Sessions {
   // The sessions with changes made, unless none of them changes anything. Coming into a
   // tab's chat marks it read, however you came (see above), in the same change, so its row
   // is never drawn unread while you're in it. The tabs are saved when they, the projects,
-  // the hosts, the tasks, the one you're writing or the tab selected changed, and what the
-  // panel shows and the Settings page's tab when they changed.
+  // the hosts, the tasks, the one you're writing, what you've let projects' sessions read or
+  // the tab selected changed, and what the panel shows and the Settings page's tab when they
+  // changed.
   private change(changes: Partial<SessionsNow>) {
     const before = this.now;
     const now = { ...before, ...changes };
@@ -689,7 +716,8 @@ export class Sessions {
       now.projects !== before.projects ||
       now.hosts !== before.hosts ||
       now.tasks !== before.tasks ||
-      now.taskDraft !== before.taskDraft;
+      now.taskDraft !== before.taskDraft ||
+      now.projectAccess !== before.projectAccess;
     const pageChanged = now.page !== before.page || openTaskId !== Sessions.openTaskIdOf(before);
     if (!toSave && !pageChanged && now.settingsTab === before.settingsTab) return;
     this.now = now;
@@ -700,9 +728,9 @@ export class Sessions {
   }
 
   private save() {
-    const { tabs, selectedId, projects, hosts, tasks, taskDraft } = this.now;
+    const { tabs, selectedId, projects, hosts, tasks, taskDraft, projectAccess } = this.now;
     const { nextId, nextProjectId, nextHostId, nextTaskId } = this.items.upcomingIds();
-    this.store.saveTabs({ tabs, selectedId, nextId, projects, nextProjectId, hosts, nextHostId, tasks, nextTaskId, taskDraft });
+    this.store.saveTabs({ tabs, selectedId, nextId, projects, nextProjectId, hosts, nextHostId, tasks, nextTaskId, taskDraft, projectAccess });
   }
 
   // The draft that follows the one you've created or discarded: empty, but for the project
@@ -726,10 +754,10 @@ export class Sessions {
   }
 
   // Deletes the chats of the tabs in the projects with the IDs ids, and gives back the
-  // changes that take the projects and their tabs out of the sessions, and leave the
-  // projects' tasks, and the one you're writing, in no project, for the caller to make. When
-  // the tab you're in goes with them, the first tab left is selected, or a new one when none
-  // is.
+  // changes that take the projects and their tabs out of the sessions, with what you've let
+  // their sessions read, or others read of them, and leave the projects' tasks, and the one
+  // you're writing, in no project, for the caller to make. When the tab you're in goes with
+  // them, the first tab left is selected, or a new one when none is.
   private deleteProjects(ids: number[]): Partial<SessionsNow> {
     if (ids.length === 0) return {};
     const { tabs, selectedId, projects, taskDraft } = this.now;
@@ -737,8 +765,10 @@ export class Sessions {
     const gone = tabs.filter(inThem);
     const rest = tabs.filter((tab) => !inThem(tab));
     for (const tab of gone) this.store.deleteChat(tab.id);
+    const left = projects.filter((project) => !ids.includes(project.id));
     const kept = {
-      projects: projects.filter((project) => !ids.includes(project.id)),
+      projects: left,
+      projectAccess: ProjectAccessList.among(this.now.projectAccess, left),
       tasks: ProjectList.tasksWithout(DeletedSessions.marked(this.now.tasks, gone), ids),
       taskDraft: ProjectList.tasksWithout([taskDraft], ids)[0],
     };

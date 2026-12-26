@@ -4,6 +4,7 @@ import { FileDrop } from '@/components/common/lib/fileDrop';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import type { Project } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
+import { TaskFields } from '@/lib/taskFields';
 import { AddImagesButton } from './components/AddImagesButton';
 import { DescriptionEditor } from './components/description-editor/DescriptionEditor';
 import { ProjectSelect } from './components/ProjectSelect';
@@ -16,15 +17,13 @@ import type { TaskImages } from './lib/taskImages';
 import { TaskSkills } from './lib/taskSkills';
 import type { TaskText } from './lib/taskText';
 
-// The longest name a task takes, in characters, as long as a session's.
-const MAX_NAME = 100;
-
 // What a name matches unless it's only spaces, in a pattern attribute's own syntax.
 const NOT_BLANK = '.*\\S.*';
 
 // What a task is written in, in the chat's place, which a task's page (TaskPage) and the
 // page New task opens (NewTaskPage) are drawn with: what the page is (label), such as
-// "Task", in small grey, then the task's name as the page's heading, typed straight into,
+// "Task", with what it says of the task after it, if anything, in small grey, on one line,
+// then the task's name as the page's heading, typed straight into,
 // the project it's for under it (ProjectSelect: the one of projects whose ID is projectId,
 // or none for null), and under a line its description, which grows as you write. Enter in
 // the name goes on to the description. The name and the description are kept as text says
@@ -63,7 +62,7 @@ const NOT_BLANK = '.*\\S.*';
 // them. It stays at the page's bottom edge while a long description scrolls behind it, and
 // the line you type on stays clear of it.
 interface TaskEditorProps {
-  label: string;
+  label: ReactNode;
   text: TaskText;
   images: TaskImages;
   projects: Project[];
@@ -177,7 +176,7 @@ export function TaskEditor({ label, text, images, projects, projectId, cursorIn,
         <div className="centre-column flex flex-col pt-8">
           <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-1.5">
-              <p className="text-small font-medium text-muted-foreground">{label}</p>
+              <p className="flex min-w-0 gap-1 text-small font-medium text-muted-foreground">{label}</p>
               <input
                 autoFocus={cursorIn === 'name'}
                 required
@@ -190,7 +189,7 @@ export function TaskEditor({ label, text, images, projects, projectId, cursorIn,
                 onKeyDown={handleNameKeyDown}
                 onInvalid={handleNameInvalid}
                 onBlur={handleBlur}
-                maxLength={MAX_NAME}
+                maxLength={TaskFields.MAX_NAME}
                 autoComplete="off"
                 placeholder="Task name"
                 className="w-full min-w-0 appearance-none border-0 bg-transparent p-0 text-heading text-foreground outline-none selection:bg-selection selection:text-foreground placeholder:text-passive"
