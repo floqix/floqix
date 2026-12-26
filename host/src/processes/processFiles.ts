@@ -42,7 +42,7 @@ export class ProcessFiles {
 
   // Writes the plugin that the process named name starts with, in place of any that a
   // process of the same name left, and gives its folder. files has the text of each of the
-  // plugin's files, by its path in the folder (see PathInFolder).
+  // plugin's files, by its path in the folder (see RequestParams.filesIfAny).
   writePlugin(name: string, files: Record<string, string>) {
     const folder = this.fileOf(name, '.plugin');
     fs.rmSync(folder, { recursive: true, force: true });

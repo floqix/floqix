@@ -1,7 +1,6 @@
 // Starts the claude that a tab's chat works with (see TabClaude): which one it is, the one
 // that's installed, run by the host server there, one on the session's host, or the mock,
 // and what it's started with.
-import path from 'node:path';
 import { app } from 'electron';
 import { AppPlugin } from '../../../../../lib/appPlugin.main.ts';
 import { ClaudeCommand } from '../../../../../lib/claudeCommand.main.ts';
@@ -9,7 +8,6 @@ import type { ClaudeCli } from '../../../../../lib/claude-cli/claudeCli.main.ts'
 import { HostClaudeCli } from '../../../../../lib/host-claude-cli/hostClaudeCli.main.ts';
 import { HostConnections } from '../../../../../lib/host-connections/hostConnections.main.ts';
 import { MockHosts } from '../../../../../lib/mockHosts.main.ts';
-import { SyncTargets } from '../../../../../lib/syncTargets.ts';
 import { ClaudeSession } from './claudeSession.main.ts';
 import { FileLinks } from '../../fileLinks.main.ts';
 import { Attachments } from '../../attachments/attachments.main.ts';
@@ -56,7 +54,7 @@ export class ClaudeStart {
   // linked into skillsFolder on the local machine, as it then lists the same commands. It
   // calls no model, as it's sent no message.
   static startForCommands(tabId: number, cwd: string | undefined, host: HostConnection | undefined, skillsFolder: string) {
-    const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', ...ClaudeStart.skillArgs(cwd, host, skillsFolder)];
+    const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', ...ClaudeStart.skillArgs(host, skillsFolder)];
     return ClaudeStart.startCli(`commands${tabId}`, cwd, host, args);
   }
 
@@ -64,12 +62,12 @@ export class ClaudeStart {
   // itself: on the local machine, the chat's skills folder, which it loads the skills
   // installed in the chat's session from, with those skills' own folders to read (see
   // SessionSkills in sessionSkills.main.ts), and the app's own plugin, so every session has
-  // the skills that come with the app (see AppPlugin in src/lib/appPlugin.main.ts); on a
-  // host, the project's sync folder, whose skills it loads (see SkillSyncs), whether or not
-  // it's there yet, as claude finds the skills that come later too. The host server there
-  // adds the app's own plugin, whose files startCli sends it.
-  private static skillArgs(cwd: string | undefined, host: HostConnection | undefined, skillsFolder: string) {
-    if (host) return cwd === undefined ? [] : ['--add-dir', path.posix.join(SyncTargets.projectFolder(cwd), SyncTargets.SYNC_FOLDER)];
+  // the skills that come with the app (see AppPlugin in src/lib/appPlugin.main.ts). On a
+  // host, none: claude there finds the project's own skills and those on the host itself,
+  // and gets the app's own plugin from the files startCli sends, but can't reach the local
+  // machine's skills.
+  private static skillArgs(host: HostConnection | undefined, skillsFolder: string) {
+    if (host) return [];
     const skills = SessionSkills.prepare(skillsFolder);
     return ['--add-dir', skills, ...SessionSkills.settingsArgs(SessionSkills.linked(skills)), ...AppPlugin.args(AppPlugin.folder(app.getAppPath()))];
   }
@@ -120,23 +118,22 @@ export class ClaudeStart {
   // skills and plugins (see skillArgs); and the ask to write each file or folder it names
   // as a link the chat opens (see FileLinks.PROMPT).
   private localArgs() {
-    const { cwd, host, skillsFolder, grants } = this.options;
+    const { host, skillsFolder, grants } = this.options;
     return [
       '--add-dir', Attachments.FOLDER, ...grants.grantedFolders(),
       ...grants.grantArgs(),
-      ...ClaudeStart.skillArgs(cwd, host, skillsFolder),
+      ...ClaudeStart.skillArgs(host, skillsFolder),
       '--append-system-prompt', FileLinks.PROMPT,
     ];
   }
 
-  // What claude on a host starts with, besides what every claude does (see args): its
-  // skills (see skillArgs), and the folders and rules you've allowed for the session,
-  // which claude there asked for. What the rest of localArgs gives is on the local
-  // machine, where claude can't reach it.
+  // What claude on a host starts with, besides what every claude does (see args): the
+  // folders and rules you've allowed for the session, which claude there asked for. What
+  // the rest of localArgs gives is on the local machine, where claude can't reach it.
   private hostArgs() {
-    const { cwd, host, skillsFolder, grants } = this.options;
+    const { grants } = this.options;
     const folders = grants.grantedFolders();
-    return [...ClaudeStart.skillArgs(cwd, host, skillsFolder), ...(folders.length > 0 ? ['--add-dir', ...folders] : []), ...grants.grantArgs()];
+    return [...(folders.length > 0 ? ['--add-dir', ...folders] : []), ...grants.grantArgs()];
   }
 
   // Starts a claude for the chat, with args (see args): the mock claude in an app started

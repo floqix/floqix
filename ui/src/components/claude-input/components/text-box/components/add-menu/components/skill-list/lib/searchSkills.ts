@@ -16,14 +16,13 @@ export class SearchSkills {
   // folder), so a click doesn't move rows about under the pointer; then the ones
   // installed lately in any session (recentAtOpen), five at most; then every skill A to
   // Z; and last the ones Claude has in the session anyway, your personal skills and the
-  // project's own. Each group but the search's comes under its heading, the first under
-  // firstHeading.
-  static entries(library: SessionSkill[], query: string, installedAtOpen: string[], recentAtOpen: string[], firstHeading = 'In this session'): SkillListEntry[] {
+  // project's own. Each group but the search's comes under its heading.
+  static entries(library: SessionSkill[], query: string, installedAtOpen: string[], recentAtOpen: string[]): SkillListEntry[] {
     if (query.trim()) return SearchSkills.search(library, query).map((skill) => ({ kind: 'skill', key: `found:${skill.path}`, skill }));
     const installable = library.filter((skill) => !skill.always);
     const pick = (paths: string[]) => paths.flatMap((path) => installable.filter((skill) => skill.path === path));
     return [
-      ...SearchSkills.group(firstHeading, pick(installedAtOpen)),
+      ...SearchSkills.group('In this session', pick(installedAtOpen)),
       ...SearchSkills.group('Recently used', pick(recentAtOpen.filter((path) => !installedAtOpen.includes(path))).slice(0, SearchSkills.RECENT)),
       ...SearchSkills.group('All skills', SearchSkills.sortedByName(installable)),
       ...SearchSkills.group('Always on', SearchSkills.sortedByName(library.filter((skill) => skill.always))),

@@ -2,8 +2,6 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { DropdownMenu } from 'radix-ui';
 import { AddButton } from '@/components/common/AddButton';
 import type { Host, SessionSkill } from '@/lib/bridge';
-import { SyncTargets } from '@/lib/syncTargets';
-import { SkillSyncs } from '@/services/skillSyncs';
 import { FilesItem } from './components/FilesItem';
 import { SkillList } from './components/skill-list/SkillList';
 import { SkillsItem } from './components/SkillsItem';
@@ -26,9 +24,8 @@ import { SkillLibrary } from './lib/skillLibrary';
 // opens or the pill is pointed at, so the list shows what the Skills page has now. Its
 // Manage skills opens the Skills page (onOpenSkills).
 //
-// A session on a host (host) can't have skills from the local machine, so the same list, row
-// and pill sync them to the project's folder there instead (see SkillSyncs), for every
-// session in the project, as the Skills page does.
+// A session in a container or on an SSH host (host) can't have the local machine's skills,
+// as Claude there can't reach their folders, so there Skills is disabled and the pill hidden.
 //
 // The menu sits on the text box, 6px above its top edge, as wide as it and lined up
 // with its left edge, whatever width the window takes while it's open (see
@@ -54,15 +51,9 @@ export function AddMenu({ folder, host, skills, onAttach, onSkillsChange, onOpen
   const [view, setView] = useState<'menu' | 'skills'>('menu');
   // Where the panel goes, from the + to the text box around it.
   const placement = MenuPlacement.useMenuPlacement(triggerRef, open);
+  const onHost = host !== undefined;
   // The skills on the Skills page (see SkillLibrary).
-  const library = SkillLibrary.useSkillLibrary(folder, host !== undefined);
-  const syncs = SkillSyncs.useSkillSyncs();
-  // The project's folder on the session's host, which its skills are synced to.
-  const target = host && folder !== undefined ? { host, folder: SyncTargets.projectFolder(folder) } : undefined;
-  const syncStateOf = target && ((path: string) => syncs.on(path, target)?.state);
-  // The skills picked for the session, and how many of them it has.
-  const picked = target ? syncs.skillsIn(target.host.id, target.folder) : skills;
-  const had = syncStateOf ? picked.filter((path) => syncStateOf(path) === 'synced').length : skills.length;
+  const library = SkillLibrary.useSkillLibrary(folder, onHost);
 
   // Opens the menu, on its first rows or on the list, with the skills read again.
   function openOn(next: 'menu' | 'skills') {
@@ -95,9 +86,8 @@ export function AddMenu({ folder, host, skills, onAttach, onSkillsChange, onOpen
   }
 
   function handleToggle(skill: SessionSkill) {
-    const adding = !picked.includes(skill.path);
-    if (target) syncs.turn(skill.path, target.host.id, target.folder, adding);
-    else onSkillsChange(adding ? [...skills, skill.path] : skills.filter((each) => each !== skill.path));
+    const adding = !skills.includes(skill.path);
+    onSkillsChange(adding ? [...skills, skill.path] : skills.filter((each) => each !== skill.path));
     if (adding) RecentSkills.remember(skill.path);
   }
 
@@ -130,15 +120,14 @@ export function AddMenu({ folder, host, skills, onAttach, onSkillsChange, onOpen
                   Add
                 </DropdownMenu.Label>
                 <FilesItem onPick={handlePickFiles} />
-                <SkillsItem installed={had} onHost={target !== undefined} onOpen={() => setView('skills')} />
+                <SkillsItem installed={skills.length} onHost={onHost} onOpen={() => setView('skills')} />
               </>
             ) : (
               <SkillList
                 library={library.skills()}
                 failed={library.failed()}
-                installed={picked}
+                installed={skills}
                 recent={RecentSkills.list()}
-                syncStateOf={syncStateOf}
                 onToggle={handleToggle}
                 onBack={() => setView('menu')}
                 onManage={handleManage}
@@ -147,7 +136,7 @@ export function AddMenu({ folder, host, skills, onAttach, onSkillsChange, onOpen
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
-      <SkillsPill installed={had} onHost={target !== undefined} onOpen={() => openOn('skills')} onPrepare={library.read} />
+      {!onHost && <SkillsPill installed={skills.length} onOpen={() => openOn('skills')} onPrepare={library.read} />}
     </>
   );
 }

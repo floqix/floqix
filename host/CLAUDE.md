@@ -18,7 +18,7 @@ The host server runs claude for the app, each claude a process the app names, an
 
 - The app reaches it with `host-server connect`, which joins that command's input and output to the server's socket in the container, `/tmp/host-server.sock`: on a remote host, as the one command the container's SSH server lets the app's key run (see "Setting a host up"); on the local machine, with `docker exec -i floqix host-server connect`. Messages go a line of JSON each way, as `src/protocol.ts` says: the app's requests and their answers, and each process's events.
 - The first time an app connects, it asks the server to prove the one-time pairing code the app's command gave setup (`pair`), before it trusts the SSH server's host key (see "Setting a host up").
-- The app's Add a container, a step of its New project, reaches a host this way before it adds it, and pairs with a remote one, and the app keeps a connection to each host it has this way, and reconnects whenever it drops (see `HostConnection` in the app's `src/lib/host-connection/`). Each says hello with the app's own copy of `Protocol.VERSION` (see `HostServerConnection.PROTOCOL_VERSION` in `src/lib/hostServerConnection.main.ts`). Change the two together. Of this folder, the app's code imports only types, which Node removes as it loads it, and `Worktrees`, which makes the worktrees of forks on the local machine (see "Forks' worktrees"), and `SkillHash`, which tells whether a synced skill is the same on the host (see "Synced skills"), and its tests run this server itself (see `testHostServer.main.ts` in `src/lib/`).
+- The app's Add a container, a step of its New project, reaches a host this way before it adds it, and pairs with a remote one, and the app keeps a connection to each host it has this way, and reconnects whenever it drops (see `HostConnection` in the app's `src/lib/host-connection/`). Each says hello with the app's own copy of `Protocol.VERSION` (see `HostServerConnection.PROTOCOL_VERSION` in `src/lib/hostServerConnection.main.ts`). Change the two together. Of this folder, the app's code imports only types, which Node removes as it loads it, and `Worktrees`, which makes the worktrees of forks on the local machine (see "Forks' worktrees"), and `ProjectSkills`, which reads the skills of a project on the local machine (see "Project skills"), and its tests run this server itself (see `testHostServer.main.ts` in `src/lib/`).
 - The app names each process after the copy of the app that started it, and as it connects, ends any of its own that nothing in it runs any more. One at work when the app last quit isn't among them, as the app takes it up again as it opens, from its record (see `HostClaudeRecords` in the app's `src/components/claude-input/lib/`), reading its events from the first (see `HostProcessNames` in the app's `src/lib/`), leaving alone those of apps on other machines that use the host too.
 - Every event of a process, a piece of its output, an error or its end, gets a sequence number, from 1, and is kept in a file of the process's own in `/var/lib/host-server`. After a reconnect, the app asks for the events after the last it has (`attach`), and gets just those, then each as it comes. What the app writes to a process has a sequence number too, so the app can send again what it isn't sure arrived, and the server writes it once.
 - It runs claude with the arguments and folder the app gives, as the app runs claude on the local machine (see `ui/src/components/claude-input/lib/tab-claude/tabClaude.main.ts`), and passes on its output without reading it. Given no folder, it runs claude in the home folder.
@@ -75,18 +75,13 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `interfaces/`: the interfaces only these use, such as `Process`.
 - `wrongHostKind.ts`: what the server says to an app that expected the other kind of host.
 - `projectFolder.ts`: what's at a project's folder, as `checkFolder` answers.
-- `pathInFolder.ts`: the path of a file in a folder that the app gives the files of, a synced skill's or its plugin's, checked so nothing is written outside that folder.
 - `refusal.ts`: the error a request is rejected with, saying why, which the request handlers and `processes.ts`, among others, throw.
 - `protocol.ts`: the messages, which the app is to import too. Their interfaces, such as `Requests`, are in `interfaces/`.
 - `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the classes only it uses:
   - `git.ts`: running git, and what it says of a worktree, with its errors (`gitError.ts`).
   - `filesCommit.ts`: the commit that takes the files of a session's worktree to its fork's.
   - `forkNames.ts`: the names to try for a worktree, `fork-1`, `fork-2` and so on.
-- `synced-skills/`: the skills synced to a project here (`syncedSkills.ts`, see "Synced skills"), with the classes only it uses:
-  - `syncFolder.ts`: a project's sync folder: where it is, whether it can be used, and removing it once it's empty.
-  - `skillNames.ts`: the names a synced skill's folder may have, so nothing is written outside the sync folder.
-  - `gitExclude.ts`: keeping the sync folder out of the project's Git status.
-- `skillHash.ts`: the hash of a skill's files, which the app and the server each work out, to compare them.
+- `project-skills/`: the skills in a project's own `.claude/skills` (`projectSkills.ts`, see "Project skills").
 - `sshKeys.ts`: the SSH server's host key, and the apps' keys it authorizes.
 - `pairing.ts`: the one-time pairing codes that apps' commands leave, and the proof of one that `pair` answers with.
 - `setupProblem.ts`: what went wrong in `host-server setup`, said for the person who ran it.
@@ -99,14 +94,14 @@ As the user asked, the app forks a session by one rule wherever it runs: when th
 - The host server makes and removes the worktrees of sessions on its host, as the app asks it to (`makeWorktree` and `removeWorktree`), and answers once git is done, going on with other requests meanwhile. A server from before that has neither method, so `Protocol.VERSION` didn't change for them, and the app then says in Fork's tooltip how to update it (see `HostWorktrees` in the app's `src/components/sidebar/lib/forks/`).
 - The app runs the same code itself for sessions on the local machine (see `forks.main.ts` there), from this folder, or from the copy of it that its installers carry. So it has to work on Windows and macOS as well, and its messages, which Fork's tooltip shows, don't say where the session runs.
 
-## Synced skills
+## Project skills
 
-As the user asked, the app syncs skills from the local machine to a host, into `floqix_skill_sync` at the root of the project's folder, for every session in that project to have: `SyncedSkills`, in `src/synced-skills/`, lists, writes and removes them there (`syncedSkills`, `syncSkill` and `removeSyncedSkill`). The app decides which go where, and starts each claude with the folder (see "Synced to containers and hosts" in `ui/src/components/skills-page/CLAUDE.md`).
+The app's Skills page lists the skills in each project's own `.claude/skills`, which Claude Code loads in every session in the project, beside yours (see "Project skills" in `ui/src/components/skills-page/CLAUDE.md`). `ProjectSkills`, in `src/project-skills/`, reads them: each folder there with a `SKILL.md`, what it says as written, up to 256 KB, and its supporting files. The app parses the `SKILL.md` itself.
 
-- Each skill is in `floqix_skill_sync/.claude/skills/<name>`, as claude loads skills only from `.claude/skills` in a folder it's given with `--add-dir`, not from the folder itself. It finds those that come later too, once it's told to load its skills again.
-- In a Git repository, the folder is added to `.git/info/exclude`, so it never shows in `git status` or gets committed, and the project's own `.gitignore` stays as it is. `git clean -fdx` still deletes it, and the app's next check copies the skills again.
-- A sync folder that's a link is refused, as a cloned repository could have one that leads out of the project.
-- A server from before that has none of the three methods, so `Protocol.VERSION` didn't change for them, and the app then says on the Skills page how to update it.
+- The host server reads them for a project on its host (`projectSkills`), and the app runs the same code itself for a project on the local machine, as it does `Worktrees`, so it has to work on Windows and macOS as well.
+- Folders whose names start with a dot are left out, as Claude Code leaves them out, and so is a link, as a cloned repository could have one that leads out of the project.
+- A server from before that has no such method, so `Protocol.VERSION` didn't change for it, and the app then lists none of the project's skills.
+- As the user asked, the app no longer syncs skills from the local machine to a host. It used to copy them into `floqix_skill_sync` at the root of a project's folder there, which it now leaves as it is, with the line it added to `.git/info/exclude`.
 
 ## One model for containers and SSH hosts
 

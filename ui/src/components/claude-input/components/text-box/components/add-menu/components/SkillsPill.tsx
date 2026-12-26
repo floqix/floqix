@@ -3,7 +3,7 @@ import { BookOpen } from '@mynaui/icons-react';
 // The pill after the + that says how many skills are installed in the session
 // (installed), shown once there's one: a click opens the add menu's list of skills
 // (onOpen), and pointing at it reads the list beforehand (onPrepare), so it opens on
-// what it shows. For a session on a host (onHost), it counts those synced to the project.
+// what it shows.
 //
 // Its look is the agents pill's (AgentsPill), as the user picked from a design review:
 // 18px tall and fully round, on a quiet grey that darkens while pointed at, the Skills
@@ -11,14 +11,13 @@ import { BookOpen } from '@mynaui/icons-react';
 // sides, or 6px in a row under 28rem wide. Pointing at it says what it counts.
 interface SkillsPillProps {
   installed: number;
-  onHost: boolean;
   onOpen: () => void;
   onPrepare: () => void;
 }
 
-export function SkillsPill({ installed, onHost, onOpen, onPrepare }: SkillsPillProps) {
+export function SkillsPill({ installed, onOpen, onPrepare }: SkillsPillProps) {
   if (installed === 0) return null;
-  const label = `${installed} ${installed === 1 ? 'skill' : 'skills'} ${onHost ? 'synced to this project' : 'installed in this session'}`;
+  const label = `${installed} ${installed === 1 ? 'skill' : 'skills'} installed in this session`;
 
   function handleClick() {
     onOpen();

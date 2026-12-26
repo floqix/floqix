@@ -1,24 +1,24 @@
-import type { Skill, SyncTarget } from '@/lib/bridge';
-import { SyncSummary } from './SyncSummary';
+import type { Host, Project, Skill } from '@/lib/bridge';
+import { ProjectLabel } from './ProjectLabel';
 
 // A skill in the Skills page's list: its name, and what it's for under it. A skill whose
-// folder is gone says so in place of what it's for. As the user asked, the row doesn't
-// say where the skill is, such as Personal or a project's name: its details do. At its end
-// is how the skill stands on the containers and hosts it can be synced to (targets; see
-// SyncSummary), when there are any, as the user picked from a design review. A click
-// opens its details, or closes them while they're open (selected), through onSelect.
+// folder is gone says so in place of what it's for. A skill in a project's own
+// .claude/skills ends with its project's name (project, with the host it's on; see
+// ProjectLabel), as the user picked from a design review; yours say nothing of where they
+// are, which their details say. A click opens its details, or closes them while they're
+// open (selected), through onSelect.
 //
 // Its look: 8px in and 10px above and below, 8px corners, the name in 13px medium
 // near-black and the line under it in 11px grey, the 4% fill while pointed at, focused
 // or open.
 interface SkillRowProps {
   skill: Skill;
-  targets?: SyncTarget[];
+  project?: { project: Project; host: Host | undefined };
   selected: boolean;
   onSelect: () => void;
 }
 
-export function SkillRow({ skill, targets = [], selected, onSelect }: SkillRowProps) {
+export function SkillRow({ skill, project, selected, onSelect }: SkillRowProps) {
   function handleClick() {
     onSelect();
   }
@@ -39,7 +39,7 @@ export function SkillRow({ skill, targets = [], selected, onSelect }: SkillRowPr
           {skill.missing ? "Its folder isn't there anymore." : skill.description || 'Its SKILL.md has no description.'}
         </p>
       </div>
-      {targets.length > 0 && <SyncSummary skill={skill} targets={targets} />}
+      {project && <ProjectLabel project={project.project} host={project.host} />}
     </button>
   );
 }

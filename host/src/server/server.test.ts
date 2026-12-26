@@ -14,7 +14,6 @@ import { Processes } from '../processes/processes.ts';
 import { Protocol, type HostKind, type Response } from '../protocol.ts';
 import { RecordingConnection } from './recordingConnection.ts';
 import { Server } from './server.ts';
-import { SkillHash } from '../skillHash.ts';
 import { Testing } from '../testing.ts';
 
 const HAS_GIT = !spawnSync('git', ['--version']).error;
@@ -299,7 +298,7 @@ test('rejects a plugin with a file outside its folder', async (t) => {
   const response = await app.request('start', { process: 'chat', args: [], plugin: { '../escaped': '' } });
 
   // Then
-  assert.ok(rejected(response, /A file can't be at "..\/escaped"/), JSON.stringify(response));
+  assert.ok(rejected(response, /plugin can't have a file at "..\/escaped"/), JSON.stringify(response));
 });
 
 test('rejects a plugin whose files aren’t strings', async (t) => {
@@ -677,44 +676,19 @@ test('rejects a session’s folder that isn’t an absolute path', async (t) => 
   assert.ok(rejected(response, /folder has to be an absolute path/), JSON.stringify(response));
 });
 
-test('writes a skill the app syncs, and lists it', async (t) => {
+test('lists the skills in a project’s .claude/skills', async (t) => {
   // Given
   const app = await greeted(t);
   const folder = Testing.tempFolder();
-  const data = Buffer.from('# Write tests');
+  const skill = path.join(folder, '.claude', 'skills', 'write-tests');
+  fs.mkdirSync(skill, { recursive: true });
+  fs.writeFileSync(path.join(skill, 'SKILL.md'), '# Write tests');
 
   // When
-  await app.request('syncSkill', { folder, name: 'write-tests', files: [{ path: 'SKILL.md', data: data.toString('base64'), executable: false }] });
-  const response = await app.request('syncedSkills', { folder });
+  const response = await app.request('projectSkills', { folder });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { skills: [{ name: 'write-tests', hash: SkillHash.of([{ path: 'SKILL.md', data }]) }] } });
-});
-
-test('removes a synced skill', async (t) => {
-  // Given
-  const app = await greeted(t);
-  const folder = Testing.tempFolder();
-  await app.request('syncSkill', { folder, name: 'write-tests', files: [] });
-
-  // When
-  await app.request('removeSyncedSkill', { folder, name: 'write-tests' });
-  const response = await app.request('syncedSkills', { folder });
-
-  // Then
-  assert.deepEqual(response, { id: response.id, result: { skills: [] } });
-});
-
-test('rejects a skill whose files aren’t in an array', async (t) => {
-  // Given
-  const app = await greeted(t);
-  const params = { folder: Testing.tempFolder(), name: 'write-tests', files: 'SKILL.md' };
-
-  // When
-  const response = await app.raw(JSON.stringify({ id: 90, method: 'syncSkill', params }), 90);
-
-  // Then
-  assert.ok(rejected(response, /files has to be an array of objects/), JSON.stringify(response));
+  assert.deepEqual(response, { id: response.id, result: { skills: [{ folder: skill, text: '# Write tests', files: [] }] } });
 });
 
 test('won’t listen where a server answers already', async (t) => {

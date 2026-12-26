@@ -5,8 +5,9 @@
 // claude has them, with those that come with Floqix folded away, a server's details, and
 // removing a server; its Plugins tab, which lists the plugins installed in Claude Code, as
 // the mock claude has them, with those built into Claude Code folded away, a plugin's
-// details, disabling one, and uninstalling one; where a skill is synced, of the containers and hosts there are, in its
-// row and its details; the page in the narrowest window, where the details cover the list
+// details, disabling one, and uninstalling one; the skills in a project's own
+// .claude/skills, listed beside yours, each ending with its project's name, and their
+// details; the page in the narrowest window, where the details cover the list
 // until you close them; and the + menu under a chat's text box, which installs a skill from
 // the page in the chat's session (see ui/src/components/skills-page/ and
 // ui/src/components/claude-input/components/text-box/components/add-menu/).
@@ -15,7 +16,6 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
-import { HeldEvents } from './lib/heldEvents.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 
 const TIMEOUT = 300_000;
@@ -55,7 +55,7 @@ async function skillsPage(t: TestContext) {
   const folders = AppFolders.make(t);
   const app = await folders.startApp({ args: [`--pick-folder=${library(folders)}`] });
   await app.click({ selector: 'button', name: 'Skills' });
-  await app.find('Skills you\'ve found on your local machine, each a folder with a SKILL.md in it.');
+  await app.find("Skills you've found on your local machine, and those in your projects' own .claude/skills.");
   return app;
 }
 
@@ -66,37 +66,31 @@ async function addLibrary(app: App) {
   await app.waitUntilGone({ selector: 'button', name: 'Add 3 skills' });
 }
 
-// The same path alone, where the folders on hosts beside it, which never change, are to show.
+// What shows a path in the test's temporary folder alone, where the other lines with a
+// slash, such as those naming a project's .claude/skills, are to show.
 const TEST_PATHS = { selector: 'p', name: /floqix-e2e-/ };
 
-// The sessions of an app with a container, build-box, and an SSH host, gpu-box, which has
-// two projects, none of which the app can reach (see --mock-hosts).
-const HOSTS_SESSIONS = {
-  tabs: [{ id: 1, title: 'Session 1' }],
-  selectedId: 1,
-  nextId: 2,
-  projects: [
-    { id: 1, name: 'Site', path: '/workspace', open: true, hostId: 1 },
-    { id: 2, name: 'Garden', path: '/home/gardener/garden', open: true, hostId: 2 },
-    { id: 3, name: 'Pantry', path: '/home/gardener/pantry', open: true, hostId: 2 },
-  ],
-  nextProjectId: 4,
-  hosts: [
-    { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' },
-    { id: 2, name: 'gpu-box', address: 'gpu-box', reach: 'floqix@gpu-box:22 ssh-ed25519 AAAA', linux: { user: 'gardener', port: 22 } },
-  ],
-  nextHostId: 3,
-};
-
-// An app with HOSTS_SESSIONS, and the garden's skills on its Skills page, which is open.
-async function skillsPageWithHosts(t: TestContext) {
+// An app with a project on the local machine, Garden, whose own .claude/skills holds the
+// rota skill and the beds skill, and the garden's compost and seeds skills on its Skills
+// page, which is open.
+async function skillsPageWithProject(t: TestContext) {
   const folders = AppFolders.make(t);
-  folders.sessions(HOSTS_SESSIONS);
+  folders.write(['garden', '.claude', 'skills', 'rota', 'SKILL.md'], skillFile('rota', 'Draw up the hose rota for the beds.', '# Rota\n\nOne household a day.'));
+  folders.write(['garden', '.claude', 'skills', 'beds', 'SKILL.md'], skillFile('beds', 'Plan which crop goes in which bed this year.', '# Beds\n\nRotate the crops.'));
+  folders.sessions({
+    tabs: [{ id: 1, title: 'Session 1' }],
+    selectedId: 1,
+    nextId: 2,
+    projects: [{ id: 1, name: 'Garden', path: folders.folder('garden'), open: true }],
+    nextProjectId: 2,
+    hosts: [],
+    nextHostId: 1,
+  });
   const skills = ['compost', 'seeds'].map((name) => path.join(library(folders), name));
   folders.write(['data', 'skills.json'], JSON.stringify({ skills }));
-  const app = await folders.startApp({ args: new HeldEvents(folders, []).args });
+  const app = await folders.startApp();
   await app.click({ selector: 'button', name: 'Skills' });
-  await app.find({ selector: 'button', name: /^compost/ });
+  await app.find({ selector: 'button', name: /^rota/ });
   return app;
 }
 
@@ -336,31 +330,28 @@ test('Remove takes the skill off the page', { timeout: TIMEOUT }, async (t) => {
   Screenshots.check({ 'skills-removed': await app.screenshot() });
 });
 
-test("with a container and a host, a skill's row says it's only on the local machine, and its details list where it can be synced", { timeout: TIMEOUT }, async (t) => {
+test("a project's own skills are listed beside yours, by name, each ending with its project's name", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await skillsPageWithHosts(t);
-  await app.resize(BESIDE, 600);
+  const app = await skillsPageWithProject(t);
 
   // When
-  await app.click({ selector: 'button', name: /^compost/ });
-  await app.find('Synced to');
+  await app.find({ selector: 'button', name: /^beds/ });
 
   // Then
-  Screenshots.check({ 'skills-synced-to': await app.screenshot({ mask: [TEST_PATHS], withoutScrollbars: true }) });
+  Screenshots.check({ 'skills-project-skills': await app.screenshot() });
 });
 
-test("a skill turned on for a container that's offline waits for it, and its row says so", { timeout: TIMEOUT }, async (t) => {
+test("a project skill's details say where Claude loads it, and its Remove says to delete its folder instead", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await skillsPageWithHosts(t);
+  const app = await skillsPageWithProject(t);
   await app.resize(BESIDE, 600);
-  await app.click({ selector: 'button', name: /^compost/ });
 
   // When
-  await app.click({ selector: '[role="switch"]', name: 'Sync to build-box' });
-  await app.find('Offline, syncs when it reconnects');
+  await app.click({ selector: 'button', name: /^rota/ });
+  await app.find('Project skill in Garden');
 
   // Then
-  Screenshots.check({ 'skills-sync-waiting': await app.screenshot({ mask: [TEST_PATHS], withoutScrollbars: true }) });
+  Screenshots.check({ 'skills-project-skill-details': await app.screenshot({ mask: [TEST_PATHS], withoutScrollbars: true }) });
 });
 
 test("the MCP servers tab says it can't ask Claude Code for its servers where it isn't installed", { timeout: TIMEOUT }, async (t) => {

@@ -2,7 +2,6 @@
 // come in on a connection. An invalid one is rejected, saying why.
 import path from 'node:path';
 import type { ClaudeProgram } from '../../../interfaces/ClaudeProgram.ts';
-import { PathInFolder } from '../../../pathInFolder.ts';
 import { Protocol } from '../../../protocol.ts';
 import { Refusal } from '../../../refusal.ts';
 
@@ -57,13 +56,21 @@ export class RequestParams {
   }
 
   // The files called name, the text of each by its path in their folder, or undefined when
-  // the request leaves them out. A path that leads out of the folder is refused.
+  // the request leaves them out. A path that leads out of the folder is refused, so that
+  // nothing is written outside it.
   filesIfAny(name: string) {
     const value = this.params[name];
     if (value === undefined) return undefined;
     if (!RequestParams.isTexts(value)) throw new Refusal(`${name} has to be an object of strings.`);
-    for (const file of Object.keys(value)) PathInFolder.check(file);
+    const outside = Object.keys(value).find((file) => !RequestParams.isInFolder(file));
+    if (outside !== undefined) throw new Refusal(`${name} can't have a file at ${JSON.stringify(outside)}.`);
     return value;
+  }
+
+  // Whether file is the path of a file in a folder, with a slash between its parts whatever
+  // the system, and doesn't lead out of it.
+  private static isInFolder(file: string) {
+    return !/[\\\0]/.test(file) && file.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
   }
 
   private static isTexts(value: unknown): value is Record<string, string> {
