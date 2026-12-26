@@ -393,15 +393,16 @@
   --color-renamed-glow: color-mix(in oklab, var(--color-working) 14%, transparent);
 
   /* The fill of a line a diff adds (the green at 10%) or takes away (the red): in a
-     file Claude changed, and in a reply.
-     In this repo: src/components/claude-input/components/Diff.tsx, and
+     file Claude changed or asks to change, and in a reply.
+     In this repo: in src/components/claude-input/components/: Diff.tsx and
+     proposed-diff/ProposedDiff.tsx, and
      reply-markdown/ReplyMarkdown.css in
      src/components/claude-input/components/message-list/components/. */
   --color-diff-added: color-mix(in oklab, var(--color-success) 10%, transparent);
   --color-diff-removed: color-mix(in oklab, var(--color-destructive) 10%, transparent);
 
   /* The words that changed in such a line, over its own fill: the green or the red, at 20%.
-     In this repo: src/pages/permission-diff-review/components/DemoDiff.tsx. */
+     In this repo: src/components/claude-input/components/proposed-diff/ProposedDiff.tsx. */
   --color-diff-added-word: color-mix(in oklab, var(--color-success) 20%, transparent);
   --color-diff-removed-word: color-mix(in oklab, var(--color-destructive) 20%, transparent);
 
