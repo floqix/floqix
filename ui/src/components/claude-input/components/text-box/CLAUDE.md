@@ -12,6 +12,15 @@ The box you type a message into, with the row of tools under it. It starts one l
 - The model and effort pickers after the context meter are noted in `components/model-picker/CLAUDE.md`.
 - However narrow the box and whatever is in the row of tools, nothing in the row is drawn over something else, after the user found the effort picker over the permission mode picker. While the tools don't fit on one line, the row leaves out what can best go, a step at a time: the pickers' arrows, then the words in the agents and commands pills, the permission mode's name, and the effort level's name, which their icons and tooltips tell. When that isn't enough, it wraps onto a second line. It measures what's in it, so a tool added to the row needs no width of its own to be worked out.
 
+## SlashMenu: the menu of slash commands
+
+Typing a slash at the start of the message, or after a space, opens a menu above the text box of the slash commands the session has: Claude Code's own, your skills and the project's, plugins' skills and MCP servers' prompts. Each row has /name, what it takes after its name in grey, its description, and at its end what it is: Built-in, Skill, Plugin or MCP. Typing after the slash narrows it as Claude Code's own menu does, from the start of a name or of a word in it, ignoring - : and _, or of an alias, and failing those, anywhere in the name or description, which lists a command without picking it. Up and Down pick, Tab puts the command picked in the box with a space after it, Enter runs it, and Escape closes the menu until you type again. A path such as /etc/hosts opens nothing.
+
+- The user picked this, one list above the box (A), from a design review, over sections that also listed the Skills page's skills to install (B), a narrow menu at the cursor with a card of details (C), and the command highlighted in the box (D). The review is in the commit that added it, `bd534791`.
+- Enter runs a command only where Claude Code would, at the start of the message, sending the message with it. One that needs something after its name, whose hint starts with <, goes in the box as Tab puts it while nothing follows it, and with none picked, as after a typo, Enter sends what you typed.
+- The list comes from claude itself, its answer to the initialize request, which needs no model: from a claude started for it as the chat's would be, before the chat's own has started, and then from the chat's claude, which says when its commands change, as when you install a skill. So it's the same on the local machine, in a container and on an SSH host. It's read the first time the box takes the focus, and says it's loading until then. Claude Code's commands that only work in a terminal, such as /color, are left out.
+- It's never taller than the room above the box, so it stays in the chat while the box sits in the middle of an empty one.
+
 ## Attaching files to a message
 
 With the + and its menu's Files, by dropping files on the box, or by pasting them into it. They show as tiles above your text, and above your message once it's sent. Claude gets the images inside the message, and the other files listed for it to read.

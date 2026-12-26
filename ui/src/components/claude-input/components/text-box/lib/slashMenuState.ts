@@ -1,0 +1,104 @@
+import { useRef, useSyncExternalStore } from 'react';
+import type { SlashCommand } from '@/lib/bridge';
+import { SlashMatches } from './slashMatches';
+import { SlashToken } from './slashToken';
+import type { SlashMenuView } from './interfaces/SlashMenuView';
+
+// What the text box's menu of slash commands keeps between key presses (see SlashMenu):
+// where the cursor is and whether the box has the focus, as the menu opens only on a
+// command typed at the cursor in a box that has it; the command picked with the arrows or
+// the pointer, for what's typed now; and the command whose menu Escape closed, which stays
+// closed until you type. One SlashMenuState is made by useSlashMenuState for the text box
+// that calls it.
+export class SlashMenuState {
+  private static readonly CLOSED: SlashMenuView = { token: undefined, matches: [], picked: undefined, open: false, loading: false };
+
+  private cursor = 0;
+  private focused = false;
+  // Where the command starts whose menu Escape closed, or null.
+  private closedAt: number | null = null;
+  // The command picked for what was typed then (query), by its name.
+  private chosen: { query: string; name: string } | undefined;
+  // A new object each time any of these changes, for the text box to draw again.
+  private snapshot = {};
+  private readonly listeners = new Set<() => void>();
+
+  // The state for the text box that calls it, made once for it, which draws the text box
+  // again each time it changes.
+  static useSlashMenuState(): SlashMenuState {
+    const made = useRef<SlashMenuState | null>(null);
+    made.current ??= new SlashMenuState();
+    const state = made.current;
+    useSyncExternalStore(state.subscribe, state.current);
+    return state;
+  }
+
+  // What the menu shows for the text box's text (draft) and the chat's commands, undefined
+  // until they're read.
+  view(draft: string, commands: SlashCommand[] | undefined): SlashMenuView {
+    const token = this.focused ? SlashToken.at(draft, Math.min(this.cursor, draft.length)) : undefined;
+    if (!token || token.start === this.closedAt) return SlashMenuState.CLOSED;
+    if (!commands) return { ...SlashMenuState.CLOSED, token, open: true, loading: true };
+    const matches = SlashMatches.of(commands, token.query);
+    const chosen = this.chosen?.query === token.query ? matches.find((match) => match.command.name === this.chosen?.name) : undefined;
+    return { token, matches, picked: chosen ?? SlashMatches.picked(matches, token.query), open: matches.length > 0, loading: false };
+  }
+
+  // Follows where the cursor is in the text box (box), and whether it has the focus.
+  readonly follow = (box: HTMLTextAreaElement) => {
+    this.cursor = box.selectionStart;
+    this.focused = document.activeElement === box;
+    this.changed();
+  };
+
+  // The text box has lost the focus, which closes the menu.
+  readonly leave = () => {
+    this.focused = false;
+    this.changed();
+  };
+
+  // Something was typed, which opens a menu Escape closed.
+  typed() {
+    this.closedAt = null;
+  }
+
+  // Picks the command step rows down the menu (view), or up for a negative step, going round
+  // from the last to the first.
+  move(view: SlashMenuView, step: number) {
+    const { matches, picked, token } = view;
+    if (!token || matches.length === 0) return;
+    const at = picked ? matches.indexOf(picked) : -1;
+    const next = at === -1 ? (step > 0 ? 0 : matches.length - 1) : (at + step + matches.length) % matches.length;
+    this.choose(token.query, matches[next].command.name);
+  }
+
+  // Picks the command named name, as the pointer moves over it, for what's typed (view).
+  point(view: SlashMenuView, name: string) {
+    if (view.token) this.choose(view.token.query, name);
+  }
+
+  // Closes the menu (view) until something is typed.
+  close(view: SlashMenuView) {
+    this.closedAt = view.token?.start ?? null;
+    this.changed();
+  }
+
+  private choose(query: string, name: string) {
+    this.chosen = { query, name };
+    this.changed();
+  }
+
+  private readonly subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  private readonly current = () => this.snapshot;
+
+  private changed() {
+    this.snapshot = {};
+    for (const listener of this.listeners) listener();
+  }
+}

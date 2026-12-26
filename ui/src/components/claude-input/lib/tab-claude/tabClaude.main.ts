@@ -113,7 +113,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app, type WebContents } from 'electron';
-import type { AnswerContent, Artifact, ForkPoint, ModelPick, PermissionDecision, PermissionMode, Step, TaskOutput } from '../../../../lib/bridge.ts';
+import type { AnswerContent, Artifact, ForkPoint, ModelPick, PermissionDecision, PermissionMode, SlashCommand, Step, TaskOutput } from '../../../../lib/bridge.ts';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { AppMcpServer } from '../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import type { ClaudeCli } from '../../../../lib/claude-cli/claudeCli.main.ts';
@@ -144,6 +144,8 @@ import { SessionGrants } from '../sessionGrants.main.ts';
 import { ReportedArtifacts } from '../reportedArtifacts.main.ts';
 import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
 import { SettingsSwitcher } from './settingsSwitcher.main.ts';
+import { SlashCommandLookup } from './slashCommandLookup.main.ts';
+import { SlashCommandReplies } from './slashCommandReplies.main.ts';
 import { StepList } from '../stepList.ts';
 import { BackgroundTaskTracker } from './backgroundTaskTracker.main.ts';
 import { StreamMessageHandlers } from './stream-message-handlers/streamMessageHandlers.main.ts';
@@ -242,6 +244,9 @@ export class TabClaude implements StreamMessageListener {
   // How much of your plan is used, as claude last reported it.
   private readonly usageLimits = new UsageLimits();
   private title: string | undefined;
+  // The slash commands it has, once it has said, as it does when they change (see
+  // commandsChanged).
+  private slashCommands: SlashCommand[] | undefined;
   private readonly steps = new ClaudeSteps((call) => ClaudeRuns.tell(this.page, this.tabId, { type: 'background', call }));
   private readonly forkPoints = new ForkPoints();
   private readonly backgroundTasks = new BackgroundTaskTracker();
@@ -341,6 +346,15 @@ export class TabClaude implements StreamMessageListener {
     );
     if (left) this.takeUpRecord(left);
     this.listen();
+  }
+
+  // The slash commands the chat of the tab with the ID tabId has, for the text box's menu,
+  // working in the folder cwd, on the host the connection host reaches when the session is
+  // on one: those its claude last said it has, or until it has, those a claude started
+  // only to say would have (see SlashCommandLookup).
+  static commandsOf(tabId: number, cwd: string | undefined, host: HostConnection | undefined) {
+    const known = TabClaude.claudes.get(tabId)?.slashCommands;
+    return known ? Promise.resolve(known) : SlashCommandLookup.list(tabId, cwd, host, TabClaude.skillsFolderOf(tabId));
   }
 
   // Starts a claude for the chat of the tab with the ID tabId (see the top of this file),
@@ -967,6 +981,13 @@ export class TabClaude implements StreamMessageListener {
 
   titleChanged(title: string | undefined) {
     this.title = title;
+  }
+
+  // claude has every slash command in its list (commands) now, which the text box's menu
+  // is told (see SlashCommandReplies.commandsOf).
+  commandsChanged(commands: unknown) {
+    this.slashCommands = SlashCommandReplies.commandsOf(commands);
+    Bridge.send(this.page, 'claude:slash-commands', this.tabId, this.slashCommands);
   }
 
   // claude has taken in the message with the ID id, as its echo of the message says,

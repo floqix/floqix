@@ -1,5 +1,6 @@
 import type { HostStatus, LocalSetupState, RemoteSetupState, RunEvent, SignInState } from '../bridge.ts';
 import type { ClaudeSettings } from './ClaudeSettings.ts';
+import type { SlashCommand } from './SlashCommand.ts';
 import type { SpeechModelStatus } from './SpeechModelStatus.ts';
 import type { Task } from './Task.ts';
 import type { UpdateStatus } from './UpdateStatus.ts';
@@ -8,6 +9,7 @@ import type { UpdateStatus } from './UpdateStatus.ts';
 export interface Events {
   'claude:run-event': [tabId: number, event: RunEvent];
   'claude:settings': [settings: ClaudeSettings];
+  'claude:slash-commands': [tabId: number, commands: SlashCommand[]];
   'sessions:task-status': [taskId: number, status: Task['status']];
   'notifications:open': [tabId: number];
   'window:maximized': [maximized: boolean];

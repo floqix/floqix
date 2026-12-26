@@ -25,6 +25,7 @@ import type { PerformanceReading } from './PerformanceReading.ts';
 import type { ChannelTraffic } from './ChannelTraffic.ts';
 import type { SessionResourceUsage } from './SessionResourceUsage.ts';
 import type { UpdateStatus } from './UpdateStatus.ts';
+import type { SlashCommand } from './SlashCommand.ts';
 
 // What the page can ask the main process, by channel: each request's arguments, and what
 // the main process answers with, which the page gets as a promise.
@@ -42,6 +43,7 @@ export interface Requests {
   'claude:replay-runs': (tabId: number) => void;
   'claude:running-tabs': () => number[];
   'claude:settings': () => ModelOptions | undefined;
+  'claude:slash-commands': (tabId: number, folder: string | undefined, hostId: number | null) => SlashCommand[];
   'sessions:load': () => SavedSessions | undefined;
   'sessions:save-tabs': (tabs: SavedTabs) => void;
   'sessions:save-chat': (id: number, chat: Chat) => void;
@@ -49,6 +51,7 @@ export interface Requests {
   'notifications:show': (tabId: number, title: string, body: string) => void;
   'projects:choose-folder': (start: string) => string | null;
   'projects:check-folder': (text: string) => FolderCheck;
+  'projects:check-host-folder': (text: string, hostId: number, hostName: string) => FolderCheck;
   'hosts:app-key': () => AppKeyResult;
   'hosts:start-local-setup': (setup: string) => void;
   'hosts:start-remote-setup': (setup: string, request: PairingRequest) => void;

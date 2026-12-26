@@ -8,7 +8,7 @@ import type { MockAccount } from '../mockAccount.main.ts';
 // the page it opens in a browser, unless it's claude's own (page); how long it takes to
 // answer a request, in ms (paceMs); whether its host server is from before it could hand on
 // the pages claude opens, read those Claude makes, give a fork its worktree, install Claude
-// Code, or list a project's skills (old).
+// Code, list a project's skills, or say what's at a new project's folder (old).
 export interface MockHost {
   account: MockAccount;
   install?: () => Promise<void>;

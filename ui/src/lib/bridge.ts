@@ -364,6 +364,7 @@ export type { Skill } from './interfaces/Skill.ts';
 export type { FoundSkill } from './interfaces/FoundSkill.ts';
 export type { SkillSearch } from './interfaces/SkillSearch.ts';
 export type { SessionSkill } from './interfaces/SessionSkill.ts';
+export type { SlashCommand } from './interfaces/SlashCommand.ts';
 
 
 // ---- MCP servers, on the Skills page (see skills-page/lib/claude-mcp/) ----------

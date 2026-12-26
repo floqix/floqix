@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Artifact } from '@/lib/bridge';
+import type { ReportedArtifact } from '@/lib/bridge';
 import type { ChatUiState } from '@/lib/interfaces/ChatUiState';
 import { SessionStore } from '@/services/session-store/sessionStore';
 import { SidePanelOpening } from './sidePanelOpening';
@@ -63,9 +63,11 @@ export class KeptSidePanel {
     this.setState(SidePanelOpening.toggled);
   };
 
-  // Takes what Claude reported (reported) in a chat whose artifacts were artifacts: a new
-  // one opens it, unless you've closed it.
-  takeReport(artifacts: Artifact[], reported: Artifact) {
-    this.setState((state) => SidePanelOpening.withReport(state, artifacts, reported));
+  // Takes what Claude reported (reported) in a chat whose artifacts were artifacts: news
+  // opens it on Artifacts, even once you've closed it (see SidePanelOpening).
+  takeReport(artifacts: ReportedArtifact[], reported: ReportedArtifact) {
+    if (!SidePanelOpening.opensFor(artifacts, reported)) return;
+    this.setState(() => 'open');
+    this.showTab('artifacts');
   }
 }

@@ -9,7 +9,6 @@ import { FeaturesInDevelopment } from '@/services/features-in-development/featur
 import { AddHostStep } from './components/add-host-step/AddHostStep';
 import { HostKindList } from './components/host-kind-list/HostKindList';
 import { MachineList } from './components/MachineList';
-import { HostFolder } from './lib/hostFolder';
 import type { Problems } from './lib/Problems';
 
 // The longest name a project takes, in characters, as long as a tab's (see RenameField).
@@ -64,15 +63,16 @@ const HOST_KINDS: readonly HostKind[] = ['container', 'ssh-host'];
 // the project after the folder. In a container, the dialog is titled New project on the
 // container, and asks for no folder, as the user asked: the project works in /workspace
 // there (CONTAINER_FOLDER). On a Linux host, it's titled New project on the host, and takes
-// the folder's absolute path there, typed in, as the app can't browse the host (see
-// HostFolder). Under them, as Project settings has it, comes Advanced, collapsed, with the
-// limit on the project's concurrent sessions (ProjectAdvancedSection), so a project can be
-// made with all its settings can change. A host Add a container or Add a host reaches goes to onAddHost at once, as
-// the step says, and is picked.
+// the folder's absolute path there, typed in, as the app can't browse the host, which the
+// host server says is there (see HostFolder). Under them, as Project settings has it, comes
+// Advanced, collapsed, with the limit on the project's concurrent sessions
+// (ProjectAdvancedSection), so a project can be made with all its settings can change. A
+// host Add a container or Add a host reaches goes to onAddHost at once, as the step says,
+// and is picked.
 //
-// Create project, or Enter in a field, checks there's a name, on the local machine that the
-// folder is there, on a Linux host that it's an absolute path, and that the limit can be
-// saved, and then hands the project to onCreate({ name, path, hostId,
+// Create project, or Enter in a field, checks there's a name, on the local machine or a
+// Linux host that the folder is there, as claude can't start in one that isn't, and that
+// the limit can be saved, and then hands the project to onCreate({ name, path, hostId,
 // maxConcurrentSessions }), path being the folder's absolute path, hostId the host's ID,
 // or none for the local machine, and maxConcurrentSessions the limit, or none; otherwise it
 // says under the field what's wrong, until that field changes, with Advanced expanded for
@@ -278,8 +278,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
   }
 
   // A project in a container works in /workspace there, so a folder is asked for only on
-  // the local machine, where it must be there, and on a Linux host, where it must be an
-  // absolute path, as the app can't look there yet.
+  // the local machine and on a Linux host, where it must be there.
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (checking) return;
@@ -287,14 +286,10 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
     const next: Problems = {};
     if (!trimmed) next.name = 'Give the project a name.';
     let path = CONTAINER_FOLDER;
-    if (!host) {
+    if (!host || host.linux) {
       setChecking(true);
-      const found = await window.projects.checkFolder(folder);
+      const found = host ? await window.projects.checkHostFolder(folder, host.id, host.name) : await window.projects.checkFolder(folder);
       setChecking(false);
-      if (found.error !== undefined) next.folder = found.error;
-      else path = found.path;
-    } else if (host.linux) {
-      const found = HostFolder.check(folder, host.name);
       if (found.error !== undefined) next.folder = found.error;
       else path = found.path;
     }

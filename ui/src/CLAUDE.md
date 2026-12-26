@@ -34,6 +34,15 @@ The narrowest the window gets is 640px (`minWidth` in `main.ts`): 200 for the si
 - `shrink-0` is for what has to stay whole, such as an icon or a button. A row of nothing else is drawn over what's beside it once its room runs out, as the text box's was, so let such a row wrap, or leave some of it out.
 - What can't work in the room it has there needs a wider narrowest: its panel's (`minWidth` on `ResizablePanel`), or the window's, in `main.ts` and in `App.NARROWEST` in `e2e/lib/app/app.ts`.
 
+### What you can resize
+
+As the user asked, whenever the app lets you change how something is laid out, such as dragging a panel's edge or a column's, think through what happens at the extremes before you build it, and give it limits so that no setting makes something hard to read or pointless. The Tasks page's columns once let a few columns be dragged so wide that the tasks' names were left a word or two.
+
+- Give every resizable piece a narrowest and a widest, worked out from what it holds, not a number picked out of the air. Its narrowest still shows what it's for, such as a column's header with its sort arrow, or the button it holds. Past its widest it would only gain empty space. A column of short words that don't change, such as a status, needs little more than its longest; one of names of any length, such as a project's, goes further; and one that holds only a button doesn't resize at all.
+- Make sure no setting takes too much from what's beside it. Whatever the others take, the main content, such as a chat or the tasks' names, keeps room to be read: a floor of its own, which a drag stops at, as `roomBeside` keeps the chat on `ResizablePanel` and `ColumnLayout` keeps the names at 200px. In a window so narrow that even the defaults leave less, what you chose leaves it no less than the defaults would.
+- Go through all of it at once, at every extreme: each piece at its narrowest and at its widest, with the others at theirs, in the narrowest window and in a wide one, with long names, and with a width saved from a wider window or before the limits changed, which is brought within them as it's read.
+- Test the limits: a unit test for each, as `columnLayout.test.ts` has, and look at it in the app at each extreme (see Narrow windows above).
+
 ## Typography
 
 All text uses one of the text styles in `styles/typography.css`, and nothing else sets a size, line height or letter-spacing. Before you style text, find the style there whose notes describe what you're building, and see `styles/CLAUDE.md` for how to use it.

@@ -1,4 +1,4 @@
-import { useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
+import { useId, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { Dictation } from '@/components/claude-input/lib/dictation/dictation';
 import type { CommandsSummary } from '@/components/claude-input/lib/interfaces/CommandsSummary';
 import type { SubagentSummary } from '@/components/claude-input/lib/interfaces/SubagentSummary';
@@ -12,6 +12,7 @@ import type {
   PermissionRequest,
   SendResult,
   SentFile,
+  SlashCommand,
 } from '@/lib/bridge';
 import { FileDrop } from '@/components/common/lib/fileDrop';
 import { IdSource } from '@/lib/idSource';
@@ -32,12 +33,15 @@ import { QueuedMessages } from './components/queued-messages/QueuedMessages';
 import { SteerMessage } from './lib/steerMessage';
 import { RecordingBar } from './components/recording-bar/RecordingBar';
 import { SendButton } from './components/SendButton';
+import { SlashMenu } from './components/slash-menu/SlashMenu';
 import { UsageLimitIndicator } from './components/usage-limit-indicator/UsageLimitIndicator';
 import { MessageFiles } from './lib/messageFiles';
 import { PermissionPromptFocus } from './lib/permissionPromptFocus';
 import { RecentSend } from './lib/recentSend';
 import { RowFit } from './lib/rowFit';
 import { SendKeys } from './lib/sendKeys';
+import { SlashCommandList } from './lib/slashCommandList';
+import { SlashMenuState } from './lib/slashMenuState';
 import { TextBoxContents } from './lib/textBoxContents';
 import { WordInsertion } from './lib/word-insertion/wordInsertion';
 
@@ -253,6 +257,9 @@ export function TextBox({
   const [steerNextRequest, setSteerNextRequest] = useState(0);
   // Whether the box sent a message too lately for Ctrl/Cmd+Enter to steer the next one.
   const recentSend = RecentSend.useRecentSend();
+  const slashCommands = SlashCommandList.useSlashCommandList(tabId, folder, host?.id ?? null, skills);
+  const slashMenu = SlashMenuState.useSlashMenuState();
+  const slashListId = useId();
   // What you dictate, which goes in the box once you finish.
   Dictation.useSpokenWords(dictation, !asking && !covered, (words) => {
     if (textareaRef.current) WordInsertion.insert(textareaRef.current, words);
@@ -260,6 +267,8 @@ export function TextBox({
   const dictating = dictation.isOn();
   const dictationNote = dictation.note();
   const text = draft.trim();
+  const slashView = slashMenu.view(draft, slashCommands.commands());
+  const slashMenuOpen = slashView.open && !dictating;
   const sendable = text !== '' || files.length > 0;
   // Whether what you send is queued, as Claude works, or something you sent already waits.
   const queues = working || waiting !== undefined;
@@ -273,9 +282,11 @@ export function TextBox({
   else if (editing) buttonLabel = 'Save edit';
   else if (steers) buttonLabel = 'Steer message';
 
-  function send() {
-    if (!sendable || unavailable !== undefined) return;
-    onSend(text, permissionMode, MessageFiles.asSent(files), pick);
+  // Sends what's in the box, or message in its place, as when Enter runs a slash command
+  // picked in the menu (see complete).
+  function send(message = text) {
+    if ((message === '' && files.length === 0) || unavailable !== undefined) return;
+    onSend(message, permissionMode, MessageFiles.asSent(files), pick);
     // The thumbnails go with the message, which shows them, so they're kept.
     contents.clear();
     recentSend.record();
@@ -355,8 +366,48 @@ export function TextBox({
     }
   }
 
+  // Puts the slash command picked in the menu (command) in place of what's typed of it,
+  // with a space after it for what it takes, as Tab does, and as Enter does for one that
+  // needs something after its name (its hint starts with <) when nothing's there yet. For
+  // any other, Enter (runs) sends the message with it, as Claude Code runs it, when it
+  // starts the message and no queued message is being edited. It's typed into the box, so
+  // Ctrl+Z takes it back.
+  function complete(command: SlashCommand, runs: boolean) {
+    const token = slashView.token;
+    const box = textareaRef.current;
+    if (!token || !box) return;
+    const name = `/${command.name}`;
+    const rest = draft.slice(token.end);
+    const needsMore = command.argumentHint.startsWith('<') && rest.trim() === '';
+    if (runs && token.first && !editing && !needsMore) {
+      send(`${name}${rest}`.trim());
+      return;
+    }
+    box.focus();
+    box.setSelectionRange(token.start, token.end);
+    document.execCommand('insertText', false, rest.startsWith(' ') ? name : `${name} `);
+  }
+
+  // The keys the slash menu takes while it's open (see SlashMenu): Up and Down pick a
+  // command, Tab and Enter take the one picked (see complete), and Escape closes it, which
+  // the chat then leaves alone (see ClaudeInput's handleKeyDown). With none picked, Enter
+  // sends what you typed, and Ctrl+Enter or Cmd+Enter, which steers, is left to the box.
+  // Whether it took the key.
+  function handleSlashKey(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (!slashMenuOpen || event.nativeEvent.isComposing) return false;
+    const picked = slashView.picked?.command;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') slashMenu.move(slashView, event.key === 'ArrowDown' ? 1 : -1);
+    else if (event.key === 'Escape') slashMenu.close(slashView);
+    else if (event.key === 'Tab' && !event.shiftKey && picked) complete(picked, false);
+    else if (SendKeys.isSend(event) && !SendKeys.holdsSteer(event) && picked) complete(picked, true);
+    else return false;
+    event.preventDefault();
+    return true;
+  }
+
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     setModifierHeld(SendKeys.holdsSteer(event));
+    if (handleSlashKey(event)) return;
     // While you dictate, Escape is the bar's ✕, which the chat takes, from here as from
     // anywhere else in it.
     const cancelsEdit = event.key === 'Escape' && editing !== null && !dictating;
@@ -453,6 +504,16 @@ export function TextBox({
         data-dragging={dragging || undefined}
         className="cursor-text rounded-2xl border bg-card data-dragging:bg-drop-target"
       >
+        {/* The menu sits on a line of no height at the box's top, there only while it's open, so
+            the box itself isn't positioned, which would change how Chromium draws its text. */}
+        {slashMenuOpen && (
+          <SlashMenu
+            view={slashView}
+            listId={slashListId}
+            onPoint={(name) => slashMenu.point(slashView, name)}
+            onPick={(command) => complete(command, false)}
+          />
+        )}
         {dictationNote && <DictationNote note={dictationNote} onClose={dictation.closeNote} onReturnToText={returnToText} />}
         {editing && <EditingQueuedMessage disabled={dictating} onCancel={onCancelEdit} />}
         {files.length > 0 && <AttachedFiles files={files} onRemove={contents.remove} />}
@@ -472,7 +533,20 @@ export function TextBox({
           autoFocus
           aria-label="Prompt"
           value={draft}
-          onChange={(event) => contents.write(event.target.value)}
+          aria-autocomplete="list"
+          aria-controls={slashMenuOpen && !slashView.loading ? slashListId : undefined}
+          aria-activedescendant={slashMenuOpen && slashView.picked ? `${slashListId}-${slashView.picked.command.name}` : undefined}
+          onChange={(event) => {
+            contents.write(event.target.value);
+            slashMenu.typed();
+            slashMenu.follow(event.target);
+          }}
+          onSelect={(event) => slashMenu.follow(event.currentTarget)}
+          onFocus={(event) => {
+            slashCommands.load();
+            slashMenu.follow(event.currentTarget);
+          }}
+          onBlur={slashMenu.leave}
           onKeyDown={handleKeyDown}
           onKeyUp={handleKeyUp}
           onPaste={handlePaste}
