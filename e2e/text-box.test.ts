@@ -1,7 +1,7 @@
 // The text box under the chat, as the user picks, drops and pastes files into it, sends
 // them with a message, dictates a message instead of typing it, and picks the permission
 // mode Claude works in and its effort level, and its row of tools in the narrowest window
-// (see ui/src/components/claude-input/components/text-box/ and the notes in its folders).
+// (see app/ui/src/components/claude-input/components/text-box/ and the notes in its folders).
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';

@@ -24,7 +24,7 @@ export class App {
   // When the app's clock says it is as it starts, in every run, in UTC (see mocks.cts).
   static readonly NOW = Date.parse('2026-12-01T09:41:00Z');
 
-  // The narrowest the app's window gets (minWidth in ui/main.ts).
+  // The narrowest the app's window gets (minWidth in app/ui/main.ts).
   static readonly NARROWEST = 640;
 
   // The size the page draws at, unless a test resizes it, and where the mouse rests when

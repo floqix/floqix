@@ -1,6 +1,6 @@
 // The subagents Claude starts: each on a timeline in the conversation, with its prompt and
 // its own calls, the agents pill under the text box, and the agent map it opens, with a
-// card for each subagent and its transcript (see ui/src/components/claude-input/
+// card for each subagent and its transcript (see app/ui/src/components/claude-input/
 // components/agent-step/, agent-map/ and text-box/).
 import { test, type TestContext } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';

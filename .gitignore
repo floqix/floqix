@@ -8,8 +8,8 @@ node_modules/
 # Build output
 dist/
 
-# The app's installers, from npm run installers (see "Installers" in ui/CLAUDE.md)
-ui/release/
+# The app's installers, from npm run installers (see "Installers" in app/ui/CLAUDE.md)
+app/ui/release/
 
 # The pages Claude made for the user to look at, such as design reviews (see "Artifacts" in
 # CLAUDE.md), and the folder they were in before, which may still hold some

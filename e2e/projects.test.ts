@@ -1,8 +1,9 @@
 // The projects in the sidebar: New project, which adds one with an empty session, a
 // project's menu, which renames and deletes it, its + and chevron, and how it shows the
-// sessions in it that are unread (see ui/src/components/sidebar/components/
+// sessions in it that are unread (see app/ui/src/components/sidebar/components/
 // projects-section/ and the notes in its folders); and its settings, which its menu opens,
-// with the limit on its concurrent sessions (see ui/src/components/project-settings-dialog/).
+// with the limit on its concurrent sessions (see
+// app/ui/src/components/project-settings-dialog/).
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';

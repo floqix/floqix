@@ -119,7 +119,7 @@ keep_services_running() {
 
 # Downloads Floqix's server to ~/.floqix/server.new, as you, and runs its installer, which
 # installs it and has it authorize the app's key (see packaging/ssh-host/install.sh in
-# host/).
+# app/host/).
 install_server() {
   # What this runs, as you: it expands there, with your home directory.
   # shellcheck disable=SC2016

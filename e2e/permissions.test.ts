@@ -1,9 +1,9 @@
 // The card that asks you before Claude acts, in the text box's place, and what each of
 // your answers does: allowing a call once, for the session or from now on, or denying it,
-// which stops Claude (see ui/src/components/claude-input/components/text-box/components/
+// which stops Claude (see app/ui/src/components/claude-input/components/text-box/components/
 // permission-prompt/); and letting a project's sessions read another's, which Claude asks you
 // for on the same card, and which Settings' Project access tab lists, to revoke it (see
-// ui/src/components/settings-page/components/project-access-tab/).
+// app/ui/src/components/settings-page/components/project-access-tab/).
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -54,7 +54,7 @@ async function asking(t: TestContext, turn: TurnLine[] = EDITING) {
 }
 
 // Claude's request to read the sessions in Orchard, as claude sends one for a tool that only you
-// may answer for (see RequestAccessTool in ui/src/lib/app-mcp-server/), and a turn in which
+// may answer for (see RequestAccessTool in app/ui/src/lib/app-mcp-server/), and a turn in which
 // Claude makes it and, allowed, goes on.
 const ACCESS = { project: 'Orchard', reason: 'To see how you had the trees watered there, as these beds are on the same tap.' };
 const ASK_ACCESS = { tool_name: 'mcp__floqix__request_access', display_name: 'floqix - Request access to a project (MCP)', input: ACCESS, requires_user_interaction: true, tool_use_id: 'access-1' };

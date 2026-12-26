@@ -1,7 +1,7 @@
 // Forking a session at a reply, into a git worktree of its own in a git repository, and
-// rolling a conversation back to before a message (see ui/src/components/claude-input/
+// rolling a conversation back to before a message (see app/ui/src/components/claude-input/
 // components/message-list/components/turn/components/reply-actions/ and
-// ui/src/components/sidebar/).
+// app/ui/src/components/sidebar/).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
