@@ -21,23 +21,41 @@ export class ColumnLayout {
   // which has no words to give up.
   private static readonly NARROWEST: Widths = { id: 40, name: 80, project: 68, status: 64, priority: 68, session: 80 };
 
+  // The widest each column goes by dragging its edge. Past its default, which is already
+  // room for its longest text with the gap after it, a column of short words that don't
+  // change, such as ID, Status and Priority, only gains an empty space that the names pay
+  // for, so each goes about 32px past it. Session, as wide as its button, can't be
+  // widened at all. Project holds names of any length, so it goes as far as a long one
+  // takes. The names have no widest: they take what's left.
+  private static readonly WIDEST: Widths = { id: 80, name: Infinity, project: 320, status: 132, priority: 128, session: 80 };
+
+  // The narrowest the widths you choose may take the names: room for a name of about four
+  // words, or what the default widths leave them where that's less, in a narrow table, so
+  // the widths you choose never leave the names less than the defaults would. At their
+  // narrowest, 80px, a name is a word or two, cut off, which is for a narrow window alone.
+  private static readonly READABLE_NAME = 200;
+
   // Each column's width, 0 for one that's hidden. Such a column stays in the
   // table, as the rows that span all of it would make an empty column in its place.
   private readonly widths: Widths;
+  // The narrowest the names go in this table (see READABLE_NAME).
+  private readonly nameFloor: number;
 
-  private constructor(widths: Widths) {
+  private constructor(widths: Widths, nameFloor: number) {
     this.widths = widths;
+    this.nameFloor = nameFloor;
   }
 
   // The layout of a table this wide (table), with the widths you've chosen (chosen).
   static fitting(table: number, chosen: ChosenWidths) {
-    const widths = ColumnLayout.defaults(table);
+    const defaults = ColumnLayout.defaults(table);
+    const nameFloor = Math.max(ColumnLayout.NARROWEST.name, Math.min(ColumnLayout.READABLE_NAME, ColumnLayout.nameIn(table, defaults)));
+    const widths = { ...defaults };
     for (const { column } of TaskColumns.ALL) {
-      if (widths[column] > 0) widths[column] = chosen[column] ?? widths[column];
+      if (widths[column] > 0) widths[column] = Math.min(chosen[column] ?? widths[column], ColumnLayout.WIDEST[column]);
     }
-    const others = Object.values(widths).reduce((sum, width) => sum + width, TaskColumns.CHECKBOX_WIDTH + TaskColumns.MENU_WIDTH);
-    const layout = new ColumnLayout({ ...widths, name: Math.floor(table - others) });
-    return layout.widened('name', ColumnLayout.NARROWEST.name, [...layout.after('name'), ...layout.before('name')]);
+    const layout = new ColumnLayout({ ...widths, name: ColumnLayout.nameIn(table, widths) }, nameFloor);
+    return layout.widened('name', nameFloor, [...layout.after('name'), ...layout.before('name')]);
   }
 
   // The widths chosen as saved, the text localStorage holds, or none for null. What's
@@ -50,7 +68,7 @@ export class ColumnLayout {
       for (const { column } of TaskColumns.ALL) {
         const width = entries.get(column);
         if (column === 'name' || typeof width !== 'number') continue;
-        if (Number.isInteger(width) && width >= ColumnLayout.NARROWEST[column]) chosen[column] = width;
+        if (Number.isInteger(width) && width >= ColumnLayout.NARROWEST[column]) chosen[column] = Math.min(width, ColumnLayout.WIDEST[column]);
       }
     } catch {
       // It isn't JSON, so it holds no widths.
@@ -76,18 +94,20 @@ export class ColumnLayout {
 
   // The widths that dragging the edge after column chooses, once the pointer has taken the
   // column to the width to: those of the columns it changes. The edge goes with the
-  // pointer. On its way right, the columns after it make room for the column, from the
-  // nearest on, each down to its narrowest, and when they have none left to give, the
-  // names do. On its way left, the next column widens, into the room of the column first,
-  // then of the names, then of the columns before it.
+  // pointer, but no column goes past its widest, nor the names under their floor. On its
+  // way right, the columns after it make room for the column, from the nearest on, each
+  // down to its narrowest, and when they have none left to give, the names do. On its way
+  // left, the next column widens, into the room of the column first, then of the names,
+  // then of the columns before it; once the next column is at its widest, the column goes
+  // on narrowing, down to its own narrowest, and the names take what it gives up.
   dragged(column: SortColumn, to: number): ChosenWidths {
     const next = this.next(column);
     if (!next) return {};
     const by = to - this.widths[column];
     const moved =
       by > 0
-        ? this.widened(column, to, [...this.after(column), 'name'])
-        : this.widened(next, this.widths[next] - by, [column, 'name', ...this.before(column)]);
+        ? this.widened(column, Math.min(to, ColumnLayout.WIDEST[column]), [...this.after(column), 'name'])
+        : this.widened(next, Math.min(this.widths[next] - by, ColumnLayout.WIDEST[next]), [column, 'name', ...this.before(column)]).narrowed(column, to);
     return moved.changedFrom(this);
   }
 
@@ -117,11 +137,34 @@ export class ColumnLayout {
   private widened(column: SortColumn, to: number, from: SortColumn[]) {
     const widths = { ...this.widths };
     for (const each of from) {
-      const given = Math.max(0, Math.min(to - widths[column], widths[each] - ColumnLayout.NARROWEST[each]));
+      const given = Math.max(0, Math.min(to - widths[column], widths[each] - this.narrowest(each)));
       widths[each] -= given;
       widths[column] += given;
     }
-    return new ColumnLayout(widths);
+    return new ColumnLayout(widths, this.nameFloor);
+  }
+
+  // This layout with column narrowed to the width to, but no narrower than its narrowest,
+  // and the names given what it gives up.
+  private narrowed(column: SortColumn, to: number) {
+    if (column === 'name') return this;
+    const given = Math.max(0, this.widths[column] - Math.max(to, ColumnLayout.NARROWEST[column]));
+    return new ColumnLayout({ ...this.widths, [column]: this.widths[column] - given, name: this.widths.name + given }, this.nameFloor);
+  }
+
+  // The narrowest column goes in this table: the names' floor for theirs.
+  private narrowest(column: SortColumn) {
+    return column === 'name' ? this.nameFloor : ColumnLayout.NARROWEST[column];
+  }
+
+  // What's left for the names in a table this wide (table), with the other columns as
+  // wide as widths has them.
+  private static nameIn(table: number, widths: Widths) {
+    const others = TaskColumns.ALL.reduce(
+      (sum, { column }) => sum + (column === 'name' ? 0 : widths[column]),
+      TaskColumns.CHECKBOX_WIDTH + TaskColumns.MENU_WIDTH,
+    );
+    return Math.floor(table - others);
   }
 
   // The widths here that aren't as they were in before, but for the names'.

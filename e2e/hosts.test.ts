@@ -821,6 +821,26 @@ test("a host that Add a host has set up goes on to a project there, which asks f
   Screenshots.check({ 'hosts-ssh-project': await app.screenshot() });
 });
 
+test("Create project, on a host, says so under the folder when that isn't there on the host", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsOn(t);
+  await setUpLinuxHost(app);
+  await app.click(SIGN_IN_BUTTON);
+  await app.click(LINUX_HOST_READY);
+  await app.click('My project');
+  await app.type('Site');
+  await app.click('/home/you/code/my-project');
+  // A mock host has every folder but those named gone (see CheckFolderMockRequestHandler).
+  await app.type('/home/me/gone');
+
+  // When
+  await app.click({ selector: 'button', name: 'Create project' });
+  await app.find("There's no folder at that path on build-box.");
+
+  // Then
+  Screenshots.check({ 'hosts-ssh-project-no-folder': await app.screenshot() });
+});
+
 test('the back arrow, on the project on a host that Add a host has just set up, goes back to Add a host, as you left it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsOn(t);

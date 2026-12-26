@@ -16,6 +16,7 @@ import { Attachments } from '../../attachments/attachments.main.ts';
 import { ModelPicks } from '../../modelPicks.main.ts';
 import { SessionSkills } from '../../session-skills/sessionSkills.main.ts';
 import type { ClaudeStartOptions } from './ClaudeStartOptions.main.ts';
+import type { HostConnection } from '../../../../../lib/host-connection/hostConnection.main.ts';
 import { MockClaudeCli } from '../../../../../lib/claude-cli/mock-claude-cli/mockClaudeCli.main.ts';
 import { MockScriptFile } from './mockScriptFile.main.ts';
 
@@ -44,7 +45,32 @@ export class ClaudeStart {
   // Starts the claude that a chat works with, as options says.
   static start(options: ClaudeStartOptions) {
     const start = new ClaudeStart(options);
-    return start.startCli(start.args());
+    const { tabId, cwd, host } = options;
+    return ClaudeStart.startCli(`tab${tabId}`, cwd, host, start.args());
+  }
+
+  // Starts a claude only to say which slash commands the chat of the tab with the ID tabId
+  // has (see SlashCommandLookup), before the chat's own claude has started: in the folder
+  // cwd, on the host the connection host reaches when the session is on one, with what the
+  // chat's claude loads its skills and plugins from (see skillArgs), whose skills are
+  // linked into skillsFolder on the local machine, as it then lists the same commands. It
+  // calls no model, as it's sent no message.
+  static startForCommands(tabId: number, cwd: string | undefined, host: HostConnection | undefined, skillsFolder: string) {
+    const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', ...ClaudeStart.skillArgs(cwd, host, skillsFolder)];
+    return ClaudeStart.startCli(`commands${tabId}`, cwd, host, args);
+  }
+
+  // The arguments that give claude its skills and plugins, beyond those Claude Code finds
+  // itself: on the local machine, the chat's skills folder, which it loads the skills
+  // installed in the chat's session from, with those skills' own folders to read (see
+  // SessionSkills in sessionSkills.main.ts), and the app's own plugin, so every session has
+  // the skills that come with the app (see AppPlugin in src/lib/appPlugin.main.ts); on a
+  // host, the project's sync folder, whose skills it loads (see SkillSyncs), whether or not
+  // it's there yet, as claude finds the skills that come later too.
+  private static skillArgs(cwd: string | undefined, host: HostConnection | undefined, skillsFolder: string) {
+    if (host) return cwd === undefined ? [] : ['--add-dir', path.posix.join(SyncTargets.projectFolder(cwd), SyncTargets.SYNC_FOLDER)];
+    const skills = SessionSkills.prepare(skillsFolder);
+    return ['--add-dir', skills, ...SessionSkills.settingsArgs(SessionSkills.linked(skills)), ...AppPlugin.args(AppPlugin.folder(app.getAppPath()))];
   }
 
   // The arguments claude starts with. stream-json needs --verbose in print mode. Messages
@@ -89,52 +115,45 @@ export class ClaudeStart {
 
   // What claude on the local machine starts with, besides what every claude does (see
   // args): the folders it may read without asking, the folder of the files attached to
-  // messages, the chat's skills folder, which it loads the skills installed in the chat's
-  // session from, and the folders you've allowed for the session; the rules you've
-  // allowed; those skills' own folders to read (see SessionSkills in
-  // sessionSkills.main.ts); the app's own plugin, so every session has the skills that
-  // come with the app (see AppPlugin in src/lib/appPlugin.main.ts); and the ask to write
-  // each file or folder it names as a link the chat opens (see FileLinks.PROMPT).
+  // messages and the folders you've allowed for the session; the rules you've allowed; its
+  // skills and plugins (see skillArgs); and the ask to write each file or folder it names
+  // as a link the chat opens (see FileLinks.PROMPT).
   private localArgs() {
-    const skills = SessionSkills.prepare(this.options.skillsFolder);
+    const { cwd, host, skillsFolder, grants } = this.options;
     return [
-      '--add-dir', Attachments.FOLDER, skills, ...this.options.grants.grantedFolders(),
-      ...this.options.grants.grantArgs(),
-      ...SessionSkills.settingsArgs(SessionSkills.linked(skills)),
-      ...AppPlugin.args(AppPlugin.folder(app.getAppPath())),
+      '--add-dir', Attachments.FOLDER, ...grants.grantedFolders(),
+      ...grants.grantArgs(),
+      ...ClaudeStart.skillArgs(cwd, host, skillsFolder),
       '--append-system-prompt', FileLinks.PROMPT,
     ];
   }
 
-  // What claude on a host starts with, besides what every claude does (see args): the
-  // project's sync folder, whose skills it loads (see SkillSyncs), whether or not it's there
-  // yet, as claude finds the skills that come later too; and the folders and rules you've
-  // allowed for the session, which claude there asked for. What the rest of localArgs gives
-  // is on the local machine, where claude can't reach it.
+  // What claude on a host starts with, besides what every claude does (see args): its
+  // skills (see skillArgs), and the folders and rules you've allowed for the session,
+  // which claude there asked for. What the rest of localArgs gives is on the local
+  // machine, where claude can't reach it.
   private hostArgs() {
-    const { cwd, grants } = this.options;
-    const synced = cwd === undefined ? [] : [path.posix.join(SyncTargets.projectFolder(cwd), SyncTargets.SYNC_FOLDER)];
-    const folders = [...synced, ...grants.grantedFolders()];
-    return [...(folders.length > 0 ? ['--add-dir', ...folders] : []), ...grants.grantArgs()];
+    const { cwd, host, skillsFolder, grants } = this.options;
+    const folders = grants.grantedFolders();
+    return [...ClaudeStart.skillArgs(cwd, host, skillsFolder), ...(folders.length > 0 ? ['--add-dir', ...folders] : []), ...grants.grantArgs()];
   }
 
-  // Starts the claude the chat works with, with args (see args): the mock claude in an app
-  // started with --mock-claude, which on a mock host answers only once Claude is signed in
-  // there; or else claude on the session's host, or for a session on the local machine, the
+  // Starts a claude for the chat, with args (see args): the mock claude in an app started
+  // with --mock-claude, which on a mock host answers only once Claude is signed in there;
+  // or else claude on the session's host, or for a session on the local machine, the
   // claude installed here, which the host server there runs, as a process with a name of
-  // the tab's. A session on a host is always in a project there, whose folder claude starts
-  // in (cwd), and one here that's in none starts where the app did. On a mock host without
-  // Claude Code, there's no claude to mock, so its host server is asked for one, and says so,
-  // as a real one does.
-  private startCli(args: string[]): ClaudeCli {
-    const { tabId, cwd, host } = this.options;
+  // the tab's (purpose, such as tab3). A session on a host is always in a project there,
+  // whose folder claude starts in (cwd), and one here that's in none starts where the app
+  // did. On a mock host without Claude Code, there's no claude to mock, so its host server
+  // is asked for one, and says so, as a real one does.
+  private static startCli(purpose: string, cwd: string | undefined, host: HostConnection | undefined, args: string[]): ClaudeCli {
     const reach = MockHosts.ON ? host?.host.reach : undefined;
     const isSignedIn = () => reach === undefined || MockHosts.isSignedIn(reach);
     const isInstalled = reach === undefined || MockHosts.hasClaudeCode(reach);
     if (ClaudeStart.MOCK_CLAUDE && isInstalled) return new MockClaudeCli(args, cwd, ClaudeStart.MOCK_SCRIPT, isSignedIn);
-    if (host) return new HostClaudeCli(host, host.newProcessName(`tab${tabId}`), args, cwd ?? '');
+    if (host) return new HostClaudeCli(host, host.newProcessName(purpose), args, cwd ?? '');
     const local = HostConnections.local();
-    return new HostClaudeCli(local, local.newProcessName(`tab${tabId}`), args, cwd ?? process.cwd(), { claude: ClaudeCommand.forHostServer() });
+    return new HostClaudeCli(local, local.newProcessName(purpose), args, cwd ?? process.cwd(), { claude: ClaudeCommand.forHostServer() });
   }
 
   // The turns that the mock claude answers with, from the file --mock-claude names

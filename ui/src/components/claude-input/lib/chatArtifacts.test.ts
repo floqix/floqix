@@ -115,34 +115,46 @@ test('a preview of another file is another preview, at the end', () => {
   assert.deepEqual(artifacts, [FIX, PREVIEW, other]);
 });
 
-test('a chat has the commits and pull requests reported in it, however they are reported again, and not others', () => {
+test('commits and pull requests are news to a chat that lacks them, and not once it has them, however they are reported again', () => {
   // Given
   const reports: ReportedArtifact[] = [
     { kind: 'commit', sha: '3f2a9c1e5b7d', reportedAt: 5_000 },
-    { ...PULL_REQUEST, draft: true },
-    { kind: 'commit', sha: 'b71e04d', reportedAt: 6_000 },
-    { kind: 'pull_request', url: 'https://github.com/owner/repo/pull/129', reportedAt: 7_000 },
+    { ...PULL_REQUEST, draft: true, reportedAt: 6_000 },
+    { kind: 'commit', sha: 'b71e04d', reportedAt: 7_000 },
+    { kind: 'pull_request', url: 'https://github.com/owner/repo/pull/129', reportedAt: 8_000 },
   ];
 
   // When
-  const held = reports.map((report) => ChatArtifacts.has([FIX, PULL_REQUEST], report));
+  const news = reports.map((report) => ChatArtifacts.isNews([FIX, PULL_REQUEST], report));
 
   // Then
-  assert.deepEqual(held, [true, true, false, false]);
+  assert.deepEqual(news, [false, false, true, true]);
 });
 
-test('a chat has the previews reported in it by their files, and not others', () => {
+test('a preview is news to a chat that lacks its file, and again each time Claude reports it after its last report', () => {
   // Given
   const reports: ReportedArtifact[] = [
-    { ...PREVIEW, title: 'Pricing page, three layouts', reportedAt: 8_000 },
     { kind: 'preview', file: '/home/me/project/mockups/checkout.html', reportedAt: 9_000 },
+    { ...PREVIEW, title: 'Pricing page, three layouts', reportedAt: 9_000 },
   ];
 
   // When
-  const held = reports.map((report) => ChatArtifacts.has([FIX, PREVIEW], report));
+  const news = reports.map((report) => ChatArtifacts.isNews([FIX, { ...PREVIEW, editedAt: 8_000 }], report));
 
   // Then
-  assert.deepEqual(held, [true, false]);
+  assert.deepEqual(news, [true, true]);
+});
+
+test("a preview's reports that come again, as when the page reloads, are no news", () => {
+  // Given
+  const changed: ReportedArtifact = { ...PREVIEW, reportedAt: 8_000 };
+  const kept = [PREVIEW, changed].reduce(ChatArtifacts.withReport, []);
+
+  // When
+  const news = [PREVIEW, changed].map((report) => ChatArtifacts.isNews(kept, report));
+
+  // Then
+  assert.deepEqual(news, [false, false]);
 });
 
 test('every report of an artifact has the same key, a commit by its abbreviated hash, a pull request by its URL and a preview by its file', () => {

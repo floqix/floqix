@@ -1,0 +1,29 @@
+// Answers with the slash commands the mock claude has, as claude lists them as it
+// initializes: some of Claude Code's own, a skill, a plugin's skill and an MCP server's
+// prompt, for the text box's menu to list (see SlashCommandLookup).
+import { ControlRequestHandler } from '../controlRequestHandler.main.ts';
+import type { ControlRequestInput } from '../controlRequestInput.main.ts';
+import { ControlRequestOutput } from '../controlRequestOutput.main.ts';
+
+export class InitializeControlRequestHandler extends ControlRequestHandler {
+  private static readonly COMMANDS = [
+    { name: 'compact', description: 'Clear conversation history but keep a summary in context', argumentHint: '<optional custom summarization instructions>', builtin: true },
+    { name: 'context', description: 'Visualize current context usage as a colored grid', argumentHint: '', builtin: true },
+    { name: 'usage', description: 'Show plan usage limits', argumentHint: '', aliases: ['cost', 'stats'], builtin: true },
+    { name: 'model', description: 'Set the AI model for Claude Code', argumentHint: '<model>', builtin: true },
+    { name: 'rename', description: 'Rename the current conversation', argumentHint: '[name]', aliases: ['name'], builtin: true },
+    { name: 'init', description: 'Initialize a new CLAUDE.md file with codebase documentation', argumentHint: '', builtin: true },
+    { name: 'color', description: 'Set the prompt bar color for this session', argumentHint: '[name]', builtin: true },
+    { name: 'summarize-notes', description: 'Sum up a meeting’s notes as decisions and actions', argumentHint: '<file>' },
+    { name: 'garden:plan-beds', description: 'Plan which beds to plant this season', argumentHint: '' },
+    { name: 'calendar:schedule (MCP)', description: 'Schedule a meeting', argumentHint: '<when>' },
+  ];
+
+  isMatch(given: ControlRequestInput) {
+    return given.request.subtype === 'initialize';
+  }
+
+  handle() {
+    return new ControlRequestOutput({ commands: InitializeControlRequestHandler.COMMANDS });
+  }
+}

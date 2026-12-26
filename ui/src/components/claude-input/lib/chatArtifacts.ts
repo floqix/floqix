@@ -20,10 +20,16 @@ export class ChatArtifacts {
     return artifacts.with(index, ChatArtifacts.updated(earlier, reported));
   }
 
-  // Whether the chat's artifacts (artifacts) already hold the commit, pull request or
-  // preview a report (reported) is of, as when Claude reports it again.
-  static has(artifacts: Artifact[], reported: Artifact) {
-    return artifacts.some((artifact) => ChatArtifacts.same(artifact, reported));
+  // Whether a report (reported) brings the chat, whose artifacts were artifacts, something
+  // it hasn't shown yet: a commit, pull request or preview it doesn't have, or a preview it
+  // has, reported again after its last report, as Claude does once it has changed the
+  // page, such as a design review it built again. A report the chat already took, which
+  // comes again as the page reloads (see ReportedArtifacts), is no news.
+  static isNews(artifacts: ReportedArtifact[], reported: ReportedArtifact) {
+    const earlier = artifacts.find((artifact) => ChatArtifacts.same(artifact, reported));
+    if (!earlier) return true;
+    if (earlier.kind !== 'preview') return false;
+    return reported.reportedAt > (earlier.editedAt ?? earlier.reportedAt);
   }
 
   // A name for the artifact that stays the same through every report of it, such as for

@@ -9,8 +9,9 @@ import type { MockSyncedSkills } from '../mock-host-server/mockSyncedSkills.main
 // the page it opens in a browser, unless it's claude's own (page); how long it takes to
 // answer a request, in ms (paceMs); whether its host server is from before it could hand on
 // the pages claude opens, read those Claude makes, give a fork its worktree, install Claude
-// Code, or have synced skills (old); the skills synced to it, from one connection to the
-// next (skills); and the version of its host server (version), none, as one built by hand has, unless it says.
+// Code, have synced skills, or say what's at a new project's folder (old); the skills synced
+// to it, from one connection to the next (skills); and the version of its host server
+// (version), none, as one built by hand has, unless it says.
 export interface MockHost {
   account: MockAccount;
   install?: () => Promise<void>;

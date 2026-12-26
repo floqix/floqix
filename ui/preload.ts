@@ -52,6 +52,8 @@ expose('claude', {
   runningTabs: invoke('claude:running-tabs'),
   settings: invoke('claude:settings'),
   onSettings: subscribe('claude:settings'),
+  slashCommands: invoke('claude:slash-commands'),
+  onSlashCommands: subscribe('claude:slash-commands'),
 });
 
 expose('sessions', {
@@ -70,6 +72,7 @@ expose('notifications', {
 expose('projects', {
   chooseFolder: invoke('projects:choose-folder'),
   checkFolder: invoke('projects:check-folder'),
+  checkHostFolder: invoke('projects:check-host-folder'),
 });
 
 expose('hosts', {
