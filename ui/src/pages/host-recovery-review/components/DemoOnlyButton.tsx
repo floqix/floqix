@@ -1,4 +1,4 @@
-import type { DemoHost } from '../lib/demoHost';
+import type { DemoHost } from '../lib/demo-host/demoHost';
 
 // Does what the app waits for you to do outside it, such as running a command on the host, as a
 // demo can't see you do that: "Demo only", and what's done once you press it. Its dashed edge

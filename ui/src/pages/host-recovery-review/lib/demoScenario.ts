@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 
-// What went wrong on the demos' host: Anthropic rejects Claude's sign-in there; it does, and
-// signing in there fails too; what runs Claude there has stopped; or the app can't reach it.
+// What went wrong on a demo's container or SSH host: Anthropic rejects Claude's sign-in there;
+// it does, and signing in there fails too; what runs Claude there has stopped; or the app can't
+// reach it.
 export type DemoFailure = 'sign-in' | 'sign-in-fails' | 'stopped' | 'unreachable';
 
 // Where Claude runs: a container on a remote host, one on the local machine, or an SSH host.

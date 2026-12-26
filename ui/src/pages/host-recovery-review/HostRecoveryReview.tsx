@@ -1,173 +1,146 @@
 import type { Review } from '@/lib/interfaces/Review';
-import { FixInPlaceDemo } from './components/FixInPlaceDemo';
-import { ReconnectDemo } from './components/ReconnectDemo';
-import { RepairMenuDemo } from './components/RepairMenuDemo';
-import { SelfRepairDemo } from './components/SelfRepairDemo';
+import { ReconnectPanelDemo } from './components/reconnect-panel-demo/ReconnectPanelDemo';
+import { ReconnectRowDemo } from './components/ReconnectRowDemo';
+import { SplitButtonDemo } from './components/split-button-demo/SplitButtonDemo';
+import { StatusPopoverDemo } from './components/status-popover-demo/StatusPopoverDemo';
 
-// The review of how you get a container or an SSH host that has failed working again, with the
-// sessions on it.
+// The review of what you click on the Hosts page to get a container or an SSH host that has
+// failed working again.
 export const review: Review = {
-  title: 'How do you get a container or host that has failed working again?',
+  title: 'What do you click on the Hosts page to get a container or host working again?',
   wide: true,
   intro:
-    "You asked for a way to recover a container that has failed, perhaps a Reconnect. Today the app has Retry for one that's offline, Sign in where claude says to run /login, and nothing else. So when Anthropic rejected Claude's sign-in in a container, every session there ended in a red error, while the app still called the container Connected. All four options put that right, for containers and SSH hosts alike: a rejected sign-in counts as Signed out, and once you've signed in, unanswered messages go again by themselves. They differ in who finds out what's wrong, and who acts on it. In each demo, pick what went wrong and where. No browser opens, dashed buttons stand in for what you'd do outside the app, and Use a code instead, left out here, would stay.",
+    "You asked for something on the Hosts page that you can click, so this version is only about that page. In every option, each container and SSH host has Reconnect in place of Retry, even while the page says Connected, as that's what it says today when Anthropic rejects Claude's sign-in and every session there fails. Reconnect stops nothing: it opens the connection again, starts a stopped container on your local machine, and checks Claude Code and its sign-in. If the sign-in is rejected, the page says Signed out, with Sign in. The options differ in what you click, and where you see what came of it. The demos start with a rejected sign-in, as you had, and the chips over each have what else can go wrong. No browser opens in them, and a dashed button does what you'd do outside the app. Signing in with a code, left out here, stays as it is.",
   research: [
     {
-      name: 'Health checks',
-      what: "Another review of today, How should the Hosts page show whether Claude can really work on a host?, is about how the app finds out what's wrong and shows it. This one is about what you do then. The checks here would be the same ones, built once.",
-    },
-    {
       name: 'This app',
-      what: "Has some of the pieces: Retry while a host is offline, the sign-in card a chat's turn ends in, after which your message goes again, and the steps that Add a container goes through one by one. But it tells that Claude is signed out only by the words “Please run /login”, so a rejected sign-in passes for any other error.",
+      what: "What puts a problem right is beside the status already: Retry, Install and Sign in. Install and Sign in open the host's panel, which goes on with them. But Retry is there only while a host is offline, and doesn't say why it failed.",
     },
     {
-      name: "Claude's desktop app",
-      what: "The closest match. Over SSH it retries by itself, then says that “automatic retries have stopped” and offers Retry. A session that was cut off ends in a card with Try again.",
-      url: 'https://code.claude.com/docs/en/desktop-ssh-troubleshooting',
-    },
-    {
-      name: 'The same, by itself',
-      what: 'It can also continue a turn that was cut off, with nobody there. It “stops after three continues or 24 hours”, and warns that a command such as a migration “may be half done” and that Claude can start it again.',
-      url: 'https://claude.com/docs/third-party/claude-desktop/ssh-disconnects',
-    },
-    {
-      name: 'Claude Code',
-      what: 'Uses the word already: an MCP server that drops gets five attempts, then shows as failed or as needing authentication, and its menu in /mcp has Reconnect.',
-      url: 'https://code.claude.com/docs/en/mcp',
-    },
-    {
-      name: 'Zed',
-      what: 'Says why it lost a host, whether its server is “not responding” or its “process exiting unexpectedly”, and has Reconnect only where it can work.',
-      url: 'https://github.com/zed-industries/zed/blob/main/crates/recent_projects/src/disconnected_overlay.rs',
-    },
-    {
-      name: 'Coder',
-      what: "Offers Restart for a workspace that isn't healthy, but leaves it out when a startup script failed, as restarting wouldn't fix that.",
-      url: 'https://github.com/coder/coder/blob/main/site/src/pages/WorkspacePage/WorkspaceNotifications/WorkspaceNotifications.tsx',
-    },
-    {
-      name: 'VS Code',
-      what: "Its last resort for an SSH host is a command, Kill VS Code Server on Host, which “can fix a wide range of issues”. The page doesn't say what that stops.",
-      url: 'https://code.visualstudio.com/docs/remote/troubleshooting',
-    },
-    {
-      name: 'Docker Desktop',
-      what: 'A Troubleshoot menu of remedies, from a restart to a reset to factory defaults. Which one you need is yours to work out.',
-      url: 'https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/',
-    },
-    {
-      name: 'GitHub Codespaces',
-      what: "What goes wrong: a report of an endless “Attempting to reconnect”, with no way to see the container's log.",
-      url: 'https://github.com/orgs/community/discussions/75824',
-    },
-    {
-      name: 'Plaid',
-      what: "When a bank's sign-in stops working, repairing it asks for “only the minimum user input required”. Once one app has repaired it, the others are told, so they can take their messages down.",
-      url: 'https://plaid.com/docs/link/update-mode/',
+      name: 'Health checks',
+      what: 'Another review of today is about how this page finds out whether Claude can really work on a host, and shows it. This one is about what you click then. The checks would be the same ones, built once.',
     },
     {
       name: 'Zapier',
-      what: 'Repairing and catching up are two steps: “Reconnect the app account, then replay your held Classic Zap run.” Nothing is lost, but nothing goes on until you do the second.',
-      url: 'https://help.zapier.com/hc/en-us/articles/37454233721869',
+      what: "The closest to this: a list of connections, where one whose sign-in has expired has Reconnect right beside that. One that still works can be reconnected “at any time” too.",
+      url: 'https://help.zapier.com/hc/en-us/articles/8496290788109',
     },
     {
-      name: 'Microsoft',
-      what: "What an app can correct by itself, it should, without a message. And “Don't provide a problem, cause, or solution unless it is likely to be right.”",
-      url: 'https://learn.microsoft.com/en-us/windows/win32/uxguide/mess-error',
+      name: 'Claude Code',
+      what: 'Uses the word already: /mcp lists the MCP servers, and Reconnect works on “a connected or failed server” alike.',
+      url: 'https://code.claude.com/docs/en/mcp',
     },
     {
-      name: "GitHub's Primer",
-      what: "Disagrees on the first: “Don't try to conceal or downplay that something is wrong.” Say so, and guide people around it.",
-      url: 'https://primer.style/ui-patterns/degraded-experiences',
+      name: 'Coder',
+      what: 'Each workspace in its list has a button for what it needs now, such as Start workspace or Retry build, and a menu with the rest. Restart is in the menu, and asks first, as it ends what runs there.',
+      url: 'https://github.com/coder/coder/blob/main/site/src/pages/WorkspacesPage/WorkspacesTable.tsx',
+    },
+    {
+      name: 'Docker Desktop',
+      what: 'Its list of containers is where you “start, stop, pause, resume, or restart” each of them.',
+      url: 'https://docs.docker.com/desktop/use-desktop/container/',
+    },
+    {
+      name: 'VS Code',
+      what: "The status bar says which SSH host you're connected to, and is itself what you click, for “a list of remote commands”.",
+      url: 'https://code.visualstudio.com/docs/remote/ssh',
     },
     {
       name: 'Nielsen Norman Group',
-      what: 'An error says in plain words what went wrong, and offers a way out, such as “a shortcut that can solve the error immediately”.',
-      url: 'https://www.nngroup.com/articles/ten-usability-heuristics/',
+      what: "On tables: buttons in a row work “if you just have one or two actions”, and more end up crowded, or in a menu where they're hard to find, so Reconnect isn't just one more item in the ⋮ menu here. A panel beside the table leaves the rest of it in view. Rows that unfold tend to stay open, as people “don't tend to clean up after themselves”.",
+      url: 'https://www.nngroup.com/articles/data-tables/',
+    },
+    {
+      name: 'The same, on split buttons',
+      what: "People “don't always recognize this pattern, so they may not notice” what's behind the arrow. It suits a first choice that's right most of the time.",
+      url: 'https://www.nngroup.com/articles/split-buttons/',
+    },
+    {
+      name: 'Microsoft',
+      what: "“Don't provide a problem, cause, or solution unless it is likely to be right.” So a restart, which stops Claude in every session there, is offered where it can help.",
+      url: 'https://learn.microsoft.com/en-us/windows/win32/uxguide/mess-error',
     },
     {
       name: 'WCAG',
-      what: 'What changes by itself, such as Connecting or a step that is done, has to reach a screen reader without taking focus.',
+      what: 'What changes by itself, such as Connecting, has to reach a screen reader without taking the focus.',
       url: 'https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html',
     },
   ],
   options: [
     {
       letter: 'A',
-      name: 'The fix where it failed',
+      name: 'Reconnect, and the row says the rest',
       summary:
-        'Each problem has its own fix, where the app shows it already. A rejected sign-in ends the turn in the sign-in card, and the offline banner says why and what to do about it. Where only a restart helps, it gives you the command.',
-      Demo: FixInPlaceDemo,
+        "A button after the status: Reconnect, or Sign in where that's what it takes, and ↻ while nothing seems wrong. When it needs more of you, the row unfolds to say what: why it can't connect, a command to run there, a restart, or one click to continue the sessions that were cut off. It folds up once that's done.",
+      Demo: ReconnectRowDemo,
       pros: [
-        'The smallest change, and enough for a rejected sign-in: you sign in once, and every message that stopped goes again.',
-        'The fix is right where you see the problem, with nothing to open.',
-        'Works with the host servers already installed, as it asks nothing new of them.',
+        'It all happens where you clicked, with nothing to open or close.',
+        "One thing at a time: only what's wrong, and what to do about it.",
+        'Works the same in a narrow window.',
       ],
       cons: [
-        'Its last resort is a terminal, which you may not have on a remote host.',
-        "When the app takes a host that fails for one that works, there's still nothing to press.",
-        'Sessions that were cut off midway each wait for a message from you.',
+        'The rows under it move as it unfolds and folds up.',
+        'Shows what failed, but not what was checked before that.',
+        'Install and Sign in open the panel now. They would have to move into the row too, or the page has two ways.',
       ],
-      basis: "Floqix's own sign-in card and offline banner, and Claude's desktop app",
+      basis: "Zapier's list, with the answer in the row",
     },
     {
       letter: 'B',
-      name: 'Reconnect, which checks everything',
+      name: "Reconnect, which opens the host's panel",
       summary:
-        "Your idea. Reconnect takes Retry's place, and is in the ⋮ menu even while everything looks fine. It checks what has to work there, in order, stops at what doesn't with its fix, and ends with one button to continue the sessions that were cut off. In a chat, a turn that a rejected sign-in stopped ends in the same check.",
-      Demo: ReconnectDemo,
+        "The same button, but the host's panel opens with it, as it does now for Install and Sign in. It goes through what has to work there, one check after another, and stops at what doesn't, with the fix under it. Its sessions are under that, with what Claude is doing in each.",
+      Demo: ReconnectPanelDemo,
       pros: [
-        'One thing to press, whatever went wrong, and it finds out what that was.',
-        "Always there, so it also helps with a failure the app doesn't know.",
-        'Restarts the container or host server for you, after saying what that stops.',
-        'Goes on until the sessions work again, not only the connection.',
+        'Works as Install and Sign in do already, so the page keeps one way.',
+        'Shows every check, so if Claude still fails there, you can see what does work.',
+        'Has room for the reason, a command and the sessions, and the table stays as it is.',
+        "Goes with B in the review of health checks: it's the same list.",
       ],
       cons: [
-        'The name suggests the connection, when the fault is often the sign-in.',
-        'A dialog to go through, even when the fix is one button.',
-        'It finds only what it checks for. Past that, all it can offer is a restart.',
-        "More to build: the host server has to learn to restart itself, and one from before that still needs the command.",
+        'What you click and what comes of it are on different sides of the page.',
+        'In a narrow window the panel covers the table until you close it.',
+        'More to read than you need when one sign-in is all it takes.',
       ],
-      basis: "Reconnect in Claude Code and Zed, and the steps of Floqix's Add a container",
+      basis: "This page's Install and Sign in, and Nielsen Norman Group's panel beside a table",
     },
     {
       letter: 'C',
-      name: 'A Repair menu',
+      name: 'The status is the button',
       summary:
-        'The error stays as claude gave it. Beside it, and wherever the container or host shows, is Repair, a menu of everything that could help: reconnect, sign in again, restart, reinstall Claude Code, and continue the sessions. You pick, and a line says what came of it.',
-      Demo: RepairMenuDemo,
+        "No button is added. You click the status itself, which turns grey when it needs you, and it opens a popover with every check, the fix under the one that failed, and Reconnect.",
+      Demo: StatusPopoverDemo,
       pros: [
-        "Every repair is in reach, whatever went wrong, and the app can't guess wrong.",
-        "Two clicks, once you know what's wrong.",
-        'Says what a restart stops before you pick it.',
+        "You see what's wrong, and why, before you do anything.",
+        'Adds nothing to the row but a small arrow, and nothing in the table moves.',
+        "Says it right where you're looking.",
       ],
       cons: [
-        "You have to work out what's wrong, from words such as “401 OAuth access token is invalid”.",
-        'Invites trying one after another. For a rejected sign-in, Reconnect and Reinstall do nothing, and Restart stops Claude in every session there.',
-        'Needs the same new restart as B.',
+        "It's easy to miss that a status can be clicked.",
+        'Every fix takes one click more.',
+        'A click anywhere else closes it, and it covers the rows under it.',
       ],
-      basis: "Docker Desktop's Troubleshoot menu, and VS Code's commands",
+      basis: "VS Code's status bar",
     },
     {
       letter: 'D',
-      name: 'It repairs itself',
+      name: 'Reconnect, with an arrow for the rest',
       summary:
-        "Floqix finds out what failed and puts it right by itself: it starts the container on your local machine, restarts a container when that helps Claude sign in, and has every session that was cut off go on. A banner across every chat there says what it's doing, and asks you only for what it can't do.",
-      Demo: SelfRepairDemo,
+        "A's button as a split button, as Start is on the Tasks page. The arrow has every repair there is: reconnect, sign in again, and restart the container or host server, each with what it stops.",
+      Demo: SplitButtonDemo,
       pros: [
-        'The least to do: often nothing, and otherwise one sign-in or one command.',
-        "Sessions go on while you're away.",
-        'Says it once for the whole host, the same in every chat there.',
+        'You can restart it, or sign in again, whenever you want to, not only when the app thinks it would help.',
+        "The quickest once you know what's wrong.",
+        'The same kind of button as Start on the Tasks page.',
       ],
       cons: [
-        'Claude goes on unasked, and can repeat a command that was cut off halfway, such as a migration.',
-        'Goes against your rule that a session that was cut off waits for your next message.',
-        'When it guesses wrong, it has acted before you could stop it.',
-        'The most to build, and to get right.',
+        'Two menus in every row, the arrow and the ⋮, and it takes the most room.',
+        "Invites trying one after another. For a rejected sign-in, a restart fixes nothing, and still stops Claude in every session it works in there.",
+        "What's behind an arrow can go unnoticed.",
       ],
-      basis: "Claude's desktop app, and Microsoft's guidelines",
+      basis: "Start on this app's Tasks page, and Coder's list",
     },
   ],
   recommendation:
-    "B. To the app, the rejected sign-in looked fine, and the next failure will be one nobody thought of. A check you can always run covers both, and says what it found, so you needn't know what a 401 is. It also holds nearly all of A, so it can be built in two steps: first the rejected sign-in with its sign-in card, and why a host is offline, then the check, the restart and Continue. I wouldn't have sessions go on unasked, as D does: a command that was cut off halfway could run twice, so I'd keep it to one press of Continue, for all of them at once. If you pick B in the review of health checks too, the two share one list: the host's panel shows it, and Reconnect goes through it and puts right what's wrong.",
+    "B. It's how this page works already: Sign in and Install start at once and go on in the panel, and Reconnect would be the third. And one word in a row is often too little: your sign-in was rejected, and signing in would have failed too until the container was restarted. The panel can say that, step by step, and shows your sessions go on again. A is the lighter one, and the one to pick if you'd rather stay in the table. If you want Restart always in reach, D's arrow can go on B's button. Whichever you pick, restarting from the app needs a new version of the host server, so until a container or host has that, the app shows the command to run there instead.",
 };

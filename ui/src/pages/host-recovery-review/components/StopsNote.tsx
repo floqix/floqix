@@ -1,5 +1,5 @@
 import { DangerTriangle } from '@mynaui/icons-react';
-import type { DemoHost } from '../lib/demoHost';
+import type { DemoHost } from '../lib/demo-host/demoHost';
 import { DemoWords } from '../lib/demoWords';
 
 // That restarting what runs Claude on a host stops Claude there, in amber, for as many sessions

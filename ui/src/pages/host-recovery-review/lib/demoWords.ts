@@ -1,22 +1,21 @@
 import type { DemoFailure, DemoKind } from './demoScenario';
-import type { HostWords } from './interfaces/HostWords';
+import type { HostWords } from './HostWords';
 
-// The words the demos share, by the kind of host, so that each option says the same thing the
-// same way and only the design differs.
+// The words the demos share, by kind, so that each option says the same thing the same way and
+// only the design differs.
 export class DemoWords {
   private static readonly WORDS: Record<DemoKind, HostWords> = {
     container: {
       name: 'build-box',
-      where: 'Container · build-box.lan:2222',
+      where: 'Container · build-box.lan',
       noun: 'container',
       runner: 'container',
+      reaching: 'Connecting to build-box',
+      reached: 'build-box answers',
       unreachable: "build-box doesn't answer",
-      noAnswer: "It doesn't answer",
-      unreachableRaw: 'the connection timed out',
-      unreachableFix: "Check that it's on, and that your network or VPN reaches it.",
+      unreachableFix: "Check that it's on, and that your network or VPN reaches it. The app connects by itself once it answers.",
       unreachableFixed: 'build-box is on again',
       startCommand: 'docker start floqix',
-      restartCommand: 'docker restart floqix',
       signInFrom: 'the container',
     },
     local: {
@@ -24,26 +23,24 @@ export class DemoWords {
       where: 'Container · Local machine',
       noun: 'container',
       runner: 'container',
+      reaching: 'Looking for Docker',
+      reached: 'Docker is running',
       unreachable: "Docker isn't running",
-      noAnswer: "Docker isn't running",
-      unreachableRaw: "Docker isn't running",
-      unreachableFix: 'Start it, such as by opening Docker Desktop.',
+      unreachableFix: 'Start it, such as by opening Docker Desktop. The app connects by itself once it runs.',
       unreachableFixed: 'Docker is running',
-      restartCommand: 'docker restart floqix',
       signInFrom: 'the container',
     },
     ssh: {
       name: 'gpu-01',
-      where: 'SSH host · gpu-01.lan:2222',
+      where: 'SSH host · dev@gpu-01.lan',
       noun: 'host',
       runner: 'host server',
+      reaching: 'Connecting to gpu-01',
+      reached: 'gpu-01 answers',
       unreachable: "gpu-01 doesn't answer",
-      noAnswer: "It doesn't answer",
-      unreachableRaw: 'the connection timed out',
-      unreachableFix: "Check that it's on, and that your network or VPN reaches it.",
+      unreachableFix: "Check that it's on, and that your network or VPN reaches it. The app connects by itself once it answers.",
       unreachableFixed: 'gpu-01 is on again',
       startCommand: 'systemctl --user start floqix',
-      restartCommand: 'systemctl --user restart floqix',
       signInFrom: 'gpu-01',
       signInFix: 'Check its internet connection, proxy and hosts file, then sign in again.',
       signInFixed: 'gpu-01 reaches platform.claude.com again',
