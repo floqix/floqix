@@ -11,6 +11,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MockClaudeCli } from '../../../host/src/claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../../../host/src/claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
+import { EventBus } from '../../../host/src/event-bus/eventBus.ts';
+import { MessageDispatcher } from '../../../host/src/messageDispatcher.ts';
 import { Pairing } from '../../../host/src/pairing.ts';
 import { Processes } from '../../../host/src/processes/processes.ts';
 import { Server } from '../../../host/src/server/server.ts';
@@ -25,8 +27,10 @@ export class TestHostServer {
   // runs none here.
   static readonly HOST_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHostKeyOfTheContainersOwnSshServerForTests';
 
-  // The server's processes, which a test can start and list as the server does.
+  // The server's processes, which a test can start and list as the server does, and its event
+  // bus, which a test can subscribe to.
   readonly processes: Processes;
+  readonly eventBus: EventBus;
   // A folder of the test's own, which claude can start in.
   readonly folder: string;
   // The pairing codes kept for apps, as the command that sets a host up leaves them.
@@ -36,9 +40,10 @@ export class TestHostServer {
   // The connect commands started, for the test to drop their connections.
   private readonly commands: ChildProcessWithoutNullStreams[] = [];
 
-  private constructor(folder: string, processes: Processes, pairing: Pairing, socketPath: string, server: net.Server) {
+  private constructor(folder: string, processes: Processes, eventBus: EventBus, pairing: Pairing, socketPath: string, server: net.Server) {
     this.folder = folder;
     this.processes = processes;
+    this.eventBus = eventBus;
     this.pairing = pairing;
     this.socketPath = socketPath;
     this.server = server;
@@ -48,10 +53,12 @@ export class TestHostServer {
   static async start(claudeInstaller = new MockClaudeInstaller()) {
     const folder = Testing.tempFolder();
     const dataDir = path.join(folder, 'data');
-    const processes = new Processes({ dataDir, claude: new MockClaudeCli(), claudeInstaller });
+    const eventBus = new EventBus();
+    const processes = new Processes({ dataDir, claude: new MockClaudeCli(), claudeInstaller, eventBus });
+    new MessageDispatcher(processes, eventBus);
     const pairing = TestHostServer.pairingIn(dataDir);
     const socketPath = Testing.socketPath();
-    return new TestHostServer(folder, processes, pairing, socketPath, await Server.listen(socketPath, processes, undefined, pairing));
+    return new TestHostServer(folder, processes, eventBus, pairing, socketPath, await Server.listen(socketPath, processes, undefined, pairing));
   }
 
   // host-server connect, started, joined to the server: what docker exec or ssh runs on a

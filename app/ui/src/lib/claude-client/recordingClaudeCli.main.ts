@@ -1,17 +1,24 @@
 // What the tests give a ClaudeClient in place of a claude that runs: it keeps what the app
 // writes to it (text), each line of that parsed (written), as what the test reads of it (Line),
-// and how often its input was ended (timesEnded), and prints what the test has it print.
+// those sent as a message to Claude (messages), and how often its input was ended (timesEnded),
+// and prints what the test has it print.
 import { ClaudeCli } from '../claude-cli/claudeCli.main.ts';
 import type { ControlResponse } from './interfaces/ControlResponse.main.ts';
 
 export class RecordingClaudeCli<Line = unknown> extends ClaudeCli {
   text = '';
   readonly written: Line[] = [];
+  readonly messages: Line[] = [];
   timesEnded = 0;
 
   write(text: string) {
     this.text += text;
     this.written.push(JSON.parse(text));
+  }
+
+  override sendMessage(text: string) {
+    this.messages.push(JSON.parse(text));
+    super.sendMessage(text);
   }
 
   end() {

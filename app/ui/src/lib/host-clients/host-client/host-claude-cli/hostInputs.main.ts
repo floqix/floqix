@@ -6,9 +6,9 @@
 // the app connects again, it sends every input the host hasn't confirmed again, which the
 // host server writes once.
 
-// An input: text written to claude (data), or the end of what's written (end), with its
-// sequence number.
-export type HostInput = { input: number; data: string } | { input: number; end: true };
+// An input: text written to claude (data), with whether it's a message to Claude (message), or
+// the end of what's written (end), with its sequence number.
+export type HostInput = { input: number; data: string; message?: true } | { input: number; end: true };
 
 export class HostInputs {
   // The inputs the host hasn't confirmed, the first written first.
@@ -35,9 +35,10 @@ export class HostInputs {
     return [...this.unconfirmed];
   }
 
-  // Adds text written to claude, after the inputs before it.
-  addData(data: string) {
-    this.unconfirmed.push({ input: this.nextNumber++, data });
+  // Adds text written to claude (data), as a message to Claude or not (message), after the
+  // inputs before it.
+  addData(data: string, message = false) {
+    this.unconfirmed.push({ input: this.nextNumber++, data, ...(message ? { message } : {}) });
   }
 
   // Adds the end of what's written to claude, after the inputs before it.

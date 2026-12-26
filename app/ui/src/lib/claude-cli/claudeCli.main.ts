@@ -34,6 +34,13 @@ export abstract class ClaudeCli extends EventEmitter<ClaudeCliEvents> {
   // reaches claude.
   abstract write(text: string): void;
 
+  // Sends claude a message, its line of stream-json (text), on its stdin, in order with all
+  // else that's written. One that a host server runs gets it through the event bus of that
+  // server (see HostClaudeCli).
+  sendMessage(text: string) {
+    this.write(text);
+  }
+
   // Closes claude's stdin, which lets it end once it has done what it was told.
   abstract end(): void;
 

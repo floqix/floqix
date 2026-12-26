@@ -1,12 +1,16 @@
-// Runs in the main process (see the top of main.ts): handing the messages you send in a
-// chat to the claude it works with (see TabClaude): one that starts a run, and one
-// steered into the run under way.
+// Runs in the main process (see the top of main.ts): taking the messages you send in a
+// chat, one that starts a run, and one steered into the run under way. It checks each and
+// copies its files, and then publishes it on the app's event bus (see AppEventBus), for
+// MessageDispatcher to hand to the claude the chat works with.
 import fs from 'node:fs';
 import type { WebContents } from 'electron';
+import { AppEventBus } from '../../../../lib/appEventBus.main.ts';
 import type { ForkPoint, ModelPick, PermissionMode, SendResult } from '../../../../lib/bridge.ts';
-import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
+import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { Attachments } from '../attachments/attachments.main.ts';
+import { MessageSentEvent } from '../bus-events/messageSentEvent.main.ts';
+import { MessageSteeredEvent } from '../bus-events/messageSteeredEvent.main.ts';
 import { ChatRuns } from '../chatRuns.main.ts';
 import { ClaudeRuns } from '../claudeRuns.main.ts';
 import { PageIds } from '../pageIds.main.ts';
@@ -20,18 +24,19 @@ export class MessageSending {
   // in whatever mode its own settings pick.
   private static readonly PERMISSION_MODES: PermissionMode[] = ['auto', 'manual', 'acceptEdits', 'dontAsk', 'bypassPermissions'];
 
+  // What the page is told of a message that came too late to steer.
+  private static readonly TOO_LATE: SendResult = { error: "Claude finished before the message could join its turn, so it's sent next instead." };
+
   // Has the claude of the tab with the ID tabId answer a message (prompt) in its chat, with
   // any files attached to it (their paths on disk; images go inside the message, see
   // Attachments.messageContent in attachments.main.ts), in the given permission mode, with
   // the model and effort level picked (pick), in a run with the page's ID runId (see
-  // ChatRuns). What comes of it goes to the page (sender), as TabClaude says.
+  // ChatRuns), which is there from the start, for you to stop. What comes of it goes to the
+  // page (sender), as TabClaude says.
   //
-  // The chat's claude takes the message when it works in the session the chat goes on in
-  // (sessionId, the session of the chat's last answer) and the chat's folder (cwd).
-  // Otherwise another starts for it, and the one before it ends: for the chat's first
-  // message, for a fork's first, which starts the fork's own session (forkFrom; see
-  // ClaudeSession.args in claudeSession.main.ts), and once the chat's claude has been
-  // closed or has failed. A fork's first message also tells its Claude about the folders
+  // The message goes on in the session of the chat's last answer (sessionId), in the chat's
+  // folder (cwd), or starts one, a fork's own from where it forks (forkFrom; see
+  // MessageDispatcher). A fork's first message also tells its Claude about the folders
   // its conversation worked in before (formerFolders; see ForkNote). The prompt goes in on stdin, so no shell or quoting is
   // involved.
   //
@@ -74,17 +79,7 @@ export class MessageSending {
       // What messageContent and mkdir reject with is always an Error.
       return fail((error as Error).message);
     }
-    // Its tab may have been deleted meanwhile (see SessionStore.onChatDeleted), and then
-    // claude isn't asked at all; nor when you've stopped the run already, which ends there.
-    if (ChatRuns.get(runId) !== run) return undefined;
-    if (run.stopping) return ClaudeRuns.deliver(sender, runId, run, { stopped: true }, true);
-    let claude = TabClaude.of(tabId);
-    if (claude && !claude.takes(sessionId, cwd, host)) {
-      claude.end();
-      claude = undefined;
-    }
-    claude ??= TabClaude.start(tabId, sender, cwd, host, permissionMode, pick, sessionId, forkFrom, ChatRuns.keep);
-    claude.ask(sender, runId, run, content, permissionMode, pick);
+    AppEventBus.bus.publish(new MessageSentEvent({ page: sender, runId, tabId, content, permissionMode, pick, sessionId, forkFrom, cwd, host }));
   }
 
   // Steers a message, with any files attached to it, into the run with the ID runId while
@@ -92,23 +87,20 @@ export class MessageSending {
   // { error } when it couldn't go: the run has ended, or a file couldn't be attached.
   // messageId is the page's ID for the message.
   static async steer(runId: string, messageId: string, prompt: string, files: string[] = []): Promise<SendResult> {
-    const finished = "Claude finished before the message could join its turn, so it's sent next instead.";
-    const steered = ChatRuns.get(runId);
-    if (!steered?.steer) return { error: finished };
+    const run = ChatRuns.get(runId);
+    if (!run?.steer) return MessageSending.TOO_LATE;
     if (!PageIds.isId(messageId)) return { error: "The app couldn't tell which message to steer." };
     if (!Attachments.filesAreValid(files)) return { error: "The app couldn't tell which files were attached." };
     let content: MessageContent;
     try {
-      content = await MessageSending.messageContent(prompt, files, TabClaude.of(steered.tabId)?.onHost() ?? false);
+      content = await MessageSending.messageContent(prompt, files, TabClaude.of(run.tabId)?.onHost() ?? false);
     } catch (error) {
       // What messageContent rejects with is always an Error.
       return { error: (error as Error).message };
     }
-    // The run may have ended while the files were copied.
-    const run = ChatRuns.get(runId);
-    if (!run?.steer) return { error: finished };
-    run.steer(messageId, content);
-    return {};
+    const steered = new MessageSteeredEvent(runId, messageId, content);
+    AppEventBus.bus.publish(steered);
+    return (await steered.joined.promise) ? {} : MessageSending.TOO_LATE;
   }
 
   // What a message (prompt) with the files attached to it (their paths on disk) says to

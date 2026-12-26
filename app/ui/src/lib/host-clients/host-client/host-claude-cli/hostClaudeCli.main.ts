@@ -10,6 +10,10 @@
 // is also told which claude to run (claude), as the app finds it. ClaudeInstaller, which
 // extends it, has the host server run Claude Code's installer in the same way.
 //
+// It tells the host server which of what it writes is a message to Claude (sendMessage), which
+// the server puts on its event bus, to be dispatched to claude from there (see "How a message
+// gets to Claude" in app/host/CLAUDE.md).
+//
 // With plugin, claude there starts with the app's own plugin too, whose files the app sends
 // along, as claude can't reach the local machine's (see AppPlugin).
 //
@@ -54,9 +58,10 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   private readonly events = new ProcessEventHandlers(this, (exit) => this.ended(exit));
   // How far the app that ran before had got with claude, when that app started it.
   private readonly left: HostClaudeProgress | undefined;
-  // What's written to a claude that the app that ran before started, until the host says
-  // which inputs it has, as only then does the app know the sequence number of the next.
-  private readonly early: string[] = [];
+  // What's written to a claude that the app that ran before started, and whether each is a
+  // message to Claude, until the host says which inputs it has, as only then does the app
+  // know the sequence number of the next.
+  private readonly early: { text: string; message: boolean }[] = [];
   private endsEarly = false;
   // Whether it runs on as the app quits.
   private runsOn = false;
@@ -138,9 +143,19 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   }
 
   write(text: string) {
+    this.add(text, false);
+  }
+
+  override sendMessage(text: string) {
+    this.add(text, true);
+  }
+
+  // Adds text to what's written to claude, as a message to Claude or not (message), and sends
+  // it to the host server, or as soon as the app can.
+  private add(text: string, message: boolean) {
     if (this.over) return;
-    if (this.waitsForInputs()) this.early.push(text);
-    else this.inputs.addData(text);
+    if (this.waitsForInputs()) this.early.push({ text, message });
+    else this.inputs.addData(text, message);
     this.sendInputs();
   }
 
@@ -278,7 +293,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
 
   // Adds what was written before the host said which inputs it has, after those.
   private addEarly() {
-    for (const text of this.early.splice(0)) this.inputs.addData(text);
+    for (const { text, message } of this.early.splice(0)) this.inputs.addData(text, message);
     if (this.endsEarly) this.inputs.addEnd();
   }
 
@@ -299,7 +314,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
       const sent =
         'end' in each
           ? server.request('end', { process: this.name, input: each.input })
-          : server.request('write', { process: this.name, input: each.input, data: each.data });
+          : server.request('write', { process: this.name, input: each.input, data: each.data, message: each.message });
       sent.then(
         () => this.inputs.confirm(each.input),
         () => {

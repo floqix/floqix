@@ -2,6 +2,7 @@
 
 A chat with Claude: the conversation, and the text box under it, which sits in the middle of the panel until the first message.
 
+- As the user asked, each message you send goes to Claude by way of the app's event bus, noted in "The app's event bus" in `src/lib/CLAUDE.md`.
 - When Claude is done and waits for you, it says so, for the notifications noted in `src/components/sidebar/CLAUDE.md`.
 - In a session on a task, the chat asks Claude to pick the task up while it's at To do, as a message of yours that goes after those queued, whether you've opened the chat or not (see `src/components/tasks-page/CLAUDE.md`).
 - Forking the conversation at a reply, or where you stopped Claude, and rolling it back to before one, are noted in `components/message-list/components/turn/components/reply-actions/CLAUDE.md`.

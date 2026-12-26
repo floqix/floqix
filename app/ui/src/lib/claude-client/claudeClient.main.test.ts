@@ -52,6 +52,19 @@ test('a message goes to claude with its ID', () => {
   assert.deepEqual(cli.written, [expected]);
 });
 
+test('only a message to Claude goes to claude as one', () => {
+  // Given
+  const { cli, claude } = client();
+
+  // When
+  claude.interrupt();
+  claude.sendMessage('message-1', 'Water the trees');
+  claude.answerPermission('edit-1', { behavior: 'allow', updatedInput: {} });
+
+  // Then
+  assert.deepEqual(cli.messages, [cli.written[1]]);
+});
+
 test('each thing the app has claude do is a request of its own, in order', () => {
   // Given
   const { cli, claude } = client();

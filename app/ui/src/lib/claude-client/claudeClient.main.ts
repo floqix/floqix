@@ -83,7 +83,7 @@ export class ClaudeClient {
   // in the session. claude says when it has taken the message in (see messageTaken in
   // ClaudeListener), if it was started with --replay-user-messages.
   sendMessage(id: string, content: MessageContent) {
-    this.write({ type: 'user', uuid: id, session_id: '', parent_tool_use_id: null, message: { role: 'user', content } });
+    this.cli.sendMessage(ClaudeClient.line({ type: 'user', uuid: id, session_id: '', parent_tool_use_id: null, message: { role: 'user', content } }));
   }
 
   // Has claude end its turn, and stop any command it's running, as Esc does in Claude Code. It
@@ -215,7 +215,12 @@ export class ClaudeClient {
     );
   }
 
+  // message as claude reads it: a line of JSON.
+  private static line(message: object) {
+    return `${JSON.stringify(message)}\n`;
+  }
+
   private write(message: object) {
-    this.cli.write(`${JSON.stringify(message)}\n`);
+    this.cli.write(ClaudeClient.line(message));
   }
 }
