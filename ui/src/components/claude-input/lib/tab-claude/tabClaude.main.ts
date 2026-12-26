@@ -1031,8 +1031,12 @@ export class TabClaude implements StreamMessageListener {
     this.healthSignals.claudeWrote();
   }
 
-  requestRetried() {
-    this.healthSignals.requestRetried();
+  requestUnanswered() {
+    this.healthSignals.requestUnanswered();
+  }
+
+  requestRejected(error: string | undefined, attempt: number) {
+    this.healthSignals.requestRejected(error, attempt);
   }
 
   requestFailed(error: string) {

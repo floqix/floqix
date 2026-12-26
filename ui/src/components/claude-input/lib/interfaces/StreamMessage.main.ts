@@ -23,10 +23,13 @@ export type ContentBlock =
 //   with the commands and subagents it runs in the background (tasks), each time they
 //   change; 'session_title_changed' with the session's title; 'commands_changed' with
 //   every slash command it has now (commands), as when it finds a skill; 'api_retry' as a
-//   request to the API has failed, which claude is to send again. Then what claude says of
-//   a task, a subagent or a command in the background (task_id, with its run, run_id),
-//   as it works: 'task_started' as it starts, with the ID of the call that started it
-//   (tool_use_id), its type (subagent_type) and whether it runs in the background;
+//   request to the API has failed, which claude is to send again, with the HTTP status the
+//   API answered with (error_status), null when nothing came from it, the kind of error it
+//   was (error), such as authentication_failed, and which retry of it this is (attempt),
+//   from 1. Then what claude says of a task, a subagent or a command in the background
+//   (task_id, with its run, run_id), as it works: 'task_started' as it starts, with the ID
+//   of the call that started it (tool_use_id), its type (subagent_type) and whether it runs
+//   in the background;
 //   'task_progress' with the tokens and tool calls it has used so far (usage) and what
 //   it's doing (description); 'task_updated' with a change to it (patch), such as its
 //   end; and 'task_notification' as it ends, with how it ended (status), its usage,
@@ -78,6 +81,8 @@ export interface StreamMessage {
   commands?: unknown;
   message?: { content?: string | ContentBlock[]; model?: string };
   error?: string;
+  error_status?: number | null;
+  attempt?: number;
   tool_use_result?: ToolUseResult;
   rate_limit_info?: RateLimitInfo;
   response?: ControlResponse;

@@ -28,8 +28,11 @@ export interface StreamMessageListener {
   messageTaken(id: string | undefined): void;
   // Claude has written a message.
   claudeWrote(): void;
-  // A request of claude's to the API has failed, and claude is to send it again.
-  requestRetried(): void;
+  // Nothing has come from the API for a request of claude's, and claude is to send it again.
+  requestUnanswered(): void;
+  // The API has answered a request of claude's with error, and claude is to send it again:
+  // attempt says which retry of it this is, from 1.
+  requestRejected(error: string | undefined, attempt: number): void;
   // A request of claude's to the API has failed for good, with error.
   requestFailed(error: string): void;
   // claude has ended its turn, with result.

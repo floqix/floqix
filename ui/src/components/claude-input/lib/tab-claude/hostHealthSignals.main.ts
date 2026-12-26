@@ -1,9 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: what a chat's claude (see TabClaude in tabClaude.main.ts) runs into that says
 // something of how the host it runs on is, the local machine too, told to what watches that
-// host (HostHealthMonitor). Each time something goes wrong, the host checks itself at once, so
-// that you find it unhealthy if it's the host's doing. What went wrong doesn't decide that, as
-// it's often something else, such as Anthropic's servers being busy: but for a refused sign-in,
+// host (HostHealthMonitor). When something goes wrong that can be the host's doing, the host
+// checks itself at once, so that you find it unhealthy if it is, and again once Claude answers.
+// What went wrong doesn't decide it, as it's often something else: but for a refused sign-in,
 // which only a chat finds out.
 import type { HostHealthMonitor } from '../../../../lib/host-health-monitor/hostHealthMonitor.main.ts';
 
@@ -14,40 +14,60 @@ export class HostHealthSignals {
   private static readonly REFUSALS = ['authentication_failed', 'oauth_org_not_allowed', 'account_on_hold', 'cloud_credential_error'];
 
   private readonly monitor: () => HostHealthMonitor | undefined;
-  // Whether claude has sent a request again in the turn it works on now.
-  private retried = false;
+  // Whether nothing came from the API for a request of claude's, in the turn it works on now,
+  // and Claude hasn't answered since.
+  private unanswered = false;
 
   // monitor gives what watches the host now, while anything does.
   constructor(monitor: () => HostHealthMonitor | undefined) {
     this.monitor = monitor;
   }
 
-  // A request of claude's to the API has failed, and claude is to send it again. It does so for
-  // minutes before the turn fails, so the first in each turn has the host checked already.
-  requestRetried() {
-    if (this.retried) return;
-    this.retried = true;
+  // Nothing has come from the API for a request of claude's, as when the host has no network,
+  // and claude is to send it again. It does so for minutes before the turn fails, so the first
+  // time has the host checked already.
+  requestUnanswered() {
+    if (this.unanswered) return;
+    this.unanswered = true;
     this.monitor()?.checkNow();
+  }
+
+  // The API has answered a request of claude's with error, and claude is to send it again:
+  // attempt says which retry of it this is, from 1. claude can go on for minutes before the turn
+  // fails, so a refused sign-in counts from the second on. The first is often no more than a
+  // token that has expired, which claude renews before it sends the request again. Any other
+  // error, such as the API being overloaded, isn't the host's doing.
+  requestRejected(error: string | undefined, attempt: number) {
+    if (attempt > 1) this.tellRefusal(error);
   }
 
   // A request of claude's to the API has failed for good, with error.
   requestFailed(error: string) {
-    if (HostHealthSignals.REFUSALS.includes(error)) this.monitor()?.signInRefused();
+    this.tellRefusal(error);
   }
 
-  // Claude has written a message, so its sign-in there works.
+  // Claude has written a message, so its sign-in there works. When nothing came from the API
+  // before it, whatever that was has been put right, so the host is checked again.
   claudeWrote() {
     this.monitor()?.signInWorks();
+    if (!this.unanswered) return;
+    this.unanswered = false;
+    this.monitor()?.checkNow();
   }
 
   // claude has ended a turn, which failed if it ended in an error that isn't your stopping it.
   turnEnded(failed: boolean) {
-    this.retried = false;
+    this.unanswered = false;
     if (failed) this.monitor()?.checkNow();
   }
 
   // claude couldn't start, or has exited by itself.
   claudeExited() {
     this.monitor()?.checkNow();
+  }
+
+  // Says that claude's sign-in there is refused, if that's what error says.
+  private tellRefusal(error: string | undefined) {
+    if (error !== undefined && HostHealthSignals.REFUSALS.includes(error)) this.monitor()?.signInRefused();
   }
 }

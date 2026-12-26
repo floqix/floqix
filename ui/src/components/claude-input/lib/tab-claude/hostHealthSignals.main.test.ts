@@ -38,29 +38,101 @@ function newSignals() {
   return { monitor, signals: new HostHealthSignals(() => monitor) };
 }
 
-test('the first request that claude sends again in a turn has the host checked, and no other', () => {
+test('a request that nothing comes back for has the host checked, once while claude goes on sending it', () => {
   // Given
   const { monitor, signals } = newSignals();
 
   // When
-  signals.requestRetried();
-  signals.requestRetried();
+  signals.requestUnanswered();
+  signals.requestUnanswered();
 
   // Then
   assert.deepEqual(monitor.signals, ['check now']);
 });
 
-test('the first request that claude sends again in the next turn has the host checked again', () => {
+test('Claude answering once nothing came from the API has the host checked again', () => {
   // Given
   const { monitor, signals } = newSignals();
-  signals.requestRetried();
+  signals.requestUnanswered();
+
+  // When
+  signals.claudeWrote();
+  signals.claudeWrote();
+
+  // Then
+  assert.deepEqual(monitor.signals, ['check now', 'sign-in works', 'check now', 'sign-in works']);
+});
+
+test('a request that nothing comes back for later in the same turn has the host checked too', () => {
+  // Given
+  const { monitor, signals } = newSignals();
+  signals.requestUnanswered();
+  signals.claudeWrote();
+
+  // When
+  signals.requestUnanswered();
+
+  // Then
+  assert.deepEqual(monitor.signals, ['check now', 'sign-in works', 'check now', 'check now']);
+});
+
+test('a request that nothing comes back for in the next turn has the host checked too', () => {
+  // Given
+  const { monitor, signals } = newSignals();
+  signals.requestUnanswered();
   signals.turnEnded(false);
 
   // When
-  signals.requestRetried();
+  signals.requestUnanswered();
 
   // Then
   assert.deepEqual(monitor.signals, ['check now', 'check now']);
+});
+
+test('an error that the API answers with has nothing checked, however often claude sends the request again', () => {
+  // Given
+  const { monitor, signals } = newSignals();
+
+  // When
+  for (const attempt of [1, 2, 3]) signals.requestRejected('overloaded', attempt);
+
+  // Then
+  assert.deepEqual(monitor.signals, []);
+});
+
+test('a request refused once says nothing of the sign-in, as claude renews it when it has expired', () => {
+  // Given
+  const { monitor, signals } = newSignals();
+
+  // When
+  signals.requestRejected('authentication_failed', 1);
+
+  // Then
+  assert.deepEqual(monitor.signals, []);
+});
+
+test('a request refused again says the sign-in is refused, while claude still sends it again', () => {
+  // Given
+  const { monitor, signals } = newSignals();
+  signals.requestRejected('authentication_failed', 1);
+
+  // When
+  signals.requestRejected('authentication_failed', 2);
+
+  // Then
+  assert.deepEqual(monitor.signals, ['sign-in refused']);
+});
+
+test('requests of several subagents that are each refused once say nothing of the sign-in', () => {
+  // Given
+  const { monitor, signals } = newSignals();
+  signals.requestRejected('authentication_failed', 1);
+
+  // When
+  signals.requestRejected('authentication_failed', 1);
+
+  // Then
+  assert.deepEqual(monitor.signals, []);
 });
 
 test("a request that fails as the sign-in isn't accepted, or can't be used, says the sign-in is refused", () => {
