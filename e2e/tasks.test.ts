@@ -39,7 +39,11 @@ const BACK = { selector: 'main button', name: 'Tasks' };
 
 // Both of those pages' fields.
 const NAME = { selector: 'input', name: 'Name' };
-const DESCRIPTION = { selector: 'textarea', name: 'Description' };
+const DESCRIPTION = { selector: '[role="textbox"]', name: 'Description' };
+// What the list of a task's skills says once it has tried to read them: that it couldn't,
+// with no claude to ask, or, with the mock claude, that the task names none. A screenshot
+// waits for it, as how long that takes changes from one run to the next.
+const SKILLS_READ = /^(Couldn't read the skills Claude has|None named yet)/;
 
 // The button that creates a task, on the page New task opens and in the table's last row,
 // of which only one shows at a time.
@@ -521,6 +525,7 @@ test("a click on the empty space in a task's row opens its page, as its name doe
   await app.find(DESCRIPTION);
   await app.find(BACK);
   await app.resize(800, 600);
+  await app.find(SKILLS_READ);
 
   // Then
   // The page looks as it does when the task's name opens it.
@@ -623,6 +628,7 @@ test('New task opens a page to write a task on, with the cursor in its name', { 
   // When
   await app.click(NEW_TASK);
   await app.waitForFocus(NAME);
+  await app.find(SKILLS_READ);
 
   // Then
   Screenshots.check({ 'tasks-new': await app.screenshot() });
@@ -669,6 +675,7 @@ test('Create task asks for a name when the task has none', { timeout: TIMEOUT },
   await app.click(CREATE_TASK);
   await app.find('Give the task a name.');
   await app.waitForFocus(NAME);
+  await app.find(SKILLS_READ);
 
   // Then
   Screenshots.check({ 'tasks-no-name': await app.screenshot() });
@@ -685,6 +692,7 @@ test("what you've written of a new task is still there when you come back from a
   await app.click(TASKS_ROW);
   await app.click(NEW_TASK);
   await app.waitForFocus(DESCRIPTION);
+  await app.find(SKILLS_READ);
 
   // Then
   Screenshots.check({ 'tasks-draft': await app.screenshot() });
@@ -702,6 +710,7 @@ test("what you've written of a new task is still there when the app starts again
   await again.click(TASKS_ROW);
   await again.click(NEW_TASK);
   await again.waitForFocus(DESCRIPTION);
+  await again.find(SKILLS_READ);
 
   // Then
   // The page looks as it does when you come back from a session.
@@ -720,6 +729,7 @@ test("Cancel discards what you've written of a new task", { timeout: TIMEOUT }, 
   await app.click({ selector: 'button', name: 'Cancel' });
   await app.click(NEW_TASK);
   await app.waitForFocus(NAME);
+  await app.find(SKILLS_READ);
 
   // Then
   // The page looks as it does when New task first opens it.
@@ -736,6 +746,7 @@ test('New task starts with the project you picked for the last task you created'
   // When
   await app.click(NEW_TASK);
   await app.waitForFocus(NAME);
+  await app.find(SKILLS_READ);
 
   // Then
   Screenshots.check({ 'tasks-last-project': await app.screenshot() });
@@ -750,6 +761,7 @@ test('New task starts with the project you picked for a task you cancelled', { t
   // When
   await app.click(NEW_TASK);
   await app.waitForFocus(NAME);
+  await app.find(SKILLS_READ);
 
   // Then
   // The page looks as it does once you've created the task.
@@ -764,6 +776,7 @@ test("a task's name opens its page, as it was saved, with Tasks over it", { time
   await app.click(taskName('Water the new beds'));
   await app.find(DESCRIPTION);
   await app.find(BACK);
+  await app.find(SKILLS_READ);
 
   // Then
   Screenshots.check({ 'tasks-opened': await app.screenshot() });
@@ -779,6 +792,7 @@ test("Edit in a task's menu opens its page, to type on at the end of its descrip
   await app.waitForFocus(DESCRIPTION);
   await app.type(' The long hose reaches them all.');
   await app.find('Saved');
+  await app.find(SKILLS_READ);
 
   // Then
   Screenshots.check({ 'tasks-edited': await app.screenshot() });
@@ -892,6 +906,7 @@ test("a task's page says that its session was deleted, where Open session was", 
 
   // When
   await deleteCompostSession(app);
+  await app.find(SKILLS_READ);
 
   // Then
   Screenshots.check({ 'task-page-session-deleted': await app.screenshot() });
@@ -957,6 +972,7 @@ test("Start on a task's page has Claude pick the task up, and turns into Open se
   await app.click(START);
   await app.find(OPEN_SESSION);
   await app.find({ name: 'Projects, 1 unread' });
+  await app.find(SKILLS_READ);
 
   // Then
   Screenshots.check({ 'tasks-started-on-page': await app.screenshot() });
@@ -987,6 +1003,7 @@ test("an image pasted into a new task's description shows over it", { timeout: T
   // When
   await app.pasteImage(DESCRIPTION, 'beds.png', RampImage.png('up'));
   await app.find(imageTile('beds.png'));
+  await app.find(SKILLS_READ);
 
   // Then
   Screenshots.check({ 'tasks-image-pasted': await app.screenshot() });
@@ -1008,6 +1025,7 @@ test("images are picked with the + and dropped on a task's page, which says what
   await app.find(imageTile('bed-plan.png'));
   await app.dropFiles(DESCRIPTION, [shed, rota]);
   await app.find(imageTile('shed.png'));
+  await app.find(SKILLS_READ);
 
   // Then
   Screenshots.check({ 'tasks-images-added': await app.screenshot() });
@@ -1022,6 +1040,7 @@ test("clicking a task's image shows it large", { timeout: TIMEOUT }, async (t) =
   // When
   await app.click(imageTile('beds.png'));
   await app.find({ selector: '[role="dialog"] img' });
+  await app.find(SKILLS_READ);
 
   // Then
   Screenshots.check({ 'tasks-image-large': await app.screenshot() });
