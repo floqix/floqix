@@ -45,7 +45,7 @@ export class KeptPage {
   // reload, or Updates.
   static settingsTab(): SettingsTab {
     const kept = sessionStorage.getItem(KeptPage.SETTINGS_TAB_KEY);
-    return kept === 'usage' || kept === 'in-development' ? kept : 'updates';
+    return kept === 'usage' || kept === 'project-access' || kept === 'in-development' ? kept : 'updates';
   }
 
   // Keeps the tab the Settings page shows (tab), for settingsTab to find after a

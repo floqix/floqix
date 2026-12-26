@@ -102,6 +102,7 @@ After Claude Code's own documentation. VS Code, Codex, Zed and opencode agree on
 | tool call | | One use of a tool. |
 | todos | plan, task list | What Claude writes down for itself to do as it works. A task is one on the Tasks page. |
 | permission mode, permission prompt, allow, deny | permission card | How Claude asks before it acts. What claude sends the app to ask with is a permission request. |
+| project access; request access, revoke | share, take back | What lets the sessions in one project read those in another. Claude requests it, you allow it, and it holds until you revoke it. |
 | context window, compaction | memory, room | What Claude can keep in mind, and what happens as it fills up: "The context window is almost full". |
 | effort level | | How much Claude reasons. |
 | fork | copy, duplicate | A new session from a point in another. A branch is Git's. |

@@ -17,7 +17,7 @@
 // SessionStore.useSessionStore. It's named for what it is, as SavedSessions is the type
 // of what it reads.
 import { createContext, useContext } from 'react';
-import type { Chat, SavedSessions, Task } from '@/lib/bridge';
+import type { Chat, ProjectAccess, SavedSessions, Task } from '@/lib/bridge';
 import type { OpenTabs } from '../../lib/interfaces/OpenTabs';
 import type { ChatUiState } from '../../lib/interfaces/ChatUiState';
 import { RestoredChats } from '../../lib/restoredChats';
@@ -32,6 +32,10 @@ export class SessionStore {
   private readonly chatsNow = new Map<number, Chat>();
   // What each chat keeps besides its conversation.
   private readonly uiStates = new ChatUiStates();
+  // The number of the last change of Claude's tools that the page has taken in, which goes
+  // with each save, so that the main process knows which changes the save has (see
+  // PendingChanges in pendingChanges.main.ts).
+  private lastTaken = 0;
 
   // The SessionStore that renderer.tsx made, for a part of the page that saves the
   // sessions or takes them up.
@@ -64,21 +68,44 @@ export class SessionStore {
 
   // Saves the tabs, the projects, the hosts and the tasks, as Sessions keeps them, with the
   // ID of the tab selected (selectedId), the IDs the next new tab, project, host and task
-  // get (nextId, nextProjectId, nextHostId, nextTaskId), and the task you're writing
-  // (taskDraft). Whether Claude is working in a tab, or asking you to allow something,
+  // get (nextId, nextProjectId, nextHostId, nextTaskId), the task you're writing
+  // (taskDraft), and which projects' sessions you've let read those in another
+  // (projectAccess). Whether Claude is working in a tab, or asking you to allow something,
   // isn't saved: none is when the app opens. Nor is when Claude last started on a tab's
   // task, which its row lights up for at that moment alone. That a tab's session waits its
   // turn to run is saved, as it waits again then.
   saveTabs({ tabs, ...rest }: OpenTabs) {
     const kept = tabs.map(({ working: _working, asking: _asking, taskStartedAt: _taskStartedAt, ...tab }) => tab);
-    window.sessions.saveTabs({ tabs: kept, ...rest }).catch(SessionStore.reportFailure);
+    window.sessions.saveTabs({ tabs: kept, ...rest }, this.lastTaken).catch(SessionStore.reportFailure);
   }
 
   // Calls listener each time Claude sets a task's status, with the task's ID (taskId) and
   // the status, which the main process has saved. It returns a function that stops the
   // calls.
   onTaskStatus(listener: (taskId: number, status: Task['status']) => void) {
-    return window.sessions.onTaskStatus(listener);
+    return window.sessions.onTaskStatus((taskId, status, number) => {
+      this.lastTaken = number;
+      listener(taskId, status);
+    });
+  }
+
+  // Calls listener each time Claude creates a task, with the task, which the main process has
+  // saved. It returns a function that stops the calls.
+  onTaskCreated(listener: (task: Task) => void) {
+    return window.sessions.onTaskCreated((task, number) => {
+      this.lastTaken = number;
+      listener(task);
+    });
+  }
+
+  // Calls listener each time you let the sessions in one project read those in another, as
+  // Claude asked you to in a chat, with what you allowed (access), which the main process has
+  // saved. It returns a function that stops the calls.
+  onAccessAllowed(listener: (access: ProjectAccess) => void) {
+    return window.sessions.onAccessAllowed((access, number) => {
+      this.lastTaken = number;
+      listener(access);
+    });
   }
 
   // Saves the conversation of the tab with the ID id, as ClaudeInput reports it (see

@@ -57,6 +57,7 @@ test('before the page has saved anything, there are no sessions, projects, hosts
     () => undefined,
     () => ({ working: false, asking: false }),
     () => undefined,
+    () => ({ messages: [] }),
   );
 
   // When

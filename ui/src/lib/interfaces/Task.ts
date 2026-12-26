@@ -1,3 +1,4 @@
+import type { TaskCreator } from './TaskCreator.ts';
 import type { TaskImage } from './TaskImage.ts';
 
 // A task you write down for Claude, as you'd write a ticket for a teammate, which the
@@ -5,8 +6,9 @@ import type { TaskImage } from './TaskImage.ts';
 // (description), the images you added to it, for Claude to see (images, left out when it
 // never had any), and the project it's for, by its ID (projectId), or null for none, which
 // leaves it for a session under Sessions; where it stands (status); how much it matters
-// (priority); and when it was created (createdAt, a Date.now() time). The ID it shows,
-// such as T-12, comes from its id.
+// (priority); and when it was created (createdAt, a Date.now() time). createdBy is the
+// session whose Claude created it, when it wasn't you (see CreateTaskTool in
+// src/lib/app-mcp-server/). The ID it shows, such as T-12, comes from its id.
 //
 // Its status is none until it's given one; to do (todo), which has Claude pick it up in a
 // session of its own (see taskId in Tab); in progress (doing); blocked, when the work can't
@@ -25,5 +27,6 @@ export interface Task {
   status: 'none' | 'todo' | 'doing' | 'blocked' | 'input' | 'review' | 'done';
   priority: 'urgent' | 'high' | 'medium' | 'low' | 'none';
   createdAt: number;
+  createdBy?: TaskCreator;
   sessionDeleted?: boolean;
 }

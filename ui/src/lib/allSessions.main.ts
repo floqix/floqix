@@ -4,26 +4,31 @@
 // app-mcp-server/). The sessions, and the projects and hosts they're in, are read from what
 // the page has saved each time, as they change while Claude works. Whether Claude is at work
 // in one, or waits on you there, isn't saved, as it ends with the app, so it's asked of what
-// runs the chats' claudes (activityOf).
+// runs the chats' claudes (activityOf), as is what has been said in one (conversationOf).
 import type { SavedTabs, Tab } from './bridge.ts';
+import type { ConversationNow } from './interfaces/ConversationNow.main.ts';
 import type { HostConnection } from './host-connection/hostConnection.main.ts';
 
 export class AllSessions {
   // How the saved sessions are read (see SessionStore in sessionStore.main.ts), what Claude
-  // is doing in one now, by its tab's ID (see TabClaude), and the app's connection to a host,
-  // by its ID, when it has one (see HostConnections).
+  // is doing in one now, by its tab's ID (see TabClaude), the app's connection to a host, by
+  // its ID, when it has one (see HostConnections), and what has been said in a session, by its
+  // tab's ID (see ChatRuns).
   private readonly savedTabs: () => SavedTabs | undefined;
   private readonly activityOf: (tabId: number) => Pick<Tab, 'working' | 'asking'>;
   readonly connectionTo: (hostId: number) => Pick<HostConnection, 'status' | 'offlineSince'> | undefined;
+  readonly conversationOf: (tabId: number) => ConversationNow;
 
   constructor(
     savedTabs: () => SavedTabs | undefined,
     activityOf: (tabId: number) => Pick<Tab, 'working' | 'asking'>,
     connectionTo: (hostId: number) => Pick<HostConnection, 'status' | 'offlineSince'> | undefined,
+    conversationOf: (tabId: number) => ConversationNow,
   ) {
     this.savedTabs = savedTabs;
     this.activityOf = activityOf;
     this.connectionTo = connectionTo;
+    this.conversationOf = conversationOf;
   }
 
   // Every session, in the order the sidebar has them. One that waits its turn with your

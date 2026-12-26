@@ -32,6 +32,20 @@ test("an answer goes at the end of the conversation, as Claude's reply", () => {
   assert.deepEqual(now, [sent('Sum up the notes'), reply]);
 });
 
+test('several answers go in in the order they came, but for one with nothing in it', () => {
+  // Given
+  const answers = [answer('a', { reply: '' }, false), answer('b', { reply: 'They are about a garden.' }), answer('c', { reply: 'The build finished.' })];
+
+  // When
+  const now = Conversation.withAnswers([sent('Sum up the notes')], answers);
+
+  // Then
+  assert.deepEqual(
+    now.map((message) => message.text),
+    ['Sum up the notes', 'They are about a garden.', 'The build finished.'],
+  );
+});
+
 test('what went wrong, and a turn you stopped, go in as what they are', () => {
   // Given
   const answers = [answer('a', { error: 'API Error: 529 Overloaded' }), answer('b', { stopped: true, forkPoint: FORK_POINT })];

@@ -32,6 +32,17 @@ test('a session that has worked on the task before is asked to pick it up again'
   assert.equal(prompt, 'Pick up T-12 again: Water the tomatoes\n\nThe south bed first.');
 });
 
+test("a task that Claude created says so, with the session it's from, before its description", () => {
+  // Given
+  const picked = task({ createdBy: { tabId: 2, title: 'Stake the tomatoes' } });
+
+  // When
+  const prompt = TaskPrompt.of(picked, false);
+
+  // Then
+  assert.equal(prompt, 'Work on T-12: Water the tomatoes\n\nClaude created this task in another session: Stake the tomatoes\n\nThe south bed first.');
+});
+
 test("a task with no description, or no name, is asked for with what it has", () => {
   // Given
   const picked = [task({ description: ' \n' }), task({ name: ' ' })];
