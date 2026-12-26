@@ -1,9 +1,9 @@
 // The Projects page, which All projects opens from the sidebar: every project in a table, with
 // the host it's on, its folder and when you were last in it, which you can sort and search, and
-// the + and ⋮ at the end of each row (see ui/src/components/projects-page/).
+// the + and ⋮ at the end of each row (see app/ui/src/components/projects-page/).
 // The page is a feature in development, off until it's turned on in Settings' In development tab,
 // which each of these tests does, as a user would (see FeaturesInDevelopment in
-// ui/src/services/features-in-development/).
+// app/ui/src/services/features-in-development/).
 // The projects' folders are made up, the same in every run, so none has to be masked, and each
 // was last used hours or days before the tests' clock (see App.NOW), so that what a row says of it
 // doesn't change while a test runs. The hosts are mocks (--mock-hosts).

@@ -1,7 +1,7 @@
 // The host server on the local machine, the app's child process that runs Claude for the
-// sessions there (see LocalHostServer in ui/src/lib/host-connections/). The claude is a mock,
-// but a program of its own (see InstalledClaude), as the one --mock-claude gives runs inside
-// the app, without the host server.
+// sessions there (see LocalHostServer in app/ui/src/lib/host-connections/). The claude is a
+// mock, but a program of its own (see InstalledClaude), as the one --mock-claude gives runs
+// inside the app, without the host server.
 import { test } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { InstalledClaude } from './lib/installedClaude.ts';

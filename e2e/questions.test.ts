@@ -2,7 +2,7 @@
 // asked them, one at a time, with an option's preview beside the options or, in the
 // narrowest window, under them, and what each way of answering does: picking, writing in
 // the text box in place of picking, or skipping, which stops Claude (see
-// ui/src/components/claude-input/components/message-list/components/question-step/).
+// app/ui/src/components/claude-input/components/message-list/components/question-step/).
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';

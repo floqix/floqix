@@ -104,7 +104,7 @@ In any session, you can ask Claude about your tasks, such as which to do next, o
 
 ### Sessions in a container or on an SSH host (in progress)
 
-A project can live in the app's container, a Docker container on your local machine or a remote host, so its sessions keep going while your laptop sleeps or goes offline, or while Floqix is closed. The container is in [`host/`](host/): a Docker image with a host server that installs Claude Code there, keeps each Claude Code process running, records what it does, and sends you what you missed when you reconnect. In the app, New project asks first where a project's sessions run, each place saying what Claude can reach there, and its Add a container or host asks which to add, a container or an SSH host, sets it up, then goes on to the project there. Both are still in development, so Add a container or host stays disabled until you turn Containers and hosts on in Settings' In development tab, and while you have neither, New project asks only for the project's name and folder. The same switch shows Hosts in the sidebar, which opens a page with your local machine and every container and SSH host in a table: whether Claude can work there, how many sessions each has, and which version of the host server it runs. A click on a name shows its sessions, which open from there, and its projects. When Claude can't work on one, whatever is wrong, it says Offline, with Reconnect, which goes through the steps that added it again: what still works ticks itself off, and it stops at the step that needs you, such as signing Claude in again. It keeps its projects and sessions, even when you give it a new address. When a container or an SSH host is older than the latest version, the Hosts row counts it, and the page offers to update it: the app updates the container on your local machine itself, and for a remote host it shows the command you ran to add it, which updates it when run again there.
+A project can live in the app's container, a Docker container on your local machine or a remote host, so its sessions keep going while your laptop sleeps or goes offline, or while Floqix is closed. The container is in [`app/host/`](app/host/): a Docker image with a host server that installs Claude Code there, keeps each Claude Code process running, records what it does, and sends you what you missed when you reconnect. In the app, New project asks first where a project's sessions run, each place saying what Claude can reach there, and its Add a container or host asks which to add, a container or an SSH host, sets it up, then goes on to the project there. Both are still in development, so Add a container or host stays disabled until you turn Containers and hosts on in Settings' In development tab, and while you have neither, New project asks only for the project's name and folder. The same switch shows Hosts in the sidebar, which opens a page with your local machine and every container and SSH host in a table: whether Claude can work there, how many sessions each has, and which version of the host server it runs. A click on a name shows its sessions, which open from there, and its projects. When Claude can't work on one, whatever is wrong, it says Offline, with Reconnect, which goes through the steps that added it again: what still works ticks itself off, and it stops at the step that needs you, such as signing Claude in again. It keeps its projects and sessions, even when you give it a new address. When a container or an SSH host is older than the latest version, the Hosts row counts it, and the page offers to update it: the app updates the container on your local machine itself, and for a remote host it shows the command you ran to add it, which updates it when run again there.
 
 Setting a container up is one page of steps that tick themselves off, and starts with the host's address. Each step shows what it's doing now, and opens to every command it ran, each with a green check and how long it took, down to each stage of installing Claude Code. For `localhost`, your local machine, the app downloads the container's image and starts the container with Docker. On a remote host, you run one short command, the same on Linux, macOS and Windows and needing nothing but Docker, which starts the container with an SSH server of its own and authorizes a key that the app generated for itself, and that can do nothing there but connect. The app connects by itself once the container is running, and checks with a one-time pairing code in the command that it reached the container you set up before it trusts it. It then installs Claude Code in the container, with Anthropic's own installer, as the image comes without it, and you sign Claude in there on Claude's own page, in your browser, with no terminal. The container has a sign-in of its own, as Anthropic's terms don't let an app copy yours, and you can leave it for later: a chat there asks for it once it needs it, and sends your message again when you've signed in.
 
@@ -133,7 +133,7 @@ You need [Node.js](https://nodejs.org/) 22.18 or later. Then:
 
 ```sh
 git clone https://github.com/floqix/floqix.git
-cd floqix/ui
+cd floqix/app/ui
 npm install
 npm start
 ```
@@ -142,7 +142,7 @@ npm start
 
 ## Development
 
-The app's commands run in `ui/`:
+The app's commands run in `app/ui/`:
 
 | Command | What it does |
 | --- | --- |
@@ -156,20 +156,20 @@ The app's commands run in `ui/`:
 
 Started with `--mock-claude`, as in `npm start -- --mock-claude`, every session runs a mock claude that calls no model, to try the app at no cost.
 
-The end-to-end tests in `e2e/` start the app built in `ui/dist/` and use it as a user would, with a mock claude that calls no model, and compare each screen they reach with a reference screenshot for each system: run `npm install` and `npm run build` in `ui/`, then `npm test` in `e2e/`. GitHub runs them on Windows and Linux for each pull request, and on macOS too once a day. `npm run coverage` in `e2e/`, after `npm install` there, runs them and also reports how much of the app's code they ran, which the three e2e coverage badges above show from the daily run on each system.
+The end-to-end tests in `e2e/` start the app built in `app/ui/dist/` and use it as a user would, with a mock claude that calls no model, and compare each screen they reach with a reference screenshot for each system: run `npm install` and `npm run build` in `app/ui/`, then `npm test` in `e2e/`. GitHub runs them on Windows and Linux for each pull request, and on macOS too once a day. `npm run coverage` in `e2e/`, after `npm install` there, runs them and also reports how much of the app's code they ran, which the three e2e coverage badges above show from the daily run on each system.
 
-The host server has tests of its own in `host/` (`npm install`, then `npm test`), and `npm run check` there builds its Docker image and checks it end to end, as `npm run check:ssh-host` does setting an SSH host up. The toolbox runs these in a Linux container, the same way on any machine with Docker:
+The host server has tests of its own in `app/host/` (`npm install`, then `npm test`), and `npm run check` there builds its Docker image and checks it end to end, as `npm run check:ssh-host` does setting an SSH host up. The toolbox runs these in a Linux container, the same way on any machine with Docker:
 
 ```sh
-docker compose -f host/toolbox/compose.yaml run --rm toolbox test
+docker compose -f app/host/toolbox/compose.yaml run --rm toolbox test
 ```
 
-How each part of the app works, and why, is in the `CLAUDE.md` file in its folder, which Claude Code reads as it works there. Start with [`CLAUDE.md`](CLAUDE.md) and [`ui/CLAUDE.md`](ui/CLAUDE.md).
+How each part of the app works, and why, is in the `CLAUDE.md` file in its folder, which Claude Code reads as it works there. Start with [`CLAUDE.md`](CLAUDE.md) and [`app/ui/CLAUDE.md`](app/ui/CLAUDE.md).
 
 ## Repository layout
 
-- [`ui/`](ui/): the desktop app, in Electron, React and TypeScript.
-- [`host/`](host/): what runs on a host: the app's container, which is a Docker image with the host server, and what installs the same host server on an SSH host, with the toolbox, a container for testing, building and checking them the same way on any machine. Where a container and an SSH host differ, as in [`packaging/`](host/packaging/), each has a folder of its own, `container/` or `ssh-host/`.
+- [`app/ui/`](app/ui/): the desktop app, in Electron, React and TypeScript.
+- [`app/host/`](app/host/): what runs on a host: the app's container, which is a Docker image with the host server, and what installs the same host server on an SSH host, with the toolbox, a container for testing, building and checking them the same way on any machine. Where a container and an SSH host differ, as in [`packaging/`](app/host/packaging/), each has a folder of its own, `container/` or `ssh-host/`.
 - [`e2e/`](e2e/): the end-to-end tests, which start the whole app and check it from outside.
 - [`site/`](site/): the website, [floqix.com](https://floqix.com), in plain HTML, CSS and JavaScript.
 - [`docs/images/`](docs/images/): the screenshots in this README.
