@@ -82,11 +82,11 @@ export class SessionStore {
     return JsonFile.read(SessionStore.chatFile(id)) as SavedChat | undefined;
   }
 
-  // Sets the status of the task whose ID is taskId, as Claude does (see SetTaskStatusTool
-  // in app-mcp-server/), for the page to show.
-  static setTaskStatus(taskId: number, status: Task['status']) {
-    const number = SessionStore.change((saved) => ({ ...saved, tasks: saved.tasks?.map((task) => (task.id === taskId ? { ...task, status } : task)) }));
-    SessionStore.tellPage('sessions:task-status', taskId, status, number);
+  // Changes the task whose ID is taskId, as Claude does (changes; see SetTaskStatusTool in
+  // app-mcp-server/), for the page to show.
+  static changeTask(taskId: number, changes: Partial<Omit<Task, 'id'>>) {
+    const number = SessionStore.change((saved) => SavedTasks.withChanged(saved, taskId, changes));
+    SessionStore.tellPage('sessions:task-changed', taskId, changes, number);
   }
 
   // Adds task, which Claude has just created (see CreateTaskTool there), after the others, for

@@ -61,7 +61,7 @@ expose('sessions', {
   saveTabs: invoke('sessions:save-tabs'),
   saveChat: invoke('sessions:save-chat'),
   deleteChat: invoke('sessions:delete-chat'),
-  onTaskStatus: subscribe('sessions:task-status'),
+  onTaskChanged: subscribe('sessions:task-changed'),
   onTaskCreated: subscribe('sessions:task-created'),
   onAccessAllowed: subscribe('sessions:access-allowed'),
 });

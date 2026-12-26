@@ -79,13 +79,13 @@ export class SessionStore {
     window.sessions.saveTabs({ tabs: kept, ...rest }, this.lastTaken).catch(SessionStore.reportFailure);
   }
 
-  // Calls listener each time Claude sets a task's status, with the task's ID (taskId) and
-  // the status, which the main process has saved. It returns a function that stops the
-  // calls.
-  onTaskStatus(listener: (taskId: number, status: Task['status']) => void) {
-    return window.sessions.onTaskStatus((taskId, status, number) => {
+  // Calls listener each time Claude changes a task, with the task's ID (taskId) and what it
+  // changed of it, such as its status (changes), which the main process has saved. It returns
+  // a function that stops the calls.
+  onTaskChanged(listener: (taskId: number, changes: Partial<Omit<Task, 'id'>>) => void) {
+    return window.sessions.onTaskChanged((taskId, changes, number) => {
       this.lastTaken = number;
-      listener(taskId, status);
+      listener(taskId, changes);
     });
   }
 

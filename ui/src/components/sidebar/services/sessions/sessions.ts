@@ -185,12 +185,12 @@ export class Sessions {
     Notifications.onOpen((id) => {
       if (this.now.tabs.some((tab) => tab.id === id)) this.selectTab(id);
     });
-    // The status Claude sets for a task, the one its session works on or another (see
-    // SetTaskStatusTool in src/lib/app-mcp-server/), is the task's from then on, unless
+    // What Claude changes of a task, the one its session works on or another, such as its
+    // status (see SetTaskStatusTool in src/lib/app-mcp-server/), is so from then on, unless
     // you've just set the task to To do. One at To do whose session was deleted has none to
-    // pick it up, so it takes the status.
-    store.onTaskStatus((id, status) => {
-      if (this.now.tasks.some((task) => task.id === id && (task.status !== 'todo' || task.sessionDeleted))) this.changeTasks([id], { status });
+    // pick it up, so it takes the change.
+    store.onTaskChanged((id, changes) => {
+      if (this.now.tasks.some((task) => task.id === id && (task.status !== 'todo' || task.sessionDeleted))) this.changeTasks([id], changes);
     });
     // A task Claude creates, in any session (see CreateTaskTool there), goes after the others,
     // with no status, so Claude starts on it only once you've set it to To do.

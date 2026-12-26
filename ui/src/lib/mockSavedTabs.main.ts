@@ -84,7 +84,7 @@ export class MockSavedTabs {
 
   // Every task, as any session has them.
   savedTasks() {
-    return new SavedTasks(() => this.saved, this.saveStatus, this.saveNewTask);
+    return new SavedTasks(() => this.saved, this.saveTaskChanges, this.saveNewTask);
   }
 
   // The task that the session whose ID is tabId works on, or undefined for none.
@@ -108,8 +108,8 @@ export class MockSavedTabs {
     this.saved = { ...this.saved, projectAccess: [...(this.saved.projectAccess ?? []), access] };
   };
 
-  private readonly saveStatus = (taskId: number, status: Task['status']) => {
-    this.saved = { ...this.saved, tasks: this.saved.tasks?.map((task) => (task.id === taskId ? { ...task, status } : task)) };
+  private readonly saveTaskChanges = (taskId: number, changes: Partial<Omit<Task, 'id'>>) => {
+    this.saved = SavedTasks.withChanged(this.saved, taskId, changes);
   };
 
   private readonly saveNewTask = (task: Task) => {

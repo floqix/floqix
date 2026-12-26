@@ -11,7 +11,7 @@ export interface Events {
   'claude:run-event': [tabId: number, event: RunEvent];
   'claude:settings': [settings: ClaudeSettings];
   'claude:slash-commands': [tabId: number, commands: SlashCommand[]];
-  'sessions:task-status': [taskId: number, status: Task['status'], number: number];
+  'sessions:task-changed': [taskId: number, changes: Partial<Omit<Task, 'id'>>, number: number];
   'sessions:task-created': [task: Task, number: number];
   'sessions:access-allowed': [access: ProjectAccess, number: number];
   'notifications:open': [tabId: number];

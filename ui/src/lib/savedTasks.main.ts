@@ -9,16 +9,19 @@ import { TaskFields } from './taskFields.ts';
 // A task as Claude writes it, with no images.
 type ClaudeTaskDraft = Omit<TaskDraft, 'images'>;
 
+// What changes of a task: each of its fields that does, as it is from then on.
+type TaskChanges = Partial<Omit<Task, 'id'>>;
+
 export class SavedTasks {
-  // How the saved sessions are read, and how a task's status is set there, by its ID, and a
-  // new task added (see SessionStore in sessionStore.main.ts).
+  // How the saved sessions are read, and how a task is changed there, by its ID, and a new
+  // one added (see SessionStore in sessionStore.main.ts).
   private readonly savedTabs: () => SavedTabs | undefined;
-  private readonly saveStatus: (taskId: number, status: Task['status']) => void;
+  private readonly saveChanges: (taskId: number, changes: TaskChanges) => void;
   private readonly saveNew: (task: Task) => void;
 
-  constructor(savedTabs: () => SavedTabs | undefined, saveStatus: (taskId: number, status: Task['status']) => void, saveNew: (task: Task) => void) {
+  constructor(savedTabs: () => SavedTabs | undefined, saveChanges: (taskId: number, changes: TaskChanges) => void, saveNew: (task: Task) => void) {
     this.savedTabs = savedTabs;
-    this.saveStatus = saveStatus;
+    this.saveChanges = saveChanges;
     this.saveNew = saveNew;
   }
 
@@ -29,6 +32,11 @@ export class SavedTasks {
   static withNew(saved: SavedTabs, task: Task): SavedTabs {
     const id = Math.max(task.id, saved.nextTaskId ?? 1);
     return { ...saved, tasks: [...(saved.tasks ?? []), { ...task, id }], nextTaskId: id + 1 };
+  }
+
+  // The saved sessions (saved) with the task whose ID is taskId changed (changes).
+  static withChanged(saved: SavedTabs, taskId: number, changes: TaskChanges): SavedTabs {
+    return { ...saved, tasks: saved.tasks?.map((task) => (task.id === taskId ? { ...task, ...changes } : task)) };
   }
 
   // Every task as it is now, in the order you keep them on the Tasks page. One saved before
@@ -76,6 +84,6 @@ export class SavedTasks {
 
   // Sets the status of task, for the Tasks page to show.
   setStatus(task: Task, status: Task['status']) {
-    if (task.status !== status) this.saveStatus(task.id, status);
+    if (task.status !== status) this.saveChanges(task.id, { status });
   }
 }
