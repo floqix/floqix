@@ -5,9 +5,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow } from 'electron';
-import type { Chat, SavedChat, SavedSessions, SavedTabs, Task } from '../../lib/bridge.ts';
+import type { Chat, Events, ProjectAccess, SavedChat, SavedSessions, SavedTabs, Task } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { JsonFile } from '../../lib/jsonFile.main.ts';
+import { SavedTasks } from '../../lib/savedTasks.main.ts';
+import { PendingChanges } from './pendingChanges.main.ts';
 
 export class SessionStore {
   // What else in the main process needs to know once a tab's conversation is saved or
@@ -22,6 +24,8 @@ export class SessionStore {
   // And what goes by the saved sessions only as the page opens with them, such as the images
   // of tasks deleted since (see TaskEditor.main.ts).
   private static readonly loadListeners: ((saved: SavedTabs | undefined) => void)[] = [];
+  // What Claude's tools have changed that the page hasn't taken in yet (see change).
+  private static readonly pendingChanges = new PendingChanges();
 
   // Answers the page from the moment main.ts imports this file.
   static {
@@ -29,19 +33,22 @@ export class SessionStore {
     // being each tab's conversation by its ID; undefined when none are saved yet.
     Bridge.handle('sessions:load', () => {
       const saved = SessionStore.savedTabs();
+      SessionStore.pendingChanges.clear();
       for (const listener of SessionStore.tabsListeners) listener(saved);
       for (const listener of SessionStore.loadListeners) listener(saved);
       if (!Array.isArray(saved?.tabs)) return undefined;
       const chats: SavedSessions['chats'] = {};
       for (const tab of saved.tabs) {
-        // What the file holds is what the page saved there (see sessions:save-chat).
-        if (SessionStore.isTabId(tab?.id)) chats[tab.id] = JsonFile.read(SessionStore.chatFile(tab.id)) as SavedChat | undefined;
+        if (SessionStore.isTabId(tab?.id)) chats[tab.id] = SessionStore.savedChat(tab.id);
       }
       return { ...saved, chats };
     });
-    Bridge.handle('sessions:save-tabs', (_event, tabs) => {
-      JsonFile.write(SessionStore.tabsFile(), tabs);
-      for (const listener of SessionStore.tabsListeners) listener(tabs);
+    // The page's sessions as they are now, once it has taken in the changes of Claude's tools
+    // up to the one numbered lastTaken.
+    Bridge.handle('sessions:save-tabs', (_event, tabs, lastTaken) => {
+      const saved = SessionStore.pendingChanges.madeIn(tabs, lastTaken);
+      JsonFile.write(SessionStore.tabsFile(), saved);
+      for (const listener of SessionStore.tabsListeners) listener(saved);
     });
     Bridge.handle('sessions:save-chat', (_event, id, chat) => {
       if (!SessionStore.isTabId(id)) return;
@@ -62,20 +69,38 @@ export class SessionStore {
 
   // The tabs, the projects, the hosts and the tasks as they're saved, or undefined when none
   // are yet. The page writes all of it (see SessionStore.saveTabs in sessionStore.ts), but
-  // for the status of a task that Claude has just set (see setTaskStatus).
+  // for what Claude's tools change (see change).
   static savedTabs() {
-    // What the file holds is what the page saved there, and setTaskStatus.
+    // What the file holds is what the page saved there, with those changes.
     return JsonFile.read(SessionStore.tabsFile()) as SavedTabs | undefined;
   }
 
+  // The conversation of the tab with the ID id as it was last saved, or undefined when none
+  // is.
+  static savedChat(id: number) {
+    // What the file holds is what the page saved there (see sessions:save-chat).
+    return JsonFile.read(SessionStore.chatFile(id)) as SavedChat | undefined;
+  }
+
   // Sets the status of the task whose ID is taskId, as Claude does (see SetTaskStatusTool
-  // in app-mcp-server/): in the saved tasks, so a page that's reloading meanwhile opens
-  // with it, and in the page, which shows it, and saves it with the rest from then on.
+  // in app-mcp-server/), for the page to show.
   static setTaskStatus(taskId: number, status: Task['status']) {
-    const saved = SessionStore.savedTabs();
-    if (!saved?.tasks) return;
-    JsonFile.write(SessionStore.tabsFile(), { ...saved, tasks: saved.tasks.map((task) => (task.id === taskId ? { ...task, status } : task)) });
-    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'sessions:task-status', taskId, status);
+    const number = SessionStore.change((saved) => ({ ...saved, tasks: saved.tasks?.map((task) => (task.id === taskId ? { ...task, status } : task)) }));
+    SessionStore.tellPage('sessions:task-status', taskId, status, number);
+  }
+
+  // Adds task, which Claude has just created (see CreateTaskTool there), after the others, for
+  // the page to show.
+  static addTask(task: Task) {
+    const number = SessionStore.change((saved) => SavedTasks.withNew(saved, task));
+    SessionStore.tellPage('sessions:task-created', task, number);
+  }
+
+  // Lets the sessions in one project read those in another (access), as you've just allowed in
+  // a chat (see RequestAccessTool in app-mcp-server/), for the page to list in Settings.
+  static allowAccess(access: ProjectAccess) {
+    const number = SessionStore.change((saved) => ({ ...saved, projectAccess: [...(saved.projectAccess ?? []), access] }));
+    SessionStore.tellPage('sessions:access-allowed', access, number);
   }
 
   // Calls listener with the tab's ID and its conversation each time a tab's
@@ -101,6 +126,20 @@ export class SessionStore {
   // with undefined when none are saved yet.
   static onLoad(listener: (saved: SavedTabs | undefined) => void) {
     SessionStore.loadListeners.push(listener);
+  }
+
+  // Makes a change of Claude's tools in the saved sessions (make), and gives its number, for
+  // the page to be told of it by. Claude's tools go by it at once, and so does a page that's
+  // reloading meanwhile. The page takes it in once it's told, and saves it with the rest from
+  // then on (see PendingChanges).
+  private static change(make: (saved: SavedTabs) => SavedTabs) {
+    const saved = SessionStore.savedTabs();
+    if (saved) JsonFile.write(SessionStore.tabsFile(), make(saved));
+    return SessionStore.pendingChanges.add(make);
+  }
+
+  private static tellPage<C extends keyof Events>(channel: C, ...args: Events[C]) {
+    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, channel, ...args);
   }
 
   // The page's sessions, kept in the app's data folder so they're there again when the app

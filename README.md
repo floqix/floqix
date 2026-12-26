@@ -37,7 +37,7 @@ A project can have a limit on how many of its sessions run at the same time, und
 
 Each session keeps one Claude Code process running from one message to the next, so what you've allowed, the tools it has loaded and the commands it left running in the background are still there for your next message.
 
-In any session, you can ask Claude about the others, such as which ones are waiting for you, as it can list them all, whether they run on your local machine, in a container or on an SSH host.
+In any session, you can ask Claude about the others, such as which ones are waiting for you, as it can list them all, whether they run on your local machine, in a container or on an SSH host. It can also read what was said in its own project's sessions. To read another project's, it asks you first, and what you allow holds until you revoke it in the Settings page's Project access tab.
 
 ### Every step in view
 
@@ -85,7 +85,7 @@ Write down what you want done as tasks, tickets for Claude to work on. Tasks in 
 
 Press Start on a task, or set it to To do, and Claude picks it up in a session of its own, in the task's project, and keeps its status up to date as it works: In progress, Blocked, User input when it needs you, Review or Done. Open, in the task's row, takes you to that session. Delete the session and the task keeps its status, and its row says the session was deleted.
 
-In any session, you can ask Claude about your tasks, such as which to do next, or have it mark those that are finished as done, as it can list them all, read each one and set its status.
+In any session, you can ask Claude about your tasks, such as which to do next, or have it mark those that are finished as done, as it can list them all, read each one and set its status. It can also create one for you, such as for work it came across on the way. A task that Claude created says which session it came from, and waits at No status until you start it.
 
 ### And more
 

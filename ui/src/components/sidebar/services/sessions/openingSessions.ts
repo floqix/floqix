@@ -1,8 +1,9 @@
 // The sessions the app opens with, from those it last closed with, as they were saved: each
 // checked to be what it should, as what's saved could be from an older version of the app.
-import type { Host, Project, SavedSessions, SavedTab, SavedTask, Task, TaskDraft, TaskImage } from '@/lib/bridge';
+import type { Host, Project, ProjectAccess, SavedSessions, SavedTab, SavedTask, Task, TaskDraft, TaskImage } from '@/lib/bridge';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import { RestoredChats } from '@/lib/restoredChats';
+import { ProjectAccessList } from './projectAccessList';
 import { TaskProgress } from './taskProgress';
 
 export class OpeningSessions {
@@ -32,7 +33,8 @@ export class OpeningSessions {
   // on, from before that had Claude pick it up, has no status either, so Claude doesn't
   // start on it as the app opens, unless its session was deleted, which leaves it at To do
   // (see DeletedSessions). A task whose tab was cut short is left as an error in
-  // the tab leaves it (see TaskProgress).
+  // the tab leaves it (see TaskProgress). What you've let the sessions in a project read
+  // (projectAccess) is gone with either project.
   static from(saved: SavedSessions | undefined): OpenTabs {
     const hosts = (saved?.hosts ?? []).filter(OpeningSessions.isHost);
     const hostIds = new Set(hosts.map((host) => host.id));
@@ -74,7 +76,8 @@ export class OpeningSessions {
     const nextProjectId = Math.max(saved?.nextProjectId ?? 0, 1, ...projects.map((project) => project.id + 1));
     const nextHostId = Math.max(saved?.nextHostId ?? 0, 1, ...hosts.map((host) => host.id + 1));
     const nextTaskId = Math.max(saved?.nextTaskId ?? 0, 1, ...tasks.map((task) => task.id + 1));
-    return { tabs, selectedId, nextId, projects, nextProjectId, hosts, nextHostId, tasks, nextTaskId, taskDraft };
+    const projectAccess = ProjectAccessList.among((saved?.projectAccess ?? []).filter(OpeningSessions.isProjectAccess), projects);
+    return { tabs, selectedId, nextId, projects, nextProjectId, hosts, nextHostId, tasks, nextTaskId, taskDraft, projectAccess };
   }
 
   // Whether something saved as a project is one: { id, name, path, open }, and hostId when
@@ -115,6 +118,12 @@ export class OpeningSessions {
       (draft.images === undefined || (Array.isArray(draft.images) && draft.images.every(OpeningSessions.isTaskImage))) &&
       (draft.projectId === null || Number.isSafeInteger(draft.projectId))
     );
+  }
+
+  // Whether something saved as what you've let a project's sessions read is that:
+  // { readerId, projectId }, each a project's ID, or null for the sessions in none.
+  private static isProjectAccess(access: ProjectAccess) {
+    return [access?.readerId, access?.projectId].every((id) => id === null || Number.isSafeInteger(id));
   }
 
   // Whether something saved as a task's image is one: { name, size, path }.

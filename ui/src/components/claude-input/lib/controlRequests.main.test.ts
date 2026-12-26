@@ -2,25 +2,17 @@
 // npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ClaudeCli } from '../../../lib/claude-cli/claudeCli.main.ts';
 import { ControlRequests } from './controlRequests.main.ts';
 import type { ControlResponse } from './interfaces/ControlResponse.main.ts';
+import { WrittenClaudeCli } from './writtenClaudeCli.main.ts';
 
-// A claude that only keeps what the app writes to it, each line parsed.
-class WrittenClaudeCli extends ClaudeCli {
-  readonly written: { request_id: string; request: Record<string, unknown> }[] = [];
-
-  write(text: string) {
-    this.written.push(JSON.parse(text));
-  }
-
-  end() {}
-}
+// What the tests read of a control request.
+type Request = { request_id: string; request: Record<string, unknown> };
 
 // Control requests made of a claude that keeps what's written to it, with one request asked
 // of it, and the answers that request has had.
 function oneAsked() {
-  const cli = new WrittenClaudeCli();
+  const cli = new WrittenClaudeCli<Request>();
   const requests = new ControlRequests(cli);
   const answers: ControlResponse[] = [];
   requests.ask('mode', { subtype: 'set_permission_mode', mode: 'acceptEdits' }, (response) => answers.push(response));
@@ -29,7 +21,7 @@ function oneAsked() {
 
 test('a request goes to claude as a control request with an ID of its kind', () => {
   // Given
-  const cli = new WrittenClaudeCli();
+  const cli = new WrittenClaudeCli<Request>();
   const requests = new ControlRequests(cli);
 
   // When

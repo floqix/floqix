@@ -25,10 +25,32 @@ test('its state is in the words the app shows, but of the user rather than of yo
   const sessions = [session(1, { asking: true }), session(2, { working: true }), session(3, { unseen: true, lastMessageAt: 1 }), session(4)];
 
   // When
-  const states = sessions.map(SessionFields.state);
+  const states = sessions.map((each) => SessionFields.state(each));
 
   // Then
   assert.deepEqual(states, ["Needs the user's input", 'Working', 'Unread answer', 'Not started yet']);
+});
+
+test("on a host the app can't reach, only what Claude is doing may have changed since", () => {
+  // Given
+  const sessions = [session(1, { asking: true }), session(2, { working: true }), session(3, { lastMessageAt: 1 })];
+
+  // When
+  const states = sessions.map((each) => SessionFields.state(each, true));
+
+  // Then
+  assert.deepEqual(states, ["Needs the user's input", 'Working when last connected', 'Nothing new']);
+});
+
+test('the ID that Claude gives finds the session, in capitals or not, and anything else finds none', () => {
+  // Given
+  const given = ['S-12', 's-3', '12', 'T-12', 'S-', 'S-1x'];
+
+  // When
+  const ids = given.map(SessionFields.idOf);
+
+  // Then
+  assert.deepEqual(ids, [12, 3, undefined, undefined, undefined, undefined]);
 });
 
 test('every state a session may be in is among those Claude can ask for', () => {
@@ -44,7 +66,7 @@ test('every state a session may be in is among those Claude can ask for', () => 
   ];
 
   // When
-  const states = sessions.map(SessionFields.state);
+  const states = sessions.map((each) => SessionFields.state(each));
 
   // Then
   assert.deepEqual(states, SessionFields.states());

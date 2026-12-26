@@ -5,7 +5,6 @@
 import type { AllSessions } from '../../allSessions.main.ts';
 import { AgeWords } from '../../ageWords.ts';
 import type { Tab } from '../../bridge.ts';
-import { SessionStates } from '../../sessionStates.ts';
 import { TaskFields } from '../../taskFields.ts';
 import { MachineWords } from '../machineWords.main.ts';
 import type { ProjectSessions } from '../projectSessions.main.ts';
@@ -69,15 +68,13 @@ export class SessionList {
     ].join('\n');
   }
 
-  // A session's line (see HEADING). What the app last knew of Claude's work on a host that's
-  // offline may have changed since.
+  // A session's line (see HEADING), on a host the app can't reach (offline) or not.
   private line(session: Tab, offline: boolean) {
-    const state = SessionFields.state(session);
     const lastMessageAt = SessionFields.lastMessageAt(session);
     const task = this.all.tasks().find((each) => each.id === session.taskId);
     return [
       SessionFields.idAndTitle(session),
-      offline && SessionStates.of(session) === 'working' ? `${state} when last connected` : state,
+      SessionFields.state(session, offline),
       lastMessageAt === undefined ? 'never' : AgeWords.inWords(Date.now() - lastMessageAt),
       ...(task ? [TaskFields.displayId(task)] : []),
     ].join(' | ');
