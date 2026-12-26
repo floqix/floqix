@@ -49,6 +49,7 @@ The host server runs claude for the app, each claude a process the app names, an
 - When the app asks (`install`), it installs Claude Code, running Anthropic's installer as it runs a claude (see "Installing Claude Code"). A server from before that says it has no such method, so `Protocol.VERSION` didn't change for it either, and the app then says how to update it. Only an SSH host is likely to have one, as an older image has Claude Code in it.
 - It reads the pages Claude makes for the user to look at, its previews, for the app to show (`previewPage`): only a file whose name ends in `.html` or `.htm`, up to 20 MB. A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app says that the host needs updating.
 - It says what's at a project's folder (`checkFolder`): a folder, a file or nothing, which New project asks of a project's folder on an SSH host before it adds the project, as claude can't start in one that isn't there (`src/projectFolder.ts`). A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app then takes the folder as typed.
+- It says how its host is (`health`), which it finds out by itself (see "Health checks"). A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app then knows only whether it can reach the host.
 - When it stops, as on `docker stop`, it ends every claude and records how. If it's killed instead, the next server marks the ones that were running as lost.
 
 Its files, in `src/`, where a class's folder holds the classes only it uses (see "A class's folder" in the `coding-style` skill):
@@ -98,6 +99,12 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `interfaces/`: the interfaces only these use, such as `Process`.
 - `wrongHostKind.ts`: what the server says to an app that expected the other kind of host.
 - `projectFolder.ts`: what's at a project's folder, as `checkFolder` answers.
+- `hostHealth.ts`: how this host is, as `health` answers: when the health checks run, and what they last found (see "Health checks").
+- `health-checks/`: the health checks: trying each thing (`real-health-checks/realHealthChecks.ts`), and the mock of them that the tests run (`mockHealthChecks.ts`), with the base class they share. With the first:
+  - `machineChecks.ts`: checking the disks (`diskCheck.ts`) and the memory (`memoryCheck.ts`), in a program of their own (`healthProgram.ts`).
+  - `claudeCheck.ts`: checking claude, by what it says of its sign-in (`authStatus.ts`), and by connecting to the server it uses (`apiEndpoint.ts`).
+  - `programOutput.ts`: what a program that a check runs printed, and how it ended.
+- `serverEnvironment.ts`: the environment that the programs the server runs get.
 - `refusal.ts`: the error a request is rejected with, saying why, which the request handlers and `processes.ts`, among others, throw.
 - `protocol.ts`: the messages, which the app is to import too. Their interfaces, such as `Requests`, are in `interfaces/`.
 - `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the classes only it uses:
@@ -125,6 +132,25 @@ The app's Skills page lists the skills in each project's own `.claude/skills`, w
 - Folders whose names start with a dot are left out, as Claude Code leaves them out, and so is a link, as a cloned repository could have one that leads out of the project.
 - A server from before that has no such method, so `Protocol.VERSION` didn't change for it, and the app then lists none of the project's skills.
 - As the user asked, the app no longer syncs skills from the local machine to a host. It used to copy them into `floqix_skill_sync` at the root of a project's folder there, which it now leaves as it is, with the line it added to `.git/info/exclude`.
+
+## Health checks
+
+As the user asked, the app knows whether a session would work on a host, not only whether it can reach it. Each host checks itself, every five minutes and at once when something goes wrong in a chat there, and the app asks each for what it last found. Whether a host answers at all, and what a chat runs into there, are for the app to find out (see "How each host is" in `ui/src/lib/CLAUDE.md`).
+
+The server answers `health` with the names of the checks that fail (`HealthCheckName` in `src/protocol.ts`), the same ones in a container and on an SSH host:
+
+- `claude`: `claude auth status` says that it's signed in, and the server that claude uses, Anthropic's, or the proxy or gateway it's set to go through, accepts a connection.
+- `disk`: the disks of the home folder, `CLAUDE_CONFIG_DIR` and the server's records have 1 GB and 1% of their inodes free, and a file can be written among the records and in the temporary folder. That one only has to take the file, as many systems keep it in memory, where it's never big.
+- `memory`: 256 MB is left, of the machine's, or of what the container may use. Only Linux says, so it isn't checked on the local machine.
+- `process`: a program can start and end. It's the one that checks the disks and the memory, so that a disk that hangs never hangs the server.
+
+How it goes:
+
+- As the user asked, no check sends Claude a message, and nothing finds out why claude doesn't work. The reasons that the checks do give go to the server's log, once each. So whether Anthropic accepts the sign-in, only a chat can tell, as `claude auth status` reads the one that's saved.
+- Don't add a check that uses the sign-in, such as one that asks for the usage: claude renews one that's about to expire, and until Claude Code 2.1.352, stopping it as it did could sign the host out. For the same reason, the server never stops a `claude auth status`, however long it takes.
+- The checks run in rounds, while an app that has asked is connected. A round that fails is tried again after five seconds, and counts once three in a row have failed, so that a blip changes nothing. While the host is unhealthy, there's one a minute, and one that passes puts it right.
+- A round that the app asks for (`now`) counts by itself. The server also has one run when it can't store an event of a claude, as on a full disk, as the chat only goes quiet then.
+- `health` is answered at once, with what was last found, whatever the checks are doing. So when no answer comes, the server hangs, or it's gone.
 
 ## One model for containers and SSH hosts
 
@@ -212,7 +238,7 @@ As the user asked, the host server runs claude for the sessions on the local mac
 
 - It ends with the app, with every claude it runs, as the user chose: they want the shared code, not sessions that go on once the app has closed. It does so as its stdin closes, which it does however the app ends, and on Windows too, which has no signal that a program can act on before it ends. So it keeps its records only for as long as it runs, in a temporary folder.
 - It runs on the app's own Electron, as plain Node, so it has to run on that version of Node, and on Windows and macOS too, where the rest of this folder never runs: keep what depends on Linux out of `stdio` and what it uses.
-- Each `start` says which claude to run and its whole environment (`claude`), as the app finds them. On a host, the server finds claude itself, and rejects one that's given.
+- Each `start` says which claude to run and its whole environment (`claude`), as the app finds them, and each `health` which to check. On a host, the server finds claude itself, and rejects one that's given.
 - `start` and `attach` give the ID of each claude's process (`pid`), for the app to measure its CPU and memory usage.
 
 ## Which kind of host it is
@@ -229,7 +255,7 @@ In this folder, `npm install`, then `npm test` and `npm run typecheck`.
 
 - It's TypeScript, which Node runs as it is, with no build, as it runs the app's main process. Write it as the `coding-style` skill says (`.claude/skills/coding-style/SKILL.md`, at the repository's root): each file a class, each interface in a file of its own, and only TypeScript that can simply be removed.
 - It runs on Node's own modules and needs no packages, so the image has none. Keep it that way. `package.json`'s `"//"` key lists the packages that check it, with why each is there, as the app's does.
-- The tests run a mock claude, `MockClaudeCli`, in `src/claude-cli/` beside the real one and the base class they share (see "Mocks" in the `coding-style` skill), and a mock of its installer, `MockClaudeInstaller`, in `src/claude-installer/` in the same way, and share their helpers in `src/testing.ts`, with `src/eventRecorder.ts`, which records a process's events as they come, `src/idSource.ts`, which gives each request a connection sends its id, in the tests and in `scripts/container/check.ts`, and `src/hostServerCommand.ts`, which runs the `host-server` command for `main.test.ts`. A helper that only one class's test uses is in that class's folder, such as `src/processes/recordingListener.ts` and `src/server/recordingConnection.ts`. They go into the image with the server, so they can run in a container on a host too: `docker exec <name> sh -c 'cd /opt/host-server && node --test "src/**/*.test.ts"'`.
+- The tests run a mock claude, `MockClaudeCli`, in `src/claude-cli/` beside the real one and the base class they share (see "Mocks" in the `coding-style` skill), and mocks of its installer, `MockClaudeInstaller`, in `src/claude-installer/`, and of the health checks, `MockHealthChecks`, in `src/health-checks/`, in the same way, and share their helpers in `src/testing.ts`, with `src/eventRecorder.ts`, which records a process's events as they come, `src/idSource.ts`, which gives each request a connection sends its id, in the tests and in `scripts/container/check.ts`, and `src/hostServerCommand.ts`, which runs the `host-server` command for `main.test.ts`. A helper that only one class's test uses is in that class's folder, such as `src/processes/recordingListener.ts` and `src/server/recordingConnection.ts`. They go into the image with the server, so they can run in a container on a host too: `docker exec <name> sh -c 'cd /opt/host-server && node --test "src/**/*.test.ts"'`.
 - `scripts/` checks both kinds of host for real, with Docker (see "Checking a change"), each with a `check.ts` in a folder of its own, which says what to check, and hands how to the classes beside it. In `container/`, `check-container/` starts its container and connects to the server in it, `setupCommand.ts` runs `host-server setup`, and `process-output/` reads what a process printed. In `ssh-host/`, `check-ssh-host/` makes its host. What both use is above them: `sshClient.ts` logs in to a host over SSH, `dockerCli.ts` runs docker, `checkStep.ts` runs each step and says how it went, and `checkResources.ts` names what a check makes, and removes it.
 - On a host, the server runs on Linux only, but the tests run on Windows too, where sessions here work. There a server listens on a named pipe, as Node does on Windows for what is a Unix socket elsewhere (see `Testing.socketPath` in `src/testing.ts`), so the test of a socket file left behind is skipped, as is the one of the SSH server's files' modes, which Windows doesn't give a file. So run them on Linux as well, in the toolbox (see `host/toolbox/CLAUDE.md`): `docker compose -f host/toolbox/compose.yaml run --rm toolbox test`, from the repository's folder.
 
@@ -337,6 +363,7 @@ Run the tests and the type check, here and in the toolbox (see "Working on the s
 - the image has no Claude Code, and the host server, asked to start a claude, says so;
 - the host server installs Claude Code with Anthropic's own installer, which downloads it for real, so the check needs the internet;
 - Claude Code runs then: `claude --version`, `claude -p hi`, which says it isn't signed in, and claude's interactive screen, given a terminal by `script`;
+- the host server checks its own health, and finds that only `claude` fails, as it isn't signed in;
 - the `claude` user installs a package with `sudo`, without a password, and has `sudo` in the container that setup creates too;
 - the host server runs claude for a connection and sends what it does, and sends the same events again to a second connection;
 - a claude started with a plugin that the app gives has the plugin's skill, and the plugin goes once the app forgets the process;
@@ -360,6 +387,7 @@ After a change to `site/host.sh`, `packaging/ssh-host/`, or what setup does, run
 
 - the user an earlier version created is replaced, and the server and its SSH server run as `dev`, whose name stays theirs, from boot;
 - the app's key logs in to `connect` alone: no other command, no forwarding, no other key, and no other user;
+- the server checks the host's health, and finds that only `claude` fails, as there's no Claude Code yet;
 - set up again for a second app, the server goes on as it was, and pairs with that app once;
 - a port that's in use, or below 1024, is refused with the server going on, and it moves to another port and back with its keys;
 - a second user is refused, and undoing it as `host.sh` says leaves `dev`'s files and processes alone.
