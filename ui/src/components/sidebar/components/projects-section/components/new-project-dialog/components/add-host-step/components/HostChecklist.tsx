@@ -41,11 +41,36 @@ export function HostChecklist({ name, reached, startSteps, children, onBack, onA
   // The host's ID, once it has been added.
   const [hostId, setHostId] = useState<number | undefined>(undefined);
   const continueRef = useRef<HTMLButtonElement>(null);
+  const stepsRef = useRef<HTMLDivElement>(null);
   const added = hostId !== undefined;
   const state = added ? signIns.stateOf(hostId) : undefined;
   const signedIn = state?.step === 'signed-in';
   const installSteps = InstallSteps.useInstallSteps(state);
   const installed = added && InstallSteps.installed(installSteps);
+
+  // Where the steps were scrolled stays while the page is hidden, as it is while you look at
+  // the project after it, and comes back with it: Chromium shows them again scrolled a pixel
+  // short of where they were, once they're scrolled near their end.
+  useEffect(() => {
+    const steps = stepsRef.current;
+    if (!steps) return;
+    let kept = steps.scrollTop;
+    let hidden = false;
+    function handleScroll() {
+      if (!hidden && steps) kept = steps.scrollTop;
+    }
+    const observer = new ResizeObserver(() => {
+      const shows = steps.clientHeight > 0;
+      if (hidden && shows) steps.scrollTop = kept;
+      hidden = !shows;
+    });
+    observer.observe(steps);
+    steps.addEventListener('scroll', handleScroll);
+    return () => {
+      observer.disconnect();
+      steps.removeEventListener('scroll', handleScroll);
+    };
+  }, []);
 
   useEffect(() => {
     if (reached === undefined) return;
@@ -72,7 +97,7 @@ export function HostChecklist({ name, reached, startSteps, children, onBack, onA
 
   return (
     <>
-      <div className="min-h-0 overflow-y-auto px-5 pt-1 pb-2 outline-none [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
+      <div ref={stepsRef} className="min-h-0 overflow-y-auto px-5 pt-1 pb-2 outline-none [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
         <ol className="flex flex-col">
           {children}
           <NumberedStep number={startSteps + 1} title="Install Claude Code" done={installed} waiting={!added}>
