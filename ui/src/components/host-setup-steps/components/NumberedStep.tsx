@@ -4,10 +4,9 @@ import { CheckCircleSolid } from '@mynaui/icons-react';
 // A numbered step of setting a container or an SSH host up (HostSetupSteps): its number in a
 // 20px near-black badge, outlined in grey while the step can't be done yet (waiting), beside
 // its title in 13px semibold, and under that what it holds (children), which stays once the
-// step is done. A 1px grey line runs down to the next
-// step, but for the last. Once the step is done, a green check pops in over the number from
-// 60% of its size over 200ms, and the line turns green, so you see it tick itself off; under
-// reduced motion they change at once.
+// step is done. A 1px grey line runs down to the next step, but for the last. Once the step is
+// done, a green check pops in over the number from 60% of its size over 200ms, and the line
+// turns green, so you see it tick itself off; under reduced motion they change at once.
 interface NumberedStepProps {
   number: number;
   title: string;
