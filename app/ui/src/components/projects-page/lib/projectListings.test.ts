@@ -17,7 +17,7 @@ const NEVER_USED: Project = { id: 3, name: 'Landing page', path: 'C:\\code\\land
 const BILLING: Project = { id: 4, name: 'Billing', path: '/workspace', open: true, hostId: 1 };
 const RANKING: Project = { id: 5, name: 'Ranking', path: '/home/dev/ranking', open: true, hostId: 2 };
 const TABS: Tab[] = [
-  { id: 1, title: 'In no project', projectId: null, lastMessageAt: 900 },
+  { id: 1, title: 'In no project', lastMessageAt: 900 },
   { id: 2, title: 'Checkout', projectId: 1, lastMessageAt: 100 },
   { id: 3, title: 'Prices', projectId: 1, lastMessageAt: 400 },
   { id: 4, title: 'Not asked anything yet', projectId: 1 },

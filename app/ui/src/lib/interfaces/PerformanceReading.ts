@@ -6,13 +6,13 @@ import type { ChannelTraffic } from './ChannelTraffic.ts';
 // What the main process measures for the Performance page, as of a moment (at, a
 // Date.now() time):
 // - processes: each of the app's processes; page is the ID of the page's own process.
-// - claude: each claude the app started, with everything still running under it, or null
+// - claude: each claude the app started, with everything still running under it, left out
 //   when the system's processes couldn't be read.
-// - main: the main process, which runs Node: how late its event loop ran (delay, null
-//   on the first reading, which starts measuring), and its memory in bytes (Node's heap
+// - main: the main process, which runs Node: how late its event loop ran (delay, left
+//   out of the first reading, which starts measuring), and its memory in bytes (Node's heap
 //   used and allocated, and all it holds, its resident set, rss).
 // - traffic: what has passed between the page and the main process (see ChannelTraffic).
-// - system: how busy all its cores were since the last reading, in percent, or null on
+// - system: how busy all its cores were since the last reading, in percent, left out of
 //   the first; how many cores it has and their model; and its memory, all of it and
 //   what's free, in bytes.
 // - setup: how the app runs: Electron's, Chromium's and Node's versions; whether
@@ -25,11 +25,11 @@ import type { ChannelTraffic } from './ChannelTraffic.ts';
 export interface PerformanceReading {
   at: number;
   processes: ProcessReading[];
-  claude: ClaudeProcessReading[] | null;
+  claude?: ClaudeProcessReading[];
   page: number;
-  main: { delay: EventLoopDelay | null; heapUsed: number; heapTotal: number; rss: number };
+  main: { delay?: EventLoopDelay; heapUsed: number; heapTotal: number; rss: number };
   traffic: ChannelTraffic[];
-  system: { cpu: number | null; cores: number; model: string; memory: number; freeMemory: number };
+  system: { cpu?: number; cores: number; model: string; memory: number; freeMemory: number };
   setup: {
     versions: { electron: string; chrome: string; node: string };
     devServer: boolean;

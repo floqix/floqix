@@ -36,7 +36,7 @@ export function UpdateButton({ release, label, size, emphasis, onChosen }: Updat
   const look = (size === 'small' ? DIALOG_BUTTONS_SMALL : DIALOG_BUTTONS)[emphasis];
   const install = updates.installOf(release);
   const onHosts = new Set(sessions.projects.filter((project) => project.hostId !== undefined).map((project) => project.id));
-  const working = sessions.tabs.filter((tab) => tab.working && !(tab.projectId !== null && onHosts.has(tab.projectId))).length;
+  const working = sessions.tabs.filter((tab) => tab.working && !(tab.projectId !== undefined && onHosts.has(tab.projectId))).length;
 
   function handleOpen() {
     onChosen?.();
