@@ -59,7 +59,7 @@ export class HostSetupRun {
     this.bridge = bridge;
     this.known = known;
     this.others = others;
-    this.now = { kind, address: known?.address ?? '', port: String(HostSetupRun.portOf(known, kind)), overdue: false };
+    this.now = { kind, address: known?.address ?? '', port: String(HostSetupRun.portOf(kind, known)), overdue: false };
   }
 
   // The run for the component that calls it, made once for it, to set up a host of the kind
@@ -183,7 +183,7 @@ export class HostSetupRun {
   // The port that the app reaches known on, a host of the kind given, or the usual one when it
   // has none: for a new host, for the container on the local machine, and for an SSH host that
   // the app last reached through the host's own SSH server, as the command sets up another.
-  private static portOf(known: Host | undefined, kind: HostKind) {
+  private static portOf(kind: HostKind, known?: Host) {
     const target = HostLine.read(known?.reach ?? '');
     if ('problem' in target || target.kind === 'local') return HostLine.DEFAULT_PORT;
     const { port } = target.addresses.find((each) => each.host === known?.address) ?? target.addresses[0] ?? { port: HostLine.DEFAULT_PORT };
