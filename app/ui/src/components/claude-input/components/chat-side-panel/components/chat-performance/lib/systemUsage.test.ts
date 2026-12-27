@@ -10,7 +10,7 @@ const GB = 1_024 ** 3;
 
 // A reading of a session that uses cpu percent of the CPU and memory bytes, on a system
 // with busy percent of its CPU in use, and available of its 32 GB of memory.
-function reading({ cpu = 0, memory = 0, busy = 0, available = 32 * GB }: { cpu?: number; memory?: number; busy?: SessionResourceUsage['system']['cpu']; available?: number }): SessionResourceUsage {
+function reading({ cpu = 0, memory = 0, busy = 0, available = 32 * GB }: { cpu?: number; memory?: number; busy?: number; available?: number }): SessionResourceUsage {
   return { session: { processes: 1, cpu, memory }, system: { cpu: busy, memory: 32 * GB, availableMemory: available } };
 }
 
@@ -61,7 +61,8 @@ test('a session never uses more than there is', () => {
 
 test("how the CPU is shared out isn't known while how busy the system was isn't", () => {
   // Given
-  const read = reading({ cpu: 5, busy: null });
+  const read = reading({ cpu: 5 });
+  delete read.system.cpu;
 
   // When
   const usage = SystemUsage.cpu(read);

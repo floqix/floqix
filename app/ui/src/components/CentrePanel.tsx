@@ -103,7 +103,7 @@ interface CentrePanelProps {
   onTabRunOrWait: (id: number, answered: boolean) => boolean;
   onTabLeaveLine: (id: number) => void;
   onTabStoppedWaiting: (id: number) => void;
-  onSaveProjectSettings: (id: number, settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
+  onSaveProjectSettings: (id: number, settings: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>) => void;
   taskPromptOf: (tab: Tab) => string | undefined;
   taskImagesOf: (tab: Tab) => TaskImage[] | undefined;
   onTabTaskPromptSent: (id: number) => void;

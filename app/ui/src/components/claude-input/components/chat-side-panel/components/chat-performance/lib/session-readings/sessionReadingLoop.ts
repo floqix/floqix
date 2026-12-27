@@ -44,7 +44,7 @@ export class SessionReadingLoop {
   // main process started before this page's code was written, so it doesn't know how.
   private static async readOnce(tabId: number) {
     try {
-      const usage = await window.performanceMonitor.readSession(tabId);
+      const { usage } = await window.performanceMonitor.readSession(tabId);
       return usage ? new MeasuredReading(usage) : new UnmeasuredReading();
     } catch {
       return new UnmeasuredReading();
