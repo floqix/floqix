@@ -198,7 +198,7 @@ As the user asked, the app forks a session by one rule wherever it runs: when th
 The app's Skills page lists the skills in each project's own `.claude/skills`, which Claude Code loads in every session in the project, beside yours (see "Project skills" in `app/ui/src/components/skills-page/CLAUDE.md`). `ProjectSkills`, in `src/project-skills/`, reads them: each folder there with a `SKILL.md`, what it says as written, up to 256 KB, and its supporting files. The app parses the `SKILL.md` itself.
 
 - The host server reads them for a project on its host (`projectSkills`), and the app runs the same code itself for a project on the local machine, as it does `Worktrees`, so it has to work on Windows and macOS as well.
-- Folders whose names start with a dot are left out, as Claude Code leaves them out, and so is a link, as a cloned repository could have one that leads out of the project.
+- A link to a skill's folder counts as one, as Claude Code loads it, such as each skill that `npx skills` installs. Folders whose names start with a dot are left out, as Claude Code leaves them out.
 - A server from before that has no such method, so `Protocol.VERSION` didn't change for it, and the app then lists none of the project's skills.
 - As the user asked, the app no longer syncs skills from the local machine to a host. It used to copy them into `floqix_skill_sync` at the root of a project's folder there, which it now leaves as it is, with the line it added to `.git/info/exclude`.
 
