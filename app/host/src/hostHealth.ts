@@ -27,14 +27,14 @@ export class HostHealth {
   private static readonly RECHECK_MS = 60_000;
 
   // The name that every app knows each check by (see HealthReport.failed).
-  private static readonly NAMES: Record<string, string> = {
-    'claude-code': 'claude',
-    'sign-in': 'claude',
-    api: 'claude',
-    disk: 'disk',
-    memory: 'memory',
-    process: 'process',
-  };
+  private static readonly NAMES = new Map([
+    ['claude-code', 'claude'],
+    ['sign-in', 'claude'],
+    ['api', 'claude'],
+    ['disk', 'disk'],
+    ['memory', 'memory'],
+    ['process', 'process'],
+  ]);
 
   private readonly checks: HealthChecks;
   private readonly log: (message: string) => void;
@@ -100,7 +100,7 @@ export class HostHealth {
   private latest(): HealthReport | undefined {
     if (!this.found) return undefined;
     const { results, at } = this.found;
-    const failed = new Set(HostHealth.failedOf(results).map(({ check }) => HostHealth.NAMES[check]));
+    const failed = new Set(HostHealth.failedOf(results).flatMap(({ check }) => HostHealth.NAMES.get(check) ?? []));
     return { failed: [...failed], secondsAgo: Math.max(0, Math.round((Date.now() - at) / 1000)), results };
   }
 
