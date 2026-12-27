@@ -92,6 +92,9 @@ const CUSTOMIZATION_ROWS = { selector: 'div:has(> [role="group"])' };
 // A task's description, with what it says while empty.
 const DESCRIPTION_AREA = { selector: 'div:has(> [role="textbox"][aria-label="Description"])' };
 
+// The chips in a task's description, one for each skill it names.
+const SKILL_CHIPS = { selector: '[role="textbox"][aria-label="Description"] [data-skill]' };
+
 // The menu of skills that a slash in the description opens.
 const SKILL_MENU = { selector: 'div:has(> [role="listbox"][aria-label="Skills"])' };
 
@@ -1219,6 +1222,27 @@ test("a skill's card adds it to the description, where the cursor is", { timeout
 
   // Then
   Screenshots.check({ 'tasks-skill-added': await app.screenshot({ crops: [{ component: 'task-editor', name: 'skill-in-description', of: [TASK_EDITOR] }, { component: 'task-editor/components/description-editor', name: 'skill-chip', of: [DESCRIPTION_AREA] }] }) });
+});
+
+test("you can type on after a skill's name in a task's description, once a space, a line break or a typo's fix has made it a chip", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await wateringTask(t);
+
+  // When
+  await app.type(' Use /water-beds');
+  await app.type(' ');
+  await app.type('first, and /garden:plan-beds');
+  await app.press('Enter', { shift: true });
+  await app.type('Then /order-seds');
+  await app.click({ selector: 'button', name: 'Change to /order-seeds' });
+  await app.type(' too.');
+
+  // Then
+  const [description] = await app.texts(DESCRIPTION);
+  assert.deepEqual(
+    [description.split('all the way down. ')[1], await app.texts(SKILL_CHIPS)],
+    ['Use /water-beds first, and /garden:plan-beds Then /order-seeds too.', ['/water-beds', '/garden:plan-beds', '/order-seeds']],
+  );
 });
 
 test("a slash in a task's description lists the skills Claude has in its project, with those that come with Claude Code", { timeout: TIMEOUT }, async (t) => {
