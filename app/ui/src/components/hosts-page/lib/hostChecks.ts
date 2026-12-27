@@ -7,7 +7,7 @@
 // each does say. One from before the health checks says nothing of them, and one from before it
 // said what each found says only which of them fail. Of both, Claude Code and Claude's sign-in
 // are as the app found them itself.
-import type { ApiCheckResult, DiskCheckResult, HealthCheckResult, HostHealth, MemoryCheckResult, SignInState } from '../../../lib/bridge.ts';
+import type { ApiCheckResult, DiskCheckResult, HealthCheckResult, HostHealth, MemoryCheckResult } from '../../../lib/bridge.ts';
 import { FigureFormat } from '../../../lib/figureFormat.ts';
 import { HostLine } from '../../../lib/hostLine.ts';
 import { ClaudeGroup } from './check-group/claudeGroup.ts';
@@ -24,7 +24,7 @@ import { ResultsUnsaid } from './unsaid-by-host-server/resultsUnsaid.ts';
 
 // Where Claude's sign-in on a host stands, as the app last heard: the step it's at, and the
 // account Claude is signed in to, each undefined until the app has heard.
-type SignIn = { step?: SignInState['step']; account?: string };
+type SignIn = { step?: string; account?: string };
 
 export class HostChecks {
   // What's said of a check that wasn't run, and of one that runs for the first time.
@@ -32,7 +32,7 @@ export class HostChecks {
   private static readonly CHECKING: HostFinding = { state: 'running', result: 'Checking' };
 
   // The checks whose results this app has a line for.
-  private static readonly KNOWN = ['claude-code', 'sign-in', 'api', 'disk', 'memory', 'process'];
+  private static readonly KNOWN: string[] = ['claude-code', 'sign-in', 'api', 'disk', 'memory', 'process'];
 
   private readonly listing: HostListing;
   private readonly health?: HostHealth;
@@ -96,13 +96,13 @@ export class HostChecks {
   }
 
   private hostServer(): HostFinding {
-    const { version } = this.listing;
+    const { said } = this.listing;
     if (this.isLocal()) {
       if (this.isReached()) return { state: 'found', result: 'Runs as part of Floqix' };
       return { state: 'failed', result: 'No answer', why: this.health?.whyOffline, help: 'It runs as part of Floqix. If this goes on, restart Floqix.' };
     }
     if (!this.isReached()) return HostChecks.NOT_CHECKED;
-    return { state: 'found', result: version ? `Version ${version}, answering` : 'Answering' };
+    return { state: 'found', result: said?.version ? `Version ${said.version}, answering` : 'Answering' };
   }
 
   private claudeCode(): HostFinding {
@@ -154,7 +154,7 @@ export class HostChecks {
   // another provider.
   private claudeApi(): HostFinding {
     if (!this.isReached()) return HostChecks.NOT_CHECKED;
-    const result = this.resultOf<ApiCheckResult>('api');
+    const result = this.health?.results?.find(HostChecks.isApi);
     if (result?.problem) {
       const its = this.isLocal() ? 'your' : 'its';
       return { ...HostChecks.failedAs(result), help: `Check ${its} internet connection, and any firewall or proxy between it and ${result.hostname}.` };
@@ -168,7 +168,7 @@ export class HostChecks {
   }
 
   private disk(): HostFinding {
-    const result = this.resultOf<DiskCheckResult>('disk');
+    const result = this.health?.results?.find(HostChecks.isDisk);
     if (!result) return this.verdictOn('disk');
     const { folder, free, total, problem } = result;
     const room = free !== undefined && total !== undefined ? { free, total } : undefined;
@@ -184,7 +184,7 @@ export class HostChecks {
   }
 
   private memory(): HostFinding {
-    const result = this.resultOf<MemoryCheckResult>('memory');
+    const result = this.health?.results?.find(HostChecks.isMemory);
     if (!result) return this.verdictOn('memory');
     const { available, total, problem } = result;
     const howFull = { result: `${FigureFormat.bytes(available)} available of ${FigureFormat.bytes(total)}`, room: { free: available, total } };
@@ -208,10 +208,24 @@ export class HostChecks {
     return failed.map((result) => ({ name: HostChecks.sentence(result.check), group: MachineGroup.GROUP, ...HostChecks.failedAs(result) }));
   }
 
-  // What the check found on the host that its host server calls check, once it has said, with
-  // what that check says more (Result, such as DiskCheckResult), as the host server says it.
-  private resultOf<Result extends HealthCheckResult = HealthCheckResult>(check: string) {
-    return this.health?.results?.find((result): result is Result => result.check === check);
+  // What the check found on the host that its host server calls check, once it has said.
+  private resultOf(check: string) {
+    return this.health?.results?.find((result) => result.check === check);
+  }
+
+  // Whether result is what the api check found, which names the server it connects to.
+  private static isApi(result: HealthCheckResult): result is ApiCheckResult {
+    return result.check === 'api';
+  }
+
+  // Whether result is what the disk check found, with how much room there is.
+  private static isDisk(result: HealthCheckResult): result is DiskCheckResult {
+    return result.check === 'disk';
+  }
+
+  // Whether result is what the memory check found, with how much of it is available.
+  private static isMemory(result: HealthCheckResult): result is MemoryCheckResult {
+    return result.check === 'memory';
   }
 
   // Whether the check of a host server fails that it calls name, where that's all it says of it,

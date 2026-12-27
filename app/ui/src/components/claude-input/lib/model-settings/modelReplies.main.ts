@@ -20,12 +20,13 @@ export class ModelReplies {
   // Code's settings or in the environment claude starts in, as far as the app can tell (env;
   // see ModelSettings.environmentOf), which outranks any level picked. Undefined when the
   // answer doesn't name a model.
-  static settingsOf(reply?: SettingsReply, env: NodeJS.ProcessEnv = process.env): ClaudeSettings | undefined {
+  static settingsOf(reply?: SettingsReply, env: NodeJS.ProcessEnv = process.env) {
     const applied = reply?.applied;
     if (typeof applied?.model !== 'string') return undefined;
     const inSettings = reply?.effective?.env?.[ModelReplies.EFFORT_VARIABLE];
     const effortPinned = Boolean(env[ModelReplies.EFFORT_VARIABLE]) || (typeof inSettings === 'string' && inSettings !== '');
-    return { model: ModelName.of(applied.model), ...(applied.effort ? { effort: applied.effort } : {}), effortPinned };
+    const settings: ClaudeSettings = { model: ModelName.of(applied.model), ...(applied.effort ? { effort: applied.effort } : {}), effortPinned };
+    return settings;
   }
 
   // The model and effort level claude applies, from its answer to get_settings (reply), by
@@ -64,12 +65,12 @@ export class ModelReplies {
   // name for people (displayName), which it must have, what it's for, the model it runs
   // (resolvedModel), its effort levels (supportedEffortLevels), and whether it's an older
   // one, which claude marks with overflow when it marks any (marksOlder).
-  private static choiceOf(model: unknown, marksOlder: boolean): ModelChoice | undefined {
+  private static choiceOf(model: unknown, marksOlder: boolean) {
     if (typeof model !== 'object' || model === null) return undefined;
     // What claude says comes in as JSON: each field is checked below before it's used.
     const { value, displayName, description, resolvedModel, supportedEffortLevels, overflow } = model as JsonObject;
     if (typeof value !== 'string' || value === '' || typeof displayName !== 'string') return undefined;
-    return {
+    const choice: ModelChoice = {
       value,
       name: displayName,
       runs: typeof resolvedModel === 'string' ? ModelName.of(resolvedModel) : displayName,
@@ -78,5 +79,6 @@ export class ModelReplies {
       levels: Array.isArray(supportedEffortLevels) ? supportedEffortLevels.filter((level) => typeof level === 'string') : [],
       older: marksOlder ? overflow === true : value.startsWith('claude-'),
     };
+    return choice;
   }
 }

@@ -22,7 +22,7 @@ interface RecordingBarProps {
 export function RecordingBar({ dictation, onReturnToText }: RecordingBarProps) {
   const spin = LoopAnimation.useSpin<SVGSVGElement>();
   const doneRef = useRef<HTMLButtonElement>(null);
-  const transcribing = dictation.phase() === 'transcribing';
+  const transcribing = dictation.phase().isTranscribing();
   const seconds = dictation.seconds();
 
   useEffect(() => {

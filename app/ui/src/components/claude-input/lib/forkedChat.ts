@@ -7,7 +7,7 @@ export class ForkedChat {
   // it was at the reply (forkFrom). It takes this one's context reading (context) too when
   // nothing has answered since the reply, as the reading is then the reply's, and the skills
   // installed in its session (skills), which the fork has too.
-  static at(messages: ChatMessage[], index: number, { context, skills }: { context: Chat['context']; skills: string[] }): Chat | undefined {
+  static at(messages: ChatMessage[], index: number, { context, skills }: { context: Chat['context']; skills: string[] }) {
     const reply = messages[index];
     if (!reply?.forkPoint) return undefined;
     const answeredSince = messages.slice(index + 1).some((message) => message.role !== 'user');

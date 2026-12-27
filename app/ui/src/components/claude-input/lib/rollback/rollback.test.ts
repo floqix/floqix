@@ -30,7 +30,7 @@ test("each turn goes back to the end of the answer before it, and its files to i
 
   // Then
   assert.deepEqual([...points], [
-    [1, { start: 0, resumeAt: null, messageId: 'run-1' }],
+    [1, { start: 0, messageId: 'run-1' }],
     [4, { start: 2, resumeAt: point('end-1'), messageId: 'run-2' }],
   ]);
 });
@@ -45,7 +45,7 @@ test('a turn you stopped can be rolled back, and so can the turn after it, from 
 
   // Then
   assert.deepEqual([...points], [
-    [1, { start: 0, resumeAt: null, messageId: 'run-1' }],
+    [1, { start: 0, messageId: 'run-1' }],
     [3, { start: 2, resumeAt: point('interrupted'), messageId: 'run-2' }],
   ]);
 });
@@ -86,7 +86,7 @@ test('a turn Claude started by itself goes with the turn before it', () => {
 
   // Then
   assert.deepEqual([...points], [
-    [1, { start: 0, resumeAt: null, messageId: 'run-1' }],
+    [1, { start: 0, messageId: 'run-1' }],
     [4, { start: 3, resumeAt: point('by-itself'), messageId: 'run-3' }],
   ]);
 });

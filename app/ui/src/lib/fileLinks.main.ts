@@ -89,7 +89,7 @@ This is only for your replies to the user in this chat. In files, code, commit m
 
   // The file or folder link points to, from folder (see linkedPaths), or undefined when
   // there's none.
-  static async linkedFile(link: string, folder: string): Promise<LinkedFile | undefined> {
+  static async linkedFile(link: string, folder: string) {
     for (const candidate of FileLinks.linkedPaths(link, folder)) {
       try {
         const real = await fs.promises.realpath(candidate);

@@ -10,7 +10,6 @@
 // line once it has downloaded the installer itself (see RealClaudeInstaller in app/host/src/),
 // and the installer says when it sets the claude command up. A host server from before it
 // printed that line goes on from downloading the installer straight to setting Claude Code up.
-import type { InstallStage } from '../../bridge.ts';
 import { HostClaudeCli } from './host-claude-cli/hostClaudeCli.main.ts';
 import type { HostConnection } from './host-connection/hostConnection.main.ts';
 import { HostServerConnection } from '../../hostServerConnection.main.ts';
@@ -37,11 +36,11 @@ export class ClaudeInstaller extends HostClaudeCli {
   // What the installer has printed, on stdout and on stderr.
   private printed = '';
   private errors = '';
-  private now: InstallStage = 'installer';
+  private now = 'installer';
 
   // Starts the installer on the host connection reaches, as soon as the app can reach it.
   // onStage is told each stage it goes on to.
-  constructor(connection: HostConnection, onStage: (stage: InstallStage) => void = () => {}) {
+  constructor(connection: HostConnection, onStage: (stage: string) => void = () => {}) {
     super(connection, connection.newProcessName('install'), [], undefined);
     this.on('stdout', (text) => {
       this.printed += text;
@@ -57,7 +56,8 @@ export class ClaudeInstaller extends HostClaudeCli {
     this.on('close', (code) => this.result.resolve(code === 0 ? undefined : ClaudeInstaller.problemOf(this.why())));
   }
 
-  // Where it has got to: downloading the installer until it has, then Claude Code.
+  // Where it has got to, by the stage's name (see InstallStage): downloading the installer until
+  // it has, then Claude Code.
   stage() {
     return this.now;
   }
@@ -83,7 +83,7 @@ export class ClaudeInstaller extends HostClaudeCli {
   }
 
   // Where an installer that has printed printed has got to.
-  static stageOf(printed: string): InstallStage {
+  static stageOf(printed: string) {
     if (printed.includes(ClaudeInstaller.SETTING_UP)) return 'set-up';
     if (printed.includes(ClaudeInstaller.DOWNLOADED)) return 'claude-code';
     return 'installer';

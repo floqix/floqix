@@ -29,7 +29,7 @@ export class WorkReport {
   // and stops, and when the answer that ended its last run came (see answered), until the
   // sidebar has been told.
   private wasBusy = false;
-  private answeredAt: number | null = null;
+  private answeredAt?: number;
 
   // Tells the sidebar of the chat's session (session) through onWorkingChange and onDone,
   // after each render of the chat and before the window paints (see above).
@@ -38,7 +38,7 @@ export class WorkReport {
     onWorkingChange?: ((working: boolean, at: number) => void),
     onDone?: ((failed: boolean) => void),
   ): WorkReport {
-    const report = useRef<WorkReport | null>(null);
+    const report = useRef<WorkReport>(null);
     report.current ??= new WorkReport();
     const now = report.current;
     useLayoutEffect(() => {
@@ -65,9 +65,9 @@ export class WorkReport {
       onWorkingChange?.(true, messages.findLast((message) => message.role === 'user')?.at ?? Date.now());
     }
     if (busy || nextGoes) return;
-    if (this.answeredAt !== null) onWorkingChange?.(false, this.answeredAt);
+    if (this.answeredAt !== undefined) onWorkingChange?.(false, this.answeredAt);
     else if (was) onWorkingChange?.(false, Date.now());
-    this.answeredAt = null;
+    this.answeredAt = undefined;
     if (was) onDone?.(failed);
   }
 }

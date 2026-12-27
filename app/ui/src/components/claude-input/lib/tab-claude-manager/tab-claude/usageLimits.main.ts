@@ -3,7 +3,7 @@
 // turn, for each answer of a chat's runs (see TabClaude in tabClaude.main.ts).
 // AccountUsage, in src/services/account-usage/accountUsage.ts, shares it with every chat, and the
 // indicator under the text box, the banner over the chat and Settings' Usage tab show it.
-import type { PlanLimit, PlanUsage } from '../../../../../lib/bridge.ts';
+import type { PlanLimit } from '../../../../../lib/bridge.ts';
 import type { RateLimitInfo } from '../../../../../lib/claude-client/interfaces/RateLimitInfo.main.ts';
 import type { RateLimitWindow } from '../../../../../lib/claude-client/interfaces/RateLimitWindow.main.ts';
 
@@ -16,7 +16,7 @@ export class UsageLimits {
   private static readonly CREDITS_WINDOW = 'overage';
 
   // The last report claude made, and when it came (a Date.now() time).
-  private info: RateLimitInfo | undefined;
+  private info?: RateLimitInfo;
   private at = 0;
 
   // claude has just reported info.
@@ -50,7 +50,7 @@ export class UsageLimits {
   // names, with how much of it is used, when it resets and its state (see PlanLimit),
   // and readAt. Undefined when claude made no report, or one with no limit in it, as a
   // claude signed in with an API key, which has no plan limits, makes.
-  static reading(readAt: number, info?: RateLimitInfo): PlanUsage | undefined {
+  static reading(readAt: number, info?: RateLimitInfo) {
     if (!info) return undefined;
     const limits = UsageLimits.windowsOf(info)
       .filter((reading) => UsageLimits.isPlanLimit(info, reading))

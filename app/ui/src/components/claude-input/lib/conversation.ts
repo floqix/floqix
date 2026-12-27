@@ -1,6 +1,6 @@
 // Its imports come by their path rather than through @/, and with their extension, so the
 // tests beside this file, which Node runs, can load it.
-import type { Answer, ChatMessage, ClaudeMessage, ErrorMessage, StoppedMessage } from '../../../lib/bridge.ts';
+import type { Answer, ChatMessage } from '../../../lib/bridge.ts';
 import type { UserMessageContent } from '../../../lib/interfaces/UserMessageContent.ts';
 
 // What a chat's conversation becomes as claude's answers come into it (see take in
@@ -49,12 +49,12 @@ export class Conversation {
   // has one.
   private static message(answer: Answer): ChatMessage {
     const workedMs = answer.at - answer.startedAt;
-    let message: ClaudeMessage | ErrorMessage | StoppedMessage;
+    const steps = answer.steps?.length ? { steps: answer.steps } : {};
     if (answer.error) {
       const signIn = answer.signIn ? { signIn: answer.signIn } : {};
-      message = { role: 'error', text: answer.error, ...signIn, workedMs, answerId: answer.id, forkPoint: answer.forkPoint };
-    } else if (answer.stopped) message = { role: 'stopped', workedMs, answerId: answer.id, forkPoint: answer.forkPoint };
-    else message = { role: 'claude', text: answer.reply ?? '', workedMs, at: answer.at, answerId: answer.id, forkPoint: answer.forkPoint };
-    return answer.steps?.length ? { ...message, steps: answer.steps } : message;
+      return { role: 'error', text: answer.error, ...signIn, workedMs, answerId: answer.id, forkPoint: answer.forkPoint, ...steps };
+    }
+    if (answer.stopped) return { role: 'stopped', workedMs, answerId: answer.id, forkPoint: answer.forkPoint, ...steps };
+    return { role: 'claude', text: answer.reply ?? '', workedMs, at: answer.at, answerId: answer.id, forkPoint: answer.forkPoint, ...steps };
   }
 }

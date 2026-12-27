@@ -8,8 +8,8 @@ import type { ToolInput } from '../../../../../../../lib/interfaces/ToolInput.ts
 export class ToolResultInput {
   readonly step: ToolStep;
   readonly text: string;
-  readonly details: ToolUseResult | undefined;
-  readonly call: ToolInput | undefined;
+  readonly details?: ToolUseResult;
+  readonly call?: ToolInput;
 
   constructor(step: ToolStep, text: string, details?: ToolUseResult, call?: ToolInput) {
     this.step = step;

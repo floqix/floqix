@@ -40,7 +40,7 @@ export class PermissionOffers {
   // callGrantOf). Neither when claude says nothing may be kept from your answer
   // (suppress_always_allow_rule), or that only you may answer the call
   // (requires_user_interaction).
-  static sessionOptionOf(ask: ToolPermissionAsk): { label: string; updates?: PermissionUpdate[]; key?: string } | undefined {
+  static sessionOptionOf(ask: ToolPermissionAsk) {
     if (ask.suppress_always_allow_rule === true || ask.requires_user_interaction === true) return undefined;
     const offer = PermissionOffers.offerOf(ask);
     if (offer?.session && !PermissionOffers.askRuleHolds(ask)) return { label: offer.label, updates: offer.updates };

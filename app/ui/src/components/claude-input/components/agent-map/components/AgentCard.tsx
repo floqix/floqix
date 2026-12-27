@@ -5,6 +5,7 @@
 import { useState, type createRef, type ReactNode } from 'react';
 import { AgentDot } from '@/components/claude-input/components/AgentDot';
 import { AgentStep } from '@/components/claude-input/components/agent-step/AgentStep';
+import { AgentStates } from '@/components/claude-input/lib/agent-state/agentStates';
 import { MapText } from '@/components/claude-input/lib/mapText';
 import type { Subagent } from '@/components/claude-input/lib/interfaces/Subagent';
 import { ToolTitle } from '@/components/claude-input/lib/tool-title/toolTitle';
@@ -56,7 +57,7 @@ export function AgentCard({ open, subagent, parent, now, runId, renderText, retu
   const [transcript, setTranscript] = useState(false);
   const { call, state, steps, live } = subagent;
   const details = call.agent;
-  const working = state === 'working';
+  const working = state.isWorking();
   const prompt = MapText.agentPrompt(subagent);
   const failure = MapText.agentFailure(subagent);
   const report = MapText.agentReport(subagent);
@@ -111,7 +112,7 @@ export function AgentCard({ open, subagent, parent, now, runId, renderText, retu
                 <ul className="mt-2 flex flex-col gap-1">
                   {calls.map((each) => (
                     <li key={each.id} className="flex min-w-0 items-center gap-1.5 text-control">
-                      {live && each.status === 'running' ? <AgentDot state="working" /> : <span aria-hidden="true" className="size-2 shrink-0" />}
+                      {live && each.status === 'running' ? <AgentDot state={AgentStates.WORKING} /> : <span aria-hidden="true" className="size-2 shrink-0" />}
                       <ToolName step={each} />
                     </li>
                   ))}

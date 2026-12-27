@@ -5,7 +5,7 @@ import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import type { ProcessEvent } from '../../../../../../host/src/interfaces/ProcessEvent.ts';
 import { Testing } from '../../../../../../host/src/testing.ts';
-import type { Host, HostStatus } from '../../../bridge.ts';
+import type { Host } from '../../../bridge.ts';
 import { HostConnection } from './hostConnection.main.ts';
 import { HostProcessNames } from '../hostProcessNames.main.ts';
 import { HostServerConnection } from '../../../hostServerConnection.main.ts';
@@ -50,7 +50,7 @@ async function hostConnection(t: TestContext) {
   t.after(() => server.stop());
   const connection = new HostConnection(HOST, async () => HostServerConnection.open(await server.connectCommand(), 'container'), OWN);
   t.after(() => connection.close());
-  const told: HostStatus[] = [];
+  const told: string[] = [];
   connection.onStatus((status) => told.push(status));
   return { server, connection, told };
 }
@@ -83,7 +83,7 @@ test("an attempt you ask for that fails shows as connecting, then offline, as th
   // Given
   const connection = new HostConnection(HOST, () => Promise.reject(new Error('Nothing answered at build-box.')), OWN);
   t.after(() => connection.close());
-  const told: HostStatus[] = [];
+  const told: string[] = [];
   connection.onStatus((status) => told.push(status));
 
   // When
@@ -143,7 +143,7 @@ test("a host the app hasn't reached yet doesn't say since when it's offline", as
   // Given
   const connection = new HostConnection(HOST, () => Promise.reject(new Error('Nothing answered at build-box.')), OWN);
   t.after(() => connection.close());
-  const told: HostStatus[] = [];
+  const told: string[] = [];
   connection.onStatus((status) => told.push(status));
 
   // When

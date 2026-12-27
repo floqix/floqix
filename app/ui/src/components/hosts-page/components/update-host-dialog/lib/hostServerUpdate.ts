@@ -13,7 +13,8 @@ export class HostServerUpdate {
   static start(id: number, onState: (state: InPlaceUpdateState) => void) {
     onState(new InstallingVersion());
     void window.hosts.update(id).then((result) => {
-      onState(result.error === undefined ? new RestartingHostServer(result.version) : new InstallFailed(result.error));
+      const { version, error } = result;
+      onState(version !== undefined ? new RestartingHostServer(version) : new InstallFailed(error ?? "It didn't say which version it installed."));
     });
   }
 }

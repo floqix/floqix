@@ -23,7 +23,7 @@
 // Where it has got to (state) is told each time it changes (see onState), and stays here
 // rather than in the page, so the dialog and the chats that show it agree, and a page that
 // reloads finds it as it was.
-import type { SignInState, SignInWay } from '../../bridge.ts';
+import type { SignInState } from '../../bridge.ts';
 import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
 import type { RefusedSignIns } from '../../refusedSignIns.main.ts';
 import { AuthStatus } from './authStatus.main.ts';
@@ -33,7 +33,7 @@ import type { SignInPage } from './signInPage.main.ts';
 import { SignInVerification } from './signInVerification.main.ts';
 
 // A press on a way to sign in: the way, and the run of claude's sign-in it's for.
-type SignInPress = { way: SignInWay; login: ClaudeLogin };
+type SignInPress = { way: string; login: ClaudeLogin };
 
 export class ClaudeSignIn {
   // The app's client of the host.
@@ -115,7 +115,7 @@ export class ClaudeSignIn {
   // by itself (browser), or the one that shows a code (code). Asked again, it opens the
   // page again; asked again before the page has come, as with a double click, it opens it
   // once. While Claude Code is being installed there, there's nothing to sign in yet.
-  signIn(way: SignInWay) {
+  signIn(way: string) {
     if (this.installer) return;
     const press = { way, login: this.login ?? this.start() };
     this.pressed = press;

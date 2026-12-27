@@ -11,7 +11,9 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import { Testing } from '../../../../../host/src/testing.ts';
-import type { InstallStage, SignInState } from '../../bridge.ts';
+import type { SignInState } from '../../bridge.ts';
+import type { InstallStage } from '../../install-stage/installStage.ts';
+import { InstallStages } from '../../install-stage/installStages.ts';
 import { TestHostClient } from '../../host-clients/host-client/testHostClient.main.ts';
 import type { MockHost } from '../../interfaces/MockHost.main.ts';
 import { MockAccount } from '../../mockAccount.main.ts';
@@ -76,7 +78,7 @@ function installFailingAt(failing: InstallStage, why: string): MockHost['install
 }
 
 // Waits until the sign-in has got to step.
-function reaches(signIn: ClaudeSignIn, step: SignInState['step']) {
+function reaches(signIn: ClaudeSignIn, step: string) {
   return Testing.waitFor(() => signIn.state().step === step);
 }
 
@@ -315,9 +317,9 @@ test('Claude is signed in as soon as Claude Code is installed, where its sign-in
 test("says why Claude Code couldn't be installed, and at which stage, whichever fails", async (t) => {
   // Given
   const failures: [InstallStage, string][] = [
-    ['installer', 'curl: (6) Could not resolve host: claude.ai'],
-    ['claude-code', 'curl: (22) The requested URL returned error: 503'],
-    ['set-up', "ENOTDIR: not a directory, mkdir '/home/claude/.local/share/claude/versions'"],
+    [InstallStages.INSTALLER, 'curl: (6) Could not resolve host: claude.ai'],
+    [InstallStages.CLAUDE_CODE, 'curl: (22) The requested URL returned error: 503'],
+    [InstallStages.SET_UP, "ENOTDIR: not a directory, mkdir '/home/claude/.local/share/claude/versions'"],
   ];
   const signIns = await Promise.all(failures.map(([stage, why]) => signInOn(t, { install: installFailingAt(stage, why) })));
 
@@ -325,7 +327,7 @@ test("says why Claude Code couldn't be installed, and at which stage, whichever 
   await Promise.all(signIns.map(({ signIn }) => signIn.install()));
 
   // Then
-  const expected = failures.map(([failedAt, why]) => ({ step: 'not-installed', problem: `Couldn't install Claude Code there: ${why}`, failedAt }));
+  const expected = failures.map(([failedAt, why]) => ({ step: 'not-installed', problem: `Couldn't install Claude Code there: ${why}`, failedAt: failedAt.text }));
   assert.deepEqual(signIns.map(({ signIn }) => signIn.state()), expected);
 });
 
@@ -338,7 +340,7 @@ test('installs Claude Code once when asked twice', async (t) => {
   await Promise.all([signIn.install(), signIn.install()]);
 
   // Then
-  assert.deepEqual(stages, ['installer', 'claude-code', 'set-up']);
+  assert.deepEqual(stages.map((stage) => stage.text), ['installer', 'claude-code', 'set-up']);
 });
 
 test('starts installing at once in a chat that has found no Claude Code there', async (t) => {

@@ -2,7 +2,7 @@
 // a chat works with goes on in (see ClaudeStart). Where its answers can be forked is
 // ForkPoints's, beside TabClaude (forkPoints.main.ts). It needs nothing of Electron's, so
 // the tests beside it can load it.
-import type { ForkPoint } from '../../../../../lib/bridge.ts';
+import type { ResumedSession } from '../../interfaces/ResumedSession.main.ts';
 
 export class ClaudeSession {
   // The arguments that tell claude which conversation a prompt goes on in: the session
@@ -11,7 +11,7 @@ export class ClaudeSession {
   // forkFrom.at, which leaves that session as it was (see ForkPoint); or else none, for a
   // new conversation. claude's answers then name the fork's own session, which later
   // prompts continue.
-  static args(sessionId: string | null, forkFrom: ForkPoint | null) {
+  static args({ sessionId, forkFrom }: ResumedSession) {
     if (sessionId) return ['--resume', sessionId];
     if (forkFrom) return ['--resume', forkFrom.sessionId, '--fork-session', '--resume-session-at', forkFrom.at];
     return [];

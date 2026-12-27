@@ -27,7 +27,7 @@ export class SettingsSwitcher {
   private static readonly SETTINGS_EFFORT = 'auto';
 
   private readonly claude: SwitchableClaude;
-  private readonly host: RootReportingHost | undefined;
+  private readonly host?: RootReportingHost;
   // The permission mode as claude names it (see claudeMode), as it last said.
   private currentMode: string;
   // The model and effort level, as picked for the chat's messages, each left out while it's
