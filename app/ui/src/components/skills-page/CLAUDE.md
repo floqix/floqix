@@ -63,3 +63,13 @@ The plugins installed in Claude Code, which the app asks claude for each time th
 - The page doesn't install plugins or add marketplaces yet: Claude Code's `claude plugin` and `/plugin` do.
 - No design review picked this: it follows the MCP servers tab, its rows, details and fold, so it reads as the same page.
 - With `--mock-claude`, the tab lists the mock's plugins, of each kind, and changes them in the mock alone, touching no settings (see `lib/claude-plugins/mockClaudePlugins.main.ts`).
+
+## Screenshots
+
+A skill's details (`components/SkillDetails.tsx`), cut from the e2e tests' Windows reference screenshots:
+
+- `screenshots/skill-details.png`: a personal skill's details beside the list, with its sections and its facts (`e2e/screenshots/skills-details-win32.png`).
+- `screenshots/skill-details-covering.png`: the details covering the list in the narrowest window (`e2e/screenshots/skills-details-narrow-win32.png`).
+- `screenshots/skill-details-project-skill.png`: a project skill's details, with Remove disabled (`e2e/screenshots/skills-project-skill-details-win32.png`).
+
+A skill's own page has its crops in `components/skill-page/`.
