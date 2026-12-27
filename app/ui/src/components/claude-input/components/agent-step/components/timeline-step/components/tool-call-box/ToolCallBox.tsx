@@ -9,9 +9,8 @@ import { ClippedText } from './lib/clippedText';
 // The box's hairlines, as the chat's other boxes have them.
 const BORDER = 'border-border';
 
-// What a step was given and what came of it (rows: { label, text, error }, with any row
-// that's null left out), as the extension draws it: a box 8px above and below, or none
-// below when it ends the timeline (TimelineEnd.ENDS_TIMELINE), with a 1px border, 5px
+// What a step was given and what came of it (rows: { label, text, error }), as the
+// extension draws it: a box 8px above and below, or none below when it ends the timeline (TimelineEnd.ENDS_TIMELINE), with a 1px border, 5px
 // corners and the chat's faint grey behind, and a row for each, under a hairline after
 // the first. Each row has its label at the left, "IN" or "OUT", as a caption in the
 // chat's grey, as a tool's "Arguments" is labelled in the conversation, and beside it the
@@ -23,17 +22,16 @@ const BORDER = 'border-border';
 // where the extension opens the whole text in an editor tab. A click that ends
 // selecting some of the text leaves the row as it is.
 interface ToolCallBoxProps {
-  rows: (BoxRowProps | null)[];
+  rows: BoxRowProps[];
 }
 
 export function ToolCallBox({ rows }: ToolCallBoxProps) {
-  const shown = rows.filter((row) => row !== null);
-  if (shown.length === 0) return null;
+  if (rows.length === 0) return null;
   return (
     <div
       className={`my-2 grid max-w-full grid-cols-[max-content_minmax(0,1fr)] rounded-[5px] border bg-background ${BORDER} ${TimelineEnd.ENDS_TIMELINE}`}
     >
-      {shown.map((row) => (
+      {rows.map((row) => (
         <BoxRow key={row.label} {...row} />
       ))}
     </div>
@@ -54,7 +52,7 @@ function BoxRow({ label, text, error = false }: BoxRowProps) {
   const opens = clipped || open;
 
   function handleClick() {
-    if (!opens || ClippedText.hasSelectionIn(content.current)) return;
+    if (!opens || ClippedText.hasSelectionIn(content)) return;
     setOpen(!open);
   }
 
