@@ -81,7 +81,7 @@ export class ReadSessionTool implements AppMcpTool {
     if (!project || !session) return { text: `No session has the ID ${id}. ${ListSessionsTool.NAME} lists them all.`, isError: true };
     const own = ProjectSessions.withSession(projects, this.tabId);
     if (!own || !this.access.allows(own.id, project.id)) {
-      const text = `${SessionFields.displayId(session)} is in another project, ${project.heading()}, and the user hasn't let this session's project read the sessions there. ${RequestAccessTool.NAME} asks them to.`;
+      const text = `${SessionFields.displayId(session.id)} is in another project, ${project.heading()}, and the user hasn't let this session's project read the sessions there. ${RequestAccessTool.NAME} asks them to.`;
       return { text, isError: true };
     }
 
@@ -98,7 +98,7 @@ export class ReadSessionTool implements AppMcpTool {
 
   // What Claude is told when session has no turn numbered turn, among the turnCount it has.
   private static noTurn(session: Tab, turn: number, turnCount: number) {
-    const id = SessionFields.displayId(session);
+    const id = SessionFields.displayId(session.id);
     return turnCount === 0 ? `Nothing has been said in ${id} yet.` : `${id} has no turn ${turn}. Its turns are numbered from 1 to ${turnCount}.`;
   }
 }

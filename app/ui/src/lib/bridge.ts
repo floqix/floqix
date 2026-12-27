@@ -28,10 +28,13 @@ export type { NewHost } from './interfaces/NewHost.ts';
 export type { FolderHost } from './interfaces/FolderHost.ts';
 export type { ProjectHost } from './interfaces/ProjectHost.ts';
 export type { Tab } from './interfaces/Tab.ts';
+export type { SessionActivity } from './interfaces/SessionActivity.ts';
 export type { Task } from './interfaces/Task.ts';
 export type { TaskAuthor } from './interfaces/TaskAuthor.ts';
 export type { TaskImage } from './interfaces/TaskImage.ts';
 export type { TaskDraft } from './interfaces/TaskDraft.ts';
+export type { TaskContents } from './interfaces/TaskContents.ts';
+export type { ClaudeTaskFields } from './interfaces/ClaudeTaskFields.ts';
 
 export type { SavedTab } from './interfaces/SavedTab.ts';
 export type { SavedTask } from './interfaces/SavedTask.ts';
@@ -323,6 +326,8 @@ export type { EventLoopDelay } from './interfaces/EventLoopDelay.ts';
 export type { PerformanceReading } from './interfaces/PerformanceReading.ts';
 export type { BusEventsReading } from './interfaces/BusEventsReading.ts';
 export type { BusEventListing } from './interfaces/BusEventListing.ts';
+export type { BusEventSummary } from './interfaces/BusEventSummary.ts';
+export type { BusEventMetadata } from '../../../host/src/interfaces/BusEventMetadata.ts';
 export type { BusEventsUpdate } from './interfaces/BusEventsUpdate.ts';
 
 // ---- A session's CPU and memory usage (see ChatPerformance.main.ts) --------------------
