@@ -58,11 +58,9 @@ export class TestBed {
     return host;
   }
 
-  // Starts the app, with Containers and hosts turned on in Settings, as it's in development.
-  async startApp() {
-    const app = await this.openApp();
-    await TestBed.turnOnHosts(app);
-    return app;
+  // Starts the app, as a user does the first time.
+  startApp() {
+    return this.openApp();
   }
 
   // Opens the app again, once it has quit, as it was then. The first time, startApp starts it.
@@ -133,15 +131,6 @@ export class TestBed {
   async createProject(host: TestHost, dialog: HostSetupDialog) {
     if (host.kind === 'SSH host') await host.user(`mkdir -p ${TestBed.PROJECT_FOLDER}`);
     await dialog.createProject(TestBed.PROJECT, host.kind === 'SSH host' ? TestBed.PROJECT_FOLDER : undefined);
-  }
-
-  private static async turnOnHosts(app: App) {
-    await app.click({ selector: 'button', name: 'Settings' });
-    await app.click({ selector: 'button', name: 'In development' });
-    await app.click({ selector: '[role="switch"]', name: 'Containers and hosts' });
-    await app.find({ selector: '[role="switch"][aria-checked="true"]', name: 'Containers and hosts' });
-    await app.click({ selector: '[data-tab-row]', pattern: /^Session 1/ });
-    await app.waitUntilGone({ selector: 'button', name: 'In development' });
   }
 
   private async dispose(t: TestContext) {

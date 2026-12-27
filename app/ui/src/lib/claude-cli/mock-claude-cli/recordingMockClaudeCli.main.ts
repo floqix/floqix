@@ -3,10 +3,11 @@
 // order it came (printed), and how it ended, once it has (ended).
 import type { MockAccount } from '../../mockAccount.main.ts';
 import type { MockScript } from './interfaces/MockScript.main.ts';
+import type { PrintedLine } from './interfaces/PrintedLine.main.ts';
 import { MockClaudeCli } from './mockClaudeCli.main.ts';
 
 export class RecordingMockClaudeCli extends MockClaudeCli {
-  readonly printed: Record<string, unknown>[] = [];
+  readonly printed: PrintedLine[] = [];
   readonly ended: { code: number | null; signal: NodeJS.Signals | null }[] = [];
   // What it has printed of a line that hasn't ended yet.
   private unfinishedLine = '';

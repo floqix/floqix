@@ -2,6 +2,7 @@ import type { AskedChange } from './AskedChange.ts';
 import type { QueuedMessage } from './QueuedMessage.ts';
 import type { Draft } from './Draft.ts';
 import type { HeldAnswer } from './HeldAnswer.ts';
+import type { KeptSidePanel } from './KeptSidePanel.ts';
 
 // What a chat has besides its conversation, by name (key): 'queue', its queued messages,
 // 'heldAnswers', your answers to what Claude asked that wait for the session's turn to run,
@@ -15,11 +16,9 @@ import type { HeldAnswer } from './HeldAnswer.ts';
 // only as long as the page, so after a reload the image shows as a file. A model or effort level
 // left to Claude Code's settings was kept as null before it was left out (see ModelPick), which
 // SavedModelPick.of reads back as missing.
-export interface ChatUiState {
+export interface ChatUiState extends KeptSidePanel {
   queue: QueuedMessage[];
   heldAnswers: HeldAnswer[];
   latestChange: AskedChange;
   draft: Draft;
-  sidePanel: string;
-  sidePanelTab: string;
 }

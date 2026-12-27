@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import net from 'node:net';
 import { test, type TestContext } from 'node:test';
 import { MockClaudeCli } from '../../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { OpenedLink } from './openedLink.ts';
@@ -26,6 +27,16 @@ async function signingIn(t: TestContext, { links }: { links: boolean }) {
   return { at, listener };
 }
 
+// A mock of the server at a socket of its own, which it resolves with: once requests come in on
+// a connection, it does what answer does with it. It's closed when the test t ends.
+async function mockServer(t: TestContext, answer: (connection: net.Socket) => void) {
+  const at = Testing.socketPath();
+  const server = net.createServer((connection) => connection.once('data', () => answer(connection)));
+  await new Promise<void>((resolve) => server.listen(at, resolve));
+  t.after(() => server.close());
+  return at;
+}
+
 test('hands the server a link, which the app gets as an event of the process', async (t) => {
   // Given
   const { at, listener } = await signingIn(t, { links: true });
@@ -47,4 +58,27 @@ test('says why the server rejected a link', async (t) => {
 
   // Then
   await assert.rejects(handing, /The app doesn't open the links of signing-in/);
+});
+
+test('waits for the answers of a server that’s slow to give them', async (t) => {
+  // Given
+  const answers = '{"id":1,"result":{}}\n{"id":2,"error":{"message":"No one opens it."}}\n';
+  const at = await mockServer(t, (connection) => setTimeout(() => connection.write(answers), 200));
+
+  // When
+  const handing = OpenedLink.handOver(at, 'signing-in', LINK);
+
+  // Then
+  await assert.rejects(handing, /the server rejected the link: No one opens it\./);
+});
+
+test('fails when the server closes the connection before it answers', async (t) => {
+  // Given
+  const at = await mockServer(t, (connection) => connection.end('{"id":1,"result":{}}\n'));
+
+  // When
+  const handing = OpenedLink.handOver(at, 'signing-in', LINK);
+
+  // Then
+  await assert.rejects(handing, /the server closed the connection before it answered/);
 });

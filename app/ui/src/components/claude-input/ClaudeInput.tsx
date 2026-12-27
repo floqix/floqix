@@ -54,6 +54,7 @@ import type {
   PermissionAnswer,
   PermissionRequest,
   Project,
+  ProjectFolderSettings,
   QuestionsAnswer,
   ReportedArtifact,
   RunRunEvent,
@@ -67,8 +68,8 @@ import { HostStatuses } from '@/services/hostStatuses';
 import { IdSource } from '@/lib/idSource';
 import type { HeldAnswer } from '@/lib/interfaces/HeldAnswer';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
-import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import type { MessageToQueue } from '@/lib/interfaces/MessageToQueue';
+import type { WrittenMessage } from '@/lib/interfaces/WrittenMessage';
 import { KeysPressedOutside } from '@/lib/keysPressedOutside';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { RestoredChats } from '@/lib/restoredChats';
@@ -236,7 +237,7 @@ interface ClaudeInputProps {
   onRunOrWait?: (answered: boolean) => boolean;
   onLeaveLine?: () => void;
   onStoppedWaiting?: () => void;
-  onSaveProjectSettings?: (settings: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>) => void;
+  onSaveProjectSettings?: (settings: ProjectFolderSettings) => void;
   taskPrompt?: string;
   taskImages?: SentFile[];
   onTaskPromptSent?: () => void;
@@ -390,9 +391,10 @@ export function ClaudeInput({
   const sentWith = useRef<MessagePicks>(null);
   // The rollback you've asked for, while its confirmation is open (see rollBack).
   const rollback = RollbackConfirmation.useRollbackConfirmation();
-  // The run working now, the messages and the artifacts, as of the last change, for the
-  // run events.
+  // The run working now, what Claude waits on you for in it, the messages and the
+  // artifacts, as of the last change, for the run events.
   const runIdNow = useRef<string | null>(null);
+  const permissionsNow = useRef(permissions);
   const messagesNow = useRef(messages);
   useLayoutEffect(() => {
     messagesNow.current = messages;
@@ -552,7 +554,7 @@ export function ClaudeInput({
     runIdNow.current = id;
     setRunId(id);
     setSteps([]);
-    setPermissions([]);
+    askFor([]);
     setStopping(false);
     setWorkingSince(startedAt);
     if (!SlashCommand.matches(text)) onMessage?.(text);
@@ -630,7 +632,7 @@ export function ClaudeInput({
     const current = id === runIdNow.current;
     if (current) {
       setSteps([]);
-      setPermissions([]);
+      askFor([]);
       setStopping(false);
       if (answer.stopped) releaseQueue();
     }
@@ -654,6 +656,7 @@ export function ClaudeInput({
   // What Claude waits on you to allow or deny in the run working now (list), which the
   // text box shows in its place. Each that's new is said through onPermission.
   function askFor(list: PermissionRequest[]) {
+    permissionsNow.current = list;
     setPermissions(list);
     for (const request of list) {
       if (toldPermissions.current.has(request.id)) continue;
@@ -719,9 +722,14 @@ export function ClaudeInput({
   // panel, even once you've closed it, but not in place of a change you're reading there that
   // waits for your answer (see SidePanelState.reported), and lights up in it as it arrives (see
   // ArtifactList).
+  //
+  // Right after a click, such as on Allow once, Chromium puts off what the page has to do, the
+  // chat's next render among it, until it has drawn a frame, but not what the main process
+  // tells the page. So a report can come before the chat has rendered with the next change that
+  // Claude asks about, which waits for your answer all the same.
   function takeReport(reported: ReportedArtifact) {
     const earlier = artifactsNow.current;
-    sidePanel.takeReport(earlier, reported, latestChange.now?.state === 'waiting');
+    sidePanel.takeReport(earlier, reported, latestChange.isWaiting(permissionsNow.current));
     setArtifacts((list) => ChatArtifacts.withReport(list, reported));
   }
 
@@ -872,7 +880,7 @@ export function ClaudeInput({
   }
 
   // Puts messages you sent (messages) back in the text box, as one (see TextBox).
-  function giveBack(messages: Pick<QueuedMessage, 'text' | 'files'>[]) {
+  function giveBack(messages: WrittenMessage[]) {
     if (messages.length > 0) setTakenBack({ id: takenBackIds.newId(), ...JoinedMessages.of(messages) });
   }
 
@@ -1113,7 +1121,9 @@ export function ClaudeInput({
           {host && hostStatus !== 'connected' && (
             <HostOfflineBanner host={host} status={hostStatus} saved={started} onRetry={() => hostStatuses.retry(host.id)} />
           )}
-          <div ref={rowRef} className="relative flex min-h-0 flex-1 overflow-hidden">
+          {/* Clip, not hidden: a hidden row could still be scrolled to the side panel as it
+              slides (see ResizablePanel). */}
+          <div ref={rowRef} className="relative flex min-h-0 flex-1 overflow-clip">
             <div ref={ColumnArea.ref} inert={sidePanelCovers} className="flex min-h-0 min-w-0 flex-1 flex-col pr-11 pl-4">
               {/* The conversation starts 44px down, under the side panel's button in the
                   top right corner, and a bar that keeps your last message in view. */}

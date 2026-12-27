@@ -5,12 +5,13 @@ import type { AgentDetails, ToolStep } from '../../../../../../lib/bridge.ts';
 import { ModelName } from '../../../modelName.main.ts';
 import type { ToolUseResult } from '../../../../../../lib/claude-client/interfaces/ToolUseResult.main.ts';
 import { StepPayloads } from '../../stepPayloads.main.ts';
+import type { ToolInput } from '../../../../../../lib/interfaces/ToolInput.ts';
 
 export class SubagentDetails {
   // What an agent call says of its subagent as it starts (input: what Claude called it
   // with): its type and model, when Claude names them, and whether it runs in the
   // background. claude says the rest as the subagent works (see readTask).
-  static atStart(input: Record<string, unknown> = {}): AgentDetails {
+  static atStart(input: ToolInput = {}): AgentDetails {
     const type = StepPayloads.textField(input.subagent_type);
     const model = StepPayloads.textField(input.model);
     return {

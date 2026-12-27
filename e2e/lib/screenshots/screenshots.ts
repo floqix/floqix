@@ -5,6 +5,7 @@ import { DiffImage } from './diffImage.ts';
 import type { Screenshot } from '../interfaces/Screenshot.ts';
 import { Pieces } from '../pieces.ts';
 import { Png, type Image } from '../png/png.ts';
+import type { ScreenshotsByName } from '../interfaces/ScreenshotsByName.ts';
 
 // Compares a screenshot with its reference screenshot, in screenshots/, for this
 // operating system, as each system draws text, and the app's title bar, in its own way.
@@ -33,7 +34,7 @@ export class Screenshots {
   // narrowest window, saying what is. A test that takes more than one checks them all at
   // once, at its end, so one run of it puts every new one in results/, as GitHub's runs are
   // the only way to the macOS and Linux ones.
-  static check(screenshots: Record<string, Screenshot>) {
+  static check(screenshots: ScreenshotsByName) {
     const problems = Object.entries(screenshots)
       .flatMap(([name, screenshot]) => [
         Screenshots.difference(name, screenshot.png),

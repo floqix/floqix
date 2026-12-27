@@ -6,6 +6,8 @@ import { App } from '../app/app.ts';
 import { GitRepository } from './gitRepository.ts';
 import { LocalEventStore } from './localEventStore.ts';
 import type { AppOptions } from '../interfaces/AppOptions.ts';
+import type { ChatsByTabId } from '../interfaces/ChatsByTabId.ts';
+import type { FilesByPath } from '../interfaces/FilesByPath.ts';
 
 // The folders one test starts the app in, made empty for it in the system's temporary
 // folder: the app's data folder (data), the home folder it sees (home), the folder it
@@ -78,7 +80,7 @@ export class AppFolders {
   // A project's folder named name, holding files, each by its path in the folder, and a
   // git repository with them committed, with message as the commit's, so a fork of a
   // session in it gets a worktree. The commit's hash is the same in every run.
-  repository(name: string, files: Record<string, string>, message = 'Start') {
+  repository(name: string, files: FilesByPath, message = 'Start') {
     const folder = this.folder(name);
     for (const [file, text] of Object.entries(files)) this.write([name, ...file.split('/')], text);
     GitRepository.create(folder, message);
@@ -101,7 +103,7 @@ export class AppFolders {
   // Writes the sessions the app opens with into its data folder, as the app saves them
   // (see SessionStore in app/ui/src/services/session-store/sessionStore.main.ts): tabs,
   // its tabs, projects and hosts, and chats, each tab's conversation by the tab's ID.
-  sessions(tabs: object, chats: Record<number, object> = {}) {
+  sessions(tabs: object, chats: ChatsByTabId = {}) {
     this.write(['data', 'sessions', 'tabs.json'], JSON.stringify(tabs));
     for (const [id, chat] of Object.entries(chats)) this.write(['data', 'sessions', `${id}.json`], JSON.stringify(chat));
   }

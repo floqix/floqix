@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): as much of a change's lines as the app shows,
 // as a very long one would take the page too long to draw, and too much to keep.
-import type { ProposedChange } from '../../../../../../lib/bridge.ts';
+import type { ShownPatch } from '../../../../../../lib/interfaces/ShownPatch.ts';
 
 export class TruncatedPatch {
   private static readonly MOST_LINES = 5000;
@@ -9,7 +9,7 @@ export class TruncatedPatch {
 
   // The first of lines, a unified diff's, that the app shows, whether there are more, and how many
   // lines all of it has, not counting its hunks' headers and its notes on a missing line break.
-  static of(lines: string[]): Pick<ProposedChange, 'patch' | 'truncated' | 'lineCount'> {
+  static of(lines: string[]): ShownPatch {
     const first = lines.slice(0, TruncatedPatch.MOST_LINES).join('\n');
     const fits = first.length <= TruncatedPatch.MOST_CHARACTERS;
     return {

@@ -7,14 +7,14 @@ import { FigureFormat } from '@/lib/figureFormat';
 
 // What each command-line switch that costs speed does (see COSTLY_SWITCHES in
 // PerformanceMonitor.main.ts).
-const SWITCHES: Record<string, string> = {
-  'enable-logging': "--enable-logging copies the page's console to the terminal.",
-  'remote-debugging-port': '--remote-debugging-port lets another program drive the page.',
-  inspect: '--inspect lets a debugger attach to the main process.',
-  'disable-gpu': '--disable-gpu renders the page without the GPU.',
-  'disable-gpu-compositing': '--disable-gpu-compositing composites the page without the GPU.',
-  'js-flags': '--js-flags changes how V8 runs JavaScript.',
-};
+const SWITCHES = new Map([
+  ['enable-logging', "--enable-logging copies the page's console to the terminal."],
+  ['remote-debugging-port', '--remote-debugging-port lets another program drive the page.'],
+  ['inspect', '--inspect lets a debugger attach to the main process.'],
+  ['disable-gpu', '--disable-gpu renders the page without the GPU.'],
+  ['disable-gpu-compositing', '--disable-gpu-compositing composites the page without the GPU.'],
+  ['js-flags', '--js-flags changes how V8 runs JavaScript.'],
+]);
 
 // The Setup section of the Performance page: how the app runs, as of the latest reading
 // (latest), with what of that costs it speed in orange or red: whether its page comes
@@ -64,7 +64,7 @@ export function SetupSection({ latest }: SetupSectionProps) {
               Started with <span className="font-mono">{setup.switches.map((name) => `--${name}`).join(' ')}</span>
             </>
           }
-          detail={setup.switches.map((name) => SWITCHES[name] ?? `--${name} costs some speed.`).join(' ')}
+          detail={setup.switches.map((name) => SWITCHES.get(name) ?? `--${name} costs some speed.`).join(' ')}
         />
       )}
       {setup.hidden && (

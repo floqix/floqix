@@ -1,3 +1,4 @@
+import type { BusEventMetadata } from './BusEventMetadata.ts';
 import type { ReceivedBusEvent } from './ReceivedBusEvent.ts';
 
 // An event that an event bus has received, the app's or a host server's, as its store lists it
@@ -5,7 +6,7 @@ import type { ReceivedBusEvent } from './ReceivedBusEvent.ts';
 export interface StoredBusEvent extends ReceivedBusEvent {
   // Its details, by the names of its class's fields (see BusEvent.metadata), with only the start
   // of each long string, and without the bytes of images.
-  metadata: Record<string, unknown>;
+  metadata: BusEventMetadata;
   // Whether it's still on the bus.
   onBus: boolean;
 }

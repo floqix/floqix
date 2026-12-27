@@ -1,3 +1,5 @@
+import type { ShownPatch } from './ShownPatch.ts';
+
 // The change to a file that Claude asks to make, as the chat shows it before you answer: the
 // file's path, as the question names it (path), and what Claude would do to it (action): edit a
 // file that's there ('edit'), create one that isn't ('create'), or write one, when the app can't
@@ -14,12 +16,9 @@
 // the text it replaces and what comes in its place, and additions and deletions are 0. note is what
 // the lines don't say themselves: why they weren't compared, or that nothing changes, which leaves
 // patch empty.
-export interface ProposedChange {
+export interface ProposedChange extends ShownPatch {
   path: string;
   action: string;
-  patch: string;
-  truncated: boolean;
-  lineCount: number;
   additions: number;
   deletions: number;
   compared: boolean;

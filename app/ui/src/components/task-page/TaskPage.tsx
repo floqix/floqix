@@ -6,6 +6,7 @@ import { TaskEditor } from '@/components/task-editor/TaskEditor';
 import { TaskImages } from '@/components/task-editor/lib/taskImages';
 import { TaskText } from '@/components/task-editor/lib/taskText';
 import type { Project, Tab, Task } from '@/lib/bridge';
+import type { TaskContents } from '@/lib/interfaces/TaskContents';
 import { TaskFields } from '@/lib/taskFields';
 import { ToDoNote } from '@/lib/toDoNote';
 import { ByClaudeNote } from './components/ByClaudeNote';
@@ -43,7 +44,7 @@ interface TaskPageProps {
   session?: Tab;
   author?: Tab;
   projects: Project[];
-  onChange: (changes: Partial<Omit<Task, 'id'>>) => void;
+  onChange: (changes: Partial<TaskContents>) => void;
   onOpenSession: (id: number) => void;
   onBack: () => void;
 }
@@ -55,7 +56,7 @@ export function TaskPage({ task, session, author, projects, onChange, onOpenSess
   const text = TaskText.useTaskText(task, handleChange, { keepsName: true });
   const images = TaskImages.useTaskImages((added) => handleChange({ images: added }), task.images);
 
-  function handleChange(changes: Partial<Omit<Task, 'id'>>) {
+  function handleChange(changes: Partial<TaskContents>) {
     onChange(changes);
     setSaved(true);
   }

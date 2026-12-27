@@ -3,6 +3,7 @@
 A chat with Claude: the conversation, and the text box under it, which sits in the middle of the panel until the first message.
 
 - As the user asked, each message you send goes to Claude by way of the app's event bus, noted in "The app's event bus" in `src/lib/CLAUDE.md`.
+- What comes of Claude's work reaches the chat as run events (`RunEvents` in `lib/run-events/`), and one can come before the chat has rendered with the one before it: right after a click or a key, Chromium puts off what the page has to do, React's renders among it, until it has drawn a frame, for up to 50 ms, but not what the main process tells the page. So where one needs to know what another has changed, it takes that from a ref that the other sets as it comes, such as `permissionsNow` in `ClaudeInput.tsx`, rather than from the last render. A commit that a subagent reported as you allowed one change once took the place of the next in the side panel.
 - When Claude is done and waits for you, it says so, for the notifications noted in `src/components/sidebar/CLAUDE.md`.
 - In a session on a task, the chat asks Claude to pick the task up while it's at To do, as a message of yours that goes after those queued, whether you've opened the chat or not (see `src/components/tasks-page/CLAUDE.md`).
 - Forking the conversation at a reply, or where you stopped Claude, and rolling it back to before one, are noted in `components/message-list/components/turn/components/reply-actions/CLAUDE.md`.

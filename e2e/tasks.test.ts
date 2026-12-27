@@ -31,6 +31,7 @@ import type { AppOptions } from './lib/interfaces/AppOptions.ts';
 import { RampImage } from './lib/rampImage.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
+import type { FilesByPath } from './lib/interfaces/FilesByPath.ts';
 
 const TIMEOUT = 300_000;
 
@@ -189,7 +190,7 @@ function daysBefore(days: number) {
 // The folders of an app with a project, Garden, holding Session 1, which is open, and the
 // other sessions given (sessions), and the tasks given (tasks). The project's folder holds
 // files beside its notes, each by its path in it.
-function garden(t: TestContext, tasks: object[] = [], sessions: object[] = [], files: Record<string, string> = {}) {
+function garden(t: TestContext, tasks: object[] = [], sessions: object[] = [], files: FilesByPath = {}) {
   const folders = AppFolders.make(t);
   const folder = folders.repository('garden', { 'notes.txt': 'The community garden opened in April.\n', ...files });
   folders.sessions({
@@ -398,17 +399,18 @@ async function selectTask(app: App, name: string, id: string) {
   await app.click({ selector: '[role="checkbox"]', name: `Select ${id}` });
 }
 
-test('Tasks stays right over Skills when there are more sessions than fit in the sidebar', { timeout: TIMEOUT }, async (t) => {
+test('Tasks, with Hosts under it, stays right over Skills when there are more sessions than fit in the sidebar', { timeout: TIMEOUT }, async (t) => {
   // Given
   const sessions = Array.from({ length: 30 }, (_, index) => ({ id: index + 2, title: `Session ${index + 2}`, projectId: 1 }));
 
   // When
   const app = await garden(t, [], sessions).startApp();
-  const tasks = await app.find(TASKS_ROW);
+  await app.find(TASKS_ROW);
+  const hosts = await app.find({ selector: 'nav button', name: 'Hosts' });
   const skills = await app.find({ selector: 'nav button', name: 'Skills' });
 
   // Then
-  const gap = skills.top - (tasks.top + tasks.height);
+  const gap = skills.top - (hosts.top + hosts.height);
   assert.equal(gap, 8);
 });
 

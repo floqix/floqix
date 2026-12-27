@@ -72,7 +72,7 @@ export class ListSessionsTool implements AppMcpTool {
     const list = new SessionList(this.sessions, listed);
     const narrowed = project !== undefined || state !== undefined;
     const parts = [
-      `This session is ${SessionFields.displayId({ id: this.tabId })}. ${list.count(matching.length, narrowed)}`,
+      `This session is ${SessionFields.displayId(this.tabId)}. ${list.count(matching.length, narrowed)}`,
       list.of(narrowed ? inState.filter((each) => each.sessions.length > 0) : inState),
       narrowed ? undefined : list.hostsWithout(every),
       listed.length < matching.length ? `Pass all to list the ${matching.length - listed.length} left out too, or narrow the list with project or state.` : undefined,
