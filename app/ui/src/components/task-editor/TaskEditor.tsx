@@ -29,7 +29,7 @@ const NOT_BLANK = '.*\\S.*';
 // the name goes on to the description. The name and the description are kept as text says
 // (see TaskText), its images as images does (see TaskImages), and the project goes to
 // onProjectChange as you pick it. It opens with the cursor at the end of the name or the
-// description (cursorIn), ready to type on, which also shows that the fields, which have
+// description (startsInDescription), ready to type on, which also shows that the fields, which have
 // no box, can be typed in. Each skill the description names is a chip in its text (see
 // DescriptionEditor), checked against the skills a session on the task would have in its
 // project (see CustomizationStore), and listed under it (SkillList). Tasks, over it, goes
@@ -70,7 +70,7 @@ interface TaskEditorProps {
   images: TaskImages;
   projects: Project[];
   projectId?: number;
-  cursorIn: 'name' | 'description';
+  startsInDescription: boolean;
   started?: boolean;
   note?: ReactNode;
   foot?: ReactNode;
@@ -78,12 +78,12 @@ interface TaskEditorProps {
   onBack: () => void;
 }
 
-export function TaskEditor({ label, text, images, projects, projectId, cursorIn, started = false, note, foot, onProjectChange, onBack }: TaskEditorProps) {
+export function TaskEditor({ label, text, images, projects, projectId, startsInDescription, started = false, note, foot, onProjectChange, onBack }: TaskEditorProps) {
   const problemId = useId();
-  const descriptionCursor = DescriptionCursor.useDescriptionCursor(cursorIn === 'description');
+  const descriptionCursor = DescriptionCursor.useDescriptionCursor(startsInDescription);
   const [nameMissing, setNameMissing] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [reveal, setReveal] = useState<SkillReveal | undefined>(undefined);
+  const [reveal, setReveal] = useState<SkillReveal>();
   const project = projects.find((each) => each.id === projectId);
   const customizations = CustomizationStore.useCustomizationStore(project?.path, project?.hostId);
   const whereLabel = project ? `in ${project.name}` : 'outside a project';
@@ -185,7 +185,7 @@ export function TaskEditor({ label, text, images, projects, projectId, cursorIn,
             <div className="flex flex-col gap-1.5">
               <p className="flex min-w-0 gap-1 text-small font-medium text-muted-foreground">{label}</p>
               <input
-                autoFocus={cursorIn === 'name'}
+                autoFocus={!startsInDescription}
                 required
                 pattern={NOT_BLANK}
                 aria-label="Name"

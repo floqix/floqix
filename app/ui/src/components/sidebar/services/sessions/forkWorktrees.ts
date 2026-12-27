@@ -6,7 +6,7 @@ export class ForkWorktrees {
   // Makes a worktree with the files of folder as they are now, when it's in a git
   // repository (see Worktrees.make in app/host/src/worktrees/worktrees.ts).
   static make(folder?: string, hostId?: number) {
-    return window.forks.makeWorktree(folder ?? null, hostId);
+    return window.forks.makeWorktree(folder, hostId);
   }
 
   // Removes the worktree of a fork that worked in folder, with any changes in it (see

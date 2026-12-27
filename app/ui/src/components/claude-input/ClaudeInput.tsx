@@ -483,10 +483,10 @@ export function ClaudeInput({
   const [commandCard, setCommandCard] = useState<{ id: string; open: boolean } | null>(null);
   const cardCommand = commandCard ? commands.find((command) => command.id === commandCard.id) : undefined;
 
-  // The subagent that ran a command, by its name, when one did, rather than Claude.
+  // The subagent that ran a command, by its name, or '' when Claude ran it.
   function startedBy(command: BackgroundCommandCall) {
     const parent = command.parent ? subagents.find((subagent) => subagent.call.id === command.parent) : undefined;
-    return parent ? MapText.agentName(parent) : undefined;
+    return parent ? MapText.agentName(parent) : '';
   }
 
   function openCommand(id: string) {
@@ -1221,7 +1221,7 @@ export function ClaudeInput({
           onOpenChange={setMapOpen}
           subagents={subagents}
           session={mapSession}
-          runId={runId}
+          runId={runId ?? undefined}
           renderText={(step) => <StepText step={step} cwd={cwd} />}
         />
         <CommandsDialog open={commandsOpen && active} onOpenChange={setCommandsOpen} commands={commands} startedBy={startedBy} tabId={tabId} />

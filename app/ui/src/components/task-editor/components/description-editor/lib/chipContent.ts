@@ -1,5 +1,7 @@
 import type { SlashCommand } from '@/lib/bridge';
-import type { ChipPiece } from './interfaces/ChipPiece';
+import type { ChipPiece } from './chipPiece';
+import { SkillPiece } from './skillPiece';
+import { TextPiece } from './textPiece';
 
 // What a task's description holds in its editable element (see DescriptionEditor), read
 // from it and written to it: text, and skills as chips, each an element you can't type
@@ -17,27 +19,27 @@ export class ChipContent {
   static read(root: HTMLElement): ChipPiece[] {
     return Array.from(root.childNodes).flatMap((node, index, nodes): ChipPiece[] => {
       const name = ChipContent.chipName(node);
-      if (name !== undefined) return [{ kind: 'skill', name }];
-      if (node.nodeName === 'BR') return index === nodes.length - 1 ? [] : [{ kind: 'text', text: '\n' }];
-      if (node instanceof HTMLDivElement || node instanceof HTMLParagraphElement) return [{ kind: 'text', text: '\n' }, ...ChipContent.read(node)];
+      if (name !== undefined) return [new SkillPiece(name)];
+      if (node.nodeName === 'BR') return index === nodes.length - 1 ? [] : [new TextPiece('\n')];
+      if (node instanceof HTMLDivElement || node instanceof HTMLParagraphElement) return [new TextPiece('\n'), ...ChipContent.read(node)];
       if (node instanceof HTMLElement) return ChipContent.read(node);
-      return [{ kind: 'text', text: (node.textContent ?? '').replace(ChipContent.NO_BREAK_SPACE, ' ') }];
+      return [new TextPiece((node.textContent ?? '').replace(ChipContent.NO_BREAK_SPACE, ' '))];
     });
   }
 
   // Puts pieces in root in place of what it holds, each chip marked by whether skills has
   // its skill.
   static write(root: HTMLElement, pieces: ChipPiece[], skills: SlashCommand[]) {
-    root.replaceChildren(...pieces.map((piece) => (piece.kind === 'text' ? document.createTextNode(piece.text) : ChipContent.chip(piece.name, skills))));
+    root.replaceChildren(...pieces.map((piece) => (piece instanceof SkillPiece ? ChipContent.chip(piece.name, skills) : document.createTextNode(piece.toText()))));
   }
 
   // pieces as HTML, for the browser to insert where the cursor is, which it can undo.
   static html(pieces: ChipPiece[], skills: SlashCommand[]): string {
-    return pieces.map((piece) => (piece.kind === 'text' ? ChipContent.escaped(piece.text) : ChipContent.chip(piece.name, skills).outerHTML)).join('');
+    return pieces.map((piece) => (piece instanceof SkillPiece ? ChipContent.chip(piece.name, skills).outerHTML : ChipContent.escaped(piece.toText()))).join('');
   }
 
   // The skill's name if node is a chip.
-  static chipName(node?: Node | null): string | undefined {
+  static chipName(node?: Node) {
     return node instanceof HTMLElement ? node.dataset.skill : undefined;
   }
 

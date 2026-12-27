@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type RefObject } from 'react';
+import { useState, type createRef, type KeyboardEvent } from 'react';
 import { ChevronDown, ClockCircle, Infinity as InfinityIcon } from '@mynaui/icons-react';
 import { DropdownMenu } from 'radix-ui';
 import { MenuStyles } from '@/components/common/lib/menuStyles';
@@ -49,7 +49,7 @@ interface PermissionButtonsProps {
   request: PermissionRequest;
   answering: boolean;
   escapeDenies: boolean;
-  menuWithin: RefObject<HTMLElement | null>;
+  menuWithin: ReturnType<typeof createRef<HTMLElement>>;
   onAnswer: (decision: string) => void;
 }
 

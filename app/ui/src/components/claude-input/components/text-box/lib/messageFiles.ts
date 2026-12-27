@@ -38,7 +38,7 @@ export class MessageFiles {
     } catch (error) {
       saved = { error: error instanceof Error ? error.message : String(error) };
     }
-    if (saved.error !== undefined) {
+    if (saved.path === undefined || saved.name === undefined) {
       console.error(`Couldn't attach the pasted ${image.name}: ${saved.error}`);
       return undefined;
     }

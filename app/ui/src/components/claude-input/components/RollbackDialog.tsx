@@ -29,9 +29,9 @@ const ROLLING_BACK = 'Rolling back…';
 interface RollbackDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  preview: RollbackPreview | undefined;
+  preview?: RollbackPreview;
   busy: boolean;
-  error: string | undefined;
+  error?: string;
   onConfirm: () => void;
 }
 
