@@ -18,8 +18,8 @@ function container(given: { image?: string; env?: string[]; binds?: string[]; mo
     Config: { Image: 'ghcr.io/floqix/floqix', Env: given.env ?? [] },
     State: { Running: given.running ?? true },
     HostConfig: {
-      Binds: given.binds ?? null,
-      Mounts: given.mounts ?? null,
+      Binds: given.binds,
+      Mounts: given.mounts,
       PortBindings: given.port === undefined ? {} : { '2222/tcp': [{ HostPort: given.port }] },
     },
     NetworkSettings: { Ports: {} },

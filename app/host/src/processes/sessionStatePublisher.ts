@@ -28,8 +28,8 @@ export class SessionStatePublisher {
   // Whether anything of the session's works on in the background, by claude's last list of it.
   private worksInBackground = false;
   // The session's ID and its state, once claude has said them.
-  private sessionId: string | undefined;
-  private state: SessionState | undefined;
+  private sessionId?: string;
+  private state?: SessionState;
 
   // A publisher for the session of the claude that runs as the process named process.
   constructor(process: string, eventBus: EventBus) {

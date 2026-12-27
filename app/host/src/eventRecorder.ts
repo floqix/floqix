@@ -1,7 +1,7 @@
 // What the tests and the image's check keep of the events the server sends them: each
 // as it comes (add), in order (events), with a way to wait for those expected (until),
 // which fails after ms.
-import type { ProcessEvent } from './protocol.ts';
+import type { ProcessEvent } from './interfaces/ProcessEvent.ts';
 
 export class EventRecorder {
   readonly events: ProcessEvent[] = [];

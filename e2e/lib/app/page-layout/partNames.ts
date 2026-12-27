@@ -1,10 +1,10 @@
-import type { PagePart } from './interfaces/PagePart.ts';
+import type { PartElement } from './interfaces/PartElement.ts';
 import { PageParts } from './pageParts.ts';
 
 // What a message calls a part of the page. It runs in the page (see PageLayout).
 export class PartNames {
   // part's text, or what it is and its own name, and the button or field it's in.
-  static of({ element, text }: Pick<PagePart, 'element' | 'text'>) {
+  static of({ element, text }: PartElement) {
     const control = PageParts.controlOf(element);
     const inside = control && control !== element ? ` in ${PartNames.ofElement(control)}` : '';
     return text ? `the text "${PartNames.shortened(text.data)}"${inside}` : `${PartNames.ofElement(element)}${inside}`;

@@ -1,7 +1,7 @@
 // A mock of the health checks for the tests, which tries nothing: each time it's run, it finds
 // what the test has it find, once the test lets it.
 import type { ClaudeProgram } from '../interfaces/ClaudeProgram.ts';
-import type { HealthCheckResult } from '../protocol.ts';
+import type { HealthCheckResult } from '../interfaces/HealthCheckResult.ts';
 import { HealthChecks } from './healthChecks.ts';
 
 export class MockHealthChecks extends HealthChecks {
@@ -12,11 +12,11 @@ export class MockHealthChecks extends HealthChecks {
   // what comes while the checks run.
   finish: Promise<void> = Promise.resolve();
   // The claude each run so far was given, one for each run.
-  readonly claudes: (ClaudeProgram | undefined)[] = [];
+  readonly claudes: { claude?: ClaudeProgram }[] = [];
 
   async run(claude?: ClaudeProgram) {
     const { found, finish } = this;
-    this.claudes.push(claude);
+    this.claudes.push({ claude });
     await finish;
     return found;
   }

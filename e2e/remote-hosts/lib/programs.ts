@@ -25,7 +25,7 @@ export class Programs {
     child.stdin.on('error', () => {});
     if (password === undefined) child.stdin.end();
     await once(child, 'close');
-    return { exitCode: child.exitCode, printed };
+    return { ...(child.exitCode !== null && { exitCode: child.exitCode }), printed };
   }
 
   // The same, for a program that has to work: resolves with what it printed, trimmed, or

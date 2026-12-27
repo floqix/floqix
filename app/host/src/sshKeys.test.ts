@@ -59,7 +59,7 @@ test("takes nothing else as an app's key: no options, no second key, nothing to 
   const keys = texts.map(SshKeys.appKey);
 
   // Then
-  assert.deepEqual(keys, texts.map(() => null));
+  assert.deepEqual(keys, texts.map(() => undefined));
 });
 
 test('authorizes a key for host-server connect alone', () => {

@@ -4,6 +4,7 @@ import { StepLabel } from '../stepLabel.ts';
 import { StepLabelHandler } from '../stepLabelHandler.ts';
 import type { StepLabelInput } from '../stepLabelInput.ts';
 import { ListStepLabelInput } from './listStepLabelInput.ts';
+import { ListStepIcon } from '../step-icon/listStepIcon.ts';
 
 export class ListStepLabelHandler extends StepLabelHandler {
   isMatch(given: StepLabelInput) {
@@ -12,7 +13,7 @@ export class ListStepLabelHandler extends StepLabelHandler {
 
   handle(given: StepLabelInput) {
     const input = new ListStepLabelInput(given);
-    if (!input.folder) return new StepLabel({ done: 'Listed files', live: 'Listing files', icon: 'list' });
-    return new FileStepLabel({ done: 'Listed', live: 'Listing', icon: 'list' }, input.folder);
+    if (!input.folder) return new StepLabel({ done: 'Listed files', live: 'Listing files', icon: new ListStepIcon() });
+    return new FileStepLabel({ done: 'Listed', live: 'Listing', icon: new ListStepIcon() }, input.folder);
   }
 }

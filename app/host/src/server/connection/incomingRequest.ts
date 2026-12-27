@@ -4,22 +4,25 @@
 import { InvalidRequest } from './invalidRequest.ts';
 
 export class IncomingRequest {
-  readonly id: number | string;
+  // The request's ID, as it came: a string, as the app sends, or a number, as a server sends
+  // the version it tries out (see DownloadedServer). Its answer has it back as it is, and
+  // nothing else reads it.
+  readonly id: unknown;
   readonly method: string;
   readonly params: Record<string, unknown>;
 
-  private constructor(id: number | string, method: string, params: Record<string, unknown>) {
+  private constructor(id: unknown, method: string, params: Record<string, unknown>) {
     this.id = id;
     this.method = method;
     this.params = params;
   }
 
   // The request in line, with no params when it has none. Throws an InvalidRequest when
-  // line isn't one, saying why.
+  // line isn't one, saying why, with its ID when it has one.
   static read(line: string) {
     const request = IncomingRequest.parse(line);
-    const id = IncomingRequest.isObject(request) && (typeof request.id === 'number' || typeof request.id === 'string') ? request.id : null;
-    if (!IncomingRequest.isObject(request) || id === null || typeof request.method !== 'string') {
+    const id = IncomingRequest.isObject(request) && (typeof request.id === 'number' || typeof request.id === 'string') ? request.id : undefined;
+    if (!IncomingRequest.isObject(request) || id === undefined || typeof request.method !== 'string') {
       throw new InvalidRequest('A request has an id, a method and its params.', id);
     }
     return new IncomingRequest(id, request.method, IncomingRequest.isObject(request.params) ? request.params : {});
@@ -29,7 +32,7 @@ export class IncomingRequest {
     try {
       return JSON.parse(line);
     } catch {
-      throw new InvalidRequest("A request wasn't JSON.", null);
+      throw new InvalidRequest("A request wasn't JSON.");
     }
   }
 
