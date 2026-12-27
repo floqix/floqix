@@ -44,6 +44,7 @@ import type { HostServerConnection } from '../../../hostServerConnection.main.ts
 import type { HostProcess } from '../HostProcess.main.ts';
 import type { HostClaudeProgress } from './HostClaudeProgress.main.ts';
 import { HostInputs } from './hostInputs.main.ts';
+import type { FileTexts } from '../../../../../../host/src/interfaces/FileTexts.ts';
 import { ProcessEventHandlers } from './process-event-handlers/processEventHandlers.main.ts';
 
 export class HostClaudeCli extends ClaudeCli implements HostProcess {
@@ -52,7 +53,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   private readonly args: string[];
   private readonly cwd: string | undefined;
   private readonly links: boolean;
-  private readonly plugin: Record<string, string> | undefined;
+  private readonly plugin: FileTexts | undefined;
   private readonly claude: ClaudeProgram | undefined;
   private readonly inputs: HostInputs;
   private readonly events = new ProcessEventHandlers(this, (exit) => this.ended(exit));
@@ -92,7 +93,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     name: string,
     args: string[],
     cwd?: string,
-    { links = false, plugin, claude, left }: { links?: boolean; plugin?: Record<string, string>; claude?: ClaudeProgram; left?: HostClaudeProgress } = {},
+    { links = false, plugin, claude, left }: { links?: boolean; plugin?: FileTexts; claude?: ClaudeProgram; left?: HostClaudeProgress } = {},
   ) {
     super();
     this.connection = connection;

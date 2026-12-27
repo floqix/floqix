@@ -1,4 +1,4 @@
-import type { Tab } from './interfaces/Tab.ts';
+import type { SessionActivity } from './interfaces/SessionActivity.ts';
 
 // The state of a session, which its indicator shows (see StatusIndicator): Claude waits on
 // you to allow or deny something, or to answer its questions (asking); the session waits
@@ -14,7 +14,7 @@ export class SessionStates {
   // The state of a session, where several may hold at once, such as Claude working in one
   // whose last answer you haven't opened: what it needs of you comes first, then what
   // Claude is doing in it, and then what came of it.
-  static of({ asking, waiting, working, failed, unseen }: Pick<Tab, 'asking' | 'waiting' | 'working' | 'failed' | 'unseen'>): SessionState {
+  static of({ asking, waiting, working, failed, unseen }: SessionActivity): SessionState {
     if (asking) return 'asking';
     if (waiting) return 'waiting';
     if (working) return 'working';

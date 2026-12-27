@@ -1,4 +1,5 @@
 import type { SavedTab } from './SavedTab.ts';
+import type { SessionActivity } from './SessionActivity.ts';
 
 // A tab in the sidebar, each with its own chat, in the project with the ID projectId or
 // in none (left out). renamed once you've named it yourself; unseen from when Claude is done
@@ -16,8 +17,6 @@ import type { SavedTab } from './SavedTab.ts';
 // (taskId), and when Claude was last set to start on it there (taskStartedAt, a Date.now()
 // time), as the task was set to To do, which its row in the sidebar lights up for. See
 // Sessions.
-export interface Tab extends SavedTab {
-  working?: boolean;
-  asking?: boolean;
+export interface Tab extends SavedTab, SessionActivity {
   taskStartedAt?: number;
 }

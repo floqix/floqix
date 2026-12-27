@@ -8,7 +8,10 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { JsonLines } from '../../../jsonLines.main.ts';
 
 export class AnsweringProcess<Answer> {
-  // How long the program may take to answer before it's taken to have hung, in ms.
+  // How long the program may take to answer before it's taken to have hung, in ms: longer
+  // for its first answer, which it has to start for, as on a busy system that alone can take
+  // over ten seconds.
+  private static readonly FIRST_TIMEOUT_MS = 30_000;
   private static readonly TIMEOUT_MS = 10_000;
 
   private readonly child: ChildProcessWithoutNullStreams;
@@ -17,6 +20,8 @@ export class AnsweringProcess<Answer> {
   private answer: PromiseWithResolvers<Answer | null> | undefined;
   // The last question asked, which the next one waits for.
   private last: Promise<unknown> = Promise.resolve();
+  // How long the program may take over the next question, in ms.
+  private timeoutMs = AnsweringProcess.FIRST_TIMEOUT_MS;
   private ended = false;
 
   // Starts the program, command, with args, without a window on Windows.
@@ -36,8 +41,8 @@ export class AnsweringProcess<Answer> {
   }
 
   // Asks the program question, a line, once the questions before it have their answers,
-  // and resolves with its answer, or with null once it has ended, or when it takes longer
-  // than TIMEOUT_MS, which ends it.
+  // and resolves with its answer, or with null once it has ended, or when it takes too long
+  // (see TIMEOUT_MS), which ends it.
   ask(question: string): Promise<Answer | null> {
     const answered = this.last.then(() => this.askNow(question));
     this.last = answered;
@@ -54,7 +59,8 @@ export class AnsweringProcess<Answer> {
     if (this.ended) return Promise.resolve(null);
     const answer = Promise.withResolvers<Answer | null>();
     this.answer = answer;
-    const timeout = setTimeout(() => this.stop(), AnsweringProcess.TIMEOUT_MS);
+    const timeout = setTimeout(() => this.stop(), this.timeoutMs);
+    this.timeoutMs = AnsweringProcess.TIMEOUT_MS;
     this.child.stdin.write(`${question}\n`);
     return answer.promise.finally(() => clearTimeout(timeout));
   }

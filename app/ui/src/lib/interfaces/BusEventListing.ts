@@ -1,3 +1,4 @@
+import type { BusEventMetadata } from '../../../../host/src/interfaces/BusEventMetadata.ts';
 import type { BusEventSummary } from './BusEventSummary.ts';
 
 // An event that an event bus has received, the app's or a host's (see BusEventStore in
@@ -6,5 +7,5 @@ import type { BusEventSummary } from './BusEventSummary.ts';
 export interface BusEventListing extends BusEventSummary {
   // The details its class has, by the names of their fields, with only the start of each long
   // string, and without the bytes of images.
-  metadata: Record<string, unknown>;
+  metadata: BusEventMetadata;
 }

@@ -5,13 +5,15 @@
 // DeleteTasksTool in app-mcp-server/). They're read from the saved sessions each time, as you
 // may change a task, or delete it, while Claude works.
 import type { ClaudeTaskDraft, SavedTabs, Task, TaskAuthor } from './bridge.ts';
+import type { ClaudeTaskFields } from './interfaces/ClaudeTaskFields.ts';
+import type { TaskContents } from './interfaces/TaskContents.ts';
 import { TaskFields } from './taskFields.ts';
 
 // What changes of a task: each of its fields that does, as it is from then on, with
 // projectId there but undefined for a task moved to no project; and what Claude may change
 // of one besides its status.
-type TaskChanges = Partial<Omit<Task, 'id'>>;
-export type ClaudeTaskChanges = Partial<Pick<Task, 'name' | 'description' | 'priority' | 'projectId'>>;
+type TaskChanges = Partial<TaskContents>;
+export type ClaudeTaskChanges = Partial<ClaudeTaskFields>;
 
 export class SavedTasks {
   // How the saved sessions are read, and how a task is changed there, by its ID, a new one

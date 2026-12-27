@@ -2,6 +2,7 @@
 // as it comes (add), in order (events), with a way to wait for those expected (until),
 // which fails after ms.
 import type { ProcessEvent } from './interfaces/ProcessEvent.ts';
+import { Testing } from './testing.ts';
 
 export class EventRecorder {
   readonly events: ProcessEvent[] = [];
@@ -12,7 +13,7 @@ export class EventRecorder {
     for (const check of this.waiting) check();
   }
 
-  until(done: (events: ProcessEvent[]) => boolean, ms = 10000) {
+  until(done: (events: ProcessEvent[]) => boolean, ms = Testing.WAIT_MS) {
     return new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.waiting.delete(check);
