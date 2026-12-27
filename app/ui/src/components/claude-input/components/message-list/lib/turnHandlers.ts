@@ -9,7 +9,7 @@ import type { ForkResult } from '@/lib/interfaces/ForkResult';
 // the latest of what the list was given.
 export class TurnHandlers {
   private onRollback?: (index: number) => void;
-  private onFork?: (index: number) => Promise<ForkResult | undefined>;
+  private onFork?: (index: number) => Promise<ForkResult>;
   private onOpenCommand?: (id: string) => void;
   private onSendAgain?: (account?: string) => void;
 
@@ -19,7 +19,7 @@ export class TurnHandlers {
   // onSendAgain.
   static useTurnHandlers(
     onRollback?: (index: number) => void,
-    onFork?: (index: number) => Promise<ForkResult | undefined>,
+    onFork?: (index: number) => Promise<ForkResult>,
     onOpenCommand?: (id: string) => void,
     onSendAgain?: (account?: string) => void,
   ) {
@@ -37,7 +37,7 @@ export class TurnHandlers {
 
   // Forks the conversation at the turn at index in its messages, resolving with what
   // came of it.
-  readonly forkAt = (index: number) => this.onFork?.(index) ?? Promise.resolve(undefined);
+  readonly forkAt = (index: number) => this.onFork?.(index) ?? Promise.resolve<ForkResult>({});
 
   // Opens the card of the command Claude ran in the background, by its step's ID.
   readonly openCommand = (id: string) => this.onOpenCommand?.(id);
@@ -48,7 +48,7 @@ export class TurnHandlers {
 
   private askThrough(
     onRollback?: (index: number) => void,
-    onFork?: (index: number) => Promise<ForkResult | undefined>,
+    onFork?: (index: number) => Promise<ForkResult>,
     onOpenCommand?: (id: string) => void,
     onSendAgain?: (account?: string) => void,
   ) {

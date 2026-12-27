@@ -5,6 +5,6 @@ import type { PermissionAnswer, PermissionRequest, QuestionsAnswer, SendResult }
 // turn under way to ask them, and what takes your answer (onAnswer).
 export interface Asking {
   requests: PermissionRequest[];
-  runId: string | null;
+  runId?: string;
   onAnswer?: (answer: PermissionAnswer | QuestionsAnswer) => Promise<SendResult>;
 }

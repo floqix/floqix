@@ -58,17 +58,17 @@ const ANSWER_ROW = <div aria-hidden="true" className="mt-1 h-7" />;
 interface TurnProps {
   message: ChatMessage;
   index: number;
-  cwd: string | undefined;
+  cwd?: string;
   working: boolean;
   waiting: boolean;
   latest: boolean;
   endsConversation: boolean;
   rollbackable: boolean;
-  reduceMotion: boolean | null;
+  reduceMotion?: boolean;
   signInHost?: Host;
   renderText: (step: TextOrThinking) => ReactNode;
   onRollback?: (index: number) => void;
-  onFork?: (index: number) => Promise<ForkResult | undefined>;
+  onFork?: (index: number) => Promise<ForkResult>;
   onOpenCommand?: (id: string) => void;
   onSendAgain?: (account?: string) => void;
 }

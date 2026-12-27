@@ -45,8 +45,8 @@ export function TurnMinimap({ scroll, messages }: TurnMinimapProps) {
   const geometry = ConversationScroll.useMinimap(scroll);
   const previews = useMemo(() => TurnPreviews.of(messages), [messages]);
   // The tick nearest the pointer, or picked by keyboard focus.
-  const [pointed, setPointed] = useState<number | null>(null);
-  const drag = useRef<Drag | null>(null);
+  const [pointed, setPointed] = useState<number>();
+  const drag = useRef<Drag>(null);
   const usable = geometry.markers.length > 0 && !geometry.crowded;
   const fades = FirstAppearance.useFades(usable);
 
@@ -99,10 +99,10 @@ export function TurnMinimap({ scroll, messages }: TurnMinimapProps) {
   }
 
   function handleLeave() {
-    setPointed(null);
+    setPointed(undefined);
   }
 
-  const preview = usable && pointed !== null ? previews[pointed] : undefined;
+  const preview = usable && pointed !== undefined ? previews[pointed] : undefined;
 
   return (
     <div
@@ -132,7 +132,7 @@ export function TurnMinimap({ scroll, messages }: TurnMinimapProps) {
     >
       <div className="absolute inset-0 cursor-grab group-active/minimap:cursor-grabbing">
         {geometry.markers.map((marker, index) => {
-          const distance = pointed === null ? Infinity : Math.abs(index - pointed);
+          const distance = pointed === undefined ? Infinity : Math.abs(index - pointed);
           return (
             <span
               key={index}
@@ -155,7 +155,7 @@ export function TurnMinimap({ scroll, messages }: TurnMinimapProps) {
           );
         })}
       </div>
-      {preview && pointed !== null && geometry.markers[pointed] && (
+      {preview && pointed !== undefined && geometry.markers[pointed] && (
         <TurnPreview top={geometry.markers[pointed].top} title={preview.title} detail={preview.detail} />
       )}
     </div>

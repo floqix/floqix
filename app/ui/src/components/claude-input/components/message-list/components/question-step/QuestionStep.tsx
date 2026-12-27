@@ -11,7 +11,7 @@ import { QuestionCard } from './components/question-card/QuestionCard';
 interface QuestionStepProps {
   step?: ToolStep;
   request?: PermissionRequest;
-  runId?: string | null;
+  runId?: string;
   onAnswer?: (answer: PermissionAnswer | QuestionsAnswer) => Promise<SendResult>;
 }
 
