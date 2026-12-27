@@ -20,7 +20,7 @@ import { PagePerformance } from '@/services/page-performance/pagePerformance';
 // and banner open Settings' Usage tab. React's Profiler times the sidebar for the
 // Performance page (see recordRender), as the panel times its chats and pages.
 interface MainPageProps {
-  saved: SavedSessions | undefined;
+  saved?: SavedSessions;
 }
 
 export function MainPage({ saved }: MainPageProps) {

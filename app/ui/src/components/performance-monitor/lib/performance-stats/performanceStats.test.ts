@@ -49,7 +49,7 @@ test('keys too quick to be measured count as under 50 ms', () => {
   const summary = PerformanceStats.keySummary(100, slow);
 
   // Then
-  const expected = { keys: 100, counts: [97, 1, 1, 1], slowest: 240, median: null, p95: null };
+  const expected = { keys: 100, counts: [97, 1, 1, 1], slowest: 240, median: undefined, p95: undefined };
   assert.deepEqual(summary, expected);
 });
 
@@ -62,7 +62,7 @@ test('the middle key is under 16 ms when most keys were too quick to be measured
 
   // Then
   // The slowest 5% start at the fifth key from the top, which wasn't measured.
-  const expected = { keys: 100, counts: [99, 0, 0, 1], slowest: 300, median: null, p95: null };
+  const expected = { keys: 100, counts: [99, 0, 0, 1], slowest: 300, median: undefined, p95: undefined };
   assert.deepEqual(summary, expected);
 });
 
@@ -230,5 +230,5 @@ test('the page is rendered in software when the GPU composites or rasterizes not
   ];
 
   // Then
-  assert.deepEqual(rendering, [null, ['gpu_compositing'], ['hardware acceleration']]);
+  assert.deepEqual(rendering, [undefined, ['gpu_compositing'], ['hardware acceleration']]);
 });

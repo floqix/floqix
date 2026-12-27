@@ -8,7 +8,7 @@ export class AppBusEvents extends BusEvents {
   readonly busId = 'app';
   private readonly store: BusEventStore;
   // Why the store couldn't list them, the last time.
-  private failure: string | undefined;
+  private failure?: string;
 
   // The events that the bus's store has, none until they're read (see refresh).
   constructor(store: BusEventStore) {
@@ -16,8 +16,8 @@ export class AppBusEvents extends BusEvents {
     this.store = store;
   }
 
-  problem() {
-    return this.failure === undefined ? undefined : `Couldn't read the events on the app's event bus: ${this.failure}`;
+  problems() {
+    return this.failure === undefined ? [] : [`Couldn't read the events on the app's event bus: ${this.failure}`];
   }
 
   async refresh(limit: number) {

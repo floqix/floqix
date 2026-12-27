@@ -34,6 +34,7 @@ import { Rollback } from './lib/rollback/rollback';
 import { RollbackConfirmation } from './lib/rollback-confirmation/rollbackConfirmation';
 import { RunEvents } from './lib/run-events/runEvents';
 import { SessionToResume } from './lib/sessionToResume';
+import { SavedModelPick } from './lib/savedModelPick';
 import { WorkReport } from './lib/workReport';
 import { SidePanelShortcut } from './lib/sidePanelShortcut';
 import { SlashCommand } from './lib/slashCommand';
@@ -48,10 +49,9 @@ import type {
   Answer,
   Chat,
   Host,
+  MessagePicks,
   ModelPick,
   PermissionAnswer,
-  PermissionDecision,
-  PermissionMode,
   PermissionRequest,
   Project,
   QuestionsAnswer,
@@ -385,7 +385,7 @@ export function ClaudeInput({
   const claudeSession = SessionToResume.useSessionToResume(opening);
   // How the last message you sent since the chat opened went, in which permission mode and
   // with which model and effort level, for it to go again as it did (see sendAgain).
-  const sentWith = useRef<{ permissionMode: PermissionMode; pick: ModelPick } | undefined>(undefined);
+  const sentWith = useRef<MessagePicks>(null);
   // The rollback you've asked for, while its confirmation is open (see rollBack).
   const rollback = RollbackConfirmation.useRollbackConfirmation();
   // The run working now, the messages and the artifacts, as of the last change, for the
@@ -534,7 +534,7 @@ export function ClaudeInput({
   // the run up can tell what it asked. Each file is { name, size, path, preview }, as the
   // text box hands it over. One that waited for the session's turn was sent before now
   // (sentAt, a Date.now() time).
-  function run(text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick, sentAt = Date.now()) {
+  function run(text: string, permissionMode: string, files: SentFile[], pick: ModelPick, sentAt = Date.now()) {
     const id = crypto.randomUUID();
     setMessages((list) => [...list, { role: 'user', text, at: sentAt, files, runId: id }]);
     void ask(id, sentAt, text, permissionMode, files, pick);
@@ -544,7 +544,7 @@ export function ClaudeInput({
   // the files for Claude to read, in a new run with the ID id, and tells the sidebar
   // (onMessage, onWorkingChange), with when you sent it (sentAt, a Date.now() time). What
   // comes of it comes as run events (see below).
-  async function ask(id: string, sentAt: number, text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) {
+  async function ask(id: string, sentAt: number, text: string, permissionMode: string, files: SentFile[], pick: ModelPick) {
     const startedAt = Date.now();
     sentWith.current = { permissionMode, pick };
     runIdNow.current = id;
@@ -564,9 +564,9 @@ export function ClaudeInput({
         permissionMode,
         pick,
         files: files.map((file) => file.path),
-        cwd: cwd ?? null,
+        cwd,
         formerFolders: formerFolders ?? [],
-        hostId: host?.id ?? null,
+        hostId: host?.id,
       }),
     );
     // A run that couldn't start ends with what went wrong.
@@ -596,7 +596,7 @@ export function ClaudeInput({
     if (!message || !sent) return;
     if (message.resumeAt !== undefined && !claudeBusy) claudeSession.rolledBack(message.resumeAt);
     setMessages((list) => MessageToResend.in(list)?.sentAgain(id, account) ?? list);
-    void ask(id, Date.now(), message.text, sent.permissionMode, message.files, sent.pick);
+    void ask(id, Date.now(), message.text, sent.permissionMode, message.files, SavedModelPick.of(sent.pick));
   }
 
   // Once Claude is signed in on the chat's host, from here or from anywhere else in the
@@ -948,7 +948,7 @@ export function ClaudeInput({
   // message, at the front of the queue, and the session takes its name all the same. While
   // Claude waits on your answer to the questions it asks you, it answers them in your own
   // words instead (see answerInOwnWords).
-  function send(text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) {
+  function send(text: string, permissionMode: string, files: SentFile[], pick: ModelPick) {
     const [asked] = givenAnswers.unanswered(questionRequests);
     const id = runIdNow.current;
     if (asked && id) {
@@ -983,7 +983,7 @@ export function ClaudeInput({
   // the chat back where it covers it. When allowing it for the session switches Claude to another
   // permission mode, such as Accept Edits for every edit, the chat's later messages go in it too.
   // If the answer can't go, the prompt says why (see GivenAnswers.errorOf).
-  async function answerPermission(request: PermissionRequest, decision: PermissionDecision) {
+  async function answerPermission(request: PermissionRequest, decision: string) {
     if (!runId || givenAnswers.isOnItsWay(request.id)) return;
     latestChange.answered(request.id, decision);
     sidePanel.answered();
@@ -1061,7 +1061,7 @@ export function ClaudeInput({
   function askRollback(index: number) {
     const point = Rollback.points(messages).get(index);
     if (!point || working || messageWaits || !caughtUp) return;
-    void rollback.ask(index, { messageId: point.messageId, sessionId: claudeSession.latest(), cwd: cwd ?? null, host });
+    void rollback.ask(index, { messageId: point.messageId, sessionId: claudeSession.latest(), cwd, host });
   }
 
   // The rollback's confirmation closing, as you cancel it.
@@ -1083,7 +1083,7 @@ export function ClaudeInput({
       rollback.refuse(working ? 'Claude is working. Stop it before rolling back.' : "This can't be rolled back any more.");
       return;
     }
-    const done = await rollback.carryOut({ tabId, sessionId: claudeSession.latest(), messageId: point.messageId, cwd: cwd ?? null });
+    const done = await rollback.carryOut({ tabId, sessionId: claudeSession.latest(), messageId: point.messageId, cwd });
     if (!done || !alive.current) return;
     claudeSession.rolledBack(point.resumeAt);
     setContext(undefined);

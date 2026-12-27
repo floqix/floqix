@@ -24,7 +24,7 @@ function recordOf(tabId: number): HostClaudeRecord {
     progress: { process: `floqix-0123abcd-tab${tabId}-000001`, seq: 7, inputs: 1, unconfirmed: [] },
     session: 'session-1',
     mode: 'default',
-    pick: { model: null, effort: null },
+    pick: {},
     run: { id: 'run-1', turnStartedAt: 1000, stopping: false, answers: [], numbered: 0 },
     held: undefined,
     waiting: [],

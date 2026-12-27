@@ -3,6 +3,7 @@ import { Refresh, Trash, Undo } from '@mynaui/icons-react';
 import { SidePanel, SidePanelSection } from '@/components/common/SidePanel';
 import type { McpServer, McpServerChange } from '@/lib/bridge';
 import { UnavailableRemoveButton } from '@/components/skills-page/components/UnavailableRemoveButton';
+import { McpServerStatuses } from '@/components/skills-page/lib/mcp-server-status/mcpServerStatuses';
 import { McpServerWords } from '@/components/skills-page/lib/mcpServerWords';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 
@@ -45,7 +46,7 @@ export function McpServerDetails({ server, covering, checking, onCheckAgain, onR
   // Why putting the server back couldn't be done, once that's known.
   const [problem, setProblem] = useState<string | null>(null);
   const removed = server.status === 'removed';
-  const notConnected = server.status === 'failed' || server.status === 'needs-sign-in' || server.status === 'connecting';
+  const notConnected = McpServerStatuses.of(server.status).offersCheckAgain;
 
   async function putBack() {
     setPuttingBack(true);

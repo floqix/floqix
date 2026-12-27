@@ -1,9 +1,10 @@
 import { Fragment, useState } from 'react';
 import { ChevronDown } from '@mynaui/icons-react';
+import type { Checkbox } from 'radix-ui';
 import { ReorderList } from '@/components/common/reorder-list/ReorderList';
-import type { Project, Tab, Task } from '@/lib/bridge';
+import type { Sessions } from '@/components/sidebar/services/sessions/sessions';
+import type { Project, Task } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
-import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { ToDoNote } from '@/lib/toDoNote';
 import { ColumnHeaders } from './components/column-headers/ColumnHeaders';
 import { CreateTaskRow } from './components/CreateTaskRow';
@@ -15,15 +16,12 @@ import { StatusFilterMenu } from './components/StatusFilterMenu';
 import { TaskRow } from './components/task-row/TaskRow';
 import { TasksHeader } from './components/TasksHeader';
 import { StatusFilter } from './lib/statusFilter';
-import { TaskColumns } from './lib/taskColumns';
-import { TaskRows, type Grouping, type SortColumn, type TaskSort } from './lib/taskRows';
-
-// What Group by offers.
-const GROUPINGS: { value: Grouping; label: string }[] = [
-  { value: 'none', label: 'None' },
-  { value: 'status', label: 'Status' },
-  { value: 'project', label: 'Project' },
-];
+import type { TaskSort } from './lib/interfaces/TaskSort';
+import { HeadedTaskGroup } from './lib/headedTaskGroup';
+import { TaskGroupings } from './lib/task-groupings/taskGroupings';
+import type { TaskColumn } from './lib/taskColumn';
+import type { TaskGrouping } from './lib/taskGrouping';
+import { TaskRows } from './lib/taskRows';
 
 // The Tasks page, which the sidebar's Tasks row opens in the chat's place, as the user
 // picked from a design review: the tasks (tasks) in a table, a task to a row and a field
@@ -63,8 +61,8 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 interface TasksPageProps {
   tasks: Task[];
   projects: Project[];
-  sessionOf: (task: Task) => Tab | undefined;
-  positionInLineOf: (tab: Tab) => PositionInLine | undefined;
+  sessionOf: Sessions['sessionOf'];
+  positionInLineOf: Sessions['positionInLineOf'];
   onNewTask: () => void;
   onCreateTask: (name: string) => void;
   onOpenTask: (id: number) => void;
@@ -88,17 +86,17 @@ export function TasksPage({
   onDeleteTasks,
 }: TasksPageProps) {
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useState<TaskSort | null>(null);
-  const [grouping, setGrouping] = useState<Grouping>('none');
+  const [sort, setSort] = useState<TaskSort>();
+  const [grouping, setGrouping] = useState<TaskGrouping>(TaskGroupings.NONE);
   const [statuses, setStatuses] = useState(StatusFilter.DEFAULT);
   const [selected, setSelected] = useState<number[]>([]);
   // The task whose row was last checked or unchecked, by its checkbox or a Ctrl- or
   // Cmd-click, which a Shift-click selects from.
-  const [anchorId, setAnchorId] = useState<number | null>(null);
+  const [anchorId, setAnchorId] = useState<number>();
   const found = TaskRows.found(tasks, query);
   const filtered = statuses.shown(found);
   const shown = sort ? TaskRows.sorted(filtered, sort, projects, sessionOf) : filtered;
-  const groups = TaskRows.grouped(shown, grouping, projects);
+  const groups = grouping.groups(shown, projects);
   // The tasks whose rows are selected, of those shown, as the search and Show may hide
   // some.
   const selectedTasks = shown.filter((task) => selected.includes(task.id));
@@ -112,9 +110,9 @@ export function TasksPage({
   }
 
   // A column header sorts the rows by its column, then the other way, then no more.
-  function handleSort(column: SortColumn) {
+  function handleSort(column: TaskColumn) {
     if (sort?.column !== column) setSort({ column, ascending: true });
-    else setSort(sort.ascending ? { column, ascending: false } : null);
+    else setSort(sort.ascending ? { column, ascending: false } : undefined);
   }
 
   function handleReorder(_ids: number[], id: number, overId: number) {
@@ -128,11 +126,11 @@ export function TasksPage({
 
   // The anchor stays where it is, so another Shift-click selects from the same row.
   function handleSelectRange(id: number) {
-    setSelected(TaskRows.range(groups, anchorId, id));
+    setSelected(TaskRows.range(groups, id, anchorId));
     if (!shown.some((task) => task.id === anchorId)) setAnchorId(id);
   }
 
-  function handleSelectAll(checked: boolean | 'indeterminate') {
+  function handleSelectAll(checked: Checkbox.CheckedState) {
     setSelected(checked === true ? shown.map((task) => task.id) : []);
   }
 
@@ -190,15 +188,21 @@ export function TasksPage({
         </div>
         <div className="centre-column @container pb-2">
           <div className="flex items-center gap-2 @max-md:flex-wrap">
-            <FieldMenu<Grouping> label="Group by" value={grouping} look="toolbar" options={GROUPINGS} onChange={setGrouping}>
+            <FieldMenu<TaskGrouping>
+              label="Group by"
+              value={grouping}
+              look="toolbar"
+              options={TaskGroupings.ALL.map((each) => ({ value: each, label: each.label }))}
+              onChange={setGrouping}
+            >
               <span className="text-muted-foreground">Group by</span>
-              {GROUPINGS.find((each) => each.value === grouping)?.label}
+              {grouping.label}
               <ChevronDown size={14} aria-hidden="true" className="opacity-50" />
             </FieldMenu>
             <StatusFilterMenu filter={statuses} tasks={tasks} onChange={setStatuses} />
             <span className="text-caption text-pretty text-passive @max-md:w-full @md:ml-auto">
               {sort
-                ? `Sorted by ${TaskColumns.labelOf(sort.column)}. To drag tasks, click ${TaskColumns.labelOf(sort.column)} until its arrow is gone.`
+                ? `Sorted by ${sort.column.label}. To drag tasks, click ${sort.column.label} until its arrow is gone.`
                 : 'Drag to reorder. Click a name, project, status or priority to edit it.'}
             </span>
           </div>
@@ -214,12 +218,12 @@ export function TasksPage({
             {/* The rows of a group are in a tbody of their own, which they're dragged within. */}
             {groups.map((group) => (
               <Fragment key={group.key}>
-                {group.by !== 'none' && (
+                {group instanceof HeadedTaskGroup && (
                   <tbody>
                     <GroupHeadingRow group={group} projects={projects} />
                   </tbody>
                 )}
-                <ReorderList ids={group.tasks.map((task) => task.id)} nameOf={nameOf} disabled={sort !== null} onReorder={handleReorder}>
+                <ReorderList ids={group.tasks.map((task) => task.id)} nameOf={nameOf} disabled={sort !== undefined} onReorder={handleReorder}>
                   <tbody>
                     {group.tasks.map((task) => {
                       const session = sessionOf(task);

@@ -1,10 +1,9 @@
 import type { ModelPick } from './ModelPick.ts';
 import type { SentFile } from './SentFile.ts';
-import type { PermissionMode } from '../bridge.ts';
 
 // A message as the text box hands it over, before it has an ID in the chat's queue (see
-// QueuedMessage, which extends it): its text and files, the permission mode picked for it,
-// and the model and effort level picked for it (pick), which a message queued before the
+// QueuedMessage, which extends it): its text and files, the permission mode picked for it (see
+// PermissionModes), and the model and effort level picked for it (pick), which a message queued before the
 // app had them goes without, as if neither were picked. released says it was waiting when
 // you stopped Claude, so it goes at once with the others that were (see MessageQueue in
 // src/components/claude-input/lib/message-queue/). sentAt is on the first alone, once
@@ -14,7 +13,7 @@ import type { PermissionMode } from '../bridge.ts';
 export interface MessageToQueue {
   text: string;
   files: SentFile[];
-  permissionMode: PermissionMode;
+  permissionMode: string;
   pick?: ModelPick;
   released?: boolean;
   sentAt?: number;

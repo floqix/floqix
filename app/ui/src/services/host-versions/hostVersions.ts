@@ -7,32 +7,33 @@
 // One HostVersions keeps it for the whole page, a service that components are handed
 // rather than import: renderer.tsx makes it as the page loads and provides it
 // (HostVersions.Context), and a component gets it with HostVersions.useHostVersions.
-import { createContext, useContext } from 'react';
+import { useContext } from 'react';
 import type { Host, HostVersion } from '../../lib/bridge';
 import { ChangeNotifier } from '../../lib/changeNotifier';
 import { HostUpdate } from './hostUpdate';
+import { ServiceContext } from '../../lib/serviceContext';
 
 export class HostVersions {
   // Hands the one HostVersions down from renderer.tsx to every part of the page. It holds
-  // null outside it, where there's none.
-  static readonly Context = createContext<HostVersions | null>(null);
+  // nothing outside it, where there's none.
+  static readonly Context = ServiceContext.create<HostVersions>();
 
   // Each host's version as it last said, by the host's ID, for those that have connected,
   // and the IDs of those that said they can update themselves.
   private readonly versions = new Map<number, HostVersion>();
   private readonly updatingThemselves = new Set<number>();
-  private latestVersion: string | null = null;
+  private latestVersion?: string;
   private readonly changes = new ChangeNotifier();
 
   // Follows what the main process says, from the moment the page loads.
   constructor() {
     window.hosts.onVersion(this.takeVersion);
-    window.hosts.onLatestVersion(this.takeLatest);
+    window.hosts.onLatestVersion((latest) => this.takeLatest(latest ?? undefined));
     void window.hosts.versions().then((versions) => {
       for (const each of versions) this.keep(...each);
       this.changes.notify();
     });
-    void window.hosts.latestVersion().then(this.takeLatest);
+    void window.hosts.latestVersion().then((latest) => this.takeLatest(latest ?? undefined));
   }
 
   // The HostVersions that renderer.tsx made, for a component that shows a host's version
@@ -46,7 +47,7 @@ export class HostVersions {
 
   // The version of the host server on the host with the ID id, or undefined until it has
   // connected (see HostVersion).
-  versionOf(id: number): HostVersion | undefined {
+  versionOf(id: number) {
     return this.versions.get(id);
   }
 
@@ -56,13 +57,13 @@ export class HostVersions {
     return this.updatingThemselves.has(id);
   }
 
-  // The latest version of the host server, or null until the app has read it.
-  latest(): string | null {
+  // The latest version of the host server, or undefined until the app has read it.
+  latest() {
     return this.latestVersion;
   }
 
   // The version that the host with the ID id has an update to, or undefined when it has none.
-  updateOf(id: number): string | undefined {
+  updateOf(id: number) {
     return HostUpdate.availableFor(this.latestVersion, this.versionOf(id));
   }
 
@@ -76,10 +77,11 @@ export class HostVersions {
     this.changes.notify();
   };
 
-  private readonly takeLatest = (latest: string | null) => {
+  // The latest version, as the main process says it, or undefined while it has none.
+  private takeLatest(latest?: string) {
     this.latestVersion = latest;
     this.changes.notify();
-  };
+  }
 
   // Keeps what the host with the ID id said as it last connected.
   private keep(id: number, version: HostVersion, updatesItself: boolean) {

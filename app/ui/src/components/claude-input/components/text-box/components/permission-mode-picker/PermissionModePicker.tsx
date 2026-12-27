@@ -1,7 +1,6 @@
 import { ChevronDown } from '@mynaui/icons-react';
 import { DropdownMenu } from 'radix-ui';
 import { NextMessagePicks } from '@/components/claude-input/lib/next-message-picks/nextMessagePicks';
-import type { PermissionMode } from '@/lib/bridge';
 import { ACCEPT_EDITS_MODE, AcceptEditsOption } from './components/AcceptEditsOption';
 import { AUTO_MODE, AutoOption } from './components/AutoOption';
 import { BYPASS_PERMISSIONS_MODE, BypassPermissionsOption } from './components/BypassPermissionsOption';
@@ -10,7 +9,7 @@ import { MANUAL_MODE, ManualOption } from './components/ManualOption';
 import type { PermissionModeOption } from './lib/PermissionModeOption';
 
 // The permission modes Claude can work in, each as the button shows it. Each
-// option's file has its own; ClaudeInput.main.ts refuses any mode it doesn't also list.
+// option's file has its own; the main process refuses any mode PermissionModes doesn't list.
 const PERMISSION_MODES: PermissionModeOption[] = [AUTO_MODE, MANUAL_MODE, ACCEPT_EDITS_MODE, DONT_ASK_MODE, BYPASS_PERMISSIONS_MODE];
 
 // The permission mode picker beside the send button: which mode Claude works in for
@@ -38,8 +37,8 @@ const PERMISSION_MODES: PermissionModeOption[] = [AUTO_MODE, MANUAL_MODE, ACCEPT
 // 11px text, with a check on the mode in use. The row under the pointer or keyboard,
 // and the mode in use, get a 4% tint. Bypass Permissions tints its row red as a risk.
 interface PermissionModePickerProps {
-  mode: PermissionMode;
-  onChange: (mode: PermissionMode) => void;
+  mode: string;
+  onChange: (mode: string) => void;
 }
 
 export function PermissionModePicker({ mode, onChange }: PermissionModePickerProps) {

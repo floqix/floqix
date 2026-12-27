@@ -17,7 +17,7 @@ test('a fork at the last reply takes the context reading and the skills', () => 
   const forked = ForkedChat.at(messages, 1, { context: CONTEXT, skills: ['review'] });
 
   // Then
-  const expected = { messages: [ASKED, REPLY], sessionId: null, forkFrom: FORK_POINT, context: CONTEXT, skills: ['review'] };
+  const expected = { messages: [ASKED, REPLY], forkFrom: FORK_POINT, context: CONTEXT, skills: ['review'] };
   assert.deepEqual(forked, expected);
 });
 
@@ -29,7 +29,7 @@ test('a fork at an earlier reply leaves out what came after it, and the context 
   const forked = ForkedChat.at(messages, 1, { context: CONTEXT, skills: [] });
 
   // Then
-  assert.deepEqual(forked, { messages: [ASKED, REPLY], sessionId: null, forkFrom: FORK_POINT, context: undefined });
+  assert.deepEqual(forked, { messages: [ASKED, REPLY], forkFrom: FORK_POINT, context: undefined });
 });
 
 test("a message with no point to fork from can't be forked at", () => {
