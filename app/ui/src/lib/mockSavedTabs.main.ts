@@ -30,7 +30,7 @@ export class MockSavedTabs {
   constructor(task: Partial<Task> = {}) {
     this.saved = {
       tabs: [
-        { id: MockSavedTabs.ON_NO_TASK, title: 'Session 2', projectId: null },
+        { id: MockSavedTabs.ON_NO_TASK, title: 'Session 2' },
         { id: MockSavedTabs.ON_TASK, title: 'Water the tomatoes', projectId: 1, taskId: 12 },
       ],
       selectedId: MockSavedTabs.ON_NO_TASK,
@@ -46,12 +46,12 @@ export class MockSavedTabs {
   // project, and as one saved before tasks had a status and a priority, unless it's given
   // them (task).
   addTask(task: Partial<SavedTask> & Pick<SavedTask, 'id' | 'name'>) {
-    this.saved = { ...this.saved, tasks: [...(this.saved.tasks ?? []), { description: '', projectId: null, ...task }] };
+    this.saved = { ...this.saved, tasks: [...(this.saved.tasks ?? []), { description: '', ...task }] };
   }
 
   // Adds a session after the others, in no project unless it's given one (session).
   addSession(session: Partial<SavedTab> & Pick<SavedTab, 'id' | 'title'>) {
-    this.saved = { ...this.saved, tabs: [...this.saved.tabs, { projectId: null, ...session }] };
+    this.saved = { ...this.saved, tabs: [...this.saved.tabs, { ...session }] };
   }
 
   // Adds a project after the others, on the local machine unless it's given a host (project).

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
-import type { SessionResourceUsage } from '@/lib/bridge';
+import type { SessionUsageReading } from '@/lib/bridge';
 
 // What the Performance tab shows of a session, read from the main process while the tab
 // shows (see ChatPerformance.main.ts).
@@ -10,11 +10,11 @@ export class SessionReadings {
   private static readonly INTERVAL_MS = 5_000;
 
   // The latest reading of the session whose ID is tabId, which draws the component again as
-  // each comes: undefined until the first has, and null when the session's usage couldn't
-  // be measured. It reads while shown says the tab shows, and starts over each time the
+  // each comes: undefined until the first has, and one without its usage when the
+  // session's usage couldn't be measured. It reads while shown says the tab shows, and starts over each time the
   // tab shows again, so figures from before never pass for what's so now.
   static useSessionReading(tabId: number, shown: boolean) {
-    const [reading, setReading] = useState<SessionResourceUsage | null>();
+    const [reading, setReading] = useState<SessionUsageReading>();
     // As the tab shows, before it's painted, so the figures from before don't flash up.
     useLayoutEffect(() => {
       if (!shown) return;
@@ -27,7 +27,7 @@ export class SessionReadings {
   // Reads the session now and INTERVAL_MS after each reading, each of which goes to
   // onReading, until the function this gives is called, after which a reading under way is
   // passed over.
-  private static readEveryInterval(tabId: number, onReading: (reading: SessionResourceUsage | null) => void) {
+  private static readEveryInterval(tabId: number, onReading: (reading: SessionUsageReading) => void) {
     let open = true;
     let timer: number | undefined;
     const read = async () => {
@@ -43,13 +43,13 @@ export class SessionReadings {
     };
   }
 
-  // The session's usage now, or null when it couldn't be measured, or the main process
-  // started before this page's code was written, so it doesn't know how.
+  // The session's usage now, without its usage when it couldn't be measured, or the main
+  // process started before this page's code was written, so it doesn't know how.
   private static async read(tabId: number) {
     try {
       return await window.performanceMonitor.readSession(tabId);
     } catch {
-      return null;
+      return {};
     }
   }
 }

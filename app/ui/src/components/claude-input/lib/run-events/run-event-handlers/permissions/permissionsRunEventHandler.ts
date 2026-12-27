@@ -1,9 +1,7 @@
 // What Claude waits on you to allow or deny in the run working now. Those of any other run are
 // passed over.
-import type { RunEvent } from '@/lib/bridge';
+import type { PermissionsRunEvent, RunEvent } from '@/lib/bridge';
 import { RunEventHandler } from '../runEventHandler';
-
-type PermissionsRunEvent = Extract<RunEvent, { type: 'permissions' }>;
 
 export class PermissionsRunEventHandler extends RunEventHandler<PermissionsRunEvent> {
   isMatch(given: RunEvent): given is PermissionsRunEvent {

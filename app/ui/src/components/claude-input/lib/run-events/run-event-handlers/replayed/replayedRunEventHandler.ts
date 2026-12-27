@@ -1,8 +1,6 @@
 // All the main process had of the runs has come, as the chat started.
-import type { RunEvent } from '@/lib/bridge';
+import type { ReplayedRunEvent, RunEvent } from '@/lib/bridge';
 import { RunEventHandler } from '../runEventHandler';
-
-type ReplayedRunEvent = Extract<RunEvent, { type: 'replayed' }>;
 
 export class ReplayedRunEventHandler extends RunEventHandler<ReplayedRunEvent> {
   isMatch(given: RunEvent): given is ReplayedRunEvent {

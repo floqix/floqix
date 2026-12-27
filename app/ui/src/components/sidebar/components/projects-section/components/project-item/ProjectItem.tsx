@@ -4,7 +4,7 @@ import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { RenameField } from '@/components/common/RenameField';
 import { ProjectActions } from '@/components/project-actions/ProjectActions';
 import { UnreadCount } from '@/components/sidebar/components/UnreadCount';
-import type { Host, Project } from '@/lib/bridge';
+import type { Host, ProjectFolderSettings } from '@/lib/bridge';
 
 // A project in the sidebar's Projects section: its row, and under it while it's open
 // (open) its sessions (children), rows as in the Sessions section, 14px in. A click on the
@@ -49,7 +49,7 @@ interface ProjectItemProps {
   onToggle: () => void;
   onNewSession: () => void;
   onRename: (name: string) => void;
-  onSaveSettings: (settings: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>) => void;
+  onSaveSettings: (settings: ProjectFolderSettings) => void;
   onDelete: () => void;
   children?: ReactNode;
 }
@@ -94,7 +94,7 @@ export function ProjectItem({
     setRenaming(false);
   }
 
-  function handleSaveSettings(settings: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>) {
+  function handleSaveSettings(settings: ProjectFolderSettings) {
     onSaveSettings(settings);
   }
 
