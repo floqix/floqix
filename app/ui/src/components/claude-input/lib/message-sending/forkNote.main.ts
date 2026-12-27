@@ -15,7 +15,7 @@ export class ForkNote {
   // goes with the fork's first message (see withNote), as Claude Code adds its own
   // notes to a message, in a system-reminder. Undefined for any other session, whose
   // formerFolders are empty.
-  static of(cwd: string | undefined, formerFolders: string[]) {
+  static of(formerFolders: string[], cwd?: string) {
     if (!cwd || formerFolders.length === 0) return undefined;
     const former = formerFolders.join(' or ');
     return (

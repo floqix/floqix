@@ -78,7 +78,7 @@ export class MessageSending {
       content = await MessageSending.messageContent(prompt, files, host !== undefined);
       // A fork's first message tells its Claude where it works now (see
       // ForkNote).
-      if (forkFrom && !sessionId) content = ForkNote.withNote(content, prompt, ForkNote.of(cwd, request.formerFolders ?? []));
+      if (forkFrom && !sessionId) content = ForkNote.withNote(content, prompt, ForkNote.of(request.formerFolders ?? [], cwd));
       // Made now, so files on a message steered in later can be read in this run too.
       await fs.promises.mkdir(Attachments.FOLDER, { recursive: true });
     } catch (error) {
