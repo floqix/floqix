@@ -22,8 +22,8 @@ export class KeptSidePanel {
   private constructor(
     state: OpenState,
     setState: KeptSidePanel['setState'],
-    pickedTab: PanelTab | undefined,
     showTab: KeptSidePanel['showTab'],
+    pickedTab?: PanelTab,
   ) {
     this.state = state;
     this.setState = setState;
@@ -46,7 +46,7 @@ export class KeptSidePanel {
       if (pickedTab) sessionStore.keep(tabId, 'sidePanelTab', pickedTab);
     }, [pickedTab]);
 
-    return new KeptSidePanel(state, setState, pickedTab, showTab);
+    return new KeptSidePanel(state, setState, showTab, pickedTab);
   }
 
   isOpen() {
