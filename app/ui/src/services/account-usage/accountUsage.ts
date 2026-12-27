@@ -45,7 +45,7 @@ export class AccountUsage {
 
   // Takes the reading an answer brought (usage), when it's newer than the one kept: a
   // chat that hasn't run for a while still carries the reading of its last turn.
-  report(usage: PlanUsage | undefined) {
+  report(usage?: PlanUsage) {
     if (!usage || (this.current && usage.readAt <= this.current.readAt)) return;
     this.current = usage;
     SavedPlanUsage.write(usage);
@@ -54,7 +54,7 @@ export class AccountUsage {
 
   // Draws the component that calls it again when the next of a reading's limits to reset
   // does (see nextReset).
-  private static useRedrawAtNextReset(reading: PlanUsage | undefined) {
+  private static useRedrawAtNextReset(reading?: PlanUsage) {
     const [, setNow] = useState(0);
     const next = AccountUsage.nextReset(reading, Date.now());
     useEffect(() => {
