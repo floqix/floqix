@@ -19,14 +19,14 @@ import { TaskOutputReader } from '@/components/claude-input/components/command-c
 // the app restarted, "The output isn't available."
 interface OutputTailProps {
   tabId: number;
-  taskId: string | undefined;
+  taskId?: string;
   running: boolean;
   command: string;
 }
 
 export function OutputTail({ tabId, taskId, running, command }: OutputTailProps) {
   const read = TaskOutputReader.useTaskOutput(tabId, running, taskId);
-  const outputRef = useRef<HTMLPreElement | null>(null);
+  const outputRef = useRef<HTMLPreElement>(null);
   const text = useMemo(() => (read?.output !== undefined ? TaskOutputText.of(read.output, read.truncated === true) : ''), [read]);
   const keepAtEnd = KeepAtEnd.useKeepAtEnd(outputRef, text);
 
@@ -34,9 +34,13 @@ export function OutputTail({ tabId, taskId, running, command }: OutputTailProps)
     keepAtEnd.scrolled();
   }
 
-  let note: string | undefined;
-  if (read?.error !== undefined || (read === undefined && !taskId)) note = "The output isn't available.";
-  else if (read !== undefined && !text.trim()) note = running ? 'No output yet' : 'No output';
+  // What it says in place of the output, when it has none to show.
+  function noteOf() {
+    if (read?.error !== undefined || (read === undefined && !taskId)) return "The output isn't available.";
+    if (read !== undefined && !text.trim()) return running ? 'No output yet' : 'No output';
+    return undefined;
+  }
+  const note = noteOf();
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">

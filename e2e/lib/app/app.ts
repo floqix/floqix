@@ -8,8 +8,10 @@ import type { Box, Crop } from '../interfaces/Crop.ts';
 import type { Modifiers } from './interfaces/Modifiers.ts';
 import type { Screenshot } from '../interfaces/Screenshot.ts';
 import { Keyboard } from './keyboard.ts';
+import type { MouseButton } from './mouse-buttons/mouseButton.ts';
 import { Mouse } from './mouse.ts';
-import { PageElements, type Target } from './pageElements.ts';
+import type { Target } from './interfaces/Target.ts';
+import { PageElements } from './pageElements.ts';
 import { PageLayout } from './page-layout/pageLayout.ts';
 import { PageScreenshots } from './pageScreenshots.ts';
 import { Screenshots } from '../screenshots/screenshots.ts';
@@ -33,8 +35,9 @@ export class App {
   // of the title bar's buttons, even in the narrowest window, where nothing shows a tooltip
   // or lights up.
   private static readonly SIZE = { width: 800, height: 600 };
-  // How long something the app did took, such as a step of setting a host up, which it
-  // measures, so it differs from one run to the next (see MeasuredTime in the app).
+  // How long something the app did took, such as a step of setting a host up or "Worked for"
+  // over a reply, which it measures, so it differs from one run to the next (see
+  // MeasuredTime and WorkedFor in the app).
   private static readonly MEASURED_TIMES: Target = { selector: '[data-measured-time]' };
   private static readonly REST = { x: 400, y: 1 };
   // What counts as a long wait of the page's, in ms, and how many times sooner it's over once a
@@ -139,7 +142,7 @@ export class App {
   // Waits until nothing target points at shows on the page, for up to limit ms, or as long as
   // any wait.
   async waitUntilGone(target: Target, { limit }: { limit?: number } = {}) {
-    await this.waitFor(`${PageElements.describe(target)} to go`, 100, async () => (await this.elements.locate(target)) === null, limit);
+    await this.waitFor(`${PageElements.describe(target)} to go`, 100, async () => (await this.elements.locate(target)) === undefined, limit);
   }
 
   // Waits until count of what target points at show on the page.
@@ -174,9 +177,9 @@ export class App {
   // ---- Using it ---------------------------------------------------------------------------
 
   // Clicks what target points at, in its middle, once a hand could (see
-  // PageElements.inReach): with the right button, for button 'right', and twice, for
-  // count 2.
-  async click(target: Target, options: { button?: 'left' | 'right'; count?: 1 | 2; modifiers?: Modifiers } = {}) {
+  // PageElements.inReach): with button, the left one unless it says another, once, or
+  // twice for count 2.
+  async click(target: Target, options: { button?: MouseButton; count?: number; modifiers?: Modifiers } = {}) {
     const { x, y } = await this.reach(target);
     await this.mouse.click(x, y, options);
   }
@@ -243,9 +246,9 @@ export class App {
   // does. The box holds the text before Enter goes, or the test fails there, saying so,
   // rather than later, at what comes of a message that never went.
   async send(text: string) {
-    await this.click('Prompt');
+    await this.click({ name: 'Prompt' });
     await this.type(text);
-    await this.waitFor(`the text box to hold "${text}"`, 100, async () => (await this.elements.locate('Prompt'))?.value?.includes(text));
+    await this.waitFor(`the text box to hold "${text}"`, 100, async () => (await this.elements.locate({ name: 'Prompt' }))?.value?.includes(text));
     await this.press('Enter');
   }
 

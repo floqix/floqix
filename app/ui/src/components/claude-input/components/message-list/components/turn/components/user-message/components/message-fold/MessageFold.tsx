@@ -46,8 +46,8 @@ export function MessageFold({ children }: MessageFoldProps) {
   // the fold, or at once under reduced motion.
   function handleToggle() {
     if (reduceMotion) motion.switchAtOnce(!open);
-    else if (open) motion.fold(clipRef.current, foldHeight);
-    else motion.unfold(contentRef.current);
+    else if (open) motion.fold(clipRef, foldHeight);
+    else motion.unfold(contentRef);
   }
 
   const folds = foldHeight !== undefined;

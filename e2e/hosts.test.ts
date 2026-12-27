@@ -31,8 +31,14 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
-import { HeldEvents, type OutsideEvent } from './lib/heldEvents.ts';
+import { HeldEvents } from './lib/heldEvents.ts';
 import type { AppOptions } from './lib/interfaces/AppOptions.ts';
+import { ClaudeCodeDownloaded } from './lib/outside-events/claudeCodeDownloaded.ts';
+import { CommandRan } from './lib/outside-events/commandRan.ts';
+import { Downloaded } from './lib/outside-events/downloaded.ts';
+import type { OutsideEvent } from './lib/outside-events/outsideEvent.ts';
+import { SignedIn } from './lib/outside-events/signedIn.ts';
+import { Updated } from './lib/outside-events/updated.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { SetupStepCrops } from './lib/setupStepCrops.ts';
 import { Turn } from './lib/turn.ts';
@@ -41,9 +47,9 @@ const TIMEOUT = 300_000;
 
 // New project's row that adds a container or a host, and in the step it goes on to, the
 // tiles that add a container and an SSH host. Each is named by its text, from its start.
-const ADD_HOST_ROW = { selector: 'button', name: /^Add a container or host/ };
-const CONTAINER_TILE = { selector: 'button', name: /^Container The app's container/ };
-const SSH_HOST_TILE = { selector: 'button', name: /^SSH host A Linux host/ };
+const ADD_HOST_ROW = { selector: 'button', pattern: /^Add a container or host/ };
+const CONTAINER_TILE = { selector: 'button', pattern: /^Container The app's container/ };
+const SSH_HOST_TILE = { selector: 'button', pattern: /^SSH host A Linux host/ };
 
 // The field for the host's address in Add a container and in Add a host; and the command to run there, in each, which holds the app's own key and a one-time
 // pairing code, both generated afresh in each test.
@@ -112,7 +118,7 @@ async function turnOnHosts(app: App) {
   await app.click({ selector: 'button', name: 'In development' });
   await app.click({ selector: '[role="switch"]', name: 'Containers and hosts' });
   await app.find({ selector: '[role="switch"][aria-checked="true"]', name: 'Containers and hosts' });
-  await app.click({ selector: '[data-tab-row]', name: /^Session 1/ });
+  await app.click({ selector: '[data-tab-row]', pattern: /^Session 1/ });
   await app.waitUntilGone({ selector: 'button', name: 'In development' });
 }
 
@@ -130,7 +136,7 @@ async function hostsOn(t: TestContext, { held = [], hostVersion, ...options }: H
 // The same, with New project open on Add a container, which asks for the host's address.
 async function addingContainer(t: TestContext, options: HostOptions = {}) {
   const { app, events } = await hostsOn(t, options);
-  await app.click('New project');
+  await app.click({ name: 'New project' });
   await app.click(ADD_HOST_ROW);
   await app.click(CONTAINER_TILE);
   await app.find(ADDRESS_FIELD);
@@ -164,10 +170,10 @@ async function remoteAddress(t: TestContext, options: HostOptions = {}) {
 // address of a mock Linux host, once the command shows, which waits for the app to have
 // generated its key: until then, Copy is disabled.
 async function enterLinuxHost(app: App, address: string) {
-  await app.click('New project');
+  await app.click({ name: 'New project' });
   await app.click(ADD_HOST_ROW);
   await app.click(SSH_HOST_TILE);
-  await app.find({ ...COMMAND, name: /sudo sh/ });
+  await app.find({ ...COMMAND, pattern: /sudo sh/ });
   await enterAddress(app, address);
 }
 
@@ -188,8 +194,8 @@ async function skipSignIn(app: App) {
 
 // Creates a project, Site, in the container that app's New project has just added.
 async function createSite(app: App) {
-  await app.find(LOCAL_PROJECT);
-  await app.click('My project');
+  await app.find({ name: LOCAL_PROJECT });
+  await app.click({ name: 'My project' });
   await app.type('Site');
   await app.click({ selector: 'button', name: 'Create project' });
 }
@@ -210,11 +216,11 @@ async function signedInSession(t: TestContext, options: HostOptions = {}) {
 // isn't signed in, which the chat asks for, and what happens outside it, with you signing
 // in held back.
 async function signedOutChat(t: TestContext) {
-  const { app, events } = await localContainer(t, { claude: [TURN], held: ['signed-in'] });
+  const { app, events } = await localContainer(t, { claude: [TURN], held: [new SignedIn()] });
   await app.click({ selector: 'button', name: 'Sign in later' });
   await createSite(app);
   await app.send('How does the site build?');
-  await app.find('Sign Claude in on localhost');
+  await app.find({ name: 'Sign Claude in on localhost' });
   await app.find(SIGN_IN_BUTTON);
   return { app, events };
 }
@@ -228,13 +234,13 @@ const PREVIEWING = new Turn().report('report-1', 'mcp-1', { kind: 'preview', fil
 async function previewedChat(t: TestContext) {
   const { app } = await localContainer(t, { claude: [PREVIEWING] });
   await app.click(SIGN_IN_BUTTON);
-  await app.find('Claude is signed in as you@example.com.');
-  await app.click({ selector: '[role="dialog"] button', name: /^New project/ });
+  await app.find({ name: 'Claude is signed in as you@example.com.' });
+  await app.click({ selector: '[role="dialog"] button', pattern: /^New project/ });
   await createSite(app);
   await app.send('Draw the pricing page');
-  await app.find(PREVIEWED);
-  await app.click('Open side panel');
-  await app.click('Open');
+  await app.find({ name: PREVIEWED });
+  await app.click({ name: 'Open side panel' });
+  await app.click({ name: 'Open' });
   await app.until("the preview's page", `document.querySelector('aside iframe[title="Pricing page"]') !== null`);
   return app;
 }
@@ -289,7 +295,7 @@ async function startedWith(t: TestContext, sessions: object) {
 // An app started with OFFLINE_HOST_SESSIONS, on its chat.
 async function offlineHost(t: TestContext) {
   const app = await startedWith(t, OFFLINE_HOST_SESSIONS);
-  await app.find('build-box is offline');
+  await app.find({ name: 'build-box is offline' });
   return app;
 }
 
@@ -309,8 +315,8 @@ async function hostsPageWith(t: TestContext, sessions: object, held: OutsideEven
 // many hosts have an update, when any has, and waits until the local machine has been checked,
 // which it is as the page opens.
 async function openHosts(app: App) {
-  await app.click({ selector: 'nav button', name: /^Hosts/ });
-  await app.find({ name: 'Healthy', within: { selector: 'tbody tr', name: /^Local machine/ } });
+  await app.click({ selector: 'nav button', pattern: /^Hosts/ });
+  await app.find({ name: 'Healthy', within: { selector: 'tbody tr', pattern: /^Local machine/ } });
 }
 
 // Opens the own page of the host called name, from its row on app's Hosts page.
@@ -335,7 +341,7 @@ async function linuxHostPage(t: TestContext, address: string) {
 // An app on the Hosts page, with a container on the local machine where Claude is signed out,
 // and a project, Site, in it, and what happens outside it, with you signing in held back.
 async function signedOutContainer(t: TestContext) {
-  const { app, events } = await localContainer(t, { claude: [TURN], held: ['signed-in'] });
+  const { app, events } = await localContainer(t, { claude: [TURN], held: [new SignedIn()] });
   await app.click({ selector: 'button', name: 'Sign in later' });
   await createSite(app);
   await openHosts(app);
@@ -346,7 +352,7 @@ async function signedOutContainer(t: TestContext) {
 // project, Site, in it; and what happens outside it, with the install held back.
 async function containerWithoutClaude(t: TestContext) {
   const { app, events } = await addingContainer(t, { claude: [TURN] });
-  events.fail('claude-code-downloaded', INSTALL_PROBLEM);
+  events.fail(new ClaudeCodeDownloaded(), INSTALL_PROBLEM);
   await enterAddress(app, 'localhost');
   await app.find(TRY_AGAIN);
   await app.click({ selector: 'button', name: 'Sign in later' });
@@ -358,8 +364,8 @@ async function containerWithoutClaude(t: TestContext) {
 async function signedInContainer(t: TestContext) {
   const { app } = await localContainer(t, { claude: [TURN] });
   await app.click(SIGN_IN_BUTTON);
-  await app.find('Claude is signed in as you@example.com.');
-  await app.click({ selector: '[role="dialog"] button', name: /^New project/ });
+  await app.find({ name: 'Claude is signed in as you@example.com.' });
+  await app.click({ selector: '[role="dialog"] button', pattern: /^New project/ });
   await createSite(app);
   await openHosts(app);
   return app;
@@ -371,8 +377,8 @@ test("New project's Add a container or host is disabled, as Containers and hosts
   const app = await offlineHost(t);
 
   // When
-  await app.click('New project');
-  await app.find('In development');
+  await app.click({ name: 'New project' });
+  await app.find({ name: 'In development' });
 
   // Then
   Screenshots.check({ 'hosts-add-in-development': await app.screenshot() });
@@ -410,7 +416,7 @@ test("a click on a container, on the Hosts page, opens its own page, with everyt
 
   // When
   await openHostPage(app, 'localhost');
-  await app.find('Signed in as you@example.com');
+  await app.find({ name: 'Signed in as you@example.com' });
 
   // Then
   Screenshots.check({ 'host-page': await app.screenshot() });
@@ -424,7 +430,7 @@ test("the local machine's own page has everything but what isn't checked there, 
 
   // When
   await openHostPage(app, 'Local machine');
-  await app.find('Signed in');
+  await app.find({ name: 'Signed in' });
 
   // Then
   Screenshots.check({ 'host-page-local': await app.screenshot() });
@@ -433,7 +439,7 @@ test("the local machine's own page has everything but what isn't checked there, 
 test("an SSH host's own page says what's wrong with it, and what to do about each, with Reconnect where that does it, in the narrowest window too", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await linuxHostPage(t, FULL_DISK_HOST);
-  await app.find('Signed out');
+  await app.find({ name: 'Signed out' });
 
   // When
   const page = await app.screenshot();
@@ -446,15 +452,15 @@ test("an SSH host's own page says what's wrong with it, and what to do about eac
 test("a host's own page says when its host server is too old to say what each check found, and has all of it once it's updated from there", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await linuxHostPage(t, OUTDATED_HOST);
-  await app.find(/says only which checks fail/);
+  await app.find({ pattern: /says only which checks fail/ });
   const outdated = await app.screenshot();
 
   // When
   await app.click({ selector: 'button', name: 'Update to 1.6.7' });
   await app.click(UPDATE_BUTTON);
-  await app.find(`${OUTDATED_HOST} is up to date`);
+  await app.find({ name: `${OUTDATED_HOST} is up to date` });
   await app.click(DONE_BUTTON);
-  await app.find('New ones start and exit');
+  await app.find({ name: 'New ones start and exit' });
 
   // Then
   Screenshots.check({ 'host-page-outdated': outdated, 'host-page-updated': await app.screenshot() });
@@ -500,7 +506,7 @@ test('Update to, on the Hosts page, has the app update the container on the loca
 
   // When
   await app.click({ selector: '[role="dialog"] button', name: 'Update' });
-  await app.find('localhost is up to date');
+  await app.find({ name: 'localhost is up to date' });
 
   // Then
   Screenshots.check({ 'hosts-page-updated': await app.screenshot() });
@@ -511,7 +517,7 @@ test('Update to, on the Hosts page, offers to update a container on a remote hos
   const { app } = await remoteAddress(t, { claude: [WORKING_TURN], hostVersion: UPDATES_ITSELF });
   await app.click(SIGN_IN_BUTTON);
   await app.click({ selector: '[role="dialog"] button:enabled', name: 'New project on build-box' });
-  await app.click('My project');
+  await app.click({ name: 'My project' });
   await app.type('Site');
   await app.click({ selector: 'button', name: 'Create project' });
   await app.send('How does the site build?');
@@ -527,7 +533,7 @@ test('Update to, on the Hosts page, offers to update a container on a remote hos
 
 test('an SSH host that updates itself goes through its steps, and is then up to date', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app, events } = await hostsOn(t, { claude: [TURN], hostVersion: UPDATES_ITSELF, held: ['updated'] });
+  const { app, events } = await hostsOn(t, { claude: [TURN], hostVersion: UPDATES_ITSELF, held: [new Updated()] });
   await setUpLinuxHost(app);
   await skipSignIn(app);
   await openHosts(app);
@@ -535,10 +541,10 @@ test('an SSH host that updates itself goes through its steps, and is then up to 
 
   // When
   await app.click(UPDATE_BUTTON);
-  await app.find('Installing version 1.6.7');
+  await app.find({ name: 'Installing version 1.6.7' });
   const installing = await app.screenshot();
-  events.happen('updated');
-  await app.find('build-box is up to date');
+  events.happen(new Updated());
+  await app.find({ name: 'build-box is up to date' });
 
   // Then
   Screenshots.check({ 'hosts-page-updating-in-place': installing, 'hosts-page-updated-in-place': await app.screenshot() });
@@ -553,7 +559,7 @@ test("Update to, on the Hosts page, shows the command that updates an SSH host w
 
   // When
   await app.click(UPDATE_BUILD_BOX);
-  await app.find({ ...COMMAND, name: /sudo sh/ });
+  await app.find({ ...COMMAND, pattern: /sudo sh/ });
 
   // Then
   Screenshots.check({ 'hosts-page-update-ssh-host': await app.screenshot({ mask: [COMMAND] }) });
@@ -579,13 +585,13 @@ test("a container is healthy again on the Hosts page, once you've signed Claude 
   await app.find({ selector: 'button', name: 'Open the page again' });
 
   // When
-  events.happen('signed-in');
+  events.happen(new SignedIn());
   await app.find(DONE_BUTTON);
   const signedIn = await app.screenshot();
   await app.click(DONE_BUTTON);
   await app.waitUntilGone({ selector: '[role="dialog"]' });
   // The container, and the local machine.
-  await app.waitForCount('Healthy', 2);
+  await app.waitForCount({ name: 'Healthy' }, 2);
 
   // Then
   Screenshots.check({ 'hosts-page-reconnect-signed-in': signedIn, 'hosts-page-reconnected': await app.screenshot() });
@@ -595,7 +601,7 @@ test('Reconnect installs Claude Code by itself in a container without it, and go
   // Given
   const { app, events } = await containerWithoutClaude(t);
   await openHosts(app);
-  events.happen('claude-code-downloaded');
+  events.happen(new ClaudeCodeDownloaded());
 
   // When
   await app.click(RECONNECT_LOCALHOST);
@@ -619,11 +625,11 @@ test('Reconnect gets the container on the local machine running again by itself,
 
 test("Reconnect shows the command that sets an SSH host up again, once the app couldn't connect to it by itself", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await hostsPageWith(t, LINUX_HOST_NOT_SET_UP_SESSIONS, ['command-ran']);
+  const { app } = await hostsPageWith(t, LINUX_HOST_NOT_SET_UP_SESSIONS, [new CommandRan()]);
 
   // When
   await app.click(RECONNECT_BUILD_BOX);
-  await app.find({ ...COMMAND, name: /sudo sh/ });
+  await app.find({ ...COMMAND, pattern: /sudo sh/ });
 
   // Then
   Screenshots.check({ 'hosts-page-reconnect-command': await app.screenshot({ mask: [COMMAND] }) });
@@ -631,20 +637,20 @@ test("Reconnect shows the command that sets an SSH host up again, once the app c
 
 test('a container that has moved keeps its projects, once Reconnect has been given its new address', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app, events } = await hostsPageWith(t, OFFLINE_HOST_SESSIONS, ['command-ran']);
+  const { app, events } = await hostsPageWith(t, OFFLINE_HOST_SESSIONS, [new CommandRan()]);
   await app.click(RECONNECT_BUILD_BOX);
-  await app.find({ ...COMMAND, name: /docker run/ });
+  await app.find({ ...COMMAND, pattern: /docker run/ });
 
   // When
   // The field's text is shorter than the field, so a click in its middle goes to its end.
   await app.click(ADDRESS_FIELD);
   await app.type('-2');
-  events.happen('command-ran');
+  events.happen(new CommandRan());
   await app.click(SIGN_IN_BUTTON);
   await app.click(DONE_BUTTON);
   await app.find({ selector: 'td button', name: 'build-box-2' });
   // The container, and the local machine.
-  await app.waitForCount('Healthy', 2);
+  await app.waitForCount({ name: 'Healthy' }, 2);
 
   // Then
   Screenshots.check({ 'hosts-page-reconnect-moved': await app.screenshot() });
@@ -654,7 +660,7 @@ test("a container is unhealthy on the Hosts page once Anthropic has rejected Cla
   // Given
   const app = await signedInSession(t, { claude: [new Turn().signInFailed(SIGN_IN_REJECTED).lines] });
   await app.send('How does the site build?');
-  await app.find('Sign Claude in on localhost');
+  await app.find({ name: 'Sign Claude in on localhost' });
 
   // When
   await openHosts(app);
@@ -673,7 +679,7 @@ test("a container on a remote host that the app can't reach is offline on the Ho
 
   // When
   await openHostPage(app, 'build-box');
-  await app.find(/Connection refused/);
+  await app.find({ pattern: /Connection refused/ });
 
   // Then
   Screenshots.check({ 'hosts-page-offline': table, 'host-page-offline': await app.screenshot() });
@@ -700,7 +706,7 @@ test("Remove host, in a host's menu on the Hosts page, asks before it removes it
   // When
   await app.click({ selector: 'button', name: 'Actions for build-box' });
   await app.click({ selector: '[role="menuitem"]', name: 'Remove host' });
-  await app.find('Remove build-box?');
+  await app.find({ name: 'Remove build-box?' });
 
   // Then
   Screenshots.check({ 'hosts-page-remove': await app.screenshot() });
@@ -711,7 +717,7 @@ test('New project asks first where the project runs: the local machine, a contai
   const { app } = await hostsOn(t);
 
   // When
-  await app.click('New project');
+  await app.click({ name: 'New project' });
   await app.find(ADD_HOST_ROW);
 
   // Then
@@ -721,7 +727,7 @@ test('New project asks first where the project runs: the local machine, a contai
 test("Add a container or host, on New project's first step, asks which to add: a container or an SSH host", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsOn(t);
-  await app.click('New project');
+  await app.click({ name: 'New project' });
 
   // When
   await app.click(ADD_HOST_ROW);
@@ -734,13 +740,13 @@ test("Add a container or host, on New project's first step, asks which to add: a
 test("Container, in Add a container or host, goes straight on to the host's address, with the command to run on a remote one", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsOn(t);
-  await app.click('New project');
+  await app.click({ name: 'New project' });
   await app.click(ADD_HOST_ROW);
 
   // When
   await app.click(CONTAINER_TILE);
   await app.find(ADDRESS_FIELD);
-  await app.find({ ...COMMAND, name: /docker run/ });
+  await app.find({ ...COMMAND, pattern: /docker run/ });
 
   // Then
   Screenshots.check({ 'hosts-address': await app.screenshot({ mask: [COMMAND] }) });
@@ -748,11 +754,11 @@ test("Container, in Add a container or host, goes straight on to the host's addr
 
 test("on the local machine, Add a container downloads the container's image by itself, saying how much of it has come", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await addingContainer(t, { held: ['downloaded'] });
+  const { app } = await addingContainer(t, { held: [new Downloaded()] });
 
   // When
   await enterAddress(app, 'localhost');
-  await app.find('87 of 131 MB');
+  await app.find({ name: '87 of 131 MB' });
 
   // Then
   Screenshots.check({ 'hosts-downloading': await app.screenshot({ crops: [SetupStepCrops.ofConnecting('downloading'), SetupStepCrops.ofInstalling('waiting-to-start')] }) });
@@ -760,11 +766,11 @@ test("on the local machine, Add a container downloads the container's image by i
 
 test('Add a container installs Claude Code in the container by itself, as it comes without it', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await addingContainer(t, { held: ['claude-code-downloaded'] });
+  const { app } = await addingContainer(t, { held: [new ClaudeCodeDownloaded()] });
 
   // When
   await enterAddress(app, 'localhost');
-  await app.find('Downloading Claude Code and verifying its checksum');
+  await app.find({ name: 'Downloading Claude Code and verifying its checksum' });
 
   // Then
   Screenshots.check({ 'hosts-installing': await app.screenshot({ crops: [SetupStepCrops.ofConnecting('done'), SetupStepCrops.ofInstalling('under-way')] }) });
@@ -784,7 +790,7 @@ test('Add a container goes on to signing Claude in by itself, once Claude Code i
 
 test("Sign in with your browser opens Claude's page, and waits for you to sign in there", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await localContainer(t, { held: ['signed-in'] });
+  const { app } = await localContainer(t, { held: [new SignedIn()] });
 
   // When
   await app.click(SIGN_IN_BUTTON);
@@ -796,13 +802,13 @@ test("Sign in with your browser opens Claude's page, and waits for you to sign i
 
 test("Add a container ticks its last step off by itself, once you've signed in on Claude's page", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app, events } = await localContainer(t, { held: ['signed-in'] });
+  const { app, events } = await localContainer(t, { held: [new SignedIn()] });
   await app.click(SIGN_IN_BUTTON);
   await app.find({ selector: 'button', name: 'Open the page again' });
 
   // When
-  events.happen('signed-in');
-  await app.find('Claude is signed in as you@example.com.');
+  events.happen(new SignedIn());
+  await app.find({ name: 'Claude is signed in as you@example.com.' });
 
   // Then
   Screenshots.check({ 'hosts-signed-in': await app.screenshot() });
@@ -829,7 +835,7 @@ test("New project on the container goes on to the project in it, with its folder
   // The container's row in the sidebar says New project on localhost too, under the
   // dialog.
   await app.click({ selector: '[role="dialog"] button:enabled', name: 'New project on localhost' });
-  await app.find(LOCAL_PROJECT);
+  await app.find({ name: LOCAL_PROJECT });
 
   // Then
   Screenshots.check({ 'hosts-added': await app.screenshot() });
@@ -842,7 +848,7 @@ test("closing New project, once Add a container has added a container, leaves th
   // When
   await app.press('Escape');
   // The container's row says New project once the app has reached it.
-  await app.waitForFocus({ selector: '[data-host-row] button', name: /localhost/ });
+  await app.waitForFocus({ selector: '[data-host-row] button', pattern: /localhost/ });
 
   // Then
   Screenshots.check({ 'hosts-added-row': await app.screenshot() });
@@ -854,8 +860,8 @@ test("a container's row opens New project in it, with the way back to where the 
   await app.press('Escape');
 
   // When
-  await app.click({ selector: '[data-host-row] button', name: /localhost/ });
-  await app.find(LOCAL_PROJECT);
+  await app.click({ selector: '[data-host-row] button', pattern: /localhost/ });
+  await app.find({ name: LOCAL_PROJECT });
 
   // Then
   Screenshots.check({ 'hosts-new-project': await app.screenshot() });
@@ -863,11 +869,11 @@ test("a container's row opens New project in it, with the way back to where the 
 
 test('Add a container looks for a remote host as soon as it has its address, and waits for the container there', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await addingContainer(t, { held: ['command-ran'] });
+  const { app } = await addingContainer(t, { held: [new CommandRan()] });
 
   // When
   await enterAddress(app, 'build-box');
-  await app.find('Found');
+  await app.find({ name: 'Found' });
 
   // Then
   Screenshots.check({ 'hosts-remote-waiting': await app.screenshot({ mask: [COMMAND] }) });
@@ -875,11 +881,11 @@ test('Add a container looks for a remote host as soon as it has its address, and
 
 test('Add a container connects to the container on a remote host by itself, once the command has run there', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app, events } = await remoteAddress(t, { held: ['command-ran'] });
-  await app.find('Found');
+  const { app, events } = await remoteAddress(t, { held: [new CommandRan()] });
+  await app.find({ name: 'Found' });
 
   // When
-  events.happen('command-ran');
+  events.happen(new CommandRan());
   await app.find(SIGN_IN_BUTTON);
 
   // Then
@@ -889,12 +895,12 @@ test('Add a container connects to the container on a remote host by itself, once
 test('SSH host, in Add a container or host, goes on to Add a host once Containers and hosts is turned on, in a copy started as a user starts it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsOn(t, { args: [] });
-  await app.click('New project');
+  await app.click({ name: 'New project' });
   await app.click(ADD_HOST_ROW);
 
   // When
   await app.click(SSH_HOST_TILE);
-  await app.find({ ...COMMAND, name: /sudo sh/ });
+  await app.find({ ...COMMAND, pattern: /sudo sh/ });
 
   // Then
   Screenshots.check({ 'hosts-ssh-add': await app.screenshot({ mask: [COMMAND] }) });
@@ -902,11 +908,11 @@ test('SSH host, in Add a container or host, goes on to Add a host once Container
 
 test('Add a host looks for the Linux host as soon as it has its address, and waits for the command to run there', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await hostsOn(t, { held: ['command-ran'] });
+  const { app } = await hostsOn(t, { held: [new CommandRan()] });
 
   // When
   await enterLinuxHost(app, 'build-box');
-  await app.find('Found');
+  await app.find({ name: 'Found' });
 
   // Then
   Screenshots.check({ 'hosts-ssh-waiting': await app.screenshot({ mask: [COMMAND] }) });
@@ -914,12 +920,12 @@ test('Add a host looks for the Linux host as soon as it has its address, and wai
 
 test('Add a host connects to the Linux host by itself, once the command has run there, installs Claude Code and goes on to signing Claude in', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app, events } = await hostsOn(t, { held: ['command-ran'] });
+  const { app, events } = await hostsOn(t, { held: [new CommandRan()] });
   await enterLinuxHost(app, 'build-box');
-  await app.find('Found');
+  await app.find({ name: 'Found' });
 
   // When
-  events.happen('command-ran');
+  events.happen(new CommandRan());
   await app.find(SIGN_IN_BUTTON);
 
   // Then
@@ -947,7 +953,7 @@ test("a host that Add a host has set up goes on to a project there, which asks f
 
   // When
   await app.click(LINUX_HOST_READY);
-  await app.find('Its sessions run on build-box, as me, in its folder there.');
+  await app.find({ name: 'Its sessions run on build-box, as me, in its folder there.' });
 
   // Then
   Screenshots.check({ 'hosts-ssh-project': await app.screenshot() });
@@ -959,15 +965,15 @@ test("Create project, on a host, says so under the folder when that isn't there 
   await setUpLinuxHost(app);
   await app.click(SIGN_IN_BUTTON);
   await app.click(LINUX_HOST_READY);
-  await app.click('My project');
+  await app.click({ name: 'My project' });
   await app.type('Site');
-  await app.click('/home/you/code/my-project');
+  await app.click({ name: '/home/you/code/my-project' });
   // A mock host has every folder but those named gone (see CheckFolderMockRequestHandler).
   await app.type('/home/me/gone');
 
   // When
   await app.click({ selector: 'button', name: 'Create project' });
-  await app.find("There's no folder at that path on build-box.");
+  await app.find({ name: "There's no folder at that path on build-box." });
 
   // Then
   Screenshots.check({ 'hosts-ssh-project-no-folder': await app.screenshot() });
@@ -979,7 +985,7 @@ test('the back arrow, on the project on a host that Add a host has just set up, 
   await setUpLinuxHost(app);
   await app.click(SIGN_IN_BUTTON);
   await app.click(LINUX_HOST_READY);
-  await app.find('Its sessions run on build-box, as me, in its folder there.');
+  await app.find({ name: 'Its sessions run on build-box, as me, in its folder there.' });
 
   // When
   await app.click(BACK_ARROW);
@@ -997,7 +1003,7 @@ test('a project on a host that was never set up says so in its chat, and to add 
 
   // When
   const app = await folders.startApp({ args: new HeldEvents(folders, []).args });
-  await app.find("build-box hasn't been set up");
+  await app.find({ name: "build-box hasn't been set up" });
 
   // Then
   Screenshots.check({ 'hosts-ssh-not-set-up': await app.screenshot() });
@@ -1023,8 +1029,8 @@ test('New project lists an SSH host as one, saying Claude can use the whole host
   const app = await startedWith(t, LINUX_HOST_SESSIONS);
 
   // When
-  await app.click('New project');
-  await app.find('SSH host · Claude can use the whole host');
+  await app.click({ name: 'New project' });
+  await app.find({ name: 'SSH host · Claude can use the whole host' });
 
   // Then
   Screenshots.check({ 'hosts-ssh-where': await app.screenshot() });
@@ -1035,8 +1041,8 @@ test("New project lists a host that was never set up, but can't run a project th
   const app = await startedWith(t, LINUX_HOST_NOT_SET_UP_SESSIONS);
 
   // When
-  await app.click('New project');
-  await app.find('SSH host · Add it again, at the same address, to set it up');
+  await app.click({ name: 'New project' });
+  await app.find({ name: 'SSH host · Add it again, at the same address, to set it up' });
 
   // Then
   Screenshots.check({ 'hosts-ssh-where-not-set-up': await app.screenshot() });
@@ -1049,7 +1055,7 @@ test("a project in a container the app can't reach shows the container offline, 
 
   // When
   const app = await folders.startApp({ args: new HeldEvents(folders, []).args });
-  await app.find('build-box is offline');
+  await app.find({ name: 'build-box is offline' });
 
   // Then
   Screenshots.check({ 'hosts-offline': await app.screenshot() });
@@ -1075,7 +1081,7 @@ test("a message in a chat in a container where Claude is signed in gets Claude's
 
   // When
   await app.send('How does the site build?');
-  await app.find(REPLY);
+  await app.find({ name: REPLY });
 
   // Then
   Screenshots.check({ 'hosts-chat-reply': await app.screenshot() });
@@ -1083,14 +1089,14 @@ test("a message in a chat in a container where Claude is signed in gets Claude's
 
 test('a message in a chat in a container without Claude Code ends in a card that shows it being installed there', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await addingContainer(t, { claude: [TURN], held: ['claude-code-downloaded'] });
+  const { app } = await addingContainer(t, { claude: [TURN], held: [new ClaudeCodeDownloaded()] });
   await enterAddress(app, 'localhost');
   await app.click({ selector: 'button', name: 'Sign in later' });
   await createSite(app);
 
   // When
   await app.send('How does the site build?');
-  await app.find('Install Claude Code on localhost');
+  await app.find({ name: 'Install Claude Code on localhost' });
 
   // Then
   Screenshots.check({ 'hosts-chat-installing': await app.screenshot() });
@@ -1100,8 +1106,8 @@ test("Install Claude Code, in a chat's card, installs it in the container and go
   // Given
   const { app, events } = await containerWithoutClaude(t);
   await app.send('How does the site build?');
-  await app.find('Install Claude Code on localhost');
-  events.happen('claude-code-downloaded');
+  await app.find({ name: 'Install Claude Code on localhost' });
+  events.happen(new ClaudeCodeDownloaded());
 
   // When
   await app.click(INSTALL_BUTTON);
@@ -1115,11 +1121,11 @@ test('a session in a container forks into a new one there, right under it', { ti
   // Given
   const app = await signedInSession(t);
   await app.send('How does the site build?');
-  await app.find(REPLY);
+  await app.find({ name: REPLY });
 
   // When
-  await app.click({ name: /^Fork this session/, nth: -1 });
-  await app.find({ selector: '[data-tab-row]', name: /^Fork of How does the site build\?/ });
+  await app.click({ pattern: /^Fork this session/, nth: -1 });
+  await app.find({ selector: '[data-tab-row]', pattern: /^Fork of How does the site build\?/ });
 
   // Then
   Screenshots.check({ 'hosts-forked': await app.screenshot() });
@@ -1131,7 +1137,7 @@ test("the Skills page lists the skills in a container project's own .claude/skil
 
   // When
   await app.click({ selector: 'button', name: 'Skills' });
-  await app.find({ selector: 'button', name: /^db-migrations/ });
+  await app.find({ selector: 'button', pattern: /^db-migrations/ });
 
   // Then
   Screenshots.check({ 'hosts-project-skills': await app.screenshot() });
@@ -1140,11 +1146,11 @@ test("the Skills page lists the skills in a container project's own .claude/skil
 test("Skills in the + menu of a session in a container is disabled, as it's only for sessions on the local machine", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await signedInSession(t);
-  await app.waitForFocus('Prompt');
+  await app.waitForFocus({ name: 'Prompt' });
 
   // When
-  await app.click('Add files or skills');
-  await app.find('Only for sessions on the local machine');
+  await app.click({ name: 'Add files or skills' });
+  await app.find({ name: 'Only for sessions on the local machine' });
 
   // Then
   Screenshots.check({ 'hosts-add-menu-skills': await app.screenshot() });
@@ -1152,13 +1158,13 @@ test("Skills in the + menu of a session in a container is disabled, as it's only
 
 test("a message in a chat in a container where Claude isn't signed in ends in a card that signs it in there", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await localContainer(t, { claude: [TURN], held: ['signed-in'] });
+  const { app } = await localContainer(t, { claude: [TURN], held: [new SignedIn()] });
   await app.click({ selector: 'button', name: 'Sign in later' });
   await createSite(app);
 
   // When
   await app.send('How does the site build?');
-  await app.find('Sign Claude in on localhost');
+  await app.find({ name: 'Sign Claude in on localhost' });
   await app.find(SIGN_IN_BUTTON);
 
   // Then
@@ -1172,8 +1178,8 @@ test("the message goes again by itself, once you've signed Claude in from the ch
   await app.find({ selector: 'button', name: 'Open the page again' });
 
   // When
-  events.happen('signed-in');
-  await app.find(REPLY);
+  events.happen(new SignedIn());
+  await app.find({ name: REPLY });
 
   // Then
   Screenshots.check({ 'hosts-chat-signed-in': await app.screenshot() });
@@ -1183,11 +1189,11 @@ test("a container's menu removes the container, asking first", { timeout: TIMEOU
   // Given
   const app = await offlineHost(t);
   await app.hover({ selector: '[data-host-row]' });
-  await app.click('Container actions for build-box');
+  await app.click({ name: 'Container actions for build-box' });
 
   // When
-  await app.click({ selector: '[role="menuitem"]', name: /^Remove container/ });
-  await app.find('Remove build-box?');
+  await app.click({ selector: '[role="menuitem"]', pattern: /^Remove container/ });
+  await app.find({ name: 'Remove build-box?' });
 
   // Then
   Screenshots.check({ 'hosts-remove-asks': await app.screenshot() });
@@ -1197,12 +1203,12 @@ test('Remove forgets the container, with its projects and their sessions', { tim
   // Given
   const app = await offlineHost(t);
   await app.hover({ selector: '[data-host-row]' });
-  await app.click('Container actions for build-box');
-  await app.click({ selector: '[role="menuitem"]', name: /^Remove container/ });
+  await app.click({ name: 'Container actions for build-box' });
+  await app.click({ selector: '[role="menuitem"]', pattern: /^Remove container/ });
 
   // When
   await app.click({ selector: 'button', name: 'Remove' });
-  await app.waitUntilGone(/build-box/);
+  await app.waitUntilGone({ pattern: /build-box/ });
 
   // Then
   Screenshots.check({ 'hosts-removed': await app.screenshot() });
@@ -1224,7 +1230,7 @@ test('Open in browser opens a page Claude made in a container', { timeout: TIMEO
   const app = await previewedChat(t);
 
   // When
-  await app.click('Open in browser');
+  await app.click({ name: 'Open in browser' });
   const line = await app.waitForPrinted(/Hidden, so not opening \/workspace/);
 
   // Then

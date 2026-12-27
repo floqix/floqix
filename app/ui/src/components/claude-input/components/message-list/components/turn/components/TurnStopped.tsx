@@ -19,7 +19,7 @@ import type { ForkResult } from '@/lib/interfaces/ForkResult';
 // It appears in place, as a reply does.
 interface TurnStoppedProps {
   onRollback?: () => void;
-  onFork?: () => Promise<ForkResult | undefined>;
+  onFork?: () => Promise<ForkResult>;
   working?: boolean;
   waiting?: boolean;
   latest?: boolean;

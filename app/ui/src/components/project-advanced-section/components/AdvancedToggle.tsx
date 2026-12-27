@@ -9,7 +9,7 @@ import { ConcurrencyLimitWords } from '@/lib/concurrencyLimitWords';
 // surprise.
 interface AdvancedToggleProps {
   open: boolean;
-  limit: number | undefined;
+  limit?: number;
   onToggle: () => void;
 }
 

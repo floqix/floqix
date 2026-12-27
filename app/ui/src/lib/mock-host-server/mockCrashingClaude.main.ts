@@ -6,7 +6,7 @@ import { MockHostClaude } from './mockHostClaude.main.ts';
 
 export class MockCrashingClaude extends MockHostClaude {
   start() {
-    this.tell({ type: 'exit', code: null, signal: 'SIGILL' });
+    this.tell({ type: 'exit', signal: 'SIGILL' });
   }
 
   // It has crashed by the time the app writes to it.

@@ -1,6 +1,6 @@
-import { useRef, type RefObject } from 'react';
+import { useRef, type createRef } from 'react';
 import { Dialog } from '@/components/common/dialog/Dialog';
-import type { Host, ProjectFolderSettings } from '@/lib/bridge';
+import type { ProjectFolderSettings, ProjectHost } from '@/lib/bridge';
 import { ProjectSettingsForm } from './components/project-settings-form/ProjectSettingsForm';
 
 // A project's settings (project, on the host named host, if it's on one), in a dialog over
@@ -14,9 +14,9 @@ interface ProjectSettingsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   project: ProjectFolderSettings;
-  host?: Pick<Host, 'id' | 'name' | 'linux'>;
+  host?: ProjectHost;
   forLimit?: boolean;
-  returnFocusTo?: RefObject<HTMLElement | null>;
+  returnFocusTo?: ReturnType<typeof createRef<HTMLElement>>;
   onSave: (settings: ProjectFolderSettings) => void;
 }
 

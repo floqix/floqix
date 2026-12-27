@@ -10,12 +10,13 @@ export class SlashToken {
   private static readonly AFTER_CURSOR = /^\S*/;
 
   // The command being typed in text at cursor, or undefined when there's none.
-  static at(text: string, cursor: number): TypedCommand | undefined {
+  static at(text: string, cursor: number) {
     const found = SlashToken.BEFORE_CURSOR.exec(text.slice(0, cursor));
     if (!found) return undefined;
     const after = SlashToken.AFTER_CURSOR.exec(text.slice(cursor))?.[0] ?? '';
     if (after.includes('/')) return undefined;
     const start = found.index + found[1].length;
-    return { start, end: cursor + after.length, query: found[2], first: text.slice(0, start).trim() === '' };
+    const command: TypedCommand = { start, end: cursor + after.length, query: found[2], first: text.slice(0, start).trim() === '' };
+    return command;
   }
 }

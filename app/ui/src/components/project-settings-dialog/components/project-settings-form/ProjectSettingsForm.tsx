@@ -1,8 +1,8 @@
-import { useId, useRef, useState, type ChangeEvent, type FormEvent, type RefObject } from 'react';
+import { useId, useRef, useState, type ChangeEvent, type FormEvent, type createRef } from 'react';
 import { flushSync } from 'react-dom';
 import { DIALOG_BUTTONS, DialogClose } from '@/components/common/dialog/Dialog';
 import { FormStyles } from '@/components/common/lib/formStyles';
-import type { Host, ProjectFolderSettings } from '@/lib/bridge';
+import type { ProjectFolderSettings, ProjectHost } from '@/lib/bridge';
 import { ProjectFolderField } from '@/components/project-folder-field/ProjectFolderField';
 import { ProjectFolders } from '@/components/project-folder-field/lib/projectFolders';
 import { ProjectAdvancedSection } from '@/components/project-advanced-section/ProjectAdvancedSection';
@@ -25,9 +25,9 @@ const MAX_NAME = 100;
 // cursor in the first of them and Advanced expanded for the limit. Cancel closes the dialog.
 interface ProjectSettingsFormProps {
   project: ProjectFolderSettings;
-  host?: Pick<Host, 'id' | 'name' | 'linux'>;
+  host?: ProjectHost;
   startsOnLimit: boolean;
-  numberRef: RefObject<HTMLInputElement | null>;
+  numberRef: ReturnType<typeof createRef<HTMLInputElement>>;
   onSave: (settings: ProjectFolderSettings) => void;
 }
 
@@ -38,7 +38,7 @@ export function ProjectSettingsForm({ project, host, startsOnLimit, numberRef, o
   const [advancedOpen, setAdvancedOpen] = useState(startsOnLimit);
   // What Save found it couldn't save, until it changes.
   const [nameMissing, setNameMissing] = useState(false);
-  const [folderProblem, setFolderProblem] = useState<string | undefined>(undefined);
+  const [folderProblem, setFolderProblem] = useState<string>();
   const [checking, setChecking] = useState(false);
   const [limitWrong, setLimitWrong] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -64,20 +64,22 @@ export function ProjectSettingsForm({ project, host, startsOnLimit, numberRef, o
     setLimitWrong(false);
   }
 
+  // Whether the folder typed in is there (see ProjectFolders.check).
+  async function checkFolder() {
+    setChecking(true);
+    const found = await ProjectFolders.check(folder, host);
+    setChecking(false);
+    return found;
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (checking) return;
     const missing = name.trim() === '';
     const wrong = !limit.canSave();
-    let path = project.path;
-    let problem: string | undefined;
-    if (folder.trim() !== project.path) {
-      setChecking(true);
-      const found = await ProjectFolders.check(folder, host);
-      setChecking(false);
-      problem = found.error;
-      path = found.path ?? path;
-    }
+    const found = folder.trim() === project.path ? undefined : await checkFolder();
+    const problem = found?.error;
+    const path = found?.path ?? project.path;
     if (!missing && !problem && !wrong) {
       onSave({ name: name.trim(), path, maxConcurrentSessions: limit.limit() });
       return;

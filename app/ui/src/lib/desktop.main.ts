@@ -6,6 +6,7 @@
 // the screen: it only logs what it would open. Its folder picker answers with the folder
 // given as --pick-folder=<folder>, so a check can pick one, or with none.
 import { app, BrowserWindow, dialog, shell, type OpenDialogOptions, type WebContents } from 'electron';
+import type { FolderChoice } from './bridge.ts';
 
 export class Desktop {
   private static readonly HIDDEN = app.commandLine.hasSwitch('hidden');
@@ -49,16 +50,17 @@ export class Desktop {
   }
 
   // Opens the system's folder picker, titled title, over the window of the page that asked
-  // (page), in the folder start when it's given, and resolves with the folder picked, or
-  // null when none was.
-  static async pickFolder(page: WebContents, title: string, start?: string): Promise<string | null> {
+  // (page), in the folder start when it's given, and resolves with the folder picked, if
+  // any (see FolderChoice).
+  static async pickFolder(page: WebContents, title: string, start?: string): Promise<FolderChoice> {
     if (Desktop.HIDDEN) {
       console.log(`Hidden, so not showing the folder picker; picking ${Desktop.PICKED || 'nothing'}`);
-      return Desktop.PICKED || null;
+      return Desktop.PICKED ? { folder: Desktop.PICKED } : {};
     }
     const options: OpenDialogOptions = { title, properties: ['openDirectory'], ...(start !== undefined && { defaultPath: start }) };
     const win = BrowserWindow.fromWebContents(page);
     const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
-    return result.canceled ? null : (result.filePaths[0] ?? null);
+    const folder = result.filePaths[0];
+    return result.canceled || folder === undefined ? {} : { folder };
   }
 }

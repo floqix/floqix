@@ -10,7 +10,7 @@
 // alone, for the app's run, touching no settings. The app makes one for its run.
 import type { PluginContents } from '../../../../lib/bridge.ts';
 import type { ClaudeCommandOutcome } from '../../../../lib/claude-command/claudeCommandRun.main.ts';
-import { type ChangeableScope, ClaudePlugins } from './claudePlugins.main.ts';
+import { ClaudePlugins } from './claudePlugins.main.ts';
 import type { ClaudePluginEntry } from './interfaces/ClaudePluginEntry.main.ts';
 
 export class MockClaudePlugins extends ClaudePlugins {
@@ -81,7 +81,7 @@ export class MockClaudePlugins extends ClaudePlugins {
 
   // Enables or disables the plugin with the ID id, as claude does, which says why not when
   // it already is.
-  protected async enable(id: string, _scope: ChangeableScope, enabled: boolean): Promise<ClaudeCommandOutcome> {
+  protected async enable(id: string, _scope: string, enabled: boolean): Promise<ClaudeCommandOutcome> {
     if (this.enabled.get(id) === enabled) return MockClaudePlugins.ended('', `✘ Failed to ${enabled ? 'enable' : 'disable'} plugin "${id}": Plugin "${id}" is already ${enabled ? 'enabled' : 'disabled'}`);
     this.enabled.set(id, enabled);
     return MockClaudePlugins.ended('');

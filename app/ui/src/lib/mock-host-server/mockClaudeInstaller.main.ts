@@ -6,7 +6,8 @@
 // line the host server prints once it has downloaded Anthropic's installer, or what that
 // installer printed in a container of the app's in December 2026. A stage that fails ends it,
 // in the words the host gives, where the real one would say why.
-import type { ProcessEvent, ProcessEventBody } from '../../../../host/src/protocol.ts';
+import type { ProcessEvent } from '../../../../host/src/interfaces/ProcessEvent.ts';
+import type { ProcessEventBody } from '../../../../host/src/interfaces/ProcessEventBody.ts';
 import type { InstallStage } from '../bridge.ts';
 import type { MockHost } from '../interfaces/MockHost.main.ts';
 
@@ -45,11 +46,11 @@ export class MockClaudeInstaller {
       this.tell({ type: 'stdout', data: printed });
     }
     this.host.install = undefined;
-    this.end({ type: 'exit', code: 0, signal: null });
+    this.end({ type: 'exit', code: 0 });
   }
 
   kill() {
-    this.end({ type: 'exit', code: null, signal: 'SIGTERM' });
+    this.end({ type: 'exit', signal: 'SIGTERM' });
   }
 
   // Ends it at stage, which failed, for the reason why: a download that fails says so on
@@ -57,15 +58,15 @@ export class MockClaudeInstaller {
   private fail(stage: InstallStage, why: string) {
     if (stage === 'set-up') this.tell({ type: 'stdout', data: `✘ Couldn't install Claude Code\n\n${why}\n\n\nTry running with --force to override checks\n` });
     else this.tell({ type: 'stderr', data: `${why}\n` });
-    this.end({ type: 'exit', code: 1, signal: null });
+    this.end({ type: 'exit', code: 1 });
   }
 
-  private end(exit: ProcessEventBody) {
+  private end<Body extends ProcessEventBody>(exit: Body) {
     this.tell(exit);
     this.ended = true;
   }
 
-  private tell(body: ProcessEventBody) {
+  private tell<Body extends ProcessEventBody>(body: Body) {
     if (!this.ended) this.onEvent({ process: this.name, seq: ++this.events, ...body });
   }
 }

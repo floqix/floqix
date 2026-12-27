@@ -10,9 +10,19 @@
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
-import { HeldEvents, type OutsideEvent } from './lib/heldEvents.ts';
+import { HeldEvents } from './lib/heldEvents.ts';
 import type { AppOptions } from './lib/interfaces/AppOptions.ts';
 import type { NamedScreenshots } from './lib/interfaces/NamedScreenshots.ts';
+import { ClaudeCodeDownloaded } from './lib/outside-events/claudeCodeDownloaded.ts';
+import { ClaudeCodeSetUp } from './lib/outside-events/claudeCodeSetUp.ts';
+import { CommandRan } from './lib/outside-events/commandRan.ts';
+import { DockerRunning } from './lib/outside-events/dockerRunning.ts';
+import { Downloaded } from './lib/outside-events/downloaded.ts';
+import { InstallerDownloaded } from './lib/outside-events/installerDownloaded.ts';
+import type { OutsideEvent } from './lib/outside-events/outsideEvent.ts';
+import { Restarted } from './lib/outside-events/restarted.ts';
+import { Started } from './lib/outside-events/started.ts';
+import { Updated } from './lib/outside-events/updated.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { SetupStepCrops } from './lib/setupStepCrops.ts';
 import { Turn } from './lib/turn.ts';
@@ -21,16 +31,16 @@ const TIMEOUT = 300_000;
 
 // New project's row that adds a container or a host, and in the step it goes on to, the tiles
 // that add a container and an SSH host. Each is named by its text, from its start.
-const ADD_HOST_ROW = { selector: 'button', name: /^Add a container or host/ };
-const CONTAINER_TILE = { selector: 'button', name: /^Container The app's container/ };
-const SSH_HOST_TILE = { selector: 'button', name: /^SSH host A Linux host/ };
+const ADD_HOST_ROW = { selector: 'button', pattern: /^Add a container or host/ };
+const CONTAINER_TILE = { selector: 'button', pattern: /^Container The app's container/ };
+const SSH_HOST_TILE = { selector: 'button', pattern: /^SSH host A Linux host/ };
 
 // In what adds either, the fields for the host's address and its port; the command to run there,
 // which holds the app's own key and a one-time pairing code, both generated afresh in each test;
 // and its Copy, once the app has the key, which says Copied for a moment.
 const ADDRESS_FIELD = { selector: 'input', name: 'Hostname or IP address' };
 const PORT_FIELD = { selector: 'input[inputmode="numeric"]' };
-const COMMAND = { selector: 'code', name: /ssh-ed25519/ };
+const COMMAND = { selector: 'code', pattern: /ssh-ed25519/ };
 const COPY_BUTTON = { selector: 'button:enabled', name: 'Copy' };
 const COPIED = { selector: 'button', name: 'Copied' };
 
@@ -60,13 +70,13 @@ type FailingStep = { event: OutsideEvent; why: string; says: RegExp; shows: stri
 // The steps that get the app's container running on the local machine, once Docker answers.
 const CONTAINER_STEPS: FailingStep[] = [
   {
-    event: 'downloaded',
+    event: new Downloaded(),
     why: 'failed to resolve reference "ghcr.io/floqix/floqix:latest": failed to do request: Head "https://ghcr.io/v2/floqix/floqix/manifests/latest": dial tcp: lookup ghcr.io: no such host',
     says: /^The container's image didn't download/,
     shows: 'download-failed',
   },
   {
-    event: 'started',
+    event: new Started(),
     why: "docker: Error response from daemon: failed to set up container networking: network bridge not found\n\nRun 'docker run --help' for more information",
     says: /^The container didn't start/,
     shows: 'start-failed',
@@ -76,19 +86,19 @@ const CONTAINER_STEPS: FailingStep[] = [
 // The steps that install Claude Code, once the app has looked for it.
 const INSTALL_STEPS: FailingStep[] = [
   {
-    event: 'installer-downloaded',
+    event: new InstallerDownloaded(),
     why: 'curl: (6) Could not resolve host: claude.ai',
     says: /^Couldn't install Claude Code there: curl: \(6\) Could not resolve host: claude\.ai/,
     shows: 'installer-failed',
   },
   {
-    event: 'claude-code-downloaded',
+    event: new ClaudeCodeDownloaded(),
     why: 'curl: (6) Could not resolve host: downloads.claude.ai',
     says: /^Couldn't install Claude Code there: curl: \(6\) Could not resolve host: downloads\.claude\.ai/,
     shows: 'install-failed',
   },
   {
-    event: 'claude-code-set-up',
+    event: new ClaudeCodeSetUp(),
     why: "ENOTDIR: not a directory, mkdir '/home/claude/.local/share/claude/versions'",
     says: /^Couldn't install Claude Code there: ENOTDIR/,
     shows: 'set-up-failed',
@@ -107,7 +117,7 @@ const REMOTE_KINDS = [
 const CONNECTION_FAILURES: { what: string; address: string; held?: OutsideEvent[]; says: RegExp; shows: string }[] = [
   { what: "a hostname that can't be resolved", address: 'build-box.invalid', says: /^Couldn't resolve the hostname build-box\.invalid/, shows: 'unresolved' },
   { what: "a host that doesn't answer", address: '192.0.2.10', says: /^Still no answer from 192\.0\.2\.10/, shows: 'no-answer' },
-  { what: 'a host where nothing is listening on the port', address: 'build-box', held: ['command-ran'], says: /^Nothing is listening on port 2222 yet/, shows: 'not-listening' },
+  { what: 'a host where nothing is listening on the port', address: 'build-box', held: [new CommandRan()], says: /^Nothing is listening on port 2222 yet/, shows: 'not-listening' },
   { what: "another SSH server on the port, which refuses the app's key", address: 'lab-port-in-use', says: /^lab-port-in-use hasn't authorized the app's key/, shows: 'unauthorized' },
   { what: 'a pairing code that has expired', address: 'lab-code-expired', says: /^The one-time pairing code has expired/, shows: 'code-expired' },
   { what: 'a host server from a newer version of the app', address: '198.51.100.10', says: /on 198\.51\.100\.10 is from a newer version of Floqix/, shows: 'failed' },
@@ -144,7 +154,7 @@ async function hostsOn(t: TestContext, { held = [], hostVersion, ...options }: H
   await app.click({ selector: 'button', name: 'In development' });
   await app.click({ selector: '[role="switch"]', name: 'Containers and hosts' });
   await app.find({ selector: '[role="switch"][aria-checked="true"]', name: 'Containers and hosts' });
-  await app.click({ selector: '[data-tab-row]', name: /^Session 1/ });
+  await app.click({ selector: '[data-tab-row]', pattern: /^Session 1/ });
   await app.waitUntilGone({ selector: 'button', name: 'In development' });
   return { app, events };
 }
@@ -153,7 +163,7 @@ async function hostsOn(t: TestContext, { held = [], hostVersion, ...options }: H
 // the host's address.
 async function adding(t: TestContext, tile: typeof CONTAINER_TILE, options: HostOptions = {}) {
   const { app, events } = await hostsOn(t, options);
-  await app.click('New project');
+  await app.click({ name: 'New project' });
   await app.click(ADD_HOST_ROW);
   await app.click(tile);
   await app.find(ADDRESS_FIELD);
@@ -193,8 +203,8 @@ async function closeNewProject(app: App) {
 // Opens the Hosts page from app's sidebar, and waits until the local machine has been checked,
 // which it is as the page opens.
 async function openHosts(app: App) {
-  await app.click({ selector: 'nav button', name: /^Hosts/ });
-  await app.find({ name: 'Healthy', within: { selector: 'tbody tr', name: /^Local machine/ } });
+  await app.click({ selector: 'nav button', pattern: /^Hosts/ });
+  await app.find({ name: 'Healthy', within: { selector: 'tbody tr', pattern: /^Local machine/ } });
 }
 
 // Opens the own page of the host called name, in app, in a window high enough for the whole page.
@@ -210,7 +220,7 @@ async function openHostPage(app: App, name: string) {
 async function failAtEach(app: App, events: HeldEvents, steps: FailingStep[], place: string) {
   const screenshots: NamedScreenshots = {};
   for (const { event, says, shows } of steps) {
-    await app.find(says);
+    await app.find({ pattern: says });
     const name = `${place}-${shows}`;
     screenshots[name] = await app.screenshot({ crops: cropsOf(name) });
     events.happen(event);
@@ -225,7 +235,7 @@ test("an address that can't be a host's says so under it", { timeout: TIMEOUT },
 
   // When
   await enterAddress(app, 'build box');
-  await app.find("build box isn't a valid hostname or IP address.");
+  await app.find({ name: "build box isn't a valid hostname or IP address." });
 
   // Then
   Screenshots.check({ 'hosts-address-invalid': await app.screenshot({ mask: [COMMAND] }) });
@@ -233,14 +243,14 @@ test("an address that can't be a host's says so under it", { timeout: TIMEOUT },
 
 test("a port that an SSH host's user can't listen on says so under it", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await adding(t, SSH_HOST_TILE, { held: ['command-ran'] });
+  const { app } = await adding(t, SSH_HOST_TILE, { held: [new CommandRan()] });
   await enterAddress(app, 'build-box');
 
   // When
   // Twice, which selects the port there, for the one typed to take its place.
   await app.click(PORT_FIELD, { count: 2 });
   await app.type('22');
-  await app.find(/^The port must be a number from 1024 to 65535/);
+  await app.find({ pattern: /^The port must be a number from 1024 to 65535/ });
 
   // Then
   Screenshots.check({ 'hosts-ssh-port-invalid': await app.screenshot({ mask: [COMMAND] }) });
@@ -253,7 +263,7 @@ test("the command to run on a host is replaced by why the app has no SSH key for
 
   // When
   const { app } = await adding(t, CONTAINER_TILE, { path });
-  await app.find(/^ssh-keygen isn't installed/);
+  await app.find({ pattern: /^ssh-keygen isn't installed/ });
 
   // Then
   Screenshots.check({ 'hosts-key-failed': await app.screenshot() });
@@ -261,11 +271,11 @@ test("the command to run on a host is replaced by why the app has no SSH key for
 
 test("on the local machine, Add a container says when Docker isn't running, and what to do about it", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await adding(t, CONTAINER_TILE, { held: ['docker-running'] });
+  const { app } = await adding(t, CONTAINER_TILE, { held: [new DockerRunning()] });
 
   // When
   await enterAddress(app, 'localhost');
-  await app.find("Docker isn't running");
+  await app.find({ name: "Docker isn't running" });
 
   // Then
   Screenshots.check({ 'hosts-docker-stopped': await app.screenshot() });
@@ -283,8 +293,8 @@ test('each step that sets up a container on the local machine says why it failed
   await app.find(SIGN_IN_BUTTON);
   // Opens the steps, all done now, in a window high enough for them.
   await app.resize(800, 960);
-  await app.click({ selector: 'button', name: /^3 steps done/ });
-  await app.click({ selector: 'button', name: /^4 steps done/ });
+  await app.click({ selector: 'button', pattern: /^3 steps done/ });
+  await app.click({ selector: 'button', pattern: /^4 steps done/ });
 
   // Then
   Screenshots.check({ ...failed, 'hosts-tried-again': await app.screenshot({ crops: cropsOf('hosts-tried-again') }) });
@@ -305,7 +315,7 @@ for (const { kind, tile, shows: start } of REMOTE_KINDS) {
 
       // When
       await enterAddress(app, address);
-      await app.find(says);
+      await app.find({ pattern: says });
 
       // Then
       const name = `${start}-${shows}`;
@@ -321,7 +331,7 @@ test("Install Claude Code fails at its first step when claude on the host can't 
 
   // When
   await enterAddress(app, 'lab-crashing-claude');
-  await app.find(/^Couldn't ask claude there whether it's signed in/);
+  await app.find({ pattern: /^Couldn't ask claude there whether it's signed in/ });
 
   // Then
   Screenshots.check({ 'hosts-look-failed': await app.screenshot({ mask: [COMMAND] }) });
@@ -336,7 +346,7 @@ test("a code that isn't whole says so, and asks for it again", { timeout: TIMEOU
   await app.click(CODE_FIELD);
   await app.type('the-start-of-a-code');
   await app.press('Enter');
-  await app.find(/That doesn't look like the full code/);
+  await app.find({ pattern: /That doesn't look like the full code/ });
 
   // Then
   Screenshots.check({ 'hosts-code-in-part': await app.screenshot() });
@@ -351,7 +361,7 @@ test("a code that Claude doesn't accept says why, with both ways to sign in agai
   await app.click(CODE_FIELD);
   await app.type('wrong#code');
   await app.press('Enter');
-  await app.find(/That code wasn't accepted/);
+  await app.find({ pattern: /That code wasn't accepted/ });
   await app.find(SIGN_IN_BUTTON);
 
   // Then
@@ -362,7 +372,7 @@ test("a chat's card says why it couldn't install Claude Code in the container, w
   // Given
   const { app } = await containerWithoutClaude(t);
   await app.click({ selector: 'button', name: 'Sign in later' });
-  await app.click('My project');
+  await app.click({ name: 'My project' });
   await app.type('Site');
   await app.click({ selector: 'button', name: 'Create project' });
   await app.send('How does the site build?');
@@ -386,7 +396,7 @@ test('each step that updates the container on the local machine says why it fail
   // When
   await app.click(UPDATE_BUTTON);
   const failed = await failAtEach(app, events, CONTAINER_STEPS, 'hosts-page-update');
-  await app.find('localhost is up to date');
+  await app.find({ name: 'localhost is up to date' });
 
   // Then
   Screenshots.check(failed);
@@ -397,7 +407,7 @@ test("a container on a remote host that couldn't update itself says why, with th
   const { app, events } = await added(t, CONTAINER_TILE, 'build-box', { claude: [TURN], hostVersion: OLDER_VERSION });
   await closeNewProject(app);
   await openHosts(app);
-  events.fail('updated', "Couldn't download the latest version of the host server: curl: (6) Could not resolve host: floqix.com");
+  events.fail(new Updated(), "Couldn't download the latest version of the host server: curl: (6) Could not resolve host: floqix.com");
   await app.click(UPDATE_BUILD_BOX);
 
   // When
@@ -410,7 +420,7 @@ test("a container on a remote host that couldn't update itself says why, with th
 
 test("an SSH host that hasn't come back from the restart that ends its update says so, with the command that updates it instead", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await added(t, SSH_HOST_TILE, 'build-box', { claude: [TURN], hostVersion: OLDER_VERSION, held: ['restarted'] });
+  const { app } = await added(t, SSH_HOST_TILE, 'build-box', { claude: [TURN], hostVersion: OLDER_VERSION, held: [new Restarted()] });
   await closeNewProject(app);
   await openHosts(app);
   await app.shortenLongWaits();
@@ -418,9 +428,9 @@ test("an SSH host that hasn't come back from the restart that ends its update sa
 
   // When
   await app.click(UPDATE_BUTTON);
-  await app.find('Still no answer from build-box');
+  await app.find({ name: 'Still no answer from build-box' });
   // The app tries it again every few seconds, and from then on waits for an answer.
-  await app.find({ name: 'Connecting', within: { selector: 'tbody tr', name: /^build-box/ } });
+  await app.find({ name: 'Connecting', within: { selector: 'tbody tr', pattern: /^build-box/ } });
 
   // Then
   Screenshots.check({ 'hosts-page-update-overdue': await app.screenshot({ mask: [COMMAND] }) });
@@ -433,7 +443,7 @@ test("a container's own page says when Claude Code isn't installed in it, with R
 
   // When
   await openHostPage(app, 'localhost');
-  await app.find('Not installed');
+  await app.find({ name: 'Not installed' });
 
   // Then
   Screenshots.check({ 'host-page-no-claude-code': await app.screenshot() });
@@ -443,12 +453,12 @@ test("an SSH host's own page says when Claude can't reach Anthropic from there, 
   // Given
   const { app } = await added(t, SSH_HOST_TILE, 'lab-no-internet-low-memory', { claude: [TURN] });
   await app.click(SIGN_IN_BUTTON);
-  await app.find('Claude is signed in as you@example.com.');
+  await app.find({ name: 'Claude is signed in as you@example.com.' });
   await closeNewProject(app);
 
   // When
   await openHostPage(app, 'lab-no-internet-low-memory');
-  await app.find(/^Couldn't connect to api\.anthropic\.com/);
+  await app.find({ pattern: /^Couldn't connect to api\.anthropic\.com/ });
 
   // Then
   Screenshots.check({ 'host-page-no-internet': await app.screenshot() });
@@ -461,7 +471,7 @@ test("an SSH host's own page says when programs there don't exit, nor claude ans
 
   // When
   await openHostPage(app, 'lab-hanging');
-  await app.find(/^A program didn't exit/);
+  await app.find({ pattern: /^A program didn't exit/ });
 
   // Then
   Screenshots.check({ 'host-page-hanging': await app.screenshot() });

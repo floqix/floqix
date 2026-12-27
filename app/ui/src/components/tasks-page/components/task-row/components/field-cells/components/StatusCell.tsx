@@ -70,7 +70,7 @@ export function StatusCell({ task, toDoNote, onChange }: StatusCellProps) {
             label={`Status of ${displayId}: ${status.label}`}
             status={task.status}
             toDoNote={toDoNote}
-            look="split"
+            split
             onChange={handleStatusChange}
           >
             <ChevronDown size={12} aria-hidden="true" />
@@ -82,7 +82,6 @@ export function StatusCell({ task, toDoNote, onChange }: StatusCellProps) {
           label={`Status of ${displayId}: ${status.label}`}
           status={task.status}
           toDoNote={toDoNote}
-          look="cell"
           onChange={handleStatusChange}
         >
           <StatusIcon status={status} />

@@ -29,9 +29,9 @@ const ROLLING_BACK = 'Rolling back…';
 interface RollbackDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  preview: RollbackPreview | undefined;
+  preview?: RollbackPreview;
   busy: boolean;
-  error: string | undefined;
+  error?: string;
   onConfirm: () => void;
 }
 
@@ -45,7 +45,7 @@ export function RollbackDialog({ open, onOpenChange, preview, busy, error, onCon
     const changing = files.length === 0 ? 'No files have changed since then.' : `${files.length} ${files.length === 1 ? 'file' : 'files'} will change.`;
     detail = `${changing} Changes made by commands it ran stay as they are. This cannot be undone.`;
   } else {
-    detail = `Files can't be restored: ${preview.unavailable.replace(/\.$/, '')}. The conversation from this turn on is removed from its context, so it won't know about anything you or it said since. Files it already changed are left exactly as they are; only the conversation is rolled back. This cannot be undone.`;
+    detail = `Files can't be restored: ${(preview.unavailable ?? '').replace(/\.$/, '')}. The conversation from this turn on is removed from its context, so it won't know about anything you or it said since. Files it already changed are left exactly as they are; only the conversation is rolled back. This cannot be undone.`;
   }
 
   return (

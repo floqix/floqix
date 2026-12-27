@@ -28,12 +28,17 @@ export class ModelReplies {
 
   // The tool that it uses next for message, once it has used as many as used says, or undefined
   // when it's to reply.
-  nextToolCall(message: string, used: number): ToolCall | undefined {
+  nextToolCall(message: string, used: number) {
     return this.toolCalls.get(message)?.[used];
   }
 
   // What it says to message, in the parts it comes in.
-  parts(message: string): AsyncIterable<string> | Iterable<string> {
-    return this.held.get(message)?.parts() ?? [ModelReplies.to(message)];
+  parts(message: string) {
+    return this.held.get(message)?.parts() ?? ModelReplies.whole(ModelReplies.to(message));
+  }
+
+  // text, in one part.
+  private static async *whole(text: string) {
+    yield text;
   }
 }

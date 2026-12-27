@@ -1,13 +1,17 @@
-import { useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import { createRef, useRef, useState, type KeyboardEvent } from 'react';
 import { SidePanelCorner } from '@/components/claude-input/components/chat-side-panel/lib/sidePanelCorner';
 import { LineCounts } from '@/components/claude-input/components/LineCounts';
 import { PermissionButtons } from '@/components/claude-input/components/permission-buttons/PermissionButtons';
 import { ProposedDiff } from '@/components/claude-input/components/proposed-diff/ProposedDiff';
+import { PanelDiffPlace } from '@/components/claude-input/components/proposed-diff/lib/diff-place/panelDiffPlace';
 import { StopKeys } from '@/components/claude-input/lib/stopKeys';
 import { PathLine } from '@/components/common/path-line/PathLine';
-import type { PermissionDecision, PermissionRequest } from '@/lib/bridge';
+import type { PermissionRequest } from '@/lib/bridge';
 import type { AskedChange } from '@/lib/interfaces/AskedChange';
 import { AnswerNote } from './components/AnswerNote';
+
+// Where the tab shows a change (see ProposedDiff).
+const IN_PANEL = new PanelDiffPlace();
 
 // The side panel's Changes tab, as the user picked from a design review: all of the change to a
 // file that Claude last asked you to allow (asked; see LatestChange), which Open diff on the
@@ -35,13 +39,13 @@ import { AnswerNote } from './components/AnswerNote';
 // under it where there's no room.
 interface ChangeViewProps {
   asked: AskedChange;
-  request: PermissionRequest | undefined;
+  request?: PermissionRequest;
   answering: boolean;
-  error: string | undefined;
+  error?: string;
   shown: boolean;
   covering: boolean;
-  boxRef: RefObject<HTMLDivElement | null>;
-  onAnswer: (decision: PermissionDecision) => void;
+  boxRef: ReturnType<typeof createRef<HTMLDivElement>>;
+  onAnswer: (decision: string) => void;
 }
 
 export function ChangeView({ asked, request, answering, error, shown, covering, boxRef, onAnswer }: ChangeViewProps) {
@@ -81,7 +85,7 @@ export function ChangeView({ asked, request, answering, error, shown, covering, 
           key={id}
           className="flex min-h-0 flex-1 animate-in flex-col border-t border-border transition-none duration-200 fade-in-0 motion-reduce:animate-none"
         >
-          <ProposedDiff change={change} place="panel" waiting={waiting} boxRef={boxRef} />
+          <ProposedDiff change={change} place={IN_PANEL} waiting={waiting} boxRef={boxRef} />
         </div>
       )}
       {covering && request && (

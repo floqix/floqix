@@ -16,9 +16,6 @@ const TIMEOUT = 300_000;
 // dots beat, and its timer counts.
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
-// How long Claude worked, once it has, which takes in how long the test took to answer.
-const WORKED_TIME = { name: /^\d+s$/, within: { name: /^Worked for \d+s$/ } };
-
 // The questions Claude asks: one with an option it recommends, one whose options have
 // previews, and one where you may pick more than one.
 const QUESTIONS = [
@@ -85,7 +82,7 @@ const ANSWERED = askingTurn(
 async function asking(t: TestContext, turn: TurnLine[] = ANSWERED) {
   const app = await AppFolders.make(t).startApp({ claude: [turn] });
   await app.send('Draw up a watering rota for the summer');
-  await app.find('How should the watering rota go out?');
+  await app.find({ name: 'How should the watering rota go out?' });
   return app;
 }
 
@@ -95,7 +92,7 @@ test('Claude asks its questions in the conversation, one at a time, and the text
 
   // When
   await app.send('Draw up a watering rota for the summer');
-  await app.find('How should the watering rota go out?');
+  await app.find({ name: 'How should the watering rota go out?' });
 
   // Then
   Screenshots.check({ 'questions-asked': await app.screenshot({ mask: [THINKING_ROW] }) });
@@ -108,7 +105,7 @@ test("Next goes on to the next question, whose options' previews show beside the
 
   // When
   await app.click({ selector: 'button', name: 'Next' });
-  await app.find('How should the rota look?');
+  await app.find({ name: 'How should the rota look?' });
 
   // Then
   Screenshots.check({ 'questions-preview': await app.screenshot({ mask: [THINKING_ROW] }) });
@@ -119,7 +116,7 @@ test("in the narrowest window, an option's preview shows under the options", { t
   const app = await asking(t);
   await app.click({ selector: '[role="radio"]', name: 'By email' });
   await app.click({ selector: 'button', name: 'Next' });
-  await app.find('How should the rota look?');
+  await app.find({ name: 'How should the rota look?' });
 
   // When
   await app.resize(App.NARROWEST, 600);
@@ -133,8 +130,8 @@ test('Other, under the options, takes an answer of your own', { timeout: TIMEOUT
   const app = await asking(t);
 
   // When
-  await app.click({ selector: 'label', name: /^Other/ });
-  await app.waitForFocus('Your own answer');
+  await app.click({ selector: 'label', pattern: /^Other/ });
+  await app.waitForFocus({ name: 'Your own answer' });
   await app.type('By email, with a sheet on the noticeboard for the gardeners who have none');
 
   // Then
@@ -144,12 +141,12 @@ test('Other, under the options, takes an answer of your own', { timeout: TIMEOUT
 test('in the card, a number key picks an option and Enter goes on', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await asking(t);
-  await app.click('How should the watering rota go out?');
+  await app.click({ name: 'How should the watering rota go out?' });
 
   // When
   await app.press('1');
   await app.press('Enter');
-  await app.find('How should the rota look?');
+  await app.find({ name: 'How should the rota look?' });
 
   // Then
   Screenshots.check({ 'questions-preview': await app.screenshot({ mask: [THINKING_ROW] }) });
@@ -170,14 +167,14 @@ test('Send answers gives Claude your answers, which stay in the conversation und
   await app.click({ selector: 'button', name: 'Send answers' });
   // Claude's turn has ended once its answer has its "Worked for", and the line has moved
   // into the answer with the rest of the turn's steps.
-  await app.find(/^Worked for \d+s$/);
+  await app.find({ pattern: /^Worked for \d+s$/ });
 
   // When
-  await app.click('Answered 3 questions');
-  await app.find('Vegetable beds, Herb spiral');
+  await app.click({ name: 'Answered 3 questions' });
+  await app.find({ name: 'Vegetable beds, Herb spiral' });
 
   // Then
-  Screenshots.check({ 'questions-answered': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'questions-answered': await app.screenshot() });
 });
 
 test('a message sent from the text box while Claude asks answers its questions in your own words', { timeout: TIMEOUT }, async (t) => {
@@ -187,10 +184,10 @@ test('a message sent from the text box while Claude asks answers its questions i
 
   // When
   await app.send(reply);
-  await app.find("I'll put a list on the noticeboard.");
+  await app.find({ name: "I'll put a list on the noticeboard." });
 
   // Then
-  Screenshots.check({ 'questions-replied': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'questions-replied': await app.screenshot() });
 });
 
 test("Skip tells Claude you'd rather not answer, and stops it", { timeout: TIMEOUT }, async (t) => {
@@ -199,9 +196,9 @@ test("Skip tells Claude you'd rather not answer, and stops it", { timeout: TIMEO
 
   // When
   // The button shows its key, Esc, after its name.
-  await app.click({ selector: 'button', name: /^Skip/ });
-  await app.find('You stopped Claude');
+  await app.click({ selector: 'button', pattern: /^Skip/ });
+  await app.find({ name: 'You stopped Claude' });
 
   // Then
-  Screenshots.check({ 'questions-skipped': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'questions-skipped': await app.screenshot() });
 });

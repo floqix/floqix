@@ -6,7 +6,7 @@ import { EventTime } from '../../../lib/eventTime';
 // "Removed –" would read as a status.
 interface EventDateProps {
   name: string;
-  at: number | undefined;
+  at?: number;
   none?: string;
 }
 

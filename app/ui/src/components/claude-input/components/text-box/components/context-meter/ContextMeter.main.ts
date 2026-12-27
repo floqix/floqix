@@ -14,7 +14,7 @@ import type { ModelUsage } from '../../../../../../lib/claude-client/interfaces/
 export function contextOf(
   result: { usage?: TurnUsage; modelUsage?: Record<string, ModelUsage> },
   model?: string,
-): ContextReading | undefined {
+) {
   const requests = result.usage?.iterations;
   const last = requests?.length ? requests.at(-1) : result.usage;
   const models = Object.values(result.modelUsage ?? {});
@@ -23,5 +23,6 @@ export function contextOf(
   const main = (model === undefined ? undefined : result.modelUsage?.[model]) ?? models.sort((a, b) => read(b) - read(a))[0];
   if (!last || !main?.contextWindow) return undefined;
   const used = (last.input_tokens ?? 0) + (last.cache_creation_input_tokens ?? 0) + (last.cache_read_input_tokens ?? 0);
-  return { used, window: main.contextWindow };
+  const reading: ContextReading = { used, window: main.contextWindow };
+  return reading;
 }

@@ -1,6 +1,6 @@
 import { ReorderItem, ReorderList } from '@/components/common/reorder-list/ReorderList';
 import type { Tab } from '@/lib/bridge';
-import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
+import type { Sessions } from '@/components/sidebar/services/sessions/sessions';
 import { SidebarTab } from './components/sidebar-tab/SidebarTab';
 import { SelectedRowInView } from './lib/selectedRowInView';
 
@@ -8,7 +8,7 @@ import { SelectedRowInView } from './lib/selectedRowInView';
 // sessions in no project under Sessions (SessionsSection), and a project's under it
 // (ProjectsSection), so a session looks and works the same wherever it is. Each is a
 // row showing what Claude is doing in it (SidebarTab); selectedId is the one you're in,
-// whose row is kept in view as it's selected and when the list shows, or null while
+// whose row is kept in view as it's selected and when the list shows, or undefined while
 // you're in none, as while the Performance page is open.
 //
 // A session can be selected, renamed or deleted from its row, which it reports through
@@ -31,8 +31,8 @@ import { SelectedRowInView } from './lib/selectedRowInView';
 // goes.
 interface SessionListProps {
   tabs: Tab[];
-  selectedId: number | null;
-  positionInLineOf: (tab: Tab) => PositionInLine | undefined;
+  selectedId?: number;
+  positionInLineOf: Sessions['positionInLineOf'];
   onSelectTab: (id: number) => void;
   onRenameTab: (id: number, title: string) => void;
   onDeleteTab: (id: number) => void;

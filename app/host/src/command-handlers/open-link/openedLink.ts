@@ -4,7 +4,8 @@
 // packaging/ssh-host/floqix-browser), and this hands the link to the server, which sends it to
 // the app (see openLink in Requests).
 import net from 'node:net';
-import { Protocol, type Method, type Response } from '../../protocol.ts';
+import { Protocol, type Method } from '../../protocol.ts';
+import type { Response } from '../../interfaces/Response.ts';
 import type { Requests } from '../../interfaces/Requests.ts';
 
 export class OpenedLink {
@@ -16,7 +17,7 @@ export class OpenedLink {
       OpenedLink.request(2, 'openLink', { process, url }),
     ];
     for (const answer of await OpenedLink.answersTo(requests, socketPath)) {
-      if ('error' in answer) throw new Error(`the server rejected the link: ${answer.error.message}`);
+      if (answer.error) throw new Error(`the server rejected the link: ${answer.error.message}`);
     }
   }
 

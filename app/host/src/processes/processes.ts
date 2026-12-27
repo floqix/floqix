@@ -29,7 +29,8 @@ import type { StartedProcess } from '../interfaces/StartedProcess.ts';
 import type { StartInfo } from './interfaces/StartInfo.ts';
 import { ListenerAttachment } from './listenerAttachment.ts';
 import { ProcessFiles } from './processFiles.ts';
-import { Protocol, type ProcessEventBody, type Signal } from '../protocol.ts';
+import type { ProcessEventBody } from '../interfaces/ProcessEventBody.ts';
+import { Protocol, type Signal } from '../protocol.ts';
 import { RealClaudeCli } from '../claude-cli/realClaudeCli.ts';
 import { RealClaudeInstaller } from '../claude-installer/realClaudeInstaller.ts';
 import { Refusal } from '../refusal.ts';
@@ -84,7 +85,7 @@ export class Processes {
     const last = proc.events.last();
     const exit = last === undefined ? undefined : ProcessFiles.endOf(last);
     if (exit) proc.exit = exit;
-    else this.record(proc, { type: 'exit', code: null, signal: null, lost: true });
+    else this.record(proc, { type: 'exit', lost: true });
     proc.events.close();
     proc.ended.resolve();
     return proc;
@@ -113,7 +114,7 @@ export class Processes {
   // the process's file, and sends it to those that follow the process. An event that
   // can't be kept, as when the disk is full, isn't sent either, so the sequence numbers
   // sent are always those kept.
-  private record(proc: Process, body: ProcessEventBody) {
+  private record<Body extends ProcessEventBody>(proc: Process, body: Body) {
     const line = JSON.stringify({ method: 'event', params: { process: proc.name, seq: proc.events.count() + 1, ...body } });
     try {
       proc.events.append(line);
@@ -122,7 +123,7 @@ export class Processes {
       this.eventBus.publish(new ProcessEventLostEvent(proc.name));
       return;
     }
-    if (body.type === 'exit') proc.exit = { code: body.code, signal: body.signal, ...(body.lost ? { lost: true } : {}) };
+    if (Protocol.isExit(body)) proc.exit = ProcessFiles.exitIn(body);
     for (const listener of proc.listeners) listener.send(`${line}\n`);
   }
 
@@ -203,7 +204,8 @@ export class Processes {
     // After all its output. When it couldn't start, it has no pid, and the code Node gives
     // is Node's own, for the error before it, not one claude exited with.
     child.on('close', (code, signal) => {
-      this.record(proc, { type: 'exit', code: child.pid === undefined ? null : code, signal, ...(this.isStopping ? { lost: true } : {}) });
+      const exitCode = child.pid === undefined || code === null ? {} : { code };
+      this.record(proc, { type: 'exit', ...exitCode, ...(signal === null ? {} : { signal }), ...(this.isStopping ? { lost: true } : {}) });
       proc.child = undefined;
       proc.events.close();
       proc.ended.resolve();

@@ -22,7 +22,7 @@ export class HostFirewall {
 
   // The raw table comes before the rules that Docker publishes a container's port with. What the
   // host sends itself never goes through the firewall.
-  private static change(how: '--insert' | '--delete', port: number) {
+  private static change(how: string, port: number) {
     return `iptables --table raw ${how} PREROUTING ! --in-interface lo --protocol tcp --dport ${port} --jump DROP`;
   }
 }

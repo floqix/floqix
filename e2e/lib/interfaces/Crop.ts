@@ -1,4 +1,4 @@
-import type { Target } from '../app/pageElements.ts';
+import type { Target } from '../app/interfaces/Target.ts';
 
 // A crop of a screenshot for a component's screenshots/ folder, one way the component can
 // look (see "A component's screenshots" in app/ui/CLAUDE.md), as a test asks for it with

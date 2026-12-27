@@ -3,6 +3,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CommitMessage } from './commitMessage.ts';
+import { ListBlock } from './listBlock.ts';
+import { ParagraphBlock } from './paragraphBlock.ts';
+import { TrailersBlock } from './trailersBlock.ts';
 
 test("the title is the message's first line", () => {
   // Given
@@ -46,7 +49,7 @@ test("a paragraph's lines, wrapped at 72 characters, are joined", () => {
 
   // Then
   assert.deepEqual(blocks, [
-    { kind: 'paragraph', text: 'Signing in always landed people on the home page, as the sign-in page was opened without the address they came from.' },
+    new ParagraphBlock('Signing in always landed people on the home page, as the sign-in page was opened without the address they came from.'),
   ]);
 });
 
@@ -59,8 +62,8 @@ test('a blank line parts two paragraphs', () => {
 
   // Then
   assert.deepEqual(blocks, [
-    { kind: 'paragraph', text: 'The redirect had nowhere to go.' },
-    { kind: 'paragraph', text: 'It now follows ?next=.' },
+    new ParagraphBlock('The redirect had nowhere to go.'),
+    new ParagraphBlock('It now follows ?next=.'),
   ]);
 });
 
@@ -72,7 +75,7 @@ test("a list's items stay apart, each item's lines joined", () => {
   const blocks = CommitMessage.blocks(body);
 
   // Then
-  assert.deepEqual(blocks, [{ kind: 'list', items: ["the form's fields are kept, under the form's address;", 'then forgotten.'] }]);
+  assert.deepEqual(blocks, [new ListBlock(["the form's fields are kept, under the form's address;", 'then forgotten.'])]);
 });
 
 test('numbered lines make a list too', () => {
@@ -83,7 +86,7 @@ test('numbered lines make a list too', () => {
   const blocks = CommitMessage.blocks(body);
 
   // Then
-  assert.deepEqual(blocks, [{ kind: 'list', items: ['Read the address', 'Follow it'] }]);
+  assert.deepEqual(blocks, [new ListBlock(['Read the address', 'Follow it'])]);
 });
 
 test('a line right before a list stays a paragraph of its own', () => {
@@ -95,8 +98,8 @@ test('a line right before a list stays a paragraph of its own', () => {
 
   // Then
   assert.deepEqual(blocks, [
-    { kind: 'paragraph', text: 'Now, when a save is turned away:' },
-    { kind: 'list', items: ['the fields are kept;', 'the form fills itself in.'] },
+    new ParagraphBlock('Now, when a save is turned away:'),
+    new ListBlock(['the fields are kept;', 'the form fills itself in.']),
   ]);
 });
 
@@ -108,7 +111,7 @@ test('the trailers at the end stay a line each', () => {
   const blocks = CommitMessage.blocks(body);
 
   // Then
-  assert.deepEqual(blocks, [{ kind: 'trailers', lines: ['Co-Authored-By: Claude <noreply@anthropic.com>', 'Signed-off-by: Someone <someone@example.com>'] }]);
+  assert.deepEqual(blocks, [new TrailersBlock(['Co-Authored-By: Claude <noreply@anthropic.com>', 'Signed-off-by: Someone <someone@example.com>'])]);
 });
 
 test("a paragraph that starts as a trailer would is still a paragraph, its lines joined", () => {
@@ -119,5 +122,5 @@ test("a paragraph that starts as a trailer would is still a paragraph, its lines
   const blocks = CommitMessage.blocks(body);
 
   // Then
-  assert.deepEqual(blocks, [{ kind: 'paragraph', text: 'Note: the review asked for this, as the redirect alone brought people back to an empty form.' }]);
+  assert.deepEqual(blocks, [new ParagraphBlock('Note: the review asked for this, as the redirect alone brought people back to an empty form.')]);
 });

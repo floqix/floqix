@@ -80,7 +80,7 @@ export function GoBackDialog({ open, onOpenChange, release, running, onGoBack }:
             Cancel
           </button>
         </DialogClose>
-        <UpdateButton release={release} label="Go back" size="regular" emphasis="primary" onChosen={handleGoBack} />
+        <UpdateButton release={release} label="Go back" onChosen={handleGoBack} />
       </div>
     </Dialog>
   );

@@ -1,23 +1,11 @@
-import type { McpServer, McpServerStatus } from '@/lib/bridge';
+import type { McpServer } from '@/lib/bridge';
+import { McpServerStatuses } from '@/components/skills-page/lib/mcp-server-status/mcpServerStatuses';
 import { McpServerWords } from '@/components/skills-page/lib/mcpServerWords';
-
-// The colour of what a row says at its right, by the server's state: light grey for how
-// many tools it gives Claude, as the time at the end of a sidebar row, or that it's still
-// connecting, disabled or removed; and, in medium, the orange of what needs a look while
-// it waits for you to sign in, or the red of what failed once it failed to connect. Kept
-// whole for Tailwind to find.
-const STATUS_TONES: Record<McpServerStatus, string> = {
-  connected: 'text-passive',
-  'needs-sign-in': 'font-medium text-warning',
-  failed: 'font-medium text-destructive',
-  connecting: 'text-passive',
-  disabled: 'text-passive',
-  removed: 'text-passive',
-};
 
 // An MCP server in the Skills page's list, drawn as a skill's row (SkillRow): its name,
 // what it runs or is for under it (see McpServerWords.line), and at its right how many
-// tools it gives Claude, or what stops it, as Claude Code's /mcp lists its servers. As a
+// tools it gives Claude, or what stops it, in a colour by its state (see
+// McpServerStatus.tone), as Claude Code's /mcp lists its servers. As a
 // skill's row doesn't, it doesn't say where the server comes from: its details do. A
 // click opens its details, or closes them while they're open (selected), through
 // onSelect.
@@ -51,7 +39,7 @@ export function McpServerRow({ server, selected, onSelect }: McpServerRowProps) 
         <p className={`truncate text-control font-medium ${server.status === 'removed' ? 'text-muted-foreground' : 'text-foreground'}`}>{server.name}</p>
         <p className="truncate text-caption text-muted-foreground">{McpServerWords.line(server)}</p>
       </div>
-      <span className={`shrink-0 text-caption tabular-nums ${STATUS_TONES[server.status]}`}>{McpServerWords.status(server)}</span>
+      <span className={`shrink-0 text-caption tabular-nums ${McpServerStatuses.of(server.status).tone}`}>{McpServerWords.status(server)}</span>
     </button>
   );
 }

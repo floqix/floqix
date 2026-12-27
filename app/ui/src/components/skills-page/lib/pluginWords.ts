@@ -1,4 +1,5 @@
 import type { Plugin, PluginContents } from '@/lib/bridge';
+import { PluginScopes } from '@/components/skills-page/lib/plugin-scope/pluginScopes';
 
 // What the Skills page says of a plugin, in words: on its row, what it's for and whether
 // it's enabled; in its details, what its state means, where Claude has it and what it
@@ -40,10 +41,7 @@ export class PluginWords {
   // Where Claude has a plugin, by which settings install it.
   static whereClaudeUsesIt(plugin: Plugin) {
     if (plugin.builtIn) return 'Claude has it in every session, as it comes with Claude Code.';
-    if (plugin.scope === 'managed') return "Claude has it in every session, as your organization's managed settings install it.";
-    if (plugin.scope === 'project') return 'Claude has it in sessions in your home folder, as its .claude/settings.json installs it.';
-    if (plugin.scope === 'local') return 'Claude has it in sessions in your home folder, as your Claude Code settings install it for that folder alone.';
-    return 'Claude has it in every session, as your Claude Code settings install it.';
+    return PluginScopes.of(plugin.scope).whereClaudeHasIt;
   }
 
   // What a plugin gives Claude, kind by kind, each with its names, leaving out the kinds it

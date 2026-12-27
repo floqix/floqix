@@ -1,13 +1,13 @@
 import type { App } from '../../lib/app/app.ts';
-import type { Locator } from '../../lib/app/interfaces/Locator.ts';
+import type { Target } from '../../lib/app/interfaces/Target.ts';
 
 // A text field on the app's page, as you fill it in.
 export class TextField {
   private readonly app: App;
-  private readonly field: Locator;
+  private readonly field: Target;
 
   // The one that field points at in app.
-  constructor(app: App, field: Locator) {
+  constructor(app: App, field: Target) {
     this.app = app;
     this.field = field;
   }

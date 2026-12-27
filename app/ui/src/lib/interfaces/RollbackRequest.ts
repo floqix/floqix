@@ -1,10 +1,7 @@
-import type { FileCheckpoint } from './FileCheckpoint.ts';
+import type { ChatRollback } from './ChatRollback.ts';
 
-// A chat's rollback, in the tab with the ID tabId (see FileCheckpoint), with the files
-// restored as they were (restoreFiles), or left as they are; sessionId is null when
-// there's no session to restore them from.
-export interface RollbackRequest extends Omit<FileCheckpoint, 'sessionId'> {
-  tabId: number;
-  sessionId: string | null;
+// A chat's rollback (see ChatRollback), as the page asks the main process for it, with the
+// files restored as they were (restoreFiles), or left as they are.
+export interface RollbackRequest extends ChatRollback {
   restoreFiles: boolean;
 }

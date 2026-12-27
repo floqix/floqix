@@ -10,7 +10,7 @@ import type { BusEvent } from '../bus-events/busEvent.ts';
 import type { UnconsumedEvents } from './unconsumedEvents.ts';
 
 export class SubscriberQueue<E extends BusEvent> {
-  private readonly handle: (event: E) => void | Promise<void>;
+  private readonly handle: (event: E) => void;
   private readonly unconsumed: UnconsumedEvents;
   private readonly log: (message: string) => void;
   // Resolves once the subscriber has handled every event added so far, so each event added
@@ -21,7 +21,7 @@ export class SubscriberQueue<E extends BusEvent> {
 
   // The queue of the subscriber whose handle takes each event. unconsumed has the events on the
   // bus that stay until they're consumed, and log is told of each event that handle fails on.
-  constructor(handle: (event: E) => void | Promise<void>, unconsumed: UnconsumedEvents, log: (message: string) => void) {
+  constructor(handle: (event: E) => void, unconsumed: UnconsumedEvents, log: (message: string) => void) {
     this.handle = handle;
     this.unconsumed = unconsumed;
     this.log = log;
@@ -42,8 +42,7 @@ export class SubscriberQueue<E extends BusEvent> {
     await yieldToEventLoop();
     if (this.ended) return;
     try {
-      if (event.retention === 'until-consumed') await this.unconsumed.consume(event, this.handle);
-      else await this.handle(event);
+      await event.retention.handOver(event, this.handle, this.unconsumed);
     } catch (error) {
       this.log(`a subscriber failed to handle ${event.constructor.name}: ${error instanceof Error ? error.stack : String(error)}`);
     }

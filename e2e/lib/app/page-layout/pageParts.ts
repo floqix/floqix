@@ -34,11 +34,11 @@ export class PageParts {
       .filter((element) => !this.isSolid(element) && this.styles.isOpaque(element) && PageParts.shows(element))
       .map((element) => ({
         element,
-        shown: Boxes.overlap(element.getBoundingClientRect(), this.clipping.of(element.parentElement, this.styles.of(element).position).clip),
+        shown: Boxes.overlap(element.getBoundingClientRect(), this.clipping.of(this.styles.of(element).position, element.parentElement ?? undefined).clip),
       }));
   }
 
-  // The button, link or field that element is in, or is, or null.
+  // The button, link or field that element is in, or is, or null when there.s none.
   static controlOf(element: Element) {
     return element.closest(PageParts.CONTROLS);
   }
@@ -62,7 +62,7 @@ export class PageParts {
   private solids() {
     return [...document.body.querySelectorAll('*')]
       .filter((element) => this.isSolid(element) && PageParts.shows(element))
-      .map((element) => this.part(element, this.boxOf(element), this.styles.of(element).position, element.parentElement));
+      .map((element) => this.part(element, this.boxOf(element), this.styles.of(element).position, element.parentElement ?? undefined));
   }
 
   private isSolid(element: Element) {
@@ -80,8 +80,8 @@ export class PageParts {
   }
 
   // The part that element draws in box, placed as position says in the element around.
-  private part(element: Element, box: Box, position: string, around: Element | null, text?: Text): PagePart {
-    const { clip, reach, scrollsAcross, scroller } = this.clipping.of(around, position);
+  private part(element: Element, box: Box, position: string, around?: Element, text?: Text): PagePart {
+    const { clip, reach, scrollsAcross, scroller } = this.clipping.of(position, around);
     return { element, text, box, clip, shown: Boxes.overlap(box, clip), reachable: Boxes.overlap(box, reach), scrollsAcross, scroller };
   }
 

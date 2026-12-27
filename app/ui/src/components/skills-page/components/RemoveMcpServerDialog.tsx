@@ -12,7 +12,7 @@ import { McpServerWords } from '@/components/skills-page/lib/mcpServerWords';
 //
 // It's the app's ConfirmDialog.
 interface RemoveMcpServerDialogProps {
-  server: McpServer | null;
+  server?: McpServer;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onRemove: (server: McpServer) => Promise<McpServerChange>;
@@ -21,11 +21,11 @@ interface RemoveMcpServerDialogProps {
 export function RemoveMcpServerDialog({ server, open, onOpenChange, onRemove }: RemoveMcpServerDialogProps) {
   const [busy, setBusy] = useState(false);
   // Why removing the server couldn't be done, once that's known.
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string>();
 
   async function remove(removing: McpServer) {
     setBusy(true);
-    setProblem(null);
+    setProblem(undefined);
     const change = await onRemove(removing);
     setBusy(false);
     if (change.problem) setProblem(change.problem);
@@ -38,7 +38,7 @@ export function RemoveMcpServerDialog({ server, open, onOpenChange, onRemove }: 
   }
 
   function handleOpenChange(next: boolean) {
-    if (!next) setProblem(null);
+    if (!next) setProblem(undefined);
     onOpenChange(next);
   }
 

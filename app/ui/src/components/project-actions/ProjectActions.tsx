@@ -1,9 +1,9 @@
-import { useRef, useState, type RefObject } from 'react';
+import { useRef, useState, type createRef } from 'react';
 import { Plus } from '@mynaui/icons-react';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import { IconButton } from '@/components/common/IconButton';
 import { ProjectSettingsDialog } from '@/components/project-settings-dialog/ProjectSettingsDialog';
-import type { Host, ProjectFolderSettings } from '@/lib/bridge';
+import type { ProjectFolderSettings, ProjectHost } from '@/lib/bridge';
 import { ProjectActionsMenu } from './components/ProjectActionsMenu';
 
 // What you can do to a project (project, on the host host, if it's on one) at the end
@@ -20,10 +20,10 @@ import { ProjectActionsMenu } from './components/ProjectActionsMenu';
 // menu opens under the ⋮ rather than beside it.
 interface ProjectActionsProps {
   project: ProjectFolderSettings;
-  host?: Pick<Host, 'id' | 'name' | 'linux'>;
+  host?: ProjectHost;
   hasWorktrees: boolean;
   inTable?: boolean;
-  returnFocusTo?: RefObject<HTMLElement | null>;
+  returnFocusTo?: ReturnType<typeof createRef<HTMLElement>>;
   onNewSession: () => void;
   onRename: () => void;
   onSaveSettings: (settings: ProjectFolderSettings) => void;

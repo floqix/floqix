@@ -21,7 +21,7 @@ export class SetupStepCrops {
   // The numbered step goes by "Step 2: …", or "Done, step 2: …" once it's done, after the number
   // in its badge while it isn't.
   private static inNumberedStep(number: number, name: string): Crop {
-    const within = { selector: 'li', name: new RegExp(`step ${number}: `, 'i') };
+    const within = { selector: 'li', pattern: new RegExp(`step ${number}: `, 'i') };
     return { component: 'setup-step-summary', name, of: [{ selector: SetupStepCrops.STEPS, within }] };
   }
 }
