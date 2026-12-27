@@ -120,7 +120,9 @@ export class MockInternet {
       this.note(`${asked} ${answer.status}${fault ? ` (${fault.constructor.name})` : ''}`);
       return answer;
     } catch (error) {
-      this.note(`${asked} got no answer: ${error}`);
+      // What fetch throws says why only in its cause.
+      const cause = error instanceof Error && error.cause !== undefined ? ` (${error.cause})` : '';
+      this.note(`${asked} got no answer: ${error}${cause}`);
       throw error;
     }
   }
