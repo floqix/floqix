@@ -30,7 +30,7 @@ export class StepPayloads {
 
   // The text of a tool's result, which claude gives as a string or as blocks of text and
   // images.
-  static resultText(content: string | ContentBlock[] | undefined) {
+  static resultText(content?: string | ContentBlock[]) {
     if (typeof content === 'string') return content;
     if (!Array.isArray(content)) return '';
     return content.map((block) => (block.type === 'text' ? block.text : block.type === 'image' ? '[image]' : '')).join('\n');
