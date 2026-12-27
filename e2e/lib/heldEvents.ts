@@ -1,17 +1,17 @@
 import type { AppFolders } from './app-folders/appFolders.ts';
-
-// Something that happens outside the app as it sets a host up or updates it, or as Claude is
-// signed in there: Docker starting on the local machine, the container's download coming, the
-// app's command running on a remote host, Claude Code being installed, you signing in on
-// Claude's page, and a host server installing its latest version (see MockEvent in
-// app/ui/src/lib/mockEvents.main.ts).
-export type OutsideEvent = 'docker-running' | 'downloaded' | 'command-ran' | 'installed' | 'signed-in' | 'updated';
+import { CommandRan } from './outside-events/commandRan.ts';
+import { DockerRunning } from './outside-events/dockerRunning.ts';
+import { Downloaded } from './outside-events/downloaded.ts';
+import { Installed } from './outside-events/installed.ts';
+import type { OutsideEvent } from './outside-events/outsideEvent.ts';
+import { SignedIn } from './outside-events/signedIn.ts';
+import { Updated } from './outside-events/updated.ts';
 
 // What happens outside an app started with mocks of hosts (--mock-hosts), for a test that
 // checks what the app shows until it has: each of held is held back until the test has it
 // happen, and the rest has happened from the start, so the app waits for nothing else.
 export class HeldEvents {
-  private static readonly ALL: readonly OutsideEvent[] = ['docker-running', 'downloaded', 'command-ran', 'installed', 'signed-in', 'updated'];
+  private static readonly ALL: readonly OutsideEvent[] = [new DockerRunning(), new Downloaded(), new CommandRan(), new Installed(), new SignedIn(), new Updated()];
 
   // The app's command line, to start it with these events (see AppOptions.args).
   readonly args: string[];
@@ -22,12 +22,12 @@ export class HeldEvents {
   constructor(folders: AppFolders, held: readonly OutsideEvent[]) {
     this.folders = folders;
     this.args = [`--mock-hosts=${folders.folder('events')}`];
-    for (const event of HeldEvents.ALL) if (!held.includes(event)) this.happen(event);
+    for (const event of HeldEvents.ALL) if (!held.some(({ name }) => name === event.name)) this.happen(event);
   }
 
   // Has event happen, which the app sees a moment later.
   happen(event: OutsideEvent) {
-    this.folders.write(['events', event], '');
+    this.folders.write(['events', event.name], '');
   }
 
   // Has each install of Claude Code there fail, for the reason why, until it

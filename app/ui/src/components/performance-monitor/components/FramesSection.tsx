@@ -1,6 +1,8 @@
 import { CardSection } from '@/components/common/CardSection';
 import { MonitorRow } from '@/components/performance-monitor/components/MonitorRow';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
+import { ColumnWidth72 } from '@/components/performance-monitor/lib/column-width/columnWidth72';
+import { ColumnWidth160 } from '@/components/performance-monitor/lib/column-width/columnWidth160';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
 import type { ScriptSummary } from '@/components/performance-monitor/lib/interfaces/ScriptSummary';
 import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
@@ -19,9 +21,9 @@ const COLUMNS: MonitorColumn<ScriptSummary>[] = [
       </>
     ),
   },
-  { header: 'Called by', width: 160, cell: (script) => <span className="font-mono text-muted-foreground">{script.invoker || '—'}</span> },
-  { header: 'Time', width: 72, cell: (script) => <span className="font-medium">{FigureFormat.ms(script.ms)}</span> },
-  { header: 'Frames', width: 72, cell: (script) => FigureFormat.count(script.frames) },
+  { header: 'Called by', width: new ColumnWidth160(), cell: (script) => <span className="font-mono text-muted-foreground">{script.invoker || '—'}</span> },
+  { header: 'Time', width: new ColumnWidth72(), cell: (script) => <span className="font-medium">{FigureFormat.ms(script.ms)}</span> },
+  { header: 'Frames', width: new ColumnWidth72(), cell: (script) => FigureFormat.count(script.frames) },
 ];
 
 // The Long animation frames section of the Performance page: the frames of the page's

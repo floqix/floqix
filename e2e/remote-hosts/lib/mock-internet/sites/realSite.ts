@@ -16,6 +16,6 @@ export class RealSite extends Site {
     real.end(request.body);
     // As the event says it is.
     const [response] = (await once(real, 'response')) as [IncomingMessage];
-    return new Answer(response.statusCode ?? 502, response.headers, response);
+    return Answer.streaming(response.statusCode ?? 502, response.headers, response);
   }
 }

@@ -12,17 +12,19 @@
 // the Performance page shows what happened before it opened, back to when the page
 // loaded or you last cleared it (clear). Watching costs next to nothing: the browser
 // measures each of these anyway, and tells it only of the slow ones.
-import { createContext, useContext, type ProfilerOnRenderCallback } from 'react';
-import type { ChannelTraffic, PerformanceMonitorBridge } from '@/lib/bridge';
+import { useContext, type ProfilerOnRenderCallback } from 'react';
+import type { ChannelTraffic } from '@/lib/bridge';
 import type { LongAnimationFrame } from '@/lib/interfaces/LongAnimationFrame';
 import type { PageMeasures } from '@/lib/interfaces/PageMeasures';
 import type { PageNow } from '@/lib/interfaces/PageNow';
 import type { TimedEvent } from './interfaces/TimedEvent';
 import type { EventTimingOptions } from './interfaces/EventTimingOptions';
 import { FrameEntry } from './frameEntry';
-import { InteractionParts, type TimedInteraction } from './interactionParts';
+import { InteractionParts } from './interactionParts';
+import type { TimedInteraction } from './interfaces/TimedInteraction';
 import { RenderRecords } from './render-records/renderRecords';
 import { UntypedFields } from './untypedFields';
+import { ServiceContext } from '@/lib/serviceContext';
 
 // What the page measures of its own speed (see the top of this file). It starts watching
 // as it's made, and keeps what it measures until it's cleared. It never stops, as there's
@@ -44,8 +46,8 @@ export class PagePerformance {
   private static readonly framesMeasured = PagePerformance.SUPPORTED.includes('long-animation-frame');
 
   // Hands the one PagePerformance down from renderer.tsx to every part of the page (see
-  // usePagePerformance). It holds null outside it, where there's none.
-  static readonly Context = createContext<PagePerformance | null>(null);
+  // usePagePerformance). It holds nothing outside it, where there's none.
+  static readonly Context = ServiceContext.create<PagePerformance>();
 
   // What has been measured since the page loaded or was last cleared (see PageMeasures).
   private since = 0;
@@ -78,7 +80,7 @@ export class PagePerformance {
   // What the main process measures, or undefined in a page whose app started before it
   // measured anything, as an app keeps the preload it started with (see preload.ts), and so
   // has no window.performanceMonitor, until it restarts.
-  static mainMonitor(): PerformanceMonitorBridge | undefined {
+  static mainMonitor() {
     return 'performanceMonitor' in window ? window.performanceMonitor : undefined;
   }
 

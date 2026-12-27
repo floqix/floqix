@@ -4,7 +4,7 @@ import { CommandInput } from '../commandInput.ts';
 
 export class AuthorizeCommandInput extends CommandInput {
   readonly key: string;
-  readonly code: string | undefined;
+  readonly code?: string;
 
   constructor(given: CommandInput) {
     super(given.command, given.args);

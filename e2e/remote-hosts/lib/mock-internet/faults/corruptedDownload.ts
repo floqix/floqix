@@ -15,7 +15,7 @@ export class CorruptedDownload extends Fault {
 
   async answer(ask: () => Promise<Answer>) {
     const intact = await ask();
-    return new Answer(intact.status, intact.headers, Readable.from(this.changed(intact.stream())));
+    return Answer.streaming(intact.status, intact.headers, Readable.from(this.changed(intact.stream())));
   }
 
   private async *changed(body: Readable) {

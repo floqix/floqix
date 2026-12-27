@@ -13,10 +13,11 @@ export class ChatUiStates {
   private readonly keptNow = new Map<string, unknown>();
 
   // What the chat of the tab with the ID id has kept under key, or undefined.
-  get<K extends keyof ChatUiState>(id: number, key: K): ChatUiState[K] | undefined {
+  get<K extends keyof ChatUiState>(id: number, key: K) {
     const name = ChatUiStates.storageName(id, key);
+    const kept = this.keptNow.has(name) ? this.keptNow.get(name) : JsonStorage.read(sessionStorage, name);
     // What a name holds, here and in sessionStorage, is what set put there.
-    return (this.keptNow.has(name) ? this.keptNow.get(name) : JsonStorage.read(sessionStorage, name)) as ChatUiState[K] | undefined;
+    return kept === undefined ? undefined : (kept as ChatUiState[K]);
   }
 
   // Keeps value under key for the chat of the tab with the ID id.

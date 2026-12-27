@@ -12,7 +12,7 @@ import { Turn } from './lib/turn.ts';
 const TIMEOUT = 300_000;
 
 // The line over each of Claude's answers, a fold when it took steps on the way.
-const WORKED_FOR = { name: /^Worked for \d+s$/ };
+const WORKED_FOR = { pattern: /^Worked for \d+s$/ };
 
 // A turn in which Claude answers text at once.
 function answering(text: string) {
@@ -32,7 +32,7 @@ const RUNNING_TESTS = new Turn()
 async function runningTests(t: TestContext) {
   const app = await AppFolders.make(t).startApp({ claude: [RUNNING_TESTS] });
   await app.send('Check the build');
-  await app.find(/^Run the tests/);
+  await app.find({ pattern: /^Run the tests/ });
   return app;
 }
 
@@ -54,22 +54,22 @@ async function threeTurns(t: TestContext) {
 async function longMessage(t: TestContext) {
   const app = await AppFolders.make(t).startApp({ claude: [answering('That is the whole list.')] });
   const lines = Array.from({ length: 16 }, (_, index) => `${index + 1}. Water the bed in row ${index + 1}`);
-  await app.click('Prompt');
+  await app.click({ name: 'Prompt' });
   await app.type(lines.join('\n'));
   await app.press('Enter');
-  await app.find('That is the whole list.');
+  await app.find({ name: 'That is the whole list.' });
   // The conversation follows its end as the reply comes in.
-  await app.waitUntilStill('Show more');
+  await app.waitUntilStill({ name: 'Show more' });
   return app;
 }
 
 test("a message gets Claude's reply, under how long Claude worked, and the session takes its name", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await AppFolders.make(t).startApp({ claude: true });
+  const app = await AppFolders.make(t).startApp({ summingClaude: true });
 
   // When
   await app.send('Sum up notes.txt');
-  await app.find(/^The Elm Street community garden/);
+  await app.find({ pattern: /^The Elm Street community garden/ });
 
   // Then
   // How long the mock took is its own, five seconds or six.
@@ -78,14 +78,14 @@ test("a message gets Claude's reply, under how long Claude worked, and the sessi
 
 test('the steps Claude took open under how long it worked, each onto what it did', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await AppFolders.make(t).startApp({ claude: true });
+  const app = await AppFolders.make(t).startApp({ summingClaude: true });
   await app.send('Sum up notes.txt');
-  await app.find(/^The Elm Street community garden/);
+  await app.find({ pattern: /^The Elm Street community garden/ });
 
   // When
-  await app.click({ selector: 'button', name: /^Worked for/ });
-  await app.click({ selector: 'button', name: /^Read notes\.txt/ });
-  await app.find(/The garden committee meets on the first Saturday/);
+  await app.click({ selector: 'button', pattern: /^Worked for/ });
+  await app.click({ selector: 'button', pattern: /^Read notes\.txt/ });
+  await app.find({ pattern: /The garden committee meets on the first Saturday/ });
 
   // Then
   Screenshots.check({ 'chat-steps': await app.screenshot() });
@@ -97,7 +97,7 @@ test('Escape stops Claude, and the turn says it was interrupted', { timeout: TIM
 
   // When
   await app.press('Escape');
-  await app.find('You stopped Claude');
+  await app.find({ name: 'You stopped Claude' });
 
   // Then
   Screenshots.check({ 'chat-stopped': await app.screenshot() });
@@ -109,7 +109,7 @@ test('Ctrl+C stops Claude as Escape does', { timeout: TIMEOUT }, async (t) => {
 
   // When
   await app.press('c', { ctrl: true });
-  await app.find('You stopped Claude');
+  await app.find({ name: 'You stopped Claude' });
 
   // Then
   Screenshots.check({ 'chat-stopped': await app.screenshot() });
@@ -120,11 +120,11 @@ test('a queued message steered into the turn under way is answered right after i
   const reading = new Turn().call('read-1', 'Read', { file_path: 'notes.txt' }).wait(4_000).result('read-1', 'Garden notes').reply('The notes are about the garden.').lines;
   const app = await AppFolders.make(t).startApp({ claude: [reading, answering('Twenty-four beds.')] });
   await app.send('Read notes.txt');
-  await app.find(/^Read(ing)? notes\.txt$/);
+  await app.find({ pattern: /^Read(ing)? notes\.txt$/ });
   await app.send('How many beds are there?');
 
   // When
-  await app.click('Steer this queued message into the running turn');
+  await app.click({ name: 'Steer this queued message into the running turn' });
   await app.waitForCount(WORKED_FOR, 2);
 
   // Then
@@ -135,12 +135,12 @@ test('a long message folds to ten lines, with Show more', { timeout: TIMEOUT }, 
   // Given
   const app = await AppFolders.make(t).startApp({ claude: [answering('That is the whole list.')] });
   const lines = Array.from({ length: 16 }, (_, index) => `${index + 1}. Water the bed in row ${index + 1}`);
-  await app.click('Prompt');
+  await app.click({ name: 'Prompt' });
   await app.type(lines.join('\n'));
 
   // When
   await app.press('Enter');
-  await app.find('That is the whole list.');
+  await app.find({ name: 'That is the whole list.' });
 
   // Then
   Screenshots.check({ 'chat-folded': await app.screenshot() });
@@ -151,8 +151,8 @@ test('Show more opens a long message whole', { timeout: TIMEOUT }, async (t) => 
   const app = await longMessage(t);
 
   // When
-  await app.click('Show more');
-  await app.find('Show less');
+  await app.click({ name: 'Show more' });
+  await app.find({ name: 'Show less' });
 
   // Then
   Screenshots.check({ 'chat-unfolded': await app.screenshot() });
@@ -176,7 +176,7 @@ test("pressing a tick on the conversation's scrollbar takes you to its turn's me
 
   // When
   await app.click({ selector: '[data-turn-index]', nth: 0 });
-  await app.find('Jump to latest');
+  await app.find({ name: 'Jump to latest' });
 
   // Then
   Screenshots.check({ 'chat-first-turn': await app.screenshot() });
@@ -188,8 +188,8 @@ test('Jump to latest takes you back to the latest message', { timeout: TIMEOUT }
   await app.click({ selector: '[data-turn-index]', nth: 0 });
 
   // When
-  await app.click('Jump to latest');
-  await app.waitUntilGone('Jump to latest');
+  await app.click({ name: 'Jump to latest' });
+  await app.waitUntilGone({ name: 'Jump to latest' });
 
   // Then
   Screenshots.check({ 'chat-latest': await app.screenshot() });
@@ -198,11 +198,11 @@ test('Jump to latest takes you back to the latest message', { timeout: TIMEOUT }
 test('your last message shows over the conversation once out of view, and clicks there take you back through your messages', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await threeTurns(t);
-  await app.click('Go to your message: When is the supper?');
+  await app.click({ name: 'Go to your message: When is the supper?' });
 
   // When
-  await app.click('Go to your message: When does the committee meet?');
-  await app.find('Go to your message: Who rents the beds?');
+  await app.click({ name: 'Go to your message: When does the committee meet?' });
+  await app.find({ name: 'Go to your message: Who rents the beds?' });
 
   // Then
   Screenshots.check({ 'chat-earlier-message': await app.screenshot() });
@@ -211,14 +211,14 @@ test('your last message shows over the conversation once out of view, and clicks
 test('the arrows over the conversation go to the message before and to the next one', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await threeTurns(t);
-  await app.click('Previous message');
-  await app.click('Previous message');
-  await app.click('Previous message');
-  await app.waitUntilGone(/^Go to your message/);
+  await app.click({ name: 'Previous message' });
+  await app.click({ name: 'Previous message' });
+  await app.click({ name: 'Previous message' });
+  await app.waitUntilGone({ pattern: /^Go to your message/ });
 
   // When
-  await app.click('Next message');
-  await app.find('Go to your message: Who rents the beds?');
+  await app.click({ name: 'Next message' });
+  await app.find({ name: 'Go to your message: Who rents the beds?' });
 
   // Then
   Screenshots.check({ 'chat-earlier-message': await app.screenshot() });
@@ -229,10 +229,10 @@ test('going to a message leaves the cursor in the text box', { timeout: TIMEOUT 
   const app = await threeTurns(t);
 
   // When
-  await app.click('Previous message');
-  await app.find('Go to your message: When does the committee meet?');
+  await app.click({ name: 'Previous message' });
+  await app.find({ name: 'Go to your message: When does the committee meet?' });
 
   // Then
-  const { focused } = await app.find('Prompt');
+  const { focused } = await app.find({ name: 'Prompt' });
   assert.equal(focused, true);
 });

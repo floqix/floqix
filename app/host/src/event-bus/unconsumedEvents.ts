@@ -33,7 +33,7 @@ export class UnconsumedEvents {
 
   // Has handle, a subscriber's, consume event, and fails when handle does. It does nothing when
   // another subscriber is handling event or has consumed it, or when handle has failed on it.
-  async consume<E extends BusEvent>(event: E, handle: (event: E) => void | Promise<void>) {
+  async consume<E extends BusEvent>(event: E, handle: (event: E) => void) {
     const failed = this.events.get(event);
     if (!failed || failed.has(handle)) return;
     this.events.delete(event);

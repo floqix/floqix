@@ -6,14 +6,15 @@
 // One HostHealths keeps it for the whole page, a service that components are handed rather
 // than import: renderer.tsx makes it as the page loads and provides it (HostHealths.Context),
 // and a component gets it with HostHealths.useHostHealths.
-import { createContext, useContext } from 'react';
+import { useContext } from 'react';
 import type { HostHealth } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
+import { ServiceContext } from '@/lib/serviceContext';
 
 export class HostHealths {
-  // Hands the one HostHealths down from renderer.tsx to every part of the page. It holds null
-  // outside it, where there's none.
-  static readonly Context = createContext<HostHealths | null>(null);
+  // Hands the one HostHealths down from renderer.tsx to every part of the page. It holds
+  // nothing outside it, where there's none.
+  static readonly Context = ServiceContext.create<HostHealths>();
 
   // How each host is, as the main process last said, by the host's ID, the local machine's 0.
   private readonly healths = new Map<number, HostHealth>();
@@ -40,7 +41,7 @@ export class HostHealths {
   // How the host whose ID is id is, or the local machine for 0, or undefined until the main
   // process has said, which for the local machine is once something has needed its host server
   // (see check).
-  healthOf(id: number): HostHealth | undefined {
+  healthOf(id: number) {
     return this.healths.get(id);
   }
 

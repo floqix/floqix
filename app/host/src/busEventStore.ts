@@ -15,11 +15,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { BusEvent } from './bus-events/busEvent.ts';
-import type { BusEventList } from './interfaces/BusEventList.ts';
+import type { BusEventCounts } from './interfaces/BusEventCounts.ts';
+import type { BusEventRow } from './interfaces/BusEventRow.ts';
 import type { StoredBusEvent } from './interfaces/StoredBusEvent.ts';
-
-// An event as the database has it.
-type EventRow = Pick<StoredBusEvent, 'id' | 'type' | 'receivedAt'> & { metadata: string; onBus: number; removedAt: number | null };
 
 export class BusEventStore {
   // The database's file, in the data folder.
@@ -49,18 +47,18 @@ export class BusEventStore {
     CREATE INDEX IF NOT EXISTS events_as_listed ON events (on_bus, received_at);
   `;
 
-  private readonly folder: string | (() => string);
+  private readonly folder: () => string;
   private readonly log: (message: string) => void;
   // The database, once it has been needed, until the store closes.
-  private opened: DatabaseSync | undefined;
+  private opened?: DatabaseSync;
   private closed = false;
   // The ID in the database of each event that's on the bus now.
-  private readonly idsOnBus = new Map<BusEvent, number | bigint>();
+  private readonly idsOnBus = new Map<BusEvent, number>();
 
-  // The store in folder, the program's data folder, which is made if it isn't there, or in the
-  // one that folder gives as the database is first needed, where the program doesn't know it
-  // sooner. log is told of what can't be written.
-  constructor(folder: string | (() => string), log: (message: string) => void = () => {}) {
+  // The store in the folder that folder gives as the database is first needed, the program's data
+  // folder, which is made if it isn't there, as the program may not know it sooner. log is told
+  // of what can't be written.
+  constructor(folder: () => string, log: (message: string) => void = () => {}) {
     this.folder = folder;
     this.log = log;
   }
@@ -71,7 +69,7 @@ export class BusEventStore {
       const { lastInsertRowid } = database
         .prepare('INSERT INTO events (type, metadata, received_at, on_bus) VALUES (?, ?, ?, 1)')
         .run(event.constructor.name, BusEventStore.metadataOf(event), Date.now());
-      this.idsOnBus.set(event, lastInsertRowid);
+      this.idsOnBus.set(event, Number(lastInsertRowid));
     });
   }
 
@@ -88,7 +86,7 @@ export class BusEventStore {
 
   // The newest events, up to limit of them, or undefined when that list is the one whose
   // revision is seen. It throws when the database can't be read.
-  list(limit: number, seen?: string): BusEventList | undefined {
+  list(limit: number, seen?: string) {
     const database = this.database();
     const revision = BusEventStore.revisionOf(database, limit);
     if (revision === seen) return undefined;
@@ -98,11 +96,11 @@ export class BusEventStore {
         `SELECT id, type, metadata, received_at AS receivedAt, on_bus AS onBus, removed_at AS removedAt
         FROM events ORDER BY on_bus DESC, received_at DESC, id DESC LIMIT ?`,
       )
-      .all(limit) as EventRow[];
+      .all(limit) as unknown as BusEventRow[];
     // Counts are numbers.
     const counts = database
       .prepare('SELECT (SELECT count(*) FROM events) AS count, (SELECT count(*) FROM events WHERE on_bus = 1) AS onBus')
-      .get() as Pick<BusEventList, 'count' | 'onBus'>;
+      .get() as unknown as BusEventCounts;
     return { events: rows.map(BusEventStore.eventOf), ...counts, revision };
   }
 
@@ -132,7 +130,7 @@ export class BusEventStore {
   }
 
   private open() {
-    const folder = typeof this.folder === 'string' ? this.folder : this.folder();
+    const folder = this.folder();
     fs.mkdirSync(folder, { recursive: true });
     const database = new DatabaseSync(path.join(folder, BusEventStore.FILE), { timeout: BusEventStore.BUSY_MS });
     try {
@@ -191,7 +189,7 @@ export class BusEventStore {
     return typeof value === 'object' && value !== null && 'type' in value && value.type === 'base64' && 'data' in value && typeof value.data === 'string';
   }
 
-  private static eventOf({ id, type, metadata, receivedAt, onBus, removedAt }: EventRow): StoredBusEvent {
+  private static eventOf({ id, type, metadata, receivedAt, onBus, removedAt }: BusEventRow): StoredBusEvent {
     return {
       id,
       type,
@@ -199,7 +197,7 @@ export class BusEventStore {
       metadata: JSON.parse(metadata) as StoredBusEvent['metadata'],
       receivedAt,
       onBus: onBus === 1,
-      ...(removedAt === null ? {} : { removedAt }),
+      ...(typeof removedAt === 'number' ? { removedAt } : {}),
     };
   }
 }

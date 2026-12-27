@@ -4,9 +4,9 @@ import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { MenuStyles } from '@/components/common/lib/menuStyles';
 import type { Project } from '@/lib/bridge';
 
-// The project a task is for, picked from a dropdown: No project (projectId null), which
+// The project a task is for, picked from a dropdown: No project (projectId left out), which
 // leaves the task for a session under Sessions, or one of the projects (projects), whose
-// number goes to onChange. A task whose project has gone shows No project. id names the
+// number goes to onChange, which No project calls with none. A task whose project has gone shows No project. id names the
 // button for the field's label.
 //
 // Its look, as New project's Machine had it before New project asked first where a
@@ -18,8 +18,8 @@ import type { Project } from '@/lib/bridge';
 interface ProjectSelectProps {
   id: string;
   projects: Project[];
-  projectId: number | null;
-  onChange: (projectId: number | null) => void;
+  projectId?: number;
+  onChange: (projectId?: number) => void;
 }
 
 export function ProjectSelect({ id, projects, projectId, onChange }: ProjectSelectProps) {
@@ -28,7 +28,7 @@ export function ProjectSelect({ id, projects, projectId, onChange }: ProjectSele
 
   // Radix hands back the value of the row picked: "none" or a project's ID.
   function handleValueChange(value: string) {
-    if (value === 'none') onChange(null);
+    if (value === 'none') onChange();
     else if (projects.some((each) => String(each.id) === value)) onChange(Number(value));
   }
 

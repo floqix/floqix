@@ -2,7 +2,7 @@
 // THIRD_PARTY_NOTICES.md. Modified from the original: how tall the fold is, measured in
 // a class of its own.
 
-import { useLayoutEffect, useState, type RefObject } from 'react';
+import { useLayoutEffect, useState, type createRef } from 'react';
 
 // How tall a long message you sent folds to (see MessageFold): its first ten lines, when
 // that hides at least two more.
@@ -17,7 +17,7 @@ export class FoldHeight {
   // so a long line that wraps counts by the room it takes; again whenever the text
   // changes size, as when the window narrows; and before it's drawn, so a long message
   // never flashes at full length.
-  static useFoldHeight(clipRef: RefObject<HTMLElement | null>, contentRef: RefObject<HTMLElement | null>) {
+  static useFoldHeight(clipRef: ReturnType<typeof createRef<HTMLElement>>, contentRef: ReturnType<typeof createRef<HTMLElement>>) {
     const [height, setHeight] = useState<number>();
     useLayoutEffect(() => {
       const clip = clipRef.current;

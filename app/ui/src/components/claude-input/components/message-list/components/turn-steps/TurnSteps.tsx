@@ -2,8 +2,14 @@ import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { AgentStep } from '@/components/claude-input/components/agent-step/AgentStep';
 import type { Asking } from '@/components/claude-input/components/message-list/lib/Asking';
-import type { TextOrThinking, TurnItem } from '@/components/claude-input/components/message-list/lib/turn-items/turnItems';
-import type { ToolStep } from '@/lib/bridge';
+import { AgentTurnItem } from '@/components/claude-input/components/message-list/lib/turn-items/agentTurnItem';
+import { BackgroundCommandTurnItem } from '@/components/claude-input/components/message-list/lib/turn-items/backgroundCommandTurnItem';
+import { QuestionTurnItem } from '@/components/claude-input/components/message-list/lib/turn-items/questionTurnItem';
+import { RunTurnItem } from '@/components/claude-input/components/message-list/lib/turn-items/runTurnItem';
+import { TextTurnItem } from '@/components/claude-input/components/message-list/lib/turn-items/textTurnItem';
+import type { TurnItem } from '@/components/claude-input/components/message-list/lib/turn-items/turnItem';
+import { WriteTurnItem } from '@/components/claude-input/components/message-list/lib/turn-items/writeTurnItem';
+import type { ToolStep, WrittenStep } from '@/lib/bridge';
 import { QuestionStep } from '../question-step/QuestionStep';
 import { BackgroundCommandStep } from './components/BackgroundCommandStep';
 import { StepRun } from './components/step-run/StepRun';
@@ -20,9 +26,9 @@ import { WriteStep } from './components/WriteStep';
 // way; see QuestionStep).
 interface TurnStepsProps {
   items: TurnItem[];
-  cwd: string | undefined;
+  cwd?: string;
   enter: boolean;
-  renderText: (step: TextOrThinking) => ReactNode;
+  renderText: (step: WrittenStep) => ReactNode;
   onOpenCommand?: (id: string) => void;
   liveRowStep?: ToolStep;
   asking?: Asking;
@@ -30,22 +36,23 @@ interface TurnStepsProps {
 
 export function TurnSteps({ items, cwd, enter, renderText, onOpenCommand, liveRowStep, asking }: TurnStepsProps) {
   return items.map((item) => {
-    if (item.kind === 'run') {
+    if (item instanceof RunTurnItem) {
       const shown = item.steps.filter((step) => step !== liveRowStep);
       return shown.length > 0 && <StepRun key={item.key} steps={shown} enter={enter} />;
     }
-    if (item.kind === 'write') return item.step !== liveRowStep && <WriteStep key={item.key} step={item.step} cwd={cwd} />;
-    if (item.kind === 'question') {
+    if (item instanceof WriteTurnItem) return item.step !== liveRowStep && <WriteStep key={item.key} step={item.step} cwd={cwd} />;
+    if (item instanceof QuestionTurnItem) {
       const request = asking?.requests.find((each) => each.toolUseId === item.step.id);
       return <QuestionStep key={item.key} step={item.step} request={request} runId={asking?.runId} onAnswer={asking?.onAnswer} />;
     }
-    if (item.kind === 'background-command') {
+    if (item instanceof BackgroundCommandTurnItem) {
       const { id } = item.step;
       return item.step !== liveRowStep && <BackgroundCommandStep key={item.key} step={item.step} onOpen={onOpenCommand ? () => onOpenCommand(id) : undefined} />;
     }
-    if (item.kind === 'agent') {
+    if (item instanceof AgentTurnItem) {
       return <AgentStep key={item.key} step={item.step} steps={item.steps} live={enter} renderText={renderText} />;
     }
-    return <Fragment key={item.key}>{renderText(item.step)}</Fragment>;
+    if (item instanceof TextTurnItem) return <Fragment key={item.key}>{renderText(item.step)}</Fragment>;
+    return null;
   });
 }

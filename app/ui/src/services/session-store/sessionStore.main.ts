@@ -9,6 +9,7 @@ import type { Chat, ProjectAccess, SavedChat, SavedChats, SavedTabs, Task } from
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { JsonFile } from '../../lib/jsonFile.main.ts';
 import { SavedTasks } from '../../lib/savedTasks.main.ts';
+import { NoProjectNulls } from './noProjectNulls.main.ts';
 import { PendingChanges } from './pendingChanges.main.ts';
 
 export class SessionStore {
@@ -72,15 +73,21 @@ export class SessionStore {
   // are yet. The page writes all of it (see SessionStore.saveTabs in sessionStore.ts), but
   // for what Claude's tools change (see change).
   static savedTabs() {
+    const saved = JsonFile.read(SessionStore.tabsFile(), NoProjectNulls.reviver);
     // What the file holds is what the page saved there, with those changes.
-    return JsonFile.read(SessionStore.tabsFile()) as SavedTabs | undefined;
+    return saved === undefined ? undefined : (saved as SavedTabs);
   }
 
   // The conversation of the tab with the ID id as it was last saved, or undefined when none
   // is.
   static savedChat(id: number) {
+    const read = JsonFile.read(SessionStore.chatFile(id));
     // What the file holds is what the page saved there (see sessions:save-chat).
-    return JsonFile.read(SessionStore.chatFile(id)) as SavedChat | undefined;
+    const saved = read === undefined ? undefined : (read as SavedChat);
+    // A conversation saved before a missing session was left out has null for it, which reads
+    // back as missing (see Chat).
+    if (saved && typeof saved.sessionId !== 'string') delete saved.sessionId;
+    return saved;
   }
 
   // Changes the task whose ID is taskId, as Claude does (changes; see SetTaskStatusTool in
