@@ -9,11 +9,15 @@ export class CoverageBadge {
   private static readonly COLORS = { low: 'red', medium: 'yellow', high: 'brightgreen', unknown: 'lightgrey' };
   // The name of the system the tests ran on, after Node's process.platform, as the README
   // shows a badge for each.
-  private static readonly SYSTEMS: Record<string, string> = { win32: 'Windows', darwin: 'macOS', linux: 'Linux' };
+  private static readonly SYSTEMS = new Map([
+    ['win32', 'Windows'],
+    ['darwin', 'macOS'],
+    ['linux', 'Linux'],
+  ]);
 
   // Writes badge.json in folder, for the share of lines that MCR gives.
   static write(folder: string, { pct, status }: MetricsSummary) {
-    const label = `e2e coverage on ${CoverageBadge.SYSTEMS[process.platform] ?? process.platform}`;
+    const label = `e2e coverage on ${CoverageBadge.SYSTEMS.get(process.platform) ?? process.platform}`;
     const badge = { schemaVersion: 1, label, message: `${Math.floor(Number(pct))}%`, color: CoverageBadge.COLORS[status] };
     fs.writeFileSync(path.join(folder, 'badge.json'), `${JSON.stringify(badge)}\n`);
   }

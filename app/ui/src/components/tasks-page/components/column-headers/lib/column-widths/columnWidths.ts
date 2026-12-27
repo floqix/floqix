@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type createRef, type PointerEvent } from 'react';
+import { Edges } from '@/components/common/lib/edge/edges';
 import { EdgeDrag } from '@/components/common/lib/edgeDrag';
 import type { TaskColumn } from '@/components/tasks-page/lib/taskColumn';
 import { ChangeNotifier } from '@/lib/changeNotifier';
@@ -66,7 +67,7 @@ export class ColumnWidths {
   startDrag(column: TaskColumn, event: PointerEvent<HTMLElement>) {
     event.preventDefault();
     const { layout } = this.drawn;
-    this.drag = { column, edge: new EdgeDrag(event, layout.widthOf(column), 'right', Math.round), layout, chosen: this.chosen };
+    this.drag = { column, edge: new EdgeDrag(event, layout.widthOf(column), Edges.RIGHT, Math.round), layout, chosen: this.chosen };
     this.change();
   }
 

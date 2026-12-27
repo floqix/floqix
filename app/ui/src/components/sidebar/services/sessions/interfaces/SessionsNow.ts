@@ -5,7 +5,7 @@ import type { ProjectAccess } from '../../../../../lib/interfaces/ProjectAccess.
 import type { Tab } from '../../../../../lib/interfaces/Tab.ts';
 import type { Task } from '../../../../../lib/interfaces/Task.ts';
 import type { TaskDraft } from '../../../../../lib/interfaces/TaskDraft.ts';
-import type { SettingsTab } from '../../../../settings-page/SettingsPage.tsx';
+import type { SettingsTab } from '../../../../../lib/settings-tabs/settingsTab.ts';
 
 // The sessions as they are at one moment (see Sessions): the tabs, the projects, the hosts,
 // the tasks and the one you're writing (taskDraft), which projects' sessions you've let read

@@ -12,6 +12,7 @@
 // method says in its own way. How claude runs, on the local machine or on a host, and how it
 // ends is its ClaudeCli's (see claudeCli.main.ts).
 import type { TaskOutput } from '../bridge.ts';
+import type { ToolInput } from '../interfaces/ToolInput.ts';
 import type { ClaudeCli } from '../claude-cli/claudeCli.main.ts';
 import type { ClaudeMcpServer } from './interfaces/ClaudeMcpServer.main.ts';
 import { JsonLines } from '../jsonLines.main.ts';
@@ -32,7 +33,7 @@ export type MessageContent = string | (ImageBlock | { type: 'text'; text: string
 // and what updatedPermissions change, if anything, holds from then on; or it doesn't, which
 // claude tells Claude with message, and with interrupt, claude ends its turn there.
 export type PermissionResult =
-  | { behavior: 'allow'; updatedInput: Record<string, unknown>; updatedPermissions?: PermissionUpdate[] }
+  | { behavior: 'allow'; updatedInput: ToolInput; updatedPermissions?: PermissionUpdate[] }
   | { behavior: 'deny'; message: string; interrupt: boolean };
 
 // What came of having claude restore the files Claude changed: those it changes, or would, by

@@ -28,10 +28,13 @@ export type { NewHost } from './interfaces/NewHost.ts';
 export type { FolderHost } from './interfaces/FolderHost.ts';
 export type { ProjectHost } from './interfaces/ProjectHost.ts';
 export type { Tab } from './interfaces/Tab.ts';
+export type { SessionActivity } from './interfaces/SessionActivity.ts';
 export type { Task } from './interfaces/Task.ts';
 export type { TaskAuthor } from './interfaces/TaskAuthor.ts';
 export type { TaskImage } from './interfaces/TaskImage.ts';
 export type { TaskDraft } from './interfaces/TaskDraft.ts';
+export type { TaskContents } from './interfaces/TaskContents.ts';
+export type { ClaudeTaskFields } from './interfaces/ClaudeTaskFields.ts';
 
 export type { SavedTab } from './interfaces/SavedTab.ts';
 export type { SavedTask } from './interfaces/SavedTask.ts';
@@ -96,6 +99,7 @@ export type { PermissionAnswer } from './interfaces/PermissionAnswer.ts';
 
 export type { AskedQuestion } from './interfaces/AskedQuestion.ts';
 export type { QuestionOption } from './interfaces/QuestionOption.ts';
+export type { QuestionsReply } from './interfaces/QuestionsReply.ts';
 export type { QuestionsAnswer } from './interfaces/QuestionsAnswer.ts';
 export type { QuestionAnswers } from './interfaces/QuestionAnswers.ts';
 
@@ -215,18 +219,14 @@ export type { HostHealth } from './interfaces/HostHealth.ts';
 //   the health checks. Updating the container or the SSH host puts that right.
 export type HostHealthStatus = 'healthy' | 'unhealthy' | 'connecting' | 'offline' | 'unknown';
 
-// What one health check found on a host, as its host server says it (HealthCheckResult in
-// app/host/src/protocol.ts): that all is well, or what's wrong (problem), and why, in words. Of a
-// disk and the memory, how much is left and how much there is, in bytes. A newer host server may
-// run a check, or find a problem, that isn't here.
-export type HealthCheckResult = { why?: string } & (
-  | { check: 'claude-code'; problem?: 'not-installed' | 'not-working' }
-  | { check: 'sign-in'; problem?: 'signed-out' }
-  | { check: 'api'; hostname: string; problem?: 'no-connection' }
-  | { check: 'disk'; folder?: string; free?: number; total?: number; problem?: 'low-space' | 'low-inodes' | 'not-working' }
-  | { check: 'memory'; available: number; total: number; problem?: 'low-memory' }
-  | { check: 'process'; problem?: 'not-exiting' | 'not-working' }
-);
+// What one health check found on a host, as its host server says it: that all is well, or
+// what's wrong (problem), and why, in words; and of the api check, the disk and the memory,
+// what each says more (ApiCheckResult, DiskCheckResult and MemoryCheckResult). A newer host
+// server may run a check, or find a problem, that the app has no words for.
+export type { HealthCheckResult } from '../../../host/src/interfaces/HealthCheckResult.ts';
+export type { ApiCheckResult } from '../../../host/src/interfaces/ApiCheckResult.ts';
+export type { DiskCheckResult } from '../../../host/src/interfaces/DiskCheckResult.ts';
+export type { MemoryCheckResult } from '../../../host/src/interfaces/MemoryCheckResult.ts';
 
 // The version of a host's host server, as it said as the app last connected to it (see
 // HostServerConnection.version): such as 1.6.7, the same for a container and an SSH host;
@@ -326,6 +326,8 @@ export type { EventLoopDelay } from './interfaces/EventLoopDelay.ts';
 export type { PerformanceReading } from './interfaces/PerformanceReading.ts';
 export type { BusEventsReading } from './interfaces/BusEventsReading.ts';
 export type { BusEventListing } from './interfaces/BusEventListing.ts';
+export type { BusEventSummary } from './interfaces/BusEventSummary.ts';
+export type { BusEventMetadata } from '../../../host/src/interfaces/BusEventMetadata.ts';
 export type { BusEventsUpdate } from './interfaces/BusEventsUpdate.ts';
 
 // ---- A session's CPU and memory usage (see ChatPerformance.main.ts) --------------------

@@ -6,7 +6,8 @@
 // stops blocking it to put it back (see McpServerRemoval). Only the list changes, and of
 // it only the entries that name a server (serverName), as others name a command or a URL:
 // the rest of the settings are written back as they were.
-import { ClaudeSettingsFile, type ClaudeSettings } from './claudeSettingsFile.main.ts';
+import type { ClaudeCodeSettings } from './ClaudeCodeSettings.main.ts';
+import { ClaudeSettingsFile } from './claudeSettingsFile.main.ts';
 
 export class DeniedMcpServers {
   // The list's key in the settings.
@@ -48,7 +49,7 @@ export class DeniedMcpServers {
 
   // The list in settings, or none when it isn't there. Throws when it's there but isn't a
   // list, which Claude Code wouldn't read either.
-  private static entries(settings: ClaudeSettings): unknown[] {
+  private static entries(settings: ClaudeCodeSettings): unknown[] {
     const list = settings[DeniedMcpServers.KEY];
     if (list === undefined) return [];
     if (!Array.isArray(list)) throw new Error("deniedMcpServers in your Claude Code settings isn't a list, so Floqix left it as it is.");

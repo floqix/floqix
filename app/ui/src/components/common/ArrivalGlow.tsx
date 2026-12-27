@@ -23,17 +23,17 @@ interface ArrivalGlowProps {
 
 export function ArrivalGlow({ at, intoView = false }: ArrivalGlowProps) {
   const glowRef = useRef<HTMLSpanElement>(null);
-  // The at it has played for, which is undefined when it's given none, or null before that.
-  const [playedAt, setPlayedAt] = useState<number | null | undefined>(null);
+  // Once it has played, the at it played for, which is left out when it was given none.
+  const [played, setPlayed] = useState<{ at?: number }>();
   // The clock may have been set back since, which puts its moment ahead of now.
-  const plays = at !== playedAt && (at === undefined || Math.abs(Date.now() - at) < PLAYS_FOR_MS);
+  const plays = (played === undefined || at !== played.at) && (at === undefined || Math.abs(Date.now() - at) < PLAYS_FOR_MS);
 
   useEffect(() => {
     if (plays && intoView) glowRef.current?.scrollIntoView({ block: 'nearest' });
   }, [plays, intoView, at]);
 
   function handleAnimationEnd() {
-    setPlayedAt(at);
+    setPlayed({ at });
   }
 
   if (!plays) return null;

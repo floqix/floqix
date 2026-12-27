@@ -1,9 +1,8 @@
-import type { ComponentProps } from 'react';
 import { Switch as RadixSwitch } from 'radix-ui';
 
 // A switch that turns something on or off at once, such as a feature in Settings' In
-// development tab. It takes what Radix's Switch takes, such as checked, disabled,
-// onCheckedChange and aria-label.
+// development tab. It takes checked, disabled, onCheckedChange and aria-label, which it
+// hands Radix's Switch.
 //
 // Its look, from a design review, follows the checkbox (Checkbox) and the tabs across
 // the top (TabStyles): a 32 by 18px pill in the grey of a meter's track with the hairline
@@ -11,7 +10,14 @@ import { Switch as RadixSwitch } from 'radix-ui';
 // with an open tab's 1px shadow under it, which slides across. Pointing at it darkens its
 // edge while it's enabled; keyboard focus shows the app's grey outline 2px out. Its
 // colours and its thumb ease over 150ms. While disabled it fades to 60%.
-export function Switch(props: Omit<ComponentProps<typeof RadixSwitch.Root>, 'className' | 'style'>) {
+interface SwitchProps {
+  checked?: boolean;
+  disabled?: boolean;
+  onCheckedChange?: (checked: boolean) => void;
+  'aria-label'?: string;
+}
+
+export function Switch(props: SwitchProps) {
   return (
     <RadixSwitch.Root
       {...props}

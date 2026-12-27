@@ -8,10 +8,10 @@ import { PluginFolder } from './pluginFolder.main.ts';
 
 // A plugin's folder with the files given, each by its path in the folder and what's in
 // it, removed after the test.
-function pluginFolder(t: TestContext, files: Record<string, string>) {
+function pluginFolder(t: TestContext, files: Map<string, string>) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-'));
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
-  for (const [file, text] of Object.entries(files)) {
+  for (const [file, text] of files) {
     fs.mkdirSync(path.dirname(path.join(folder, file)), { recursive: true });
     fs.writeFileSync(path.join(folder, file), text);
   }
@@ -20,17 +20,17 @@ function pluginFolder(t: TestContext, files: Record<string, string>) {
 
 test('a plugin gives its skills, commands, subagents, hooks and MCP servers, each A to Z', (t) => {
   // Given
-  const folder = pluginFolder(t, {
-    'skills/write-tests/SKILL.md': '',
-    'skills/notes/README.md': '',
-    'commands/review.md': '',
-    'commands/deploy.md': '',
-    'commands/notes.txt': '',
-    'agents/reviewer.md': '',
-    'hooks/hooks.json': '{}',
-    '.mcp.json': JSON.stringify({ mcpServers: { linear: {} } }),
-    '.claude-plugin/plugin.json': JSON.stringify({ mcpServers: { sentry: {} } }),
-  });
+  const folder = pluginFolder(t, new Map([
+    ['skills/write-tests/SKILL.md', ''],
+    ['skills/notes/README.md', ''],
+    ['commands/review.md', ''],
+    ['commands/deploy.md', ''],
+    ['commands/notes.txt', ''],
+    ['agents/reviewer.md', ''],
+    ['hooks/hooks.json', '{}'],
+    ['.mcp.json', JSON.stringify({ mcpServers: { linear: {} } })],
+    ['.claude-plugin/plugin.json', JSON.stringify({ mcpServers: { sentry: {} } })],
+  ]));
 
   // When
   const contents = PluginFolder.contents(folder, ['github']);

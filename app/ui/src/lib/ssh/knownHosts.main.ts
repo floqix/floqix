@@ -4,7 +4,8 @@
 // ~/.ssh.
 import fs from 'node:fs';
 import path from 'node:path';
-import { HostLine, type HostTarget } from '../hostLine.ts';
+import { HostLine } from '../hostLine.ts';
+import type { SshTarget } from '../interfaces/SshTarget.ts';
 import { AppKey } from './appKey.main.ts';
 
 export class KnownHosts {
@@ -15,7 +16,7 @@ export class KnownHosts {
 
   // Trusts target's key at each of its addresses, and no other key there: its line goes
   // into the app's known_hosts, in place of any that named one of its addresses.
-  static async pin(folder: string, target: Extract<HostTarget, { kind: 'ssh' }>) {
+  static async pin(folder: string, target: SshTarget) {
     const hosts = KnownHosts.namesOf(HostLine.knownHostsLine(target));
     const kept = (await KnownHosts.trustedLines(folder)).filter((line) => !KnownHosts.namesOf(line).some((host) => hosts.includes(host)));
     await fs.promises.mkdir(AppKey.folderIn(folder), { recursive: true });

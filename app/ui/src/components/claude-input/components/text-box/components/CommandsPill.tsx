@@ -1,7 +1,8 @@
 import type { CommandsSummary } from '@/components/claude-input/lib/interfaces/CommandsSummary';
+import type { SummaryStateTable } from '@/components/claude-input/lib/interfaces/SummaryStateTable';
 
 // What the pill says of the commands when you point at it.
-const TITLES: Record<CommandsSummary['state'], string> = {
+const TITLES: SummaryStateTable<string> = {
   running: 'Commands are running in the background · Click to see them',
   failed: 'A command failed · Click to see them',
   idle: 'Click to see the commands Claude ran in the background',
@@ -9,7 +10,7 @@ const TITLES: Record<CommandsSummary['state'], string> = {
 
 // The square's colour: the busy green while one runs, the red once one failed, and the
 // quiet grey otherwise, as the agents pill colours its dot (see AgentsPill).
-const SQUARES: Record<CommandsSummary['state'], string> = {
+const SQUARES: SummaryStateTable<string> = {
   running: 'bg-agents-working',
   failed: 'bg-destructive',
   idle: 'bg-status-quiet',

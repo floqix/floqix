@@ -135,6 +135,9 @@ describe('a session', { concurrency: 4 }, () => {
 
       // When
       const dialog = await HostSetupDialog.reconnect(app, address);
+      // As the app finds no answer where the host was, the command comes up, which moves the
+      // address: a click on it before then can miss it.
+      await dialog.says(HostSetupDialog.ENTER_ADDRESS, /No answer yet/);
       await dialog.enterAddress(host.address);
       await dialog.done(HostSetupDialog.SIGN_IN);
       await dialog.close();

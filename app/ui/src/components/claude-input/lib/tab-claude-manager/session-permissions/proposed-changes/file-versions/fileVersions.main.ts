@@ -3,6 +3,7 @@
 import type { TextVersions } from '../TextVersions.main.ts';
 import { EditedText } from './edited-text/editedText.main.ts';
 import { NotebookCell } from './notebookCell.main.ts';
+import type { ToolInput } from '../../../../../../../lib/interfaces/ToolInput.ts';
 
 export class FileVersions {
   // The file's text (text) and what it would be, by what Claude called the tool with (input): the
@@ -12,7 +13,7 @@ export class FileVersions {
   //
   // Each line break is a line feed alone in both, as claude reads them, so a file whose lines end
   // as Windows' do differs only where its text does.
-  static of(input: Record<string, unknown>, text: string): TextVersions | undefined {
+  static of(input: ToolInput, text: string): TextVersions | undefined {
     const before = FileVersions.withLineFeeds(text);
     if (typeof input.content === 'string') return { before, after: FileVersions.withLineFeeds(input.content) };
     if (input.notebook_path !== undefined) return NotebookCell.versions(input, before);

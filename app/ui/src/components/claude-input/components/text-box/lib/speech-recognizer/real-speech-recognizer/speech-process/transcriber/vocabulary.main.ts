@@ -1,5 +1,6 @@
 // Runs in the speech process (see speechProgram.main.ts), without Electron, so its test can
 // load it.
+import type { TokenIds } from './interfaces/TokenIds.main.ts';
 
 // The speech model's vocabulary: its tokens, which are the words and pieces of words it
 // writes with (see Transcriber), each known to it by its ID, a number.
@@ -17,7 +18,7 @@ export class Vocabulary {
   private readonly tokens: string[] = [];
 
   // ids has each token's ID, by the token, as the model's file gives them.
-  constructor(ids: Record<string, number>) {
+  constructor(ids: TokenIds) {
     for (const [token, id] of Object.entries(ids)) this.tokens[id] = token;
   }
 

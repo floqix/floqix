@@ -115,6 +115,7 @@
 import { useContext } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import type { Chat, Host, HostAddress, NewHost, NewProject, PermissionRequest, ProjectAccess, ProjectFolderSettings, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
+import type { TaskContents } from '@/lib/interfaces/TaskContents';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import { SessionStore } from '@/services/session-store/sessionStore';
 import { LocalMachine } from '@/lib/localMachine';
@@ -122,7 +123,8 @@ import type { PanelPage } from '@/lib/panel-pages/panelPage';
 import { PanelPages } from '@/lib/panel-pages/panelPages';
 import { ServiceContext } from '@/lib/serviceContext';
 import { TaskFields } from '@/lib/taskFields';
-import type { SettingsTab } from '@/components/settings-page/SettingsPage';
+import type { SettingsTab } from '@/lib/settings-tabs/settingsTab';
+import { SettingsPageTabs } from '@/lib/settings-tabs/settingsPageTabs';
 import { ConcurrencyLimit } from './concurrencyLimit';
 import { DeletedSessions } from './deletedSessions';
 import { ForkWorktrees } from './forkWorktrees';
@@ -391,7 +393,7 @@ export class Sessions {
   // its Updates tab, from the sidebar; the Tasks page or the Hosts page again, from a page it
   // opened in its own place; or the page New task opens, with what you've written there so far.
   readonly openPage = (next: PanelPage) => {
-    this.change(next === PanelPages.SETTINGS ? { page: next, settingsTab: 'updates' } : { page: next, openHostId: undefined });
+    this.change(next === PanelPages.SETTINGS ? { page: next, settingsTab: SettingsPageTabs.UPDATES } : { page: next, openHostId: undefined });
   };
 
   // The host you open from the Hosts page, by its ID, or the local machine by its own, whose page
@@ -440,7 +442,7 @@ export class Sessions {
   // the rows selected, or on a task's page, which changes each of them alike. Those that
   // Claude starts on then (see TaskStarts) have a tab each, for Claude to pick them up in
   // it.
-  readonly changeTasks = (ids: number[], changes: Partial<Omit<Task, 'id'>>) => {
+  readonly changeTasks = (ids: number[], changes: Partial<TaskContents>) => {
     const before = this.now.tasks;
     const tasks = before.map((task) => (ids.includes(task.id) ? { ...task, ...changes } : task));
     const started = TaskStarts.of(before, tasks, ids, changes);
