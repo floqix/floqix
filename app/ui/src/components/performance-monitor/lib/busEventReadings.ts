@@ -1,7 +1,8 @@
 // Its imports come by their path rather than through @/, and with their extension, so the
 // test beside this file, which Node runs, can load it.
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef } from 'react';
 import type { BusEventListing, BusEventsReading, PerformanceMonitorBridge } from '../../../lib/bridge.ts';
+import { ChangeNotifier } from '../../../lib/changeNotifier.ts';
 
 // What the tab shows: the main process's latest reading, once it has given one, those of its
 // events that the tab lists, and why it gave none the last time, if it didn't.
@@ -23,7 +24,7 @@ export class BusEventReadings {
   // How many events it lists, when there are as many.
   private wanted = BusEventReadings.STEP;
   private view: View = { reading: undefined, listed: [], failure: undefined };
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
 
   constructor(readEvents: PerformanceMonitorBridge['readBusEvents']) {
     this.readEvents = readEvents;
@@ -36,7 +37,7 @@ export class BusEventReadings {
     const made = useRef<BusEventReadings | null>(null);
     made.current ??= new BusEventReadings(readEvents);
     const readings = made.current;
-    useSyncExternalStore(readings.subscribe, readings.snapshot);
+    ChangeNotifier.useChanges(readings.changes);
     useEffect(() => (open ? readings.readEveryInterval() : undefined), [readings, open]);
     return readings;
   }
@@ -100,15 +101,6 @@ export class BusEventReadings {
     };
   }
 
-  readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly snapshot = () => this.view;
-
   // The main process has answered, with null when nothing has changed.
   private take(reading: BusEventsReading | null) {
     if (this.view.failure !== undefined) this.change({ failure: undefined });
@@ -126,6 +118,6 @@ export class BusEventReadings {
 
   private change(what: Partial<View>) {
     this.view = { ...this.view, ...what };
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 }

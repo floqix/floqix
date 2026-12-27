@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { BusEventsReading } from '../../../lib/bridge.ts';
+import { ChangeNotifier } from '../../../lib/changeNotifier.ts';
 import { BusEventReadings } from './busEventReadings.ts';
 
 // What the main process answers when the events are count in all, whose IDs are from 1, the oldest,
@@ -114,7 +115,7 @@ test('has the page drawn again only for a reading that differs from the last', a
   const readings = new BusEventReadings(async (limit, seen) => (seen === reading(count, limit).revision ? null : reading(count, limit)));
   await open(t, readings);
   const drawn: number[] = [];
-  readings.subscribe(() => drawn.push(readings.listed().length));
+  t.mock.method(ChangeNotifier.prototype, 'notify', () => drawn.push(readings.listed().length));
 
   // When
   await readAgain(t);
