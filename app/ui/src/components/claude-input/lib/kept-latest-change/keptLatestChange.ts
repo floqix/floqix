@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { PermissionDecision, PermissionRequest } from '@/lib/bridge';
+import type { PermissionRequest } from '@/lib/bridge';
 import type { AskedChange } from '@/lib/interfaces/AskedChange';
 import { SessionStore } from '@/services/session-store/sessionStore';
 import type { GivenAnswers } from '../givenAnswers';
@@ -34,7 +34,7 @@ export class KeptLatestChange {
   }
 
   // Takes your answer (decision) to the request with the ID id, as you give it.
-  answered(id: string, decision: PermissionDecision) {
+  answered(id: string, decision: string) {
     this.setLatest((latest) => LatestChange.answered(id, decision, latest));
   }
 }

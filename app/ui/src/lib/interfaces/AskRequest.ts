@@ -1,27 +1,27 @@
 import type { ForkPoint } from './ForkPoint.ts';
 import type { ModelPick } from './ModelPick.ts';
-import type { PermissionMode } from '../bridge.ts';
 
 // A prompt sent from the chat of the tab with the ID tabId, in a new run with the page's
 // ID for it (runId, a crypto.randomUUID()). sessionId continues claude's conversation, or
-// is null for a new one, which starts as a fork of another session when forkFrom says
-// where (see ForkPoint), or else empty. It goes in the permission mode picked for it,
-// with the model and effort level picked for it (pick). files are the paths on disk of
-// the files attached to it, and cwd the folder of the session's project, or of a fork's own
-// worktree, or null to start claude where the app started. formerFolders are, for a fork
-// with a worktree, the folders its conversation worked in before it was forked into cwd,
-// and empty for any other. hostId is the ID of the host the session's project is on, whose
-// claude answers, with cwd a folder there, or null for a session on the local machine.
+// is left out for a new one, which starts as a fork of another session when forkFrom says
+// where (see ForkPoint), or else empty. It goes in the permission mode picked for it (one of
+// PermissionModes.ALL's texts, in src/components/claude-input/lib/permission-mode/), with the
+// model and effort level picked for it (pick). files are the paths on disk of the files
+// attached to it, and cwd the folder of the session's project, or of a fork's own worktree,
+// or left out to start claude where the app started. formerFolders are, for a fork with a
+// worktree, the folders its conversation worked in before it was forked into cwd, and empty
+// for any other. hostId is the ID of the host the session's project is on, whose claude
+// answers, with cwd a folder there, or left out for a session on the local machine.
 export interface AskRequest {
   runId: string;
   tabId: number;
   prompt: string;
-  sessionId: string | null;
-  forkFrom: ForkPoint | null;
-  permissionMode: PermissionMode;
+  sessionId?: string;
+  forkFrom?: ForkPoint;
+  permissionMode: string;
   pick: ModelPick;
   files: string[];
-  cwd: string | null;
+  cwd?: string;
   formerFolders: string[];
-  hostId: number | null;
+  hostId?: number;
 }

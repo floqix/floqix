@@ -1,17 +1,17 @@
-import { useLayoutEffect, useRef, type PointerEvent, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type createRef, type PointerEvent } from 'react';
 import { EdgeDrag } from '@/components/common/lib/edgeDrag';
-import type { SortColumn } from '@/components/tasks-page/lib/taskRows';
+import type { TaskColumn } from '@/components/tasks-page/lib/taskColumn';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import { JsonStorage } from '@/lib/jsonStorage';
 import { ColumnLayout, type ChosenWidths } from './columnLayout';
 
 // What the column headers draw: how wide each column is (layout), and the column whose
-// edge is being dragged (resizing), or null while none is.
-type Drawn = { layout: ColumnLayout; resizing: SortColumn | null };
+// edge is being dragged (resizing), left out while none is.
+type Drawn = { layout: ColumnLayout; resizing?: TaskColumn };
 
 // A drag of the edge after a column (column) under way, with the table's layout and the
 // widths chosen as they were when it started.
-type Drag = { column: SortColumn; edge: EdgeDrag; layout: ColumnLayout; chosen: ChosenWidths };
+type Drag = { column: TaskColumn; edge: EdgeDrag; layout: ColumnLayout; chosen: ChosenWidths };
 
 // The widths of the columns in the Tasks page's table: the ones you choose by dragging the
 // edges between the column headers, remembered between runs in localStorage, laid out in
@@ -27,7 +27,7 @@ export class ColumnWidths {
   // the drag under way.
   private room = 0;
   private chosen = ColumnLayout.chosenIn(JsonStorage.read(localStorage, ColumnWidths.KEY));
-  private drag: Drag | null = null;
+  private drag?: Drag;
   // What's drawn, as those have it, and what has the headers drawn again when it changes.
   private drawn = this.laidOut();
   private readonly changes = new ChangeNotifier();
@@ -37,8 +37,8 @@ export class ColumnWidths {
   // The widths of the columns of the table that header, its thead, is in, for the
   // component that calls it, made once for it, which draws them again each time they
   // change, or a drag starts or ends.
-  static useColumnWidths(header: RefObject<HTMLTableSectionElement | null>) {
-    const made = useRef<ColumnWidths | null>(null);
+  static useColumnWidths(header: ReturnType<typeof createRef<HTMLTableSectionElement>>) {
+    const made = useRef<ColumnWidths>(null);
     made.current ??= new ColumnWidths();
     const widths = made.current;
     ChangeNotifier.useChanges(widths.changes);
@@ -63,7 +63,7 @@ export class ColumnWidths {
   }
 
   // A press on the resize handle after column (event) starts a drag of its edge.
-  startDrag(column: SortColumn, event: PointerEvent<HTMLElement>) {
+  startDrag(column: TaskColumn, event: PointerEvent<HTMLElement>) {
     event.preventDefault();
     const { layout } = this.drawn;
     this.drag = { column, edge: new EdgeDrag(event, layout.widthOf(column), 'right', Math.round), layout, chosen: this.chosen };
@@ -86,16 +86,16 @@ export class ColumnWidths {
   readonly endDrag = () => {
     const ended = this.drag;
     if (!ended) return;
-    this.drag = null;
+    this.drag = undefined;
     if (ended.edge.end() !== undefined) this.save();
     this.change();
   };
 
   // Puts the columns on both sides of column's edge back to their default widths.
-  reset(column: SortColumn) {
+  reset(column: TaskColumn) {
     const chosen = { ...this.chosen };
     for (const each of [column, this.drawn.layout.next(column)]) {
-      if (each) delete chosen[each];
+      if (each) delete chosen[each.key];
     }
     this.chosen = chosen;
     this.save();
@@ -113,7 +113,7 @@ export class ColumnWidths {
   }
 
   private laidOut(): Drawn {
-    return { layout: ColumnLayout.fitting(this.room, this.chosen), resizing: this.drag?.column ?? null };
+    return { layout: ColumnLayout.fitting(this.room, this.chosen), resizing: this.drag?.column };
   }
 
   private change() {

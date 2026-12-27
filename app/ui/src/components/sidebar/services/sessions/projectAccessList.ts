@@ -6,7 +6,7 @@ export class ProjectAccessList {
   // Those of all whose two projects are both among projects, or none, as one goes with
   // either: the same list when that's all of them.
   static among(all: ProjectAccess[], projects: Project[]) {
-    const isThere = (id: number | null) => id === null || projects.some((project) => project.id === id);
+    const isThere = (id?: number) => id === undefined || projects.some((project) => project.id === id);
     const left = all.filter(({ readerId, projectId }) => isThere(readerId) && isThere(projectId));
     return left.length === all.length ? all : left;
   }

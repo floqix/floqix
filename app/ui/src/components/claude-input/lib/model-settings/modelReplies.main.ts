@@ -14,8 +14,8 @@ export class ModelReplies {
 
   // The model and effort level from claude's answer to get_settings (reply): { model,
   // effort, effortPinned }, the model by its name (see ModelName.of), the effort as claude
-  // names it ('low', 'medium', 'high', 'xhigh' or 'max'), or null when the model has no
-  // effort levels, and whether CLAUDE_CODE_EFFORT_LEVEL sets the effort, either in Claude
+  // names it ('low', 'medium', 'high', 'xhigh' or 'max'), or left out when the model has
+  // no effort levels, and whether CLAUDE_CODE_EFFORT_LEVEL sets the effort, either in Claude
   // Code's settings or in the environment claude starts in (env, the app's), which
   // outranks any level picked. Undefined when the answer doesn't name a model.
   static settingsOf(reply?: SettingsReply, env: NodeJS.ProcessEnv = process.env): ClaudeSettings | undefined {
@@ -23,7 +23,7 @@ export class ModelReplies {
     if (typeof applied?.model !== 'string') return undefined;
     const inSettings = reply?.effective?.env?.[ModelReplies.EFFORT_VARIABLE];
     const effortPinned = Boolean(env[ModelReplies.EFFORT_VARIABLE]) || (typeof inSettings === 'string' && inSettings !== '');
-    return { model: ModelName.of(applied.model), effort: applied.effort ?? null, effortPinned };
+    return { model: ModelName.of(applied.model), ...(applied.effort ? { effort: applied.effort } : {}), effortPinned };
   }
 
   // The model Claude Code's settings files name, from claude's answer to get_settings

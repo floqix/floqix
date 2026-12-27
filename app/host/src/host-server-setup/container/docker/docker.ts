@@ -9,10 +9,10 @@ import { SetupProblem } from '../../../setupProblem.ts';
 import { TriesLeft } from './triesLeft.ts';
 
 export class Docker {
-  // The container named name, or null when there's none.
+  // The container named name, or undefined when there's none.
   static async containerNamed(name: string) {
     const reply = await DockerSocket.request('GET', `/containers/${encodeURIComponent(name)}/json`);
-    if (reply.status === 404) return null;
+    if (reply.status === 404) return undefined;
     if (reply.status !== 200) throw new SetupProblem(`Docker couldn't look for the ${name} container: ${DockerSocket.said(reply)}`);
     // What Docker's API says it answers with (see Container).
     return JSON.parse(reply.body.toString('utf8')) as Container;
@@ -28,7 +28,7 @@ export class Docker {
   static async imageEnv(image: string) {
     const reply = await DockerSocket.request('GET', `/images/${image}/json`);
     // What Docker's API says it answers with for an image, of which only its Env is read.
-    return reply.status === 200 ? ((JSON.parse(reply.body.toString('utf8')) as { Config?: { Env?: string[] | null } }).Config?.Env ?? []) : [];
+    return reply.status === 200 ? ((JSON.parse(reply.body.toString('utf8')) as { Config?: { Env?: string[] } }).Config?.Env ?? []) : [];
   }
 
   // Creates a container with settings, as Docker's API takes them, and gives its ID.
@@ -43,10 +43,10 @@ export class Docker {
   }
 
   // Starts the container (id) as start does, but rather than fail, gives what Docker said
-  // went wrong, or null when it started.
+  // went wrong, or undefined when it started.
   static async tryStart(id: string) {
     const reply = await DockerSocket.request('POST', `/containers/${id}/start`);
-    return DockerSocket.failed(reply) ? DockerSocket.said(reply) : null;
+    return DockerSocket.failed(reply) ? DockerSocket.said(reply) : undefined;
   }
 
   // Stops the container (id), which Docker kills if it hasn't stopped after 30 seconds.
@@ -105,8 +105,9 @@ export class Docker {
 
   // What Docker says of the command it runs for exec (by its ID), once it says the command
   // has ended, asking again every 100 ms while it says it's running, up to 20 times.
+  // Docker says null for an exit code it hasn't got, which reads as a missing one.
   private static async execEnded(exec: string) {
-    let ended = await DockerSocket.call<{ Running: boolean; ExitCode: number | null }>('GET', `/exec/${exec}/json`);
+    let ended = await DockerSocket.call<{ Running: boolean; ExitCode?: number }>('GET', `/exec/${exec}/json`);
     const tries = new TriesLeft(20);
     while (ended.Running && tries.takeOne()) {
       await new Promise((resolve) => setTimeout(resolve, 100));

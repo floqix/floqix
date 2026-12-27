@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { type MadeWorktree, Worktrees } from './worktrees.ts';
+import type { MadeWorktree } from '../interfaces/MadeWorktree.ts';
+import { Worktrees } from './worktrees.ts';
 
 const HAS_GIT = !spawnSync('git', ['--version']).error;
 
@@ -95,9 +96,9 @@ function repository(t: TestContext) {
 // gives call that themselves. The fork's worktree is in the repository's folder, so it goes
 // with it once the test is over.
 async function fork(source: string) {
-  const made = await Worktrees.make(source);
-  if (made.folder === undefined) throw new Error(`The fork of ${source} got no worktree.`);
-  return made;
+  const { folder, from } = await Worktrees.make(source);
+  if (folder === undefined) throw new Error(`The fork of ${source} got no worktree.`);
+  return { folder, from };
 }
 
 // Has the test t go on as on a machine without git, which it no longer finds on the PATH

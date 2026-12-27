@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { ComponentCrops } from './componentCrops.ts';
 import { DiffImage } from './diffImage.ts';
 import type { Screenshot } from '../interfaces/Screenshot.ts';
 import { Pieces } from '../pieces.ts';
@@ -12,7 +13,8 @@ import { Png, type Image } from '../png/png.ts';
 // as it should in the new one, it goes into screenshots/ in place of the old (see
 // e2e/CLAUDE.md). The check fails too when something was wrong with the page's layout as
 // the screenshot was taken, or in the narrowest window, which leaves what it looked like
-// there in results/ as well.
+// there in results/ as well, and when a crop the test asks for, for a component's
+// screenshots/ folder, is missing or out of date (see ComponentCrops).
 export class Screenshots {
   private static readonly REFERENCES = path.join(import.meta.dirname, '..', '..', 'screenshots');
   private static readonly RESULTS = path.join(import.meta.dirname, '..', '..', 'results');
@@ -37,6 +39,7 @@ export class Screenshots {
         Screenshots.difference(name, screenshot.png),
         Screenshots.layoutProblems(name, screenshot),
         screenshot.narrowest && Screenshots.layoutProblems(`${name}-narrowest`, screenshot.narrowest),
+        ...Screenshots.cropProblems(name, screenshot),
       ])
       .filter((problem) => problem !== undefined);
     if (problems.length > 0) throw new Error(problems.join('\n'));
@@ -88,6 +91,17 @@ export class Screenshots {
     Screenshots.save(file, screenshot);
     Screenshots.save(diffFile, Png.encode(diff.image()));
     return `The app doesn't look as it does in screenshots/${file}: ${diff.differingPixels()} pixels differ. The new screenshot is in results/${file}, and results/${diffFile} shows the pixels that differ in red.`;
+  }
+
+  // What's wrong with the crops cut from the reference screenshot name for the components'
+  // screenshots/ folders (see ComponentCrops), which are cut only once the new screenshot
+  // matches it, as one that doesn't fails the check already.
+  private static cropProblems(name: string, { png, crops = [] }: Screenshot) {
+    const reference = path.join(Screenshots.REFERENCES, `${name}-${process.platform}.png`);
+    if (crops.length === 0 || !fs.existsSync(reference)) return [];
+    const file = fs.readFileSync(reference);
+    if (!Screenshots.same(file, png)) return [];
+    return ComponentCrops.problems(`screenshots/${name}-${process.platform}.png`, file, crops);
   }
 
   // What was wrong with the page's layout as screenshot, named name, was taken, or

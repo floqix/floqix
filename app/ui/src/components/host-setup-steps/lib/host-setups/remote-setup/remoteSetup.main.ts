@@ -14,10 +14,12 @@
 import type { HostKind, RemoteSetupState } from '../../../../../lib/bridge.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
 import { HostSetup } from '../hostSetup.main.ts';
-import type { RemoteHost, RemotePairing } from './remoteHost.main.ts';
-
-// What a setup asks of the remote host, or of a mock of one (see MockRemoteHost).
-export type SetupHost = Pick<RemoteHost, 'look' | 'reconnect' | 'pair'>;
+import { CodeExpiredOutcome } from './connect-outcome/codeExpiredOutcome.main.ts';
+import { DroppedOutcome } from './connect-outcome/droppedOutcome.main.ts';
+import { FailedOutcome } from './connect-outcome/failedOutcome.main.ts';
+import { PairedOutcome } from './connect-outcome/pairedOutcome.main.ts';
+import { UnknownHostOutcome } from './connect-outcome/unknownHostOutcome.main.ts';
+import type { SetupHost } from './SetupHost.main.ts';
 
 export class RemoteSetup extends HostSetup<RemoteSetupState> {
   // How long it waits before it looks again, in ms.
@@ -34,10 +36,12 @@ export class RemoteSetup extends HostSetup<RemoteSetupState> {
 
   private readonly kind: HostKind;
   private readonly host: SetupHost;
-  // Since when the connection has dropped each time, or undefined when it hasn't.
-  private droppingSince: number | undefined;
-  // Why what's there didn't pair with the app, until it no longer answers.
-  private refusal: 'unauthorized' | 'code-expired' | undefined;
+  // Since when the connection has dropped each time, left out when it hasn't.
+  private droppingSince?: number;
+  // Whether what's there didn't pair with the app, and whether that was because the code
+  // expired, until it no longer answers.
+  private refused = false;
+  private codeExpired = false;
   // Whether what's there isn't a host that the app knows, so only pairing with it helps, until
   // it no longer answers.
   private unknown = false;
@@ -54,12 +58,12 @@ export class RemoteSetup extends HostSetup<RemoteSetupState> {
     this.say({ step: 'look', found: 'looking' });
     for (;;) {
       await this.findSomething();
-      if (!this.refusal) this.say({ step: 'pair' });
+      if (!this.refused) this.say({ step: 'pair' });
       const pairing = await this.connect();
-      if (pairing.kind === 'paired') return this.say({ step: 'connected', reach: pairing.reach, user: pairing.user });
-      if (pairing.kind === 'failed') return this.say({ step: 'failed', problem: pairing.problem });
-      if (pairing.kind === 'dropped') await this.dropped();
-      else await this.refused(pairing.kind);
+      if (pairing instanceof PairedOutcome) return this.say({ step: 'connected', reach: pairing.reach, user: pairing.user });
+      if (pairing instanceof FailedOutcome) return this.say({ step: 'failed', problem: pairing.problem });
+      if (pairing instanceof DroppedOutcome) await this.dropped();
+      else await this.wasRefused(pairing instanceof CodeExpiredOutcome);
     }
   }
 
@@ -69,10 +73,10 @@ export class RemoteSetup extends HostSetup<RemoteSetupState> {
 
   // Connects to what's there, once: as the app did before, when it's a host it knows, or else
   // by pairing with it.
-  private async connect(): Promise<RemotePairing> {
+  private async connect() {
     if (!this.unknown) {
       const reconnection = await this.host.reconnect(this.signal());
-      if (reconnection.kind !== 'unknown') return reconnection;
+      if (!(reconnection instanceof UnknownHostOutcome)) return reconnection;
       this.unknown = true;
     }
     return this.host.pair(this.signal());
@@ -83,11 +87,12 @@ export class RemoteSetup extends HostSetup<RemoteSetupState> {
   private async findSomething() {
     for (;;) {
       const answer = await this.host.look(this.signal());
-      if (answer === 'open') return;
+      if (answer.isOpen()) return;
       this.droppingSince = undefined;
-      this.refusal = undefined;
+      this.refused = false;
+      this.codeExpired = false;
       this.unknown = false;
-      this.say({ step: 'look', found: answer });
+      this.say(answer.lookState());
       await this.wait(RemoteSetup.RETRY_MS);
     }
   }
@@ -95,21 +100,25 @@ export class RemoteSetup extends HostSetup<RemoteSetupState> {
   // The connection dropped before anything answered, as it does while the host server starts.
   private async dropped() {
     this.droppingSince ??= Date.now();
-    if (Date.now() - this.droppingSince >= RemoteSetup.STARTING_MS) this.sayRefused('unauthorized');
+    if (Date.now() - this.droppingSince >= RemoteSetup.STARTING_MS) this.sayRefused(false);
     await this.wait(RemoteSetup.RETRY_MS);
   }
 
   // What's there refused the app, as anything does until the command has run there, or
-  // didn't prove the code, which had expired. A host server says so once, as the code goes
-  // with it, and then that it keeps none, which is still because the code expired.
-  private async refused(why: 'refused' | 'code-expired') {
+  // didn't prove the code, which had expired (codeExpired). A host server says so once, as
+  // the code goes with it, and then that it keeps none, which is still because the code
+  // expired.
+  private async wasRefused(codeExpired: boolean) {
     this.droppingSince = undefined;
-    this.sayRefused(why === 'code-expired' || this.refusal === 'code-expired' ? 'code-expired' : 'unauthorized');
+    this.sayRefused(codeExpired || this.codeExpired);
     await this.wait(RemoteSetup.REFUSED_MS);
   }
 
-  private sayRefused(refusal: 'unauthorized' | 'code-expired') {
-    this.refusal = refusal;
-    this.say({ step: 'look', found: refusal });
+  // Says that what's there didn't pair with the app: because the code expired
+  // (codeExpired), or because it hasn't authorized the app's key.
+  private sayRefused(codeExpired: boolean) {
+    this.refused = true;
+    this.codeExpired = codeExpired;
+    this.say({ step: 'look', found: codeExpired ? 'code-expired' : 'unauthorized' });
   }
 }

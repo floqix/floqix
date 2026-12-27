@@ -8,8 +8,6 @@ import type {
   ContextReading,
   Host,
   ModelPick,
-  PermissionDecision,
-  PermissionMode,
   PermissionRequest,
   SentFile,
   SlashCommand,
@@ -182,9 +180,9 @@ interface TextBoxProps {
   onOpenAgentMap: () => void;
   commands: CommandsSummary | undefined;
   onOpenCommands: () => void;
-  onSend: (text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) => void;
+  onSend: (text: string, permissionMode: string, files: SentFile[], pick: ModelPick) => void;
   onStop: () => void;
-  onAnswer: (request: PermissionRequest, decision: PermissionDecision) => void;
+  onAnswer: (request: PermissionRequest, decision: string) => void;
   onDiffToggle: () => void;
   onSteered: (message: { id: string; text: string; files: SentFile[]; at: number }) => void;
   onEditQueued: (id: string) => void;
@@ -270,7 +268,7 @@ export function TextBox({
   const [steerNextRequest, setSteerNextRequest] = useState(0);
   // Whether the box sent a message too lately for Ctrl/Cmd+Enter to steer the next one.
   const recentSend = RecentSend.useRecentSend();
-  const slashCommands = SlashCommandList.useSlashCommandList(tabId, host?.id ?? null, skills, folder);
+  const slashCommands = SlashCommandList.useSlashCommandList(tabId, skills, folder, host?.id);
   const slashMenu = SlashMenuState.useSlashMenuState();
   const slashListId = useId();
   // What you dictate, which goes in the box once you finish.

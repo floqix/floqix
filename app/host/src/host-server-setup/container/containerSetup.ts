@@ -39,7 +39,7 @@ export class ContainerSetup extends HostServerSetup {
     this.id = await AppContainer.start(this.container, self, port);
   }
 
-  authorize(key: string, code: string | null) {
+  authorize(key: string, code?: string) {
     return Docker.exec(this.id, ['host-server', 'authorize', key], code ? [`FLOQIX_PAIRING=${code}`] : []);
   }
 

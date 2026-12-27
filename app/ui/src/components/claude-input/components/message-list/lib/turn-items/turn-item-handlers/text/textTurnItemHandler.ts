@@ -1,16 +1,17 @@
 // A stretch of text Claude wrote, or a summary of its thinking.
-import type { TextOrThinking } from '@/components/claude-input/components/message-list/lib/turn-items/turnItems';
+import type { WrittenStep } from '@/lib/bridge';
+import { StepKinds } from '@/lib/stepKinds';
+import { TextTurnItem } from '../../textTurnItem';
 import { TurnItemHandler } from '../turnItemHandler';
 import type { TurnItemInput } from '../turnItemInput';
 import { TurnItemOutput } from '../turnItemOutput';
 
-export class TextTurnItemHandler extends TurnItemHandler<TextOrThinking> {
-  isMatch(given: TurnItemInput): given is TurnItemInput<TextOrThinking> {
-    return !given.step.parent && given.step.type !== 'tool';
+export class TextTurnItemHandler extends TurnItemHandler<WrittenStep> {
+  isMatch(given: TurnItemInput): given is TurnItemInput<WrittenStep> {
+    return !given.step.parent && StepKinds.isWritten(given.step);
   }
 
-  handle(given: TurnItemInput<TextOrThinking>) {
-    const { step } = given;
-    return new TurnItemOutput({ kind: step.type, key: step.id, step });
+  handle(given: TurnItemInput<WrittenStep>) {
+    return new TurnItemOutput(new TextTurnItem(given.step));
   }
 }

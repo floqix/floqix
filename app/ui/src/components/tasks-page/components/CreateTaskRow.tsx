@@ -3,7 +3,8 @@ import { flushSync } from 'react-dom';
 import { Plus } from '@mynaui/icons-react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { StatusIcon } from '@/components/tasks-page/components/StatusIcon';
-import { TaskColumns } from '@/components/tasks-page/lib/taskColumns';
+import { TaskColumns } from '@/components/tasks-page/lib/task-columns/taskColumns';
+import { NoStatus } from '@/lib/task-status/noStatus';
 import { TaskFields } from '@/lib/taskFields';
 
 // Where the page's sessionStorage, which lasts until the app closes, keeps a name you've
@@ -28,11 +29,11 @@ interface CreateTaskRowProps {
 }
 
 export function CreateTaskRow({ onCreate }: CreateTaskRowProps) {
-  // The name in the field, or null while the row is just the button.
-  const [name, setName] = useState(() => sessionStorage.getItem(NAME_KEY));
+  // The name in the field, left out while the row is just the button.
+  const [name, setName] = useState(() => sessionStorage.getItem(NAME_KEY) ?? undefined);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  function keepName(next: string | null) {
+  function keepName(next?: string) {
     setName(next);
     if (next) sessionStorage.setItem(NAME_KEY, next);
     else sessionStorage.removeItem(NAME_KEY);
@@ -49,7 +50,7 @@ export function CreateTaskRow({ onCreate }: CreateTaskRowProps) {
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key !== 'Escape') return;
     event.preventDefault();
-    keepName(null);
+    keepName();
   }
 
   // The cursor goes back to the field, for the next task's name. The new task's row pushes
@@ -67,7 +68,7 @@ export function CreateTaskRow({ onCreate }: CreateTaskRowProps) {
   }
 
   function handleBlur(event: FocusEvent<HTMLFormElement>) {
-    if (!name?.trim() && !event.currentTarget.contains(event.relatedTarget)) keepName(null);
+    if (!name?.trim() && !event.currentTarget.contains(event.relatedTarget)) keepName();
   }
 
   // A press on the box beside the name, or on Create task, leaves the cursor in the name:
@@ -78,7 +79,7 @@ export function CreateTaskRow({ onCreate }: CreateTaskRowProps) {
     inputRef.current?.focus();
   }
 
-  if (name === null) {
+  if (name === undefined) {
     return (
       <tr>
         <td colSpan={TaskColumns.SPAN} className="pt-1">
@@ -104,7 +105,7 @@ export function CreateTaskRow({ onCreate }: CreateTaskRowProps) {
             corners of its own. */}
         <span aria-hidden="true" className="absolute inset-x-0 top-1 bottom-0 rounded-md border border-border bg-card" />
         <span className="relative flex justify-center">
-          <StatusIcon status="none" />
+          <StatusIcon status={new NoStatus()} />
         </span>
       </td>
       {/* The ID's column, empty, as a task has no ID until it's created. */}

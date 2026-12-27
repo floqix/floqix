@@ -2,8 +2,9 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { AppProcess } from './app-process/appProcess.ts';
 
 // What a wait calls each time it checks (see Wait.until): it finds something once what
-// the wait is for has come about, and nothing (undefined, false or null) until then.
-export type Check<T> = () => Promise<T | undefined | false | null>;
+// the wait is for has come about, and until then nothing: something falsy, such as
+// undefined, false or null.
+export type Check<T> = () => Promise<T>;
 
 // A wait for something to come about, such as an element to show on the page: it polls
 // for it until it's found, and times out after a minute, unless it's given another limit,

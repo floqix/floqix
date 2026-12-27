@@ -2,6 +2,7 @@
 // 2.1.357 printed for each of these, in the order it printed them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { NoRetention } from '../bus-events/retention/noRetention.ts';
 import { SessionStateChangedEvent } from '../bus-events/sessionStateChangedEvent.ts';
 import { RecordingEventBus } from './recordingEventBus.ts';
 import { SessionStatePublisher } from './sessionStatePublisher.ts';
@@ -53,7 +54,7 @@ test('publishes whose state it is, and when it changed', () => {
   const [event] = eventBus.events;
 
   // Then
-  const expected = { occurredAt: event.occurredAt, retention: 'none', process: 'chat', sessionId: SESSION, state: 'running', previousState: undefined };
+  const expected = { occurredAt: event.occurredAt, retention: new NoRetention(), process: 'chat', sessionId: SESSION, state: 'running', previousState: undefined };
   assert.deepEqual({ ...event }, expected);
 });
 

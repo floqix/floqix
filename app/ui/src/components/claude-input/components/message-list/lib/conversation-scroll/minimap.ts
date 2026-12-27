@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { createRef, useLayoutEffect, useRef } from 'react';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import { FollowEnd } from './followEnd';
 import type { MinimapGeometry } from './interfaces/MinimapGeometry';
@@ -57,18 +57,18 @@ export class Minimap {
   };
 
   // TurnMinimap puts its track element here.
-  readonly trackRef: RefObject<HTMLDivElement | null> = { current: null };
-  private readonly getList: () => HTMLElement | null;
-  private readonly getContent: () => HTMLElement | null;
+  readonly trackRef = createRef<HTMLDivElement>();
+  private readonly listRef: ReturnType<typeof createRef<HTMLElement>>;
+  private readonly contentRef: ReturnType<typeof createRef<HTMLElement>>;
   // Where each turn's message is in the list, and what keeps the list at its end.
   private readonly turns: TurnPlaces;
   private readonly follow: FollowEnd;
   private readonly changes = new ChangeNotifier();
   private snapshot = Minimap.NOTHING;
 
-  private constructor(getList: () => HTMLElement | null, getContent: () => HTMLElement | null, turns: TurnPlaces, follow: FollowEnd) {
-    this.getList = getList;
-    this.getContent = getContent;
+  private constructor(listRef: ReturnType<typeof createRef<HTMLElement>>, contentRef: ReturnType<typeof createRef<HTMLElement>>, turns: TurnPlaces, follow: FollowEnd) {
+    this.listRef = listRef;
+    this.contentRef = contentRef;
     this.turns = turns;
     this.follow = follow;
   }
@@ -77,22 +77,22 @@ export class Minimap {
   // the scrolling element, contentRef the element inside it that holds the messages, turns
   // where the message that starts each turn is, and follow what keeps the list at its end.
   static useTurnMinimap(
-    listRef: RefObject<HTMLElement | null>,
-    contentRef: RefObject<HTMLElement | null>,
+    listRef: ReturnType<typeof createRef<HTMLElement>>,
+    contentRef: ReturnType<typeof createRef<HTMLElement>>,
     turns: TurnPlaces,
     follow: FollowEnd,
   ) {
-    const minimap = useRef<Minimap | null>(null);
+    const minimap = useRef<Minimap>(null);
     minimap.current ??= new Minimap(
-      () => listRef.current,
-      () => contentRef.current,
+      listRef,
+      contentRef,
       turns,
       follow,
     );
 
     // While the list is shown: in a hidden tab React stops its effects.
     useLayoutEffect(
-      () => minimap.current?.watch(listRef.current, contentRef.current),
+      () => minimap.current?.watch(),
       [listRef, contentRef],
     );
 
@@ -113,8 +113,8 @@ export class Minimap {
 
   // Measures what the minimap draws, and tells its readers when that has changed.
   measure() {
-    const list = this.getList();
-    const content = this.getContent();
+    const list = this.listRef.current;
+    const content = this.contentRef.current;
     const track = this.trackRef.current;
     // Not shown, as in a hidden tab: nothing to measure.
     if (!list || !content || !track || list.clientHeight === 0) return;
@@ -136,7 +136,7 @@ export class Minimap {
   // since the last measure.
   scrollToTurn(index: number) {
     this.follow.jumping();
-    const list = this.getList();
+    const list = this.listRef.current;
     const turn = this.turns.afresh().at(index);
     if (list && turn) this.land(turn.top - FollowEnd.promptInset(list));
   }
@@ -173,15 +173,15 @@ export class Minimap {
   scrollByKey(key: string) {
     const { scrollTop, maxScroll, clientHeight } = this.metrics();
     const page = Math.max(Minimap.KEY_STEP_PX, clientHeight * Minimap.PAGE_SHARE);
-    const moves: Record<string, number | undefined> = {
-      ArrowUp: scrollTop - Minimap.KEY_STEP_PX,
-      ArrowDown: scrollTop + Minimap.KEY_STEP_PX,
-      PageUp: scrollTop - page,
-      PageDown: scrollTop + page,
-      Home: 0,
-      End: maxScroll,
-    };
-    const next = moves[key];
+    const moves = new Map([
+      ['ArrowUp', scrollTop - Minimap.KEY_STEP_PX],
+      ['ArrowDown', scrollTop + Minimap.KEY_STEP_PX],
+      ['PageUp', scrollTop - page],
+      ['PageDown', scrollTop + page],
+      ['Home', 0],
+      ['End', maxScroll],
+    ]);
+    const next = moves.get(key);
     if (next === undefined) return false;
     this.scrollTo(next);
     return true;
@@ -204,7 +204,7 @@ export class Minimap {
 
   // Where the list is right now.
   metrics() {
-    const list = this.getList();
+    const list = this.listRef.current;
     if (!list) return { scrollTop: 0, maxScroll: 0, clientHeight: 0 };
     return { scrollTop: list.scrollTop, maxScroll: Minimap.maxScrollOf(list), clientHeight: list.clientHeight };
   }
@@ -219,7 +219,7 @@ export class Minimap {
   // event: a press on the minimap also focuses it, and the focus picks its tick from
   // where the list now is.
   private land(top: number) {
-    const list = this.getList();
+    const list = this.listRef.current;
     if (!list) return;
     list.scrollTop = Minimap.clamp(top, 0, Minimap.maxScrollOf(list));
     this.measure();
@@ -227,7 +227,9 @@ export class Minimap {
 
   // Measures whenever the list, its content or the minimap changes size, until the
   // returned function is called.
-  private watch(list: HTMLElement | null, content: HTMLElement | null) {
+  private watch() {
+    const list = this.listRef.current;
+    const content = this.contentRef.current;
     if (!list || !content) return;
     const observer = new ResizeObserver(() => this.measure());
     observer.observe(list);

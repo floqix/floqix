@@ -1,5 +1,6 @@
 // A command that Claude ran in the background, on its own.
 import { BackgroundCommands, type BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';
+import { BackgroundCommandTurnItem } from '../../backgroundCommandTurnItem';
 import { TurnItemHandler } from '../turnItemHandler';
 import type { TurnItemInput } from '../turnItemInput';
 import { TurnItemOutput } from '../turnItemOutput';
@@ -10,7 +11,6 @@ export class BackgroundCommandTurnItemHandler extends TurnItemHandler<Background
   }
 
   handle(given: TurnItemInput<BackgroundCommandCall>) {
-    const { step } = given;
-    return new TurnItemOutput({ kind: 'background-command', key: step.id, step });
+    return new TurnItemOutput(new BackgroundCommandTurnItem(given.step));
   }
 }

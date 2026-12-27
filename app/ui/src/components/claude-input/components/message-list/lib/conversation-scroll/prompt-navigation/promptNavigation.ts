@@ -1,12 +1,12 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type createRef } from 'react';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import { FollowEnd } from '../followEnd';
 import type { TurnPlaces } from '../turnPlaces';
+import { EndFurtherDown } from './further-down/endFurtherDown';
+import type { FurtherDown } from './further-down/furtherDown';
+import { MessageFurtherDown } from './further-down/messageFurtherDown';
+import { NothingFurtherDown } from './further-down/nothingFurtherDown';
 import { NearestTurn } from './nearestTurn';
-
-// What there is further down the conversation from where you're reading: another message
-// you sent, only the rest of it, down to its end, or nothing, at the end.
-export type FurtherDown = 'message' | 'end' | 'nothing';
 
 // Which of the messages you sent come before and after what the conversation shows, for
 // the bar over it that keeps your last one in view (LastPromptBar), and what takes you to
@@ -26,16 +26,21 @@ export type FurtherDown = 'message' | 'end' | 'nothing';
 // that calls it. It's measured again on every scroll (measure), and read with usePrevious
 // and useFurtherDown.
 export class PromptNavigation {
-  private readonly getList: () => HTMLElement | null;
+  // One of each, so a measure that finds the same as the last is told by identity.
+  private static readonly MESSAGE = new MessageFurtherDown();
+  private static readonly END = new EndFurtherDown();
+  private static readonly NOTHING = new NothingFurtherDown();
+
+  private readonly listRef: ReturnType<typeof createRef<HTMLElement>>;
   // Where the messages you sent are in the list, and what moves it.
   private readonly turns: TurnPlaces;
   private readonly follow: FollowEnd;
   private readonly changes = new ChangeNotifier();
   private previous = -1;
-  private furtherDown: FurtherDown = 'nothing';
+  private furtherDown: FurtherDown = PromptNavigation.NOTHING;
 
-  private constructor(getList: () => HTMLElement | null, turns: TurnPlaces, follow: FollowEnd) {
-    this.getList = getList;
+  private constructor(listRef: ReturnType<typeof createRef<HTMLElement>>, turns: TurnPlaces, follow: FollowEnd) {
+    this.listRef = listRef;
     this.turns = turns;
     this.follow = follow;
   }
@@ -44,17 +49,17 @@ export class PromptNavigation {
   // for it. listRef is the scrolling element, contentRef the element inside it that holds
   // the messages, turns where those you sent are, and follow what moves the list.
   static usePromptNavigation(
-    listRef: RefObject<HTMLElement | null>,
-    contentRef: RefObject<HTMLElement | null>,
+    listRef: ReturnType<typeof createRef<HTMLElement>>,
+    contentRef: ReturnType<typeof createRef<HTMLElement>>,
     turns: TurnPlaces,
     follow: FollowEnd,
   ) {
-    const navigation = useRef<PromptNavigation | null>(null);
-    navigation.current ??= new PromptNavigation(() => listRef.current, turns, follow);
+    const navigation = useRef<PromptNavigation>(null);
+    navigation.current ??= new PromptNavigation(listRef, turns, follow);
 
     // While the list is shown: in a hidden tab React stops its effects.
     useLayoutEffect(
-      () => navigation.current?.watch(listRef.current, contentRef.current),
+      () => navigation.current?.watch(contentRef),
       [listRef, contentRef],
     );
 
@@ -76,7 +81,7 @@ export class PromptNavigation {
   // Finds the messages before and after what the list shows, and tells its readers when
   // they've changed.
   readonly measure = () => {
-    const list = this.getList();
+    const list = this.listRef.current;
     // Not shown, as in a hidden tab: nothing to measure.
     if (!list || list.clientHeight === 0) return;
     const previous = NearestTurn.above(this.turns.all(), this.follow.headedFor());
@@ -97,7 +102,7 @@ export class PromptNavigation {
 
   // To the next message, or after the last one, to the end.
   goToNext() {
-    const list = this.getList();
+    const list = this.listRef.current;
     if (!list) return;
     const places = this.turns.afresh();
     const next = NearestTurn.below(places, this.landingLine(list));
@@ -109,7 +114,7 @@ export class PromptNavigation {
   // Scrolls the list on by px, up when it's less than 0, as your own scrolling, for the
   // wheel over the bar.
   scrollBy(px: number) {
-    const list = this.getList();
+    const list = this.listRef.current;
     if (!list) return;
     this.follow.pause();
     list.scrollTop += px;
@@ -117,7 +122,9 @@ export class PromptNavigation {
 
   // Measures whenever the list or its content changes size, until the returned function is
   // called.
-  private watch(list: HTMLElement | null, content: HTMLElement | null) {
+  private watch(contentRef: ReturnType<typeof createRef<HTMLElement>>) {
+    const list = this.listRef.current;
+    const content = contentRef.current;
     if (!list || !content) return;
     const observer = new ResizeObserver(this.measure);
     observer.observe(list);
@@ -126,8 +133,8 @@ export class PromptNavigation {
   }
 
   private findFurtherDown(list: HTMLElement): FurtherDown {
-    if (this.follow.atEnd()) return 'nothing';
-    return NearestTurn.below(this.turns.all(), this.landingLine(list)) === -1 ? 'end' : 'message';
+    if (this.follow.atEnd()) return PromptNavigation.NOTHING;
+    return NearestTurn.below(this.turns.all(), this.landingLine(list)) === -1 ? PromptNavigation.END : PromptNavigation.MESSAGE;
   }
 
   // Where going to a message puts it, in what the list scrolls, with the list where it is,

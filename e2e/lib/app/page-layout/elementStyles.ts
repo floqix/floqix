@@ -18,9 +18,15 @@ export class ElementStyles {
     return backgroundImage !== 'none' || Number(alpha) > 0.9;
   }
 
+  // element, then each element around it, out to the root.
+  static *upFrom(element: Element) {
+    yield element;
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) yield parent;
+  }
+
   // Whether text in element that has no room for the rest ends in an ellipsis.
   truncates(element: Element) {
-    for (let node: Element | null = element; node; node = node.parentElement) {
+    for (const node of ElementStyles.upFrom(element)) {
       const style = this.of(node);
       if (style.overflowX !== 'visible' && (style.textOverflow === 'ellipsis' || style.webkitLineClamp !== 'none')) return true;
       if (!style.display.startsWith('inline')) return false;

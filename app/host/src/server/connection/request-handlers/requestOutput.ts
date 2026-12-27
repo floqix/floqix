@@ -1,12 +1,15 @@
 // What a request is answered with, as every request's handler returns it. Each request's own
-// output extends it with that request's result.
+// output extends it with that request's result, or with the promise of it.
 import type { Requests } from '../../../interfaces/Requests.ts';
 import type { Method } from '../../../protocol.ts';
 
 export abstract class RequestOutput {
-  // The answer, or a promise of it for a request that takes longer, which those after it
+  // The answer, which is sent at once.
+  readonly result?: Requests[Method]['result'];
+
+  // Or, for a request that takes longer, a promise of the answer, which the requests after it
   // don't wait for.
-  abstract readonly result: Requests[Method]['result'] | Promise<Requests[Method]['result']>;
+  readonly later?: Promise<Requests[Method]['result']>;
 
   // Called just after the answer has been sent, in the same turn, and not when that says why
   // the request failed.

@@ -16,7 +16,7 @@ import { ClaudeSettingsFile } from './claudeSettingsFile.main.ts';
 import { DeniedMcpServers } from './deniedMcpServers.main.ts';
 
 export class McpServerRemoval {
-  // Claude Code's settings a server can be taken out of (see McpConfigScope).
+  // Claude Code's settings a server can be taken out of (see McpServer's configScope).
   private static readonly CONFIG_SCOPES = new Set<string>(['user', 'local', 'project']);
 
   // Why a server that comes with Floqix isn't removed.

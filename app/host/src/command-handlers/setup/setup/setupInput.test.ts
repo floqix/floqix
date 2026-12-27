@@ -36,7 +36,7 @@ test('takes the pairing code the command pipes it, its line’s end trimmed, or 
   const codes = piped.map(SetupInput.codeOf);
 
   // Then
-  assert.deepEqual(codes, ['3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5', '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5', null, null]);
+  assert.deepEqual(codes, ['3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5', '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5', undefined, undefined]);
 });
 
 test('refuses what’s piped to it that isn’t a pairing code', () => {

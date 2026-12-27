@@ -26,7 +26,7 @@ function dataFolder(t: TestContext) {
     for (const store of stores) store.close();
     fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10 });
   });
-  const open = (log?: (message: string) => void, where: string | (() => string) = folder) => {
+  const open = (log?: (message: string) => void, where = () => folder) => {
     const store = new BusEventStore(where, log);
     stores.push(store);
     return store;

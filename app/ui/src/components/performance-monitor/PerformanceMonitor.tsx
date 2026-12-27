@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, type RefCallback } from 'react';
 import { Tabs } from 'radix-ui';
 import { CardSection } from '@/components/common/CardSection';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
@@ -73,7 +73,7 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
   const onEvents = tab === 'events';
   const events = BusEventReadings.useBusEventReadings(onEvents, window.performanceMonitor.readBusEvents);
   // The ID of the event you opened, which stays open as you look at another tab.
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string>();
   const openEvent = onEvents ? events.find(openId) : undefined;
   const place = TablePlace.useTablePlace(events.listed(), openId);
   // The page, and whether it's too narrow for the panel beside the table.
@@ -87,8 +87,8 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
 
   // The page sits in a column that stays where it is in the window as the panels beside it
   // change (see ColumnArea.ref), in what scrolls the events' table too.
-  const setScrollerRef = useCallback(
-    (scroller: HTMLDivElement | null) => {
+  const setScrollerRef = useCallback<RefCallback<HTMLDivElement>>(
+    (scroller) => {
       const stopFollowing = [ColumnArea.ref(scroller), place.ref(scroller)];
       return () => stopFollowing.forEach((stop) => stop?.());
     },
@@ -108,14 +108,14 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
   const handleToggle = useCallback(
     (id: string, row: Element) => {
       place.hold(row);
-      setOpenId((current) => (current === id ? null : id));
+      setOpenId((current) => (current === id ? undefined : id));
     },
     [place],
   );
 
   function handleClosePanel() {
     place.hold();
-    setOpenId(null);
+    setOpenId(undefined);
   }
 
   // A part of the app that React's Profilers time, by its ID, named after its tab when
@@ -160,7 +160,7 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
               <MonitorRow
                 label="The main process doesn't answer"
                 detail="Restart the app to see its figures: it takes in new code for the main process only as it starts."
-                tone="warn"
+                tone={MonitorTones.WARN}
               />
             </CardSection>
           )}
@@ -169,7 +169,7 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
               <MonitorTab value="responsiveness" label="Responsiveness" tone={MonitorTones.responsiveness(measures, now)} />
               <MonitorTab value="processes" label="Processes" tone={MonitorTones.processes(latest)} />
               <MonitorTab value="setup" label="Setup" tone={MonitorTones.setup(page, latest)} />
-              <MonitorTab value="events" label="Events" tone="normal" />
+              <MonitorTab value="events" label="Events" tone={MonitorTones.NORMAL} />
             </Tabs.List>
             <MonitorTabPanel
               value="responsiveness"
