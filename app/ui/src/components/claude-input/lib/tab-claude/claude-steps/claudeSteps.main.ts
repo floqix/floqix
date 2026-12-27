@@ -238,7 +238,7 @@ export class ClaudeSteps {
   // assistantSteps), with parent, the ID of the call that started the subagent that wrote
   // it, when one did; and that call before them when the message names a model the
   // subagent wasn't known to work with (see agentModel).
-  private readAssistant(message: StreamMessage, parent: string | undefined): Step[] {
+  private readAssistant(message: StreamMessage, parent?: string): Step[] {
     this.noteCalls(message);
     const added = ClaudeSteps.assistantSteps(message, parent);
     for (const step of added) {
@@ -266,7 +266,7 @@ export class ClaudeSteps {
   // model that wrote the subagent's message (model) is new to it, or else undefined. The
   // model a subagent works with is the one that writes its messages, rather than a
   // placeholder such as <synthetic> for a message no model wrote.
-  private agentModel(parent: string | undefined, model: string | undefined): ToolStep | undefined {
+  private agentModel(parent?: string, model?: string): ToolStep | undefined {
     const agent = parent === undefined ? undefined : this.calls.get(parent);
     if (!agent?.agent || typeof model !== 'string' || model.startsWith('<') || agent.agent.model === ModelName.of(model)) return undefined;
     agent.agent = { ...agent.agent, model: ModelName.of(model) };
@@ -277,7 +277,7 @@ export class ClaudeSteps {
   // each a copy as its result leaves it (see withResult). claude reports the details of a
   // result beside it (reported, its tool_use_result), which is only clear when the message
   // holds one result. A subagent's results come without them.
-  private readResults(content: ContentBlock[], reported: ToolUseResult | undefined): Step[] {
+  private readResults(content: ContentBlock[], reported?: ToolUseResult): Step[] {
     const results = content.filter((block) => block.type === 'tool_result');
     const details = results.length === 1 ? reported : undefined;
     return results.flatMap((block) => {
@@ -289,7 +289,7 @@ export class ClaudeSteps {
   // A call (step) as its result (block, with the details claude reports beside it) leaves
   // it, as a copy: stopped, when you've stopped Claude and claude failed the call for it
   // (see stop); or else done or failed, with what came of it (see the top of this file).
-  private withResult(step: ToolStep, block: ToolResultBlock, details: ToolUseResult | undefined): Step {
+  private withResult(step: ToolStep, block: ToolResultBlock, details?: ToolUseResult): Step {
     if (this.stopping && block.is_error === true) {
       step.status = 'stopped';
       this.stopAgent(step);
@@ -348,7 +348,7 @@ export class ClaudeSteps {
   // in the foreground gets nothing: its call says how it went. Returns the call as it is
   // now, or nothing when it's of an answer already taken (earlier), which goes to
   // onBackground instead, and is forgotten once claude says it has ended.
-  private readCommand(message: StreamMessage, call: ToolStep, earlier: ToolStep | undefined): Step[] {
+  private readCommand(message: StreamMessage, call: ToolStep, earlier?: ToolStep): Step[] {
     if (message.task_id) this.tasks.set(message.task_id, call.id);
     const moved =
       (message.subtype === 'task_started' && message.is_backgrounded === true) ||
