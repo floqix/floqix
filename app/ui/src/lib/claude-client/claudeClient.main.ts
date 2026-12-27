@@ -22,6 +22,7 @@ import type { ClaudeListener } from './interfaces/ClaudeListener.main.ts';
 import type { ImageBlock } from './interfaces/ImageBlock.main.ts';
 import type { InitializeReply } from './interfaces/InitializeReply.main.ts';
 import type { PermissionUpdate } from './interfaces/PermissionUpdate.main.ts';
+import type { Rewind } from './interfaces/Rewind.main.ts';
 import type { StreamMessage } from './interfaces/StreamMessage.main.ts';
 import { ReplyReader } from './replyReader.main.ts';
 import { StreamMessageHandlers } from './stream-message-handlers/streamMessageHandlers.main.ts';
@@ -35,10 +36,6 @@ export type MessageContent = string | (ImageBlock | { type: 'text'; text: string
 export type PermissionResult =
   | { behavior: 'allow'; updatedInput: ToolInput; updatedPermissions?: PermissionUpdate[] }
   | { behavior: 'deny'; message: string; interrupt: boolean };
-
-// What came of having claude restore the files Claude changed: those it changes, or would, by
-// their absolute paths (files), or why it can't (error).
-export type Rewind = { files: string[]; error?: undefined } | { error: string; files?: undefined };
 
 export class ClaudeClient {
   // claude's arguments that have it talk to the app so. stream-json needs --verbose in print

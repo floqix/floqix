@@ -5,7 +5,8 @@
 // the test beside it can load it.
 import type { RollbackPreview } from '../../../../lib/bridge.ts';
 import { ChildProcessClaudeCli } from '../../../../lib/claude-cli/childProcessClaudeCli.main.ts';
-import { ClaudeClient, type Rewind } from '../../../../lib/claude-client/claudeClient.main.ts';
+import { ClaudeClient } from '../../../../lib/claude-client/claudeClient.main.ts';
+import type { Rewind } from '../../../../lib/claude-client/interfaces/Rewind.main.ts';
 import { OneOffClaude, type OneOffProblem } from '../../../../lib/oneOffClaude.main.ts';
 import { PageInput } from '../pageInput.main.ts';
 import { RewindPreview } from './rewindPreview.main.ts';
