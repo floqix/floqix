@@ -27,18 +27,15 @@ const BESIDE = 1100;
 // What shows a folder's absolute path, which holds the test's temporary folder, so it
 // changes from one run to the next, and would show this machine's: a skill's folder in
 // its details and on its page, and the lines of Add skills and Remove that name a folder.
-const PATHS = { selector: 'p, dd', pattern: /[\\/]/ };
+// Not the lines with any other path, such as the one under the page's title, which names
+// .claude/skills: a mask paints over what's in front of it too, such as a dialog.
+const PATHS = { selector: 'p, dd', pattern: /floqix-e2e-/ };
 
 // A skill's Read SKILL.md, in its details, which open with it.
 const READ = { selector: 'button', name: 'Read SKILL.md' };
 
 // The heading of the compost skill's page, which Read SKILL.md opens.
 const SKILL_PAGE = { selector: 'h1', name: 'compost' };
-
-// What a system skill's details say of the instructions in its SKILL.md, the sections they
-// have and how long they are, which change with the app's own plugin, not with what these
-// tests check.
-const INSTRUCTIONS = { selector: 'aside li, aside dd', pattern: /./ };
 
 // A skill's SKILL.md: its name and what it's for, then its instructions.
 function skillFile(name: string, description: string, instructions: string) {
@@ -72,10 +69,6 @@ async function addLibrary(app: App) {
   await app.click({ selector: 'button', name: 'Add 3 skills' });
   await app.waitUntilGone({ selector: 'button', name: 'Add 3 skills' });
 }
-
-// What shows a path in the test's temporary folder alone, where the other lines with a
-// slash, such as those naming a project's .claude/skills, are to show.
-const TEST_PATHS = { selector: 'p, dd', pattern: /floqix-e2e-/ };
 
 // An app with a project on the local machine, Garden, whose own .claude/skills holds the
 // rota skill and the beds skill, and the garden's compost and seeds skills on its Skills
@@ -159,15 +152,18 @@ test("a system skill's Remove is disabled, and pointing at it says why", { timeo
   const app = await skillsPage(t);
   await app.click({ selector: 'button', pattern: /system skills?$/ });
   await app.click({ selector: 'button', pattern: /^harness/ });
+  // So low that its details end below the window, with what changes there: the sections of
+  // its instructions, with the app's own plugin, and the path of its folder, which takes
+  // more lines in one checkout than in another.
+  await app.resize(BESIDE, 400);
 
   // When
   await app.hover({ selector: 'button', name: 'Remove' });
   await app.find({ name: "It comes with Floqix, so it can't be removed." });
 
   // Then
-  // The details scroll, as long as the skill's folder's path below, which differs from
-  // one checkout to the next.
-  Screenshots.check({ 'skills-system-remove': await app.screenshot({ mask: [PATHS, INSTRUCTIONS], pointing: true, withoutScrollbars: true }) });
+  // How long the scrollbar is changes with what's below.
+  Screenshots.check({ 'skills-system-remove': await app.screenshot({ pointing: true, withoutScrollbars: true }) });
 });
 
 test('Add skills searches the folder picked, and lists each skill it finds once, checked', { timeout: TIMEOUT }, async (t) => {
@@ -246,7 +242,8 @@ test("in a window too narrow for both, a skill's details cover the list", { time
   await app.find(READ);
 
   // Then
-  Screenshots.check({ 'skills-details-narrow': await app.screenshot({ mask: [PATHS] }) });
+  const covering = { component: 'skills-page', name: 'skill-details-covering', of: [{ selector: 'aside' }] };
+  Screenshots.check({ 'skills-details-narrow': await app.screenshot({ mask: [PATHS], crops: [covering] }) });
 });
 
 test("Escape closes a skill's details that cover the list, with the focus back on the skill's row", { timeout: TIMEOUT }, async (t) => {
@@ -390,7 +387,7 @@ test("a project skill's details say which project it's in, and its Remove says t
   await app.find({ name: 'Project skill in Garden' });
 
   // Then
-  Screenshots.check({ 'skills-project-skill-details': await app.screenshot({ mask: [TEST_PATHS], withoutScrollbars: true }) });
+  Screenshots.check({ 'skills-project-skill-details': await app.screenshot({ mask: [PATHS], withoutScrollbars: true }) });
 });
 
 test("the MCP servers tab says it can't ask Claude Code for its servers where it isn't installed", { timeout: TIMEOUT }, async (t) => {
