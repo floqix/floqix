@@ -7,7 +7,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import type { HostKind } from '../../protocol.ts';
 import { Testing } from '../../testing.ts';
 import { RealHostServerUpdate } from './realHostServerUpdate.ts';
 
@@ -76,7 +75,7 @@ function corruptedArchive() {
 }
 
 // The update of a server of version 1.6.7, on kind, to the version in archive.
-function updateTo(archive: string, kind: HostKind = 'container', stop = () => {}) {
+function updateTo(archive: string, kind = 'container', stop = () => {}) {
   return new RealHostServerUpdate({ archive, kind, version: '1.6.7', stop, log: () => {} });
 }
 
