@@ -86,7 +86,7 @@ export class MonitorTones {
 
   // The Setup tab: how the app runs, at the latest reading (latest), once there is one,
   // and how many DOM elements the page has (page).
-  static setup(latest: PerformanceReading | undefined, page: PageNow): Tone {
+  static setup(page: PageNow, latest?: PerformanceReading): Tone {
     const tones = [MonitorTones.elements(page.elements)];
     if (latest) {
       const { setup } = latest;
