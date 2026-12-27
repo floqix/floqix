@@ -2,6 +2,13 @@
 
 Where Floqix stands in search, and what's left to do. Newest check first. Update it whenever you change something in [SKILL.md](SKILL.md)'s lists, or run the assistant panel.
 
+## 27 December 2026, later
+
+- Added, once merged and published: `robots.txt`; `sitemap.xml`, with the release notes dated by the newest version; a canonical link on each page; `WebSite` and `SoftwareApplication` markup on the home page, with `softwareVersion` and `releaseNotes`; and the release notes at `/releases/`, with an Atom feed (see "Release notes" in `site/CLAUDE.md`). No `Organization` markup yet.
+- The newest version is now in the published home page's HTML, where only `page.js` used to fill it in, so crawlers that run no JavaScript see it.
+- A search for "floqix", "github floqix/floqix" and `site:floqix.com`, in the search tool sessions have, found nothing of Floqix's: it isn't indexed there yet. GitHub's traffic for the 14 days before showed 13 visitors, none from a search engine.
+- Every merged pull request up to #312 has a release notes label.
+
 ## 27 December 2026
 
 ### floqix.com
@@ -27,15 +34,16 @@ Where Floqix stands in search, and what's left to do. Newest check first. Update
 
 ### Elsewhere
 
-- Not in `hesreallyhim/awesome-claude-code`.
+- Not in `hesreallyhim/awesome-claude-code`. Its submissions were paused the same day, so it waits in "Later" in submissions.md.
+- Pull requests opened the same day on five other lists (see submissions.md).
 - Not named in the December 2026 roundups of Claude Code GUIs (see "The field Floqix is in" in sources.md).
 - Assistant panel: not run yet.
 
 ### To do, in order
 
-1. Add `robots.txt`, `sitemap.xml`, the canonical tag and JSON-LD (`WebSite`, `SoftwareApplication`, `Organization`) to `site/`.
+1. ~~Add `robots.txt`, `sitemap.xml`, the canonical tag and JSON-LD to `site/`~~: done with the release notes, but for `Organization`. Once they're published, check them with the Rich Results Test and URL Inspection.
 2. With the user's OK: the repository's description, more topics and the social preview.
 3. The user verifies floqix.com in Google Search Console and Bing Webmaster Tools, and submits the sitemap.
 4. Make the `<title>` and the questions match what people ask (see "The website" in SKILL.md).
-5. Draft entries for awesome-claude-code and other lists, and a Show HN post, for the user to send.
+5. Work through "Open now" in submissions.md: the pull requests the user approves, and drafts of the forms and posts for the user to send, starting with a Show HN post.
 6. Run the assistant panel and record the answers here.

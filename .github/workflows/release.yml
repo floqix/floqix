@@ -171,10 +171,13 @@ jobs:
           if-no-files-found: error
 
   # The version's release, with every system's installers and update files, and notes
-  # that GitHub writes from what changed since the release before, under a paragraph that
-  # says Floqix is in early development (--notes, which gh puts above the notes it has
-  # GitHub write). It's a paragraph, not a list item, as the app's What's new lists only
-  # the notes' list items (see app/ui/src/lib/app-updates/release-check/releaseNotes.main.ts).
+  # that GitHub writes from what changed since the release before, grouped by each pull
+  # request's label (see .github/release.yml), under paragraphs that say Floqix is in early
+  # development, sum the version up (from site/releases/summaries.json) and link to its notes
+  # on the website (--notes, which gh puts above the notes it has GitHub write). They're
+  # paragraphs, not list items, as the app's What's new lists only the notes' list items (see
+  # app/ui/src/lib/app-updates/release-check/releaseNotes.main.ts). Then it has website.yml
+  # publish the site again, so its release notes and its home page have the version.
   # As the user chose, the release's title says so too, such as "v1.4.0 (early development)",
   # which the Releases list shows, while its tag stays the version alone, as the app and the
   # website read the tag, and an installed copy finds the version's update files under it.
@@ -182,10 +185,16 @@ jobs:
     needs: [image, installers]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
-    # Enough to make a release, with the token GitHub gives each run.
+    # Enough to make a release and start website.yml, with the token GitHub gives each run.
     permissions:
       contents: write
+      actions: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: site/releases/summaries.json
+          sparse-checkout-cone-mode: false
+
       - uses: actions/download-artifact@v8
         with:
           pattern: installers-*
@@ -196,6 +205,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          summary=$(jq -r --arg tag "$GITHUB_REF_NAME" '.[$tag] // ""' site/releases/summaries.json)
+          notes="Floqix is in early development. If something doesn't work as it should, please [open an issue](https://github.com/floqix/floqix/issues/new?template=problem.yml)."
+          [ -n "$summary" ] && notes="$notes"$'\n\n'"$summary"
+          notes="$notes"$'\n\n'"[Release notes on floqix.com](https://floqix.com/releases/#$GITHUB_REF_NAME)"
           gh release create "$GITHUB_REF_NAME" installers/* --repo "$GITHUB_REPOSITORY" \
             --title "$GITHUB_REF_NAME (early development)" --generate-notes --verify-tag \
-            --notes "Floqix is in early development. If something doesn't work as it should, please [open an issue](https://github.com/floqix/floqix/issues/new?template=problem.yml)."
+            --notes "$notes"
+
+      - name: Publish the website with the version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run website.yml --repo "$GITHUB_REPOSITORY" --ref main

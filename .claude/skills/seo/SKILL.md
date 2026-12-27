@@ -12,7 +12,7 @@ As the user asked, Floqix should show up in two places:
 
 The two mostly need the same work. Every AI search product reads a classic search index first, then picks from what it finds. A page that isn't indexed can't be cited (see "How each one finds pages"). What agentic search adds is how assistants decide which products go in a list: they name the ones they've seen named most often, on sources they trust. So mentions on other sites count for more than anything on floqix.com.
 
-[sources.md](sources.md) has the evidence behind each point, with links and the date each source was read. [audit.md](audit.md) records where Floqix stood at the last check and what was still left to do. Start a task by reading the audit, and update it when you finish.
+[sources.md](sources.md) has the evidence behind each point, with links and the date each source was read. [audit.md](audit.md) records where Floqix stood at the last check and what was still left to do. [submissions.md](submissions.md) tracks every list, directory, launch site and newsletter that can mention Floqix: each one's rules, star count, and where its submission stands, with the ones still waiting on stars or a reopening. Start a task by reading the audit and the submissions, and update them when you finish.
 
 ## Ground rules
 
@@ -93,7 +93,7 @@ github.com/floqix/floqix is often a higher-ranking page than floqix.com for a ne
 
 This is most of what puts a product in an assistant's list. The studies agree: language models name the products they recognize, and they recognize what's mentioned often, consistently and in trusted places. For every place below, draft what to submit and let the user approve or post it.
 
-- **Awesome lists**: `awesome-claude-code` and any other list of Claude Code tools, GUIs, AI coding tools or agent orchestrators. Read each list's contributing rules first. Some want an issue, some a pull request, some a minimum age or star count. One accurate line, in the list's own format.
+- **Awesome lists and directories**: [submissions.md](submissions.md) lists them all, with each one's rules and status. Read each list's own rules first, as they differ a lot: some take only a pull request, some only an issue form that a person fills in the browser (a pull request there risks a ban), and many want a minimum number of stars or days of development. One accurate line, in the list's own format.
 - **Comparisons and roundups**: articles like "best Claude Code GUIs in 2026" (dev.to, Medium, blogs). Ask their authors to consider Floqix, with a one-paragraph factual description. Don't ask for a particular ranking.
 - **Launch posts**: Show HN once the app is usable by anyone ("Show HN: Floqix – a desktop app that runs Claude Code sessions side by side"), with a first comment from the user saying who made it, why, and what isn't done yet. Plain words, no marketing language. Then the subreddits about Claude and Claude Code, such as r/ClaudeAI, each by its own rules, then Product Hunt if the user wants. A post that does well brings links, stars and mentions, all of which feed both kinds of search.
 - **Directories**: places that list developer tools or Claude Code tools (AlternativeTo, the awesome-list aggregators, MCP and agent tool directories), filled in with the same description everywhere.
