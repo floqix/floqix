@@ -1,7 +1,8 @@
 // What the panel beside the sidebar shows, kept in the page's sessionStorage, for the
 // page to show again once it has reloaded: a page open in the chat's place, the task or
 // the host whose page it is, and the Settings page's tab.
-import type { SettingsTab } from '@/components/settings-page/SettingsPage';
+import type { SettingsTab } from '@/lib/settings-tabs/settingsTab';
+import { SettingsPageTabs } from '@/lib/settings-tabs/settingsPageTabs';
 import type { Task } from '@/lib/bridge';
 import type { PanelPage } from '@/lib/panel-pages/panelPage';
 import { PanelPages } from '@/lib/panel-pages/panelPages';
@@ -54,15 +55,14 @@ export class KeptPage {
 
   // The tab the Settings page shows as the page starts: the one it showed before a
   // reload, or Updates.
-  static settingsTab(): SettingsTab {
-    const kept = sessionStorage.getItem(KeptPage.SETTINGS_TAB_KEY);
-    return kept === 'usage' || kept === 'project-access' || kept === 'in-development' ? kept : 'updates';
+  static settingsTab() {
+    return SettingsPageTabs.named(sessionStorage.getItem(KeptPage.SETTINGS_TAB_KEY) ?? '');
   }
 
   // Keeps the tab the Settings page shows (tab), for settingsTab to find after a
   // reload.
   static keepSettingsTab(tab: SettingsTab) {
-    sessionStorage.setItem(KeptPage.SETTINGS_TAB_KEY, tab);
+    sessionStorage.setItem(KeptPage.SETTINGS_TAB_KEY, tab.name);
   }
 
   // Keeps id under key, or nothing there for undefined.
