@@ -88,7 +88,7 @@ export class HostListings {
       return `SSH host · ${host.linux.user}@${host.address}${port}`;
     }
     const target = host.reach === undefined ? undefined : HostLine.read(host.reach);
-    const port = target && 'addresses' in target ? target.addresses[0]?.port : undefined;
+    const port = target?.addresses[0]?.port;
     const suffix = port === undefined || port === HostLine.DEFAULT_PORT ? '' : `:${port}`;
     return host.name === host.address && !suffix ? 'Container' : `Container · ${host.address}${suffix}`;
   }
