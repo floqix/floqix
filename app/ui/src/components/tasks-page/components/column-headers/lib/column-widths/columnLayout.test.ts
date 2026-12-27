@@ -2,11 +2,11 @@
 // drag of an edge between two column headers chooses (columnLayout.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { TaskColumns } from '../../../../lib/taskColumns.ts';
+import { TaskColumns } from '../../../../lib/task-columns/taskColumns.ts';
 import { ColumnLayout } from './columnLayout.ts';
 
 // Every column's width in layout.
-const widthsIn = (layout: ColumnLayout) => Object.fromEntries(TaskColumns.ALL.map(({ column }) => [column, layout.widthOf(column)]));
+const widthsIn = (layout: ColumnLayout) => Object.fromEntries(TaskColumns.ALL.map((column) => [column.key, layout.widthOf(column)]));
 
 test('each column has a default width of its own, and the names take what the others leave', () => {
   // Given
@@ -112,7 +112,7 @@ test('an edge dragged to the right widens its column into the next one', () => {
   const layout = ColumnLayout.fitting(720, {});
 
   // When
-  const chosen = layout.dragged('project', 116);
+  const chosen = layout.dragged(TaskColumns.PROJECT, 116);
 
   // Then
   assert.deepEqual(chosen, { project: 116, status: 80 });
@@ -123,7 +123,7 @@ test('once the next column is at its narrowest, the one after it makes room', ()
   const layout = ColumnLayout.fitting(720, {});
 
   // When
-  const chosen = layout.dragged('project', 146);
+  const chosen = layout.dragged(TaskColumns.PROJECT, 146);
 
   // Then
   assert.deepEqual(chosen, { project: 146, status: 64, priority: 82 });
@@ -134,7 +134,7 @@ test('when no column after the edge can make room, the names do', () => {
   const layout = ColumnLayout.fitting(600, {});
 
   // When
-  const chosen = layout.dragged('project', 120);
+  const chosen = layout.dragged(TaskColumns.PROJECT, 120);
 
   // Then
   assert.deepEqual(chosen, { project: 120 });
@@ -145,7 +145,7 @@ test('however far an edge is dragged to the right, the names keep 200px', () => 
   const layout = ColumnLayout.fitting(600, {});
 
   // When
-  const chosen = layout.dragged('project', 5000);
+  const chosen = layout.dragged(TaskColumns.PROJECT, 5000);
 
   // Then
   assert.deepEqual(chosen, { project: 124 });
@@ -156,7 +156,7 @@ test('a column of short words goes no wider than its widest, however far its edg
   const layout = ColumnLayout.fitting(1000, {});
 
   // When
-  const chosen = layout.dragged('status', 5000);
+  const chosen = layout.dragged(TaskColumns.STATUS, 5000);
 
   // Then
   assert.deepEqual(chosen, { status: 132, priority: 68 });
@@ -167,7 +167,7 @@ test('Project goes no wider than 320px, however far its edge is dragged', () => 
   const layout = ColumnLayout.fitting(1000, {});
 
   // When
-  const chosen = layout.dragged('project', 5000);
+  const chosen = layout.dragged(TaskColumns.PROJECT, 5000);
 
   // Then
   assert.deepEqual(chosen, { project: 320, status: 64, priority: 68 });
@@ -178,7 +178,7 @@ test('an edge dragged to the left widens the next column into its own', () => {
   const layout = ColumnLayout.fitting(720, {});
 
   // When
-  const chosen = layout.dragged('project', 76);
+  const chosen = layout.dragged(TaskColumns.PROJECT, 76);
 
   // Then
   assert.deepEqual(chosen, { project: 76, status: 120 });
@@ -189,7 +189,7 @@ test('dragged far to the left, the next column widens only to its widest', () =>
   const layout = ColumnLayout.fitting(720, {});
 
   // When
-  const chosen = layout.dragged('project', -5000);
+  const chosen = layout.dragged(TaskColumns.PROJECT, -5000);
 
   // Then
   assert.deepEqual(chosen, { project: 68, status: 132 });
@@ -200,7 +200,7 @@ test('before Session, which never widens, an edge dragged to the left gives the 
   const layout = ColumnLayout.fitting(720, {});
 
   // When
-  const chosen = layout.dragged('priority', 70);
+  const chosen = layout.dragged(TaskColumns.PRIORITY, 70);
 
   // Then
   assert.deepEqual(chosen, { priority: 70 });
@@ -211,7 +211,7 @@ test("the names' edge dragged to the left stops at 200px, the column before them
   const layout = ColumnLayout.fitting(720, {});
 
   // When
-  const chosen = layout.dragged('name', 0);
+  const chosen = layout.dragged(TaskColumns.NAME, 0);
 
   // Then
   assert.deepEqual(chosen, { id: 40, project: 140 });
@@ -222,7 +222,7 @@ test("dragging the names' edge chooses the width of the column after them", () =
   const layout = ColumnLayout.fitting(720, {});
 
   // When
-  const chosen = layout.dragged('name', 202);
+  const chosen = layout.dragged(TaskColumns.NAME, 202);
 
   // Then
   assert.deepEqual(chosen, { project: 130 });
@@ -233,7 +233,7 @@ test("dragging the edge before the names chooses that column's width alone", () 
   const layout = ColumnLayout.fitting(720, {});
 
   // When
-  const chosen = layout.dragged('id', 70);
+  const chosen = layout.dragged(TaskColumns.ID, 70);
 
   // Then
   assert.deepEqual(chosen, { id: 70 });
@@ -244,7 +244,7 @@ test('an edge dragged back to where it was chooses nothing', () => {
   const layout = ColumnLayout.fitting(720, {});
 
   // When
-  const chosen = layout.dragged('project', 96);
+  const chosen = layout.dragged(TaskColumns.PROJECT, 96);
 
   // Then
   assert.deepEqual(chosen, {});
@@ -255,7 +255,7 @@ test("every column shown has another after its edge but the last, and one that's
   const layout = ColumnLayout.fitting(460, {});
 
   // When
-  const next = TaskColumns.ALL.map(({ column }) => layout.next(column));
+  const next = TaskColumns.ALL.map((column) => layout.next(column)?.key);
 
   // Then
   assert.deepEqual(next, [undefined, 'project', 'status', 'session', undefined, undefined]);

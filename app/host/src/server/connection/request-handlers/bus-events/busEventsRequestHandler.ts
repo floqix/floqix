@@ -8,7 +8,7 @@ import { BusEventsRequestInput } from './busEventsRequestInput.ts';
 import { BusEventsRequestOutput } from './busEventsRequestOutput.ts';
 
 export class BusEventsRequestHandler extends RequestHandler {
-  private readonly busEvents: BusEventStore | undefined;
+  private readonly busEvents?: BusEventStore;
 
   // For a server that stores the events its bus receives (busEvents), if it does.
   constructor(busEvents?: BusEventStore) {

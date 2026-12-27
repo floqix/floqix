@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import type { PlanUsage } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import { SavedPlanUsage } from './savedPlanUsage';
+import { ServiceContext } from '@/lib/serviceContext';
 
 // How much of your Claude plan is used, as the newest report of it in any chat's answers
 // said (see UsageLimits in src/components/claude-input/lib/tab-claude-manager/tab-claude/usageLimits.main.ts),
@@ -17,13 +18,13 @@ import { SavedPlanUsage } from './savedPlanUsage';
 // the plan is the account's.
 export class AccountUsage {
   // Hands the one AccountUsage down from renderer.tsx to every part of the page. It holds
-  // null outside it, where there's none.
-  static readonly Context = createContext<AccountUsage | null>(null);
+  // nothing outside it, where there's none.
+  static readonly Context = ServiceContext.create<AccountUsage>();
 
   // The longest a timer can wait, in ms, as setTimeout takes a 32-bit number.
   private static readonly LONGEST_WAIT = 2 ** 31 - 1;
 
-  private current: PlanUsage | undefined = SavedPlanUsage.read();
+  private current = SavedPlanUsage.read();
   private readonly changes = new ChangeNotifier();
 
   // The AccountUsage that renderer.tsx made, for a chat that reports its answers'
@@ -36,7 +37,7 @@ export class AccountUsage {
 
   // The newest reading, and a new render whenever there's a newer one, or one of its
   // limits resets, so what shows it moves on then.
-  static usePlanUsage(): PlanUsage | undefined {
+  static usePlanUsage() {
     const usage = AccountUsage.useAccountUsage();
     const reading = ChangeNotifier.useValue(usage.changes, () => usage.current);
     AccountUsage.useRedrawAtNextReset(reading);

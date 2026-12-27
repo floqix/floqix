@@ -3,7 +3,7 @@
 // session's turn to run, and how you change the queue. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ModelPick, PermissionMode, SentFile } from '../../../../lib/bridge.ts';
+import type { ModelPick, SentFile } from '../../../../lib/bridge.ts';
 import type { QueuedMessage } from '../../../../lib/interfaces/QueuedMessage.ts';
 import { MessageQueue } from './messageQueue.ts';
 
@@ -14,7 +14,7 @@ import { MessageQueue } from './messageQueue.ts';
 function queued(
   id: string,
   text: string,
-  { held = false, mode = 'auto', files = [], pick, sentAt }: { held?: boolean; mode?: PermissionMode; files?: SentFile[]; pick?: ModelPick; sentAt?: number } = {},
+  { held = false, mode = 'auto', files = [], pick, sentAt }: { held?: boolean; mode?: string; files?: SentFile[]; pick?: ModelPick; sentAt?: number } = {},
 ) {
   const message: QueuedMessage = { id, text, files, permissionMode: mode, ...(pick ? { pick } : {}), ...(sentAt === undefined ? {} : { sentAt }) };
   return held ? message : { ...message, released: true };
@@ -71,7 +71,7 @@ test('the messages a stop released go as one message with all their files', () =
     text: 'Fix the test\n\nThen the build\n\nAnd the notes',
     files: [file('error.png'), file('notes.txt')],
     permissionMode: 'auto',
-    pick: { model: null, effort: null },
+    pick: {},
     sentAt: undefined,
   };
   assert.deepEqual(next, expected);
@@ -180,7 +180,7 @@ test("what goes next waits for the session's turn to run as the one message it g
     text: 'Fix the test\n\nThen the build\n\nAnd the notes',
     files: [file('error.png'), file('notes.txt')],
     permissionMode: 'auto',
-    pick: { model: null, effort: null },
+    pick: {},
     sentAt: 5_000,
   };
   assert.deepEqual(inLine.messages(), [first, later]);
@@ -205,7 +205,7 @@ test("messages released with one that waits for the session's turn wait as one w
   const inLine = queue.withNextInLine(9_000);
 
   // Then
-  const expected = [{ id: 'a', text: 'First\n\nSecond', files: [], permissionMode: 'auto', pick: { model: null, effort: null }, sentAt: 5_000 }];
+  const expected = [{ id: 'a', text: 'First\n\nSecond', files: [], permissionMode: 'auto', pick: {}, sentAt: 5_000 }];
   assert.deepEqual(inLine.messages(), expected);
 });
 

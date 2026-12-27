@@ -4,6 +4,7 @@ import { MockClaudeCli } from '../../claude-cli/mock-claude-cli/mockClaudeCli.ts
 import { OpenedLink } from './openedLink.ts';
 import { Processes } from '../../processes/processes.ts';
 import { RecordingListener } from '../../processes/recordingListener.ts';
+import { Protocol } from '../../protocol.ts';
 import { Server } from '../../server/server.ts';
 import { Testing } from '../../testing.ts';
 
@@ -31,7 +32,7 @@ test('hands the server a link, which the app gets as an event of the process', a
 
   // When
   await OpenedLink.handOver(at, 'signing-in', LINK);
-  const opened = listener.events.filter((event) => event.type === 'link').map((event) => event.url);
+  const opened = listener.events.filter(Protocol.isLink).map((event) => event.url);
 
   // Then
   assert.deepEqual(opened, [LINK]);

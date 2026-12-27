@@ -71,7 +71,7 @@ test('a host not yet connected has no update', () => {
 
 test('no host has an update while the latest version is unknown', () => {
   // Given
-  const latest = null;
+  const latest = undefined;
 
   // When
   const available = HostUpdate.availableFor(latest, null);

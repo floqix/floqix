@@ -25,7 +25,7 @@ test('takes no address from a host’s name the app wouldn’t take', () => {
   const addresses = names.map(HostLine.nameOf);
 
   // Then
-  assert.deepEqual(addresses, names.map(() => null));
+  assert.deepEqual(addresses, names.map(() => undefined));
 });
 
 test('prints the line the app takes: the user, each address on the port, and the server’s key', () => {

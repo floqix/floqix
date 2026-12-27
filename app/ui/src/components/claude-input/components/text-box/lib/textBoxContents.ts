@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { SwitchedMode } from '@/components/claude-input/lib/interfaces/SwitchedMode';
 import type { TakenBackMessage } from '@/components/claude-input/lib/interfaces/TakenBackMessage';
 import { NextMessagePicks } from '@/components/claude-input/lib/next-message-picks/nextMessagePicks';
-import type { ModelPick, PermissionMode } from '@/lib/bridge';
+import type { ModelPick } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import type { AttachedFile } from '@/lib/interfaces/AttachedFile';
 import type { Draft } from '@/lib/interfaces/Draft';
@@ -109,11 +109,11 @@ export class TextBoxContents {
   }
 
   // The permission mode picked for the next message.
-  permissionMode(): PermissionMode {
+  permissionMode(): string {
     return this.now.permissionMode;
   }
 
-  // The model and effort level picked for the next message, each null while left to
+  // The model and effort level picked for the next message, each left out while left to
   // Claude Code's settings.
   pick(): ModelPick {
     return this.now.pick;
@@ -150,13 +150,13 @@ export class TextBoxContents {
   };
 
   // Sets the permission mode for the next message, as picked.
-  readonly setPermissionMode = (mode: PermissionMode) => {
+  readonly setPermissionMode = (mode: string) => {
     if (mode !== this.now.permissionMode) this.change({ ...this.now, permissionMode: mode });
   };
 
-  // Sets the model for the next message, as picked, or null to leave it to Claude Code's
+  // Sets the model for the next message, as picked, or left out to leave it to Claude Code's
   // settings.
-  readonly setModel = (model: string | null) => {
+  readonly setModel = (model?: string) => {
     if (model !== this.now.pick.model) this.change({ ...this.now, pick: { ...this.now.pick, model } });
   };
 

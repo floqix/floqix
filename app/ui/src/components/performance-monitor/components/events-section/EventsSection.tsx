@@ -18,7 +18,7 @@ import { EventRow } from './components/EventRow';
 // no room for its columns, the dates go under the type, each after its name (see EventRow).
 interface EventsSectionProps {
   readings: BusEventReadings;
-  openId: string | null;
+  openId?: string;
   onToggle: (id: string, row: Element) => void;
 }
 

@@ -48,7 +48,9 @@ const NAME = { selector: 'input', name: 'Name' };
 const DESCRIPTION = { selector: '[role="textbox"]', name: 'Description' };
 // What the list of a task's skills says once it has tried to read them: that it couldn't,
 // with no claude to ask, or, with the mock claude, that the task names none. A screenshot
-// waits for it, as how long that takes changes from one run to the next.
+// waits for it, as how long that takes changes from one run to the next, and so does a click
+// on a button at the page's foot, such as the + or Create task: what the page then says of the
+// skills its project gives Claude can take a second line, which moves the foot down.
 const SKILLS_READ = /^(Couldn't read the skills Claude has|None named yet)/;
 
 // The button that creates a task, on the page New task opens and in the table's last row,
@@ -69,7 +71,7 @@ const OPEN_SESSION = { selector: 'button', name: 'Open session' };
 
 // A task's row in the table, by its name.
 function taskRow(name: string) {
-  return { selector: 'tr', name: new RegExp(name) };
+  return { selector: 'tr', pattern: new RegExp(name) };
 }
 
 // The resize handle on the edge between two column headers, Project's and Status's, and how
@@ -93,9 +95,9 @@ function menuItem(name: string) {
 
 // Show, over the table, and one of the statuses in the menu it opens, whose name goes on to
 // say how many tasks are at it.
-const SHOW = { selector: 'button', name: /^Show statuses:/ };
+const SHOW = { selector: 'button', pattern: /^Show statuses:/ };
 function shownStatus(name: string) {
-  return { selector: '[role="menuitemcheckbox"]', name: new RegExp(`^${name}`) };
+  return { selector: '[role="menuitemcheckbox"]', pattern: new RegExp(`^${name}`) };
 }
 
 // A task's name in its row, which opens its page.
@@ -106,7 +108,7 @@ function taskName(name: string) {
 // The button in a task's row, by the task's ID, that opens the session Claude picked it up
 // in. Its name goes on to say what Claude is doing there.
 function openInRow(id: string) {
-  return { selector: 'button', name: new RegExp(`^Open the session on ${id}:`) };
+  return { selector: 'button', pattern: new RegExp(`^Open the session on ${id}:`) };
 }
 
 // A task's ID in its row, which nothing opens from, so a click on it is one on the row.
@@ -116,7 +118,7 @@ function taskId(id: string) {
 
 // A session's row in the sidebar, by its title.
 function sessionRow(title: string) {
-  return { selector: '[data-tab-row]', name: new RegExp(`^${title}( |$)`) };
+  return { selector: '[data-tab-row]', pattern: new RegExp(`^${title}( |$)`) };
 }
 
 // A day before the tests' clock (see App.NOW), as a task saved then has it.
@@ -208,7 +210,7 @@ function pill(name: string) {
 // The page of T-1, a task for Garden that Claude hasn't started on, in an app whose mock
 // claude says that Garden has the skills, MCP servers and plugin above.
 async function wateringTask(t: TestContext): Promise<App> {
-  const app = await garden(t, GARDEN_TASKS, [], GARDEN_CUSTOMIZATIONS).startApp({ claude: true });
+  const app = await garden(t, GARDEN_TASKS, [], GARDEN_CUSTOMIZATIONS).startApp({ summingClaude: true });
   await app.click(TASKS_ROW);
   await app.click(taskName('Water the new beds'));
   await app.waitForFocus(DESCRIPTION);
@@ -230,7 +232,8 @@ function imageTile(name: string) {
   return { selector: 'button', name: `Open ${name}` };
 }
 
-// Opens the page New task opens, from anywhere in app, and writes a task for Garden on it.
+// Opens the page New task opens, from anywhere in app, and writes a task for Garden on it, ready
+// for a click on Create task.
 async function writeTask(app: App) {
   await app.click(TASKS_ROW);
   await app.click(NEW_TASK);
@@ -242,6 +245,7 @@ async function writeTask(app: App) {
   await app.click({ selector: 'button', name: 'No project' });
   await app.click({ selector: '[role="menuitemradio"]', name: 'Garden' });
   await app.waitUntilGone({ selector: '[role="menu"]' });
+  await app.find({ pattern: SKILLS_READ });
 }
 
 // Claude working on T-1 once it has picked it up: it reads the garden's notes, sets the
@@ -265,7 +269,7 @@ const CREATING = new Turn()
 async function withCreatedTask(t: TestContext): Promise<App> {
   const app = await garden(t).startApp({ claude: [CREATING] });
   await app.send('Mulch the beds with straw');
-  await app.find('Worked for 2s');
+  await app.find({ name: 'Worked for 2s' });
   return app;
 }
 
@@ -296,20 +300,20 @@ const DELETING = new Turn()
 // Has Claude ask, in app, to delete those two.
 async function askToDelete(app: App) {
   await app.send('The shed and its beds are going, so delete their tasks');
-  await app.find('Do you want to delete these 2 tasks?');
+  await app.find({ name: 'Do you want to delete these 2 tasks?' });
 }
 
 // Opens that task's page, from the Tasks page.
 async function openCreatedTask(app: App) {
   await app.click(TASKS_ROW);
   await app.click(taskName('Order more straw'));
-  await app.find(SKILLS_READ);
+  await app.find({ pattern: SKILLS_READ });
 }
 
 // Sets T-1, at No status, to To do, from its menu, where To do also says what Claude does.
 async function setToDo(app: App) {
   await app.click({ selector: 'button', name: 'Status of T-1: No status' });
-  await app.click({ selector: '[role="menuitemradio"]', name: /^To do/ });
+  await app.click({ selector: '[role="menuitemradio"]', pattern: /^To do/ });
 }
 
 // Deletes the session on T-2 from its row in the sidebar, and moves the pointer off it.
@@ -487,7 +491,7 @@ test("a task's status opens a menu of statuses in its cell", { timeout: TIMEOUT 
   const app = await gardenTasks(t);
 
   // When
-  await app.click({ selector: 'button', name: /^Status of T-1:/ });
+  await app.click({ selector: 'button', pattern: /^Status of T-1:/ });
   await app.find({ selector: '[role="menuitemradio"]', name: 'In progress' });
 
   // Then
@@ -497,7 +501,7 @@ test("a task's status opens a menu of statuses in its cell", { timeout: TIMEOUT 
 test("picking a status in a task's menu changes it", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t);
-  await app.click({ selector: 'button', name: /^Status of T-1:/ });
+  await app.click({ selector: 'button', pattern: /^Status of T-1:/ });
 
   // When
   await app.click({ selector: '[role="menuitemradio"]', name: 'Blocked' });
@@ -561,7 +565,7 @@ test('with every task hidden by its status, the table says so and offers to show
   await app.click(shownStatus('Review'));
   await app.press('Escape');
   await app.waitUntilGone({ selector: '[role="menu"]' });
-  await app.find('Show all statuses');
+  await app.find({ name: 'Show all statuses' });
 
   // Then
   Screenshots.check({ 'tasks-all-hidden': await app.screenshot() });
@@ -574,7 +578,7 @@ test("Delete task in a task's menu asks before it deletes the task", { timeout: 
 
   // When
   await app.click(menuItem('Delete task'));
-  await app.find('Are you sure you want to delete this task?');
+  await app.find({ name: 'Are you sure you want to delete this task?' });
 
   // Then
   Screenshots.check({ 'tasks-row-delete-asks': await app.screenshot() });
@@ -588,7 +592,7 @@ test('Group by Status puts the rows under their statuses', { timeout: TIMEOUT },
   // When
   await app.click({ selector: '[role="menuitemradio"]', name: 'Status' });
   await app.waitUntilGone({ selector: '[role="menu"]' });
-  await app.find({ selector: 'td', name: /^In progress/ });
+  await app.find({ selector: 'td', pattern: /^In progress/ });
 
   // Then
   Screenshots.check({ 'tasks-grouped': await app.screenshot() });
@@ -620,7 +624,7 @@ test("a click on the empty space in a task's row opens its page, as its name doe
   await app.find(DESCRIPTION);
   await app.find(BACK);
   await app.resize(800, 600);
-  await app.find(SKILLS_READ);
+  await app.find({ pattern: SKILLS_READ });
 
   // Then
   // The page looks as it does when the task's name opens it.
@@ -677,7 +681,7 @@ test("the bar's Delete asks before it deletes the tasks selected", { timeout: TI
 
   // When
   await app.click({ name: 'Delete', within: SELECTION_BAR });
-  await app.find('Are you sure you want to delete these 2 tasks?');
+  await app.find({ name: 'Are you sure you want to delete these 2 tasks?' });
 
   // Then
   Screenshots.check({ 'tasks-delete-asks': await app.screenshot() });
@@ -724,7 +728,7 @@ test("a name typed into the table's last row is still there when you come back t
   await app.waitForFocus(ROW_NAME);
   await app.type('Order seed potatoes');
   await app.click(sessionRow('Session 1'));
-  await app.find('Prompt');
+  await app.find({ name: 'Prompt' });
 
   // When
   await app.click(TASKS_ROW);
@@ -743,7 +747,7 @@ test('New task opens a page to write a task on, with the cursor in its name', { 
   // When
   await app.click(NEW_TASK);
   await app.waitForFocus(NAME);
-  await app.find(SKILLS_READ);
+  await app.find({ pattern: SKILLS_READ });
 
   // Then
   Screenshots.check({ 'tasks-new': await app.screenshot() });
@@ -767,7 +771,6 @@ test("Ctrl+Enter creates the task too, even on its project's button, which has t
   const app = await garden(t).startApp();
   await writeTask(app);
   // Reading what Garden gives Claude leaves the focus there too.
-  await app.find(SKILLS_READ);
   await app.waitForFocus({ selector: 'button', name: 'Garden', within: { selector: 'form' } });
 
   // When
@@ -787,12 +790,12 @@ test('Create task asks for a name when the task has none', { timeout: TIMEOUT },
   await app.waitForFocus(NAME);
   await app.click(DESCRIPTION);
   await app.type('Water each bed until the soil is damp all the way down.');
+  await app.find({ pattern: SKILLS_READ });
 
   // When
   await app.click(CREATE_TASK);
-  await app.find('Give the task a name.');
+  await app.find({ name: 'Give the task a name.' });
   await app.waitForFocus(NAME);
-  await app.find(SKILLS_READ);
 
   // Then
   Screenshots.check({ 'tasks-no-name': await app.screenshot() });
@@ -803,13 +806,13 @@ test("what you've written of a new task is still there when you come back from a
   const app = await garden(t).startApp();
   await writeTask(app);
   await app.click(sessionRow('Session 1'));
-  await app.find('Prompt');
+  await app.find({ name: 'Prompt' });
 
   // When
   await app.click(TASKS_ROW);
   await app.click(NEW_TASK);
   await app.waitForFocus(DESCRIPTION);
-  await app.find(SKILLS_READ);
+  await app.find({ pattern: SKILLS_READ });
 
   // Then
   Screenshots.check({ 'tasks-draft': await app.screenshot() });
@@ -827,7 +830,7 @@ test("what you've written of a new task is still there when the app starts again
   await again.click(TASKS_ROW);
   await again.click(NEW_TASK);
   await again.waitForFocus(DESCRIPTION);
-  await again.find(SKILLS_READ);
+  await again.find({ pattern: SKILLS_READ });
 
   // Then
   // The page looks as it does when you come back from a session.
@@ -841,12 +844,13 @@ test("Cancel discards what you've written of a new task", { timeout: TIMEOUT }, 
   await app.click(NEW_TASK);
   await app.waitForFocus(NAME);
   await app.type('Water the new beds');
+  await app.find({ pattern: SKILLS_READ });
 
   // When
   await app.click({ selector: 'button', name: 'Cancel' });
   await app.click(NEW_TASK);
   await app.waitForFocus(NAME);
-  await app.find(SKILLS_READ);
+  await app.find({ pattern: SKILLS_READ });
 
   // Then
   // The page looks as it does when New task first opens it.
@@ -863,7 +867,7 @@ test('New task starts with the project you picked for the last task you created'
   // When
   await app.click(NEW_TASK);
   await app.waitForFocus(NAME);
-  await app.find(SKILLS_READ);
+  await app.find({ pattern: SKILLS_READ });
 
   // Then
   Screenshots.check({ 'tasks-last-project': await app.screenshot() });
@@ -878,7 +882,7 @@ test('New task starts with the project you picked for a task you cancelled', { t
   // When
   await app.click(NEW_TASK);
   await app.waitForFocus(NAME);
-  await app.find(SKILLS_READ);
+  await app.find({ pattern: SKILLS_READ });
 
   // Then
   // The page looks as it does once you've created the task.
@@ -893,7 +897,7 @@ test("a task's name opens its page, as it was saved, with Tasks over it", { time
   await app.click(taskName('Water the new beds'));
   await app.find(DESCRIPTION);
   await app.find(BACK);
-  await app.find(SKILLS_READ);
+  await app.find({ pattern: SKILLS_READ });
 
   // Then
   Screenshots.check({ 'tasks-opened': await app.screenshot() });
@@ -908,8 +912,8 @@ test("Edit in a task's menu opens its page, to type on at the end of its descrip
   await app.click(menuItem('Edit'));
   await app.waitForFocus(DESCRIPTION);
   await app.type(' The long hose reaches them all.');
-  await app.find('Saved');
-  await app.find(SKILLS_READ);
+  await app.find({ name: 'Saved' });
+  await app.find({ pattern: SKILLS_READ });
 
   // Then
   Screenshots.check({ 'tasks-edited': await app.screenshot() });
@@ -961,7 +965,7 @@ test('going back from a task finds the Tasks page as you left it, with its rows 
 
   // When
   await app.click(BACK);
-  await app.find({ selector: 'td', name: /^In progress/ });
+  await app.find({ selector: 'td', pattern: /^In progress/ });
 
   // Then
   // The page looks as it did once the rows were grouped.
@@ -975,11 +979,11 @@ test('coming back from a session finds the Tasks page as you left it too', { tim
   await app.click({ selector: '[role="menuitemradio"]', name: 'Status' });
   await app.waitUntilGone({ selector: '[role="menu"]' });
   await app.click(sessionRow('Session 1'));
-  await app.find('Prompt');
+  await app.find({ name: 'Prompt' });
 
   // When
   await app.click(TASKS_ROW);
-  await app.find({ selector: 'td', name: /^In progress/ });
+  await app.find({ selector: 'td', pattern: /^In progress/ });
 
   // Then
   // The page looks as it did once the rows were grouped.
@@ -1023,7 +1027,7 @@ test("a task's page says that its session was deleted, where Open session was", 
 
   // When
   await deleteCompostSession(app);
-  await app.find(SKILLS_READ);
+  await app.find({ pattern: SKILLS_READ });
 
   // Then
   Screenshots.check({ 'task-page-session-deleted': await app.screenshot() });
@@ -1038,7 +1042,7 @@ test('picking To do again has Claude start on a task at To do whose session was 
 
   // When
   await app.click({ selector: 'button', name: 'Status of T-1: To do' });
-  await app.click({ selector: '[role="menuitemradio"]', name: /^To do/ });
+  await app.click({ selector: '[role="menuitemradio"]', pattern: /^To do/ });
   await app.find({ selector: 'button', name: 'Status of T-1: Review' });
   await app.find({ name: 'Projects, 1 unread' });
 
@@ -1084,12 +1088,12 @@ test("Start on a task's page has Claude pick the task up, and turns into Open se
   const app = await gardenTasks(t, { claude: [WATERING] });
   await app.click(taskName('Water the new beds'));
   await app.waitForFocus(DESCRIPTION);
+  await app.find({ pattern: SKILLS_READ });
 
   // When
   await app.click(START);
   await app.find(OPEN_SESSION);
   await app.find({ name: 'Projects, 1 unread' });
-  await app.find(SKILLS_READ);
 
   // Then
   Screenshots.check({ 'tasks-started-on-page': await app.screenshot() });
@@ -1100,12 +1104,13 @@ test("Open session on a task's page opens the session Claude picked it up in", {
   const app = await gardenTasks(t, { claude: [WATERING] });
   await app.click(taskName('Water the new beds'));
   await app.waitForFocus(DESCRIPTION);
+  await app.find({ pattern: SKILLS_READ });
   await app.click(START);
   await app.find({ name: 'Projects, 1 unread' });
 
   // When
   await app.click(OPEN_SESSION);
-  await app.find('Worked for 2s');
+  await app.find({ name: 'Worked for 2s' });
 
   // Then
   // The chat looks as it does when you open it from the sidebar.
@@ -1114,7 +1119,7 @@ test("Open session on a task's page opens the session Claude picked it up in", {
 
 test("picking a new task's project names the skills, MCP servers and plugins it gives Claude", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await garden(t, [], [], GARDEN_CUSTOMIZATIONS).startApp({ claude: true });
+  const app = await garden(t, [], [], GARDEN_CUSTOMIZATIONS).startApp({ summingClaude: true });
 
   // When
   await writeTask(app);
@@ -1145,7 +1150,7 @@ test("a skill's card adds it to the description, where the cursor is", { timeout
   await app.click(ADD_SKILL);
   await app.waitForFocus(DESCRIPTION);
   await app.type('does it.');
-  await app.find('Saved');
+  await app.find({ name: 'Saved' });
 
   // Then
   Screenshots.check({ 'tasks-skill-added': await app.screenshot() });
@@ -1157,11 +1162,11 @@ test("clicking one of a project's MCP servers says what it runs, and a plugin, w
 
   // When
   await app.click(pill('garden:weather'));
-  await app.find('garden-weather --town "Elm Street"');
+  await app.find({ name: 'garden-weather --town "Elm Street"' });
   const server = await app.screenshot();
   await app.press('Escape');
   await app.click(pill('garden'));
-  await app.find(/^From the community marketplace/);
+  await app.find({ pattern: /^From the community marketplace/ });
   const plugin = await app.screenshot();
 
   // Then
@@ -1171,7 +1176,7 @@ test("clicking one of a project's MCP servers says what it runs, and a plugin, w
 test('the names you fold away under a project stay folded when the app starts again', { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = garden(t, GARDEN_TASKS, [], GARDEN_CUSTOMIZATIONS);
-  const first = await folders.startApp({ claude: true });
+  const first = await folders.startApp({ summingClaude: true });
   await first.click(TASKS_ROW);
   await first.click(taskName('Water the new beds'));
   await first.click(GARDEN_COUNTS);
@@ -1179,7 +1184,7 @@ test('the names you fold away under a project stay folded when the app starts ag
   await first.close();
 
   // When
-  const again = await folders.startApp({ claude: true });
+  const again = await folders.startApp({ summingClaude: true });
   await again.click(TASKS_ROW);
   await again.click(taskName('Water the new beds'));
   await again.waitForFocus(DESCRIPTION);
@@ -1194,7 +1199,7 @@ test('a project with more than nine skills shows the rest once you ask for them'
   const names = ['book-a-visit', 'check-the-greenhouse-heating', 'compost-rota', 'draw-a-planting-plan', 'find-volunteers', 'label-seedlings', 'order-seeds', 'plan-the-open-day', 'rotate-crops', 'sharpen-tools', 'water-beds', 'write-newsletter'];
   const server = 'soil-moisture-sensors-in-the-greenhouse-and-the-beds-by-the-shed-and-the-gate';
   const files = names.reduce((all, name) => ({ ...all, ...skillFile(name, 'What it does.') }), { '.mcp.json': JSON.stringify({ mcpServers: { [server]: { command: 'sensors' } } }) });
-  const app = await garden(t, GARDEN_TASKS, [], files).startApp({ claude: true });
+  const app = await garden(t, GARDEN_TASKS, [], files).startApp({ summingClaude: true });
   await app.click(TASKS_ROW);
   await app.click(taskName('Water the new beds'));
   await app.waitForFocus(DESCRIPTION);
@@ -1209,13 +1214,13 @@ test('a project with more than nine skills shows the rest once you ask for them'
 
 test("the page of a task that Claude has started on doesn't name what its project gives Claude", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await garden(t, GARDEN_TASKS, [], GARDEN_CUSTOMIZATIONS).startApp({ claude: true });
+  const app = await garden(t, GARDEN_TASKS, [], GARDEN_CUSTOMIZATIONS).startApp({ summingClaude: true });
   await app.click(TASKS_ROW);
 
   // When
   await app.click(taskName("Fix the shed's door"));
   await app.waitForFocus(DESCRIPTION);
-  await app.find(SKILLS_READ);
+  await app.find({ pattern: SKILLS_READ });
 
   // Then
   Screenshots.check({ 'task-page-started': await app.screenshot() });
@@ -1239,7 +1244,7 @@ test("the session that a task's page says it came from opens as you click its ti
 
   // When
   await app.click({ selector: 'main button', name: 'Mulch the beds with straw' });
-  await app.find('Worked for 2s');
+  await app.find({ name: 'Worked for 2s' });
 
   // Then
   Screenshots.check({ 'tasks-created-in-chat': await app.screenshot() });
@@ -1266,9 +1271,9 @@ test("what Claude changes of a task in a chat shows on the task's page while it'
 
   // When
   await app.click(taskName('Order straw'));
-  await app.find(/^Three bales are left/);
+  await app.find({ pattern: /^Three bales are left/ });
   await app.find({ name: 'Projects, 1 unread' });
-  await app.find(SKILLS_READ);
+  await app.find({ pattern: SKILLS_READ });
 
   // Then
   Screenshots.check({ 'task-page-changed-by-claude': await app.screenshot() });
@@ -1291,8 +1296,8 @@ test('Allow once there deletes them', { timeout: TIMEOUT }, async (t) => {
   await askToDelete(app);
 
   // When
-  await app.click('Allow once');
-  await app.find(/^Worked for/);
+  await app.click({ name: 'Allow once' });
+  await app.find({ pattern: /^Worked for/ });
   await app.click(TASKS_ROW);
   await app.find(TASKS_PAGE);
 
@@ -1306,9 +1311,8 @@ test("an image pasted into a new task's description shows over it", { timeout: T
   await writeTask(app);
 
   // When
-  await app.pasteImage(DESCRIPTION, 'beds.png', RampImage.png('up'));
+  await app.pasteImage(DESCRIPTION, 'beds.png', RampImage.up());
   await app.find(imageTile('beds.png'));
-  await app.find(SKILLS_READ);
 
   // Then
   Screenshots.check({ 'tasks-image-pasted': await app.screenshot() });
@@ -1317,20 +1321,20 @@ test("an image pasted into a new task's description shows over it", { timeout: T
 test("images are picked with the + and dropped on a task's page, which says what it couldn't add", { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = garden(t, GARDEN_TASKS);
-  const plan = folders.write(['files', 'bed-plan.png'], RampImage.png('up'));
-  const shed = folders.write(['files', 'shed.png'], RampImage.png('down'));
+  const plan = folders.writeBytes(['files', 'bed-plan.png'], RampImage.up());
+  const shed = folders.writeBytes(['files', 'shed.png'], RampImage.down());
   const rota = folders.write(['files', 'rota.md'], '# Hose rota');
   const app = await folders.startApp();
   await app.click(TASKS_ROW);
   await app.click({ selector: 'button', name: 'Water the new beds' });
   await app.waitForFocus(DESCRIPTION);
+  await app.find({ pattern: SKILLS_READ });
 
   // When
-  await app.chooseFiles([plan], () => app.click('Add images'));
+  await app.chooseFiles([plan], () => app.click({ name: 'Add images' }));
   await app.find(imageTile('bed-plan.png'));
   await app.dropFiles(DESCRIPTION, [shed, rota]);
   await app.find(imageTile('shed.png'));
-  await app.find(SKILLS_READ);
 
   // Then
   Screenshots.check({ 'tasks-images-added': await app.screenshot() });
@@ -1340,12 +1344,11 @@ test("clicking a task's image shows it large", { timeout: TIMEOUT }, async (t) =
   // Given
   const app = await garden(t).startApp();
   await writeTask(app);
-  await app.pasteImage(DESCRIPTION, 'beds.png', RampImage.png('up'));
+  await app.pasteImage(DESCRIPTION, 'beds.png', RampImage.up());
 
   // When
   await app.click(imageTile('beds.png'));
   await app.find({ selector: '[role="dialog"] img' });
-  await app.find(SKILLS_READ);
 
   // Then
   Screenshots.check({ 'tasks-image-large': await app.screenshot() });
@@ -1355,13 +1358,13 @@ test("a task's images go to Claude with the message that starts it", { timeout: 
   // Given
   const app = await garden(t).startApp({ claude: [WATERING] });
   await writeTask(app);
-  await app.pasteImage(DESCRIPTION, 'beds.png', RampImage.png('up'));
+  await app.pasteImage(DESCRIPTION, 'beds.png', RampImage.up());
 
   // When
   await app.click({ selector: 'button', name: 'Create and start' });
   await app.find({ name: 'Projects, 1 unread' });
   await app.click(sessionRow('Water the new beds'));
-  await app.find('Worked for 2s');
+  await app.find({ name: 'Worked for 2s' });
 
   // Then
   Screenshots.check({ 'tasks-images-sent': await app.screenshot() });
@@ -1389,7 +1392,7 @@ test('the session Claude picks a task up in shows its name and description as th
 
   // When
   await app.click(sessionRow('Water the new beds'));
-  await app.find('Worked for 2s');
+  await app.find({ name: 'Worked for 2s' });
 
   // Then
   Screenshots.check({ 'tasks-picked-up-chat': await app.screenshot() });
@@ -1400,12 +1403,12 @@ test("Open in a task's row opens the session Claude picked it up in, and unfolds
   const app = await gardenTasks(t, { claude: [WATERING] });
   await setToDo(app);
   await app.find({ name: 'Projects, 1 unread' });
-  await app.click({ selector: 'nav button', name: /^Toggle .*Garden/ });
+  await app.click({ selector: 'nav button', pattern: /^Toggle .*Garden/ });
   await app.waitUntilGone(sessionRow('Water the new beds'));
 
   // When
   await app.click(openInRow('T-1'));
-  await app.find('Worked for 2s');
+  await app.find({ name: 'Worked for 2s' });
 
   // Then
   // The window looks as it does once a click on the session's row in the sidebar opens it.
@@ -1419,7 +1422,7 @@ test('pointing at Open says what its icon means, and how long ago you last sent 
 
   // When
   await app.hover(openInRow('T-3'));
-  await app.find('Last message 3h ago');
+  await app.find({ name: 'Last message 3h ago' });
 
   // Then
   Screenshots.check({ 'tasks-session-tooltip': await app.screenshot({ pointing: true }) });

@@ -24,7 +24,7 @@ import { SessionWords } from '@/lib/sessionWords';
 interface OpenSessionButtonProps {
   displayId: string;
   session: Tab;
-  inLine: string | undefined;
+  inLine?: string;
   onOpen: (id: number) => void;
 }
 

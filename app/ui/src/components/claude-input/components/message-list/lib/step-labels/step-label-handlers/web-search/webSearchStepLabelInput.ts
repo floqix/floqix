@@ -2,7 +2,7 @@
 import { StepLabelInput } from '../stepLabelInput.ts';
 
 export class WebSearchStepLabelInput extends StepLabelInput {
-  readonly query: string | undefined;
+  readonly query?: string;
 
   constructor(given: StepLabelInput) {
     super(given.step);

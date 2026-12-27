@@ -1,6 +1,7 @@
 import { CardSection } from '@/components/common/CardSection';
 import { MonitorRow } from '@/components/performance-monitor/components/MonitorRow';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
+import { ColumnWidth80 } from '@/components/performance-monitor/lib/column-width/columnWidth80';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
 import { FigureFormat } from '@/lib/figureFormat';
 import type { PageMeasures } from '@/lib/interfaces/PageMeasures';
@@ -14,7 +15,7 @@ import type { Part } from './lib/Part';
 // built app shows none.
 interface RendersSectionProps {
   measures: PageMeasures;
-  devServer: boolean | undefined;
+  devServer?: boolean;
   partName: (id: string) => string;
 }
 
@@ -22,10 +23,10 @@ export function RendersSection({ measures, devServer, partName }: RendersSection
   const parts: Part[] = [...measures.renderTotals].map(([id, total]) => ({ id, ...total })).sort((a, b) => b.ms - a.ms);
   const columns: MonitorColumn<Part>[] = [
     { header: 'Part', cell: (part) => partName(part.id) },
-    { header: 'Renders', width: 80, cell: (part) => FigureFormat.count(part.count) },
-    { header: 'Time', width: 80, cell: (part) => <span className="font-medium">{FigureFormat.ms(part.ms)}</span> },
-    { header: 'Average', width: 80, cell: (part) => FigureFormat.ms(part.ms / part.count) },
-    { header: 'Slowest', width: 80, cell: (part) => FigureFormat.ms(part.slowest) },
+    { header: 'Renders', width: new ColumnWidth80(), cell: (part) => FigureFormat.count(part.count) },
+    { header: 'Time', width: new ColumnWidth80(), cell: (part) => <span className="font-medium">{FigureFormat.ms(part.ms)}</span> },
+    { header: 'Average', width: new ColumnWidth80(), cell: (part) => FigureFormat.ms(part.ms / part.count) },
+    { header: 'Slowest', width: new ColumnWidth80(), cell: (part) => FigureFormat.ms(part.slowest) },
   ];
 
   return (

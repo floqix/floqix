@@ -4,7 +4,7 @@ import { RequestInput } from '../requestInput.ts';
 
 export class BusEventsRequestInput extends RequestInput {
   readonly limit: number;
-  readonly seen: string | undefined;
+  readonly seen?: string;
 
   constructor(given: RequestInput) {
     super(given.method, given.params);
