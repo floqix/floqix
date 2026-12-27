@@ -1,4 +1,4 @@
-import type { Host } from '@/lib/bridge';
+import type { FolderHost, ProjectHost } from '@/lib/bridge';
 
 // The folder a project works in, as its Folder field takes it, in New project and Project
 // settings: where the field starts on each kind of host, and whether what's typed in names a
@@ -12,13 +12,13 @@ export class ProjectFolders {
   // What the field starts with for a new project on host, or on the local machine when that's
   // undefined: the home folder of claude's user in a container, as the user asked, and
   // nothing elsewhere.
-  static initialFor(host: Pick<Host, 'linux'> | undefined) {
+  static initialFor(host?: FolderHost) {
     return host && !host.linux ? ProjectFolders.CONTAINER_HOME : '';
   }
 
   // text as a folder on host, or on the local machine when that's undefined: { path }, its
   // absolute path, or { error }, what to say under the field (see FolderCheck).
-  static check(text: string, host: Pick<Host, 'id' | 'name'> | undefined) {
+  static check(text: string, host?: ProjectHost) {
     return host ? window.projects.checkHostFolder(text, host.id, host.name) : window.projects.checkFolder(text);
   }
 }

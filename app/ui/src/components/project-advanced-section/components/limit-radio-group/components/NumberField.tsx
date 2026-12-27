@@ -17,7 +17,7 @@ interface NumberFieldProps {
   wrong: boolean;
   onPress: () => void;
   onType: (typed: string) => void;
-  onStep: (by: 1 | -1) => void;
+  onStep: (by: number) => void;
 }
 
 export function NumberField({ ref, noteId, value, quiet, wrong, onPress, onType, onStep }: NumberFieldProps) {

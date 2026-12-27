@@ -7,25 +7,33 @@
 // several of its subagents do, and the rest then waits until the app has answered them all,
 // but for what one of those subagents goes on to do once the app has answered its own (after;
 // see MockMessage). It needs nothing of Electron's, so the tests beside it can load it.
+//
+// Each line comes at its time by the clock, Date.now(), as that's what the app tells how long
+// Claude worked by. A timer alone wouldn't do: it goes on while the main process is held up,
+// when the e2e tests' clock stops (see leaveOutStalls in e2e/lib/mocks.cts), so where one
+// comes before its line is due, the line waits for the rest.
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
 
-type PrintingLine = MockMessage & { printed: boolean; timer?: NodeJS.Timeout };
+type PrintingLine = MockMessage & { printed: boolean; due: number };
 
 export class PrintingTurn {
   // The turn's lines, each a line of claude's stream-json, with when it comes, whether it
-  // has been printed, and until then, the timer that prints it.
+  // has been printed, and when it's due, as a Date.now() time, or Infinity while it waits on
+  // an answer of the app's.
   private readonly lines: PrintingLine[];
   private readonly print: (message: object) => void;
   private readonly onPrinted: () => void;
   // The requests the turn waits on the app's answers to, by their IDs, and when they came.
   private readonly waitingOn = new Set<string>();
   private askedAt = 0;
+  // The timer for the next line that's due.
+  private timer?: NodeJS.Timeout;
   private stopped = false;
 
   // Prints lines through print, each as one of claude's messages, at its time from now,
   // and calls onPrinted once the last is, unless that's a request the turn waits on.
   constructor(lines: MockMessage[], print: (message: object) => void, onPrinted: () => void) {
-    this.lines = lines.map((each) => ({ ...each, printed: false }));
+    this.lines = lines.map((each) => ({ ...each, printed: false, due: Infinity }));
     this.print = print;
     this.onPrinted = onPrinted;
     this.printRest(0);
@@ -54,7 +62,7 @@ export class PrintingTurn {
   // Stops the turn, so no more of it comes.
   stop() {
     this.stopped = true;
-    this.cancelTimers(this.lines);
+    clearTimeout(this.timer);
   }
 
   // Those of the turn's first count lines that haven't been printed, as claude's messages,
@@ -70,9 +78,31 @@ export class PrintingTurn {
   // with none, each of the turn's own lines, printed at its time, less passed, which has
   // passed already, but for those that have been printed.
   private printRest(passed: number, after?: string) {
-    const rest = this.lines.filter((each) => !each.printed && each.after === after);
-    this.cancelTimers(rest);
-    for (const each of rest) each.timer = setTimeout(() => this.printLine(each), Math.max(0, each.at - passed));
+    const now = Date.now();
+    for (const each of this.lines.filter((line) => !line.printed && line.after === after)) each.due = now + Math.max(0, each.at - passed);
+    this.waitForNext();
+  }
+
+  // Waits until the next line is due, then prints it.
+  private waitForNext() {
+    clearTimeout(this.timer);
+    const next = this.next();
+    if (next) this.timer = setTimeout(() => this.printDue(), next.due - Date.now());
+  }
+
+  // Prints the lines that are due by now, one after another, then waits for the next. That's
+  // the one the timer was for when the clock stopped meanwhile, so it isn't due yet.
+  private printDue() {
+    for (let next = this.next(); next && next.due <= Date.now(); next = this.next()) this.printLine(next);
+    this.waitForNext();
+  }
+
+  // The next line to come, the turn's first of those due at the same time, or undefined when
+  // none is to come, such as while the rest waits on an answer of the app's.
+  private next() {
+    if (this.stopped) return undefined;
+    const coming = this.lines.filter((each) => !each.printed && each.due < Infinity);
+    return coming.toSorted((one, other) => one.due - other.due).at(0);
   }
 
   // Prints one of the turn's lines (entry), and says so once the turn's last line is printed.
@@ -93,11 +123,7 @@ export class PrintingTurn {
   private holdFor(id: string, at: number) {
     this.waitingOn.add(id);
     this.askedAt = at;
-    this.cancelTimers(this.lines.filter((each) => each.at > at && each.after === undefined));
-  }
-
-  private cancelTimers(lines: PrintingLine[]) {
-    for (const { timer } of lines) clearTimeout(timer);
+    for (const each of this.lines.filter((line) => line.at > at && line.after === undefined)) each.due = Infinity;
   }
 
   // One of claude's messages, from its line.

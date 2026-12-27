@@ -5,7 +5,7 @@ import { TimeAgo } from '@/lib/timeAgo';
 // Projects page, such as "12m ago", which moves on by itself as the time passes (TimeAgo), in
 // 12px grey digits of even width; or a dash where you never have.
 interface LastActiveProps {
-  at: number | undefined;
+  at?: number;
 }
 
 export function LastActive({ at }: LastActiveProps) {
