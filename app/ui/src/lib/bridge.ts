@@ -53,6 +53,7 @@ export type SavedTab = Omit<Tab, 'working' | 'asking' | 'taskStartedAt' | 'proje
 export type SavedTask = Omit<Task, 'status' | 'priority' | 'createdAt'> & Partial<Pick<Task, 'status' | 'priority' | 'createdAt'>>;
 
 export type { SavedTabs } from './interfaces/SavedTabs.ts';
+export type { SavedChats } from './interfaces/SavedChats.ts';
 export type { SavedSessions } from './interfaces/SavedSessions.ts';
 export type { LoadedSessions } from './interfaces/LoadedSessions.ts';
 

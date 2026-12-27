@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
-import type { Chat, ProjectAccess, SavedChat, SavedSessions, SavedTabs, Task } from '../../lib/bridge.ts';
+import type { Chat, ProjectAccess, SavedChat, SavedChats, SavedTabs, Task } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { JsonFile } from '../../lib/jsonFile.main.ts';
 import { SavedTasks } from '../../lib/savedTasks.main.ts';
@@ -37,7 +37,7 @@ export class SessionStore {
       for (const listener of SessionStore.tabsListeners) listener(saved);
       for (const listener of SessionStore.loadListeners) listener(saved);
       if (!Array.isArray(saved?.tabs)) return {};
-      const chats: SavedSessions['chats'] = {};
+      const chats: SavedChats = {};
       for (const tab of saved.tabs) {
         const chat = SessionStore.isTabId(tab?.id) ? SessionStore.savedChat(tab.id) : undefined;
         if (chat) chats[tab.id] = chat;
