@@ -2,14 +2,14 @@ import { CheckCircle, Circle, DangerCircle, Hand, Spinner } from '@mynaui/icons-
 import type { SetupStepState } from '@/lib/setupStepStyles';
 import { LoopAnimation } from '@/lib/loopAnimation';
 
-// The icon beside something the app does by itself in setting a host up, for where it has got to: an
-// empty grey circle before it starts; the spinner, turning (LoopAnimation.useSpin), while
-// it runs; a green check once it's done, which pops in from 60% of its size over 200ms,
-// as the sidebar's indicators do (StatusIndicator), or is there at once when the step
-// found what it needed already there; the amber hand of a tab that needs you while it
-// waits on you; and a red circle with ! when it failed. 16px, hidden from screen readers,
-// as the words beside it say where it is. Under reduced motion the check comes at once and
-// the spinner holds still.
+// The icon beside something the app does by itself in setting a host up, or that's checked of a
+// host on its page (CheckLine), for where it has got to: an empty grey circle before it starts;
+// the spinner, turning (LoopAnimation.useSpin), while it runs; a green check once it's done,
+// which pops in from 60% of its size over 200ms, as the sidebar's indicators do
+// (StatusIndicator), or is there at once when the step found what it needed already there, or
+// the check passed; the amber hand of a tab that needs you while it waits on you; and a red
+// circle with ! when it failed. 16px, hidden from screen readers, as the words beside it say
+// where it is. Under reduced motion the check comes at once and the spinner holds still.
 interface StepStatusIconProps {
   state: SetupStepState;
 }

@@ -1,7 +1,8 @@
 // Signing Claude in on each host the app has (see Host in bridge.ts), for what shows it:
 // Add a container, Add a host and Reconnect, once they've reached one, a chat that finds
-// Claude signed out there, and the Hosts and Projects pages, which say whether Claude can
-// work on each (canWorkOn, see HostAvailability). Installing Claude Code, which a new
+// Claude signed out there, and the Hosts page, where a host's own page names the account
+// (accountOf). A host whose host server can't say how it is counts as unhealthy while Claude
+// can't work there (canWorkOn, see HostAvailability). Installing Claude Code, which a new
 // container comes without, comes first. The main process does both itself (see HostSignIns
 // in hostSignIns.main.ts), and says how each stands, then each time one moves on, which this
 // keeps for the page. So every part of the page that shows a host's sign-in shows the same
@@ -25,6 +26,9 @@ export class HostSignIns {
   // The hosts on which Claude can't work, as claude there last said: Claude Code isn't
   // installed there, or Claude isn't signed in.
   private readonly notWorking = new Set<number>();
+  // The account Claude is signed in to on each host, by the host's ID, as claude there last
+  // said, where it named one.
+  private readonly accounts = new Map<number, string>();
   private readonly changes = new ChangeNotifier();
   private readonly signedInListeners = new Set<(id: number, account: string | undefined) => void>();
 
@@ -85,6 +89,13 @@ export class HostSignIns {
     return !this.notWorking.has(id);
   }
 
+  // The email address of the account that Claude is signed in to on the host whose ID is id, or
+  // undefined while it's signed in to none, or claude there named none. While claude there is
+  // asked again, that's as it last said.
+  accountOf(id: number) {
+    return this.accounts.get(id);
+  }
+
   // Asks claude on the host whose ID is id whether it's signed in, unless it's being
   // installed or signed in now. What it said last time counts no more until it has answered.
   check(id: number) {
@@ -124,8 +135,11 @@ export class HostSignIns {
   // Keeps where the sign-in on the host whose ID is id has got to (state).
   private keep(id: number, state: SignInState) {
     this.states.set(id, state);
+    if (state.step === 'checking') return;
     if (state.step === 'signed-in') this.notWorking.delete(id);
-    else if (state.step !== 'checking') this.notWorking.add(id);
+    else this.notWorking.add(id);
+    if (state.step === 'signed-in' && state.account !== undefined) this.accounts.set(id, state.account);
+    else this.accounts.delete(id);
   }
 
   // What the main process says of the sign-in on the host whose ID is id: where it is now.

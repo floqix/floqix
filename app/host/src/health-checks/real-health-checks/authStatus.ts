@@ -17,7 +17,7 @@ export class AuthStatus {
   private readonly claude: ClaudeCli;
   private readonly limitMs: number;
   // What the claude that runs now will say, while one does.
-  private asking: Promise<string> | undefined;
+  private asking: Promise<string | undefined> | undefined;
 
   // Asks claude, unless the app gives another.
   constructor(claude: ClaudeCli, limitMs = AuthStatus.LIMIT_MS) {
@@ -25,8 +25,9 @@ export class AuthStatus {
     this.limitMs = limitMs;
   }
 
-  // What claude prints when it's signed in, for the claude that the app gives (given), if it
-  // gives one. Rejects when it can't start, isn't signed in, or takes too long.
+  // What claude prints when it's signed in, or undefined when it says that it isn't, for the
+  // claude that the app gives (given), if it gives one. Rejects when it can't say: it can't start,
+  // takes too long, or exits some other way than it should.
   async read(given?: ClaudeProgram) {
     this.asking ??= this.ask(given).finally(() => (this.asking = undefined));
     const late = Promise.withResolvers<never>();
@@ -42,9 +43,10 @@ export class AuthStatus {
     const claude = given ? new RealClaudeCli(given.program) : this.claude;
     // It would send telemetry each time, and keep a file of what it couldn't send.
     const env = { ...(given?.env ?? ServerEnvironment.forPrograms()), DISABLE_TELEMETRY: '1' };
-    const { text, code } = await ProgramOutput.of(claude.start(['auth', 'status', '--text'], os.homedir(), env));
+    const output = await ProgramOutput.of(claude.start(['auth', 'status', '--text'], os.homedir(), env));
+    if (output.code === 0) return output.text;
     // It exits with 1 when it isn't signed in.
-    if (code !== 0) throw new Error("claude isn't signed in");
-    return text;
+    if (output.code === 1) return undefined;
+    throw new Error(`claude ${output.ending()}`);
   }
 }

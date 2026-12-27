@@ -1,18 +1,20 @@
 // The rows of the Hosts page's table (see HostListing), from what the app keeps of its hosts,
 // projects and sessions, and what the page says of them all. Its tests run it in Node, which
 // finds our files by their paths, with .ts.
-import type { Host, HostStatus, HostVersion, Project, Tab } from '../../../lib/bridge.ts';
+import type { Host, HostVersion, Project, Tab } from '../../../lib/bridge.ts';
+import type { Availability } from '../../../lib/host-availability/availabilityStatus.ts';
 import { HostLine } from '../../../lib/hostLine.ts';
+import { LocalMachine } from '../../../lib/localMachine.ts';
 import { SessionStates } from '../../../lib/sessionStates.ts';
-import type { HostListing } from './HostListing.ts';
+import type { HostListing } from './interfaces/HostListing.ts';
 
 export class HostListings {
-  // The local machine, then each host in the order they were added, with what's on it, whether
-  // Claude can work there (statusOf, see HostAvailability), and its version and the version it
-  // has an update to (versionOf and updateOf, see HostVersions).
+  // The local machine, then each host in the order they were added, with what's on it, how it is
+  // (statusOf, see HostAvailability), and its version and the version it has an update to
+  // (versionOf and updateOf, see HostVersions).
   static of(
     { hosts, projects, tabs }: { hosts: Host[]; projects: Project[]; tabs: Tab[] },
-    statusOf: (id: number) => HostStatus,
+    statusOf: (id: number) => Availability,
     { versionOf, updateOf }: { versionOf: (id: number) => HostVersion | undefined; updateOf: (id: number) => string | undefined } = {
       versionOf: () => undefined,
       updateOf: () => undefined,
@@ -20,11 +22,11 @@ export class HostListings {
   ): HostListing[] {
     const localProjects = projects.filter((project) => project.hostId === undefined);
     const local: HostListing = {
-      key: 'local',
+      id: LocalMachine.ID,
       name: 'Local machine',
       kind: 'local',
       where: 'Where Floqix runs',
-      status: 'connected',
+      status: statusOf(LocalMachine.ID),
       projects: localProjects,
       sessions: tabs.filter((tab) => tab.projectId == null || localProjects.some((project) => project.id === tab.projectId)),
     };
@@ -33,7 +35,7 @@ export class HostListings {
       ...hosts.map((host): HostListing => {
         const its = projects.filter((project) => project.hostId === host.id);
         return {
-          key: String(host.id),
+          id: host.id,
           host,
           name: host.name,
           kind: host.linux ? 'ssh' : 'container',
@@ -57,11 +59,13 @@ export class HostListings {
   // The line under the page's heading: how many there are, then only what needs you.
   static summary(listings: HostListing[]) {
     if (listings.length === 1) return 'Claude runs on your local machine. Add a container or an SSH host to run it there too.';
+    const unhealthy = listings.filter((each) => each.status === 'unhealthy').length;
     const offline = listings.filter((each) => each.status === 'offline').length;
     const updates = listings.filter((each) => each.update).length;
     const asking = listings.flatMap((each) => each.sessions).filter((session) => SessionStates.of(session) === 'asking').length;
     return [
       `${listings.length} hosts`,
+      unhealthy ? `${unhealthy} unhealthy` : '',
       offline ? `${offline} offline` : '',
       updates ? `${updates} with an update available` : '',
       asking ? `${asking} ${asking === 1 ? 'session needs' : 'sessions need'} your input` : '',

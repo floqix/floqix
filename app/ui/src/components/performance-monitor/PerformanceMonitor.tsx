@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { Tabs } from 'radix-ui';
+import { CardSection } from '@/components/common/CardSection';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { TabStyles } from '@/components/common/lib/tabStyles';
 import type { Tab } from '@/lib/bridge';
@@ -11,7 +12,6 @@ import { EventsSection } from './components/events-section/EventsSection';
 import { FramesSection } from './components/FramesSection';
 import { MainProcessSection } from './components/MainProcessSection';
 import { MonitorRow } from './components/MonitorRow';
-import { MonitorSection } from './components/MonitorSection';
 import { MonitorTab } from './components/MonitorTab';
 import { MonitorTabPanel } from './components/MonitorTabPanel';
 import { PageSection } from './components/PageSection';
@@ -156,13 +156,13 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
             </p>
           </header>
           {figures.unanswered() && (
-            <MonitorSection title="Main process">
+            <CardSection title="Main process">
               <MonitorRow
                 label="The main process doesn't answer"
                 detail="Restart the app to see its figures: it takes in new code for the main process only as it starts."
                 tone="warn"
               />
-            </MonitorSection>
+            </CardSection>
           )}
           <Tabs.Root value={tab} onValueChange={setTab} className="flex flex-col gap-4">
             <Tabs.List aria-label="What the page shows" className={`min-w-fit grid-cols-[repeat(4,minmax(max-content,1fr))] ${TabStyles.LIST}`}>
