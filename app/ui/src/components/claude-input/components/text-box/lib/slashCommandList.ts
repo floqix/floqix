@@ -1,5 +1,6 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef } from 'react';
 import type { SlashCommand } from '@/lib/bridge';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 
 // The slash commands a chat's claude has, for the text box's menu (see SlashMenu): read
 // the first time the box takes the focus, not as the chat opens, as each read starts a
@@ -10,7 +11,7 @@ import type { SlashCommand } from '@/lib/bridge';
 export class SlashCommandList {
   // The commands, undefined until they're read.
   private now: SlashCommand[] | undefined;
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
   // Whether the text box has asked for them yet (see load).
   private wanted = false;
   // The chat they're read for: its tab's ID, its session's folder and host's ID.
@@ -28,7 +29,7 @@ export class SlashCommandList {
     const made = useRef<SlashCommandList | null>(null);
     made.current ??= new SlashCommandList();
     const list = made.current;
-    useSyncExternalStore(list.subscribe, list.current);
+    ChangeNotifier.useChanges(list.changes);
     const skillsKey = skills.join('\n');
     useEffect(() => list.readFor(tabId, folder, hostId), [tabId, folder, hostId, skillsKey]);
     useEffect(() => window.claude.onSlashCommands((changedTab, commands) => changedTab === tabId && list.change(commands)), [tabId]);
@@ -70,18 +71,9 @@ export class SlashCommandList {
       });
   }
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly current = () => this.now;
-
   private change(commands: SlashCommand[]) {
     this.reading = undefined;
     this.now = commands;
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 }

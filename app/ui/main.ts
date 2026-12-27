@@ -37,7 +37,6 @@ import './src/components/sidebar/components/projects-section/components/new-proj
 import './src/components/host-setup-steps/HostSetupSteps.main.ts';
 import './src/components/hosts-page/components/update-host-dialog/UpdateHostDialog.main.ts';
 import './src/components/skills-page/SkillsPage.main.ts';
-import './src/components/claude-input/lib/modelSettings.main.ts';
 import './src/components/task-editor/TaskEditor.main.ts';
 import './src/services/session-store/sessionStore.main.ts';
 import './src/lib/host-clients/hostClients.main.ts';
@@ -55,7 +54,7 @@ import * as titlebar from './src/components/window-titlebar/WindowTitlebar.main.
 // .claude/skills/run-floqix/SKILL.md). The page draws offscreen,
 // through the same renderer, so its screenshots over the DevTools protocol come out
 // as the window's would. Nothing else of the app comes up on the screen either: a
-// link or a notification is only logged (see src/lib/externalLinks.main.ts and
+// link, a file or a notification is only logged (see src/lib/desktop.main.ts and
 // src/components/sidebar/services/sessions/notifications.main.ts), and the title bar's minimize and
 // maximize do nothing (see WindowTitlebar.main.ts).
 const HIDDEN = app.commandLine.hasSwitch('hidden');

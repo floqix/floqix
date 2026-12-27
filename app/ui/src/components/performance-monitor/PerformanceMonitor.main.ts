@@ -12,7 +12,7 @@ import { app } from 'electron';
 import { AppEventBus } from '../../lib/appEventBus.main.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { BusyMeasures } from '../../lib/busy-measures/busyMeasures.main.ts';
-import { ClaudeCommand } from '../../lib/claudeCommand.main.ts';
+import { ClaudeCommand } from '../../lib/claude-command/claudeCommand.main.ts';
 import { HostClients } from '../../lib/host-clients/hostClients.main.ts';
 import { TabClaude } from '../claude-input/lib/tab-claude/tabClaude.main.ts';
 import { BusEventReader } from './lib/bus-event-reader/busEventReader.main.ts';

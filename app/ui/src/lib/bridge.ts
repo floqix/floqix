@@ -219,24 +219,23 @@ export type ReportedArtifact = Artifact & { reportedAt: number; editedAt?: numbe
 export type { CommitRequest } from './interfaces/CommitRequest.ts';
 export type { PreviewRequest } from './interfaces/PreviewRequest.ts';
 
-// Where a commit Claude made is on the web, as git in its repository says (see
-// CommitPages in artifact-list's components/commit-row/lib/commit-pages/): once a
-// remote-tracking branch contains it, the URL of the commit's page on that remote's site
-// (url), and whether the site is GitHub (onGitHub); or why there's none (unavailable): no
-// remote-tracking branch contains it yet (not-pushed), the repository has no remote on
-// the web (no-remote), or git couldn't find the commit (not-found).
+// Where a commit Claude made is on the web, as git in its repository says (see Commits in
+// artifact-list's lib/commits/): once a remote-tracking branch contains it, the URL of the
+// commit's page on that remote's site (url), and whether the site is GitHub (onGitHub); or
+// why there's none (unavailable): no remote-tracking branch contains it yet (not-pushed),
+// the repository has no remote on the web (no-remote), or git couldn't find the commit
+// (not-found).
 export type CommitPage =
   | { url: string; onGitHub: boolean; unavailable?: undefined }
   | { unavailable: 'not-pushed' | 'no-remote' | 'not-found'; url?: undefined; onGitHub?: undefined };
 
-// A commit Claude made, as git in its repository keeps its message (see CommitMessages in
-// artifact-list's components/commit-view/lib/): its whole message, its title on the first
-// line, then its body; or why it can't be read (unavailable): git couldn't find the
-// commit (not-found).
+// A commit Claude made, as git in its repository keeps its message (see Commits in
+// artifact-list's lib/commits/): its whole message, its title on the first line, then its
+// body; or why it can't be read (unavailable): git couldn't find the commit (not-found).
 export type CommitMessageResult = { message: string; unavailable?: undefined } | { unavailable: 'not-found'; message?: undefined };
 
-// A page Claude made for you to look at, a preview, as its file holds it now (see
-// PreviewPages in artifact-list's lib/, and HostClient.previewPage for one on a host): the
+// A page Claude made for you to look at, a preview, as its file holds it now (see Previews
+// in artifact-list's lib/previews/, and HostClient.previewPage for one on a host): the
 // page's HTML (html); or why it can't be shown (unavailable): there's no such file
 // (not-found), the file isn't a page, one whose name ends in .html or .htm (not-a-page),
 // it's bigger than the panel shows (too-big), the app can't reach the host it's on

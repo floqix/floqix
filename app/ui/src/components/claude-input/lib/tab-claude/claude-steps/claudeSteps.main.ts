@@ -41,7 +41,7 @@ import { TaskStates } from './taskStates.main.ts';
 import { ToolCallHandlers } from './tool-call-handlers/toolCallHandlers.main.ts';
 import { ToolResultHandlers } from './tool-result-handlers/toolResultHandlers.main.ts';
 import { ToolResultInput } from './tool-result-handlers/toolResultInput.main.ts';
-import { ToolKinds } from '../../toolKinds.main.ts';
+import { ToolKinds } from '../toolKinds.main.ts';
 import { ModelName } from '../../modelName.main.ts';
 
 // A tool's result, in a message claude sends back to Claude.

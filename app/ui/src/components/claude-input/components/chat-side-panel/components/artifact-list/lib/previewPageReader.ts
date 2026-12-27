@@ -1,5 +1,6 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef } from 'react';
 import type { Host, PreviewPage } from '@/lib/bridge';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 import { HostStatuses } from '@/services/hostStatuses';
 
 // The page as it was last read, or undefined until it has been, and how many times it has
@@ -18,7 +19,7 @@ export class PreviewPageReader {
   // an earlier one may come after it.
   private reading: Reading = { page: undefined, count: 0 };
   private asking: Promise<PreviewPage> | undefined;
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
 
   // The reader of the card or view that calls it, made once for it, which reads the page
   // in file, on host or, without one, the local machine, while shown, and again each time
@@ -29,7 +30,7 @@ export class PreviewPageReader {
     const made = useRef<PreviewPageReader | null>(null);
     made.current ??= new PreviewPageReader();
     const reader = made.current;
-    useSyncExternalStore(reader.subscribe, reader.snapshot);
+    ChangeNotifier.useChanges(reader.changes);
     const hostStatuses = HostStatuses.useHostStatuses();
     const hostId = host?.id;
     const reachable = hostId === undefined || hostStatuses.statusOf(hostId) === 'connected';
@@ -76,15 +77,6 @@ export class PreviewPageReader {
     if (this.reading.page) this.set({ page: undefined, count: this.reading.count });
   }
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly snapshot = () => this.reading;
-
   // Takes in a reading of the page (page), and draws the card or view again.
   private take(page: PreviewPage) {
     this.set({ page, count: this.reading.count + 1 });
@@ -92,6 +84,6 @@ export class PreviewPageReader {
 
   private set(reading: Reading) {
     this.reading = reading;
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 }

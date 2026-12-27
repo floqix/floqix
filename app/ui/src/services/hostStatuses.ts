@@ -10,8 +10,9 @@
 // rather than import: renderer.tsx makes it as the page loads and provides it
 // (HostStatuses.Context), and a component that shows a host's status gets it with
 // HostStatuses.useHostStatuses.
-import { createContext, useContext, useSyncExternalStore } from 'react';
+import { createContext, useContext } from 'react';
 import type { Host, HostStatus } from '../lib/bridge';
+import { ChangeNotifier } from '../lib/changeNotifier';
 
 export class HostStatuses {
   // Hands the one HostStatuses down from renderer.tsx to every part of the page. It holds
@@ -23,16 +24,14 @@ export class HostStatuses {
   // The hosts Add a host or Reconnect has just reached, which count as connected until the
   // main process has tried to reach them.
   private readonly justReached = new Set<number>();
-  private readonly listeners = new Set<() => void>();
-  // Goes up with each change, for React to tell one state from the next.
-  private version = 0;
+  private readonly changes = new ChangeNotifier();
 
   // Follows what the main process says of each host, from the moment the page loads.
   constructor() {
     window.hosts.onStatus(this.take);
     void window.hosts.statuses().then((statuses) => {
       for (const [id, status] of statuses) this.statuses.set(id, status);
-      this.changed();
+      this.changes.notify();
     });
   }
 
@@ -41,7 +40,7 @@ export class HostStatuses {
   static useHostStatuses(): HostStatuses {
     const statuses = useContext(HostStatuses.Context);
     if (!statuses) throw new Error('useHostStatuses found no HostStatuses.Context above it (see renderer.tsx).');
-    useSyncExternalStore(statuses.subscribe, statuses.getVersion);
+    ChangeNotifier.useChanges(statuses.changes);
     return statuses;
   }
 
@@ -62,7 +61,7 @@ export class HostStatuses {
   // ends.
   reached(id: number) {
     this.justReached.add(id);
-    this.changed();
+    this.changes.notify();
     void window.hosts.connect(id);
   }
 
@@ -76,20 +75,6 @@ export class HostStatuses {
   private readonly take = (id: number, status: HostStatus) => {
     this.statuses.set(id, status);
     if (status !== 'connecting') this.justReached.delete(id);
-    this.changed();
+    this.changes.notify();
   };
-
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly getVersion = () => this.version;
-
-  private changed() {
-    this.version++;
-    for (const listener of this.listeners) listener();
-  }
 }

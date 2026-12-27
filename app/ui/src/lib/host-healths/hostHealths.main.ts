@@ -9,7 +9,7 @@
 // Each host is watched from the moment the app comes to have it, whether or not anything shows
 // how it is, through the app's client of it (see HostClients). The local machine is from the
 // first time its host server is needed, for a chat there or as the page has it checked.
-import { app, BrowserWindow } from 'electron';
+import { app } from 'electron';
 import type { HostHealth } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import type { HostClient } from '../host-clients/host-client/hostClient.main.ts';
@@ -54,12 +54,12 @@ export class HostHealths {
   }
 
   // Watches the host of client, just made, also once the host has moved, as its client moves
-  // with it.
+  // with it, and tells every window how it is each time that changes.
   private static watch(client: HostClient) {
     const { id } = client.host;
-    const monitor = new HostHealthMonitor(client, HostHealths.refused(), (health) => HostHealths.tell(id, health));
+    const monitor = new HostHealthMonitor(client, HostHealths.refused(), (health) => Bridge.sendToAll('hosts:health', id, health));
     HostHealths.monitors.set(id, monitor);
-    HostHealths.tell(id, monitor.health());
+    Bridge.sendToAll('hosts:health', id, monitor.health());
   }
 
   // Stops watching the hosts the app no longer has.
@@ -70,10 +70,5 @@ export class HostHealths {
       HostHealths.monitors.delete(id);
       HostHealths.refused().remove(id);
     }
-  }
-
-  // Tells every window how the host whose ID is id is now.
-  private static tell(id: number, health: HostHealth) {
-    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'hosts:health', id, health);
   }
 }

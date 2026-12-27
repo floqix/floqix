@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): the default browser on the local
 // machine.
-import { ExternalLinks } from '../../externalLinks.main.ts';
+import { Desktop } from '../../desktop.main.ts';
 import { Browser } from './browser.main.ts';
 
 export class RealBrowser extends Browser {
@@ -8,6 +8,6 @@ export class RealBrowser extends Browser {
   // sign-in.
   open(url: string) {
     const { origin, pathname } = new URL(url);
-    ExternalLinks.open(url, `${origin}${pathname}`);
+    Desktop.openLink(url, `${origin}${pathname}`);
   }
 }

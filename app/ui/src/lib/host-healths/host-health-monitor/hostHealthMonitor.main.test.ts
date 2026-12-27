@@ -8,7 +8,7 @@ import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
 import type { Host, HostHealth } from '../../bridge.ts';
-import { ClaudeCommand } from '../../claudeCommand.main.ts';
+import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
 import { TestHostClient } from '../../host-clients/host-client/testHostClient.main.ts';
 import type { ConnectCommand } from '../../hostServerConnection.main.ts';
 import { RefusedSignIns } from '../../refusedSignIns.main.ts';

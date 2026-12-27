@@ -163,7 +163,7 @@ export class AppMcpServer {
   // Claude calls them without asking you, as they change nothing that Claude works on, but for
   // those that need your permission each time (see toolThatAsks). claude adds the tools a
   // later --allowedTools names to these, as for the rules you've allowed for a session (see
-  // SessionGrants.grantArgs).
+  // SessionPermissions.ruleArgs).
   args() {
     return [
       '--mcp-config',

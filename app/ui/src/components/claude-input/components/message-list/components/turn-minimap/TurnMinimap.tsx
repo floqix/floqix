@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { FocusEvent, KeyboardEvent, PointerEvent, WheelEvent } from 'react';
-import type { Minimap } from '@/components/claude-input/components/message-list/lib/minimap';
+import { ConversationScroll } from '@/components/claude-input/components/message-list/lib/conversation-scroll/conversationScroll';
 import type { ChatMessage } from '@/lib/bridge';
 import { TurnPreview } from './components/TurnPreview';
 import type { Drag } from './lib/Drag';
@@ -8,24 +8,24 @@ import { FirstAppearance } from './lib/firstAppearance';
 import { TurnPreviews } from './lib/turnPreviews';
 
 // The conversation's scrollbar: a 24px column at the list's right edge, 12px in from
-// its top and bottom, with a short grey tick for each turn (see Minimap, which measures
-// them). The turn you're reading has a longer, darker tick. No thumb is drawn, and the
-// list's own scrollbar is hidden.
+// its top and bottom, with a short grey tick for each turn (see ConversationScroll, which
+// measures them). The turn you're reading has a longer, darker tick. No thumb is drawn, and
+// the list's own scrollbar is hidden.
 //
 // - Pointing at the column brings up its ticks, and the one nearest the pointer grows
 //   long and dark with its neighbours swelling around it (TurnMinimap.css), next to a
 //   card that shows that turn's message and the start of Claude's reply (TurnPreview).
 // - Pressing a tick brings that turn's message into view at once, where your latest
-//   message sits at the end of the list (see Minimap). The press goes to the
-//   tick grown long, the one nearest the pointer, also where the ticks crowd closer
-//   than the 8px each takes the pointer in. Pressing anywhere else in the column
+//   message sits at the end of the list. The press goes to the tick grown long, the one
+//   nearest the pointer, also where the ticks crowd closer than the 8px each takes the
+//   pointer in. Pressing anywhere else in the column
 //   scrolls as a scrollbar would, with an invisible thumb centred under the pointer,
 //   and dragging keeps scrolling.
 // - The wheel over the column scrolls the list. With the keyboard on the column, the
 //   arrows move 48px, Page Up and Page Down most of a screen, Home and End to the ends.
 // - Any of these first stops the list following the latest message, as your own
-//   scrolling would (onUserScroll); pressing a tick, as a jump (onJump), which the list
-//   doesn't return from by itself, even close to the end while Claude works.
+//   scrolling would; pressing a tick, as a jump, which the list doesn't return from by
+//   itself, even close to the end while Claude works.
 //
 // It shows as soon as there's a turn, even before the list needs to scroll. As the user
 // asked, it stays as the chat narrows, such as when the side panel opens: the chat keeps
@@ -34,17 +34,15 @@ import { TurnPreviews } from './lib/turnPreviews';
 // appearance is at once; after that it fades in and out over 150ms. Keyboard focus
 // rings it in 60% of the accent blue.
 //
-// minimap comes from Minimap.useTurnMinimap; messages are the conversation's, for
-// the cards.
+// scroll is how the conversation scrolls, and messages are its messages, for the cards.
 interface TurnMinimapProps {
-  minimap: Minimap;
+  scroll: ConversationScroll;
   messages: ChatMessage[];
-  onUserScroll: () => void;
-  onJump: () => void;
 }
 
-export function TurnMinimap({ minimap, messages, onUserScroll, onJump }: TurnMinimapProps) {
-  const geometry = useSyncExternalStore(minimap.subscribe, minimap.getSnapshot);
+export function TurnMinimap({ scroll, messages }: TurnMinimapProps) {
+  const { minimap } = scroll;
+  const geometry = ConversationScroll.useMinimap(scroll);
   const previews = useMemo(() => TurnPreviews.of(messages), [messages]);
   // The tick nearest the pointer, or picked by keyboard focus.
   const [pointed, setPointed] = useState<number | null>(null);
@@ -57,12 +55,10 @@ export function TurnMinimap({ minimap, messages, onUserScroll, onJump }: TurnMin
     // hit target on top under the pointer can be a neighbour's.
     if (usable && event.button === 0 && event.target instanceof Element && event.target.closest('[data-turn-index]')) {
       const index = minimap.tickNearest(event.clientY);
-      onJump();
       setPointed(index);
       minimap.scrollToTurn(index);
       return;
     }
-    onUserScroll();
     if (!usable || event.button !== 0) return;
     // Anywhere else, as a scrollbar's track: the thumb under the pointer, and dragged from
     // there.
@@ -78,9 +74,7 @@ export function TurnMinimap({ minimap, messages, onUserScroll, onJump }: TurnMin
       setPointed(minimap.tickNearest(event.clientY));
       return;
     }
-    if (active.pointerId !== event.pointerId) return;
-    onUserScroll();
-    minimap.scrollByDrag(active.startScrollTop, event.clientY - active.startY);
+    if (active.pointerId === event.pointerId) minimap.scrollByDrag(active.startScrollTop, event.clientY - active.startY);
   }
 
   function handlePointerUp(event: PointerEvent<HTMLDivElement>) {
@@ -90,13 +84,10 @@ export function TurnMinimap({ minimap, messages, onUserScroll, onJump }: TurnMin
   }
 
   function handleWheel(event: WheelEvent<HTMLDivElement>) {
-    onUserScroll();
-    if (!usable) return;
-    minimap.scrollBy(event.deltaY);
+    if (usable) minimap.scrollBy(event.deltaY);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    onUserScroll();
     if (usable && minimap.scrollByKey(event.key)) event.preventDefault();
   }
 

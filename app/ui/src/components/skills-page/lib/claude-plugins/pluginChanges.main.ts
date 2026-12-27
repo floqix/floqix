@@ -3,7 +3,7 @@
 // Skills page (see ClaudePlugins): nothing once it's done, or why it couldn't be, in
 // claude's words where it gave some.
 import type { PluginChange } from '../../../../lib/bridge.ts';
-import type { ClaudePluginOutcome } from './claudePlugins.main.ts';
+import type { ClaudeCommandOutcome } from '../../../../lib/claude-command/claudeCommandRun.main.ts';
 
 // What the page asked claude to do with a plugin.
 type PluginAction = 'enable' | 'disable' | 'uninstall';
@@ -19,7 +19,7 @@ export class PluginChanges {
   private static readonly FAILED_MARK = /^✘\s*/u;
 
   // What running claude (outcome) to do what it was asked (verb) came to.
-  static of(outcome: ClaudePluginOutcome, verb: PluginAction): PluginChange {
+  static of(outcome: ClaudeCommandOutcome, verb: PluginAction): PluginChange {
     if (outcome.kind === 'late') return { problem: `Claude Code didn't ${verb} it in time.` };
     if (outcome.kind === 'failed' && outcome.error.code === 'ENOENT') return { problem: `Claude Code isn't installed, so Floqix can't ${verb} it.` };
     if (outcome.kind === 'failed') return { problem: `Claude Code couldn't start: ${outcome.error.message}` };

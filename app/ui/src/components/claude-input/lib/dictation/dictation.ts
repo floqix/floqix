@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useState } from 'react';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 import { SpeechRecording } from './speech-recording/speechRecording';
 
 // What the microphone is doing: nothing (off), going on (starting), or listening to you; or,
@@ -30,7 +31,7 @@ export class Dictation {
   private recording: SpeechRecording | null = null;
   // How many seconds of it are showing.
   private shownSeconds = 0;
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
 
   // The one of the chat that calls it, which stays the same from one time it's drawn to the
   // next, and doesn't have the chat drawn again as it changes.
@@ -44,7 +45,8 @@ export class Dictation {
   // sight (visible), or its chat does, the microphone goes off as finish has it, since
   // nothing would show that it's on, and what you said waits until the chat is back.
   static useSpokenWords(dictation: Dictation, visible: boolean, onWords: (words: string) => void) {
-    const { words } = useSyncExternalStore(dictation.subscribe, dictation.snapshot);
+    ChangeNotifier.useChanges(dictation.changes);
+    const { words } = dictation.now;
     const putInBox = useEffectEvent(onWords);
 
     // The box takes them just after React has drawn it, and before the window paints: React
@@ -159,17 +161,8 @@ export class Dictation {
     this.change({});
   };
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly snapshot = () => this.now;
-
   private change(what: Partial<State>) {
     this.now = { ...this.now, ...what };
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 }

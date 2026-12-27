@@ -46,7 +46,7 @@ export class AppEnvironment {
   }
 
   // PATH without the folders that hold claude. The app runs claude when it finds it (see
-  // app/ui/src/lib/claudeCommand.main.ts), to show the model claude works
+  // app/ui/src/lib/claude-command/claudeCommand.main.ts), to show the model claude works
   // with in the text box, which differs from one machine to the next.
   private static pathWithoutClaude() {
     // On Windows the variable is usually spelled Path, and setting PATH too would make two.
