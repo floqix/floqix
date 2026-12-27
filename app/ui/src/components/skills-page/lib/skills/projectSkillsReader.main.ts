@@ -8,11 +8,8 @@ import path from 'node:path';
 import type { ProjectSkill } from '../../../../../../host/src/interfaces/ProjectSkill.ts';
 import { ProjectSkills } from '../../../../../../host/src/project-skills/projectSkills.ts';
 import type { Project, Skill } from '../../../../lib/bridge.ts';
-import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { SkillFolders } from '../../../../lib/skill-folders/skillFolders.main.ts';
-
-// What the reader asks of a project's host: nothing ({}) of a host the app doesn't have.
-type SkillsHost = Partial<Pick<HostClient, 'projectSkills'>>;
+import type { SkillsHost } from './SkillsHost.main.ts';
 
 export class ProjectSkillsReader {
   // The skills of every one of projects, project by project, given the host with each ID
