@@ -62,6 +62,39 @@ test('an answer that names no model gives no settings', () => {
   assert.equal(settings, undefined);
 });
 
+test('what claude applies is read by the names claude gives the model and the effort level', () => {
+  // Given
+  const reply = { applied: { model: 'claude-opus-5-6[1m]', effort: 'max' } };
+
+  // When
+  const applied = ModelReplies.appliedOf(reply);
+
+  // Then
+  assert.deepEqual(applied, { model: 'claude-opus-5-6[1m]', effort: 'max' });
+});
+
+test('a model without effort levels is applied without one', () => {
+  // Given
+  const reply = { applied: { model: 'claude-haiku-4-5-20251001', effort: null } };
+
+  // When
+  const applied = ModelReplies.appliedOf(reply);
+
+  // Then
+  assert.deepEqual(applied, { model: 'claude-haiku-4-5-20251001' });
+});
+
+test('a model that claude doesn\'t say the ID of runs the model it names', () => {
+  // Given
+  const reply = { models: [{ value: 'claude-opus-4-6', displayName: 'Opus 4.6' }] };
+
+  // When
+  const [opus] = ModelReplies.choicesOf(reply);
+
+  // Then
+  assert.equal(opus?.resolvedModel, 'claude-opus-4-6');
+});
+
 test('the model Claude Code\'s settings files name is read as they name it', () => {
   // Given
   const reply = { applied: { model: 'claude-opus-5-5' }, effective: { model: 'opus[1m]' } };
@@ -81,7 +114,7 @@ test('each model claude offers comes with the model it runs and its effort level
   const [, sonnet] = ModelReplies.choicesOf(reply);
 
   // Then
-  const expected = { value: 'sonnet', name: 'Sonnet 5.5', runs: 'Sonnet 5.5', description: 'Most efficient for simpler tasks', levels: ['low', 'medium', 'high', 'xhigh', 'max'], older: false };
+  const expected = { value: 'sonnet', name: 'Sonnet 5.5', runs: 'Sonnet 5.5', resolvedModel: 'claude-sonnet-5-5', description: 'Most efficient for simpler tasks', levels: ['low', 'medium', 'high', 'xhigh', 'max'], older: false };
   assert.deepEqual(sonnet, expected);
 });
 

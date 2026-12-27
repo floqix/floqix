@@ -44,7 +44,7 @@ export interface Requests {
   'claude:rollback': (request: RollbackRequest) => SendResult;
   'claude:replay-runs': (tabId: number) => void;
   'claude:running-tabs': () => number[];
-  'claude:settings': () => ModelOptionsAnswer;
+  'claude:settings': (folder?: string, hostId?: number) => ModelOptionsAnswer;
   'claude:slash-commands': (tabId: number, folder?: string, hostId?: number) => SlashCommand[];
   'sessions:load': () => LoadedSessions;
   'sessions:save-tabs': (tabs: SavedTabs, lastTaken: number) => void;

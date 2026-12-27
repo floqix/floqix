@@ -2,7 +2,7 @@
 // Electron: what claude's answers say of the model it works with and the models it offers,
 // to its get_settings and initialize requests (see ModelSettings in
 // modelSettings.main.ts, and TabClaude in tabClaude.main.ts).
-import type { ClaudeSettings, ModelChoice } from '../../../../lib/bridge.ts';
+import type { ClaudeSettings, ModelChoice, ModelPick } from '../../../../lib/bridge.ts';
 import { ModelName } from '../modelName.main.ts';
 import type { InitializeReply } from '../../../../lib/claude-client/interfaces/InitializeReply.main.ts';
 import type { SettingsReply } from '../../../../lib/claude-client/interfaces/SettingsReply.main.ts';
@@ -17,14 +17,25 @@ export class ModelReplies {
   // effort, effortPinned }, the model by its name (see ModelName.of), the effort as claude
   // names it ('low', 'medium', 'high', 'xhigh' or 'max'), or left out when the model has
   // no effort levels, and whether CLAUDE_CODE_EFFORT_LEVEL sets the effort, either in Claude
-  // Code's settings or in the environment claude starts in (env, the app's), which
-  // outranks any level picked. Undefined when the answer doesn't name a model.
+  // Code's settings or in the environment claude starts in, as far as the app can tell (env;
+  // see ModelSettings.environmentOf), which outranks any level picked. Undefined when the
+  // answer doesn't name a model.
   static settingsOf(reply?: SettingsReply, env: NodeJS.ProcessEnv = process.env): ClaudeSettings | undefined {
     const applied = reply?.applied;
     if (typeof applied?.model !== 'string') return undefined;
     const inSettings = reply?.effective?.env?.[ModelReplies.EFFORT_VARIABLE];
     const effortPinned = Boolean(env[ModelReplies.EFFORT_VARIABLE]) || (typeof inSettings === 'string' && inSettings !== '');
     return { model: ModelName.of(applied.model), ...(applied.effort ? { effort: applied.effort } : {}), effortPinned };
+  }
+
+  // The model and effort level claude applies, from its answer to get_settings (reply), by
+  // the names claude gives them, such as 'claude-opus-5-5' and 'max', each left out when it
+  // names none, for telling whether one of its own commands switched them (see
+  // SettingsSwitcher.inUse).
+  static appliedOf(reply?: SettingsReply): ModelPick {
+    const model = reply?.applied?.model;
+    const effort = reply?.applied?.effort;
+    return { ...(typeof model === 'string' ? { model } : {}), ...(typeof effort === 'string' ? { effort } : {}) };
   }
 
   // The model Claude Code's settings files name, from claude's answer to get_settings
@@ -62,6 +73,7 @@ export class ModelReplies {
       value,
       name: displayName,
       runs: typeof resolvedModel === 'string' ? ModelName.of(resolvedModel) : displayName,
+      resolvedModel: typeof resolvedModel === 'string' ? resolvedModel : value,
       description: typeof description === 'string' ? description : '',
       levels: Array.isArray(supportedEffortLevels) ? supportedEffortLevels.filter((level) => typeof level === 'string') : [],
       older: marksOlder ? overflow === true : value.startsWith('claude-'),

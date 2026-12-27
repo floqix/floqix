@@ -2,9 +2,11 @@
 
 The button after the context meter that picks the model Claude works with, with the effort picker beside it (see `../effort-picker/CLAUDE.md`). As the user picked from a design review, model and effort are two buttons, each with its own menu, rather than one menu for both.
 
-- The menu lists the models claude itself offers, as the Claude Code extension for VS Code does, so a new model shows up as soon as Claude Code offers it: Default, which leaves the model to Claude Code's settings, then the current models, each with what it's for, and the older ones folded under More models.
+- As the user asked, the two show the model and effort level the chat's claude really works with, on the local machine, in a container and on an SSH host, with Claude Code's settings and environment there: the chat's claude says them as it starts and after each message. Before the first message, and once you've picked another, they show what the next message goes with: your pick, and for what you've left to Claude Code, what its settings give there, which a claude started where the chat's would run, in the chat's folder, says.
+- The menu lists the models claude itself offers there, as the Claude Code extension for VS Code does, so a new model shows up as soon as Claude Code offers it: Default, which leaves the model to Claude Code's settings and names the model they give, then the current models, each with what it's for, and the older ones folded under More models.
 - A pick holds for its chat, from the next message on, as the permission mode does, and a new chat starts with the last one picked. Claude Code's own settings stay as they are, so claude in a terminal keeps its default.
 - A model picked mid-chat switches the chat's claude before its next message, without starting it again. That message reads the whole conversation again, as the cache of the model before can't be used.
+- /model and /effort typed in the chat switch its claude as in a terminal, and the pickers take what they switched to as the chat's pick, so the messages after keep it. Messages queued before the command ran keep the picks they were queued with, as when you pick in the menu while they wait. A new chat doesn't start with it, as /effort says it holds for that session only. One that switches nothing, such as /model with a model claude doesn't know, leaves the pick as it was.
 - Until claude has said what it offers, as where it isn't installed, the picker shows nothing.
 
 ## Screenshots

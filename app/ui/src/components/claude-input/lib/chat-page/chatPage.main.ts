@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts): the page that the chat of a tab is in
 // (see ClaudeInput.tsx), which is told what the chat's claude does. The real one is
 // RealChatPage, and the tests have a mock, MockChatPage.
-import type { ClaudeSettings, RunEvent, SlashCommand } from '../../../../lib/bridge.ts';
+import type { RunEvent, SettingsInUse, SlashCommand } from '../../../../lib/bridge.ts';
 
 export abstract class ChatPage {
   // The ID of the tab.
@@ -18,7 +18,7 @@ export abstract class ChatPage {
   // Tells the text box's menu every slash command that the chat's claude has now (commands).
   abstract tellSlashCommands(commands: SlashCommand[]): void;
 
-  // Tells the page the model and effort level that Claude Code's settings give (settings),
-  // which it shows for every chat that has picked neither.
-  abstract tellSettings(settings: ClaudeSettings): void;
+  // Tells the chat's text box the model and effort level that the chat's claude works with,
+  // and the pick it works with (inUse), which the pickers under it show.
+  abstract tellSettings(inUse: SettingsInUse): void;
 }

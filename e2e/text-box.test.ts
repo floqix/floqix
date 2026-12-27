@@ -1,6 +1,7 @@
 // The text box under the chat, as the user picks, drops and pastes files into it, sends
 // them with a message, dictates a message instead of typing it, and picks the permission
-// mode Claude works in and its effort level, and its row of tools in the narrowest window
+// mode Claude works in and its effort level, or switches the level with /effort, and its row
+// of tools in the narrowest window
 // (see app/ui/src/components/claude-input/components/text-box/ and the notes in its folders).
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
@@ -344,6 +345,21 @@ test('the effort picker lists the effort levels, each with what it is for', { ti
 
   // Then
   Screenshots.check({ 'text-box-efforts': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/effort-picker', name: 'levels-open', of: [EFFORT_PICKER, MENU] }, { component: 'claude-input/components/text-box/components/picker-menu', name: 'open', of: [MENU] }, textBoxCrop('effort-levels-open', MENU)] }) });
+});
+
+test('/effort typed in the chat switches the effort level, and the effort picker shows the one Claude works at', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const switched = new Turn().command('effort', 'low', 'Set effort level to low (this session only): Quick, straightforward implementation with minimal overhead');
+  const app = await AppFolders.make(t).startApp({ claude: [new Turn().thinking().reply('The notes are tidy.').lines, switched.lines] });
+  await app.send('Tidy the notes');
+  await app.find({ name: 'Effort: Max' });
+
+  // When
+  await app.send('/effort low');
+  await app.find({ name: 'Effort: Low' });
+
+  // Then
+  Screenshots.check({ 'text-box-effort-command': await app.screenshot() });
 });
 
 test('in the narrowest window, the row under the text box leaves out words, then wraps when it holds too much for that', { timeout: TIMEOUT }, async (t) => {

@@ -8,6 +8,7 @@ import { app } from 'electron';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { Attachments } from '../../lib/attachments/attachments.main.ts';
 import { ModelSettings } from '../../lib/model-settings/modelSettings.main.ts';
+import { ClaudeStart } from '../../lib/tab-claude-manager/claude-start/claudeStart.main.ts';
 import { TabClaudeManager } from '../../lib/tab-claude-manager/tabClaudeManager.main.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
 import { MockSpeechRecognizer } from './lib/speech-recognizer/mockSpeechRecognizer.main.ts';
@@ -51,7 +52,13 @@ Bridge.handle('claude:slash-commands', async (_event, tabId, folder, hostId) => 
   return TabClaudeManager.commandsOf(tabId, folder, host);
 });
 
-// The model and effort level Claude Code's settings give, and the models claude offers. The
-// page asks once, to show them before the first message: each run of a chat that has picked
-// neither a model nor an effort level says them again (see TabClaude).
-Bridge.handle('claude:settings', () => ModelSettings.options());
+// The model and effort level Claude Code's settings give, and the models claude offers, where
+// a chat's claude works: in folder, on the host with the ID hostId, or the local machine when
+// it's left out. The page asks once for each, to show them before a chat's first message:
+// from then on, the chat's claude says what it works with (see TabClaude). A host the app
+// doesn't know offers none.
+Bridge.handle('claude:settings', async (_event, folder, hostId) => {
+  const host = hostId === undefined ? undefined : HostClients.of(hostId);
+  if (hostId !== undefined && !host) return {};
+  return ModelSettings.options(ClaudeStart.startForModels(folder, host), ModelSettings.environmentOf(host !== undefined));
+});

@@ -1,107 +1,115 @@
-// The models claude offers, and the model and effort level Claude Code's settings give,
-// for the pickers under every chat's text box (see ModelPicker and EffortPicker). claude
-// is asked once, as the first picker shows (see ModelSettings in modelSettings.main.ts), as
-// it takes a few seconds to start, and each run of a chat that has picked neither says the
-// settings again, so a change made to them shows from the next message on.
+// What the pickers under every chat's text box show (see ModelPicker and EffortPicker): the
+// models claude offers and what Claude Code's settings give, where each chat's claude works,
+// and what each chat's claude says it works with. claude is asked once for each place a
+// chat's claude works, on which host and in which folder (see ask), as it takes a few seconds
+// to start there, and again later where it didn't say. Then each chat's claude says what it
+// works with as each of the chat's messages starts and after each turn (see TabClaude), so
+// the pickers show it as it is, on the local machine as on a host, and a chat that has
+// picked neither the model nor the effort level says what Claude Code's settings give there,
+// so a change made to them shows from the next message on.
 //
-// One ClaudeModels keeps them for the whole page, as the settings are the user's, a
-// service that components are handed rather than import: renderer.tsx makes it as the
-// page loads and provides it (ClaudeModels.Context), and a picker gets it with
-// ClaudeModels.useClaudeModels.
-import { createContext, useContext, useEffect } from 'react';
-import type { ClaudeSettings, ModelChoice } from '@/lib/bridge';
+// One ClaudeModels keeps them for the whole page, a service that components are handed rather
+// than import: renderer.tsx makes it as the page loads and provides it (ClaudeModels.Context),
+// and a chat's text box gets what its pickers show with ClaudeModels.useChatModels.
+import { useContext, useEffect, useLayoutEffect } from 'react';
+import type { ModelOptions, ModelPick, SettingsInUse } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
+import { ServiceContext } from '@/lib/serviceContext';
+import { ChatModels } from '../lib/chatModels';
 
 export class ClaudeModels {
-  // Nothing, which the context holds outside renderer.tsx (see Context).
-  private static readonly OUTSIDE: { models?: ClaudeModels } = {};
+  // Hands the one ClaudeModels down from renderer.tsx to every part of the page.
+  static readonly Context = ServiceContext.create<ClaudeModels>();
 
-  // Hands the one ClaudeModels down from renderer.tsx to every part of the page. It holds
-  // nothing (undefined) outside it, where there's none.
-  static readonly Context = createContext(ClaudeModels.OUTSIDE.models);
-
-  // claude's own name for its default model, which the pickers' Default stands for in
-  // place of it (see current).
-  private static readonly CLAUDE_DEFAULT = 'default';
-
-  // What Claude Code's settings give, as claude last said, and the models it offers.
-  private claudeSettings?: ClaudeSettings;
-  private choices: ModelChoice[] = [];
-  // Whether claude has been asked yet (see ask).
-  private asked = false;
+  // What claude said where chats' claudes work, by place (see placeOf): the models it offers,
+  // and what Claude Code's settings give there.
+  private readonly places = new Map<string, ModelOptions>();
+  // The places claude is being asked about, or has said what it offers in (see ask).
+  private readonly asked = new Set<string>();
+  // Where each chat's claude works, by its tab's ID, as its text box said (see ask).
+  private readonly placeOfTab = new Map<number, string>();
+  // What each chat's claude last said it works with, by its tab's ID.
+  private readonly inUse = new Map<number, SettingsInUse>();
+  // The IDs of the switches that chats' text boxes have taken (see takeSwitch).
+  private readonly taken = new Set<string>();
+  // Whether it follows what chats' claudes say they work with (see ask).
+  private following = false;
   private readonly changes = new ChangeNotifier();
 
-  // The ClaudeModels that renderer.tsx made, for a picker, which draws again each time
-  // what claude says changes. The first to ask has claude asked.
-  static useClaudeModels(): ClaudeModels {
+  // What the pickers under the text box of the chat of the tab with the ID tabId show, for
+  // the model and effort level picked there (pick), where the chat's claude works: in folder,
+  // or where the app started when it's left out, on the host with the ID hostId, or the local
+  // machine when it's left out. The text box is drawn again each time that changes. The first
+  // to ask for a place has claude asked there. When the chat's claude has switched to another
+  // model or effort level with one of its own commands, such as /effort max, onSwitch is
+  // called with the pick it switched to, once, for the text box to take.
+  static useChatModels(tabId: number, pick: ModelPick, onSwitch: (pick: ModelPick) => void, folder?: string, hostId?: number): ChatModels {
     const models = useContext(ClaudeModels.Context);
-    if (!models) throw new Error('useClaudeModels found no ClaudeModels.Context above it (see renderer.tsx).');
+    if (!models) throw new Error('useChatModels found no ClaudeModels.Context above it (see renderer.tsx).');
     ChangeNotifier.useChanges(models.changes);
-    useEffect(() => models.ask(), [models]);
-    return models;
+    const place = ClaudeModels.placeOf(folder, hostId);
+    useEffect(() => models.ask(tabId, place, folder, hostId), [models, tabId, place]);
+    const switchId = models.inUse.get(tabId)?.switchId;
+    useLayoutEffect(() => models.takeSwitch(tabId, onSwitch), [models, tabId, switchId]);
+    return models.chatModels(tabId, place, pick);
   }
 
-  // What Claude Code's settings give, or undefined until claude has said, which is never
-  // when claude isn't installed, and then the pickers show nothing.
-  settings() {
-    return this.claudeSettings;
+  // The place where a chat's claude works, in folder on the host with the ID hostId, each
+  // left out as for useChatModels, as a key to keep what claude says there by.
+  private static placeOf(folder?: string, hostId?: number) {
+    return JSON.stringify([hostId ?? null, folder ?? null]);
   }
 
-  // The current models claude offers, its aliases for them, such as opus and sonnet, but
-  // for its own default, which the pickers' Default stands for (see the top of
-  // ModelPicker).
-  current() {
-    return this.choices.filter((choice) => !choice.older && choice.value !== ClaudeModels.CLAUDE_DEFAULT);
+  // What the pickers of the chat of the tab with the ID tabId show, which works at place,
+  // for pick.
+  private chatModels(tabId: number, place: string, pick: ModelPick) {
+    const options = this.places.get(place);
+    return new ChatModels(pick, options?.choices ?? [], options?.settings, this.inUse.get(tabId));
   }
 
-  // The older models claude offers, which the model menu folds away.
-  older() {
-    return this.choices.filter((choice) => choice.older);
-  }
-
-  // Whether model, as picked, is one of the older models.
-  isOlder(model?: string) {
-    return this.choiceOf(model)?.older === true;
-  }
-
-  // The name of the model a chat works with when model is picked, such as "Sonnet 5.5":
-  // when it's left out, the one Claude Code's settings give; when claude doesn't offer it,
-  // such as a model picked before claude stopped offering it, the name it was picked by.
-  runs(model?: string) {
-    if (model === undefined) return this.claudeSettings?.model ?? '';
-    return this.choiceOf(model)?.runs ?? model;
-  }
-
-  // The effort levels of the model a chat works with when model is picked, low to high, by
-  // the names claude's --effort takes: when it's left out, those of the model Claude Code's
-  // settings give, which claude offers under its name, or else as its default. Undefined
-  // for a model claude doesn't describe, as before it has said what it offers.
-  levelsOf(model?: string) {
-    const choice = model === undefined ? (this.choices.find((each) => each.runs === this.claudeSettings?.model) ?? this.choiceOf(ClaudeModels.CLAUDE_DEFAULT)) : this.choiceOf(model);
-    return choice?.levels;
-  }
-
-  private choiceOf(model?: string) {
-    return this.choices.find((choice) => choice.value === model);
-  }
-
-  // Asks claude, once, for what its settings give and the models it offers, and follows
-  // each run that says the settings again from then on. A run that has said them already
-  // is newer than claude's first answer.
-  private ask() {
-    if (this.asked) return;
-    this.asked = true;
-    window.claude.onSettings(this.takeSettings);
-    void window.claude.settings().then(({ options }) => {
-      if (!options) return;
-      this.claudeSettings ??= options.settings;
-      this.choices = options.choices;
+  // Notes that the claude of the chat of the tab with the ID tabId works at place, in folder
+  // on the host with the ID hostId, and asks claude there, once, for the models it offers and
+  // what Claude Code's settings give, and follows what each chat's claude says it works with
+  // from then on. A place where claude didn't say, as where it isn't installed or the host
+  // couldn't be reached, is asked again by the next text box there. A chat's claude that has
+  // said what Claude Code's settings give there already is newer than claude's answer.
+  private ask(tabId: number, place: string, folder?: string, hostId?: number) {
+    this.placeOfTab.set(tabId, place);
+    if (!this.following) {
+      this.following = true;
+      window.claude.onSettings(this.takeInUse);
+    }
+    if (this.asked.has(place)) return;
+    this.asked.add(place);
+    void window.claude.settings(folder, hostId).then(({ options }) => {
+      if (!options) {
+        this.asked.delete(place);
+        return;
+      }
+      this.places.set(place, { settings: this.places.get(place)?.settings ?? options.settings, choices: options.choices });
       this.changes.notify();
     });
   }
 
-  private readonly takeSettings = (settings: ClaudeSettings) => {
-    this.claudeSettings = settings;
+  // Keeps what the claude of the chat of the tab with the ID tabId says it works with
+  // (inUse). With neither a model nor an effort level picked, that's what Claude Code's
+  // settings give where it works, for every chat there.
+  private readonly takeInUse = (tabId: number, inUse: SettingsInUse) => {
+    this.inUse.set(tabId, inUse);
+    const place = this.placeOfTab.get(tabId);
+    if (place !== undefined && inUse.pick.model === undefined && inUse.pick.effort === undefined) {
+      this.places.set(place, { settings: inUse.settings, choices: this.places.get(place)?.choices ?? [] });
+    }
     this.changes.notify();
   };
+
+  // Hands onSwitch the pick that the claude of the chat of the tab with the ID tabId switched
+  // to with one of its own commands, if it has, unless the chat's text box has taken it
+  // already, as before it was drawn again.
+  private takeSwitch(tabId: number, onSwitch: (pick: ModelPick) => void) {
+    const inUse = this.inUse.get(tabId);
+    if (!inUse?.switchId || this.taken.has(inUse.switchId)) return;
+    this.taken.add(inUse.switchId);
+    onSwitch(inUse.pick);
+  }
 }

@@ -2,13 +2,16 @@
 // that each message goes with (settingsSwitcher.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { ModelPick } from '../../../../../lib/bridge.ts';
 import type { SettingsReply } from '../../../../../lib/claude-client/interfaces/SettingsReply.main.ts';
 import { SettingsSwitcher } from './settingsSwitcher.main.ts';
 
 // A claude that keeps what it's asked to switch to, in order (asked), whose settings say what
-// effective gives, and which can't switch, saying why (problem), when it's given.
+// effective gives, and the model and effort level it applies (applied), as one of its own
+// commands may switch them, and which can't switch, saying why (problem), when it's given.
 class SwitchedClaude {
   readonly asked: unknown[] = [];
+  applied: { model?: string; effort?: string } = { model: 'claude-opus-5-5', effort: 'high' };
   private readonly effective: SettingsReply['effective'];
   private readonly problem: string | undefined;
 
@@ -33,8 +36,21 @@ class SwitchedClaude {
   }
 
   async settings() {
-    return { effective: this.effective };
+    return { effective: this.effective, applied: this.applied };
   }
+}
+
+// A chat's settings as claude says them when it's asked before a message whose command,
+// /name with args, switches what it applies to applied, and then once it has run it. claude
+// works with pick, and applies Opus 5.5 at High, or the model before, until then.
+async function afterCommand(name: string, args: string, applied: { model?: string; effort?: string }, pick: ModelPick = NO_PICK, before?: string) {
+  const claude = new SwitchedClaude();
+  if (before) claude.applied = { ...claude.applied, model: before };
+  const settings = new SettingsSwitcher(claude, 'default', pick);
+  await settings.inUse();
+  claude.applied = applied;
+  settings.commandRan({ command: name, args });
+  return { inUse: await settings.inUse(), settings, claude };
 }
 
 const NO_PICK = {};
@@ -123,4 +139,109 @@ test("a model claude couldn't switch to says why, and the effort level isn't swi
   // Then
   const expected = { problem: "Claude couldn't switch to opus: it gave no reason.", asked: [{ model: 'opus' }], pick: NO_PICK };
   assert.deepEqual({ problem, asked: claude.asked, pick: settings.pick() }, expected);
+});
+
+test('claude says the model it works with by its name, with the pick it works with', async () => {
+  // Given
+  const claude = new SwitchedClaude();
+  const settings = new SettingsSwitcher(claude, 'default', { effort: 'high' });
+
+  // When
+  const inUse = await settings.inUse();
+
+  // Then
+  assert.deepEqual({ model: inUse?.settings.model, effort: inUse?.settings.effort, pick: inUse?.pick }, { model: 'Opus 5.5', effort: 'high', pick: { effort: 'high' } });
+});
+
+test('what claude says it works with before a command has switched anything is no switch', async () => {
+  // Given
+  const settings = new SettingsSwitcher(new SwitchedClaude(), 'default', NO_PICK);
+
+  // When
+  const inUse = await settings.inUse();
+
+  // Then
+  assert.equal(inUse?.switchId, undefined);
+});
+
+test('/effort that switches the effort level makes it the pick, as a switch of its own', async () => {
+  // Given
+  const applied = { model: 'claude-opus-5-5', effort: 'max' };
+
+  // When
+  const { inUse } = await afterCommand('effort', 'max', applied);
+
+  // Then
+  assert.deepEqual({ pick: inUse?.pick, switched: typeof inUse?.switchId }, { pick: { effort: 'max' }, switched: 'string' });
+});
+
+test('/effort auto leaves the effort level to Claude Code\'s settings again', async () => {
+  // Given
+  const applied = { model: 'claude-opus-5-5', effort: 'medium' };
+
+  // When
+  const { inUse } = await afterCommand('effort', 'auto', applied, { effort: 'high' });
+
+  // Then
+  assert.deepEqual(inUse?.pick, { effort: undefined });
+});
+
+test('/model keeps the name of the model it was given, as the model picker would', async () => {
+  // Given
+  const applied = { model: 'claude-sonnet-5-5', effort: 'high' };
+
+  // When
+  const { inUse } = await afterCommand('model', ' sonnet ', applied);
+
+  // Then
+  assert.deepEqual(inUse?.pick, { model: 'sonnet' });
+});
+
+test('/model default leaves the model to Claude Code\'s settings again', async () => {
+  // Given
+  const applied = { model: 'claude-opus-5-5', effort: 'high' };
+
+  // When
+  const { inUse } = await afterCommand('model', 'default', applied, { model: 'sonnet' }, 'claude-sonnet-5-5');
+
+  // Then
+  assert.deepEqual(inUse?.pick, { model: undefined });
+});
+
+test('a command that switches nothing, such as /model with a model claude doesn\'t know, leaves the pick as it was', async () => {
+  // Given
+  const applied = { model: 'claude-opus-5-5', effort: 'high' };
+
+  // When
+  const { inUse } = await afterCommand('model', 'opus5.6', applied, { model: 'opus' });
+
+  // Then
+  assert.deepEqual({ pick: inUse?.pick, switchId: inUse?.switchId }, { pick: { model: 'opus' }, switchId: undefined });
+});
+
+test('a message that goes with the level picked before switches claude back from the one a command switched it to', async () => {
+  // Given
+  const { settings, claude } = await afterCommand('effort', 'low', { model: 'claude-opus-5-5', effort: 'low' }, { effort: 'high' });
+
+  // When
+  await settings.switchPick({ effort: 'high' });
+
+  // Then
+  assert.deepEqual(claude.asked, [{ effortLevel: 'high' }]);
+});
+
+test('a message queued before a command ran goes with its own pick, even when it goes before claude has said what the command switched', async () => {
+  // Given
+  const claude = new SwitchedClaude();
+  const settings = new SettingsSwitcher(claude, 'default', { effort: 'high' });
+  await settings.inUse();
+  claude.applied = { model: 'claude-opus-5-5', effort: 'low' };
+  settings.commandRan({ command: 'effort', args: 'low' });
+  void settings.inUse();
+
+  // When
+  await settings.switchPick({ effort: 'high' });
+
+  // Then
+  assert.deepEqual(claude.asked, [{ effortLevel: 'high' }]);
 });

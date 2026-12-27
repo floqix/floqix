@@ -4,6 +4,7 @@
 import { app } from 'electron';
 import { AppPlugin } from '../../../../../lib/appPlugin.main.ts';
 import type { ClaudeCli } from '../../../../../lib/claude-cli/claudeCli.main.ts';
+import { ChildProcessClaudeCli } from '../../../../../lib/claude-cli/childProcessClaudeCli.main.ts';
 import { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
 import type { HostClient } from '../../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { HostClients } from '../../../../../lib/host-clients/hostClients.main.ts';
@@ -23,7 +24,7 @@ export class ClaudeStart {
   // the chat can be tried and checked at no cost: it answers every message with the same
   // fixed messages, at the pace claude printed them. Only the chat's claude is mocked:
   // the models the text box offers to pick from, and a rollback, still ask the claude
-  // that's installed (see modelSettings.main.ts and rewindFiles.main.ts).
+  // that's installed (see startForModels and rewindFiles.main.ts).
   private static readonly MOCK_CLAUDE = app.commandLine.hasSwitch('mock-claude');
 
   // --mock-claude=<file> has the mock answer with the turns in file instead, a turn for
@@ -54,6 +55,16 @@ export class ClaudeStart {
   // local machine, as it then has the same. It calls no model, as it's sent no message.
   static startForLookup(purpose: string, skillsFolder: string, cwd?: string, host?: HostClient) {
     return ClaudeStart.startCli(purpose, [...ClaudeClient.ARGS, ...ClaudeStart.skillArgs(skillsFolder, host)], cwd, host);
+  }
+
+  // Starts a claude only to say which models it offers and what Claude Code's settings give
+  // (see ModelSettings.options), where a chat's claude would work: in the folder cwd, on
+  // host when the session is on one, or else on the local machine, where the app runs the
+  // claude that's installed itself. It's never the mock, even with --mock-claude, as only the
+  // chat's claude is mocked, so on a mock host, which has no other, it says nothing. It
+  // calls no model, as it's sent no message.
+  static startForModels(cwd?: string, host?: HostClient): ClaudeCli {
+    return host ? host.startClaude('models', ClaudeClient.ARGS, { cwd }) : new ChildProcessClaudeCli(ClaudeClient.ARGS, cwd);
   }
 
   // The arguments that give claude its skills and plugins, beyond those Claude Code finds
