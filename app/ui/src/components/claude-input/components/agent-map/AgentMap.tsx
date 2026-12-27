@@ -8,7 +8,7 @@ import { AgentDot } from '@/components/claude-input/components/AgentDot';
 import type { AgentState } from '@/components/claude-input/lib/subagents';
 import type { Subagent } from '@/components/claude-input/lib/interfaces/Subagent';
 import { Dialog } from '@/components/common/dialog/Dialog';
-import type { TextStep, ThinkingStep } from '@/lib/bridge';
+import type { WrittenStep } from '@/lib/bridge';
 import { Clock } from '@/lib/clock';
 import { AgentTree } from './lib/agentTree';
 import type { AgentNode } from './lib/interfaces/AgentNode';
@@ -42,7 +42,7 @@ interface AgentMapProps {
   subagents: Subagent[];
   session: MapSession;
   runId: string | null;
-  renderText: (step: TextStep | ThinkingStep) => ReactNode;
+  renderText: (step: WrittenStep) => ReactNode;
 }
 
 export function AgentMap({ open, onOpenChange, subagents, session, runId, renderText }: AgentMapProps) {
