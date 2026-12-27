@@ -11,7 +11,7 @@ import { SettingsPage, type SettingsTab } from '@/components/settings-page/Setti
 import { SkillsPage } from '@/components/skills-page/SkillsPage';
 import { TaskPage } from '@/components/task-page/TaskPage';
 import { TasksPage } from '@/components/tasks-page/TasksPage';
-import type { Chat, Host, HostAddress, PermissionRequest, Project, ProjectSettings, SavedSessions, Tab, Task, TaskDraft, TaskImage } from '@/lib/bridge';
+import type { Chat, Host, HostAddress, PermissionRequest, Project, ProjectFolderSettings, SavedSessions, Tab, Task, TaskDraft, TaskImage } from '@/lib/bridge';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { TaskFields } from '@/lib/taskFields';
 import type { PanelPage } from '@/lib/panel-pages/panelPage';
@@ -105,7 +105,7 @@ interface CentrePanelProps {
   onTabRunOrWait: (id: number, answered: boolean) => boolean;
   onTabLeaveLine: (id: number) => void;
   onTabStoppedWaiting: (id: number) => void;
-  onSaveProjectSettings: (id: number, settings: ProjectSettings) => void;
+  onSaveProjectSettings: (id: number, settings: ProjectFolderSettings) => void;
   taskPromptOf: (tab: Tab) => string | undefined;
   taskImagesOf: (tab: Tab) => TaskImage[] | undefined;
   onTabTaskPromptSent: (id: number) => void;
