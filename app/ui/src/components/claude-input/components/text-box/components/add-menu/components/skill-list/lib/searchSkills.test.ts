@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SessionSkill } from '../../../../../../../../../lib/bridge.ts';
-import { SearchSkills, type SkillListEntry } from './searchSkills.ts';
+import { SearchSkills } from './searchSkills.ts';
+import type { SkillListEntry } from './skillListEntry.ts';
 
 function skill(name: string, description = ''): SessionSkill {
   return { path: `/skills/${name}`, name, description };

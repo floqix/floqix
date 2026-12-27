@@ -2,6 +2,7 @@
 // npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { ChangeLineKinds } from '../change-line-kind/changeLineKinds.ts';
 import { ChangeLines } from './changeLines.ts';
 
 // The patch of a change, from its lines, which was compared with the file unless compared says not.
@@ -24,11 +25,11 @@ test("each line loses its sign, and a hunk's header and the note on a line break
 
   // Then
   assert.deepEqual(lines, [
-    { kind: 'hunk', text: '@@ -1,2 +1,2 @@' },
-    { kind: 'context', text: 'Beds' },
-    { kind: 'remove', text: 'Leeks' },
-    { kind: 'note', text: '\\ No newline at end of file' },
-    { kind: 'add', text: 'Kale' },
+    { kind: ChangeLineKinds.HUNK, text: '@@ -1,2 +1,2 @@' },
+    { kind: ChangeLineKinds.CONTEXT, text: 'Beds' },
+    { kind: ChangeLineKinds.REMOVED, text: 'Leeks' },
+    { kind: ChangeLineKinds.NOTE, text: '\\ No newline at end of file' },
+    { kind: ChangeLineKinds.ADDED, text: 'Kale' },
   ]);
 });
 
@@ -41,9 +42,9 @@ test("a whole version that wasn't compared has plain lines, even those that star
 
   // Then
   assert.deepEqual(lines, [
-    { kind: 'plain', text: '- Leeks' },
-    { kind: 'plain', text: '' },
-    { kind: 'plain', text: '+ Kale' },
+    { kind: ChangeLineKinds.PLAIN, text: '- Leeks' },
+    { kind: ChangeLineKinds.PLAIN, text: '' },
+    { kind: ChangeLineKinds.PLAIN, text: '+ Kale' },
   ]);
 });
 

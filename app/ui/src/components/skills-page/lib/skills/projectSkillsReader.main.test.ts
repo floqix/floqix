@@ -46,7 +46,7 @@ test('reads the skills of a project on the local machine from its folder', async
   const project = { id: 1, name: 'site', path: folder, open: true };
 
   // When
-  const skills = await ProjectSkillsReader.read([project], () => undefined);
+  const skills = await ProjectSkillsReader.read([project], () => ({}));
 
   // Then
   assert.deepEqual(
@@ -86,7 +86,7 @@ test('lists none for a project whose host the app doesn’t have', async () => {
   const project = { id: 3, name: 'api-server', path: '/workspace/api-server', open: true, hostId: 9 };
 
   // When
-  const skills = await ProjectSkillsReader.read([project], () => undefined);
+  const skills = await ProjectSkillsReader.read([project], () => ({}));
 
   // Then
   assert.deepEqual(skills, []);

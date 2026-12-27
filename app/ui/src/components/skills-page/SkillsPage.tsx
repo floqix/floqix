@@ -119,25 +119,25 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   const [systemServersOpen, setSystemServersOpen] = useState(false);
   const [builtInPluginsOpen, setBuiltInPluginsOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string>();
   // Whether the picked skill's page is open in the page's place, and the section it opens
   // at, if any; and Read SKILL.md in its details, for the focus to come back to.
-  const [reading, setReading] = useState<{ section?: string } | null>(null);
+  const [reading, setReading] = useState<{ section?: string }>();
   const readButton = useRef<HTMLButtonElement>(null);
-  const [selectedServerKey, setSelectedServerKey] = useState<string | null>(null);
-  const [selectedPluginId, setSelectedPluginId] = useState<string | null>(null);
+  const [selectedServerKey, setSelectedServerKey] = useState<string>();
+  const [selectedPluginId, setSelectedPluginId] = useState<string>();
   // The folder being searched, with an ID of its own, so each search starts afresh
   // (searchIdSource), and whether its dialog is open.
   const searchIdSource = IdSource.useIdSource();
-  const [folderSearch, setFolderSearch] = useState<{ folder: string; id: number } | null>(null);
+  const [folderSearch, setFolderSearch] = useState<{ folder: string; id: number }>();
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   // The skill whose Remove was clicked, and whether the dialog asking about it is open;
   // and the same for an MCP server.
-  const [removing, setRemoving] = useState<Skill | null>(null);
+  const [removing, setRemoving] = useState<Skill>();
   const [confirming, setConfirming] = useState(false);
-  const [removingServer, setRemovingServer] = useState<McpServer | null>(null);
+  const [removingServer, setRemovingServer] = useState<McpServer>();
   const [confirmingServer, setConfirmingServer] = useState(false);
-  const [uninstallingPlugin, setUninstallingPlugin] = useState<Plugin | null>(null);
+  const [uninstallingPlugin, setUninstallingPlugin] = useState<Plugin>();
   const [confirmingPlugin, setConfirmingPlugin] = useState(false);
   // The page, and whether it's too narrow for the details beside the list.
   const pageRef = useRef<HTMLDivElement>(null);
@@ -164,7 +164,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
     tab === 'plugins' ? [...pluginsShown, ...(builtInPluginsOpen ? builtInPluginsShown : [])].find((plugin) => plugin.id === selectedPluginId) : undefined;
 
   async function chooseFolder() {
-    const folder = await window.skills.chooseFolder();
+    const { folder } = await window.skills.chooseFolder();
     if (!folder) return;
     setFolderSearch({ folder, id: searchIdSource.newId() });
     setAddDialogOpen(true);
@@ -204,13 +204,13 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   }
 
   function handleSelect(key: string) {
-    setReading(null);
-    setSelectedKey(selected && key === SkillLists.keyOf(selected) ? null : key);
+    setReading(undefined);
+    setSelectedKey(selected && key === SkillLists.keyOf(selected) ? undefined : key);
   }
 
   function handleSelectServer(server: McpServer) {
     const key = McpServerLists.keyOf(server);
-    setSelectedServerKey(selectedServer && McpServerLists.keyOf(selectedServer) === key ? null : key);
+    setSelectedServerKey(selectedServer && McpServerLists.keyOf(selectedServer) === key ? undefined : key);
   }
 
   function handleRemoveClick(skill: Skill) {
@@ -221,7 +221,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   function handleConfirmRemove() {
     if (removing) lists.remove(removing);
     setConfirming(false);
-    setReading(null);
+    setReading(undefined);
   }
 
   function handleRead(section?: string) {
@@ -231,7 +231,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   // Back from the skill's page to the list and its details as you left them, with the
   // focus on Read SKILL.md, once they show again.
   function handleBackFromPage() {
-    setReading(null);
+    setReading(undefined);
     requestAnimationFrame(() => readButton.current?.focus());
   }
 
@@ -244,7 +244,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   // done.
   async function handleRemoveServer(server: McpServer) {
     const change = await mcp.remove(server);
-    if (!change.problem) setSelectedServerKey(null);
+    if (!change.problem) setSelectedServerKey(undefined);
     return change;
   }
 
@@ -253,7 +253,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   }
 
   function handleSelectPlugin(plugin: Plugin) {
-    setSelectedPluginId(plugin.id === selectedPlugin?.id ? null : plugin.id);
+    setSelectedPluginId(plugin.id === selectedPlugin?.id ? undefined : plugin.id);
   }
 
   function handlePluginEnabledChange(plugin: Plugin, enabled: boolean) {
@@ -269,7 +269,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   // it's done.
   async function handleUninstallPlugin(plugin: Plugin) {
     const change = await plugins.uninstall(plugin);
-    if (!change.problem) setSelectedPluginId(null);
+    if (!change.problem) setSelectedPluginId(undefined);
     return change;
   }
 
@@ -394,7 +394,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
             covering={tooNarrow}
             readButton={readButton}
             onRead={handleRead}
-            onClose={() => setSelectedKey(null)}
+            onClose={() => setSelectedKey(undefined)}
             onRemove={() => handleRemoveClick(selected)}
           />
         )}
@@ -407,7 +407,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
             onCheckAgain={mcp.check}
             onRemove={() => handleRemoveServerClick(selectedServer)}
             onPutBack={() => handlePutBackServer(selectedServer)}
-            onClose={() => setSelectedServerKey(null)}
+            onClose={() => setSelectedServerKey(undefined)}
           />
         )}
         {selectedPlugin && (
@@ -417,7 +417,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
             covering={tooNarrow}
             onEnabledChange={(enabled) => handlePluginEnabledChange(selectedPlugin, enabled)}
             onUninstall={() => handleUninstallPluginClick(selectedPlugin)}
-            onClose={() => setSelectedPluginId(null)}
+            onClose={() => setSelectedPluginId(undefined)}
           />
         )}
         {folderSearch && (

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type RefObject } from 'react';
+import { useLayoutEffect, useState, type createRef } from 'react';
 
 // How tall the slash menu (see SlashMenu) can be, from the text box's top, 6px above which
 // it opens, up to 8px under the top of the chat, so it never runs past the chat, as when
@@ -9,7 +9,7 @@ export class RoomAbove {
 
   // The room above the text box that holds the menu (menu), in pixels, or undefined until
   // it's measured.
-  static useRoomAbove(menu: RefObject<HTMLElement | null>) {
+  static useRoomAbove(menu: ReturnType<typeof createRef<HTMLElement>>) {
     const [room, setRoom] = useState<number>();
 
     useLayoutEffect(() => {

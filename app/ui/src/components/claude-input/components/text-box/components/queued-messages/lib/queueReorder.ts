@@ -25,7 +25,7 @@ export class QueueReorder {
 
   // The queue's IDs (ids) in their new order once a row is dropped (event), or undefined
   // when it was dropped where it was.
-  static orderAfter(ids: string[], { active, over }: DragEndEvent): string[] | undefined {
+  static orderAfter(ids: string[], { active, over }: DragEndEvent) {
     if (!over || active.id === over.id) return undefined;
     // dnd-kit's events carry the IDs the list gave it (items={ids}), the messages' own,
     // which are strings, though it types them only as its own UniqueIdentifier.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
+import { createRef, useEffect, useRef, type KeyboardEvent } from 'react';
 import { ArrowLeft, ChevronDown, ChevronUp } from '@mynaui/icons-react';
 import { SidePanelCorner } from '@/components/claude-input/components/chat-side-panel/lib/sidePanelCorner';
 import { IconButton } from '@/components/common/IconButton';
@@ -44,7 +44,7 @@ interface CommitViewProps {
   folders: string[];
   host?: string;
   finder: CommitPageFinder;
-  backArrow: RefObject<HTMLButtonElement | null>;
+  backArrow: ReturnType<typeof createRef<HTMLButtonElement>>;
   onNewer?: () => void;
   onOlder?: () => void;
   onBack: () => void;

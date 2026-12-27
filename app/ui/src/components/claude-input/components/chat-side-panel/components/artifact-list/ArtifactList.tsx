@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { GitCommit } from '@mynaui/icons-react';
 import { SidePanelCorner } from '@/components/claude-input/components/chat-side-panel/lib/sidePanelCorner';
+import { ArtifactKinds } from '@/lib/artifactKinds';
 import { ChatArtifacts } from '@/components/claude-input/lib/chatArtifacts';
 import { ChatTime } from '@/components/claude-input/lib/chatTime';
 import type { CommitArtifact, Host, ReportedArtifact } from '@/lib/bridge';
@@ -55,10 +56,10 @@ function counted(count: number, noun: string) {
 // preview's view is open, the list stays where it is under it, unseen.
 interface ArtifactListProps {
   artifacts: ReportedArtifact[];
-  cwd: string | undefined;
+  cwd?: string;
   host?: Host;
   shown: boolean;
-  previewing: string | undefined;
+  previewing?: string;
   onPreview: (key?: string) => void;
 }
 
@@ -69,9 +70,9 @@ export function ArtifactList({ artifacts, cwd, host, shown, previewing, onPrevie
   // The key of the commit whose own view is open (see ChatArtifacts.keyOf), or undefined
   // while the list shows.
   const [shownKey, setShownKey] = useState<string>();
-  const previews = artifacts.filter((artifact) => artifact.kind === 'preview');
-  const pullRequests = artifacts.filter((artifact) => artifact.kind === 'pull_request');
-  const commits = ArtifactDays.newestFirst(artifacts.filter((artifact) => artifact.kind === 'commit'));
+  const previews = artifacts.filter(ArtifactKinds.isPreview);
+  const pullRequests = artifacts.filter(ArtifactKinds.isPullRequest);
+  const commits = ArtifactDays.newestFirst(artifacts.filter(ArtifactKinds.isCommit));
   const made = [counted(previews.length, 'preview'), counted(commits.length, 'commit'), counted(pullRequests.length, 'pull request')]
     .filter(Boolean)
     .join(' · ');
@@ -112,10 +113,10 @@ export function ArtifactList({ artifacts, cwd, host, shown, previewing, onPrevie
   }
 
   // The artifact as the list draws it: a preview and a pull request each on a card, and a
-  // commit on a line.
+  // commit on a line. No other kind is reported, but one would be left out.
   function drawn(artifact: ReportedArtifact) {
     const key = ChatArtifacts.keyOf(artifact);
-    if (artifact.kind === 'preview') {
+    if (ArtifactKinds.isPreview(artifact)) {
       return (
         <PreviewCard
           preview={artifact}
@@ -128,10 +129,11 @@ export function ArtifactList({ artifacts, cwd, host, shown, previewing, onPrevie
         />
       );
     }
-    if (artifact.kind === 'pull_request') {
+    if (ArtifactKinds.isPullRequest(artifact)) {
       const onItsBranch = commits.filter((commit) => commit.branch !== undefined && commit.branch === artifact.branch).length;
       return <PullRequestCard pullRequest={artifact} commits={onItsBranch} arrived={arrivals.arrived(key)} />;
     }
+    if (!ArtifactKinds.isCommit(artifact)) return null;
     return (
       <CommitRow
         commit={artifact}
