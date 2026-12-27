@@ -7,6 +7,7 @@
 // SkillsPage.main.ts).
 import fs from 'node:fs';
 import path from 'node:path';
+import type { FileTexts } from '../../../host/src/interfaces/FileTexts.ts';
 
 export class AppPlugin {
   // The plugin's name, as its manifest gives it (.claude-plugin/plugin.json), which claude
@@ -45,7 +46,7 @@ export class AppPlugin {
   // with slashes, for the host server to start a claude on a host with, as claude there can't
   // reach the folder (see start in app/host/src/interfaces/Requests.ts); or undefined when the
   // plugin isn't there, so that claude still starts.
-  static files(folder: string): Record<string, string> | undefined {
+  static files(folder: string): FileTexts | undefined {
     if (!fs.existsSync(folder)) return undefined;
     const files = fs
       .readdirSync(folder, { recursive: true, withFileTypes: true })

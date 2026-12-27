@@ -6,8 +6,9 @@
 // in one, or waits on you there, isn't saved, as it ends with the app, so it's asked of what
 // runs the chats' claudes (activityOf), as is what has been said in one (conversationOf).
 import type { SavedTabs, Tab } from './bridge.ts';
-import type { HostClient } from './host-clients/host-client/hostClient.main.ts';
+import type { ClaudeActivity } from './interfaces/ClaudeActivity.ts';
 import type { ConversationNow } from './interfaces/ConversationNow.main.ts';
+import type { HostConnectionStatus } from './interfaces/HostConnectionStatus.main.ts';
 
 export class AllSessions {
   // How the saved sessions are read (see SessionStore in sessionStore.main.ts), what Claude
@@ -15,14 +16,14 @@ export class AllSessions {
   // its ID, when it has one (see HostClients), and what has been said in a session, by its
   // tab's ID (see ChatRuns).
   private readonly savedTabs: () => SavedTabs | undefined;
-  private readonly activityOf: (tabId: number) => Pick<Tab, 'working' | 'asking'>;
-  readonly connectionTo: (hostId: number) => Pick<HostClient, 'status' | 'offlineSince'> | undefined;
+  private readonly activityOf: (tabId: number) => ClaudeActivity;
+  readonly connectionTo: (hostId: number) => HostConnectionStatus | undefined;
   readonly conversationOf: (tabId: number) => ConversationNow;
 
   constructor(
     savedTabs: () => SavedTabs | undefined,
-    activityOf: (tabId: number) => Pick<Tab, 'working' | 'asking'>,
-    connectionTo: (hostId: number) => Pick<HostClient, 'status' | 'offlineSince'> | undefined,
+    activityOf: (tabId: number) => ClaudeActivity,
+    connectionTo: (hostId: number) => HostConnectionStatus | undefined,
     conversationOf: (tabId: number) => ConversationNow,
   ) {
     this.savedTabs = savedTabs;
