@@ -60,11 +60,7 @@ export function SpeechModelNote({ corrupted, onClose, onReturnToText }: SpeechMo
     );
   }
 
-  const wentWrong = {
-    failed: "Couldn't download the speech model. Check your internet connection, then try again.",
-    'no-space': `There isn't enough disk space for the speech model, which takes ${status.totalMb} MB. Free some up, then try again.`,
-    missing: corrupted ? "The speech model is corrupted. Download it again to transcribe what you said." : undefined,
-  }[status.state];
+  const wentWrong = wentWrongWith(status.state, status.totalMb, corrupted);
   return (
     <div role={wentWrong ? 'alert' : 'status'} className="flex items-center gap-2 px-3 pt-3">
       <p className={`min-w-0 flex-1 text-small-relaxed ${wentWrong ? 'text-destructive' : 'text-chat-muted'}`}>
@@ -79,4 +75,19 @@ export function SpeechModelNote({ corrupted, onClose, onReturnToText }: SpeechMo
       </button>
     </div>
   );
+}
+
+// What went wrong with the speech model in its state (see SpeechModelStatus), in red, or
+// nothing when nothing did.
+function wentWrongWith(state: string, totalMb: number, corrupted: boolean) {
+  switch (state) {
+    case 'failed':
+      return "Couldn't download the speech model. Check your internet connection, then try again.";
+    case 'no-space':
+      return `There isn't enough disk space for the speech model, which takes ${totalMb} MB. Free some up, then try again.`;
+    case 'missing':
+      return corrupted ? 'The speech model is corrupted. Download it again to transcribe what you said.' : undefined;
+    default:
+      return undefined;
+  }
 }

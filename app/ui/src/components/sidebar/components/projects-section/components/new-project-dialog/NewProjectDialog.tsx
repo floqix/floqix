@@ -2,6 +2,8 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, 
 import { flushSync } from 'react-dom';
 import { Dialog, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import { FormStyles } from '@/components/common/lib/formStyles';
+import { ProjectFolderField } from '@/components/project-folder-field/ProjectFolderField';
+import { ProjectFolders } from '@/components/project-folder-field/lib/projectFolders';
 import { ProjectAdvancedSection } from '@/components/project-advanced-section/ProjectAdvancedSection';
 import { LimitDraft } from '@/components/project-advanced-section/lib/limitDraft';
 import type { Host, HostKind, Project } from '@/lib/bridge';
@@ -19,17 +21,6 @@ function folderName(folder: string) {
   return folder.split(/[\\/]+/).filter(Boolean).pop() ?? '';
 }
 
-// An example of a folder's absolute path on this system, to show in the empty field.
-const FOLDER_EXAMPLE = window.appWindow?.platform === 'win32' ? 'C:\\Users\\you\\code\\my-project' : '/Users/you/code/my-project';
-
-// An example of a folder's absolute path on a Linux host, to show in the empty field.
-const HOST_FOLDER_EXAMPLE = '/home/you/code/my-project';
-
-// The folder a project in the app's container works in, which the container keeps in a
-// volume of its own, so its files stay when the container is recreated (see "Building and
-// starting it" in app/host/CLAUDE.md, at the repository's root).
-const CONTAINER_FOLDER = '/workspace';
-
 // What a step holds, under the title: a column that keeps to the dialog's height, fading in
 // over 150ms when the dialog goes on to it, as it doesn't when it opens on it. Kept whole
 // for Tailwind to find.
@@ -38,7 +29,7 @@ const STEP_FADING_IN = 'flex min-h-0 flex-col animate-in fade-in-0 duration-150 
 
 // Where the dialog is: where the project's sessions run (machine), which kind of host to
 // add for them (kind), adding a host of that kind (container or ssh-host), or the project's
-// name and, on the local machine or an SSH host, its folder (project).
+// name and its folder (project).
 type Step = 'machine' | 'kind' | HostKind | 'project';
 
 // The kinds of host it can add.
@@ -50,28 +41,25 @@ const HOST_KINDS: readonly HostKind[] = ['container', 'ssh-host'];
 // asks which kind to add (HostKindList), a container or an SSH host, either of which goes
 // straight on to setting it up at the address you give, as the user asked (AddHostStep). Once
 // that has reached the host and added it, it's picked, and the step goes on to the project
-// there. Picking a machine goes on to the project's name, and on the local machine or an SSH
-// host the folder it's in. While there's nowhere to run it but the local machine, as no host
+// there. Picking a machine goes on to the project's name and the folder it's in. While there's nowhere to run it but the local machine, as no host
 // has been added and Containers and hosts is off (see FeaturesInDevelopment.HOSTS), it opens
 // straight on the name and folder, as it asks nothing
 // of the machine. It opens on the name on the host whose ID is initialHostId when it opens
 // from that host's row. As the Hosts page opens it, it starts on which kind of host to add,
 // or on the local machine's project (initialStep), with no step before it to go back to.
 //
-// On the local machine, the folder is typed in or picked with Browse…, which opens the
-// system's folder picker (see NewProjectDialog.main.ts) and, while the name is empty, names
-// the project after the folder. In a container, the dialog is titled New project on the
-// container, and asks for no folder, as the user asked: the project works in /workspace
-// there (CONTAINER_FOLDER). On a Linux host, it's titled New project on the host, and takes
-// the folder's absolute path there, typed in, as the app can't browse the host, which the
-// host server says is there (see HostFolder). Under them, as Project settings has it, comes
+// The folder is its Folder field (ProjectFolderField), as Project settings has it: on the
+// local machine, typed in or picked with Browse…, which, while the name is empty, names the
+// project after the folder; on a container or SSH host, its absolute path there, typed in.
+// On a container or a host, the dialog is titled New project on it. In a container, the
+// folder starts as the home folder of claude's user there, as the user asked (see
+// ProjectFolders.initialFor). Under them, as Project settings has it, comes
 // Advanced, collapsed, with the limit on the project's concurrent sessions
 // (ProjectAdvancedSection), so a project can be made with all its settings can change. A
 // host Add a container or Add a host reaches goes to onAddHost at once, as the step says,
 // and is picked.
 //
-// Create project, or Enter in a field, checks there's a name, on the local machine or a
-// Linux host that the folder is there, as claude can't start in one that isn't, and that
+// Create project, or Enter in a field, checks there's a name, that the folder is there, as claude can't start in one that isn't, and that
 // the limit can be saved, and then hands the project to onCreate({ name, path, hostId,
 // maxConcurrentSessions }), path being the folder's absolute path, hostId the host's ID,
 // or none for the local machine, and maxConcurrentSessions the limit, or none; otherwise it
@@ -140,7 +128,6 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
   const folderRef = useRef<HTMLInputElement>(null);
   const numberRef = useRef<HTMLInputElement>(null);
   const nameId = useId();
-  const folderId = useId();
   const host = hosts.find((each) => each.id === hostId);
   // Whether the step it's on goes back to one before it (see above).
   const goesBack = stepsBefore.length > 0 && (step === 'project' || addedHostId === undefined);
@@ -153,7 +140,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
     setStepped(false);
     setHostId(initialHostId);
     setName('');
-    setFolder('');
+    setFolder(ProjectFolders.initialFor(hosts.find((each) => each.id === initialHostId)));
     setProblems({});
     setLimit(LimitDraft.of(undefined));
     setAdvancedOpen(false);
@@ -208,11 +195,12 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
     else onOpenChange(next);
   }
 
-  // A folder on one machine means nothing on another, so it goes with the machine.
-  function pickMachine(next?: number) {
+  // A folder on one machine means nothing on another, so it goes with the machine. added is
+  // a host just added, which hosts doesn't have yet.
+  function pickMachine(next?: number, added?: Host) {
     if (next === hostId) return;
     setHostId(next);
-    setFolder('');
+    setFolder(ProjectFolders.initialFor(added ?? hosts.find((each) => each.id === next)));
     setProblems(({ folder: _, ...rest }) => rest);
   }
 
@@ -242,7 +230,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
   function handleHostAdded(reached: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) {
     const added = onAddHost(reached);
     setAddedHostId(added.id);
-    pickMachine(added.id);
+    pickMachine(added.id, added);
     return added;
   }
 
@@ -255,9 +243,13 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
     setProblems(({ name: _, ...rest }) => rest);
   }
 
-  function handleFolderChange(event: ChangeEvent<HTMLInputElement>) {
-    setFolder(event.target.value);
+  function handleFolderChange(next: string) {
+    setFolder(next);
     setProblems(({ folder: _, ...rest }) => rest);
+  }
+
+  function handleBrowse(chosen: string) {
+    if (!name.trim()) setName(folderName(chosen));
   }
 
   function handleAdvancedToggle() {
@@ -269,30 +261,17 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
     setLimitWrong(false);
   }
 
-  async function handleBrowse() {
-    const chosen = await window.projects.chooseFolder(folder);
-    if (!chosen) return;
-    setFolder(chosen);
-    setProblems(({ folder: _, ...rest }) => rest);
-    if (!name.trim()) setName(folderName(chosen));
-  }
-
-  // A project in a container works in /workspace there, so a folder is asked for only on
-  // the local machine and on a Linux host, where it must be there.
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (checking) return;
     const trimmed = name.trim();
     const next: Problems = {};
     if (!trimmed) next.name = 'Give the project a name.';
-    let path = CONTAINER_FOLDER;
-    if (!host || host.linux) {
-      setChecking(true);
-      const found = host ? await window.projects.checkHostFolder(folder, host.id, host.name) : await window.projects.checkFolder(folder);
-      setChecking(false);
-      if (found.error !== undefined) next.folder = found.error;
-      else path = found.path;
-    }
+    setChecking(true);
+    const found = await ProjectFolders.check(folder, host);
+    setChecking(false);
+    if (found.error !== undefined) next.folder = found.error;
+    const path = found.path ?? '';
     const wrong = !limit.canSave();
     if (!next.name && !next.folder && !wrong) {
       setProblems(next);
@@ -315,7 +294,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
   let title = host ? `New project on ${host.name}` : 'New project';
   let description = 'Its sessions work in its folder, as if Claude Code were started there.';
   if (host?.linux) description = `Its sessions run on ${host.name}, as ${host.linux.user}, in its folder there.`;
-  else if (host) description = `Its sessions run in the container on ${host.name}, in ${CONTAINER_FOLDER}.`;
+  else if (host) description = `Its sessions run in the container on ${host.name}, in its folder there.`;
   if (step === 'machine') {
     title = 'New project';
     description = 'Its sessions run in Floqix on your local machine, or in a container or on a host.';
@@ -390,35 +369,14 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
                 </p>
               )}
             </div>
-            {(!host || host.linux) && (
-              <div className="flex flex-col gap-2">
-                <label htmlFor={folderId} className={FormStyles.LABEL}>
-                  Folder
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    ref={folderRef}
-                    id={folderId}
-                    value={folder}
-                    onChange={handleFolderChange}
-                    autoComplete="off"
-                    spellCheck={false}
-                    placeholder={host ? HOST_FOLDER_EXAMPLE : FOLDER_EXAMPLE}
-                    aria-invalid={problems.folder ? true : undefined}
-                    aria-describedby={`${folderId}-note`}
-                    className={FormStyles.FIELD}
-                  />
-                  {!host && (
-                    <button type="button" onClick={handleBrowse} className={DIALOG_BUTTONS.secondary}>
-                      Browse…
-                    </button>
-                  )}
-                </div>
-                <p id={`${folderId}-note`} className={problems.folder ? FormStyles.PROBLEM : FormStyles.HINT}>
-                  {problems.folder ?? (host ? `Its absolute path on ${host.name}, such as a repository you work in there.` : 'A folder that is already there, such as a repository you work in.')}
-                </p>
-              </div>
-            )}
+            <ProjectFolderField
+              folder={folder}
+              host={host}
+              problem={problems.folder}
+              inputRef={folderRef}
+              onChange={handleFolderChange}
+              onBrowse={handleBrowse}
+            />
             <ProjectAdvancedSection
               open={advancedOpen}
               limit={limit}
