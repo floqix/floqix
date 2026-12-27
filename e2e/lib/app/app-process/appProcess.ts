@@ -19,7 +19,7 @@ export class AppProcess {
   private static readonly QUIT_MS = 30_000;
 
   // The process's ID, which names the file of its page's coverage (see AppCoverage).
-  readonly pid: number | undefined;
+  readonly pid?: number;
   private readonly child: ChildProcess;
   private readonly printed: string[] = [];
 
@@ -79,12 +79,14 @@ export class AppProcess {
   }
 
   // Does quit, which has the app quit, such as a click on its window's close button, and
-  // resolves with the app's exit code once it has, or fails if it hasn't within QUIT_MS.
+  // resolves with the app's exit code once it has, or undefined when a signal ended it, or
+  // fails if it hasn't within QUIT_MS.
   async exitAfter(quit: () => Promise<unknown>) {
     const exited = this.exited();
     // The page goes with the window, so its last call may never be answered.
     quit().catch(() => {});
-    return TimeLimit.on(exited, AppProcess.QUIT_MS, `The app didn't quit within ${AppProcess.QUIT_MS / 1000} seconds of its window closing.`);
+    const { code } = await TimeLimit.on(exited, AppProcess.QUIT_MS, `The app didn't quit within ${AppProcess.QUIT_MS / 1000} seconds of its window closing.`);
+    return code;
   }
 
   // Ends the app if it's still running.
@@ -131,7 +133,7 @@ export class AppProcess {
   // The flag for the mock claude that options ask for, if any (see AppOptions):
   // the app's own, or one that answers with the turns given, from a file in folders.
   private static mockClaude(folders: AppFolders, options: AppOptions) {
-    if (options.claude === true) return ['--mock-claude'];
+    if (options.summingClaude) return ['--mock-claude'];
     if (!options.claude) return [];
     const script = { turns: options.claude, outputs: options.outputs ?? {} };
     return [`--mock-claude=${folders.write(['claude-turns.json'], JSON.stringify(script))}`];
@@ -142,8 +144,8 @@ export class AppProcess {
     return /DevTools listening on ws:\/\/([^/\s]+)\//.exec(this.output())?.[1];
   }
 
-  // Resolves with the app's exit code once it has quit.
+  // Resolves with the app's exit code once it has quit, which a signal that ended it leaves out.
   private exited() {
-    return new Promise<number | null>((resolve) => this.child.once('exit', resolve));
+    return new Promise<{ code?: number }>((resolve) => this.child.once('exit', (code) => resolve({ code: code ?? undefined })));
   }
 }

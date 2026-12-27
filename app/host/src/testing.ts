@@ -5,7 +5,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { ProcessEvent } from './protocol.ts';
+import type { ProcessEvent } from './interfaces/ProcessEvent.ts';
+import { Protocol } from './protocol.ts';
 
 export class Testing {
   private static sockets = 0;
@@ -22,8 +23,9 @@ export class Testing {
     return process.platform === 'win32' ? `\\\\.\\pipe\\${name}` : path.join(os.tmpdir(), `${name}.sock`);
   }
 
-  // Waits until check passes, trying it again every 20 ms, and fails after ms.
-  static async waitFor(check: () => boolean | Promise<boolean>, ms = 10000) {
+  // Waits until check passes, giving true or a promise of true, trying it again every 20 ms,
+  // and fails after ms.
+  static async waitFor(check: () => unknown, ms = 10000) {
     const until = Date.now() + ms;
     while (!(await check())) {
       if (Date.now() > until) throw new Error('Timed out.');
@@ -33,7 +35,7 @@ export class Testing {
 
   // What a process printed, a line of JSON at a time, as the mock claude prints.
   static printed(events: ProcessEvent[]): unknown[] {
-    const text = events.map((event) => (event.type === 'stdout' ? event.data : '')).join('');
+    const text = events.map((event) => (Protocol.isOutput(event) && event.type === 'stdout' ? event.data : '')).join('');
     return text
       .split('\n')
       .filter(Boolean)
@@ -45,7 +47,7 @@ export class Testing {
   }
 
   static exitOf(events: ProcessEvent[]) {
-    return events.find((event) => event.type === 'exit');
+    return events.find(Protocol.isExit);
   }
 
   // Whether call throws an error of the class kind, as assert.throws(call, kind) checks of

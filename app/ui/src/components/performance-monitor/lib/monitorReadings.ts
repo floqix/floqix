@@ -42,7 +42,7 @@ export class MonitorReadings {
   // two seconds until it closes, which draws the page again after each read.
   static useMonitorReadings() {
     const pagePerformance = PagePerformance.usePagePerformance();
-    const made = useRef<MonitorReadings | null>(null);
+    const made = useRef<MonitorReadings>(null);
     made.current ??= new MonitorReadings(pagePerformance);
     const readings = made.current;
     ChangeNotifier.useChanges(readings.changes);
@@ -85,7 +85,8 @@ export class MonitorReadings {
   // called, after which a read under way is passed over.
   private readEveryInterval() {
     let open = true;
-    let timer: number | undefined;
+    // The timer of the next read, once one is set.
+    const next: { timer?: ReturnType<typeof setTimeout> } = {};
     const read = async () => {
       const reading = await MonitorReadings.readMainProcess();
       if (!open) return;
@@ -96,18 +97,18 @@ export class MonitorReadings {
         page: PagePerformance.pageNow(),
         now: performance.now(),
       });
-      timer = setTimeout(read, MonitorReadings.INTERVAL_MS);
+      next.timer = setTimeout(read, MonitorReadings.INTERVAL_MS);
     };
     void read();
     return () => {
       open = false;
-      clearTimeout(timer);
+      clearTimeout(next.timer);
     };
   }
 
   // What the main process measures now, or undefined when it doesn't answer, as one that
   // started before this page's code was written can't.
-  private static async readMainProcess(): Promise<PerformanceReading | undefined> {
+  private static async readMainProcess() {
     try {
       return await PagePerformance.mainMonitor()?.read();
     } catch {

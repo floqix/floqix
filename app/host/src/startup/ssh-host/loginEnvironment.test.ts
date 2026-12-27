@@ -59,7 +59,7 @@ test("times out on a shell that never gets to what it's asked", { skip }, async 
   const environment = await LoginEnvironment.ofShell(shell, 200);
 
   // Then
-  assert.equal(environment, null);
+  assert.equal(environment, undefined);
 });
 
 test("doesn't wait for what the shell's startup files leave running", { skip }, async () => {
@@ -81,16 +81,16 @@ test("has no environment from a shell that isn't there", async () => {
   const environment = await LoginEnvironment.ofShell(shell);
 
   // Then
-  assert.equal(environment, null);
+  assert.equal(environment, undefined);
 });
 
 test('has no environment for a user who has no shell', async () => {
   // Given
-  const shell = null;
+  const shell = undefined;
 
   // When
   const environment = await LoginEnvironment.ofShell(shell);
 
   // Then
-  assert.equal(environment, null);
+  assert.equal(environment, undefined);
 });

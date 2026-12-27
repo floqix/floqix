@@ -11,7 +11,7 @@ export class EventLog {
   private readonly file: string;
   private readonly ends: number[];
   private size: number;
-  private fd: number | undefined;
+  private fd?: number;
 
   // Opens the events in file, which is made if it isn't there. The file is truncated
   // before an incomplete line, one the server was writing when it stopped, which has no

@@ -1,17 +1,18 @@
 // What a process on the host server printed and opened, read from its events, for the
 // image's check (check.ts, in the folder above).
-import type { ProcessEvent } from '../../../src/protocol.ts';
+import type { ProcessEvent } from '../../../src/interfaces/ProcessEvent.ts';
+import { Protocol } from '../../../src/protocol.ts';
 import type { ClaudeMessage } from './ClaudeMessage.ts';
 
 export class ProcessOutput {
   // What it printed to stdout, as text.
   static stdoutOf(events: ProcessEvent[]) {
-    return events.map((event) => (event.type === 'stdout' ? event.data : '')).join('');
+    return events.map((event) => (Protocol.isOutput(event) && event.type === 'stdout' ? event.data : '')).join('');
   }
 
   // What it printed to stderr, as text.
   static stderrOf(events: ProcessEvent[]) {
-    return events.map((event) => (event.type === 'stderr' ? event.data : '')).join('');
+    return events.map((event) => (Protocol.isOutput(event) && event.type === 'stderr' ? event.data : '')).join('');
   }
 
   // What it printed to stdout, as the lines of JSON claude prints in stream-json.
@@ -42,6 +43,6 @@ export class ProcessOutput {
 
   // The pages it opened in a browser, which the app is to open.
   static pages(events: ProcessEvent[]) {
-    return events.flatMap((event) => (event.type === 'link' ? [event.url] : []));
+    return events.filter(Protocol.isLink).map((event) => event.url);
   }
 }

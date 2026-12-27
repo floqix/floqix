@@ -4,6 +4,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { HostSetupView } from './HostSetupView.ts';
 import { WaitingWords } from './waitingWords.ts';
+import { HostFound } from './host-lookup/hostFound.ts';
+import { HostnameUnresolved } from './host-lookup/hostnameUnresolved.ts';
+import { NoAnswerYet } from './host-lookup/noAnswerYet.ts';
+import { StillLooking } from './host-lookup/stillLooking.ts';
 
 // A host at an address the app looks for its container at, where it has found found, with
 // the command copied long enough ago to be overdue, or not.
@@ -41,7 +45,7 @@ test('the local machine is found from the start, and stays found when something 
   const said = setups.map((localSetup) => WaitingWords.lookup({ kind: 'container', address: 'localhost', port: '2222', localSetup, overdue: false }));
 
   // Then
-  assert.deepEqual(said, ['found', 'found']);
+  assert.deepEqual(said, [new HostFound(), new HostFound()]);
 });
 
 test('a port that accepts connections there, or refuses them, means the host is found', () => {
@@ -52,7 +56,7 @@ test('a port that accepts connections there, or refuses them, means the host is 
   const said = found.map((each) => WaitingWords.lookup(hostWith(each)));
 
   // Then
-  assert.deepEqual(said, ['looking', 'no-answer', 'unresolved', 'found', 'found', 'found']);
+  assert.deepEqual(said, [new StillLooking(), new NoAnswerYet(), new HostnameUnresolved(), new HostFound(), new HostFound(), new HostFound()]);
 });
 
 test('the host is found while the app pairs with its container, and once it has, and not known once something keeps it from going on', () => {
@@ -63,7 +67,7 @@ test('the host is found while the app pairs with its container, and once it has,
   const said = setups.map((remoteSetup) => WaitingWords.lookup({ kind: 'container', address: '192.168.1.20', port: '2222', remoteSetup, overdue: false }));
 
   // Then
-  assert.deepEqual(said, ['found', 'found', undefined]);
+  assert.deepEqual(said, [new HostFound(), new HostFound(), undefined]);
 });
 
 test('without an address, it asks for one', () => {
@@ -79,7 +83,7 @@ test('without an address, it asks for one', () => {
 
 test('with an address or a port that cannot be one, it waits for that to be put right', () => {
   // Given
-  const wrong: HostSetupView = { kind: 'container', address: 'build box', port: '2222', problem: { field: 'address', text: "build box isn't a valid hostname or IP address." }, overdue: false };
+  const wrong: HostSetupView = { kind: 'container', address: 'build box', port: '2222', problem: { onPort: false, text: "build box isn't a valid hostname or IP address." }, overdue: false };
 
   // When
   const line = WaitingWords.line(wrong);

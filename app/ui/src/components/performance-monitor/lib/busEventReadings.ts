@@ -6,7 +6,7 @@ import { ChangeNotifier } from '../../../lib/changeNotifier.ts';
 
 // What the tab shows: the main process's latest reading, once it has given one, those of its
 // events that the tab lists, and why it gave none the last time, if it didn't.
-type View = { reading: BusEventsReading | undefined; listed: BusEventListing[]; failure: string | undefined };
+type View = { reading?: BusEventsReading; listed: BusEventListing[]; failure?: string };
 
 // The events that the Performance page's Events tab lists, read every second while the tab is
 // open. It lists the newest 100 at first, and 100 more each time you ask, so the page stays quick
@@ -23,7 +23,7 @@ export class BusEventReadings {
   private readonly readEvents: PerformanceMonitorBridge['readBusEvents'];
   // How many events it lists, when there are as many.
   private wanted = BusEventReadings.STEP;
-  private view: View = { reading: undefined, listed: [], failure: undefined };
+  private view: View = { listed: [] };
   private readonly changes = new ChangeNotifier();
 
   constructor(readEvents: PerformanceMonitorBridge['readBusEvents']) {
@@ -34,7 +34,7 @@ export class BusEventReadings {
   // the tab is open (open), which draws the page again after each reading that differs from the
   // last.
   static useBusEventReadings(open: boolean, readEvents: PerformanceMonitorBridge['readBusEvents']) {
-    const made = useRef<BusEventReadings | null>(null);
+    const made = useRef<BusEventReadings>(null);
     made.current ??= new BusEventReadings(readEvents);
     const readings = made.current;
     ChangeNotifier.useChanges(readings.changes);
@@ -64,7 +64,7 @@ export class BusEventReadings {
   }
 
   // The event that has the ID id, when the tab lists it.
-  find(id: string | null) {
+  find(id?: string) {
     return this.view.listed.find((event) => event.id === id);
   }
 
@@ -82,7 +82,8 @@ export class BusEventReadings {
   // called, after which a read under way is passed over.
   readEveryInterval() {
     let open = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    // The timer of the next read, once one is set.
+    const next: { timer?: ReturnType<typeof setTimeout> } = {};
     const read = async () => {
       // It asks for 100 more than it lists, so those are there at once when you ask.
       const limit = (Math.ceil(this.wanted / BusEventReadings.STEP) + 1) * BusEventReadings.STEP;
@@ -92,12 +93,12 @@ export class BusEventReadings {
       } catch (error) {
         if (open) this.change({ failure: `Couldn't read the events: ${error instanceof Error ? error.message : String(error)}` });
       }
-      if (open) timer = setTimeout(read, BusEventReadings.INTERVAL_MS);
+      if (open) next.timer = setTimeout(read, BusEventReadings.INTERVAL_MS);
     };
     void read();
     return () => {
       open = false;
-      clearTimeout(timer);
+      clearTimeout(next.timer);
     };
   }
 

@@ -4,7 +4,6 @@
 // It has each list its own (see AppBusEvents and HostBusEvents), and puts them together.
 import type { BusEventStore } from '../../../../../../host/src/busEventStore.ts';
 import type { BusEventListing } from '../../../../lib/interfaces/BusEventListing.ts';
-import type { BusEventsReading } from '../../../../lib/interfaces/BusEventsReading.ts';
 import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { AppBusEvents } from './appBusEvents.main.ts';
 import type { BusEvents } from './busEvents.main.ts';
@@ -27,10 +26,10 @@ export class BusEventReader {
 
   // The newest events, up to limit of them, or null when that's the reading whose revision the
   // page has seen (seen). A host that can't answer has those it last listed.
-  async read(limit: number, seen?: string): Promise<BusEventsReading | null> {
+  async read(limit: number, seen?: string) {
     const buses = [this.app, ...this.clients().map((client) => this.eventsOf(client))];
     await Promise.all(buses.map((bus) => bus.refresh(limit)));
-    const problem = buses.map((bus) => bus.problem()).find((each) => each !== undefined);
+    const problem = buses.flatMap((bus) => bus.problems()).at(0);
     const revision = [problem, limit, ...buses.map((bus) => `${bus.busId}:${bus.list()?.revision}`)].join(' ');
     if (revision === seen) return null;
     return {

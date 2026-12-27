@@ -1,9 +1,11 @@
 // claude has ended, which HostClaudeCli deals with (ended).
 import type { Exit } from '../../../../../../../../host/src/interfaces/Exit.ts';
-import type { ProcessEvent } from '../../../../../../../../host/src/protocol.ts';
+import type { ExitEventBody } from '../../../../../../../../host/src/interfaces/ExitEventBody.ts';
+import type { ProcessEvent } from '../../../../../../../../host/src/interfaces/ProcessEvent.ts';
+import { Protocol } from '../../../../../../../../host/src/protocol.ts';
 import { ProcessEventHandler } from '../processEventHandler.main.ts';
 
-type ExitEvent = Extract<ProcessEvent, { type: 'exit' }>;
+type ExitEvent = ProcessEvent & ExitEventBody;
 
 export class ExitEventHandler extends ProcessEventHandler<ExitEvent> {
   private readonly ended: (exit: Exit) => void;
@@ -14,7 +16,7 @@ export class ExitEventHandler extends ProcessEventHandler<ExitEvent> {
   }
 
   isMatch(given: ProcessEvent): given is ExitEvent {
-    return given.type === 'exit';
+    return Protocol.isExit(given);
   }
 
   handle(given: ExitEvent) {

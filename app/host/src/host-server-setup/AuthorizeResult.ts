@@ -1,6 +1,7 @@
-// How host-server authorize ended: its exit code, null when Docker gave none, what it printed, and when it failed, why.
+// How host-server authorize ended: its exit code, which Docker may not give, what it printed, and
+// when it failed, why.
 export interface AuthorizeResult {
-  exitCode: number | null;
+  exitCode?: number;
   stdout: string;
   why: string;
 }

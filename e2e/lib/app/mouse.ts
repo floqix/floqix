@@ -2,9 +2,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { DevTools } from './dev-tools/devTools.ts';
 import type { Modifiers } from './interfaces/Modifiers.ts';
 import { Keyboard } from './keyboard.ts';
-
-// The mouse buttons the tests press.
-type Button = 'left' | 'right';
+import { LeftButton } from './mouse-buttons/leftButton.ts';
+import type { MouseButton } from './mouse-buttons/mouseButton.ts';
 
 // The page's mouse, as the DevTools protocol works it: moved, clicked and dragged as a
 // hand does, and files dropped with it, as from the system's file manager. It keeps which
@@ -14,11 +13,10 @@ export class Mouse {
   // hand drags, and how long a move takes, a frame.
   private static readonly DRAG_MOVES = Array.from({ length: 10 }, (_, index) => (index + 1) / 10);
   private static readonly MOVE_MS = 16;
-  // What the protocol says each button is held by, a bit for each.
-  private static readonly BITS: Record<Button, number> = { left: 1, right: 2 };
+  private static readonly LEFT = new LeftButton();
 
   private readonly page: DevTools;
-  // The buttons held down, as the protocol says them (see BITS).
+  // The buttons held down, as the protocol says them (see MouseButton.bit).
   private buttons = 0;
 
   constructor(page: DevTools) {
@@ -29,9 +27,9 @@ export class Mouse {
     await this.send('mouseMoved', x, y);
   }
 
-  // Clicks at x and y: with the right button, for button 'right', twice, for count 2, and
-  // with the modifiers held.
-  async click(x: number, y: number, { button = 'left', count = 1, modifiers = {} }: { button?: Button; count?: 1 | 2; modifiers?: Modifiers } = {}) {
+  // Clicks at x and y: with button, the left one unless it says another, once, or twice for
+  // count 2, and with the modifiers held.
+  async click(x: number, y: number, { button = Mouse.LEFT, count = 1, modifiers = {} }: { button?: MouseButton; count?: number; modifiers?: Modifiers } = {}) {
     await this.move(x, y);
     // A double click is a click, then a second, which the mouse counts as one.
     for (const clickCount of count === 2 ? [1, 2] : [1]) {
@@ -45,15 +43,15 @@ export class Mouse {
   // pressed in the middle of a drag.
   async drag({ x, y }: { x: number; y: number }, by: { x: number; y: number }, beforeDrop?: () => Promise<void>) {
     await this.move(x, y);
-    await this.send('mousePressed', x, y, { button: 'left', clickCount: 1 });
+    await this.send('mousePressed', x, y, { button: Mouse.LEFT, clickCount: 1 });
     for (const part of Mouse.DRAG_MOVES) {
       // Each says the button held, as a mouse's moves do, or Chromium takes the drag for
       // over and lets go of the element that holds the pointer (pointer capture).
-      await this.send('mouseMoved', x + by.x * part, y + by.y * part, { button: 'left' });
+      await this.send('mouseMoved', x + by.x * part, y + by.y * part, { button: Mouse.LEFT });
       await sleep(Mouse.MOVE_MS);
     }
     await beforeDrop?.();
-    await this.send('mouseReleased', x + by.x, y + by.y, { button: 'left', clickCount: 1 });
+    await this.send('mouseReleased', x + by.x, y + by.y, { button: Mouse.LEFT, clickCount: 1 });
   }
 
   // Drops files, each by its path, at x and y, as when they're dragged there from the
@@ -65,16 +63,16 @@ export class Mouse {
 
   // Sends a mouse event of type at x and y, for button and its click count, with the
   // modifiers held, and the buttons held down after it.
-  private async send(type: string, x: number, y: number, { button, clickCount, modifiers = {} }: { button?: Button; clickCount?: number; modifiers?: Modifiers } = {}) {
-    if (button && type === 'mousePressed') this.buttons |= Mouse.BITS[button];
-    if (button && type === 'mouseReleased') this.buttons &= ~Mouse.BITS[button];
+  private async send(type: string, x: number, y: number, { button, clickCount, modifiers = {} }: { button?: MouseButton; clickCount?: number; modifiers?: Modifiers } = {}) {
+    if (button && type === 'mousePressed') this.buttons |= button.bit;
+    if (button && type === 'mouseReleased') this.buttons &= ~button.bit;
     await this.page.send('Input.dispatchMouseEvent', {
       type,
       x,
       y,
       modifiers: Keyboard.held(modifiers),
       buttons: this.buttons,
-      ...(button && { button }),
+      ...(button && { button: button.name }),
       ...(clickCount && { clickCount }),
     });
   }

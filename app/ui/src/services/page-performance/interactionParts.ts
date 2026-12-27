@@ -1,10 +1,7 @@
 import type { Interaction } from '@/lib/interfaces/Interaction';
 import { ListReader } from '@/lib/listReader';
 import type { TimedEvent } from './interfaces/TimedEvent';
-
-// An interaction as its slowest event has it, before its time is split into its parts
-// (see InteractionParts).
-export type TimedInteraction = Omit<Interaction, 'inputDelay' | 'processingDuration' | 'presentationDelay'>;
+import type { TimedInteraction } from './interfaces/TimedInteraction';
 
 // What an interaction's time went on, worked out from the events around it (see
 // PagePerformance.measures).

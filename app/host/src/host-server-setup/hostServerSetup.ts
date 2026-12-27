@@ -15,7 +15,7 @@ export abstract class HostServerSetup {
 
   // Runs host-server authorize where the host server runs, for key, with the pairing code
   // (code), if there is one, in its environment, where no one else on the host can see it.
-  abstract authorize(key: string, code: string | null): Promise<AuthorizeResult>;
+  abstract authorize(key: string, code?: string): Promise<AuthorizeResult>;
 
   // The port of this host that the SSH server is on, once it has started.
   abstract port(): Promise<number>;

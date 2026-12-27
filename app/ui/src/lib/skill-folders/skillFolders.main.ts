@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ProjectSkill } from '../../../../host/src/interfaces/ProjectSkill.ts';
-import type { Skill, SkillScope } from '../bridge.ts';
+import type { Skill } from '../bridge.ts';
 import { ClaudeConfigFolder } from '../claudeConfigFolder.main.ts';
 import { SkillFile } from './skillFile.main.ts';
 
@@ -22,7 +22,7 @@ export class SkillFolders {
   // a project's .claude/skills, named for the project's folder; or elsewhere, named for the
   // nearest folder above it that isn't called skills and doesn't start with a dot, such as
   // skills-main for skills-main/skills/pdf.
-  static whereIs(folder: string, personal: string): { scope: SkillScope; place: string } {
+  static whereIs(folder: string, personal: string): { scope: string; place: string } {
     if (SkillFolders.isInside(folder, personal)) return { scope: 'personal', place: 'Personal' };
     const parent = path.dirname(folder);
     if (path.basename(parent) === 'skills' && path.basename(path.dirname(parent)) === '.claude') {
@@ -42,7 +42,7 @@ export class SkillFolders {
   // .claude/skills, or a skill folder of the same name is, as in a fork's worktree, whose
   // .claude/skills is a copy of its project's ('project'). Undefined otherwise. Only the
   // session folder's own .claude/skills counts, not those of the folders above it.
-  static alwaysOnIn(folder: string, sessionFolder: string, personal = SkillFolders.personalSkillsFolder()): 'personal' | 'project' | undefined {
+  static alwaysOnIn(folder: string, sessionFolder: string, personal = SkillFolders.personalSkillsFolder()) {
     if (SkillFolders.isInside(folder, personal)) return 'personal';
     const own = path.join(sessionFolder, '.claude', 'skills');
     if (SkillFolders.isInside(folder, own) || fs.existsSync(path.join(own, path.basename(folder), SkillFolders.SKILL_FILE))) return 'project';
@@ -74,7 +74,7 @@ export class SkillFolders {
   // A skill as its folder holds it (read), such as one read on a project's host, given where
   // it is (where): its name and description are what its SKILL.md says, or folderName when
   // that gives no name.
-  static toSkill({ folder, text, files }: ProjectSkill, folderName: string, where: { scope: SkillScope; place: string }): Skill {
+  static toSkill({ folder, text, files }: ProjectSkill, folderName: string, where: { scope: string; place: string }): Skill {
     const file = SkillFile.parse(text);
     return {
       path: folder,

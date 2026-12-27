@@ -1,6 +1,6 @@
 // Its imports come by their path rather than through @/, and with their extension, so the
 // test beside this file, which Node runs, can load it.
-import type { PermissionDecision, PermissionRequest } from '../../../../lib/bridge.ts';
+import type { PermissionRequest } from '../../../../lib/bridge.ts';
 import type { AskedChange } from '../../../../lib/interfaces/AskedChange.ts';
 import type { GivenAnswers } from '../givenAnswers.ts';
 
@@ -28,7 +28,7 @@ export class LatestChange {
 
   // The latest change (latest) once you've answered (decision) the request with the ID id, which
   // may be about something else.
-  static answered(id: string, decision: PermissionDecision, latest?: AskedChange): AskedChange | undefined {
+  static answered(id: string, decision: string, latest?: AskedChange): AskedChange | undefined {
     if (latest?.id !== id) return latest;
     return { ...latest, state: decision === 'deny' ? 'denied' : 'allowed' };
   }
