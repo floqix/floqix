@@ -1,13 +1,13 @@
 ---
 name: coding-style
-description: How code in this repository is written. Covers abstraction, with the code for each unit of work in one folder behind one public class, and what any project could have, such as talking to another process, kept apart from the app's business logic; classes rather than loose functions, one responsibility for each file and class, handlers with isMatch and handle rather than a chain of cases, objects made from classes rather than handed back as object literals of functions, methods that say what they're for and leave how it's done to classes named for it, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how to choose names that say what a thing is, how files and folders are named, a class's own folder for the classes only it uses, the base class that a mock and what it mocks both extend, in a folder with them, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, or to name or rename anything in it, and even when the user doesn't mention style.
+description: How code in this repository is written. Covers abstraction, with the code for each unit of work in one folder behind one public class, and what any project could have, such as talking to another process, kept apart from the app's business logic; classes rather than loose functions, one responsibility for each file and class, a class of its own for keeping many of one kind apart from the class that does the work for one, handlers with isMatch and handle rather than a chain of cases, objects made from classes rather than handed back as object literals of functions, methods that say what they're for and leave how it's done to classes named for it, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how to choose names that say what a thing is, how files and folders are named, a class's own folder for the classes only it uses, the base class that a mock and what it mocks both extend, in a folder with them, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, or to name or rename anything in it, and even when the user doesn't mention style.
 ---
 
 # Coding style
 
 These are the guidelines for how code in this repository is written. Follow them in all code you write or change, and when you review code, point out where it breaks them. Each section says what it covers. Paths are from the repository's root.
 
-The app (`app/ui/`), the host server (`app/host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Abstraction", "Classes", "One responsibility", "Handlers", "A class's folder", "Mocks", "Object literals", "What a method is for", "Counters", "TypeScript", "Choosing names", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so of these only "Choosing names" covers it.
+The app (`app/ui/`), the host server (`app/host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Abstraction", "Classes", "One responsibility", "Many of one kind", "Handlers", "A class's folder", "Mocks", "Object literals", "What a method is for", "Counters", "TypeScript", "Choosing names", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so of these only "Choosing names" covers it.
 
 ## Abstraction
 
@@ -111,6 +111,36 @@ const { exitCode } = await CommandHandlers.handle(CommandInput.of(process.argv.s
 - When a change would give a file a second responsibility, write the new class in that change, rather than add to the file and split it later. When you review code, point out a file with more than one.
 - Its tests follow it: a class taken out of another takes its tests along, into a test file beside it.
 
+## Many of one kind
+
+As the user asked, where the app has many of one kind of thing, each with work of its own, such as a claude for each tab's chat, the class that does the work for one never also keeps track of all of them. Keeping them is a responsibility of its own, in a class of its own: making one and keeping it by its ID, finding the one for an ID, going through them all, and letting one go. `TabClaude` once did both, with a static map of every tab's claude beside the six hundred lines that work with one, so whoever read how a claude answers a message read about every other tab too, and one tab's claude could reach any other's:
+
+```ts
+export class TabClaude {
+  private static readonly claudes = new Map<number, TabClaude>();
+  static ask(run: ClaudeRun, message: SentMessage) { … TabClaude.of(run.page.tabId) … }
+  static of(tabId: number) { return TabClaude.claudes.get(tabId); }
+  static forget(tabId: number) { … }
+  static busyTabs() { … }
+  …
+  interrupt() { … }
+}
+```
+
+Now `TabClaudeManager` keeps every tab's claude, and the rest of the app goes through it, as it goes through `HostClients` to reach a host's `HostClient`. A `TabClaude` is the claude of one tab, and knows of no other:
+
+```ts
+TabClaudeManager.ask(run, message);
+TabClaudeManager.of(tabId)?.interrupt();
+```
+
+- The class of one has no static field that holds others of its kind, no static method that makes, finds or goes through them, and no app-wide hook, such as the app quitting, that loops over them. Its static members are its constants, and helpers about one.
+- What one needs of the others, such as what Claude does in another session, it's given by the class that keeps them, through its constructor, as `TabClaudeManager` gives each `TabClaude` its `TabClaudeSetup`: it never asks its own class. Something that needs one of them, or all of them, such as another session, asks the class that keeps them.
+- Name the class that keeps them for the thing it keeps: the plural, as `HostClients` keeps each `HostClient`, or as the user chose for a tab's claude, `TabClaudeManager`.
+- The class that keeps them is the public class of their folder (see "Abstraction"), and the class of one goes in a folder inside it (see "A class's folder"): `tab-claude-manager/` holds `tabClaudeManager.main.ts`, and `tab-claude-manager/tab-claude/` holds `TabClaude` and what only it uses. What both use goes beside the class that keeps them.
+- Signs that one is missing: a static `Map` or `Set` of the class's own instances, a static method that calls `new` on its own class and keeps what it makes, and an instance that looks another up through its own class, as `TabClaude.of(otherTabId)`.
+- This holds for a keyed store too, whose values aren't instances, such as what you've allowed in each tab's session, by the tab's ID, once the class also has the work for one: the store goes in a class of its own.
+
 ## Handlers
 
 As the user asked, code that goes through several cases to pick what to do, as an `if`/`else if` chain or a `switch` on a command, a method or a type of message does, is a list of handlers instead. Each handler is a class that says whether a case is its own (`isMatch`) and carries it out (`handle`). `app/host/src/main.ts` once picked its command so, with other parameters in each case:
@@ -183,7 +213,7 @@ e2e/lib/
 - A test belongs to what it tests and sits beside it, in its folder. So a class that only one class's test uses, such as `RecordingConnection`, which `server.test.ts` connects to the server with, goes in that class's folder too. Any other test that uses a class, such as an end-to-end test that drives `App`, uses it from outside.
 - So does an interface that only the folder's classes use, with each interface in a file of its own, in an `interfaces/` folder inside it when there's more than one (see "TypeScript").
 - Only a class gets a folder, or a mock with what it mocks (see "Mocks"), or each case of a list of handlers (see "Handlers"), or in `app/host/`, each kind of host, for what's that kind's alone (see "Where containers and SSH hosts differ" in `app/host/CLAUDE.md`, which says where those go, whatever uses them). What only a component uses goes in the component's `lib/` (see "Where files go" in `app/ui/CLAUDE.md`), what only an entry point uses stays beside it, and an interface that only another interface uses stays beside that one.
-- In the app, the folder goes where its class belongs, in the `lib/` or `services/` of what uses it (see "Where files go" in `app/ui/CLAUDE.md`), such as `app/ui/src/components/claude-input/lib/tab-claude/`.
+- In the app, the folder goes where its class belongs, in the `lib/` or `services/` of what uses it (see "Where files go" in `app/ui/CLAUDE.md`), such as `app/ui/src/components/claude-input/lib/tab-claude-manager/tab-claude/`.
 - When something outside the folder has a use of its own for one of its classes, which has nothing to do with what the folder's class is for, move that class out, to the folder of the closest class that holds both, or when no class's folder does, to where a new file that both use would go. When only the folder's own class is left in it, move that back out too, and remove the folder.
 
 ## Mocks
