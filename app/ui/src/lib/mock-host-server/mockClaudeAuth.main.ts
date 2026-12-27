@@ -58,7 +58,7 @@ export class MockClaudeAuth extends MockHostClaude {
       ? { loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty', email: MockAccount.EMAIL, subscriptionType: 'max' }
       : { loggedIn: false, authMethod: 'none', apiProvider: 'firstParty' };
     this.tell({ type: 'stdout', data: `${JSON.stringify(status, null, 2)}\n` });
-    this.tell({ type: 'exit', code: signedIn ? 0 : 1, signal: null });
+    this.tell({ type: 'exit', code: signedIn ? 0 : 1 });
   }
 
   // Opens the page that redirects the browser back to claude, and prints the link to the
@@ -76,7 +76,7 @@ export class MockClaudeAuth extends MockHostClaude {
   private signIn() {
     this.host.account.signIn();
     this.tell({ type: 'stdout', data: 'Login successful.\n' });
-    this.tell({ type: 'exit', code: 0, signal: null });
+    this.tell({ type: 'exit', code: 0 });
   }
 
   private rejectCode() {
@@ -84,7 +84,7 @@ export class MockClaudeAuth extends MockHostClaude {
       type: 'stderr',
       data: "Couldn't log in: That code wasn't accepted. It may be incomplete, expired, already used, or from an earlier sign-in attempt. Sign in again to get a new code.\n",
     });
-    this.tell({ type: 'exit', code: 1, signal: null });
+    this.tell({ type: 'exit', code: 1 });
   }
 
   // A port on localhost that nothing listens on.

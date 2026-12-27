@@ -1,28 +1,38 @@
 import type { ReactNode } from 'react';
 import { Folder, FolderOff } from '@mynaui/icons-react';
 import { FieldMenu } from '@/components/tasks-page/components/FieldMenu';
-import type { Project } from '@/lib/bridge';
+import type { Project, Task } from '@/lib/bridge';
 
 // The project a task is for, picked from a menu (FieldMenu) of No project, which leaves
 // it for a session under Sessions, then the projects (projects), each with its folder, in
-// the sidebar's order: projectId is the one picked, or undefined for none, as for several
-// tasks at once, and children the button that opens it.
+// the sidebar's order: task is the one whose project is picked, left out for none, as for
+// several tasks at once, and children the button that opens it. The project you pick goes
+// to onChange by its ID, left out for No project.
 interface ProjectMenuProps {
   label: string;
   projects: Project[];
-  projectId: number | null | undefined;
-  onChange: (projectId: number | null) => void;
+  task?: Task;
+  onChange: (projectId?: number) => void;
   children: ReactNode;
 }
 
-export function ProjectMenu({ label, projects, projectId, onChange, children }: ProjectMenuProps) {
+// What each row of the menu is picked by: none for No project, and the ID of each project.
+const NO_PROJECT = 'none';
+
+export function ProjectMenu({ label, projects, task, onChange, children }: ProjectMenuProps) {
   const options = [
-    { value: null, label: 'No project', icon: <FolderOff size={15} aria-hidden="true" className="shrink-0" /> },
-    ...projects.map((project) => ({ value: project.id, label: project.name, icon: <Folder size={15} aria-hidden="true" className="shrink-0" /> })),
+    { value: NO_PROJECT, label: 'No project', icon: <FolderOff size={15} aria-hidden="true" className="shrink-0" /> },
+    ...projects.map((project) => ({ value: String(project.id), label: project.name, icon: <Folder size={15} aria-hidden="true" className="shrink-0" /> })),
   ];
+  const picked = task && (task.projectId === undefined ? NO_PROJECT : String(task.projectId));
+
+  // A row's value is the project's ID, as text, or none.
+  function handleChange(value: string) {
+    onChange(value === NO_PROJECT ? undefined : Number(value));
+  }
 
   return (
-    <FieldMenu<number | null> label={label} value={projectId} look="cell" options={options} onChange={onChange}>
+    <FieldMenu label={label} value={picked} look="cell" options={options} onChange={handleChange}>
       {children}
     </FieldMenu>
   );

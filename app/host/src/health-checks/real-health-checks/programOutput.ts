@@ -5,10 +5,10 @@ export class ProgramOutput {
   // What it wrote to stdout.
   readonly text: string;
   // How it ended: its exit code, or the signal that ended it.
-  readonly code: number | null;
-  readonly signal: NodeJS.Signals | null;
+  readonly code?: number;
+  readonly signal?: NodeJS.Signals;
 
-  private constructor(text: string, code: number | null, signal: NodeJS.Signals | null) {
+  private constructor(text: string, code?: number, signal?: NodeJS.Signals) {
     this.text = text;
     this.code = code;
     this.signal = signal;
@@ -16,7 +16,7 @@ export class ProgramOutput {
 
   // How it ended, in words that go after its name, such as "exited with code 1".
   ending() {
-    return this.signal ? `was terminated by ${this.signal}` : `exited with code ${this.code}`;
+    return this.signal ? `was terminated by ${this.signal}` : `exited with code ${this.code ?? null}`;
   }
 
   // The output of child, a program just started, once it has ended, or a rejection with why it
@@ -33,7 +33,7 @@ export class ProgramOutput {
       child.stderr?.resume();
       child.stdin?.on('error', () => {});
       child.stdin?.end();
-      child.on('close', (code, signal) => resolve(new ProgramOutput(text, code, signal)));
+      child.on('close', (code, signal) => resolve(new ProgramOutput(text, code ?? undefined, signal ?? undefined)));
     });
   }
 }

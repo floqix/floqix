@@ -1,7 +1,6 @@
 // Runs in the main process (see the top of main.ts): the answers claude gets to its requests to
 // use a tool (see PermissionRequests in permissionRequests.main.ts): yours to one of them, or to
 // the questions Claude asks you through one (see askedQuestions.main.ts).
-import type { PermissionDecision } from '../../../../../lib/bridge.ts';
 import type { PermissionResult } from '../../../../../lib/claude-client/claudeClient.main.ts';
 import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import { AskedQuestions, type QuestionsReply } from '../../askedQuestions.main.ts';
@@ -22,7 +21,7 @@ export class PermissionAnswers {
   //   it just this once when it offered nothing.
   // - 'deny': claude tells Claude you didn't want the call, as Claude Code does, and stops
   //   it there, as No does in Claude Code, ending its turn.
-  static answer(ask: ToolPermissionAsk, decision: PermissionDecision): PermissionResult {
+  static answer(ask: ToolPermissionAsk, decision: string): PermissionResult {
     if (decision === 'deny') return { behavior: 'deny', message: PermissionAnswers.DENIED, interrupt: true };
     const updates = PermissionOffers.changesOf(ask, decision);
     return { ...PermissionAnswers.allow(ask), ...(updates && { updatedPermissions: updates }) };

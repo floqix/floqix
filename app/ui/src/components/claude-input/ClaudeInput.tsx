@@ -34,25 +34,29 @@ import { Rollback } from './lib/rollback/rollback';
 import { RollbackConfirmation } from './lib/rollback-confirmation/rollbackConfirmation';
 import { RunEvents } from './lib/run-events/runEvents';
 import { SessionToResume } from './lib/sessionToResume';
+import { SavedModelPick } from './lib/savedModelPick';
 import { WorkReport } from './lib/workReport';
 import { SidePanelShortcut } from './lib/sidePanelShortcut';
 import { SlashCommand } from './lib/slashCommand';
 import { StepList } from './lib/stepList';
 import { StopKeys } from './lib/stopKeys';
 import { Subagents } from './lib/subagents';
+import { RequestAnswers } from './lib/requestAnswers';
+import { MessageRoles } from '@/lib/messageRoles';
 import { AccountUsage } from '@/services/account-usage/accountUsage';
 import { HostSignIns } from '@/services/hostSignIns';
 import type {
   Answer,
   Chat,
   Host,
+  MessagePicks,
   ModelPick,
-  PermissionDecision,
-  PermissionMode,
+  PermissionAnswer,
   PermissionRequest,
   Project,
+  QuestionsAnswer,
   ReportedArtifact,
-  RunEvent,
+  RunRunEvent,
   SavedChat,
   SendResult,
   SentFile,
@@ -64,6 +68,7 @@ import { IdSource } from '@/lib/idSource';
 import type { HeldAnswer } from '@/lib/interfaces/HeldAnswer';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
+import type { MessageToQueue } from '@/lib/interfaces/MessageToQueue';
 import { KeysPressedOutside } from '@/lib/keysPressedOutside';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { RestoredChats } from '@/lib/restoredChats';
@@ -73,10 +78,6 @@ import { ColumnArea } from '@/lib/columnArea';
 
 // How the text box glides from the middle of the chat to the bottom on the first send.
 const SETTLE: Transition = { duration: 0.5, ease: [0.22, 1, 0.36, 1] }; // ease-out-quint
-
-// A run of a chat's that the main process has, as it tells a chat that takes it up (see
-// takeUp below).
-type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 
 // One chat with Claude: the box you type a message into (TextBox) and, above it, the
 // messages and Claude's replies so far (MessageList). Each ClaudeInput keeps its own
@@ -233,7 +234,7 @@ interface ClaudeInputProps {
   onRunOrWait?: (answered: boolean) => boolean;
   onLeaveLine?: () => void;
   onStoppedWaiting?: () => void;
-  onSaveProjectSettings?: (settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
+  onSaveProjectSettings?: (settings: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>) => void;
   taskPrompt?: string;
   taskImages?: SentFile[];
   onTaskPromptSent?: () => void;
@@ -245,7 +246,7 @@ interface ClaudeInputProps {
   onPermission?: (request: PermissionRequest) => void;
   onAskingChange?: (asking: boolean) => void;
   onConversationChange?: (conversation: Chat) => void;
-  onFork?: (conversation: Chat) => Promise<ForkResult | undefined>;
+  onFork?: (conversation: Chat) => Promise<ForkResult>;
   onOpenSkills?: () => void;
   onOpenUsage?: () => void;
 }
@@ -384,7 +385,7 @@ export function ClaudeInput({
   const claudeSession = SessionToResume.useSessionToResume(opening);
   // How the last message you sent since the chat opened went, in which permission mode and
   // with which model and effort level, for it to go again as it did (see sendAgain).
-  const sentWith = useRef<{ permissionMode: PermissionMode; pick: ModelPick } | undefined>(undefined);
+  const sentWith = useRef<MessagePicks>(null);
   // The rollback you've asked for, while its confirmation is open (see rollBack).
   const rollback = RollbackConfirmation.useRollbackConfirmation();
   // The run working now, the messages and the artifacts, as of the last change, for the
@@ -442,7 +443,7 @@ export function ClaudeInput({
   // a card to sign it in, and send what it couldn't start on, if there's any (see
   // sendAgain).
   const last = shown.at(-1);
-  const signInHost = last?.role === 'error' && last.signIn ? host : undefined;
+  const signInHost = last && MessageRoles.isError(last) && last.signIn ? host : undefined;
   // Whether the next queued message goes as soon as Claude isn't working and the session
   // may run: not after an answer that was an error, as the user asked, until you've sent your
   // next message, which goes first, so the session stays marked failed until you pick it up
@@ -468,7 +469,7 @@ export function ClaudeInput({
   const subagents = useMemo(() => Subagents.ofChat(conversation, working ? steps : null), [conversation, steps, working]);
   const agents = useMemo(() => Subagents.summary(subagents), [subagents]);
   const [mapOpen, setMapOpen] = useState(false);
-  const firstMessage = shown.find((message) => message.role === 'user')?.text.trim();
+  const firstMessage = shown.find(MessageRoles.isUser)?.text.trim();
   const mapSession = { title: firstMessage || 'This session', working, context };
   // The commands the conversation has run in the background, for the pill after the
   // agents pill and the dialog it opens, which lists them (see CommandsDialog), and the
@@ -533,7 +534,7 @@ export function ClaudeInput({
   // the run up can tell what it asked. Each file is { name, size, path, preview }, as the
   // text box hands it over. One that waited for the session's turn was sent before now
   // (sentAt, a Date.now() time).
-  function run(text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick, sentAt = Date.now()) {
+  function run(text: string, permissionMode: string, files: SentFile[], pick: ModelPick, sentAt = Date.now()) {
     const id = crypto.randomUUID();
     setMessages((list) => [...list, { role: 'user', text, at: sentAt, files, runId: id }]);
     void ask(id, sentAt, text, permissionMode, files, pick);
@@ -543,7 +544,7 @@ export function ClaudeInput({
   // the files for Claude to read, in a new run with the ID id, and tells the sidebar
   // (onMessage, onWorkingChange), with when you sent it (sentAt, a Date.now() time). What
   // comes of it comes as run events (see below).
-  async function ask(id: string, sentAt: number, text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) {
+  async function ask(id: string, sentAt: number, text: string, permissionMode: string, files: SentFile[], pick: ModelPick) {
     const startedAt = Date.now();
     sentWith.current = { permissionMode, pick };
     runIdNow.current = id;
@@ -563,9 +564,9 @@ export function ClaudeInput({
         permissionMode,
         pick,
         files: files.map((file) => file.path),
-        cwd: cwd ?? null,
+        cwd,
         formerFolders: formerFolders ?? [],
-        hostId: host?.id ?? null,
+        hostId: host?.id,
       }),
     );
     // A run that couldn't start ends with what went wrong.
@@ -595,7 +596,7 @@ export function ClaudeInput({
     if (!message || !sent) return;
     if (message.resumeAt !== undefined && !claudeBusy) claudeSession.rolledBack(message.resumeAt);
     setMessages((list) => MessageToResend.in(list)?.sentAgain(id, account) ?? list);
-    void ask(id, Date.now(), message.text, sent.permissionMode, message.files, sent.pick);
+    void ask(id, Date.now(), message.text, sent.permissionMode, message.files, SavedModelPick.of(sent.pick));
   }
 
   // Once Claude is signed in on the chat's host, from here or from anywhere else in the
@@ -666,7 +667,7 @@ export function ClaudeInput({
   // run, with when Claude started on what it's answering now (turnStartedAt), the steps
   // it has taken on it so far, what it waits on you for (asked), and whether you've
   // stopped it (stopped).
-  function takeUp({ runId: id, finished, stopping: stopped, turnStartedAt, steps: taken, permissions: asked, answers }: RunToTakeUp) {
+  function takeUp({ runId: id, finished, stopping: stopped, turnStartedAt, steps: taken, permissions: asked, answers }: RunRunEvent) {
     runIdNow.current = id;
     for (const answer of answers) take(id, answer);
     if (finished) return;
@@ -947,7 +948,7 @@ export function ClaudeInput({
   // message, at the front of the queue, and the session takes its name all the same. While
   // Claude waits on your answer to the questions it asks you, it answers them in your own
   // words instead (see answerInOwnWords).
-  function send(text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) {
+  function send(text: string, permissionMode: string, files: SentFile[], pick: ModelPick) {
     const [asked] = givenAnswers.unanswered(questionRequests);
     const id = runIdNow.current;
     if (asked && id) {
@@ -970,10 +971,11 @@ export function ClaudeInput({
   // you wrote, with the paths of the files you attached, for Claude to read, which claude
   // gives Claude as your reply (see QuestionsAnswer), and the conversation shows where
   // Claude asked (see QuestionStep).
-  function answerInOwnWords(id: string, requestId: string, message: Omit<QueuedMessage, 'id'>) {
+  function answerInOwnWords(id: string, requestId: string, message: MessageToQueue) {
     const attached = message.files.map((file) => file.path);
     const reply = attached.length > 0 ? `${message.text}\n\nAttached files:\n${attached.join('\n')}` : message.text;
-    void giveAnswer({ answer: { runId: id, requestId, reply }, message });
+    const answer: QuestionsAnswer = { runId: id, requestId, reply };
+    void giveAnswer({ answer, message });
   }
 
   // Your answer (decision) to what Claude asks you to allow (request), from the permission
@@ -981,11 +983,12 @@ export function ClaudeInput({
   // the chat back where it covers it. When allowing it for the session switches Claude to another
   // permission mode, such as Accept Edits for every edit, the chat's later messages go in it too.
   // If the answer can't go, the prompt says why (see GivenAnswers.errorOf).
-  async function answerPermission(request: PermissionRequest, decision: PermissionDecision) {
+  async function answerPermission(request: PermissionRequest, decision: string) {
     if (!runId || givenAnswers.isOnItsWay(request.id)) return;
     latestChange.answered(request.id, decision);
     sidePanel.answered();
-    const { error } = await giveAnswer({ answer: { runId, requestId: request.id, decision } });
+    const answer: PermissionAnswer = { runId, requestId: request.id, decision };
+    const { error } = await giveAnswer({ answer });
     if (!error && decision === 'allow-session' && request.sessionMode) setSwitchedMode({ id: request.id, mode: request.sessionMode });
   }
 
@@ -997,7 +1000,7 @@ export function ClaudeInput({
   // Resolves with why it couldn't go, for the card to say.
   async function giveAnswer(given: HeldAnswer): Promise<SendResult> {
     const { requestId } = given.answer;
-    const denies = 'decision' in given.answer && given.answer.decision === 'deny';
+    const denies = RequestAnswers.isPermissionAnswer(given.answer) && given.answer.decision === 'deny';
     const others = givenAnswers.unanswered(permissions).some((request) => request.id !== requestId);
     if (denies || others || mayRun(true)) return sendAnswer(given);
     setGivenAnswers((now) => now.holding(given));
@@ -1011,7 +1014,7 @@ export function ClaudeInput({
   async function sendAnswer({ answer, message }: HeldAnswer): Promise<SendResult> {
     setGivenAnswers((now) => now.sending([answer.requestId]));
     const result = await BridgeRequest.result(() =>
-      'decision' in answer ? window.claude.answerPermission(answer) : window.claude.answerQuestions(answer),
+      RequestAnswers.isPermissionAnswer(answer) ? window.claude.answerPermission(answer) : window.claude.answerQuestions(answer),
     );
     if (!result.error || !alive.current) return result;
     const { error } = result;
@@ -1044,7 +1047,7 @@ export function ClaudeInput({
   // Forks the conversation at the reply at index, as its Fork button asks (see
   // MessageList): hands onFork the new conversation (see ForkedChat), and resolves with what
   // the page says of it, for the button to show.
-  async function fork(index: number): Promise<ForkResult | undefined> {
+  async function fork(index: number): Promise<ForkResult> {
     const forked = ForkedChat.at(messages, index, { context, skills });
     if (!forked || !onFork) return {};
     return onFork(forked);
@@ -1058,7 +1061,7 @@ export function ClaudeInput({
   function askRollback(index: number) {
     const point = Rollback.points(messages).get(index);
     if (!point || working || messageWaits || !caughtUp) return;
-    void rollback.ask(index, { messageId: point.messageId, sessionId: claudeSession.latest(), cwd: cwd ?? null, host });
+    void rollback.ask(index, { messageId: point.messageId, sessionId: claudeSession.latest(), cwd, host });
   }
 
   // The rollback's confirmation closing, as you cancel it.
@@ -1080,7 +1083,7 @@ export function ClaudeInput({
       rollback.refuse(working ? 'Claude is working. Stop it before rolling back.' : "This can't be rolled back any more.");
       return;
     }
-    const done = await rollback.carryOut({ tabId, sessionId: claudeSession.latest(), messageId: point.messageId, cwd: cwd ?? null });
+    const done = await rollback.carryOut({ tabId, sessionId: claudeSession.latest(), messageId: point.messageId, cwd });
     if (!done || !alive.current) return;
     claudeSession.rolledBack(point.resumeAt);
     setContext(undefined);
@@ -1116,10 +1119,10 @@ export function ClaudeInput({
                 <Profiler id={`conversation:${tabId}`} onRender={recordRender}>
                   <MessageList
                     messages={shown}
-                    workingSince={workingSince}
+                    workingSince={workingSince ?? undefined}
                     steps={steps}
                     questions={questionRequests}
-                    runId={runId}
+                    runId={runId ?? undefined}
                     waiting={waits && waiting}
                     projectName={project?.name}
                     cwd={cwd}
@@ -1243,7 +1246,7 @@ export function ClaudeInput({
             open={limitOpen && active}
             onOpenChange={setLimitOpen}
             project={project}
-            host={host?.name}
+            host={host}
             forLimit
             onSave={(settings) => onSaveProjectSettings?.(settings)}
           />

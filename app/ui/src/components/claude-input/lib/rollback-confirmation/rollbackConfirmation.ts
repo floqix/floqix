@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Host, RollbackPreview } from '@/lib/bridge';
+import type { ChatRollback, Host, RollbackPreview } from '@/lib/bridge';
 import { BridgeRequest } from '../bridgeRequest';
 import type { AskedRollback } from './AskedRollback';
 import { LatestAsk } from './latestAsk';
@@ -55,9 +55,9 @@ export class RollbackConfirmation {
 
   // Opens for a rollback to before the answer at index, whose message has the ID messageId,
   // and asks the main process what it would do to the files, from claude's checkpoints in
-  // the session with the ID sessionId, which worked in the folder cwd. On a host, the files
+  // the session with the ID sessionId, which worked in the folder cwd, if any. On a host, the files
   // are left as they are, as the app can't restore them there yet, and it says so.
-  async ask(index: number, { messageId, sessionId, cwd, host }: { messageId: string; sessionId: string | null; cwd: string | null; host: Host | undefined }) {
+  async ask(index: number, { messageId, sessionId, cwd, host }: { messageId: string; sessionId?: string; cwd?: string; host?: Host }) {
     const ask = this.asks.newAsk();
     this.setAsked({ index, busy: false });
     let preview: RollbackPreview = { unavailable: 'Claude has no session to restore them from' };
@@ -85,7 +85,7 @@ export class RollbackConfirmation {
   // Has the main process do its part of the rollback you confirmed (see 'claude:rollback' in
   // ClaudeInput.main.ts), and resolves with whether it did: the files go back as they were,
   // when the confirmation said they would. When it couldn't, the confirmation says why.
-  async carryOut(request: { tabId: number; sessionId: string | null; messageId: string; cwd: string | null }) {
+  async carryOut(request: ChatRollback) {
     if (!this.asked) return false;
     const restoreFiles = Boolean(this.asked.preview?.files?.length);
     this.setAsked({ ...this.asked, busy: true, error: undefined });

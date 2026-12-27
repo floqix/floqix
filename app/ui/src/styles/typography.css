@@ -87,7 +87,7 @@
      - the language in the header of a code block in a reply
      Regular and muted.
      In this repo:
-     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     src/components/reply-markdown/ReplyMarkdown.css
      (a code block's language),
      src/components/claude-input/components/message-list/components/turn/components/reply-actions/ReplyActions.tsx
      (when a reply came, with tabular-nums),
@@ -236,7 +236,7 @@
        message" with "Cancel edit" in the box
      Regular. For 12px text over several lines, see text-small-relaxed.
      In this repo:
-     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     src/components/reply-markdown/ReplyMarkdown.css
      (tables, inline code, and the fourth and sixth levels of heading in a
      reply), the five option files in
      src/components/claude-input/components/text-box/components/permission-mode-picker/components/
@@ -369,7 +369,7 @@
      - a queued message over the text box, and the start of a reply on a
        turn's card
      In this repo:
-     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     src/components/reply-markdown/ReplyMarkdown.css
      (code blocks in a reply),
      src/components/claude-input/components/message-list/components/turn/components/TurnError.tsx
      (what went wrong when Claude couldn't answer),
@@ -430,7 +430,7 @@
      (the command, path or input a permission request is about),
      src/components/claude-input/components/message-list/components/question-step/components/question-card/components/choice-list/ChoiceList.tsx
      (an option's preview, beside the options of a question Claude asks you),
-     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     src/components/reply-markdown/ReplyMarkdown.css
      (a diff in a reply),
      src/components/task-editor/components/project-field/components/customization-rows/components/McpServerPill.tsx
      (what an MCP server that a task's project gives Claude runs, or its URL) and
@@ -574,7 +574,7 @@
      "Restart the app if this keeps happening." where the page as a whole
      crashed, muted)
      and
-     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     src/components/reply-markdown/ReplyMarkdown.css
      (a reply's fifth level of heading) and
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
      and src/components/claude-input/components/chat-side-panel/components/change-view/ChangeView.tsx
@@ -621,7 +621,7 @@
   /* 14px on 1.58 lines: Claude's reply, and in the chat your message
      bubbles too.
      In this repo:
-     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     src/components/reply-markdown/ReplyMarkdown.css
      (Claude's replies) and
      src/components/claude-input/components/message-list/components/turn/components/user-message/UserMessage.tsx
      (your message bubbles) and
@@ -641,7 +641,7 @@
   /* 14px on snug lines (1.42), semibold: a small heading or title that may wrap
      onto a second line, such as the middle headings in a reply.
      In this repo:
-     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     src/components/reply-markdown/ReplyMarkdown.css
      (a reply's second- and third-level headings) and
      src/components/claude-input/components/message-list/components/turn-minimap/components/TurnPreview.tsx
      (your message on a turn's card, in font-medium), and
@@ -659,7 +659,7 @@
      - the top heading in a reply
      Semibold, or font-medium on top.
      In this repo:
-     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     src/components/reply-markdown/ReplyMarkdown.css
      (a reply's top heading) and
      src/pages/ReviewPage.tsx (a design review's section and option titles) and
      src/components/performance-monitor/components/cpu-section/components/cpu-graph/CpuGraph.tsx

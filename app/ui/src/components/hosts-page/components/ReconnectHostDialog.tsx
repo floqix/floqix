@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type createRef } from 'react';
 import { Dialog, DialogClose, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import { HostSetupSteps } from '@/components/host-setup-steps/HostSetupSteps';
 import { HostSetupRun } from '@/components/host-setup-steps/lib/host-setup-run/hostSetupRun';
-import type { Host } from '@/lib/bridge';
+import type { Host, HostAddress } from '@/lib/bridge';
 import { HostSignIns } from '@/services/hostSignIns';
 
 // Reconnecting a container or an SSH host (host), which its Reconnect on the Hosts page opens,
@@ -23,8 +23,8 @@ import { HostSignIns } from '@/services/hostSignIns';
 interface ReconnectHostDialogProps {
   host: Host;
   hosts: Host[];
-  returnFocusTo: RefObject<HTMLElement | null>;
-  onReached: (host: Pick<Host, 'address' | 'reach' | 'linux'>) => void;
+  returnFocusTo: ReturnType<typeof createRef<HTMLElement>>;
+  onReached: (host: HostAddress) => void;
   onOpenChange: (open: boolean) => void;
 }
 
@@ -40,7 +40,7 @@ export function ReconnectHostDialog({ host, hosts, returnFocusTo, onReached, onO
     if (signedIn) closeRef.current?.focus();
   }, [signedIn]);
 
-  function handleReached(given: Pick<Host, 'address' | 'reach' | 'linux'>) {
+  function handleReached(given: HostAddress) {
     setReached(true);
     onReached(given);
     return host.id;

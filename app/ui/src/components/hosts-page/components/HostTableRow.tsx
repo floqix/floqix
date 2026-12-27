@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent, type RefObject } from 'react';
+import { useEffect, useRef, type createRef, type MouseEvent } from 'react';
 import type { HostListing } from '../lib/interfaces/HostListing';
 import { HostActionsMenu } from './HostActionsMenu';
 import { HostIcon } from './HostIcon';
@@ -25,8 +25,8 @@ interface HostTableRowProps {
   reconnects: boolean;
   returned: boolean;
   onOpen: () => void;
-  onReconnect: (returnFocusTo: RefObject<HTMLElement | null>) => void;
-  onUpdate: (returnFocusTo: RefObject<HTMLElement | null>) => void;
+  onReconnect: (returnFocusTo: ReturnType<typeof createRef<HTMLElement>>) => void;
+  onUpdate: (returnFocusTo: ReturnType<typeof createRef<HTMLElement>>) => void;
   onNewProject: () => void;
   onRemove: () => void;
 }

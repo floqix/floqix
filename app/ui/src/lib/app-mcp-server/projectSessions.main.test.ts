@@ -20,7 +20,7 @@ test('the sessions in no project come first, then the projects on the local mach
   assert.deepEqual(
     projects.map((project) => ({ id: project.id, heading: project.heading(), sessions: project.sessions.map(({ title }) => title) })),
     [
-      { id: null, heading: "No project | the user's local machine", sessions: ['Session 2'] },
+      { id: undefined, heading: "No project | the user's local machine", sessions: ['Session 2'] },
       { id: 1, heading: "Garden | the user's local machine", sessions: ['Water the tomatoes'] },
       { id: 3, heading: "docs | the user's local machine", sessions: [] },
       { id: 2, heading: 'shop-api | container on build-box', sessions: ['Add rate limiting'] },

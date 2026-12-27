@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
-import type { ProcessEvent } from '../../../../../../host/src/protocol.ts';
+import type { ProcessEvent } from '../../../../../../host/src/interfaces/ProcessEvent.ts';
 import { Testing } from '../../../../../../host/src/testing.ts';
 import type { Host, HostStatus } from '../../../bridge.ts';
 import { HostConnection } from './hostConnection.main.ts';
@@ -246,6 +246,30 @@ test('says once it has connected, to what waits for that', async (t) => {
 
   // Then
   assert.equal(status, 'connected');
+});
+
+test('a wait for a while for the connection ends once it has connected', async (t) => {
+  // Given
+  const { connection } = await hostConnection(t);
+  const waiting = connection.untilConnectedWithin(60_000).then(() => connection.status());
+
+  // When
+  connection.connect();
+  const status = await waiting;
+
+  // Then
+  assert.equal(status, 'connected');
+});
+
+test('a wait for a while for the connection ends without one once the while is over', async (t) => {
+  // Given
+  const { connection } = await hostConnection(t);
+
+  // When
+  await connection.untilConnectedWithin(10);
+
+  // Then
+  assert.equal(connection.status(), 'offline');
 });
 
 test("moving to the host's new address keeps the app's processes there running", async (t) => {

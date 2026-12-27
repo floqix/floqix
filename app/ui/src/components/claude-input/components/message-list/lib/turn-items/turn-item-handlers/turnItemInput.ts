@@ -1,8 +1,8 @@
 // A step of a turn, as every handler gets it, typed as the kind of step that the handler
 // takes (Taken), with the turn's items so far, which it may join.
 import type { Step } from '@/lib/bridge';
-import type { AgentItem } from '../AgentItem';
-import type { TurnItem } from '../turnItems';
+import { AgentTurnItem } from '../agentTurnItem';
+import type { TurnItem } from '../turnItem';
 
 export class TurnItemInput<Taken extends Step = Step> {
   readonly step: Taken;
@@ -20,6 +20,6 @@ export class TurnItemInput<Taken extends Step = Step> {
 
   // The subagent that the call with the ID id started, if it's one of the turn's.
   agent(id: string) {
-    return this.items.findLast((item): item is AgentItem => item.kind === 'agent' && item.key === id);
+    return this.items.findLast((item): item is AgentTurnItem => item instanceof AgentTurnItem && item.key === id);
   }
 }

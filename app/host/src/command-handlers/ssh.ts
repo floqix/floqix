@@ -25,8 +25,8 @@ export class Ssh {
 
   private readonly dataDir: string;
   private readonly log: (message: string) => void;
-  private child: ChildProcess | undefined;
-  private timer: NodeJS.Timeout | undefined;
+  private child?: ChildProcess;
+  private timer?: NodeJS.Timeout;
   private stopped = false;
   // Whether another program had its port when it last looked.
   private isPortTaken = false;

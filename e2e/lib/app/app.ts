@@ -4,11 +4,14 @@ import { AppProcess } from './app-process/appProcess.ts';
 import type { DevTools } from './dev-tools/devTools.ts';
 import { FilePicker } from './filePicker.ts';
 import type { AppOptions } from '../interfaces/AppOptions.ts';
+import type { Box, Crop } from '../interfaces/Crop.ts';
 import type { Modifiers } from './interfaces/Modifiers.ts';
 import type { Screenshot } from '../interfaces/Screenshot.ts';
 import { Keyboard } from './keyboard.ts';
+import type { MouseButton } from './mouse-buttons/mouseButton.ts';
 import { Mouse } from './mouse.ts';
-import { PageElements, type Target } from './pageElements.ts';
+import type { Target } from './interfaces/Target.ts';
+import { PageElements } from './pageElements.ts';
 import { PageLayout } from './page-layout/pageLayout.ts';
 import { PageScreenshots } from './pageScreenshots.ts';
 import { Screenshots } from '../screenshots/screenshots.ts';
@@ -86,24 +89,43 @@ export class App {
   // that changes from one run to the next, as is every time the app measured and marks so
   // (MEASURED_TIMES). withoutScrollbars leaves the scrollbars out,
   // where how long one is depends on what differs from one machine to the next, such as a
-  // path below what shows.
+  // path below what shows. crops says what the test cuts from it for the components'
+  // screenshots/ folders (see Crop), which it measures here, as the page shows it.
   //
   // The page is then drawn in the narrowest window too, as high as this one, for the same of
   // it there, so every screen a test reaches is checked at that width, and then as it was.
-  async screenshot({ mask: asked = [], pointing = false, withoutScrollbars = false }: { mask?: Target[]; pointing?: boolean; withoutScrollbars?: boolean } = {}): Promise<Screenshot> {
+  async screenshot({ mask: asked = [], pointing = false, withoutScrollbars = false, crops: askedCrops = [] }: { mask?: Target[]; pointing?: boolean; withoutScrollbars?: boolean; crops?: Crop[] } = {}): Promise<Screenshot> {
     const mask = [...asked, App.MEASURED_TIMES];
     if (!pointing) await this.moveMouseAway();
     const png = await this.waitFor('the page to stop changing', 500, this.screenshots.stillScreenshot(mask, withoutScrollbars));
     const problems = await this.layout.problems();
+    const crops = await Promise.all(askedCrops.map(async ({ component, name, of }) => ({ component, name, box: await this.boxAround(of) })));
     const { width, height } = this.size;
-    if (width === App.NARROWEST) return { png, problems };
+    if (width === App.NARROWEST) return { png, problems, crops };
     await this.resize(App.NARROWEST, height);
     const narrowest = {
       png: await this.waitFor('the page to stop changing in the narrowest window', 100, this.screenshots.stillScreenshot(mask, withoutScrollbars)),
       problems: await this.layout.problems(),
     };
     await this.resize(width, height);
-    return { png, problems, narrowest };
+    return { png, problems, narrowest, crops };
+  }
+
+  // The smallest box that holds all that targets point at, as the page shows it now.
+  // Fails when one of them doesn't show, as a crop of it would show something else.
+  private async boxAround(targets: Target[]): Promise<Box> {
+    const found = await Promise.all(
+      targets.map(async (target) => {
+        const element = await this.elements.locate(target);
+        if (!element) throw new Error(`${PageElements.describe(target)} doesn't show, so the screenshot can't be cropped to it.`);
+        return element;
+      }),
+    );
+    const left = Math.min(...found.map((each) => each.left));
+    const top = Math.min(...found.map((each) => each.top));
+    const right = Math.max(...found.map((each) => each.left + each.width));
+    const bottom = Math.max(...found.map((each) => each.top + each.height));
+    return { left, top, width: right - left, height: bottom - top };
   }
 
   // Waits until target shows on the page, for up to limit ms, or as long as any wait, and says
@@ -115,7 +137,7 @@ export class App {
   // Waits until nothing target points at shows on the page, for up to limit ms, or as long as
   // any wait.
   async waitUntilGone(target: Target, { limit }: { limit?: number } = {}) {
-    await this.waitFor(`${PageElements.describe(target)} to go`, 100, async () => (await this.elements.locate(target)) === null, limit);
+    await this.waitFor(`${PageElements.describe(target)} to go`, 100, async () => (await this.elements.locate(target)) === undefined, limit);
   }
 
   // Waits until count of what target points at show on the page.
@@ -150,9 +172,9 @@ export class App {
   // ---- Using it ---------------------------------------------------------------------------
 
   // Clicks what target points at, in its middle, once a hand could (see
-  // PageElements.inReach): with the right button, for button 'right', and twice, for
-  // count 2.
-  async click(target: Target, options: { button?: 'left' | 'right'; count?: 1 | 2; modifiers?: Modifiers } = {}) {
+  // PageElements.inReach): with button, the left one unless it says another, once, or
+  // twice for count 2.
+  async click(target: Target, options: { button?: MouseButton; count?: number; modifiers?: Modifiers } = {}) {
     const { x, y } = await this.reach(target);
     await this.mouse.click(x, y, options);
   }
@@ -219,9 +241,9 @@ export class App {
   // does. The box holds the text before Enter goes, or the test fails there, saying so,
   // rather than later, at what comes of a message that never went.
   async send(text: string) {
-    await this.click('Prompt');
+    await this.click({ name: 'Prompt' });
     await this.type(text);
-    await this.waitFor(`the text box to hold "${text}"`, 100, async () => (await this.elements.locate('Prompt'))?.value?.includes(text));
+    await this.waitFor(`the text box to hold "${text}"`, 100, async () => (await this.elements.locate({ name: 'Prompt' }))?.value?.includes(text));
     await this.press('Enter');
   }
 

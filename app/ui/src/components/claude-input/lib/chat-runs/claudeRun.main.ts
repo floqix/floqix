@@ -6,7 +6,7 @@
 //
 // What you do with a run goes to the claude that works on it, once claude has its message (see
 // workedOnBy). A stop before that holds: the message then never goes to claude (see isStopping).
-import type { Answer, AnswerContent, PermissionDecision, PermissionRequest, Step } from '../../../../lib/bridge.ts';
+import type { Answer, AnswerContent, AnswerRunEvent, PermissionRequest, PermissionsRunEvent, RunRunEvent, Step, StepRunEvent } from '../../../../lib/bridge.ts';
 import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
 import type { QuestionsReply } from '../askedQuestions.main.ts';
 import type { ChatPage } from '../chat-page/chatPage.main.ts';
@@ -113,7 +113,7 @@ export class ClaudeRun {
 
   // Gives claude your answer (decision) to its permission request with the ID requestId, and
   // says whether claude still waited on it.
-  answerPermission(requestId: string, decision: PermissionDecision) {
+  answerPermission(requestId: string, decision: string) {
     return this.claude?.answerPermission(requestId, decision) ?? false;
   }
 
@@ -150,13 +150,15 @@ export class ClaudeRun {
   // tells the chat.
   showStep(step: Step) {
     this.stepsSoFar = StepList.withStep(this.stepsSoFar, step);
-    this.page.tell({ type: 'step', runId: this.id, step });
+    const event: StepRunEvent = { type: 'step', runId: this.id, step };
+    this.page.tell(event);
   }
 
   // Keeps what claude waits on you to allow or deny now (permissions), and tells the chat.
   showPermissions(permissions: PermissionRequest[]) {
     this.permissions = permissions;
-    this.page.tell({ type: 'permissions', runId: this.id, permissions });
+    const event: PermissionsRunEvent = { type: 'permissions', runId: this.id, permissions };
+    this.page.tell(event);
   }
 
   // Tells the chat of the run as it is now, for the chat to take up as one of its own, such as
@@ -207,12 +209,14 @@ export class ClaudeRun {
     this.stepsSoFar = [];
     this.stopping = false;
     if (!final) this.turnStartedAt = at;
-    this.page.tell({ type: 'answer', runId: this.id, answer });
+    const event: AnswerRunEvent = { type: 'answer', runId: this.id, answer };
+    this.page.tell(event);
   }
 
   // Tells page of the whole run as it is now, with answers.
   private tellWhole(page: ChatPage, answers: Answer[]) {
     const { id: runId, finished, stopping, turnStartedAt, stepsSoFar: steps, permissions } = this;
-    page.tell({ type: 'run', runId, finished, stopping, turnStartedAt, steps, permissions, answers });
+    const event: RunRunEvent = { type: 'run', runId, finished, stopping, turnStartedAt, steps, permissions, answers };
+    page.tell(event);
   }
 }

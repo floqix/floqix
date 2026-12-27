@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
+import { RightButton } from './lib/app/mouse-buttons/rightButton.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
@@ -88,7 +89,7 @@ function panel(app: App, open: boolean) {
 async function opened(t: TestContext, width = BESIDE) {
   const app = await AppFolders.make(t).startApp();
   await app.resize(width, 600);
-  await app.click('Open side panel');
+  await app.click({ name: 'Open side panel' });
   await panel(app, true);
   return app;
 }
@@ -99,7 +100,7 @@ async function fixed(t: TestContext) {
   const app = await AppFolders.make(t).startApp({ claude: [FIX] });
   await app.resize(BESIDE, 600);
   await app.send('Fix the sign-in redirect, and commit it');
-  await app.find('Committed 3f2a9c1.');
+  await app.find({ name: 'Committed 3f2a9c1.' });
   return app;
 }
 
@@ -122,7 +123,7 @@ async function committed(t: TestContext) {
   await app.resize(BESIDE, 600);
   await app.send("Send people back to where they were once they've signed in");
   await panel(app, true);
-  await app.find(/^Committed /);
+  await app.find({ pattern: /^Committed / });
   return app;
 }
 
@@ -208,7 +209,7 @@ test("the side panel's button opens it, sliding in from the right", { timeout: T
   await app.resize(BESIDE, 600);
 
   // When
-  await app.click('Open side panel');
+  await app.click({ name: 'Open side panel' });
   await panel(app, true);
 
   // Then
@@ -223,7 +224,7 @@ test('the side panel opens by itself as Claude reports a commit', { timeout: TIM
   // When
   await app.send('Fix the sign-in redirect, and commit it');
   await panel(app, true);
-  await app.find('Committed 3f2a9c1.');
+  await app.find({ name: 'Committed 3f2a9c1.' });
 
   // Then
   Screenshots.check({ 'side-panel-opens-itself': await app.screenshot() });
@@ -234,14 +235,14 @@ test("once you've closed the side panel, the next commit Claude reports opens it
   const app = await AppFolders.make(t).startApp({ claude: [FIX, FIX_TEST] });
   await app.resize(BESIDE, 600);
   await app.send('Fix the sign-in redirect, and commit it');
-  await app.find('Committed 3f2a9c1.');
-  await app.click('Close side panel');
+  await app.find({ name: 'Committed 3f2a9c1.' });
+  await app.click({ name: 'Close side panel' });
   await panel(app, false);
 
   // When
   await app.send('Add a test for it, and commit that');
   await panel(app, true);
-  await app.find('Committed b71e04d.');
+  await app.find({ name: 'Committed b71e04d.' });
 
   // Then
   Screenshots.check({ 'side-panel-opens-again': await app.screenshot() });
@@ -273,8 +274,8 @@ test("a commit's line opens its whole message in the side panel, with what you c
 
   // When
   await app.click({ name: COMMIT_TITLE, within: SIDE_PANEL });
-  await app.find(/^Co-Authored-By/);
-  await app.find('No remote to open it on');
+  await app.find({ pattern: /^Co-Authored-By/ });
+  await app.find({ name: 'No remote to open it on' });
 
   // Then
   Screenshots.check({ 'side-panel-commit': await app.screenshot() });
@@ -285,8 +286,8 @@ test("a right-click on a commit's line opens its menu, which says why the commit
   const app = await committed(t);
 
   // When
-  await app.click({ name: COMMIT_TITLE, within: SIDE_PANEL }, { button: 'right' });
-  await app.find('No remote to open it on');
+  await app.click({ name: COMMIT_TITLE, within: SIDE_PANEL }, { button: new RightButton() });
+  await app.find({ name: 'No remote to open it on' });
 
   // Then
   Screenshots.check({ 'side-panel-commit-menu': await app.screenshot() });
@@ -300,8 +301,8 @@ test('a pull request Claude reports shows on a card in the side panel, with how 
   // When
   await app.send('Open a pull request for the fix');
   await panel(app, true);
-  await app.find(/^I opened pull request 128/);
-  await app.find('2 commits');
+  await app.find({ pattern: /^I opened pull request 128/ });
+  await app.find({ name: '2 commits' });
 
   // Then
   Screenshots.check({ 'side-panel-pull-request': await app.screenshot() });
@@ -325,7 +326,7 @@ test("the side panel's Performance tab shows the session's CPU and memory usage"
 
   // When
   await app.click(PERFORMANCE_TAB);
-  await app.find(/^\d+ processes$/);
+  await app.find({ pattern: /^\d+ processes$/ });
   const bars = await app.texts({ selector: 'aside[aria-label="Side panel"] section' });
 
   // Then
@@ -340,7 +341,7 @@ test("the side panel's Performance tab is laid out right, in the narrowest windo
 
   // When
   await app.click(PERFORMANCE_TAB);
-  await app.find(/^\d+ processes$/);
+  await app.find({ pattern: /^\d+ processes$/ });
   // Its figures change all the time, and are painted over, so that the page holds still.
   const { problems, narrowest } = await app.screenshot({ mask: [SIDE_PANEL] });
 
@@ -378,8 +379,8 @@ test('a page Claude reports as a preview shows on a card in the side panel, with
   // When
   await app.send('Draw the pricing page');
   await panel(app, true);
-  await app.find(PREVIEWED);
-  await app.find(FILE);
+  await app.find({ name: PREVIEWED });
+  await app.find({ name: FILE });
   await pageShown(app, 'Thumbnail of Pricing page, three plans');
 
   // Then
@@ -396,7 +397,7 @@ test("the side panel lists a session's artifacts by the day each was made, the n
   await app.resize(BESIDE, 800);
 
   // When
-  await app.click('Open side panel');
+  await app.click({ name: 'Open side panel' });
   await panel(app, true);
   await pageShown(app, 'Thumbnail of Pricing page, three plans');
 
@@ -408,11 +409,11 @@ test("Open shows a preview's page in the side panel, which widens for it", { tim
   // Given
   const app = await shop(t, 1600);
   await app.send('Draw the pricing page');
-  await app.find(PREVIEWED);
+  await app.find({ name: PREVIEWED });
 
   // When
-  await app.click('Open');
-  await app.find('Back to the artifacts');
+  await app.click({ name: 'Open' });
+  await app.find({ name: 'Back to the artifacts' });
   await pageShown(app, 'Pricing page, three plans');
 
   // Then
@@ -423,8 +424,8 @@ test("a link you click in a preview's page opens in the browser, not in the page
   // Given
   const app = await shop(t, 1600, LINK_PAGE);
   await app.send('Draw the pricing page');
-  await app.find(PREVIEWED);
-  await app.click('Open');
+  await app.find({ name: PREVIEWED });
+  await app.click({ name: 'Open' });
   await pageShown(app, 'Pricing page, three plans');
 
   // When
@@ -439,13 +440,13 @@ test("a preview's back arrow goes back to the list, and the panel to its width",
   // Given
   const app = await shop(t, 1600);
   await app.send('Draw the pricing page');
-  await app.find(PREVIEWED);
-  await app.click('Open');
-  await app.find('Back to the artifacts');
+  await app.find({ name: PREVIEWED });
+  await app.click({ name: 'Open' });
+  await app.find({ name: 'Back to the artifacts' });
 
   // When
-  await app.click('Back to the artifacts');
-  await app.find('Open');
+  await app.click({ name: 'Back to the artifacts' });
+  await app.find({ name: 'Open' });
   await pageShown(app, 'Thumbnail of Pricing page, three plans');
 
   // Then
@@ -457,10 +458,10 @@ test("in a window too narrow for both, the side panel's button opens it in the c
   const app = await AppFolders.make(t).startApp({ claude: [FIX] });
   await app.resize(App.NARROWEST, 600);
   await app.send('Fix the sign-in redirect, and commit it');
-  await app.find('Committed 3f2a9c1.');
+  await app.find({ name: 'Committed 3f2a9c1.' });
 
   // When
-  await app.click('Open side panel');
+  await app.click({ name: 'Open side panel' });
   await panel(app, true);
 
   // Then
@@ -474,7 +475,7 @@ test("in a window too narrow for both, a commit Claude reports leaves the side p
 
   // When
   await app.send('Fix the sign-in redirect, and commit it');
-  await app.find('Committed 3f2a9c1.');
+  await app.find({ name: 'Committed 3f2a9c1.' });
 
   // Then
   Screenshots.check({ 'side-panel-narrow-commit': await app.screenshot() });
@@ -485,14 +486,14 @@ test("Escape closes a side panel in the chat's place, and Claude works on", { ti
   const app = await AppFolders.make(t).startApp({ claude: [new Turn().wait(4000).reply('The beds are planted.').lines] });
   await app.resize(App.NARROWEST, 600);
   await app.send('Plant the beds');
-  await app.click('Open side panel');
+  await app.click({ name: 'Open side panel' });
   await panel(app, true);
 
   // When
   await app.press('Escape');
   await panel(app, false);
-  await app.find(/^(The beds are planted\.|You stopped Claude)$/);
-  const outcome = await app.texts(/^(The beds are planted\.|You stopped Claude)$/);
+  await app.find({ pattern: /^(The beds are planted\.|You stopped Claude)$/ });
+  const outcome = await app.texts({ pattern: /^(The beds are planted\.|You stopped Claude)$/ });
 
   // Then
   assert.deepEqual(outcome, ['The beds are planted.']);

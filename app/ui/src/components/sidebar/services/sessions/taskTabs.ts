@@ -13,7 +13,7 @@ export class TaskTabs {
     let all = tabs;
     for (const task of tasks) {
       const had = all.find((tab) => tab.taskId === task.id);
-      if (had?.projectId === task.projectId) {
+      if (had && had.projectId === task.projectId) {
         all = all.map((each) => (each === had ? { ...each, taskStartedAt } : each));
         continue;
       }

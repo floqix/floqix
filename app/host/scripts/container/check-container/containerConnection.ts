@@ -7,9 +7,10 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { once } from 'node:events';
 import { EventRecorder } from '../../../src/eventRecorder.ts';
 import { IdSource } from '../../../src/idSource.ts';
-import type { EventMessage } from '../../../src/interfaces/EventMessage.ts';
 import type { Requests } from '../../../src/interfaces/Requests.ts';
-import type { Method, Response } from '../../../src/protocol.ts';
+import type { Response } from '../../../src/interfaces/Response.ts';
+import type { ServerMessage } from '../../../src/interfaces/ServerMessage.ts';
+import type { Method } from '../../../src/protocol.ts';
 
 export class ContainerConnection extends EventRecorder {
   // How long a request waits for its answer, in ms.
@@ -39,7 +40,7 @@ export class ContainerConnection extends EventRecorder {
     const answered = new Promise<Response>((resolve) => this.answers.set(id, resolve));
     this.child.stdin.write(`${JSON.stringify({ id, method, params })}\n`);
     const response = await ContainerConnection.within(answered, ContainerConnection.ANSWER_MS, `The host server didn't answer ${method}.`);
-    if ('error' in response) throw new Error(`The host server rejected ${method}: ${response.error.message}`);
+    if (response.error) throw new Error(`The host server rejected ${method}: ${response.error.message}`);
     // The server answers each method with that method's result (see Requests).
     return response.result as Requests[M]['result'];
   }
@@ -59,12 +60,10 @@ export class ContainerConnection extends EventRecorder {
 
   // Waits for promise, failing with message after ms.
   private static async within<T>(promise: Promise<T>, ms: number, message: string) {
-    let timer: NodeJS.Timeout | undefined;
-    const late = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error(message)), ms);
-    });
+    const late = Promise.withResolvers<never>();
+    const timer = setTimeout(() => late.reject(new Error(message)), ms);
     try {
-      return await Promise.race([promise, late]);
+      return await Promise.race([promise, late.promise]);
     } finally {
       clearTimeout(timer);
     }
@@ -81,8 +80,8 @@ export class ContainerConnection extends EventRecorder {
     for (const line of lines) {
       if (!line.trim()) continue;
       // The host server's own messages.
-      const message = JSON.parse(line) as Response | EventMessage;
-      if (!('id' in message)) this.add([message.params]);
+      const message = JSON.parse(line) as ServerMessage;
+      if (message.params) this.add([message.params]);
       else if (typeof message.id === 'number') this.answers.get(message.id)?.(message);
     }
   }
