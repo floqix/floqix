@@ -21,7 +21,7 @@ function tabsIn(...states: Partial<Tab>[]): Tab[] {
 }
 
 // The IDs of the sessions of tabs that wait in line and may run now.
-function nextIn(tabs: Tab[], limit: number | undefined) {
+function nextIn(tabs: Tab[], limit?: number) {
   const concurrency = new ConcurrencyLimit(tabs, limit);
   return tabs.filter((tab) => concurrency.positionOf(tab)?.mayRun).map((tab) => tab.id);
 }

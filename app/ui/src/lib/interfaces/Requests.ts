@@ -45,7 +45,7 @@ export interface Requests {
   'claude:replay-runs': (tabId: number) => void;
   'claude:running-tabs': () => number[];
   'claude:settings': () => ModelOptions | undefined;
-  'claude:slash-commands': (tabId: number, folder: string | undefined, hostId: number | null) => SlashCommand[];
+  'claude:slash-commands': (tabId: number, hostId: number | null, folder?: string) => SlashCommand[];
   'sessions:load': () => SavedSessions | undefined;
   'sessions:save-tabs': (tabs: SavedTabs, lastTaken: number) => void;
   'sessions:save-chat': (id: number, chat: Chat) => void;
@@ -77,8 +77,8 @@ export interface Requests {
   'skills:choose-folder': () => string | null;
   'skills:search': (folder: string) => SkillSearch;
   'skills:show-in-folder': (path: string) => void;
-  'skills:for-session': (folder: string | undefined, onHost: boolean) => SessionSkill[];
-  'skills:for-task': (folder: string | undefined, hostId: number | null) => TaskCustomizations | null;
+  'skills:for-session': (onHost: boolean, folder?: string) => SessionSkill[];
+  'skills:for-task': (hostId: number | null, folder?: string) => TaskCustomizations | null;
   'skills:load-project-skills': (projects: Project[]) => Skill[];
   'skills:check-mcp-servers': () => McpCheck;
   'skills:load-system-mcp-servers': () => McpServer[];
@@ -88,8 +88,8 @@ export interface Requests {
   'skills:check-plugins': () => PluginCheck;
   'skills:set-plugin-enabled': (plugin: Plugin, enabled: boolean) => PluginChange;
   'skills:uninstall-plugin': (plugin: Plugin) => PluginChange;
-  'forks:make-worktree': (folder: string | null, hostId: number | undefined) => MadeWorktree;
-  'forks:remove-worktree': (folder: string, hostId: number | undefined) => void;
+  'forks:make-worktree': (folder: string | null, hostId?: number) => MadeWorktree;
+  'forks:remove-worktree': (folder: string, hostId?: number) => void;
   'artifacts:commit-page': (request: CommitRequest) => CommitPage;
   'artifacts:commit-message': (request: CommitRequest) => CommitMessageResult;
   'artifacts:preview-page': (request: PreviewRequest) => PreviewPage;

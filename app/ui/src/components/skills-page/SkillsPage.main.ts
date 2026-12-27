@@ -22,7 +22,7 @@ import { Skills } from './lib/skills/skills.main.ts';
 import { SystemMcpServers } from './lib/systemMcpServers.main.ts';
 
 // --mock-claude has the app work with a mock claude, which calls no model (see
-// TabClaude in claude-input's lib/tab-claude/tabClaude.main.ts), and which has MCP
+// TabClaude in claude-input's lib/tab-claude-manager/tab-claude/tabClaude.main.ts), and which has MCP
 // servers and plugins of its own (see MockClaudeMcp and MockClaudePlugins), so the MCP
 // servers and Plugins tabs can be tried and checked at no cost, and their servers removed
 // and put back, and plugins enabled, disabled and uninstalled, without touching Claude
@@ -42,8 +42,8 @@ Bridge.handle('skills:load-system-skills', () => Skills.system());
 
 // The skills in the list, as the + menu lists them for a chat whose session works in folder:
 // claude starts there, or, for a chat with no project, where the app started, as claude then
-// does (see TabClaude in claude-input's lib/tab-claude/tabClaude.main.ts).
-Bridge.handle('skills:for-session', (_event, folder, onHost) => Skills.forSession(isFolder(folder) ? folder : process.cwd(), onHost === true));
+// does (see TabClaude in claude-input's lib/tab-claude-manager/tab-claude/tabClaude.main.ts).
+Bridge.handle('skills:for-session', (_event, onHost, folder) => Skills.forSession(isFolder(folder) ? folder : process.cwd(), onHost === true));
 
 // The skills in each project the page sends, its own projects. Those whose folder or ID isn't
 // as a project's are left out, as they came from the page.

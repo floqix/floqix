@@ -11,7 +11,7 @@ import type { SkillCompletion } from './interfaces/SkillCompletion';
 export class SkillCompletions {
   private static readonly INSIDE_AFTER = 3;
 
-  static of(skills: TaskSkillList, query: string, pickedName: string | undefined): SkillCompletion | undefined {
+  static of(skills: TaskSkillList, query: string, pickedName?: string): SkillCompletion | undefined {
     if (skills === 'loading' || skills === 'unreadable') {
       return query === '' ? { matches: [], picked: undefined, loading: skills === 'loading', unreadable: skills === 'unreadable' } : undefined;
     }

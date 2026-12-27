@@ -10,6 +10,8 @@ export class Chat {
   private static readonly LONGEST_MS = 180_000;
   // The banner that says that the host is offline.
   private static readonly OFFLINE = { selector: '[role="status"] p', name: /is offline/ };
+  // What asks you to allow what Claude is about to do.
+  private static readonly PERMISSION_PROMPT = { selector: '[aria-label="Permission prompt"]' };
 
   readonly signInPanel: SignInPanel;
   private readonly app: App;
@@ -58,6 +60,19 @@ export class Chat {
   // Has the chat's card install Claude Code on the host.
   async installClaudeCode() {
     await this.app.click({ selector: 'section button:enabled', name: 'Install Claude Code' });
+  }
+
+  // Waits until Claude asks to change a file, and gives what the chat then shows you: the
+  // question, and the lines that the change deletes and those that it adds.
+  async askedToChange() {
+    const within = Chat.PERMISSION_PROMPT;
+    const question = await this.says({ selector: 'p', name: /^Do you want to/, within });
+    return { question, deletes: await this.app.texts({ selector: 'del', within }), adds: await this.app.texts({ selector: 'ins', within }) };
+  }
+
+  // Allows what Claude asks for, this once.
+  async allowOnce() {
+    await this.app.click({ selector: 'button', name: 'Allow once', within: Chat.PERMISSION_PROMPT });
   }
 
   // Goes back to it from another page, by the session's row in the sidebar.

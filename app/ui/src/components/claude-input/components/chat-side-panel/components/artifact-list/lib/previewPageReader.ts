@@ -26,7 +26,7 @@ export class PreviewPageReader {
   // changedAt, when Claude last reported the preview, changes. While the app can't reach
   // the host, a page read before stays as it is, and one that couldn't be read is read
   // once the host connects.
-  static usePreviewPageReader(file: string, host: Host | undefined, changedAt: number, shown: boolean) {
+  static usePreviewPageReader(file: string, changedAt: number, shown: boolean, host?: Host) {
     const made = useRef<PreviewPageReader | null>(null);
     made.current ??= new PreviewPageReader();
     const reader = made.current;

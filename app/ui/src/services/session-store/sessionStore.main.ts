@@ -23,7 +23,7 @@ export class SessionStore {
   private static readonly tabsListeners: ((tabs: unknown) => void)[] = [];
   // And what goes by the saved sessions only as the page opens with them, such as the images
   // of tasks deleted since (see TaskEditor.main.ts).
-  private static readonly loadListeners: ((saved: SavedTabs | undefined) => void)[] = [];
+  private static readonly loadListeners: ((saved?: SavedTabs) => void)[] = [];
   // What Claude's tools have changed that the page hasn't taken in yet (see change).
   private static readonly pendingChanges = new PendingChanges();
 
@@ -131,7 +131,7 @@ export class SessionStore {
 
   // Calls listener with the saved sessions each time the page reads them, as it opens, or
   // with undefined when none are saved yet.
-  static onLoad(listener: (saved: SavedTabs | undefined) => void) {
+  static onLoad(listener: (saved?: SavedTabs) => void) {
     SessionStore.loadListeners.push(listener);
   }
 

@@ -24,7 +24,7 @@ export abstract class BusEvents {
   }
 
   // Keeps newer, the list as the store now has it, unless the store had none newer.
-  protected keep(newer: BusEventList | undefined) {
+  protected keep(newer?: BusEventList) {
     this.last = newer ?? this.last;
   }
 }

@@ -1,5 +1,5 @@
 // One of the usage limits of your Claude plan, as claude reports it during a turn (see
-// UsageLimits in src/components/claude-input/lib/tab-claude/usageLimits.main.ts): the
+// UsageLimits in src/components/claude-input/lib/tab-claude-manager/tab-claude/usageLimits.main.ts): the
 // window it covers, as claude names it ('five_hour', 'seven_day', 'seven_day_opus', ...);
 // how much of it is used (percent, 0 to 100); when it starts again (resetsAt, a
 // Date.now() time), when claude says; and its state: whether Claude Code warns that it's

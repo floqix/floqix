@@ -53,7 +53,7 @@ export function AddMenu({ folder, host, skills, onAttach, onSkillsChange, onOpen
   const placement = MenuPlacement.useMenuPlacement(triggerRef, open);
   const onHost = host !== undefined;
   // The skills on the Skills page (see SkillLibrary).
-  const library = SkillLibrary.useSkillLibrary(folder, onHost);
+  const library = SkillLibrary.useSkillLibrary(onHost, folder);
 
   // Opens the menu, on its first rows or on the list, with the skills read again.
   function openOn(next: 'menu' | 'skills') {

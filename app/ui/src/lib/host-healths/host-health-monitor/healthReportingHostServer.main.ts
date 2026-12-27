@@ -32,7 +32,7 @@ export class HealthReportingHostServer {
   private hangs = false;
   private readonly unanswered: AppRequest[] = [];
 
-  constructor(report: HealthReport | undefined) {
+  constructor(report?: HealthReport) {
     this.report = report;
     this.stdin.setEncoding('utf8');
     this.stdin.on('data', (chunk: string) => {

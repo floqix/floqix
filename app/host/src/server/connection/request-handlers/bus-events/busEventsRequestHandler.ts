@@ -11,7 +11,7 @@ export class BusEventsRequestHandler extends RequestHandler {
   private readonly busEvents: BusEventStore | undefined;
 
   // For a server that stores the events its bus receives (busEvents), if it does.
-  constructor(busEvents: BusEventStore | undefined) {
+  constructor(busEvents?: BusEventStore) {
     super();
     this.busEvents = busEvents;
   }

@@ -145,7 +145,7 @@ export class HostLine {
 
   // host on port, given as digits, or on SSH's own when there's none, or null when the
   // port isn't one.
-  private static withPort(host: string, port: string | undefined) {
+  private static withPort(host: string, port?: string) {
     if (port === undefined) return { host, port: HostLine.SSH_PORT };
     const number = Number(port);
     return /^\d+$/.test(port) && number >= 1 && number <= 65535 ? { host, port: number } : null;

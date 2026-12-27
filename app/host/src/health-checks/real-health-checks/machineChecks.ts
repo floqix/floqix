@@ -30,7 +30,7 @@ export class MachineChecks extends HealthCheck {
   // the server's, and with memory, the memory too. The temporary folder only has to take a file,
   // as many systems keep it in memory, where it's never big, and with no dataDir, the server
   // keeps its files there.
-  constructor(dataDir: string | undefined, memory: boolean, limitMs = MachineChecks.LIMIT_MS) {
+  constructor(memory: boolean, dataDir?: string, limitMs = MachineChecks.LIMIT_MS) {
     super();
     const servers = dataDir === undefined ? [] : [dataDir];
     const claudes = [os.homedir(), ...(process.env.CLAUDE_CONFIG_DIR ? [process.env.CLAUDE_CONFIG_DIR] : [])];

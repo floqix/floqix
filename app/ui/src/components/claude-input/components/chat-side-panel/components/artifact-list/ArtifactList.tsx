@@ -59,7 +59,7 @@ interface ArtifactListProps {
   host?: Host;
   shown: boolean;
   previewing: string | undefined;
-  onPreview: (key: string | undefined) => void;
+  onPreview: (key?: string) => void;
 }
 
 export function ArtifactList({ artifacts, cwd, host, shown, previewing, onPreview }: ArtifactListProps) {

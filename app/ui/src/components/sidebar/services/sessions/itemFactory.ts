@@ -41,7 +41,7 @@ export class ItemFactory {
 
   // A host as New project's Add a container or Add a host gives it, with the ID of the one
   // the app has already (known), if it has it, or else a new one.
-  hostFrom({ name, address, reach, linux }: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>, known: Host | undefined): Host {
+  hostFrom({ name, address, reach, linux }: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>, known?: Host): Host {
     return {
       id: known?.id ?? this.hostIdSource.newId(),
       name: ItemName.from(name),

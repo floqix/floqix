@@ -8,7 +8,7 @@ import { app } from 'electron';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { HostClients } from '../../lib/host-clients/hostClients.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
-import { TabClaude } from '../claude-input/lib/tab-claude/tabClaude.main.ts';
+import { TabClaudeManager } from '../claude-input/lib/tab-claude-manager/tabClaudeManager.main.ts';
 import { TaskImageFiles } from './lib/taskImageFiles.main.ts';
 
 // The app's data folder is set before the page asks for anything (see main.ts).
@@ -28,12 +28,12 @@ Bridge.handle('files:save-task-image', async (_event, bytes) => {
 Bridge.handle('files:read-task-image', (_event, file) => images().read(file));
 
 // What Claude would have in a session on the task, working in folder, on the host with the ID
-// hostId, or null for the local machine (see TabClaude.customizationsForTask), or null when
+// hostId, or null for the local machine (see TabClaudeManager.customizationsForTask), or null when
 // it can't be read: while that host isn't connected, or when claude can't say.
-Bridge.handle('skills:for-task', async (_event, folder, hostId) => {
+Bridge.handle('skills:for-task', async (_event, hostId, folder) => {
   const host = hostId === null ? undefined : HostClients.of(hostId);
   if (hostId !== null && host?.status() !== 'connected') return null;
-  return (await TabClaude.customizationsForTask(folder, host)) ?? null;
+  return (await TabClaudeManager.customizationsForTask(folder, host)) ?? null;
 });
 
 // The images of tasks deleted since are deleted as the page opens, rather than with their
