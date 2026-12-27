@@ -20,9 +20,9 @@
 // reload).
 import fs from 'node:fs';
 import path from 'node:path';
+import type { SkillReloadingClaude } from './SkillReloadingClaude.main.ts';
 import { NameCandidates } from '../../../../../lib/nameCandidates.main.ts';
 import { SkillFolders } from '../../../../../lib/skill-folders/skillFolders.main.ts';
-import type { ReloadableClaude } from './ReloadableClaude.main.ts';
 
 export class SessionSkills {
   // What each chat folder's links were last made to match (see sync), by the chat folder:
@@ -96,7 +96,7 @@ export class SessionSkills {
   // folders (folders; see linked) to read, in place of the ones it was given before, as it
   // started too, by changing the settings it was started with (see settingsArgs), and then
   // loads its skills again.
-  static async reload(claude: ReloadableClaude, folders: string[]) {
+  static async reload(claude: SkillReloadingClaude, folders: string[]) {
     const [, skills] = await Promise.all([claude.applyFlagSettings(SessionSkills.settings(folders)), claude.reloadSkills()]);
     return skills;
   }

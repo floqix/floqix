@@ -2,7 +2,7 @@
 // keeps in its step: what Claude called the tool with, whose fields ToolCallHandlers picks
 // by the tool's kind, and what came of it.
 import type { CutPayload } from '../../../../lib/bridge.ts';
-import type { ContentBlock } from '../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
+import type { ToolResultBlock } from '../../../../lib/claude-client/interfaces/ToolResultBlock.main.ts';
 
 export class StepPayloads {
   // How much of a step is kept, in characters: a tool's input or answer up to 8K, and the
@@ -19,19 +19,19 @@ export class StepPayloads {
   static of<T>(value: T) {
     const size = typeof value === 'string' ? value.length : (JSON.stringify(value) ?? '').length;
     if (size <= StepPayloads.MAX_PAYLOAD) return value;
-    const kept: Record<string, string> = {};
+    const kept = new Map<string, string>();
     if (value && typeof value === 'object') {
       for (const [key, field] of Object.entries(value)) {
-        if (typeof field === 'string' && field.length <= 300) kept[key] = field;
+        if (typeof field === 'string' && field.length <= 300) kept.set(key, field);
       }
     }
-    const cut: CutPayload = { ...kept, cut: true, size };
+    const cut: CutPayload = { ...Object.fromEntries(kept), cut: true, size };
     return cut;
   }
 
   // The text of a tool's result, which claude gives as a string or as blocks of text and
   // images.
-  static resultText(content: Extract<ContentBlock, { type: 'tool_result' }>['content']) {
+  static resultText(content: ToolResultBlock['content']) {
     if (typeof content === 'string') return content;
     if (!Array.isArray(content)) return '';
     return content.map((block) => (block.type === 'text' ? block.text : block.type === 'image' ? '[image]' : '')).join('\n');

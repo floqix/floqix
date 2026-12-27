@@ -4,7 +4,7 @@
 import type { PermissionResult } from '../../../../../lib/claude-client/claudeClient.main.ts';
 import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import { AskedQuestions } from '../../askedQuestions.main.ts';
-import type { QuestionsReply } from '../../interfaces/QuestionsReply.main.ts';
+import type { QuestionsReply } from '../../../../../lib/bridge.ts';
 import { PermissionOffers } from './permissionOffers.main.ts';
 
 export class PermissionAnswers {

@@ -7,9 +7,11 @@ import { test } from 'node:test';
 import type { Step, ToolStep } from '../../../../../../lib/bridge.ts';
 import { StepKinds } from '../../../../../../lib/stepKinds.ts';
 import type { ContentBlock } from '../../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
+import type { ToolResultBlock } from '../../../../../../lib/claude-client/interfaces/ToolResultBlock.main.ts';
 import type { StreamMessage } from '../../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
 import { ClaudeSteps } from './claudeSteps.main.ts';
 import type { ToolUseResult } from '../../../../../../lib/claude-client/interfaces/ToolUseResult.main.ts';
+import type { ToolInput } from '../../../../../../lib/interfaces/ToolInput.ts';
 
 // A message of Claude's with these blocks, from the subagent started by the call with
 // the ID parent when there is one. Each has an ID of its own, as claude gives each.
@@ -18,14 +20,14 @@ function assistant(content: ContentBlock[], parent?: string): StreamMessage {
 }
 
 // A tool call, as a block of one of Claude's messages.
-function call(id: string, name: string, input: Record<string, unknown>): ContentBlock {
+function call(id: string, name: string, input: ToolInput): ContentBlock {
   return { type: 'tool_use', id, name, input };
 }
 
 // What came of the call with this ID, as claude reports it.
 function result(
   id: string,
-  content: Extract<ContentBlock, { type: 'tool_result' }>['content'],
+  content: ToolResultBlock['content'],
   { parent, isError = false, details }: { parent?: string; isError?: boolean; details?: ToolUseResult } = {},
 ): StreamMessage {
   return {

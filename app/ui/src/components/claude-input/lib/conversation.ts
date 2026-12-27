@@ -1,7 +1,7 @@
 // Its imports come by their path rather than through @/, and with their extension, so the
 // tests beside this file, which Node runs, can load it.
 import type { Answer, ChatMessage } from '../../../lib/bridge.ts';
-import type { WaitingMessage } from './interfaces/WaitingMessage.ts';
+import type { UserMessageContent } from '../../../lib/interfaces/UserMessageContent.ts';
 
 // What a chat's conversation becomes as claude's answers come into it (see take in
 // ClaudeInput.tsx), and how the chat shows it while a message of yours waits.
@@ -28,7 +28,7 @@ export class Conversation {
   // waits for the session's turn to run (see ConcurrencyLimit): with the message at its end,
   // where it stays once it goes. One you sent before the chat opened, at openedAt (a
   // Date.now() time), is drawn in place, as the rest of the conversation is.
-  static withWaiting(messages: ChatMessage[], message: WaitingMessage, openedAt: number): ChatMessage[] {
+  static withWaiting(messages: ChatMessage[], message: UserMessageContent, openedAt: number): ChatMessage[] {
     return [...messages, { ...message, role: 'user', ...(message.at < openedAt ? { restored: true } : {}) }];
   }
 

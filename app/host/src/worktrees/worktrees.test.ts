@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import type { FileTexts } from '../interfaces/FileTexts.ts';
 import type { MadeWorktree } from '../interfaces/MadeWorktree.ts';
 import { Worktrees } from './worktrees.ts';
 
@@ -52,7 +53,7 @@ function read(folder: string, name: string) {
 // The files in folder, but git's own, each by its path in folder, with / between folders,
 // and what it holds.
 function files(folder: string) {
-  const found: Record<string, string> = {};
+  const found: FileTexts = {};
   for (const name of fs.readdirSync(folder, { recursive: true, encoding: 'utf8' })) {
     if (name.split(path.sep)[0] === '.git' || !fs.statSync(path.join(folder, name)).isFile()) continue;
     found[name.split(path.sep).join('/')] = read(folder, name);

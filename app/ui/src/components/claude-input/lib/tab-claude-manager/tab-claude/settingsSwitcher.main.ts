@@ -2,10 +2,10 @@
 // level that the claude a chat works with (see TabClaude in tabClaude.main.ts) works with
 // now, and switching it, as it runs, to those each message goes with.
 import type { ModelPick } from '../../../../../lib/bridge.ts';
+import type { SwitchableClaude } from './interfaces/SwitchableClaude.main.ts';
+import type { RootReportingHost } from './interfaces/RootReportingHost.main.ts';
 import { ModelSettings } from '../../model-settings/modelSettings.main.ts';
 import { PermissionModes } from '../../permission-mode/permissionModes.ts';
-import type { RootCheckedHost } from './interfaces/RootCheckedHost.main.ts';
-import type { SwitchableClaude } from './interfaces/SwitchableClaude.main.ts';
 
 export class SettingsSwitcher {
   // What the chat is told of a message that goes in Bypass Permissions, which claude
@@ -13,7 +13,7 @@ export class SettingsSwitcher {
   private static readonly NO_BYPASS_AS_ROOT = "Claude Code doesn't allow Bypass Permissions as root, which it runs as on this host. Pick another permission mode, then send the message again.";
 
   private readonly claude: SwitchableClaude;
-  private readonly host?: RootCheckedHost;
+  private readonly host?: RootReportingHost;
   // The permission mode as claude names it (see claudeMode), as it last said.
   private currentMode: string;
   // The model and effort level, as picked for the chat's messages, each left out while it's
@@ -22,7 +22,7 @@ export class SettingsSwitcher {
 
   // For claude, on host or on the local machine, which starts in the permission mode mode, as
   // claude names it, with the model and effort level picked (pick).
-  constructor(claude: SwitchableClaude, mode: string, pick: ModelPick, host?: RootCheckedHost) {
+  constructor(claude: SwitchableClaude, mode: string, pick: ModelPick, host?: RootReportingHost) {
     this.claude = claude;
     this.host = host;
     this.currentMode = mode;

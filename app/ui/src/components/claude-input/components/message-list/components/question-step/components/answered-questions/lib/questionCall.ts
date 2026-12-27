@@ -1,4 +1,5 @@
 import type { ToolStep } from '../../../../../../../../../lib/bridge.ts';
+import type { JsonObject } from '../../../../../../../../../lib/interfaces/JsonObject.ts';
 
 // A question Claude asked, as its call's step keeps it, for what the conversation shows
 // once it's over: its header and its text.
@@ -17,7 +18,7 @@ export class QuestionCall {
       if (!each || typeof each !== 'object') return [];
       // A question as the step keeps it, saved or from the main process, whose fields are
       // each checked before use.
-      const { header, question } = each as Record<string, unknown>;
+      const { header, question } = each as JsonObject;
       return typeof question === 'string' ? [{ header: typeof header === 'string' ? header : '', question }] : [];
     });
   }

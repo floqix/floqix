@@ -13,7 +13,12 @@ export type BackgroundCommandCall = ToolStep & { background: BackgroundCommand }
 export class BackgroundCommands {
   // Where a command comes in a list of them (see inListOrder): those running first, then
   // those that failed, then the rest, as the agent map orders its subagents.
-  private static readonly LIST_PLACE: Record<BackgroundCommand['state'], number> = { running: 0, failed: 1, finished: 2, stopped: 2 };
+  private static readonly LIST_PLACE = new Map([
+    ['running', 0],
+    ['failed', 1],
+  ]);
+  // Where the rest come: finished or stopped, or a state a newer claude has that isn't above.
+  private static readonly REST_PLACE = 2;
 
   // Whether step is a command that ran in the background, typed as exactly that.
   static isBackgroundCommandCall(step: Step): step is BackgroundCommandCall {
@@ -44,8 +49,13 @@ export class BackgroundCommands {
   // first, then those that failed, then the rest, each the last to end first.
   static inListOrder(commands: BackgroundCommandCall[]): BackgroundCommandCall[] {
     return [...commands].sort(
-      (a, b) => BackgroundCommands.LIST_PLACE[a.background.state] - BackgroundCommands.LIST_PLACE[b.background.state] || BackgroundCommands.byTime(a, b),
+      (a, b) => BackgroundCommands.placeOf(a) - BackgroundCommands.placeOf(b) || BackgroundCommands.byTime(a, b),
     );
+  }
+
+  // Where command comes in a list of them (see LIST_PLACE).
+  private static placeOf(command: BackgroundCommandCall) {
+    return BackgroundCommands.LIST_PLACE.get(command.background.state) ?? BackgroundCommands.REST_PLACE;
   }
 
   // What a command is called: the description Claude gave it, or else its command line.

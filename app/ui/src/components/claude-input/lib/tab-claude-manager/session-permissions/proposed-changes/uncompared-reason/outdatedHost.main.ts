@@ -4,9 +4,10 @@
 import type { Host } from '../../../../../../../lib/bridge.ts';
 import { HostUpdateWords } from '../../../../../../../lib/hostUpdateWords.ts';
 import { UnreadFile } from './unreadFile.main.ts';
+import type { ToolInput } from '../../../../../../../lib/interfaces/ToolInput.ts';
 
 export class OutdatedHost extends UnreadFile {
-  override note(input: Record<string, unknown>, name: string, shown: string, host?: Host) {
+  override note(input: ToolInput, name: string, shown: string, host?: Host) {
     if (!host) return super.note(input, name, shown, host);
     return `${HostUpdateWords.tooOld(host, "compare Claude's changes with its files")} Until then, ${shown}`;
   }

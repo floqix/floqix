@@ -10,7 +10,6 @@ import { CommandsDialog } from './components/commands-dialog/CommandsDialog';
 import { HostOfflineBanner } from './components/HostOfflineBanner';
 import { MessageList } from './components/message-list/MessageList';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
-import type { ProjectFolderSettings } from '@/lib/interfaces/ProjectFolderSettings';
 import { StepText } from './components/step-text/StepText';
 import { RollbackDialog } from './components/RollbackDialog';
 import { TextBox } from './components/text-box/TextBox';
@@ -19,7 +18,6 @@ import type { SwitchedMode } from './lib/interfaces/SwitchedMode';
 import type { TakenBackMessage } from './lib/interfaces/TakenBackMessage';
 import type { OpenedCommandCard } from './lib/interfaces/OpenedCommandCard';
 import type { ResentMessage } from './lib/interfaces/ResentMessage';
-import type { WrittenMessage } from './lib/interfaces/WrittenMessage';
 import { BackgroundCalls } from './lib/backgroundCalls';
 import { BackgroundCommands, type BackgroundCommandCall } from './lib/backgroundCommands';
 import { BridgeRequest } from './lib/bridgeRequest';
@@ -58,6 +56,7 @@ import type {
   PermissionAnswer,
   PermissionRequest,
   Project,
+  ProjectFolderSettings,
   QuestionsAnswer,
   ReportedArtifact,
   RunRunEvent,
@@ -72,6 +71,7 @@ import { IdSource } from '@/lib/idSource';
 import type { HeldAnswer } from '@/lib/interfaces/HeldAnswer';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import type { MessageToQueue } from '@/lib/interfaces/MessageToQueue';
+import type { WrittenMessage } from '@/lib/interfaces/WrittenMessage';
 import { KeysPressedOutside } from '@/lib/keysPressedOutside';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { RestoredChats } from '@/lib/restoredChats';

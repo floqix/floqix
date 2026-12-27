@@ -10,9 +10,9 @@
 // several picks joined with ", ", or what you typed; or with response, a reply of your own
 // in place of answering them, which Claude reads as "The user responded: ...". It reports
 // the same beside the call's result (its tool_use_result).
-import type { AskedQuestion, QuestionOption } from '../../../lib/bridge.ts';
+import type { AskedQuestion, QuestionAnswers, QuestionOption, QuestionsReply, ToolInput } from '../../../lib/bridge.ts';
+import type { JsonObject } from '../../../lib/interfaces/JsonObject.ts';
 import type { ToolUseResult } from '../../../lib/claude-client/interfaces/ToolUseResult.main.ts';
-import type { QuestionsReply } from './interfaces/QuestionsReply.main.ts';
 
 export class AskedQuestions {
   // The tool that asks you questions.
@@ -31,7 +31,7 @@ export class AskedQuestions {
   // The questions in what Claude called AskUserQuestion with (input), as the chat asks
   // them, each option with its preview when it has one; or undefined when it holds none
   // that can be asked: a question needs its text and an option needs its label.
-  static of(input?: Record<string, unknown>) {
+  static of(input?: ToolInput) {
     const questions = Array.isArray(input?.questions) ? input.questions : [];
     const asked = questions.slice(0, AskedQuestions.MAX_QUESTIONS).flatMap((each) => {
       const question = AskedQuestions.questionOf(each);
@@ -42,7 +42,7 @@ export class AskedQuestions {
 
   // What a question's step keeps of what Claude called the tool with (input): the
   // questions without their previews, which only asking them needs.
-  static stepInput(input?: Record<string, unknown>): Record<string, unknown> {
+  static stepInput(input?: ToolInput): ToolInput {
     const questions = AskedQuestions.of(input);
     if (!questions) return {};
     return {
@@ -81,13 +81,13 @@ export class AskedQuestions {
     if (entries.length === 0 || entries.length > AskedQuestions.MAX_QUESTIONS) return undefined;
     if (!entries.every(([, answer]) => typeof answer === 'string')) return undefined;
     // Each answer was just checked to be a text, which TypeScript can't carry over.
-    return { answers: Object.fromEntries(entries) as Record<string, string> };
+    return { answers: Object.fromEntries(entries) as QuestionAnswers };
   }
 
   // What Claude called the tool with (input), given back to claude with your answer
   // (reply): with answers beside the questions, or with response, your reply in place of
   // answering them (see the top of this file).
-  static withAnswer(reply: QuestionsReply, input?: Record<string, unknown>): Record<string, unknown> {
+  static withAnswer(reply: QuestionsReply, input?: ToolInput): ToolInput {
     return { ...input, answers: reply.answers ?? {}, ...(reply.reply !== undefined && { response: reply.reply }) };
   }
 
@@ -96,7 +96,7 @@ export class AskedQuestions {
   private static questionOf(value: unknown) {
     if (!value || typeof value !== 'object') return undefined;
     // An object from claude's JSON, each of whose fields is checked before use.
-    const fields = value as Record<string, unknown>;
+    const fields = value as JsonObject;
     const question = AskedQuestions.text(fields.question, AskedQuestions.MAX_TEXT);
     const options = (Array.isArray(fields.options) ? fields.options : []).slice(0, AskedQuestions.MAX_OPTIONS).flatMap((each) => {
       const option = AskedQuestions.optionOf(each);
@@ -111,7 +111,7 @@ export class AskedQuestions {
   private static optionOf(value: unknown) {
     if (!value || typeof value !== 'object') return undefined;
     // An object from claude's JSON, each of whose fields is checked before use.
-    const fields = value as Record<string, unknown>;
+    const fields = value as JsonObject;
     const label = AskedQuestions.text(fields.label, AskedQuestions.MAX_TEXT);
     if (!label) return undefined;
     const option: QuestionOption = { label, description: AskedQuestions.text(fields.description, AskedQuestions.MAX_TEXT) ?? '' };

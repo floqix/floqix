@@ -2,9 +2,10 @@
 // the app couldn't read the file, wherever it is (see UncomparedReason).
 import type { Host } from '../../../../../../../lib/bridge.ts';
 import { UncomparedReason } from './uncomparedReason.main.ts';
+import type { ToolInput } from '../../../../../../../lib/interfaces/ToolInput.ts';
 
 export class UnreadFile extends UncomparedReason {
-  reason(_input: Record<string, unknown>, name: string, host?: Host) {
+  reason(_input: ToolInput, name: string, host?: Host) {
     return `The app couldn't read ${name}${host ? ` on ${host.name}` : ''} to compare`;
   }
 }

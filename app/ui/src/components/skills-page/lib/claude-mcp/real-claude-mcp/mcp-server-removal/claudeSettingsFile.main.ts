@@ -4,9 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ClaudeConfigFolder } from '../../../../../../lib/claudeConfigFolder.main.ts';
-
-// Claude Code's settings, as read from their file: an object, whose keys are kept.
-export type ClaudeSettings = Record<string, unknown>;
+import type { ClaudeCodeSettings } from './ClaudeCodeSettings.main.ts';
 
 export class ClaudeSettingsFile {
   // Its path: settings.json in Claude Code's own folder.
@@ -16,7 +14,7 @@ export class ClaudeSettingsFile {
 
   // The settings in file, or none when there's no file, or nothing in it. Throws when the
   // file can't be read, or doesn't hold an object of settings.
-  static read(file: string): ClaudeSettings {
+  static read(file: string): ClaudeCodeSettings {
     let text: string;
     try {
       text = fs.readFileSync(file, 'utf8');
@@ -37,7 +35,7 @@ export class ClaudeSettingsFile {
   // the file as it changes, never reads half of it. A file that links to another is
   // written where it links to, so the link stays, and with the other's permissions. The
   // file's folder is made first when it isn't there.
-  static write(file: string, settings: ClaudeSettings) {
+  static write(file: string, settings: ClaudeCodeSettings) {
     const target = fs.existsSync(file) ? fs.realpathSync(file) : file;
     const mode = fs.existsSync(target) ? fs.statSync(target).mode : undefined;
     fs.mkdirSync(path.dirname(target), { recursive: true });
@@ -55,7 +53,7 @@ export class ClaudeSettingsFile {
   }
 
   // Whether value is an object of settings, rather than a list or a value.
-  private static isSettings(value: unknown): value is ClaudeSettings {
+  private static isSettings(value: unknown): value is ClaudeCodeSettings {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
   }
 }

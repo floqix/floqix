@@ -16,6 +16,7 @@ import { TextComparison } from './textComparison.main.ts';
 import { TruncatedPatch } from './truncatedPatch.main.ts';
 import type { UncomparedReason } from './uncompared-reason/uncomparedReason.main.ts';
 import { UncomparedReasons } from './uncompared-reason/uncomparedReasons.main.ts';
+import type { ToolInput } from '../../../../../../lib/interfaces/ToolInput.ts';
 
 export class ProposedChanges {
   private readonly files: SessionFiles;
@@ -43,7 +44,7 @@ export class ProposedChanges {
 
   // The change that a call of Claude's (input) makes to file, which the chat calls path, compared
   // with what the file holds now, where it can be.
-  private async compared(input: Record<string, unknown>, file: unknown, path: string): Promise<ProposedChange> {
+  private async compared(input: ToolInput, file: unknown, path: string): Promise<ProposedChange> {
     if (typeof file !== 'string') return this.uncompared(input, path, UncomparedReasons.UNREAD);
     const { text, unavailable } = await this.files.read(file);
     const isNew = unavailable === 'not-found';
@@ -66,7 +67,7 @@ export class ProposedChanges {
   // The change as Claude's call has it (input), which couldn't be compared with the file because of
   // why: the whole of what it writes, as unchanged lines, as nothing says which of them are, or
   // what an edit replaces and with what.
-  private uncompared(input: Record<string, unknown>, path: string, why: UncomparedReason): ProposedChange {
+  private uncompared(input: ToolInput, path: string, why: UncomparedReason): ProposedChange {
     const lines = WriteDiff.callPatchLines(input);
     const isWhole = typeof input.content === 'string' || typeof input.new_source === 'string';
     return {

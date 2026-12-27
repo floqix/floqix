@@ -4,6 +4,7 @@ import type { Checkbox } from 'radix-ui';
 import { ReorderList } from '@/components/common/reorder-list/ReorderList';
 import type { Sessions } from '@/components/sidebar/services/sessions/sessions';
 import type { Project, Task } from '@/lib/bridge';
+import type { TaskContents } from '@/lib/interfaces/TaskContents';
 import { ColumnArea } from '@/lib/columnArea';
 import { ToDoNote } from '@/lib/toDoNote';
 import { ColumnHeaders } from './components/column-headers/ColumnHeaders';
@@ -67,7 +68,7 @@ interface TasksPageProps {
   onCreateTask: (name: string) => void;
   onOpenTask: (id: number) => void;
   onOpenSession: (id: number) => void;
-  onChangeTasks: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
+  onChangeTasks: (ids: number[], changes: Partial<TaskContents>) => void;
   onMoveTask: (id: number, overId: number) => void;
   onDeleteTasks: (ids: number[]) => void;
 }
@@ -140,7 +141,7 @@ export function TasksPage({
     setSelected([]);
   }
 
-  function handleChangeSelected(changes: Partial<Omit<Task, 'id'>>) {
+  function handleChangeSelected(changes: Partial<TaskContents>) {
     onChangeTasks(selectedIds, changes);
   }
 

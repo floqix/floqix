@@ -1,5 +1,5 @@
 import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
-import type { QuestionsReply } from './QuestionsReply.main.ts';
+import type { QuestionsReply } from '../../../../lib/bridge.ts';
 
 // The claude that works on a run, as the run hands it what you do meanwhile (see ClaudeRun, and
 // TabClaude, which is one).

@@ -116,7 +116,7 @@
 // such as a request that the API refuses, goes to what watches that (see HostHealthSignals).
 import crypto from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { AnswerContent, Artifact, ArtifactRunEvent, BackgroundRunEvent, BusyRunEvent, ModelPick, SlashCommand, Step, TaskOutput, ToolStep } from '../../../../../lib/bridge.ts';
+import type { AnswerContent, Artifact, ArtifactRunEvent, BackgroundRunEvent, BusyRunEvent, ModelPick, QuestionsReply, SlashCommand, Step, TaskOutput, ToolStep } from '../../../../../lib/bridge.ts';
 import { AppMcpServer } from '../../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import type { ClaudeCli } from '../../../../../lib/claude-cli/claudeCli.main.ts';
 import { ClaudeClient, type MessageContent } from '../../../../../lib/claude-client/claudeClient.main.ts';
@@ -136,7 +136,6 @@ import { ClaudeSteps } from './claude-steps/claudeSteps.main.ts';
 import { ClaudeStart } from '../claude-start/claudeStart.main.ts';
 import { ForkPoints } from './forkPoints.main.ts';
 import { contextOf } from '../../../components/text-box/components/context-meter/ContextMeter.main.ts';
-import type { QuestionsReply } from '../../interfaces/QuestionsReply.main.ts';
 import type { ChatPage } from '../../chat-page/chatPage.main.ts';
 import { ChatRuns } from '../../chat-runs/chatRuns.main.ts';
 import type { ClaudeRun } from '../../chat-runs/claudeRun.main.ts';

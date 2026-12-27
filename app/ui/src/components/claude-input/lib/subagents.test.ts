@@ -118,7 +118,7 @@ test('a subagent you stopped never failed', () => {
 });
 
 // A subagent in the background, after its call returned, in the state claude last said.
-function inBackground(id: string, state: NonNullable<ToolStep['agent']>['state'], activity?: string) {
+function inBackground(id: string, state: string, activity?: string) {
   return agent(id, 'done', { agent: { startedAt: 0, background: true, state, ...(activity && { activity }) } });
 }
 

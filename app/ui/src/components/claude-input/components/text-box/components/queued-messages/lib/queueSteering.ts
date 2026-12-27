@@ -5,7 +5,7 @@ import { ChangeNotifier } from '@/lib/changeNotifier';
 
 // The queued messages on their way into Claude's turn, by ID, and why steering one
 // failed.
-type Steers = { underWay: Set<string>; errors: Record<string, string> };
+type Steers = { underWay: Set<string>; errors: Map<string, string> };
 
 // What a message takes once it's on its way: it, with when it went (at).
 type OnSteered = (message: QueuedMessage & { at: number }) => void;
@@ -19,7 +19,7 @@ type OnSteered = (message: QueuedMessage & { at: number }) => void;
 export class QueueSteering {
   // The steers under way and those that failed, and what has the queue drawn again when
   // they change.
-  private now: Steers = { underWay: new Set(), errors: {} };
+  private now: Steers = { underWay: new Set(), errors: new Map() };
   private readonly changes = new ChangeNotifier();
   // The id of the press of Ctrl/Cmd+Enter that last steered the next message.
   private steeredNextFor: number;
@@ -62,12 +62,13 @@ export class QueueSteering {
   async steer(message: QueuedMessage, onSteered: OnSteered, runId?: string) {
     const id = message.id;
     if (runId === undefined || this.now.underWay.has(id)) return;
-    const { [id]: _, ...errors } = this.now.errors;
+    const errors = new Map(this.now.errors);
+    errors.delete(id);
     this.change({ underWay: new Set(this.now.underWay).add(id), errors });
     const { error } = await SteerMessage.send(runId, message, onSteered);
     const underWay = new Set(this.now.underWay);
     underWay.delete(id);
-    this.change({ underWay, errors: error ? { ...this.now.errors, [id]: error } : this.now.errors });
+    this.change({ underWay, errors: error ? new Map(this.now.errors).set(id, error) : this.now.errors });
   }
 
   // Whether the message with the ID id is on its way.
@@ -77,12 +78,12 @@ export class QueueSteering {
 
   // Why steering the message with the ID id failed, if it did.
   errorOf(id: string) {
-    return this.now.errors[id];
+    return this.now.errors.get(id);
   }
 
   // Forgets why steers failed.
   private forgetErrors() {
-    this.change({ ...this.now, errors: {} });
+    this.change({ ...this.now, errors: new Map() });
   }
 
   // Whether a press of Ctrl/Cmd+Enter, by its ID (press), is one the queue hasn't steered
