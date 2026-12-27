@@ -39,9 +39,10 @@ test('typing after the slash narrows the list, and Tab puts the command picked i
   const app = await AppFolders.make(t).startApp({ claude: [new Turn().reply('Done.').lines] });
   await app.click({ name: 'Prompt' });
   await app.type('/co');
-  await app.find({ selector: '[role="option"][aria-selected="true"]', pattern: /^\/compact/ });
+  await app.find({ selector: '[role="option"][aria-selected="true"]', pattern: /^\/code-review/ });
 
   // When
+  await app.press('ArrowDown');
   await app.press('ArrowDown');
   await app.press('Tab');
   await app.waitUntilGone({ selector: '[role="listbox"]' });

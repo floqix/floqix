@@ -15,7 +15,7 @@ export class InitializeControlRequestHandler extends ControlRequestHandler {
     { name: 'usage', description: 'Show plan usage limits', argumentHint: '', aliases: ['cost', 'stats'], builtin: true },
     {
       name: 'code-review',
-      description: 'Review the current diff or a PR for bugs. Use it when the user asks for a review of a change.',
+      description: 'Use when the user asks for a review of a change: finds the bugs in the current diff or a PR.',
       menuDescription: 'Review the current diff or a PR for bugs',
       argumentHint: '[low|medium|high|xhigh|max] [--fix] [--comment]',
       aliases: ['review'],
