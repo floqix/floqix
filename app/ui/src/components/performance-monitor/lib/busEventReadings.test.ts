@@ -2,7 +2,7 @@
 // runs them.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import type { BusEventsReading } from '../../../lib/bridge.ts';
+import type { BusEventsReading, BusEventsUpdate } from '../../../lib/bridge.ts';
 import { ChangeNotifier } from '../../../lib/changeNotifier.ts';
 import { BusEventReadings } from './busEventReadings.ts';
 
@@ -39,7 +39,7 @@ async function readAgain(t: TestContext) {
 
 test('lists the newest 100 events at first', async (t) => {
   // Given
-  const readings = new BusEventReadings(async (limit) => reading(250, limit));
+  const readings = new BusEventReadings(async (limit) => ({ reading: reading(250, limit) }));
 
   // When
   await open(t, readings);
@@ -51,7 +51,7 @@ test('lists the newest 100 events at first', async (t) => {
 
 test('lists 100 more as soon as you ask for them', async (t) => {
   // Given
-  const readings = new BusEventReadings(async (limit) => reading(250, limit));
+  const readings = new BusEventReadings(async (limit) => ({ reading: reading(250, limit) }));
   await open(t, readings);
 
   // When
@@ -64,7 +64,7 @@ test('lists 100 more as soon as you ask for them', async (t) => {
 test('still lists the oldest event that it did once new ones have come', async (t) => {
   // Given
   let count = 250;
-  const readings = new BusEventReadings(async (limit) => reading(count, limit));
+  const readings = new BusEventReadings(async (limit) => ({ reading: reading(count, limit) }));
   await open(t, readings);
 
   // When
@@ -78,7 +78,7 @@ test('still lists the oldest event that it did once new ones have come', async (
 test('lists the newest 100 events once hosts that answered later have more than were there', async (t) => {
   // Given
   let count = 5;
-  const readings = new BusEventReadings(async (limit) => reading(count, limit));
+  const readings = new BusEventReadings(async (limit) => ({ reading: reading(count, limit) }));
   await open(t, readings);
 
   // When
@@ -94,7 +94,7 @@ test('asks for 100 events more than it lists, and says which reading it has', as
   const asked: [number, string | undefined][] = [];
   const readings = new BusEventReadings(async (limit, seen) => {
     asked.push([limit, seen]);
-    return reading(250, limit);
+    return { reading: reading(250, limit) };
   });
   await open(t, readings);
   readings.showOlder();
@@ -112,7 +112,7 @@ test('asks for 100 events more than it lists, and says which reading it has', as
 test('has the page drawn again only for a reading that differs from the last', async (t) => {
   // Given
   let count = 5;
-  const readings = new BusEventReadings(async (limit, seen) => (seen === reading(count, limit).revision ? null : reading(count, limit)));
+  const readings = new BusEventReadings(async (limit, seen) => (seen === reading(count, limit).revision ? {} : { reading: reading(count, limit) }));
   await open(t, readings);
   const drawn: number[] = [];
   t.mock.method(ChangeNotifier.prototype, 'notify', () => drawn.push(readings.listed().length));
@@ -128,13 +128,13 @@ test('has the page drawn again only for a reading that differs from the last', a
 
 test('passes over an answer that comes once the tab has closed', async (t) => {
   // Given
-  const answer = Promise.withResolvers<BusEventsReading>();
+  const answer = Promise.withResolvers<BusEventsUpdate>();
   const readings = new BusEventReadings(() => answer.promise);
   const close = await open(t, readings);
 
   // When
   close();
-  answer.resolve(reading(5, 200));
+  answer.resolve({ reading: reading(5, 200) });
   await answered();
 
   // Then
@@ -154,8 +154,8 @@ test("says why the events couldn't be read", async (t) => {
 
 test("has no problem once the events that couldn't be read could be, though nothing in them has changed", async (t) => {
   // Given
-  const answers = [() => reading(5, 200), () => Promise.reject(new Error('it stopped')), () => null];
-  const readings = new BusEventReadings(async () => (answers.shift() ?? (() => null))());
+  const answers = [() => ({ reading: reading(5, 200) }), () => Promise.reject(new Error('it stopped')), () => ({})];
+  const readings = new BusEventReadings(async () => (answers.shift() ?? (() => ({})))());
   await open(t, readings);
   await readAgain(t);
 

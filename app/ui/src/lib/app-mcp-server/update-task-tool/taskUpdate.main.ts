@@ -3,7 +3,7 @@
 // what that changes of the task as it is.
 import type { Task } from '../../bridge.ts';
 import type { ClaudeTaskChanges } from '../../savedTasks.main.ts';
-import { TaskFields } from '../../taskFields.ts';
+import { TaskPriorities } from '../../task-priority/taskPriorities.ts';
 import type { ProjectFinder } from '../projectFinder.main.ts';
 import { SetTaskStatusTool } from '../setTaskStatusTool.main.ts';
 import { TaskName } from '../taskName.main.ts';
@@ -11,7 +11,7 @@ import { ToolInput } from '../toolInput.main.ts';
 
 export class TaskUpdate {
   // The priorities Claude may give, by the names the Tasks page shows.
-  static readonly PRIORITIES = TaskFields.PRIORITIES.map(({ label }) => label);
+  static readonly PRIORITIES = TaskPriorities.ALL.map(({ label }) => label);
 
   // Each field that Claude gave, or undefined for one that stays as it is.
   private readonly name: TaskName | undefined;
@@ -57,6 +57,6 @@ export class TaskUpdate {
 
   // The priority Claude gave, as a task has it, or undefined when there's none by that name.
   private priorityValue() {
-    return TaskFields.PRIORITIES.find(({ label }) => label === this.priority)?.value;
+    return TaskPriorities.ALL.find(({ label }) => label === this.priority)?.text;
   }
 }

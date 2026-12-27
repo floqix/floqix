@@ -8,7 +8,7 @@ import type { TaskRequest } from './TaskRequest.ts';
 import type { FileCheckpoint } from './FileCheckpoint.ts';
 import type { RollbackRequest } from './RollbackRequest.ts';
 import type { ModelOptions } from './ModelOptions.ts';
-import type { SavedSessions } from './SavedSessions.ts';
+import type { LoadedSessions } from './LoadedSessions.ts';
 import type { SavedTabs } from './SavedTabs.ts';
 import type { Chat } from './Chat.ts';
 import type { AppKeyResult, CommitMessageResult, CommitPage, FolderCheck, FolderChoice, HostHealth, HostStatus, HostUpdateResult, HostVersion, MadeWorktree, McpCheck, McpServerChange, PairingRequest, PluginCheck, PluginChange, PreviewPage, RollbackPreview, SavedPaste, SignInState, SignInWay, TaskImageBytes, TaskOutput, Transcription } from '../bridge.ts';
@@ -21,13 +21,13 @@ import type { Project } from './Project.ts';
 import type { Skill } from './Skill.ts';
 import type { SkillSearch } from './SkillSearch.ts';
 import type { SpeechModelStatus } from './SpeechModelStatus.ts';
-import type { BusEventsReading } from './BusEventsReading.ts';
+import type { BusEventsUpdate } from './BusEventsUpdate.ts';
 import type { PerformanceReading } from './PerformanceReading.ts';
 import type { ChannelTraffic } from './ChannelTraffic.ts';
-import type { SessionResourceUsage } from './SessionResourceUsage.ts';
+import type { SessionUsageReading } from './SessionUsageReading.ts';
 import type { UpdateStatus } from './UpdateStatus.ts';
 import type { SlashCommand } from './SlashCommand.ts';
-import type { TaskCustomizations } from './TaskCustomizations.ts';
+import type { TaskCustomizationsLookup } from './TaskCustomizationsLookup.ts';
 
 // What the page can ask the main process, by channel: each request's arguments, and what
 // the main process answers with, which the page gets as a promise.
@@ -45,8 +45,8 @@ export interface Requests {
   'claude:replay-runs': (tabId: number) => void;
   'claude:running-tabs': () => number[];
   'claude:settings': () => ModelOptions | undefined;
-  'claude:slash-commands': (tabId: number, hostId: number | null, folder?: string) => SlashCommand[];
-  'sessions:load': () => SavedSessions | undefined;
+  'claude:slash-commands': (tabId: number, folder?: string, hostId?: number) => SlashCommand[];
+  'sessions:load': () => LoadedSessions;
   'sessions:save-tabs': (tabs: SavedTabs, lastTaken: number) => void;
   'sessions:save-chat': (id: number, chat: Chat) => void;
   'sessions:delete-chat': (id: number) => void;
@@ -78,7 +78,7 @@ export interface Requests {
   'skills:search': (folder: string) => SkillSearch;
   'skills:show-in-folder': (path: string) => void;
   'skills:for-session': (onHost: boolean, folder?: string) => SessionSkill[];
-  'skills:for-task': (hostId: number | null, folder?: string) => TaskCustomizations | null;
+  'skills:for-task': (folder?: string, hostId?: number) => TaskCustomizationsLookup;
   'skills:load-project-skills': (projects: Project[]) => Skill[];
   'skills:check-mcp-servers': () => McpCheck;
   'skills:load-system-mcp-servers': () => McpServer[];
@@ -110,8 +110,8 @@ export interface Requests {
   'window:is-maximized': () => boolean;
   'performance:read': () => PerformanceReading;
   'performance:traffic': () => ChannelTraffic[];
-  'performance:read-bus-events': (limit: number, seen?: string) => BusEventsReading | null;
-  'performance:read-session': (tabId: number) => SessionResourceUsage | null;
+  'performance:read-bus-events': (limit: number, seen?: string) => BusEventsUpdate;
+  'performance:read-session': (tabId: number) => SessionUsageReading;
   'updates:status': () => UpdateStatus;
   'updates:check': () => UpdateStatus;
   'updates:install': (version: string) => UpdateStatus;

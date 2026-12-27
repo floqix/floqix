@@ -1,41 +1,44 @@
 // A mock of a remote host, for the tests of RemoteSetup, which answers each look at it, and
 // each attempt at reconnecting to it or pairing with it, as the test says, and keeps when it
-// was asked, in order.
-import type { PortAnswer } from './portProbe.main.ts';
-import type { RemotePairing, RemoteReconnection } from './remoteHost.main.ts';
+// was asked each, in order.
+import type { ConnectOutcome } from './connect-outcome/connectOutcome.main.ts';
+import { DroppedOutcome } from './connect-outcome/droppedOutcome.main.ts';
+import { PairedOutcome } from './connect-outcome/pairedOutcome.main.ts';
+import { UnknownHostOutcome } from './connect-outcome/unknownHostOutcome.main.ts';
+import { NoAnswer } from './port-answer/noAnswer.main.ts';
+import { OpenPort } from './port-answer/openPort.main.ts';
+import type { PortAnswer } from './port-answer/portAnswer.main.ts';
+import type { SetupHost } from './SetupHost.main.ts';
 
-export class ScriptedHost {
-  readonly asked: { what: 'look' | 'reconnect' | 'pair'; at: number }[] = [];
+export class ScriptedHost implements SetupHost {
+  // When it was looked at, reconnected to and paired with, as Date.now() had it, in order.
+  readonly lookedAt: number[] = [];
+  readonly reconnectedAt: number[] = [];
+  readonly pairedAt: number[] = [];
   // What it answers each time, in turn: the last answer stands for every one after it. The app
   // hasn't paired with it before, unless the test says so.
-  looks: PortAnswer[] = ['open'];
-  reconnections: RemoteReconnection[] = [{ kind: 'unknown' }];
-  pairings: RemotePairing[] = [{ kind: 'paired', reach: 'claude@my-pc:2222 ssh-ed25519 AAAA', user: 'claude' }];
+  looks: PortAnswer[] = [new OpenPort()];
+  reconnections: ConnectOutcome[] = [new UnknownHostOutcome()];
+  pairings: ConnectOutcome[] = [new PairedOutcome('claude@my-pc:2222 ssh-ed25519 AAAA', 'claude')];
 
   async look(_signal: AbortSignal) {
-    this.asked.push({ what: 'look', at: Date.now() });
-    return ScriptedHost.next(this.looks) ?? 'no-answer';
+    this.lookedAt.push(Date.now());
+    return ScriptedHost.next(this.looks) ?? new NoAnswer();
   }
 
   async reconnect(_signal: AbortSignal) {
-    this.asked.push({ what: 'reconnect', at: Date.now() });
-    return ScriptedHost.next(this.reconnections) ?? { kind: 'dropped' };
+    this.reconnectedAt.push(Date.now());
+    return ScriptedHost.next(this.reconnections) ?? new DroppedOutcome();
   }
 
   async pair(_signal: AbortSignal) {
-    this.asked.push({ what: 'pair', at: Date.now() });
-    return ScriptedHost.next(this.pairings) ?? { kind: 'dropped' };
-  }
-
-  // How many times it was asked for what.
-  times(what: 'look' | 'reconnect' | 'pair') {
-    return this.asked.filter((each) => each.what === what).length;
+    this.pairedAt.push(Date.now());
+    return ScriptedHost.next(this.pairings) ?? new DroppedOutcome();
   }
 
   // How long after each attempt at pairing the next one came, in ms.
   betweenPairings() {
-    const attempts = this.asked.filter((each) => each.what === 'pair').map((each) => each.at);
-    return attempts.slice(1).map((at, index) => at - (attempts[index] ?? at));
+    return this.pairedAt.slice(1).map((at, index) => at - (this.pairedAt[index] ?? at));
   }
 
   // The next of answers, or the last again once it's the only one left.

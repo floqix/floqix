@@ -47,7 +47,7 @@ Bridge.handle('skills:for-session', (_event, onHost, folder) => Skills.forSessio
 
 // The skills in each project the page sends, its own projects. Those whose folder or ID isn't
 // as a project's are left out, as they came from the page.
-Bridge.handle('skills:load-project-skills', (_event, projects) => {
+Bridge.handle('skills:load-project-skills', async (_event, projects) => {
   if (!Array.isArray(projects)) return [];
   const valid = projects.filter(
     (project: Project) =>
@@ -64,7 +64,7 @@ Bridge.handle('skills:save', (_event, paths) => {
 // folder picked, if any (see FolderChoice).
 Bridge.handle('skills:choose-folder', (event) => Desktop.pickFolder(event.sender, 'Choose a folder to search for skills'));
 
-Bridge.handle('skills:search', (_event, folder) =>
+Bridge.handle('skills:search', async (_event, folder) =>
   isFolder(folder) ? Skills.search(folder) : { name: '', skills: [], leftOutForOtherTools: 0, leftOutAsTests: 0, stopped: false },
 );
 
@@ -83,13 +83,13 @@ Bridge.handle('skills:load-removed-mcp-servers', () => CLAUDE_MCP.removed());
 // Removes the MCP server the page sends from Claude Code, for every session (see
 // McpServerRemoval). It's one the page was given; its name is still checked, as it goes
 // to claude or into your settings.
-Bridge.handle('skills:remove-mcp-server', (_event, server) => {
+Bridge.handle('skills:remove-mcp-server', async (_event, server) => {
   if (typeof server?.name !== 'string' || server.name === '') return { problem: "Floqix couldn't tell which MCP server to remove." };
   return CLAUDE_MCP.remove(server);
 });
 
 // Has Claude Code load the removed MCP server the page names again.
-Bridge.handle('skills:put-back-mcp-server', (_event, name) => {
+Bridge.handle('skills:put-back-mcp-server', async (_event, name) => {
   if (typeof name !== 'string' || name === '') return { problem: "Floqix couldn't tell which MCP server to put back." };
   return CLAUDE_MCP.putBack(name);
 });
@@ -100,13 +100,13 @@ Bridge.handle('skills:check-plugins', () => CLAUDE_PLUGINS.check());
 
 // Has Claude Code load the plugin the page sends from now on, or no longer (enabled). It's
 // one the page was given; its ID is still checked, as it goes to claude.
-Bridge.handle('skills:set-plugin-enabled', (_event, plugin, enabled) => {
+Bridge.handle('skills:set-plugin-enabled', async (_event, plugin, enabled) => {
   if (typeof plugin?.id !== 'string' || plugin.id === '' || typeof enabled !== 'boolean') return { problem: "Floqix couldn't tell which plugin to change." };
   return CLAUDE_PLUGINS.setEnabled(plugin, enabled);
 });
 
 // Uninstalls the plugin the page sends from Claude Code, for every session.
-Bridge.handle('skills:uninstall-plugin', (_event, plugin) => {
+Bridge.handle('skills:uninstall-plugin', async (_event, plugin) => {
   if (typeof plugin?.id !== 'string' || plugin.id === '') return { problem: "Floqix couldn't tell which plugin to uninstall." };
   return CLAUDE_PLUGINS.uninstall(plugin);
 });

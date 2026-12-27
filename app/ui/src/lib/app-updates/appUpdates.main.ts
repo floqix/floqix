@@ -49,9 +49,9 @@ export class AppUpdates {
 
   // The latest version found so far when it isn't the one running, the recent releases
   // to list, when it last looked and heard back, and whether its last look failed.
-  private static found: AppUpdate | null = null;
+  private static found?: AppUpdate;
   private static releases: AppRelease[] = [];
-  private static checkedAt: number | null = null;
+  private static checkedAt?: number;
   private static failed = false;
 
   // The look under way, which a second ask waits for rather than looking again.
@@ -127,7 +127,7 @@ export class AppUpdates {
   private static async fetchLatest() {
     try {
       const [latest, releases] = await Promise.all([GitHubReleases.latest(), GitHubReleases.list()]);
-      AppUpdates.found = ReleaseCheck.offeredUpdate(latest, AppUpdates.RUNNING);
+      AppUpdates.found = ReleaseCheck.offeredUpdate(latest, AppUpdates.RUNNING) ?? undefined;
       const latestVersion = ReleaseCheck.release(latest)?.version;
       if (releases !== undefined && latestVersion) AppUpdates.releases = RecentReleases.pick(releases, latestVersion, Date.now());
       AppUpdates.checkedAt = Date.now();

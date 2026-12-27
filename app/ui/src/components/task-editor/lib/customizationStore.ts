@@ -25,20 +25,20 @@ export class CustomizationStore {
   // What the last project known gives Claude, which may be the one picked before this one.
   private lastProject: ProjectCustomizations | undefined;
   private folder: string | undefined;
-  private hostId: number | null = null;
+  private hostId?: number;
   private readonly changes = new ChangeNotifier();
   // The read under way, so the answer to one asked before a change is dropped.
   private reading: object | undefined;
 
   // The store of the page that calls it, for a task whose project is in folder, or undefined
-  // for No project, on the host with the ID hostId, or null for the local machine, made once
-  // for it, which draws the page again each time what Claude would have changes.
-  static useCustomizationStore(hostId: number | null, folder?: string): CustomizationStore {
+  // for No project, on the host with the ID hostId, or undefined for the local machine, made
+  // once for it, which draws the page again each time what Claude would have changes.
+  static useCustomizationStore(folder?: string, hostId?: number): CustomizationStore {
     const made = useRef<CustomizationStore | null>(null);
     made.current ??= new CustomizationStore();
     const store = made.current;
     ChangeNotifier.useChanges(store.changes);
-    useEffect(() => store.readFor(hostId, folder), [store, folder, hostId]);
+    useEffect(() => store.readFor(folder, hostId), [store, folder, hostId]);
     return store;
   }
 
@@ -71,7 +71,7 @@ export class CustomizationStore {
     this.read();
   };
 
-  private readFor(hostId: number | null, folder?: string) {
+  private readFor(folder?: string, hostId?: number) {
     this.folder = folder;
     this.hostId = hostId;
     this.change(CustomizationStore.known.get(this.key()) ?? 'loading');
@@ -83,8 +83,8 @@ export class CustomizationStore {
     const key = this.key();
     this.reading = reading;
     window.skills
-      .forTask(this.hostId, this.folder)
-      .then((customizations) => {
+      .forTask(this.folder, this.hostId)
+      .then(({ customizations }) => {
         if (customizations) CustomizationStore.known.set(key, customizations);
         if (this.reading === reading) this.change(CustomizationStore.known.get(key) ?? 'unreadable');
       })
