@@ -9,10 +9,10 @@ const GB = 2 ** 30;
 
 // Has each of folders be on a disk of its own in the test t, 100 GB big, with that many bytes free
 // and all of its inodes, but for the share that inodes gives.
-function mockDisks(t: TestContext, folders: Record<string, number>, inodes: Record<string, number> = {}) {
+function mockDisks(t: TestContext, folders: Map<string, number>, inodes = new Map<string, number>()) {
   t.mock.method(fs.promises, 'statfs', async (folder: string) => {
-    const free = folders[folder];
-    return { type: 0, bsize: 1, frsize: 1, blocks: 100 * GB, bfree: free, bavail: free, files: 1000, ffree: 1000 * (inodes[folder] ?? 1) };
+    const free = folders.get(folder) ?? 0;
+    return { type: 0, bsize: 1, frsize: 1, blocks: 100 * GB, bfree: free, bavail: free, files: 1000, ffree: 1000 * (inodes.get(folder) ?? 1) };
   });
 }
 
@@ -30,7 +30,7 @@ test('passes where there’s room and a file can be written', async () => {
 
 test('says how much is free on the disk with the least', async (t) => {
   // Given
-  mockDisks(t, { '/home': 40 * GB, '/data': 5 * GB, '/config': 30 * GB });
+  mockDisks(t, new Map([['/home', 40 * GB], ['/data', 5 * GB], ['/config', 30 * GB]]));
   const check = new DiskCheck(['/home', '/data', '/config'], []);
 
   // When
@@ -53,7 +53,7 @@ test('leaves no file behind', async () => {
 
 test('fails when under 1 GB is free', async (t) => {
   // Given
-  mockDisks(t, { '/home': 40 * GB, '/data': GB - 1 });
+  mockDisks(t, new Map([['/home', 40 * GB], ['/data', GB - 1]]));
   const check = new DiskCheck(['/home', '/data'], []);
 
   // When
@@ -65,7 +65,7 @@ test('fails when under 1 GB is free', async (t) => {
 
 test('fails when under 1% of the inodes are free, on any of the disks', async (t) => {
   // Given
-  mockDisks(t, { '/home': 40 * GB, '/data': 5 * GB }, { '/home': 0.005 });
+  mockDisks(t, new Map([['/home', 40 * GB], ['/data', 5 * GB]]), new Map([['/home', 0.005]]));
   const check = new DiskCheck(['/home', '/data'], []);
 
   // When

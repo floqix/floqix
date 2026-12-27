@@ -1,6 +1,7 @@
 // A request that came in on a connection, read from its line of JSON and checked to be one:
 // its ID, its method and its params, which each request's own input checks further (see
 // RequestParams).
+import type { JsonObject } from '../../interfaces/JsonObject.ts';
 import { InvalidRequest } from './invalidRequest.ts';
 
 export class IncomingRequest {
@@ -9,9 +10,9 @@ export class IncomingRequest {
   // nothing else reads it.
   readonly id: unknown;
   readonly method: string;
-  readonly params: Record<string, unknown>;
+  readonly params: JsonObject;
 
-  private constructor(id: unknown, method: string, params: Record<string, unknown>) {
+  private constructor(id: unknown, method: string, params: JsonObject) {
     this.id = id;
     this.method = method;
     this.params = params;
@@ -36,7 +37,7 @@ export class IncomingRequest {
     }
   }
 
-  private static isObject(value: unknown): value is Record<string, unknown> {
+  private static isObject(value: unknown): value is JsonObject {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
   }
 }
