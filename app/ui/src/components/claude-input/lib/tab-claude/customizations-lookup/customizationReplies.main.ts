@@ -28,7 +28,7 @@ export class CustomizationReplies {
 
   // The IDs of the plugins that the project's settings enable, such as chart-tools@acme,
   // from what claude says of its settings (settings), installed or not.
-  static enabledPlugins(settings: SettingsReply | undefined): string[] {
+  static enabledPlugins(settings?: SettingsReply): string[] {
     return CustomizationReplies.objectsIn(settings?.sources)
       .filter(({ source }) => CustomizationReplies.PROJECT_SETTINGS.has(source))
       .flatMap((source) => Object.entries(CustomizationReplies.objectOf(CustomizationReplies.objectOf(source.settings).enabledPlugins)))
@@ -40,7 +40,7 @@ export class CustomizationReplies {
   // (settings), of its MCP servers (reported) and of the plugins that loaded (loaded). Of
   // the commands, a message can use the skills and the plugins' skills, but not Claude
   // Code's own commands or MCP servers' prompts, so only those are skills here.
-  static customizations(start: InitializeReply, settings: SettingsReply | undefined, reported: ClaudeMcpServer[] | undefined, loaded: PluginsReply | undefined): TaskCustomizations {
+  static customizations(start: InitializeReply, settings?: SettingsReply, reported?: ClaudeMcpServer[], loaded?: PluginsReply): TaskCustomizations {
     const skills = SlashCommandReplies.commandsOf(start.commands).filter(({ kind }) => kind === 'skill' || kind === 'plugin');
     const plugins = CustomizationReplies.projectPlugins(loaded, CustomizationReplies.enabledPlugins(settings));
     const mcpServers = CustomizationReplies.projectMcpServers(reported ?? [], plugins);
