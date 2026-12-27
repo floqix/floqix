@@ -38,11 +38,11 @@ test('a commit is read with its hash in lower case and its title on one line', (
   };
 
   // When
-  const artifact = ArtifactReport.read(input);
+  const check = ArtifactReport.read(input);
 
   // Then
   const expected = { kind: 'commit', sha: '3f2a9c1', title: 'Send people back where they were after signing in', branch: 'fix-sign-in-redirect' };
-  assert.deepEqual(artifact, expected);
+  assert.deepEqual(check, { artifact: expected });
 });
 
 test('a pull request is read with its number read from its URL', () => {
@@ -57,7 +57,7 @@ test('a pull request is read with its number read from its URL', () => {
   };
 
   // When
-  const artifact = ArtifactReport.read(input);
+  const check = ArtifactReport.read(input);
 
   // Then
   const expected = {
@@ -69,7 +69,7 @@ test('a pull request is read with its number read from its URL', () => {
     base: 'main',
     draft: false,
   };
-  assert.deepEqual(artifact, expected);
+  assert.deepEqual(check, { artifact: expected });
 });
 
 test("a pull request's number is read from GitLab's, Bitbucket's and Azure DevOps' addresses, and from none that has none", () => {
@@ -83,8 +83,8 @@ test("a pull request's number is read from GitLab's, Bitbucket's and Azure DevOp
 
   // When
   const numbers = urls.map((url) => {
-    const artifact = ArtifactReport.read({ kind: 'pull_request', url });
-    return typeof artifact === 'object' && ArtifactKinds.isPullRequest(artifact) ? artifact.number : 'not a pull request';
+    const { artifact } = ArtifactReport.read({ kind: 'pull_request', url });
+    return artifact && ArtifactKinds.isPullRequest(artifact) ? artifact.number : 'not a pull request';
   });
 
   // Then
@@ -96,10 +96,10 @@ test('a long title is truncated with an ellipsis, an emoji counting as one chara
   const input = { kind: 'commit', sha: 'abcdef0', title: `${'🙂'.repeat(299)}xy` };
 
   // When
-  const artifact = ArtifactReport.read(input);
+  const check = ArtifactReport.read(input);
 
   // Then
-  assert.deepEqual(artifact, { ...input, title: `${'🙂'.repeat(299)}…` });
+  assert.deepEqual(check, { artifact: { ...input, title: `${'🙂'.repeat(299)}…` } });
 });
 
 test("a folder is kept when it's an absolute path, as Linux, macOS or Windows writes one", () => {
@@ -108,8 +108,8 @@ test("a folder is kept when it's an absolute path, as Linux, macOS or Windows wr
 
   // When
   const kept = folders.map((folder) => {
-    const artifact = ArtifactReport.read({ kind: 'commit', sha: 'abcdef0', folder });
-    return typeof artifact === 'object' && ArtifactKinds.isCommit(artifact) ? artifact.folder : undefined;
+    const { artifact } = ArtifactReport.read({ kind: 'commit', sha: 'abcdef0', folder });
+    return artifact && ArtifactKinds.isCommit(artifact) ? artifact.folder : undefined;
   });
 
   // Then
@@ -128,11 +128,11 @@ test('a preview is read with its file and its title on one line, and nothing tha
   };
 
   // When
-  const artifact = ArtifactReport.read(input);
+  const check = ArtifactReport.read(input);
 
   // Then
   const expected = { kind: 'preview', file: '/home/me/project/mockups/pricing.html', title: 'Pricing page, three layouts' };
-  assert.deepEqual(artifact, expected);
+  assert.deepEqual(check, { artifact: expected });
 });
 
 test("a preview's file is kept when it's an absolute path to a page, as Linux, macOS or Windows writes one, ending in .html or .htm in any case", () => {
@@ -141,8 +141,8 @@ test("a preview's file is kept when it's an absolute path to a page, as Linux, m
 
   // When
   const kept = files.map((file) => {
-    const artifact = ArtifactReport.read({ kind: 'preview', file });
-    return typeof artifact === 'object' && ArtifactKinds.isPreview(artifact) ? artifact.file : undefined;
+    const { artifact } = ArtifactReport.read({ kind: 'preview', file });
+    return artifact && ArtifactKinds.isPreview(artifact) ? artifact.file : undefined;
   });
 
   // Then
@@ -159,6 +159,6 @@ test("what's wrong with a report is said in words for Claude, to fix it", () => 
   // Then
   assert.deepEqual(
     read,
-    WRONG.map(([, message]) => message),
+    WRONG.map(([, message]) => ({ problem: message })),
   );
 });
