@@ -1,15 +1,22 @@
 ---
-name: terminology
-description: The technical term for each thing in this project, and how to find the term for something new. Its glossary gives the word to use, and the wrong words to avoid, for tasks, hosts, SSH, containers, Claude Code's sessions, files, Git, updates, interface parts, dictation, performance and tests, each taken from the products and documentation that established it, such as Linear, Docker, OpenSSH, VS Code and Claude Code. Use this skill whenever you write or change words that name something, even one label, such as a button, tooltip, aria-label, message, error, README, web page, CLAUDE.md, comment, commit or pull request, or name a class, file, field or variable. Use it as you plan a feature, so its parts get their established names from the start, when you review a change, and whenever the user says a word or term is wrong. Never call a task's ID a key, or a host a computer.
+name: user_facing_content
+description: How to write anything that people who use Floqix read, and the technical term for each thing. Use it whenever you write or change such text, even one label: in the app (a button, tooltip, aria-label, dialog, error, notification or empty state), on the website, on GitHub (the README, a pull request's title and description, a release) or in the release notes. writing.md gives the voice and the rules for each place. The glossary gives the word to use, and the wrong words to avoid, for tasks, hosts, SSH, containers, Claude Code's sessions, files, Git, interface parts, dictation, performance and tests, from the products that established them, such as Linear, Docker, OpenSSH, VS Code and Claude Code. The terms hold for CLAUDE.md, comments, commits and names in the code too. Use it as you plan a feature, when you review a change, and whenever the user says a word is wrong. Never call a task's ID a key, or a host a computer.
 ---
 
-# Terminology
+# User-facing content
+
+What someone who uses Floqix reads: what the app shows and tells a screen reader, the website, the README and the rest of what's on GitHub, and the release notes. This skill has two parts:
+
+- **How to write it**, in [writing.md](writing.md): who reads it, the voice, and the rules for the app, the website, GitHub and the release notes. Read it before you write or change any of these.
+- **What to call each thing**, below: the established term for each thing, and how to find one for something new. The terms hold for the notes and the code too.
+
+## Terminology
 
 As the user asked, everything in this project goes by its established technical term: the word that the products and documentation for that kind of thing already use. That holds for what the app shows and tells a screen reader, its errors and notifications, the README, the website, the notes in each `CLAUDE.md`, comments, commit messages, pull requests, and the names in the code.
 
 The user asked for this after finding a task's ID labelled "Key" and a host called a "computer". Most of the wrong words came from reaching for a plainer one. The people who use this app know ssh, Docker and an issue tracker, so a plainer word for one of those things doesn't help them: it reads as some other thing, and searching for it finds nothing.
 
-## The rule
+### The rule
 
 - **Plain sentences, exact terms.** Write in plain sentences, as the notes here are, but call each thing in them by its name: "adds the app's public key to the container's `authorized_keys`", not "lets the app's key in".
 - **One term for each thing**, the same in the label, its tooltip, the message, the README, the notes and the class. A second word for it reads as a second thing.
@@ -18,7 +25,7 @@ The user asked for this after finding a task's ID labelled "Key" and a host call
 
 To test a word, ask whether someone who uses ssh, Docker or Linear every day would say it for this thing, and whether searching the documentation for it finds this thing. A phrase that says what a thing does, such as "the line to run there" or "the number of the task", is often a sign that the thing has a name and this isn't it.
 
-## Finding the term
+### Finding the term
 
 1. **Look in the glossary** below.
 2. **Keep a word the user picked**, even where others say another (see "Words the user picked"). The notes record these as "As the user asked, …". If you think one is wrong, say so once and leave it.
@@ -30,11 +37,11 @@ To test a word, ask whether someone who uses ssh, Docker or Linear every day wou
 
 A thing that only this app has, such as the agent map or the host server, has no established term. Name it from the terms of what it's made of, as "Choosing names" in the `coding-style` skill says.
 
-## Glossary
+### Glossary
 
 Say the first word, not the second. The third says what it is, where that isn't plain.
 
-### Tasks
+#### Tasks
 
 After Linear, Azure Boards, Plane, Notion and Jira.
 
@@ -51,7 +58,7 @@ After Linear, Azure Boards, Plane, Notion and Jira.
 
 What the others have and this app doesn't yet keeps their words too: assignee, label, due date, estimate, subtask, parent, backlog, and a board, with a column for each status, beside the list.
 
-### Hosts, SSH and containers
+#### Hosts, SSH and containers
 
 After Docker, OpenSSH, VS Code's Remote - SSH and Dev Containers, JetBrains' remote development and Zed.
 
@@ -89,7 +96,7 @@ After Docker, OpenSSH, VS Code's Remote - SSH and Dev Containers, JetBrains' rem
 | connect, disconnect, reconnect; offline | | The state of the app's connection to a host. |
 | health check; healthy, unhealthy | working, broken, ok, not well | What a host runs to tell whether a session would work on it, and what it's found to be. A check passes or fails. |
 
-### Claude Code
+#### Claude Code
 
 After Claude Code's own documentation. VS Code, Codex, Zed and opencode agree on most of these.
 
@@ -125,7 +132,7 @@ After Claude Code's own documentation. VS Code, Codex, Zed and opencode agree on
 | enabled, disabled; enable, disable, uninstall; built-in plugin; marketplace | on, off, turn on, remove, delete, system plugin, store | A plugin's states, what you do with one, one that comes with Claude Code itself, and where plugins are installed from. |
 | description, supporting files | what it's for, other files | What a skill's `SKILL.md` says it's for, and the files beside it in its folder. |
 
-### Files, the web and Git
+#### Files, the web and Git
 
 | Say | Not | What it is |
 | --- | --- | --- |
@@ -145,7 +152,7 @@ After Claude Code's own documentation. VS Code, Codex, Zed and opencode agree on
 | runner, job, run | GitHub's machine, a Mac | A runner is the machine that runs a job of GitHub Actions, such as a macOS runner. |
 | run ID, run attempt, re-run, cancel | run number, try, start again, stop | What tells a run from the others, each time it's run, running it again, and ending it early. |
 
-### Interface parts
+#### Interface parts
 
 After WAI-ARIA's patterns, GitHub's Primer and shadcn/ui, whose names our components have.
 
@@ -177,7 +184,7 @@ After WAI-ARIA's patterns, GitHub's Primer and shadcn/ui, whose names our compon
 | unread, read | unseen, seen | Whether you've opened a session's latest answer, as in a mail app: "Mark as unread". The saved field is `unseen`. |
 | system notification | popup | One that the operating system shows. |
 
-### Dictation
+#### Dictation
 
 After VS Code, ChatGPT and OpenAI's API.
 
@@ -190,7 +197,7 @@ After VS Code, ChatGPT and OpenAI's API.
 | segment, token ID, generation config, no-speech threshold, key-value cache | piece, number, settings | The model's own parts, as Whisper's code and Hugging Face name them. |
 | quantized | whole numbers | Said of a model whose weights are kept at a lower precision, such as 8-bit integers. |
 
-### Performance
+#### Performance
 
 After Electron, Chromium and web.dev.
 
@@ -209,7 +216,7 @@ After Electron, Chromium and web.dev.
 | resource usage: CPU usage, memory usage | hardware usage | How much of the system's CPU and memory a session, a process or the app uses. |
 | system | computer | The whole machine, in a measurement: how busy the system is, beside how busy the app is. |
 
-### Code and tests
+#### Code and tests
 
 | Say | Not | What it is |
 | --- | --- | --- |
@@ -237,7 +244,7 @@ After Electron, Chromium and web.dev.
 | antialiased | smoothed | Said of an edge drawn with pixels of colours in between. |
 | steps to reproduce | what you did before it | What a problem's report asks for. |
 
-## Words with more than one meaning
+### Words with more than one meaning
 
 - **key**: a key on the keyboard, an SSH key, or the key of a map or a React list. Never what a task goes by.
 - **host**: a machine that sessions run on. In a URL, it's the hostname and port.
@@ -257,7 +264,7 @@ After Electron, Chromium and web.dev.
 - **task**: one on the Tasks page. Say background command or subagent for what Claude Code calls a background task.
 - **remove, delete**: Delete destroys what's there, such as a session and its conversation. Remove takes something out of the app and leaves it where it is, such as a host.
 
-## Words the user picked
+### Words the user picked
 
 These hold even where other products say something else:
 
@@ -270,7 +277,7 @@ These hold even where other products say something else:
 - **Metadata**, for the details that only an event's type has, where CloudEvents says data, or payload.
 - **Agents**, in the agents pill and the agent map, which are as the Claude Code extension for VS Code has them, for what are subagents everywhere else.
 
-## What keeps its name
+### What keeps its name
 
 A term changes in words and in the code's own names. It doesn't change what something else reads, where another name would break it or lose what's saved:
 
@@ -282,7 +289,7 @@ A term changes in words and in the code's own names. It doesn't change what some
 
 If one of these has to change, say so to the user first, with what it would take to carry over what's already there.
 
-## Changing a term
+### Changing a term
 
 1. Settle the term and put it in the glossary, with its source.
 2. Find every form of the old word, not only the label: plurals and possessives, `aria-label`s, messages, comments, the README, `site/`, each `CLAUDE.md`, the finders in `e2e/`, and the names of files, classes, props, fields and colours. `git grep -niE` over the whole repository finds them.
