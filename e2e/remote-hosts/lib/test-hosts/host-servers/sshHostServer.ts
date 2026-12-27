@@ -2,6 +2,7 @@ import { InstalledHostServer } from './installedHostServer.ts';
 
 // The host server on an SSH host: a systemd service of the user dev's.
 export class SshHostServer extends InstalledHostServer {
+  protected readonly files = '~/.floqix/server';
   protected readonly data = '~/.floqix/data';
 
   run(script: string) {

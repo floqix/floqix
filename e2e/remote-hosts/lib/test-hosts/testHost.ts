@@ -4,6 +4,7 @@ import { PreparedFiles } from '../preparedFiles.ts';
 import { Programs } from '../programs.ts';
 import type { TestNetwork } from '../testNetwork.ts';
 import type { InstalledHostServer } from './host-servers/installedHostServer.ts';
+import type { HostDisk } from './hostDisk.ts';
 import { HostFirewall } from './hostFirewall.ts';
 import type { CommandRun } from './interfaces/CommandRun.ts';
 import type { ProgramResult } from '../interfaces/ProgramResult.ts';
@@ -88,6 +89,10 @@ export abstract class TestHost {
     await Docker.check('network', 'connect', '--ip', this.address, this.network.name, this.name);
   }
 
+  // Puts what the app's host server is installed on, on a disk of its own of the size given,
+  // before the app sets the host up.
+  abstract serverDisk(size: string): Promise<HostDisk>;
+
   // Installs it anew, at the same address, with nothing of what was on it.
   async reinstall() {
     await this.remove();
@@ -107,6 +112,26 @@ export abstract class TestHost {
   async listen(port: number, program: string) {
     await Docker.check('exec', '--detach', this.name, 'bash', '-c', program);
     await this.untilListening(port);
+  }
+
+  // Has another program there wait until port is free, and then listen on it at once, before
+  // what had it can again, until stopListening ends it: as a service does that's given the
+  // same port, and that systemd starts again and again until it gets it.
+  async listenOnceFree(port: number) {
+    const program = `import socket, time
+while True:
+    try:
+        listener = socket.create_server(("", ${port}))
+        break
+    except OSError:
+        time.sleep(0.01)
+time.sleep(3600)`;
+    await Docker.check('exec', '--detach', this.name, 'python3', '-c', program);
+  }
+
+  // Ends what listenOnceFree has run there.
+  async stopListening() {
+    await this.root('pkill --exact python3');
   }
 
   // Has program, a command line, run there as root each time it boots, and listen on port

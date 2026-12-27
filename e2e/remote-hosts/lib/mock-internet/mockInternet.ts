@@ -1,3 +1,4 @@
+import { Protocol } from '../../../../app/host/src/protocol.ts';
 import { Wait } from '../../../lib/app/wait.ts';
 import { DnsServer } from './dns-server/dnsServer.ts';
 import type { Fault } from './faults/fault.ts';
@@ -24,7 +25,9 @@ export class MockInternet {
 
   readonly address: string;
   readonly claude = new MockClaudeServer();
-  private readonly sites: Site[] = [this.claude, new FloqixSite(), new ImageRegistry(), new ClaudeCodeSite(), new DownloadMirror('nodejs.org')];
+  private readonly floqix = new FloqixSite();
+  private readonly images = new ImageRegistry();
+  private readonly sites: Site[] = [this.claude, this.floqix, this.images, new ClaudeCodeSite(), new DownloadMirror('nodejs.org')];
   private readonly real = new RealSite();
   // What's wrong, by the site's name.
   private readonly faults = new Map<string, Fault>();
@@ -43,6 +46,19 @@ export class MockInternet {
     internet.dns = await DnsServer.start(address, (name) => internet.lookUp(name));
     internet.web = await WebServer.start(address, (request) => internet.answer(request));
     return internet;
+  }
+
+  // Has version of the host server come out (see HostServerVersions), for both kinds of host,
+  // as merging it would.
+  publish(version: string) {
+    this.floqix.latest = version;
+    this.images.latest = version;
+  }
+
+  // Which version of the host server is the latest, as floqix.com tells the app, whose own
+  // requests don't come here (see mocks.cts, in the lib folder of all the end-to-end tests).
+  latestHostServer() {
+    return { version: this.floqix.latest, protocol: Protocol.VERSION };
   }
 
   // Has fault be wrong with the site called name, until it's repaired.

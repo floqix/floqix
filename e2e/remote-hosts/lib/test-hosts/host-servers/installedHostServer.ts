@@ -1,3 +1,4 @@
+import { Wait } from '../../../../lib/app/wait.ts';
 import type { TestHost } from '../testHost.ts';
 
 // The app's host server on a test's host, once the app's command has installed it there, for
@@ -5,7 +6,8 @@ import type { TestHost } from '../testHost.ts';
 // is in SshHostServer and ContainerHostServer.
 export abstract class InstalledHostServer {
   protected readonly host: TestHost;
-  // Where it keeps its data, for a script that runs beside it (run).
+  // Where its own files are, and where it keeps its data, for a script that runs beside it (run).
+  protected abstract readonly files: string;
   protected abstract readonly data: string;
 
   constructor(host: TestHost) {
@@ -30,6 +32,18 @@ export abstract class InstalledHostServer {
   // Has a program there that listens on any port that's free get one of count ports from first
   // on.
   abstract giveFreePorts(first: number, count: number): Promise<void>;
+
+  // Resolves once it has installed version in place of itself (see HostServerVersions), as it
+  // does when the app asks. It restarts then, so there may be no running anything beside it.
+  async untilInstalled(version: string) {
+    await Wait.until(`version ${version} of the host server to be installed`, async () => (await this.run(`cat ${this.files}/version`)) === version, { interval: 500 });
+  }
+
+  // Resolves once a claude there has saved text in its session's history, as it does with a
+  // reply once all of it has come.
+  async untilSaved(text: string) {
+    await this.run(`until grep -rq '${text}' ~/.claude/projects; do sleep 0.2; done`);
+  }
 
   // Has its connections to the app end, as when a router on the way restarts. The app connects
   // again by itself, unless something keeps it from it.

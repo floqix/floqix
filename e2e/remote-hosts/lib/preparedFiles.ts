@@ -16,10 +16,16 @@ export class PreparedFiles {
   // The SSH key that you log in to the hosts with yourself, to run the app's command.
   static readonly USER_KEY = path.join(PreparedFiles.FOLDER, 'user-key');
 
-  // This checkout's own host server for SSH hosts, as the website would publish it.
-  static readonly HOST_SERVER = path.join(PreparedFiles.FOLDER, 'host-server.tar.gz');
+  // The newer version of the host server, but one that doesn't start on the tests' hosts.
+  static readonly BROKEN_HOST_SERVER = path.join(PreparedFiles.FOLDER, 'host-server-broken.tar.gz');
 
-  // The folder with this checkout's own image of the app's container, as docker save saves
-  // one, which the mock registry serves.
+  // The folder with this checkout's own image of the app's container, in each version of it,
+  // as docker save saves them, which the mock registry serves.
   static readonly IMAGE = path.join(PreparedFiles.FOLDER, 'image');
+
+  // This checkout's own host server, as the website would publish it as version, which SSH
+  // hosts are set up with, and which both kinds of host update themselves to.
+  static hostServer(version: string) {
+    return path.join(PreparedFiles.FOLDER, `host-server-${version}.tar.gz`);
+  }
 }

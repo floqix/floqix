@@ -3,9 +3,11 @@ import type { App } from '../../lib/app/app.ts';
 import { AppFolders } from '../../lib/app-folders/appFolders.ts';
 import { Browser } from './browser.ts';
 import { Chat } from './chat.ts';
+import { HostServerVersions } from './hostServerVersions.ts';
 import { HostSetupDialog } from './hostSetupDialog.ts';
 import { LocalPrograms } from './localPrograms.ts';
 import { MockInternet } from './mock-internet/mockInternet.ts';
+import { LocalDockerTestHost } from './test-hosts/localDockerTestHost.ts';
 import type { TestHost } from './test-hosts/testHost.ts';
 import { TestNetwork } from './testNetwork.ts';
 
@@ -65,7 +67,15 @@ export class TestBed {
 
   // Opens the app again, once it has quit, as it was then. The first time, startApp starts it.
   openApp() {
-    return this.folders.startApp({ shown: true, path: this.programs.folder });
+    return this.folders.startApp({ shown: true, path: this.programs.folder, hostServer: this.internet.latestHostServer() });
+  }
+
+  // Has a newer version of the host server come out, and opens app again, which looks for one
+  // soon after it opens.
+  async publishNewer(app: App) {
+    await app.close();
+    this.internet.publish(HostServerVersions.NEWER);
+    return this.openApp();
   }
 
   // Starts a host of the class given, and the app, with the dialog open that adds it there.
@@ -92,10 +102,27 @@ export class TestBed {
     return { host, app };
   }
 
-  // Has Claude get to work on a message in the session that's open in app, and gives its chat,
-  // and the reply that Claude is at work on until the test finishes it.
+  // The same, with the project in the app's container on the local machine, whose Docker it
+  // gives. The app calls the host localhost.
+  async openLocalSession() {
+    const docker = await this.startHost(LocalDockerTestHost);
+    await docker.allowYou();
+    docker.installCommand(this.programs);
+    const app = await this.startApp();
+    const dialog = await HostSetupDialog.add(app, docker.kind);
+    await dialog.enterAddress('localhost');
+    await dialog.done(HostSetupDialog.INSTALL);
+    await dialog.signIn(this.browser);
+    await this.createProject(docker, dialog);
+    return { docker, app };
+  }
+
+  // Has Claude get to work on a message in the session that's open in app, once the app has
+  // connected to its host, which takes a moment as it opens. Gives its chat, and the reply that
+  // Claude is at work on until the test finishes it.
   async putToWork(app: App) {
     const chat = new Chat(app);
+    await chat.online();
     const reply = this.internet.claude.replies.hold('Hello');
     await chat.send('Hello');
     await reply.started();

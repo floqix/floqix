@@ -18,6 +18,12 @@ export class HostDisk {
     return new HostDisk(host, folder);
   }
 
+  // Has it be full from now on: only as big as what's on it, which can grow a little while it's
+  // measured.
+  async fill() {
+    await this.host.root(`until mount -o remount,size=$(df --output=used --block-size=1 ${this.folder} | tail -1) ${this.folder}; do sleep 0.1; done`);
+  }
+
   // Makes room on it: it's of the size given from now on.
   async grow(size: string) {
     await this.host.root(`mount -o remount,size=${size} ${this.folder}`);

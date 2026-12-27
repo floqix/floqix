@@ -62,15 +62,7 @@ describe('the local machine', { concurrency: true }, () => {
   test('a session in a container there goes on after Docker has stopped, and after the container has', { timeout: TIMEOUT }, async (t) => {
     // Given
     const bed = await TestBed.make(t);
-    const docker = await bed.startHost(LocalDockerTestHost);
-    await docker.allowYou();
-    docker.installCommand(bed.programs);
-    const app = await bed.startApp();
-    const adding = await HostSetupDialog.add(app, docker.kind);
-    await adding.enterAddress('localhost');
-    await adding.done(HostSetupDialog.INSTALL);
-    await adding.signIn(bed.browser);
-    await bed.createProject(docker, adding);
+    const { docker, app } = await bed.openLocalSession();
     const { chat } = await bed.putToWork(app);
 
     // When

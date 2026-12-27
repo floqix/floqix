@@ -12,6 +12,8 @@ import type { TurnLine } from './TurnLine.ts';
 //   look for a new version (see mocks.cts); without it, GitHub has none.
 // - releases: the repository's releases, as GitHub's API lists them, for the recent
 //   versions Settings lists; without them, GitHub has none.
+// - hostServer: the latest version of the host server, as floqix.com says it, for the app's
+//   look for an update of its containers and SSH hosts; without it, floqix.com has none.
 // - shown: shows the app's window, so it opens links, which a hidden one only logs. Only for
 //   a test that runs where nobody sees it, as those of remote hosts do, on GitHub's runners
 //   (see ../../remote-hosts/CLAUDE.md).
@@ -23,6 +25,7 @@ export interface AppOptions {
   args?: string[];
   release?: object;
   releases?: object[];
+  hostServer?: object;
   shown?: boolean;
   path?: string;
 }

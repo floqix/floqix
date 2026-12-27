@@ -5,6 +5,7 @@ export class ContainerHostServer extends InstalledHostServer {
   // The ID of its process on the host, outside the container.
   private static readonly PID = "$(docker inspect --format '{{.State.Pid}}' floqix)";
 
+  protected readonly files = '/opt/host-server';
   protected readonly data = '/var/lib/host-server';
 
   run(script: string) {

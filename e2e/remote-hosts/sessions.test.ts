@@ -43,7 +43,7 @@ describe('a session', { concurrency: 4 }, () => {
       await host.server.disconnect();
       const offline = await chat.offline();
       reply.finish('Here it is.');
-      await host.server.run("until grep -rq 'Here it is' ~/.claude/projects; do sleep 0.2; done");
+      await host.server.untilSaved('Here it is.');
       await host.firewall.allow(2222);
       await chat.replied(`${HeldReply.START}Here it is.`);
 
@@ -60,7 +60,7 @@ describe('a session', { concurrency: 4 }, () => {
       // When
       await app.close();
       reply.finish('Here it is.');
-      await host.server.run("until grep -rq 'Here it is' ~/.claude/projects; do sleep 0.2; done");
+      await host.server.untilSaved('Here it is.');
       const chat = new Chat(await bed.openApp());
       await chat.replied(`${HeldReply.START}Here it is.`);
       await chat.send('Are you there?');
