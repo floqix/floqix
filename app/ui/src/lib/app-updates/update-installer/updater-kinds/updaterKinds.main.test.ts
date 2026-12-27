@@ -13,10 +13,10 @@ const APP_IMAGE = '/home/someone/Applications/floqix-1.4.0-linux-x86_64.AppImage
 
 test('a copy installed on Windows installs a version with its NSIS installer', () => {
   // Given
-  const system = 'win32';
+  const copy = { system: 'win32', packaged: true };
 
   // When
-  const kind = UpdaterKinds.of(system, true, undefined, undefined);
+  const kind = UpdaterKinds.of(copy);
 
   // Then
   assert.ok(kind instanceof NsisUpdaterKind);
@@ -24,10 +24,10 @@ test('a copy installed on Windows installs a version with its NSIS installer', (
 
 test("an AppImage puts the new AppImage in its place, even carrying the .deb's package-type file", () => {
   // Given
-  const packageType = 'deb';
+  const copy = { system: 'linux', packaged: true, appImage: APP_IMAGE, packageType: 'deb' };
 
   // When
-  const kind = UpdaterKinds.of('linux', true, APP_IMAGE, packageType);
+  const kind = UpdaterKinds.of(copy);
 
   // Then
   assert.ok(kind instanceof AppImageUpdaterKind);
@@ -35,10 +35,10 @@ test("an AppImage puts the new AppImage in its place, even carrying the .deb's p
 
 test('a copy installed from the .deb installs the new .deb', () => {
   // Given
-  const packageType = 'deb';
+  const copy = { system: 'linux', packaged: true, packageType: 'deb' };
 
   // When
-  const kind = UpdaterKinds.of('linux', true, undefined, packageType);
+  const kind = UpdaterKinds.of(copy);
 
   // Then
   assert.ok(kind instanceof DebUpdaterKind);
@@ -46,10 +46,10 @@ test('a copy installed from the .deb installs the new .deb', () => {
 
 test("a Linux copy that's neither an AppImage nor from the .deb doesn't install a version itself", () => {
   // Given
-  const packageType = undefined;
+  const copy = { system: 'linux', packaged: true };
 
   // When
-  const kind = UpdaterKinds.of('linux', true, undefined, packageType);
+  const kind = UpdaterKinds.of(copy);
 
   // Then
   assert.equal(kind, null);
@@ -57,10 +57,10 @@ test("a Linux copy that's neither an AppImage nor from the .deb doesn't install 
 
 test('a copy installed on macOS installs a version through Squirrel.Mac', () => {
   // Given
-  const system = 'darwin';
+  const copy = { system: 'darwin', packaged: true };
 
   // When
-  const kind = UpdaterKinds.of(system, true, undefined, undefined);
+  const kind = UpdaterKinds.of(copy);
 
   // Then
   assert.ok(kind instanceof MacUpdaterKind);
@@ -68,10 +68,10 @@ test('a copy installed on macOS installs a version through Squirrel.Mac', () => 
 
 test("a copy on a system it isn't made for doesn't install a version itself", () => {
   // Given
-  const system = 'freebsd';
+  const copy = { system: 'freebsd', packaged: true };
 
   // When
-  const kind = UpdaterKinds.of(system, true, undefined, undefined);
+  const kind = UpdaterKinds.of(copy);
 
   // Then
   assert.equal(kind, null);
@@ -82,7 +82,7 @@ test("a copy run from source doesn't install a version itself, on any system", (
   const systems = ['win32', 'linux', 'darwin'];
 
   // When
-  const kinds = systems.map((system) => UpdaterKinds.of(system, false, APP_IMAGE, 'deb'));
+  const kinds = systems.map((system) => UpdaterKinds.of({ system, packaged: false, appImage: APP_IMAGE, packageType: 'deb' }));
 
   // Then
   assert.deepEqual(kinds, [null, null, null]);

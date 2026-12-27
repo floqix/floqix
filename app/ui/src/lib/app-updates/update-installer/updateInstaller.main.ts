@@ -121,7 +121,7 @@ export class UpdateInstaller {
   // install a version itself (see UpdaterKinds).
   private static updaterForThisCopy() {
     if (app.commandLine.hasSwitch('mock-updater')) return new MockUpdater(app.commandLine.getSwitchValue('mock-updater') === 'offline');
-    const kind = UpdaterKinds.of(process.platform, app.isPackaged, process.env.APPIMAGE, UpdateInstaller.packageType());
+    const kind = UpdaterKinds.of({ system: process.platform, packaged: app.isPackaged, appImage: process.env.APPIMAGE, packageType: UpdateInstaller.packageType() });
     return kind ? new RealUpdater(kind) : null;
   }
 
