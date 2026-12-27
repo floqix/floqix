@@ -27,7 +27,7 @@ export class FoundSkills {
   // The skills found (found), given the skills in the list (added); the ones checked
   // (picked), by name, once you've changed any, or until then undefined, when the ones
   // nothing holds back are; and the copies you've picked (copies).
-  constructor(found: FoundSkill[], added: Skill[], picked: Set<string> | undefined, copies: ReadonlyMap<string, string>) {
+  constructor(found: FoundSkill[], added: Skill[], copies: ReadonlyMap<string, string>, picked?: Set<string>) {
     this.groups = FoundSkills.groupsOf(found, added);
     this.listed = new Set(added.map((skill) => skill.path));
     this.checked = picked ?? new Set(this.groups.filter((group) => group.holdback === undefined).map((group) => group.name));

@@ -53,7 +53,7 @@ export function TaskPage({ task, session, author, projects, onChange, onOpenSess
   const [started] = useState(task.status !== 'none');
   const claudesPart = TaskFields.claudesPart(task);
   const text = TaskText.useTaskText(task, handleChange, { keepsName: true });
-  const images = TaskImages.useTaskImages(task.images, (added) => handleChange({ images: added }));
+  const images = TaskImages.useTaskImages((added) => handleChange({ images: added }), task.images);
 
   function handleChange(changes: Partial<Omit<Task, 'id'>>) {
     onChange(changes);

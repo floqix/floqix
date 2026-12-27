@@ -36,7 +36,7 @@ As the user asked, a message you send in a chat goes on the app's own event bus,
 How a message gets to Claude, all of it in `src/components/claude-input/lib/message-sending/`, behind `MessageSending`, which the chat's part of the main process sends one through:
 
 1. `MessageSending` checks the message, copies its files, and publishes a `MessageSentEvent`, or for one steered into the turn under way, a `MessageSteeredEvent`.
-2. `MessageDispatcher` subscribes to both, and hands the message to the claude that the chat works with (`TabClaude`, in `src/components/claude-input/lib/tab-claude/`), which starts one when there's none.
+2. `MessageDispatcher` subscribes to both, and hands the message to `TabClaudeManager` (`src/components/claude-input/lib/tab-claude-manager/`), which keeps every tab's claude (`TabClaude`) and has the chat's answer it, starting one when there's none.
 3. That claude runs on a host server, in the container, on the SSH host, or on the local machine, whose host server the app runs itself. So the message goes to that server, marked as one (`ClaudeCli.sendMessage`), which puts it on its own event bus, and a subscriber there has it written to claude (see "How a message gets to Claude" in `app/host/CLAUDE.md`).
 
 - An event never leaves the bus it's published on. When something is for a host, a subscriber here sends it to the host server, which publishes an event of its own.
@@ -66,5 +66,5 @@ How a host is (`HostHealth`) has a status, with what's behind it: what each chec
 Some of it a host can't find out by itself, so the app does:
 
 - A host that hangs sends nothing, so no chat there fails either. Once nothing has come from it in the ten seconds after it was asked, three times in a row, the app takes it as offline, and connects to it anew, which its sessions run on through. On the local machine it keeps the connection, as the sessions there would end with it.
-- When something goes wrong in a chat, it has the host check itself at once: when claude can't start or exits, when nothing comes from the API, or when a turn fails, and again once Claude answers (`HostHealthSignals`, in `src/components/claude-input/lib/tab-claude/`).
+- When something goes wrong in a chat, it has the host check itself at once: when claude can't start or exits, when nothing comes from the API, or when a turn fails, and again once Claude answers (`HostHealthSignals`, in `src/components/claude-input/lib/tab-claude-manager/tab-claude/`).
 - When Anthropic refuses Claude's sign-in in a chat, the host is unhealthy whatever its own checks say, and Claude counts as signed out there, until Claude answers in a chat there, you sign in again, or Anthropic accepts the sign-in after all (see "Signing Claude in" in `app/host/CLAUDE.md`, at the repository's root). claude goes on sending a refused request for minutes, so the second time counts already. The first may only be a token that has expired, which claude renews by itself. `RefusedSignIns` keeps these hosts in a file in the app's data folder, so that one is unhealthy still once the app has been opened again.

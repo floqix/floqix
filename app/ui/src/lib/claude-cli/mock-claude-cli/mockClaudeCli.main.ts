@@ -11,7 +11,8 @@
 // does, such as with the skills, MCP servers and plugins of the project it works in (see
 // MockProject), and a stop ends the turn under way as claude ends it. A request of its own
 // to the app, such as to use a tool, holds the rest of the turn until the app answers it,
-// as claude waits on the answer. A line of a turn of its own, { type: 'exit', code }, has
+// as claude waits on the answer, and so do several that come at once, until the app has
+// answered them all. A line of a turn of its own, { type: 'exit', code }, has
 // it exit there with code, printing nothing more, as claude does when it fails, such as
 // while a command runs in the background (see play). It needs nothing of Electron's, so
 // the tests beside it can load it.
@@ -88,7 +89,7 @@ export class MockClaudeCli extends ClaudeCli {
   // it reads for each message, as claude does: by default, one of its own that's signed in.
   constructor(
     args: string[],
-    cwd: string | undefined,
+    cwd?: string,
     script: MockScript = { turns: [RecordedTurns.MESSAGES], outputs: {} },
     account: MockAccount = MockAccount.signedIn(),
   ) {
@@ -167,15 +168,19 @@ export class MockClaudeCli extends ClaudeCli {
   }
 
   // Takes the app's answer to a request of claude's that the turn under way waits on (see
-  // PrintingTurn): the rest of the turn comes, but for a denied tool call that the answer
-  // stops Claude at (interrupt), as the app's denials do, where the turn ends as a stop
-  // ends it.
+  // PrintingTurn): the rest of the turn comes, once it waits on no other, but for a denied
+  // tool call that the answer stops Claude at (interrupt), as the app's denials do, where the
+  // turn ends as a stop ends it.
   private answered(answer: AppAnswer) {
     const turn = this.turn;
-    if (!turn?.waitsOn(answer.request_id)) return;
-    if (MockClaudeCli.stopsClaude(answer)) this.endTurn(this.stoppedLines(turn));
-    else if (turn.isPrinted()) this.endTurn([]);
-    else turn.goOn();
+    const { request_id: id } = answer;
+    if (!turn || id === undefined || !turn.waitsOn(id)) return;
+    if (MockClaudeCli.stopsClaude(answer)) {
+      this.endTurn(this.stoppedLines(turn));
+      return;
+    }
+    turn.answered(id);
+    if (turn.isOver()) this.endTurn([]);
   }
 
   // Whether the app's answer denies a tool call and stops Claude there.

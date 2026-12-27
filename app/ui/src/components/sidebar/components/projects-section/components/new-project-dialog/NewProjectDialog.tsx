@@ -209,14 +209,14 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
   }
 
   // A folder on one machine means nothing on another, so it goes with the machine.
-  function pickMachine(next: number | undefined) {
+  function pickMachine(next?: number) {
     if (next === hostId) return;
     setHostId(next);
     setFolder('');
     setProblems(({ folder: _, ...rest }) => rest);
   }
 
-  function handlePick(next: number | undefined) {
+  function handlePick(next?: number) {
     pickMachine(next);
     goTo('project');
   }

@@ -14,7 +14,7 @@ function point(at: string): ForkPoint {
 }
 
 // An answer that names the session sessionId, with a reply, or what went wrong (error).
-function answer(sessionId: string | undefined, error?: string): Answer {
+function answer(sessionId?: string, error?: string): Answer {
   const base = { id: 'answer-1', startedAt: 1, at: 2, final: true, sessionId };
   return error === undefined ? { ...base, reply: 'Done.' } : { ...base, error };
 }

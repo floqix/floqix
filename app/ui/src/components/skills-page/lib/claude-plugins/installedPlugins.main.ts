@@ -8,9 +8,9 @@ import type { ClaudeCommandOutcome } from '../../../../lib/claude-command/claude
 import type { ClaudePluginEntry } from './interfaces/ClaudePluginEntry.main.ts';
 import { PluginFolder } from './pluginFolder.main.ts';
 
-// What a plugin gives Claude, by its ID, the folder it's installed in, and the MCP servers
-// Claude Code named for it (see ClaudePlugins.contents).
-type ContentsOf = (id: string, installPath: string | undefined, named: string[]) => PluginContents;
+// What a plugin gives Claude, by its ID, the MCP servers Claude Code named for it, and the
+// folder it's installed in, if it has one (see ClaudePlugins.contents).
+type ContentsOf = (id: string, named: string[], installPath?: string) => PluginContents;
 
 export class InstalledPlugins {
   // The marketplace that Claude Code's ID gives a plugin built into it.
@@ -78,7 +78,7 @@ export class InstalledPlugins {
       scope,
       place: InstalledPlugins.placeOf(builtIn, scope, marketplace),
       locked: entry.lock !== undefined || scope === 'managed',
-      contents: contentsOf(entry.id, installPath, PluginFolder.keys(entry.mcpServers)),
+      contents: contentsOf(entry.id, PluginFolder.keys(entry.mcpServers), installPath),
     };
   }
 

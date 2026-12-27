@@ -131,6 +131,40 @@ test("a page on a host the app can't reach is offline", async (t) => {
   assert.deepEqual(page, { unavailable: 'offline' });
 });
 
+test('a file is read on its host as text, by its path from the folder Claude works in', async (t) => {
+  // Given
+  const { server, client } = await connectedContainer(t);
+  fs.writeFileSync(path.join(server.folder, 'notes.txt'), 'Slugs ate the lettuce.\n');
+
+  // When
+  const file = await client.readTextFile('notes.txt', server.folder);
+
+  // Then
+  assert.deepEqual(file, { text: 'Slugs ate the lettuce.\n' });
+});
+
+test('a file on a host whose host server is from before it could read one is outdated', async (t) => {
+  // Given
+  const client = await outdated(t);
+
+  // When
+  const file = await client.readTextFile('notes.txt', '/workspace');
+
+  // Then
+  assert.deepEqual(file, { unavailable: 'outdated' });
+});
+
+test("a file on a host the app can't reach is offline", async (t) => {
+  // Given
+  const { client } = await container(t);
+
+  // When
+  const file = await client.readTextFile('notes.txt', '/workspace');
+
+  // Then
+  assert.deepEqual(file, { unavailable: 'offline' });
+});
+
 test("a project's skills are read on its host", async (t) => {
   // Given
   const { server, client } = await connectedContainer(t);

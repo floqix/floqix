@@ -8,7 +8,7 @@ import { MessageSentEvent } from './bus-events/messageSentEvent.main.ts';
 import { MessageSteeredEvent } from './bus-events/messageSteeredEvent.main.ts';
 import { ChatRuns } from '../chat-runs/chatRuns.main.ts';
 import type { SentMessage } from '../interfaces/SentMessage.main.ts';
-import { TabClaude } from '../tab-claude/tabClaude.main.ts';
+import { TabClaudeManager } from '../tab-claude-manager/tabClaudeManager.main.ts';
 
 export class MessageDispatcher {
   static {
@@ -23,7 +23,7 @@ export class MessageDispatcher {
     const run = ChatRuns.get(message.runId);
     if (!run) return;
     if (run.isStopping()) run.end({ stopped: true });
-    else TabClaude.ask(run, message);
+    else TabClaudeManager.ask(run, message);
   }
 
   // Hands a message steered into a run to the claude that works on it, and says whether it

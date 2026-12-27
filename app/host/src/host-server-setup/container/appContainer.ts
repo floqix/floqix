@@ -3,6 +3,7 @@
 // stay as it is.
 import type { Container } from './Container.ts';
 import { Docker } from './docker/docker.ts';
+import { HostServerSetup } from '../hostServerSetup.ts';
 import { SetupProblem } from '../../setupProblem.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
 
@@ -24,7 +25,7 @@ export class AppContainer {
 
   // The container's name, from FLOQIX_CONTAINER (text): floqix unless it's given, and one
   // that Docker would take, which its volumes' names start with.
-  static nameOf(text: string | undefined) {
+  static nameOf(text?: string) {
     if (text === undefined || text === '') return 'floqix';
     if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]+$/.test(text)) throw new SetupProblem(`FLOQIX_CONTAINER is ${text}, which isn't a container's name.`);
     return text;
@@ -118,15 +119,10 @@ export class AppContainer {
     return Number(container.NetworkSettings.Ports?.[AppContainer.PORT_KEY]?.[0]?.HostPort) || null;
   }
 
-  // What to do when port is already in use on this host.
-  static portInUse(port: number) {
-    return new SetupProblem(`Port ${port} is already in use on this host. Run this again with -e FLOQIX_PORT=2223, or another port that's free, before the image's name.`);
-  }
-
   // What to do when Docker couldn't start the app's container, named name, with its server
   // on port, for the reason it gave (why): the port is in use, or else what Docker said.
   private static notStarted(name: string, port: number, why: string) {
-    if (/already allocated|already in use|not available|only one usage/i.test(why)) return AppContainer.portInUse(port);
+    if (/already allocated|already in use|not available|only one usage/i.test(why)) return HostServerSetup.portInUse(port);
     return new SetupProblem(`Docker couldn't start the ${name} container: ${why}`);
   }
 }

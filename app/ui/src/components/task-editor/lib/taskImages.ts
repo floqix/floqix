@@ -43,7 +43,7 @@ export class TaskImages {
 
   // The images of the page that calls it, made once for it from the task's (images), which
   // draws the page again as they change.
-  static useTaskImages(images: TaskImage[] | undefined, onSave: (images: TaskImage[]) => void) {
+  static useTaskImages(onSave: (images: TaskImage[]) => void, images?: TaskImage[]) {
     const [taskImages] = useState(() => new TaskImages(images ?? [], onSave));
     ChangeNotifier.useChanges(taskImages.changes);
     return taskImages;

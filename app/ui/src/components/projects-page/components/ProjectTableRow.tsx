@@ -1,11 +1,11 @@
 import { useState } from 'react';
+import { PathLine } from '@/components/common/path-line/PathLine';
 import { RenameField } from '@/components/common/RenameField';
 import { ProjectActions } from '@/components/project-actions/ProjectActions';
 import type { Project } from '@/lib/bridge';
 import type { Availability } from '@/lib/host-availability/availabilityStatus';
 import { FolderColumn } from '../lib/folderColumn';
 import type { ProjectListing } from '../lib/ProjectListing';
-import { FolderPath } from './FolderPath';
 import { HostName } from './HostName';
 import { LastActive } from './LastActive';
 
@@ -83,7 +83,7 @@ export function ProjectTableRow({ listing, showsHost, hostStatus, onNewSession, 
         </td>
       )}
       <td className={`pr-2 pl-1.5 ${FolderColumn.cell(showsHost)}`}>
-        <FolderPath path={project.path} />
+        <PathLine path={project.path} />
       </td>
       <td className="pr-2 pl-1.5">
         <LastActive at={lastActiveAt} />

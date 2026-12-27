@@ -105,7 +105,7 @@ export function AgentCard({ open, subagent, parent, now, runId, renderText, retu
                 </pre>
               </Section>
             )}
-            <Section title={`Tool calls (${MapText.callCount(calls.length, details?.toolUses, working)})`} defaultOpen>
+            <Section title={`Tool calls (${MapText.callCount(calls.length, working, details?.toolUses)})`} defaultOpen>
               {calls.length > 0 && (
                 <ul className="mt-2 flex flex-col gap-1">
                   {calls.map((each) => (

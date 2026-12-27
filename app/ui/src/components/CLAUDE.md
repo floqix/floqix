@@ -6,6 +6,7 @@ A component's `CLAUDE.md`, or a folder's, says what the user sees and does with 
 
 - Leave out how the code works, such as which files, functions or state do what: an agent reads the code for that.
 - Don't repeat what other notes say. A component's notes don't explain what the components in it add: `ClaudeInput`'s don't explain the model picker or the permission mode picker, as an agent sees in the code that they're there and reads their own notes for what they do.
+- Its "Screenshots" heading lists the crops in its `screenshots/` folder, one for each way it can look (see "A component's screenshots" in the repository's `app/ui/CLAUDE.md`).
 - "What goes in CLAUDE.md" in the repository's `app/ui/CLAUDE.md` says what else the notes hold.
 
 ## A component that only one other component uses goes in that component's folder

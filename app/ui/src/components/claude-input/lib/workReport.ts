@@ -35,8 +35,8 @@ export class WorkReport {
   // after each render of the chat and before the window paints (see above).
   static useWorkReport(
     session: SessionNow,
-    onWorkingChange: ((working: boolean, at: number) => void) | undefined,
-    onDone: ((failed: boolean) => void) | undefined,
+    onWorkingChange?: ((working: boolean, at: number) => void),
+    onDone?: ((failed: boolean) => void),
   ): WorkReport {
     const report = useRef<WorkReport | null>(null);
     report.current ??= new WorkReport();
@@ -56,8 +56,8 @@ export class WorkReport {
   // Tells the sidebar what has changed of the session since the chat's last render.
   private tell(
     { busy, working, nextGoes, failed, messages }: SessionNow,
-    onWorkingChange: ((working: boolean, at: number) => void) | undefined,
-    onDone: ((failed: boolean) => void) | undefined,
+    onWorkingChange?: ((working: boolean, at: number) => void),
+    onDone?: ((failed: boolean) => void),
   ) {
     const was = this.wasBusy;
     this.wasBusy = busy;

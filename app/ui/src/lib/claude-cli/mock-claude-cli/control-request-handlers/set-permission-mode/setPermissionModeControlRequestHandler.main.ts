@@ -5,9 +5,9 @@ import { ControlRequestOutput } from '../controlRequestOutput.main.ts';
 import { SetPermissionModeControlRequestInput } from './setPermissionModeControlRequestInput.main.ts';
 
 export class SetPermissionModeControlRequestHandler extends ControlRequestHandler {
-  private readonly setMode: (mode: string | undefined) => string;
+  private readonly setMode: (mode?: string) => string;
 
-  constructor(setMode: (mode: string | undefined) => string) {
+  constructor(setMode: (mode?: string) => string) {
     super();
     this.setMode = setMode;
   }

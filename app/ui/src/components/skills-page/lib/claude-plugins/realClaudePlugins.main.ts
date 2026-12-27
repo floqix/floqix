@@ -43,7 +43,7 @@ export class RealClaudePlugins extends ClaudePlugins {
 
   // What the plugin gives Claude, from its folder, or, for one built into Claude Code,
   // which has none, nothing but the MCP servers Claude Code named for it.
-  protected contents(_id: string, installPath: string | undefined, named: string[]): PluginContents {
+  protected contents(_id: string, named: string[], installPath?: string): PluginContents {
     if (installPath) return PluginFolder.contents(installPath, named);
     return { skills: [], commands: [], agents: [], mcpServers: [...named].sort((a, b) => a.localeCompare(b)), hooks: false };
   }

@@ -168,7 +168,7 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
             <Tabs.List aria-label="What the page shows" className={`min-w-fit grid-cols-[repeat(4,minmax(max-content,1fr))] ${TabStyles.LIST}`}>
               <MonitorTab value="responsiveness" label="Responsiveness" tone={MonitorTones.responsiveness(measures, now)} />
               <MonitorTab value="processes" label="Processes" tone={MonitorTones.processes(latest)} />
-              <MonitorTab value="setup" label="Setup" tone={MonitorTones.setup(latest, page)} />
+              <MonitorTab value="setup" label="Setup" tone={MonitorTones.setup(page, latest)} />
               <MonitorTab value="events" label="Events" tone="normal" />
             </Tabs.List>
             <MonitorTabPanel

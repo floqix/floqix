@@ -26,7 +26,7 @@ export class ContainerSetup extends HostServerSetup {
   private asked = 0;
 
   // For the container that FLOQIX_CONTAINER (text) names (see AppContainer.nameOf).
-  constructor(text: string | undefined) {
+  constructor(text?: string) {
     super();
     this.container = AppContainer.nameOf(text);
     this.name = `The ${this.container} container`;
@@ -47,7 +47,7 @@ export class ContainerSetup extends HostServerSetup {
   // was in use, and then has none.
   async port() {
     const published = AppContainer.publishedOn(await Docker.inspect(this.id));
-    if (!published) throw AppContainer.portInUse(this.asked);
+    if (!published) throw HostServerSetup.portInUse(this.asked);
     return published;
   }
 

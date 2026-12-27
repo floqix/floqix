@@ -9,7 +9,7 @@ export class ListStepLabelInput extends StepLabelInput {
     this.folder = ListStepLabelInput.isWorkingFolder(given.text('path')) ? undefined : given.text('path');
   }
 
-  private static isWorkingFolder(path: string | undefined) {
+  private static isWorkingFolder(path?: string) {
     return path === '.' || path === './';
   }
 }
