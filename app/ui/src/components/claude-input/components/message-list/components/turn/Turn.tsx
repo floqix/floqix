@@ -6,7 +6,7 @@ import { TurnItems, type TurnItem } from '@/components/claude-input/components/m
 import type { ChatMessage, Host, WrittenStep } from '@/lib/bridge';
 import { MessageRoles } from '@/lib/messageRoles';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
-import { ReplyMarkdown } from '../reply-markdown/ReplyMarkdown';
+import { ReplyMarkdown } from '@/components/reply-markdown/ReplyMarkdown';
 import { TurnSteps } from '../turn-steps/TurnSteps';
 import { ReplyActions } from './components/reply-actions/ReplyActions';
 import { SignedInLine } from './components/SignedInLine';

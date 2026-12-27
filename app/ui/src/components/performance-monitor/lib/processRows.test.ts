@@ -5,16 +5,16 @@ import type { ClaudeProcessReading, PerformanceReading, ProcessReading } from '.
 import { ProcessRows } from './processRows.ts';
 
 // A reading of the app's own processes (processes) and the claude processes it started
-// (claude), where the page's process has the ID 7.
-function reading(processes: ProcessReading[], claude: ClaudeProcessReading[] | null): PerformanceReading {
+// (claude, left out when they couldn't be read), where the page's process has the ID 7.
+function reading(processes: ProcessReading[], claude?: ClaudeProcessReading[]): PerformanceReading {
   return {
     at: 0,
     processes,
     claude,
     page: 7,
-    main: { delay: null, heapUsed: 0, heapTotal: 0, rss: 0 },
+    main: { heapUsed: 0, heapTotal: 0, rss: 0 },
     traffic: [],
-    system: { cpu: null, cores: 12, model: '', memory: 0, freeMemory: 0 },
+    system: { cores: 12, model: '', memory: 0, freeMemory: 0 },
     setup: {
       versions: { electron: '', chrome: '', node: '' },
       devServer: false,
@@ -52,7 +52,7 @@ test("where the claude processes couldn't be measured, the app's CPU is its own 
   ];
 
   // When
-  const cpu = ProcessRows.appCpu(reading(processes, null));
+  const cpu = ProcessRows.appCpu(reading(processes));
 
   // Then
   assert.equal(cpu, 6.5);

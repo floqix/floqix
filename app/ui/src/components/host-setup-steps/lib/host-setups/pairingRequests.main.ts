@@ -8,15 +8,16 @@ import { PairingCode } from '../../../../lib/pairingCode.ts';
 export class PairingRequests {
   // value as a pairing request: a kind of host, an address the app takes, a port, a pairing
   // code, and the line that reached the host until now, if there's one, which HostLine reads;
-  // or null when it isn't one.
-  static read(value: unknown): PairingRequest | null {
-    if (!value || typeof value !== 'object' || !('kind' in value) || !('address' in value) || !('port' in value) || !('code' in value)) return null;
+  // or nothing when it isn't one.
+  static read(value: unknown) {
+    if (!value || typeof value !== 'object' || !('kind' in value) || !('address' in value) || !('port' in value) || !('code' in value)) return undefined;
     const { kind, address, port, code } = value;
-    if (kind !== 'container' && kind !== 'ssh-host') return null;
-    if (typeof address !== 'string' || typeof port !== 'number' || typeof code !== 'string') return null;
+    if (kind !== 'container' && kind !== 'ssh-host') return undefined;
+    if (typeof address !== 'string' || typeof port !== 'number' || typeof code !== 'string') return undefined;
     const host = HostLine.hostOf(address);
-    if (!host || HostLine.portOf(String(port)) !== port || !PairingCode.isCode(code)) return null;
+    if (!host || HostLine.portOf(String(port)) !== port || !PairingCode.isCode(code)) return undefined;
     const reach = 'reach' in value && typeof value.reach === 'string' ? value.reach : undefined;
-    return { kind, address: host, port, code, ...(reach !== undefined && { reach }) };
+    const request: PairingRequest = { kind, address: host, port, code, ...(reach !== undefined && { reach }) };
+    return request;
   }
 }

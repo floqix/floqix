@@ -234,7 +234,7 @@ interface ClaudeInputProps {
   onRunOrWait?: (answered: boolean) => boolean;
   onLeaveLine?: () => void;
   onStoppedWaiting?: () => void;
-  onSaveProjectSettings?: (settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
+  onSaveProjectSettings?: (settings: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>) => void;
   taskPrompt?: string;
   taskImages?: SentFile[];
   onTaskPromptSent?: () => void;
@@ -1246,7 +1246,7 @@ export function ClaudeInput({
             open={limitOpen && active}
             onOpenChange={setLimitOpen}
             project={project}
-            host={host?.name}
+            host={host}
             forLimit
             onSave={(settings) => onSaveProjectSettings?.(settings)}
           />

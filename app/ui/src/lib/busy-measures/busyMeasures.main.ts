@@ -14,7 +14,7 @@ import os from 'node:os';
 import { monitorEventLoopDelay, type ELDHistogram } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
-import type { ClaudeProcessReading, EventLoopDelay, ProcessReading } from '../bridge.ts';
+import type { ProcessReading } from '../bridge.ts';
 import { ClaudeProcessMeasures } from './claude-process-measures/claudeProcessMeasures.main.ts';
 import { SystemProcesses } from './system-processes/systemProcesses.main.ts';
 
@@ -49,11 +49,11 @@ export class BusyMeasures {
   }
 
   // How late the event loop ran its timer since the last reading, in ms (see
-  // EventLoopDelay), or null when it hasn't run. The histogram holds the time from one run
+  // EventLoopDelay), or nothing when it hasn't run. The histogram holds the time from one run
   // to the next, in nanoseconds, so the delay is what's over RESOLUTION_MS.
-  static eventLoopDelay(): EventLoopDelay | null {
+  static eventLoopDelay() {
     const delays = BusyMeasures.delays;
-    if (!delays || delays.count === 0) return null;
+    if (!delays || delays.count === 0) return undefined;
     const late = (nanoseconds: number) => Math.max(0, nanoseconds / 1e6 - BusyMeasures.RESOLUTION_MS);
     const reading = { mean: late(delays.mean), p99: late(delays.percentile(99)), max: late(delays.max) };
     delays.reset();
@@ -61,14 +61,14 @@ export class BusyMeasures {
   }
 
   // How busy the system's cores were since the last call, in percent of all of them, or
-  // null on the first call, from the time each has spent idle and at work since it started.
-  static systemCpu(): number | null {
+  // nothing on the first call, from the time each has spent idle and at work since it started.
+  static systemCpu() {
     const cpus = os.cpus();
     const idle = cpus.reduce((sum, { times }) => sum + times.idle, 0);
     const total = cpus.reduce((sum, { times }) => sum + (times.user + times.nice + times.sys + times.idle + times.irq), 0);
     const last = BusyMeasures.cores;
     BusyMeasures.cores = { idle, total };
-    if (!last || total <= last.total) return null;
+    if (!last || total <= last.total) return undefined;
     return 100 * (1 - (idle - last.idle) / (total - last.total));
   }
 
@@ -89,13 +89,13 @@ export class BusyMeasures {
 
   // The claude processes with the IDs claudes, each with everything still running under
   // it, and how busy they were since the last reading (see ClaudeProcessMeasures), once
-  // keepMeasuring has started on them, or null when the system's processes couldn't be
+  // keepMeasuring has started on them, or nothing when the system's processes couldn't be
   // read. One that has ended is left out. With none to measure, the system's processes
   // aren't read.
-  static async claudeProcesses(claudes: number[]): Promise<ClaudeProcessReading[] | null> {
+  static async claudeProcesses(claudes: number[]) {
     if (claudes.length === 0) return [];
     const processes = await SystemProcesses.list();
-    if (!processes) return null;
+    if (!processes) return undefined;
     // Timed as the list comes rather than as it's asked for: the first on Windows waits
     // about a second for PowerShell to start.
     return BusyMeasures.claudes.measure(processes, Date.now(), claudes, os.availableParallelism());

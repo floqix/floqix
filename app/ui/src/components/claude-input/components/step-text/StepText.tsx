@@ -1,5 +1,5 @@
 import type { WrittenStep } from '@/lib/bridge';
-import { ReplyMarkdown } from '../message-list/components/reply-markdown/ReplyMarkdown';
+import { ReplyMarkdown } from '@/components/reply-markdown/ReplyMarkdown';
 import { ThinkingStep } from './components/thinking-step/ThinkingStep';
 
 // Text Claude wrote between its steps, or a summary of its thinking (step), drawn as a
