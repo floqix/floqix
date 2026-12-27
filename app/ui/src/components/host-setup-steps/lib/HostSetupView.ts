@@ -1,10 +1,11 @@
-import type { HostKind, LocalSetupState, RemoteSetupState } from '../../../lib/bridge.ts';
+import type { LocalSetupState, RemoteSetupState } from '../../../lib/bridge.ts';
 
 // The host that Add a container sets its container up on, that Add a host sets up, or that
 // Reconnect connects to again, as the steps show it now (see HostSetupRun).
 export interface HostSetupView {
-  // Which of the two it is.
-  kind: HostKind;
+  // Which of the two it is, as the host server names it (see HostKind): 'container' or
+  // 'ssh-host'.
+  kind: string;
   // Where the app reaches it, as typed.
   address: string;
   port: string;

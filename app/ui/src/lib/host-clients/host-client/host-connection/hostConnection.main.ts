@@ -17,7 +17,7 @@
 // when the app last quit while the host couldn't be reached (see sweep).
 import type { Requests } from '../../../../../../host/src/interfaces/Requests.ts';
 import type { Method } from '../../../../../../host/src/protocol.ts';
-import type { Host, HostStatus, HostVersion } from '../../../bridge.ts';
+import type { Host, HostServerVersion } from '../../../bridge.ts';
 import type { HostProcessNames } from '../hostProcessNames.main.ts';
 import type { HostServerConnection } from '../../../hostServerConnection.main.ts';
 import { LocalMachine } from '../../../localMachine.ts';
@@ -37,7 +37,7 @@ export class HostConnection {
   private readonly delay = new ReconnectDelay();
   // The processes the app runs on the host, by their names there.
   private readonly processes = new Map<string, HostProcess>();
-  private readonly statusListeners = new Set<(status: HostStatus) => void>();
+  private readonly statusListeners = new Set<(status: string) => void>();
   private readonly unreachedListeners = new Set<() => void>();
   // The connection, while the app has one.
   private server: HostServerConnection | undefined;
@@ -49,15 +49,14 @@ export class HostConnection {
   // Set once the app no longer has the host (see close).
   private closed = false;
   // The status last told (see onStatus).
-  private told: HostStatus = 'offline';
+  private told = 'offline';
   // When the connection last dropped, until the app has another (see offlineSince).
   private droppedAt: number | undefined;
   // Why the last attempt to reach the host failed, until the app connects (see whyOffline).
   private failure: string | undefined;
-  // The version the host server said it runs, as the app last connected, until it has, and
-  // whether it said that it can update itself.
-  private serverVersion: HostVersion | undefined;
-  private serverUpdatesItself = false;
+  // What the host server said of itself, its version and whether it can update itself, as the
+  // app last connected, until it has.
+  private said?: HostServerVersion;
 
   // The connection to host, which open makes, with names for the app's processes there.
   // It's offline until it has tried (see connect).
@@ -75,7 +74,7 @@ export class HostConnection {
   // Whether the app can reach the host: connected while it can; connecting while it tries
   // because you asked; and offline otherwise, while it tries by itself too, so a host that
   // doesn't answer doesn't keep showing an attempt.
-  status(): HostStatus {
+  status(): string {
     if (this.server) return 'connected';
     return this.trying && this.asked ? 'connecting' : 'offline';
   }
@@ -94,16 +93,17 @@ export class HostConnection {
     return this.failure;
   }
 
-  // The version of the host's host server, as it said as the app last connected to it, which
-  // stays while the app can't reach it, or undefined until the app has connected.
-  version(): HostVersion | undefined {
-    return this.serverVersion;
+  // The version of the host's host server, and whether it can update itself, as it said as the
+  // app last connected to it, which stays while the app can't reach it, or undefined until the
+  // app has connected.
+  version() {
+    return this.said;
   }
 
   // Whether the host's host server can update itself, as it said as the app last connected to
   // it (see HostServerConnection.updatesItself).
   updatesItself() {
-    return this.serverUpdatesItself;
+    return this.said?.updatesItself ?? false;
   }
 
   // How long nothing has come from the host, in ms, though the app has a connection to it
@@ -118,7 +118,7 @@ export class HostConnection {
   }
 
   // Calls listener with the status each time it changes.
-  onStatus(listener: (status: HostStatus) => void) {
+  onStatus(listener: (status: string) => void) {
     this.statusListeners.add(listener);
   }
 
@@ -164,7 +164,7 @@ export class HostConnection {
   untilConnected() {
     return new Promise<void>((resolve) => {
       if (this.server) return resolve();
-      const listener = (status: HostStatus) => {
+      const listener = (status: string) => {
         if (status !== 'connected') return;
         this.statusListeners.delete(listener);
         resolve();
@@ -183,7 +183,7 @@ export class HostConnection {
         this.statusListeners.delete(listener);
         resolve();
       };
-      const listener = (status: HostStatus) => {
+      const listener = (status: string) => {
         if (status === 'connected') done();
       };
       const timer = setTimeout(done, ms);
@@ -280,8 +280,7 @@ export class HostConnection {
     this.server = server;
     this.failure = undefined;
     this.droppedAt = undefined;
-    this.serverVersion = server.version();
-    this.serverUpdatesItself = server.updatesItself();
+    this.said = server.said();
     this.delay.reset();
     server.onEvent((event) => this.processes.get(event.process)?.take(event));
     server.onClose(() => this.dropped(server));

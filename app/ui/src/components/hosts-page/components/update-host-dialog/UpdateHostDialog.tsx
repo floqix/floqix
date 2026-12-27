@@ -35,13 +35,14 @@ interface UpdateHostDialogProps {
 }
 
 export function UpdateHostDialog({ listing, latest, returnFocusTo, onOpenChange }: UpdateHostDialogProps) {
-  const { host, name, version } = listing;
+  const { host, name, said } = listing;
+  const version = said?.version;
   const connected = HostStatuses.useHostStatuses().statusOf(host.id) === 'connected';
   const updatesItself = HostVersions.useHostVersions().updatesItself(host.id);
   const [localSetup, setLocalSetup] = useState<LocalSetupState>();
   const [inPlace, setInPlace] = useState<InPlaceUpdateState>();
   const local = host.reach !== undefined && HostLine.isLocalMachine(host.reach);
-  const upToDate = connected && version !== undefined && !listing.update;
+  const upToDate = connected && said !== undefined && !listing.update;
   // Back as the version it installed, a host is done updating, even when a newer one has come
   // out meanwhile, which it then has an update to.
   const restarted = inPlace instanceof RestartingHostServer && connected && version === inPlace.version;

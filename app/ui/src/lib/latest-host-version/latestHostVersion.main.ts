@@ -12,6 +12,7 @@
 // MockHosts.LATEST_VERSION).
 import { app, net } from 'electron';
 import { Protocol } from '../../../../host/src/protocol.ts';
+import type { LatestHostServer } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import { HostClients } from '../host-clients/hostClients.main.ts';
 import { MockHosts } from '../mockHosts.main.ts';
@@ -26,7 +27,7 @@ export class LatestHostVersion {
   private static readonly EVERY_MS = 4 * 60 * 60 * 1000;
 
   // The latest version found, while it has found one.
-  private static latest: string | null = MockHosts.ON ? MockHosts.LATEST_VERSION : null;
+  private static latest: LatestHostServer = MockHosts.ON ? { version: MockHosts.LATEST_VERSION } : {};
 
   // Answers the page from the moment main.ts imports this file, and starts looking once the
   // app is ready, as net.fetch needs it to be.
@@ -48,9 +49,10 @@ export class LatestHostVersion {
       const response = await net.fetch(LatestHostVersion.PUBLISHED);
       if (!response.ok) return;
       const found = PublishedHostVersion.usable(await response.json(), Protocol.VERSION);
-      if (found === LatestHostVersion.latest) return;
-      LatestHostVersion.latest = found;
-      Bridge.sendToAll('hosts:latest-version', found);
+      const latest: LatestHostServer = found === null ? {} : { version: found };
+      if (latest.version === LatestHostVersion.latest.version) return;
+      LatestHostVersion.latest = latest;
+      Bridge.sendToAll('hosts:latest-version', latest);
     } catch {
       // Offline, or the website didn't answer as it should: the next look tries again.
     }

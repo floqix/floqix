@@ -2,7 +2,7 @@
 // (machineWords.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Host, HostStatus } from '../bridge.ts';
+import type { Host } from '../bridge.ts';
 import { MachineWords } from './machineWords.main.ts';
 
 // A container on a remote host, one on the local machine, and an SSH host.
@@ -11,7 +11,7 @@ const LOCAL_CONTAINER: Host = { id: 2, name: 'localhost', address: 'localhost', 
 const SSH_HOST: Host = { id: 3, name: 'gpu-1', address: 'gpu-1', reach: 'dev@gpu-1:2222 ssh-ed25519 AAAA', linux: { user: 'dev', port: 2222 } };
 
 // The app's connection to a host, with a status, which dropped at offlineSince, if it did.
-function connection(status: HostStatus, offlineSince?: number) {
+function connection(status: string, offlineSince?: number) {
   return { status: () => status, offlineSince: () => offlineSince };
 }
 

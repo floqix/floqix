@@ -33,7 +33,7 @@ export class HostSignIns {
   private static readonly browser: Browser = MockHosts.ON ? new MockBrowser() : new RealBrowser();
 
   // Where a sign-in stays once it has got there, until it's asked about or signed in again.
-  private static readonly SETTLED: SignInState['step'][] = ['signed-in', 'signed-out', 'not-installed'];
+  private static readonly SETTLED: string[] = ['signed-in', 'signed-out', 'not-installed'];
 
   private static readonly signIns = new Map<number, ClaudeSignIn>();
 
