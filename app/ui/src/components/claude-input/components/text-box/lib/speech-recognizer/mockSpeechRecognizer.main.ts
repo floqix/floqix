@@ -27,7 +27,7 @@ export class MockSpeechRecognizer extends SpeechRecognizer {
 
   prepare() {}
 
-  transcribe(samples: Float32Array): Transcription {
+  async transcribe(samples: Float32Array): Promise<Transcription> {
     return { text: samples.some((sample) => Math.abs(sample) > MockSpeechRecognizer.SOUND) ? this.words : '' };
   }
 }

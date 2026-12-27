@@ -164,7 +164,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
     tab === 'plugins' ? [...pluginsShown, ...(builtInPluginsOpen ? builtInPluginsShown : [])].find((plugin) => plugin.id === selectedPluginId) : undefined;
 
   async function chooseFolder() {
-    const folder = await window.skills.chooseFolder();
+    const { folder } = await window.skills.chooseFolder();
     if (!folder) return;
     setFolderSearch({ folder, id: searchIdSource.newId() });
     setAddDialogOpen(true);

@@ -6,9 +6,9 @@ import type { TypedCommand } from './TypedCommand.ts';
 // take, whether the menu is open, and whether it waits for the commands to be read
 // (loading).
 export interface SlashMenuView {
-  token: TypedCommand | undefined;
+  token?: TypedCommand;
   matches: SlashMatch[];
-  picked: SlashMatch | undefined;
+  picked?: SlashMatch;
   open: boolean;
   loading: boolean;
 }

@@ -15,6 +15,7 @@ import { once } from 'node:events';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { PreviewPage, PreviewRequest } from '../../../../../../../../lib/bridge.ts';
+import { PreviewPageProblems } from '../preview-page-problems/previewPageProblems.ts';
 import { PreviewDocument } from '../previewDocument.ts';
 
 export class PreviewServer {
@@ -29,21 +30,12 @@ export class PreviewServer {
   // open as any page does, but not as part of the site at this address.
   private static readonly SANDBOX = 'sandbox allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox';
 
-  // What the browser shows in place of a page that can't be shown, by why.
-  private static readonly PROBLEMS: Record<NonNullable<PreviewPage['unavailable']>, string> = {
-    'not-found': "Floqix can't find this page: Claude may have moved or deleted it.",
-    'not-a-page': "This isn't a page: its name doesn't end in .html or .htm.",
-    'too-big': 'This page is over 20 MB, too big to show from another machine.',
-    offline: "Floqix can't reach the machine this page is on. Once it's connected again, reload this page.",
-    outdated: "Floqix can't read pages on the machine this page is on until its host server is updated.",
-  };
-
   // Reads the page a preview's URL is for, as its file holds it now.
   private readonly read: (request: PreviewRequest) => Promise<PreviewPage>;
   // The previews that have a URL, by its path.
   private readonly previews = new Map<string, PreviewRequest>();
   // The server, once the first URL has been asked for, listening or about to.
-  private listening: Promise<http.Server> | undefined;
+  private listening?: Promise<http.Server>;
 
   constructor(read: (request: PreviewRequest) => Promise<PreviewPage>) {
     this.read = read;
@@ -99,8 +91,13 @@ export class PreviewServer {
       return;
     }
     const page = await this.read(preview).catch((): PreviewPage => ({ unavailable: 'offline' }));
-    if (page.html === undefined) PreviewServer.say(response, page.unavailable === 'not-found' ? 404 : 502, PreviewServer.PROBLEMS[page.unavailable]);
-    else PreviewServer.show(response, page.html);
+    if (page.html !== undefined) {
+      PreviewServer.show(response, page.html);
+      return;
+    }
+    // A page with neither its HTML nor why, which nothing sends, is taken as not found.
+    const problem = PreviewPageProblems.of(page.unavailable ?? '');
+    PreviewServer.say(response, problem.status, problem.browserText);
   }
 
   private static show(response: http.ServerResponse, html: string) {

@@ -2,7 +2,7 @@
 // Electron: a report that Claude makes of an artifact, as it wrote it in a call of
 // ReportArtifactTool, checked and read as the artifact.
 import path from 'node:path';
-import type { Artifact } from '../../bridge.ts';
+import type { Artifact, CommitArtifact, PreviewArtifact, PullRequestArtifact } from '../../bridge.ts';
 
 export class ArtifactReport {
   // What a report that can't be shown is missing, or has wrong, for Claude to fix.
@@ -54,14 +54,15 @@ export class ArtifactReport {
     if (fields.kind === 'commit') {
       const sha = typeof fields.sha === 'string' ? fields.sha.trim().toLowerCase() : '';
       if (!ArtifactReport.SHA.test(sha)) return ArtifactReport.NO_SHA;
-      return { kind: 'commit', sha, ...(title && { title }), ...(branch && { branch }), ...(folder && { folder }) };
+      const commit: CommitArtifact = { kind: 'commit', sha, ...(title && { title }), ...(branch && { branch }), ...(folder && { folder }) };
+      return commit;
     }
     if (fields.kind === 'pull_request') {
       const url = ArtifactReport.webUrl(fields.url);
       if (!url) return ArtifactReport.NO_URL;
       const number = ArtifactReport.numberOf(url);
       const base = ArtifactReport.line(fields.base, ArtifactReport.NAME_MAX);
-      return {
+      const pullRequest: PullRequestArtifact = {
         kind: 'pull_request',
         url: url.href,
         ...(number !== undefined && { number }),
@@ -71,11 +72,13 @@ export class ArtifactReport {
         ...(typeof fields.draft === 'boolean' && { draft: fields.draft }),
         ...(folder && { folder }),
       };
+      return pullRequest;
     }
     if (fields.kind === 'preview') {
       const file = ArtifactReport.pageOf(fields.file);
       if (!file) return ArtifactReport.NO_FILE;
-      return { kind: 'preview', file, ...(title && { title }) };
+      const preview: PreviewArtifact = { kind: 'preview', file, ...(title && { title }) };
+      return preview;
     }
     return ArtifactReport.NO_KIND;
   }

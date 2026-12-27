@@ -32,7 +32,7 @@ export class ImagePreview {
 
   private static async read(path: string) {
     try {
-      const bytes = await window.files.readTaskImage(path);
+      const { bytes } = await window.files.readTaskImage(path);
       // A copy, whose buffer is its own, as a Blob takes it.
       return bytes && new Uint8Array(bytes);
     } catch {

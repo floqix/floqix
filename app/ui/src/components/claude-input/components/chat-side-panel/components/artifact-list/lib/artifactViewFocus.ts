@@ -1,4 +1,4 @@
-import { createRef, useRef } from 'react';
+import { createRef, useRef, type RefCallback } from 'react';
 
 // Where the keyboard's focus goes as an artifact's own view, such as a commit's, opens
 // and closes in the chat's side panel, in the list's place: to the view's back arrow as
@@ -11,11 +11,11 @@ export class ArtifactViewFocus {
   // What opens each artifact's view, and what keeps it, by the artifact's key (see
   // ChatArtifacts.keyOf).
   private readonly openers = new Map<string, HTMLButtonElement>();
-  private readonly openerRefs = new Map<string, (opener: HTMLButtonElement | null) => void>();
+  private readonly openerRefs = new Map<string, RefCallback<HTMLButtonElement>>();
 
   // The focus of the list that calls it, made once for it.
   static useArtifactViewFocus() {
-    const made = useRef<ArtifactViewFocus | null>(null);
+    const made = useRef<ArtifactViewFocus>(null);
     made.current ??= new ArtifactViewFocus();
     return made.current;
   }

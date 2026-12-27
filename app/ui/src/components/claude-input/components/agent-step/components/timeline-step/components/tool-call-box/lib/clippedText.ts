@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type createRef } from 'react';
 
 // The text of a row in the box under a step (see ToolCallBox), which the row truncates to
 // its first lines until it's opened: whether it's truncated, measured as it's laid out
@@ -24,10 +24,10 @@ export class ClippedText {
     return { ref, clipped };
   }
 
-  // Whether some of the page's text is selected inside element, as it is when a click
-  // ends selecting it.
-  static hasSelectionIn(element: HTMLElement | null): boolean {
+  // Whether some of the page's text is selected inside the element (ref), as it is when a
+  // click ends selecting it.
+  static hasSelectionIn(ref: ReturnType<typeof createRef<HTMLElement>>): boolean {
     const selection = window.getSelection();
-    return Boolean(selection && !selection.isCollapsed && element?.contains(selection.anchorNode));
+    return Boolean(selection && !selection.isCollapsed && ref.current?.contains(selection.anchorNode));
   }
 }
