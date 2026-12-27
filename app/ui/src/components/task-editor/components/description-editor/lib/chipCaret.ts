@@ -1,8 +1,6 @@
 import type { SlashCommand } from '@/lib/bridge';
 import { SkillReferences } from '../../../lib/skillReferences';
 import { ChipContent } from './chipContent';
-import type { ChipToken } from './interfaces/ChipToken';
-import type { TextReference } from './interfaces/TextReference';
 
 // Where the cursor is in a task's editable description (root), and what's at it: the
 // /name being typed, as the chat's text box finds the slash command being typed (see
@@ -16,7 +14,7 @@ export class ChipCaret {
   private static readonly ENDED_NAME = /(^|\s)\/([A-Za-z0-9][\w:.-]*)\s$/;
 
   // The /name typed at the cursor in root, or undefined.
-  static tokenAt(root: HTMLElement): ChipToken | undefined {
+  static tokenAt(root: HTMLElement) {
     const at = ChipCaret.textAt(root);
     if (!at) return undefined;
     const found = ChipCaret.BEFORE_CURSOR.exec(at.node.data.slice(0, at.offset));
@@ -28,7 +26,7 @@ export class ChipCaret {
 
   // The /name of a skill in skills that was just ended with a space or a line break at
   // the cursor in root, without the space, for it to become a chip, or undefined.
-  static endedNameAt(root: HTMLElement, skills: SlashCommand[]): ChipToken | undefined {
+  static endedNameAt(root: HTMLElement, skills: SlashCommand[]) {
     const at = ChipCaret.textAt(root);
     if (!at) return undefined;
     const found = ChipCaret.ENDED_NAME.exec(at.node.data.slice(0, at.offset));
@@ -38,7 +36,7 @@ export class ChipCaret {
   }
 
   // The chip just before the cursor in root, or undefined.
-  static chipBefore(root: HTMLElement): HTMLElement | undefined {
+  static chipBefore(root: HTMLElement) {
     const selection = window.getSelection();
     const node = selection?.anchorNode;
     if (!selection?.isCollapsed || !node || !root.contains(node)) return undefined;
@@ -48,7 +46,7 @@ export class ChipCaret {
 
   // The skill named in text that the cursor is in or just after in root, against skills,
   // or undefined.
-  static textReferenceAt(root: HTMLElement, skills: SlashCommand[]): TextReference | undefined {
+  static textReferenceAt(root: HTMLElement, skills: SlashCommand[]) {
     const at = ChipCaret.textAt(root);
     if (!at) return undefined;
     const reference = SkillReferences.in(at.node.data, skills).find((each) => at.offset > each.start && at.offset <= each.end);
@@ -115,7 +113,7 @@ export class ChipCaret {
 
   // Where the cursor is in root, as a place in the description's text, or undefined when
   // it isn't in root.
-  static offsetIn(root: HTMLElement): number | undefined {
+  static offsetIn(root: HTMLElement) {
     const selection = window.getSelection();
     const node = selection?.anchorNode;
     if (!selection || !node || !root.contains(node)) return undefined;
@@ -154,7 +152,7 @@ export class ChipCaret {
     if (!focused) root.contentEditable = 'true';
   }
 
-  private static textAt(root: HTMLElement): { node: Text; offset: number } | undefined {
+  private static textAt(root: HTMLElement) {
     const selection = window.getSelection();
     const node = selection?.anchorNode;
     if (!selection?.isCollapsed || !(node instanceof Text) || !root.contains(node)) return undefined;

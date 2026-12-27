@@ -373,7 +373,7 @@ export class Sessions {
       return {};
     }
     const { folder, formerFolders, projectFolder } =
-      made.folder === undefined ? source : { folder: made.folder, formerFolders: [...(source.formerFolders ?? []), made.from], projectFolder: undefined };
+      made.folder === undefined || made.from === undefined ? source : { folder: made.folder, formerFolders: [...(source.formerFolders ?? []), made.from], projectFolder: undefined };
     const tab: Tab = { ...this.items.newTab(source.projectId), title: ItemName.from(`Fork of ${source.title}`), folder, formerFolders, projectFolder };
     this.store.saveChat(tab.id, chat);
     this.change({
