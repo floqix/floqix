@@ -2,7 +2,11 @@
 // are written as claude prints them in stream-json. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ContentBlock, StreamMessage } from '../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
+import type { ContentBlock } from '../../../../../lib/claude-client/interfaces/ContentBlock.main.ts';
+import type { StreamMessage } from '../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
+import type { TextBlock } from '../../../../../lib/claude-client/interfaces/TextBlock.main.ts';
+import type { ThinkingBlock } from '../../../../../lib/claude-client/interfaces/ThinkingBlock.main.ts';
+import type { ToolUseBlock } from '../../../../../lib/claude-client/interfaces/ToolUseBlock.main.ts';
 import { ForkPoints } from './forkPoints.main.ts';
 
 const SESSION = '098f1c0a-4483-4dca-9ac9-46470b514f0a';
@@ -10,9 +14,9 @@ const ENTRY = 'c94e60c8-1b51-48ed-8439-9e077be688b6';
 
 // Blocks of Claude's messages: a summary of its thinking, what it wrote, and the tool call
 // with the ID call-call-1.
-const THINKING: ContentBlock = { type: 'thinking', thinking: '' };
-const TEXT: ContentBlock = { type: 'text', text: 'OK' };
-const CALL: ContentBlock = { type: 'tool_use', id: 'call-call-1', name: 'Read' };
+const THINKING: ThinkingBlock = { type: 'thinking', thinking: '' };
+const TEXT: TextBlock = { type: 'text', text: 'OK' };
+const CALL: ToolUseBlock = { type: 'tool_use', id: 'call-call-1', name: 'Read' };
 
 // One block of a message of Claude's, as claude prints it: a message of its own, with
 // its own ID (uuid), from the subagent started by the call with the ID parent when there
@@ -109,12 +113,17 @@ test('an answer that names no session has no fork point', () => {
 test("a turn you stopped is forked at the note claude ends it with, after all Claude did, not at a subagent's", () => {
   // Given
   const forkPoints = new ForkPoints();
+  // A tool's result in the main agent's conversation, as claude prints it: with null for
+  // parent_tool_use_id, which a StreamMessage reads as missing.
+  const result: StreamMessage = JSON.parse(
+    '{"type":"user","uuid":"result-1","parent_tool_use_id":null,"message":{"content":[{"type":"tool_result","tool_use_id":"call-call-1","content":"Blocked"}]}}',
+  );
   for (const message of [
     user('prompt', 'Run sleep 40', { replay: true }),
     assistant('thinking-1', THINKING),
     assistant('call-1', CALL),
     user('subagent-result', 'done', { parent: 'call-call-1' }),
-    { type: 'user', uuid: 'result-1', parent_tool_use_id: null, message: { content: [{ type: 'tool_result', tool_use_id: 'call-call-1', content: 'Blocked' }] } },
+    result,
     { type: 'system', subtype: 'thinking_tokens', uuid: 'not-an-entry' },
     user(ENTRY, '[Request interrupted by user]'),
     { type: 'result', is_error: true, session_id: SESSION },

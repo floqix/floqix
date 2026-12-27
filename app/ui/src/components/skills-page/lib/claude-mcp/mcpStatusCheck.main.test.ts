@@ -91,7 +91,7 @@ test('a claude that never names its servers is late', async () => {
   const answer = await McpStatusCheck.run(cli, 100);
 
   // Then
-  assert.deepEqual(answer, { servers: [], settled: false, problem: { kind: 'late' } });
+  assert.deepEqual(answer, { servers: [], settled: false, problem: { late: true } });
 });
 
 test('claude names a server once it has connected to it, with its tools', { timeout: 90_000 }, async (t) => {

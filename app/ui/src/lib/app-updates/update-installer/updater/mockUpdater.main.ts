@@ -19,9 +19,9 @@ export class MockUpdater extends Updater {
   private readonly offline: boolean;
 
   // What stops the download under way, and what the last download got ready, such as
-  // "Floqix 1.2.0 from https://github.com/…/download/v1.2.0", or null for nothing.
+  // "Floqix 1.2.0 from https://github.com/…/download/v1.2.0", left out while it has none.
   private stop = new AbortController();
-  private ready: string | null = null;
+  private ready?: string;
 
   // A mock whose downloads stop halfway when offline.
   constructor(offline: boolean) {
@@ -32,7 +32,7 @@ export class MockUpdater extends Updater {
   async download(version: string, filesUrl: string, onProgress: (percent: number) => void) {
     const stop = new AbortController();
     this.stop = stop;
-    this.ready = null;
+    this.ready = undefined;
     for (const percent of MockUpdater.STEPS) {
       await setTimeout(MockUpdater.STEP_MS, undefined, { signal: stop.signal });
       if (this.offline && percent > MockUpdater.OFFLINE_AT) throw new Error(`Mocked updater, offline, so Floqix ${version} stopped halfway.`);
@@ -43,7 +43,7 @@ export class MockUpdater extends Updater {
 
   cancel() {
     this.stop.abort();
-    this.ready = null;
+    this.ready = undefined;
   }
 
   restart() {

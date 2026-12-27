@@ -1,6 +1,7 @@
 import { CheckCircle, Circle, DangerCircle, Hand, Spinner } from '@mynaui/icons-react';
-import type { SetupStepState } from '@/lib/setupStepStyles';
 import { LoopAnimation } from '@/lib/loopAnimation';
+import type { SetupStepState } from '@/lib/setup-step-state/setupStepState';
+import { SetupStepStates } from '@/lib/setup-step-state/setupStepStates';
 
 // The icon beside something the app does by itself in setting a host up, or that's checked of a
 // host on its page (CheckLine), for where it has got to: an empty grey circle before it starts;
@@ -17,8 +18,8 @@ interface StepStatusIconProps {
 export function StepStatusIcon({ state }: StepStatusIconProps) {
   const spin = LoopAnimation.useSpin<SVGSVGElement>();
 
-  if (state === 'running') return <Spinner ref={spin} size={16} viewBox="1.2 1.2 21.6 21.6" stroke={1.5} aria-hidden="true" className="shrink-0 text-foreground" />;
-  if (state === 'done') {
+  if (state === SetupStepStates.RUNNING) return <Spinner ref={spin} size={16} viewBox="1.2 1.2 21.6 21.6" stroke={1.5} aria-hidden="true" className="shrink-0 text-foreground" />;
+  if (state === SetupStepStates.DONE) {
     return (
       <CheckCircle
         size={16}
@@ -28,8 +29,8 @@ export function StepStatusIcon({ state }: StepStatusIconProps) {
       />
     );
   }
-  if (state === 'found') return <CheckCircle size={16} stroke={1.5} aria-hidden="true" className="shrink-0 text-success" />;
-  if (state === 'needs') return <Hand size={16} stroke={1.5} aria-hidden="true" className="shrink-0 text-needs-input" />;
-  if (state === 'failed') return <DangerCircle size={16} stroke={1.5} aria-hidden="true" className="shrink-0 text-destructive" />;
+  if (state === SetupStepStates.FOUND) return <CheckCircle size={16} stroke={1.5} aria-hidden="true" className="shrink-0 text-success" />;
+  if (state === SetupStepStates.NEEDS_INPUT) return <Hand size={16} stroke={1.5} aria-hidden="true" className="shrink-0 text-needs-input" />;
+  if (state === SetupStepStates.FAILED) return <DangerCircle size={16} stroke={1.5} aria-hidden="true" className="shrink-0 text-destructive" />;
   return <Circle size={16} stroke={1.5} aria-hidden="true" className="shrink-0 text-passive" />;
 }

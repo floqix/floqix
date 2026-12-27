@@ -2,7 +2,7 @@
 // returns it, and what it prints of the session after it (messages). A request without a
 // response has been answered already.
 export class ControlRequestOutput {
-  readonly response: object | undefined;
+  readonly response?: object;
   readonly messages: object[];
 
   constructor(response?: object, messages: object[] = []) {

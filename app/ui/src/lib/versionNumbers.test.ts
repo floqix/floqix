@@ -104,5 +104,5 @@ test("a tag reads as its three numbers, without its v or what follows them, and 
   const plain = tags.map(VersionNumbers.plain);
 
   // Then
-  assert.deepEqual(plain, ['1.2.0', '1.10.3', '2.0.0', null, null]);
+  assert.deepEqual(plain, ['1.2.0', '1.10.3', '2.0.0', undefined, undefined]);
 });

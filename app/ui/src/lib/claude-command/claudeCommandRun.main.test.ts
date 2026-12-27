@@ -20,7 +20,7 @@ test('a command that ends says what it printed, with its exit code', { timeout: 
   const outcome = await new ClaudeCommandRun(program, TIMEOUT).outcome();
 
   // Then
-  assert.deepEqual(outcome, { kind: 'ended', code: 3, stdout: '[]\n', said: '[]\n' });
+  assert.deepEqual(outcome, { stdout: '[]\n', said: '[]\n', code: 3 });
 });
 
 test('what a command says on stderr is in what it said, not in what it printed', { timeout: TIMEOUT }, async () => {
@@ -31,7 +31,7 @@ test('what a command says on stderr is in what it said, not in what it printed',
   const outcome = await new ClaudeCommandRun(program, TIMEOUT).outcome();
 
   // Then
-  assert.deepEqual(outcome, { kind: 'ended', code: 0, stdout: '', said: 'No MCP server found\n' });
+  assert.deepEqual(outcome, { stdout: '', said: 'No MCP server found\n', code: 0 });
 });
 
 test('only the end of what a command said is kept, but all it printed', { timeout: TIMEOUT }, async () => {
@@ -42,7 +42,7 @@ test('only the end of what a command said is kept, but all it printed', { timeou
   const outcome = await new ClaudeCommandRun(program, TIMEOUT).outcome();
 
   // Then
-  assert.deepEqual(outcome, { kind: 'ended', code: 0, stdout: 'a'.repeat(1500), said: 'a'.repeat(1000) });
+  assert.deepEqual(outcome, { stdout: 'a'.repeat(1500), said: 'a'.repeat(1000), code: 0 });
 });
 
 test('a command that reads its stdin finds it closed, and ends', { timeout: TIMEOUT }, async () => {
@@ -53,7 +53,7 @@ test('a command that reads its stdin finds it closed, and ends', { timeout: TIME
   const outcome = await new ClaudeCommandRun(program, TIMEOUT).outcome();
 
   // Then
-  assert.deepEqual(outcome, { kind: 'ended', code: 0, stdout: 'closed\n', said: 'closed\n' });
+  assert.deepEqual(outcome, { stdout: 'closed\n', said: 'closed\n', code: 0 });
 });
 
 test("a command that can't start says why", { timeout: TIMEOUT }, async () => {
@@ -64,7 +64,7 @@ test("a command that can't start says why", { timeout: TIMEOUT }, async () => {
   const outcome = await new ClaudeCommandRun(program, TIMEOUT).outcome();
 
   // Then
-  assert.equal(outcome.kind === 'failed' && outcome.error.code, 'ENOENT');
+  assert.equal(outcome.error?.code, 'ENOENT');
 });
 
 test('a command that takes too long is late', { timeout: TIMEOUT }, async () => {
@@ -75,5 +75,5 @@ test('a command that takes too long is late', { timeout: TIMEOUT }, async () => 
   const outcome = await new ClaudeCommandRun(program, 200).outcome();
 
   // Then
-  assert.deepEqual(outcome, { kind: 'late' });
+  assert.deepEqual(outcome, { stdout: '', said: '', late: true });
 });

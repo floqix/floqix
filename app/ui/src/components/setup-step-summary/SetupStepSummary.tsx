@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { MeterBar } from '@/components/common/MeterBar';
+import { MeterSizes } from '@/components/common/lib/meter-size/meterSizes';
+import { MeterTones } from '@/components/common/lib/meter-tone/meterTones';
 import { MeasuredTime } from '@/components/MeasuredTime';
 import { StepLine } from '@/components/StepLine';
 import { TryAgain } from '@/components/TryAgain';
 import type { SetupStep } from '@/lib/interfaces/SetupStep';
+import { SetupStepStates } from '@/lib/setup-step-state/setupStepStates';
 import { StepTimes } from './lib/stepTimes';
 
 // The steps of one part of setting a container or an SSH host up (steps), each a line that
@@ -24,12 +27,12 @@ interface SetupStepSummaryProps {
 export function SetupStepSummary({ steps, label, onRetry }: SetupStepSummaryProps) {
   const [open, setOpen] = useState(false);
   const times = StepTimes.useStepTimes(steps);
-  const current = steps.find((step) => step.state !== 'done' && step.state !== 'found');
-  const failed = current?.state === 'failed';
+  const current = steps.find((step) => step.state !== SetupStepStates.DONE && step.state !== SetupStepStates.FOUND);
+  const failed = current?.state === SetupStepStates.FAILED;
   const shown = open || failed;
-  const done = steps.filter((step) => step.state === 'done' || step.state === 'found').length;
+  const done = steps.filter((step) => step.state === SetupStepStates.DONE || step.state === SetupStepStates.FOUND).length;
   const total = times.total(steps);
-  const started = steps.some((step) => step.state !== 'pending');
+  const started = steps.some((step) => step.state !== SetupStepStates.PENDING);
 
   function handleToggle() {
     setOpen(!open);
@@ -101,20 +104,20 @@ function SetupStepLine({ step, took, withCommand, onRetry }: SetupStepLineProps)
   return (
     <StepLine state={step.state} title={step.title} detail={step.detail} time={took === undefined ? undefined : StepTimes.words(took)}>
       {withCommand && step.command && <code className="font-mono text-small-code text-muted-foreground [overflow-wrap:anywhere]">{step.command}</code>}
-      {step.progress !== undefined && step.state === 'running' && (
+      {step.progress !== undefined && step.state === SetupStepStates.RUNNING && (
         <div className="pb-1">
-          <MeterBar size="small" parts={[{ value: step.progress, tone: 'passive' }]} total={1} />
+          <MeterBar size={MeterSizes.SMALL} parts={[{ value: step.progress, tone: MeterTones.PASSIVE }]} total={1} />
         </div>
       )}
-      {step.state === 'needs' && step.fix && <p className="text-small-relaxed text-muted-foreground [overflow-wrap:anywhere]">{step.fix}</p>}
-      {step.checks && step.checks.length > 0 && step.state !== 'done' && (
+      {step.state === SetupStepStates.NEEDS_INPUT && step.fix && <p className="text-small-relaxed text-muted-foreground [overflow-wrap:anywhere]">{step.fix}</p>}
+      {step.checks && step.checks.length > 0 && step.state !== SetupStepStates.DONE && (
         <ul className="flex list-disc flex-col gap-0.5 pl-4 text-small-relaxed text-foreground [overflow-wrap:anywhere]">
           {step.checks.map((check) => (
             <li key={check}>{check}</li>
           ))}
         </ul>
       )}
-      {step.state === 'failed' && <TryAgain fix={step.fix ?? ''} onRetry={onRetry} />}
+      {step.state === SetupStepStates.FAILED && <TryAgain fix={step.fix ?? ''} onRetry={onRetry} />}
     </StepLine>
   );
 }

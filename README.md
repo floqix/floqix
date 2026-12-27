@@ -125,7 +125,7 @@ Then download Floqix for your system from the [latest release](https://github.co
 - **macOS:** the disk image, `.dmg`, for Apple silicon or for Intel. Drag Floqix from it to Applications before you open it, or it can't install updates. Version 1.9.0 and earlier aren't signed, so open the app once, then allow it under System Settings, Privacy & Security.
 - **Linux:** the `.deb`, for Debian and Ubuntu, or the AppImage, for any distribution, both for x86-64.
 
-Click **+** beside **Projects** to add a project's folder, then type a message. Project settings, in a project's ⋮ menu, changes its folder: new sessions start in the new one, while those it has keep working in theirs, so their conversations carry on. A session outside any project works in the folder the app was started from.
+Click **+** beside **Projects** to add a project's folder, then type a message. Project settings, in a project's ⋮ menu, changes its folder: new sessions, and those you haven't used yet, start in the new one, while the others keep working in the one they had, unless it isn't there any more. A session outside any project works in the folder the app was started from.
 
 ### Run from source
 

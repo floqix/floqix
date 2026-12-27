@@ -14,8 +14,8 @@ export class ToDoNote {
   }
 
   // The note for the tasks selected (tasks), of which there may be only one, each with the
-  // session that sessionOf finds for it.
-  static ofAll(tasks: Task[], sessionOf: (task: Task) => Tab | undefined) {
+  // session that sessionOf finds for it: its tab, or none, as find gives.
+  static ofAll(tasks: Task[], sessionOf: (task: Task) => ReturnType<Tab[]['find']>) {
     const [first, ...others] = tasks;
     return first && others.length === 0 ? ToDoNote.of(first, sessionOf(first)) : 'Claude starts on each in its own session';
   }

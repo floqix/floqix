@@ -1,5 +1,5 @@
 import type { ClaudeMcpServer } from '../../../../lib/claude-client/interfaces/ClaudeMcpServer.main.ts';
-import type { OneOffProblem } from '../../../../lib/oneOffClaude.main.ts';
+import type { OneOffProblem } from '../../../../lib/interfaces/OneOffProblem.main.ts';
 
 // What came of asking claude which MCP servers it has (see McpStatusCheck.run): the servers
 // claude named, each as it reported it, once it had finished connecting (settled), or as

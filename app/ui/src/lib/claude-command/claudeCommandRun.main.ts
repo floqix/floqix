@@ -1,17 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: one of Claude Code's commands, such as claude plugin list --json, followed to its
 // end (see ClaudeCommand.run). It says what claude printed and how it ended, or, once it has
-// had its time, it's ended.
+// had its time, it's ended (see ClaudeCommandOutcome).
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
-
-// What came of running a command of Claude Code's: it ended, with its exit code, what it
-// printed on stdout, and the end of all it said, on stdout and stderr (said); it couldn't
-// start (failed, with the error, whose code is ENOENT when claude isn't installed); or it
-// didn't end in time (late).
-export type ClaudeCommandOutcome =
-  | { kind: 'ended'; code: number | null; stdout: string; said: string }
-  | { kind: 'failed'; error: NodeJS.ErrnoException }
-  | { kind: 'late' };
+import type { ClaudeCommandOutcome } from './ClaudeCommandOutcome.main.ts';
 
 export class ClaudeCommandRun {
   // The most of all claude says that's kept, its last, for why it couldn't.
@@ -31,7 +23,7 @@ export class ClaudeCommandRun {
   constructor(child: ChildProcessWithoutNullStreams, ms: number) {
     this.child = child;
     this.timer = setTimeout(() => {
-      this.settle({ kind: 'late' });
+      this.settle({ stdout: this.stdout, said: this.said, late: true });
       this.child.kill();
     }, ms);
     this.listen();
@@ -53,8 +45,8 @@ export class ClaudeCommandRun {
       this.keep(text);
     });
     this.child.stderr.on('data', (text: string) => this.keep(text));
-    this.child.on('error', (error: NodeJS.ErrnoException) => this.settle({ kind: 'failed', error }));
-    this.child.on('close', (code) => this.settle({ kind: 'ended', code, stdout: this.stdout, said: this.said }));
+    this.child.on('error', (error: NodeJS.ErrnoException) => this.settle({ stdout: this.stdout, said: this.said, error }));
+    this.child.on('close', (code) => this.settle({ stdout: this.stdout, said: this.said, code }));
     // If claude never started, writing to it fails as well; the error event says why.
     this.child.stdin.on('error', () => {});
   }
