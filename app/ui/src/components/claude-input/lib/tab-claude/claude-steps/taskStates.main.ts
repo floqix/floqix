@@ -6,7 +6,7 @@ import type { AgentDetails, BackgroundCommand } from '../../../../../lib/bridge.
 export class TaskStates {
   // A subagent's state, from how claude says its task ended, or is: 'completed',
   // 'failed', 'killed' or 'stopped', and 'running' while it works.
-  static ofSubagent(status: string | undefined): AgentDetails['state'] {
+  static ofSubagent(status?: string): AgentDetails['state'] {
     switch (status) {
       case 'running':
         return 'working';
@@ -25,7 +25,7 @@ export class TaskStates {
   // A command's state, from how claude says its task ended, or is (status: 'completed',
   // 'failed', 'killed' or 'stopped', and 'running' while it runs), and its exit code,
   // when claude has said it: one that completed with a code other than 0 failed.
-  static ofCommand(status: string | undefined, exitCode: number | undefined): BackgroundCommand['state'] | undefined {
+  static ofCommand(status?: string, exitCode?: number): BackgroundCommand['state'] | undefined {
     switch (status) {
       case 'running':
         return 'running';
