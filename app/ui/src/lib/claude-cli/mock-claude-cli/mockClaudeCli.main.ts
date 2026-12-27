@@ -18,7 +18,6 @@
 // the tests beside it can load it.
 import crypto from 'node:crypto';
 import { ClaudeCli } from '../claudeCli.main.ts';
-import type { LocalCommandRun } from '../../claude-client/interfaces/LocalCommandRun.main.ts';
 import type { JsonObject } from '../../interfaces/JsonObject.ts';
 import { JsonLines } from '../../jsonLines.main.ts';
 import { MockAccount } from '../../mockAccount.main.ts';
@@ -280,7 +279,7 @@ export class MockClaudeCli extends ClaudeCli {
 
   // The command of claude's own whose output a line of a turn (message) is, such as
   // /effort low, or undefined for any other line.
-  private static commandIn(message: object): LocalCommandRun | undefined {
+  private static commandIn(message: object) {
     if (!('local_command_run' in message) || typeof message.local_command_run !== 'object' || message.local_command_run === null) return undefined;
     // A turn comes in as JSON, from a file of the tests' (see MockScriptFile): each field is
     // checked before it's used.

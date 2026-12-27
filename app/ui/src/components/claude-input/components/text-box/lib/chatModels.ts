@@ -1,7 +1,6 @@
 // Its imports come by their path rather than through @/, and with their extension, so
 // the tests beside this file, which Node runs, can load it.
 import type { ClaudeSettings, ModelChoice, ModelPick, SettingsInUse } from '../../../../../lib/bridge.ts';
-import type { EffortLevel } from './interfaces/EffortLevel.ts';
 import { EffortLevels } from './effortLevels.ts';
 
 // What the pickers under a chat's text box show (see ModelPicker and EffortPicker), for the
@@ -97,7 +96,7 @@ export class ChatModels {
   // said; or else the one CLAUDE_CODE_EFFORT_LEVEL sets, which outranks any picked; or else
   // the one picked, or the one Claude Code's settings give, or for a model that hasn't it,
   // the highest below it the model has, as Claude Code falls back.
-  effort(): EffortLevel | undefined {
+  effort() {
     const said = this.said();
     if (said) return said.effort === undefined ? undefined : EffortLevels.named(said.effort);
     const pinned = this.effortPinned() ? (this.inUse?.settings.effort ?? this.defaults?.effort) : undefined;

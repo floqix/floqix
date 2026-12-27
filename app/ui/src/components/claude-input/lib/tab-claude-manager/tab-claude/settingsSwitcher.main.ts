@@ -4,7 +4,7 @@
 // each message goes with; and what it says it works with, which one of its own commands,
 // such as /effort max, may have switched (see inUse).
 import crypto from 'node:crypto';
-import type { ModelPick, SettingsInUse } from '../../../../../lib/bridge.ts';
+import type { ModelPick } from '../../../../../lib/bridge.ts';
 import type { LocalCommandRun } from '../../../../../lib/claude-client/interfaces/LocalCommandRun.main.ts';
 import type { SwitchableClaude } from './interfaces/SwitchableClaude.main.ts';
 import type { RootReportingHost } from './interfaces/RootReportingHost.main.ts';
@@ -86,7 +86,7 @@ export class SettingsSwitcher {
   // it once. Ask once claude has done with a message, as its result comes after what the
   // message's command printed: claude answers in the order it's asked, so it says what it
   // worked with before the command when asked before it had the message.
-  inUse(): Promise<SettingsInUse | undefined> {
+  inUse() {
     const command = this.command;
     this.command = undefined;
     const reading = this.read(command);
@@ -96,7 +96,7 @@ export class SettingsSwitcher {
 
   // What claude works with now (see inUse), once it has run command, when it has run one of
   // its own since it was last asked.
-  private async read(command?: LocalCommandRun): Promise<SettingsInUse | undefined> {
+  private async read(command?: LocalCommandRun) {
     const reply = await this.claude.settings();
     if (!reply) return undefined;
     const applied = ModelReplies.appliedOf(reply);
@@ -160,7 +160,7 @@ export class SettingsSwitcher {
   // such as /model with a model claude doesn't know, says so only in words. /model keeps the
   // name it was given, as the model picker would, such as sonnet, and /effort the level
   // claude applies now, unless either was told to leave it to Claude Code's settings again.
-  private switchedBy(command: LocalCommandRun, applied: ModelPick): ModelPick | undefined {
+  private switchedBy(command: LocalCommandRun, applied: ModelPick) {
     if (!this.applied) return undefined;
     const args = command.args?.trim() ?? '';
     if (command.command === SettingsSwitcher.MODEL_COMMAND && applied.model !== this.applied.model) {
