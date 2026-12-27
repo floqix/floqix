@@ -11,7 +11,7 @@ import { PreviewFrame } from './PreviewFrame';
 
 // What the view says in place of a page it can't show (page), of the file it reads
 // (shown, as the view names it), on host when the chat works on one.
-function unshownNote(page: PreviewPage | undefined, shown: string, host: Host | undefined) {
+function unshownNote(page: PreviewPage | undefined, shown: string, host?: Host) {
   if (page?.unavailable === 'not-found') return `Can't find ${shown}: Claude may have moved or deleted it.`;
   if (page?.unavailable === 'too-big') return `${shown} is over 20 MB, too big to show here.${host ? '' : ' Open it in your browser instead.'}`;
   if (page?.unavailable === 'not-a-page') return `${shown} isn't a page: its name doesn't end in .html or .htm.`;
