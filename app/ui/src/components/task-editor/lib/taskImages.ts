@@ -29,7 +29,7 @@ export class TaskImages {
 
   private now: ImagesNow;
   // The files being added, one lot after another, or undefined when none are.
-  private adding: Promise<void> | undefined;
+  private adding?: Promise<void>;
   // Whether something waits for them (see whenAdded).
   private awaited = false;
   private discarded = false;

@@ -25,7 +25,7 @@ interface ReplyActionsProps {
   text?: string;
   at?: number;
   onRollback?: () => void;
-  onFork?: () => Promise<ForkResult | undefined>;
+  onFork?: () => Promise<ForkResult>;
   working?: boolean;
   waiting?: boolean;
   latest?: boolean;

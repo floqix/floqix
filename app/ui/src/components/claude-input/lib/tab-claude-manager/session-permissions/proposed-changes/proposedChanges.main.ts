@@ -45,7 +45,8 @@ export class ProposedChanges {
     if (typeof file !== 'string') return this.uncompared(input, path, 'unreadable');
     const { text, unavailable } = await this.files.read(file);
     const isNew = unavailable === 'not-found';
-    if (text === undefined && !isNew) return this.uncompared(input, path, unavailable);
+    // A file without its text has why not (see TextFile).
+    if (text === undefined && !isNew) return this.uncompared(input, path, unavailable ?? 'unreadable');
     const versions = FileVersions.of(input, text ?? '');
     if (!versions) return this.uncompared(input, path, unavailable ?? 'unmatched');
 

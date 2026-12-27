@@ -43,7 +43,7 @@ export class CheckSshHost {
   // site/host.sh in /check, once its systemd runs.
   start({ image, install }: Distribution) {
     const dockerfile = `FROM ${image}\nRUN ${install}\nRUN useradd --create-home --shell /bin/bash dev && echo 'dev ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/dev\nSTOPSIGNAL SIGRTMIN+3\nCMD ["/sbin/init"]\n`;
-    CheckSshHost.docker(['build', '--label', CheckResources.labelOf(this.name), '-t', this.name, '-'], dockerfile);
+    CheckSshHost.docker(['build', '--label', CheckResources.labelOf(this.name), '-t', this.name, '-'], Buffer.from(dockerfile));
     const tmpfs = ['/run', '/run/lock', '/tmp'].flatMap((folder) => ['--tmpfs', folder]);
     DockerCli.run(['run', '-d', '--name', this.name, '--label', CheckResources.labelOf(this.name), '--privileged', '--cgroupns=private', ...tmpfs, this.name]);
     this.root('until systemctl is-system-running | grep -qE "running|degraded"; do sleep 0.2; done');
@@ -100,11 +100,11 @@ export class CheckSshHost {
   private copyFiles() {
     const script = fs.readFileSync(CheckSshHost.HOST_SCRIPT, 'utf8').replaceAll('\r', '');
     DockerCli.writeFile(this.name, CheckSshHost.ARCHIVE, CheckArchive.pack());
-    DockerCli.writeFile(this.name, '/check/host.sh', script.replace(/^SERVER_URL=.*$/m, `SERVER_URL=file://${CheckSshHost.ARCHIVE}`));
+    DockerCli.writeFile(this.name, '/check/host.sh', Buffer.from(script.replace(/^SERVER_URL=.*$/m, `SERVER_URL=file://${CheckSshHost.ARCHIVE}`)));
   }
 
   // Runs docker with args, giving it input.
-  private static docker(args: string[], input: string | Buffer) {
+  private static docker(args: string[], input: Buffer) {
     const ran = spawnSync('docker', args, { input, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
     if (ran.error) throw new Error(`Couldn't run docker: ${ran.error.message}`);
     if (ran.status !== 0) throw new Error(`docker ${args[0]} failed:\n${`${ran.stdout}${ran.stderr}`.trim().split('\n').slice(-30).join('\n')}`);

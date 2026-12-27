@@ -7,7 +7,8 @@ import { LatestTaskStart } from '@/components/sidebar/lib/latestTaskStart';
 import { SectionFold } from '@/components/sidebar/lib/sectionFold';
 import type { Host, NewHost, NewProject, Project, ProjectFolderSettings, Tab } from '@/lib/bridge';
 import { HostStatuses } from '@/services/hostStatuses';
-import { NewProjectOpener, type NewProjectStart } from '@/services/newProjectOpener';
+import { NewProjectOpener } from '@/services/newProjectOpener';
+import type { NewProjectStart } from '@/services/NewProjectStart';
 import { HostRow } from './components/host-row/HostRow';
 import { NewProjectDialog } from './components/new-project-dialog/NewProjectDialog';
 import { ProjectItem } from './components/project-item/ProjectItem';
@@ -200,8 +201,8 @@ export function ProjectsSection({
         open={creating}
         hosts={hosts}
         initialHostId={newProjectStart.hostId}
-        toAddHost={newProjectStart.toAddHost}
-        onLocalMachine={newProjectStart.onLocalMachine}
+        toAddHost={newProjectStart.addHost}
+        onLocalMachine={newProjectStart.localProject}
         focusOnHostAdded={justAddedRow}
         onOpenChange={handleCreatingChange}
         onCreate={handleCreate}

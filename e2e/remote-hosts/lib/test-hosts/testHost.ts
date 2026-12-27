@@ -16,8 +16,8 @@ import { TerminalText } from './terminalText.ts';
 // wrong there goes wrong for real, such as another program listening on the port. What
 // differs between the app's two kinds of host is in SshTestHost and ContainerTestHost.
 export abstract class TestHost {
-  // What the app calls this kind of host.
-  abstract readonly kind: 'SSH host' | 'container';
+  // What the app calls this kind of host: SSH host or container.
+  abstract readonly kind: string;
   // The app's host server there, once its command has installed it.
   abstract readonly server: InstalledHostServer;
   readonly firewall = new HostFirewall(this);

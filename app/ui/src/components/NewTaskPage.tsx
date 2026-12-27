@@ -77,7 +77,7 @@ export function NewTaskPage({ draft, projects, onChange, onCreate, onCreateAndSt
         images={images}
         projects={projects}
         projectId={draft.projectId}
-        cursorIn={draft.description ? 'description' : 'name'}
+        startsInDescription={Boolean(draft.description)}
         foot={
           <>
             <button type="button" onClick={handleCancel} className={PageButtons.SECONDARY_SM}>

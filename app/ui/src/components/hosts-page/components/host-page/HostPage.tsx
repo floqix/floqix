@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, type createRef } from 'react';
 import { ChevronLeft } from '@mynaui/icons-react';
 import { CardSection } from '@/components/common/CardSection';
 import { PageButtons } from '@/components/common/lib/pageButtons';
@@ -15,10 +15,13 @@ import { CheckedLine } from './components/CheckedLine';
 import { CheckLine } from './components/CheckLine';
 import { HostFacts } from './components/HostFacts';
 import { OutdatedNote } from './components/OutdatedNote';
+import { ClaudeGroup } from '@/components/hosts-page/lib/check-group/claudeGroup';
+import { FloqixGroup } from '@/components/hosts-page/lib/check-group/floqixGroup';
+import { MachineGroup } from '@/components/hosts-page/lib/check-group/machineGroup';
 
 // The groups the checks are in, each named at its left for what needs it: the app, Claude, or
 // everything that runs on the machine.
-const GROUPS = ['Floqix', 'Claude', 'Machine'] as const;
+const GROUPS = [FloqixGroup.GROUP, ClaudeGroup.GROUP, MachineGroup.GROUP];
 
 // A host's page (listing), which a click on its row opens in the Hosts page's place, as the user
 // picked from a design review: its name, kind and address, its status and version (HostFacts),
@@ -44,8 +47,8 @@ const GROUPS = ['Floqix', 'Claude', 'Machine'] as const;
 interface HostPageProps {
   listing: HostListing;
   checks: HostCheck[];
-  onReconnect: (returnFocusTo: RefObject<HTMLElement | null>) => void;
-  onUpdate: (returnFocusTo: RefObject<HTMLElement | null>) => void;
+  onReconnect: (returnFocusTo: ReturnType<typeof createRef<HTMLElement>>) => void;
+  onUpdate: (returnFocusTo: ReturnType<typeof createRef<HTMLElement>>) => void;
   onNewProject: () => void;
   onRemove: () => void;
   onBack: () => void;
@@ -120,8 +123,8 @@ export function HostPage({ listing, checks, onReconnect, onUpdate, onNewProject,
             action={!(host && HostStatuses.neverSetUp(host)) && <CheckedLine at={health?.checkedAt} checking={checking} onCheckAgain={handleCheckAgain} />}
           >
             {GROUPS.map((group) => (
-              <section key={group} aria-label={group} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-4 px-4 py-3 @max-lg:grid-cols-1 @max-lg:gap-y-1.5">
-                <h3 className="text-control text-muted-foreground">{group}</h3>
+              <section key={group.name()} aria-label={group.name()} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-4 px-4 py-3 @max-lg:grid-cols-1 @max-lg:gap-y-1.5">
+                <h3 className="text-control text-muted-foreground">{group.name()}</h3>
                 <ul className="flex min-w-0 flex-col gap-2">
                   {checks
                     .filter((check) => check.group === group)

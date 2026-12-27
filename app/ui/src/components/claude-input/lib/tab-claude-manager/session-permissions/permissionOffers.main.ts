@@ -3,7 +3,6 @@
 // offers to change with it, and how the call can be allowed for the rest of the session.
 import path from 'node:path';
 import { ToolKinds } from '../toolKinds.main.ts';
-import type { PermissionDecision } from '../../../../../lib/bridge.ts';
 import { AskText } from './askText.main.ts';
 import type { PermissionUpdate } from '../../../../../lib/claude-client/interfaces/PermissionUpdate.main.ts';
 import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
@@ -52,7 +51,7 @@ export class PermissionOffers {
   // The changes claude offered with its request (ask) that your answer (decision) has it
   // apply: for the session, when that's how the session allows it (see sessionOptionOf),
   // or all it offered, for 'allow-always' (see offerOf).
-  static changesOf(ask: ToolPermissionAsk, decision: PermissionDecision) {
+  static changesOf(ask: ToolPermissionAsk, decision: string) {
     if (decision === 'allow-session') return PermissionOffers.sessionOptionOf(ask)?.updates;
     if (decision === 'allow-always') return PermissionOffers.offerOf(ask)?.updates;
     return undefined;

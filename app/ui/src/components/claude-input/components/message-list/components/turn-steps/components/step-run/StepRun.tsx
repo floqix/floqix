@@ -11,7 +11,7 @@ import { StepLabels } from '@/components/claude-input/components/message-list/li
 import type { ToolStep } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
 import { StepRow } from './components/step-row/StepRow';
-import { RunSummary } from './lib/runSummary';
+import { RunSummary } from './lib/run-summary/runSummary';
 
 const EASE: BezierDefinition = [0.22, 1, 0.36, 1]; // ease-out-quint
 

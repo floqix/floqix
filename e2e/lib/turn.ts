@@ -34,26 +34,26 @@ export class Turn {
   }
 
   // Claude saying text on the way, before it answers.
-  text(text: string, parent: string | null = null) {
+  text(text: string, parent?: string) {
     return this.assistant([{ type: 'text', text }], parent);
   }
 
   // Claude calling the tool name with input, as the call with the ID id, from the
   // subagent started by the call parent when there is one.
-  call(id: string, name: string, input: object, parent: string | null = null) {
+  call(id: string, name: string, input: object, parent?: string) {
     return this.assistant([{ type: 'tool_use', id, name, input }], parent);
   }
 
-  // What came of the call with the ID id: content, what Claude is told, and details,
-  // claude's own account of it (tool_use_result), such as an edit's hunks.
-  result(id: string, content: string | object[], { isError = false, details, parent = null }: { isError?: boolean; details?: object; parent?: string | null } = {}) {
-    const line = {
-      type: 'user',
-      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content, is_error: isError }] },
-      parent_tool_use_id: parent,
-      ...(details && { tool_use_result: details }),
-    };
-    return this.add(line);
+  // What came of the call with the ID id: text, what Claude is told, and details, claude's
+  // own account of it (tool_use_result), such as an edit's hunks, from the subagent started
+  // by the call parent when there is one.
+  result(id: string, text: string, options: { isError?: boolean; details?: object; parent?: string } = {}) {
+    return this.toolResult(id, text, options);
+  }
+
+  // The same, with what Claude is told as content blocks, as a subagent's answer is.
+  resultBlocks(id: string, blocks: object[], options: { isError?: boolean; details?: object; parent?: string } = {}) {
+    return this.toolResult(id, blocks, options);
   }
 
   // A subagent's prompt, as claude prints it as the subagent's first message, under the
@@ -190,8 +190,19 @@ export class Turn {
 
   // A message of Claude's with content, from the subagent started by the call parent
   // when there is one.
-  private assistant(content: object[], parent: string | null = null) {
-    return this.add({ type: 'assistant', message: { model: Turn.MODEL, role: 'assistant', content }, parent_tool_use_id: parent });
+  private assistant(content: object[], parent?: string) {
+    return this.add({ type: 'assistant', message: { model: Turn.MODEL, role: 'assistant', content }, parent_tool_use_id: parent ?? null });
+  }
+
+  // A result (see result), with content, text or blocks, as claude prints it.
+  private toolResult(id: string, content: unknown, { isError = false, details, parent }: { isError?: boolean; details?: object; parent?: string }) {
+    const line = {
+      type: 'user',
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content, is_error: isError }] },
+      parent_tool_use_id: parent ?? null,
+      ...(details && { tool_use_result: details }),
+    };
+    return this.add(line);
   }
 
   // The turn's result, with fields, and its usage: used tokens of the context window. It

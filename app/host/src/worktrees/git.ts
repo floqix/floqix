@@ -17,10 +17,10 @@ export class Git {
       child.stderr.setEncoding('utf8');
       child.stdout.on('data', (chunk: string) => (output += chunk));
       child.stderr.on('data', (chunk: string) => (errors += chunk));
-      child.on('error', (error: NodeJS.ErrnoException) => reject(new GitError(error.message, null, error.code === 'ENOENT')));
+      child.on('error', (error: NodeJS.ErrnoException) => reject(new GitError(error.message, undefined, error.code === 'ENOENT')));
       child.on('close', (code) => {
         if (code === 0) resolve(output.trim());
-        else reject(new GitError(errors.trim().split(/\r?\n/)[0] || `git ${args[0]} exited with code ${code}`, code));
+        else reject(new GitError(errors.trim().split(/\r?\n/)[0] || `git ${args[0]} exited with code ${code}`, code ?? undefined));
       });
     });
   }

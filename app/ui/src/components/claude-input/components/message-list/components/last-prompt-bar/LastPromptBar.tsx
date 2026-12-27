@@ -38,7 +38,7 @@ export function LastPromptBar({ scroll, messages }: LastPromptBarProps) {
   // There's none either once a rollback takes it away, until the conversation is measured
   // again.
   const text = previous === -1 ? undefined : prompts[previous];
-  const nextLabel = furtherDown === 'end' ? 'Go to the end' : 'Next message';
+  const nextLabel = furtherDown.nextLabel;
 
   // Keeps the cursor in the text box.
   function handleMouseDown(event: MouseEvent<HTMLElement>) {
@@ -59,7 +59,7 @@ export function LastPromptBar({ scroll, messages }: LastPromptBarProps) {
 
   return (
     <div onWheel={handleWheel} className="h-11 shrink-0">
-      {(text !== undefined || furtherDown !== 'nothing') && (
+      {(text !== undefined || furtherDown.leadsOn) && (
         <nav aria-label="Your messages" onMouseDown={handleMouseDown} className="centre-column flex h-full items-center gap-2 select-none">
           {text !== undefined && (
             <button
@@ -79,7 +79,7 @@ export function LastPromptBar({ scroll, messages }: LastPromptBarProps) {
             <IconButton label="Previous message" tooltip="Previous message" disabled={text === undefined} onClick={handlePrevious}>
               <ArrowUp size={14} aria-hidden="true" />
             </IconButton>
-            <IconButton label={nextLabel} tooltip={nextLabel} disabled={furtherDown === 'nothing'} onClick={handleNext}>
+            <IconButton label={nextLabel} tooltip={nextLabel} disabled={!furtherDown.leadsOn} onClick={handleNext}>
               <ArrowDown size={14} aria-hidden="true" />
             </IconButton>
           </div>

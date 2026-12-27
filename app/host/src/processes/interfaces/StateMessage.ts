@@ -10,6 +10,6 @@ export interface StateMessage {
   session_id?: unknown;
   // Of background_tasks_changed: every command and subagent that runs in the background now,
   // and whether it's ambient, which is no work of the session's, such as what Claude Code runs
-  // for itself.
-  tasks?: ({ ambient?: unknown } | null)[];
+  // for itself. As claude may list null for one, each is read with ?..
+  tasks?: { ambient?: unknown }[];
 }

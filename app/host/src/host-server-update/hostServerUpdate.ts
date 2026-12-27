@@ -4,7 +4,7 @@
 export abstract class HostServerUpdate {
   // The install that's under way, or done, which each app that asks meanwhile gets too, as two
   // can at once. One that fails is over, so the next app to ask starts another.
-  private latest: Promise<string> | undefined;
+  private latest?: Promise<string>;
 
   // Installs the latest version in place of the one that runs, and resolves with which it is, or
   // rejects with why it can't. The server goes on as it was either way, until it restarts.

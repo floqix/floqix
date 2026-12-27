@@ -3,10 +3,10 @@ import type { Requests } from '../../../../interfaces/Requests.ts';
 import { RequestOutput } from '../requestOutput.ts';
 
 export class ProjectSkillsRequestOutput extends RequestOutput {
-  readonly result: Promise<Requests['projectSkills']['result']>;
+  readonly later: Promise<Requests['projectSkills']['result']>;
 
-  constructor(result: Promise<Requests['projectSkills']['result']>) {
+  constructor(later: Promise<Requests['projectSkills']['result']>) {
     super();
-    this.result = result;
+    this.later = later;
   }
 }

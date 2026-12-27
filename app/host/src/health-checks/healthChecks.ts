@@ -1,7 +1,7 @@
 // The health checks: whether what a session needs of this host works. HostHealth runs them, over
 // and over: RealHealthChecks, which tries each thing here, or MockHealthChecks, for the tests.
 import type { ClaudeProgram } from '../interfaces/ClaudeProgram.ts';
-import type { HealthCheckResult } from '../protocol.ts';
+import type { HealthCheckResult } from '../interfaces/HealthCheckResult.ts';
 
 export abstract class HealthChecks {
   // Runs every check once, and resolves with what each found. It never rejects: whatever goes

@@ -46,7 +46,7 @@ async function hostWithEvents(t: TestContext, id: number) {
 // The store of the app's own event bus, in a folder, both of which go once the test ends.
 function appStore(t: TestContext) {
   const folder = Testing.tempFolder();
-  const store = new BusEventStore(folder);
+  const store = new BusEventStore(() => folder);
   t.after(() => {
     store.close();
     fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10 });
@@ -145,7 +145,7 @@ test("says why the app's own events couldn't be read", async (t) => {
   // A file where the folder of its events would be, so there can be no database in it.
   fs.writeFileSync(path.join(folder, 'events'), '');
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
-  const reader = new BusEventReader(new BusEventStore(path.join(folder, 'events')), () => []);
+  const reader = new BusEventReader(new BusEventStore(() => path.join(folder, 'events')), () => []);
 
   // When
   const reading = await reader.read(100);

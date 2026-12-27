@@ -3,7 +3,7 @@ import { FileDrop } from '@/components/common/lib/fileDrop';
 import type { SlashCommand } from '@/lib/bridge';
 import type { CustomizationStore } from '../../lib/customizationStore';
 import type { DescriptionCursor } from '../../lib/descriptionCursor';
-import type { SkillReference } from '../../lib/interfaces/SkillReference';
+import { ReadCustomizations } from '../../lib/readCustomizations';
 import { SkillReferences } from '../../lib/skillReferences';
 import type { SkillReveal } from '../../lib/skillReveal';
 import { SkillCard } from './components/SkillCard';
@@ -12,8 +12,11 @@ import { ChipCaret } from './lib/chipCaret';
 import { ChipContent } from './lib/chipContent';
 import { ChipPieces } from './lib/chipPieces';
 import { EditorPoints } from './lib/editorPoints';
-import type { ChipPiece } from './lib/interfaces/ChipPiece';
+import type { ChipPiece } from './lib/chipPiece';
+import { SkillPiece } from './lib/skillPiece';
+import { TextPiece } from './lib/textPiece';
 import type { ChipToken } from './lib/interfaces/ChipToken';
+import type { PointedSkill } from './lib/interfaces/PointedSkill';
 import type { MenuAnchor } from './lib/interfaces/MenuAnchor';
 import type { TextReference } from './lib/interfaces/TextReference';
 import { SkillCompletions } from './lib/skillCompletions';
@@ -46,7 +49,7 @@ interface DescriptionEditorProps {
   customizations: CustomizationStore;
   whereLabel: string;
   cursor: DescriptionCursor;
-  reveal: SkillReveal | undefined;
+  reveal?: SkillReveal;
   onChange: (description: string) => void;
   onLeave: () => void;
 }
@@ -65,14 +68,14 @@ export function DescriptionEditor({ description, customizations, whereLabel, cur
   const written = useRef(false);
   const [focused, setFocused] = useState(false);
   const [empty, setEmpty] = useState(description === '');
-  const [token, setToken] = useState<ChipToken | undefined>(undefined);
-  const [dismissedAt, setDismissedAt] = useState<ChipToken | undefined>(undefined);
-  const [pointed, setPointed] = useState<{ query: string; name: string } | undefined>(undefined);
-  const [chip, setChip] = useState<HTMLElement | undefined>(undefined);
-  const [textReference, setTextReference] = useState<TextReference | undefined>(undefined);
-  const list = customizations.skills();
+  const [token, setToken] = useState<ChipToken>();
+  const [dismissedAt, setDismissedAt] = useState<ChipToken>();
+  const [pointed, setPointed] = useState<PointedSkill>();
+  const [chip, setChip] = useState<HTMLElement>();
+  const [textReference, setTextReference] = useState<TextReference>();
+  const list = customizations.state();
   const known = customizations.knownSkills();
-  const skillsKey = Array.isArray(list) ? list.map((skill) => skill.name).join(' ') : list;
+  const skillsKey = list.skillsKey();
 
   // Written as the page opens, and again with chips for the skills that were read, but not
   // as you type.
@@ -80,7 +83,7 @@ export function DescriptionEditor({ description, customizations, whereLabel, cur
     const root = rootRef.current;
     if (!root) return;
     const first = !written.current;
-    write(root, first ? [{ kind: 'text', text: description }] : ChipContent.read(root));
+    write(root, first ? [new TextPiece(description)] : ChipContent.read(root));
     written.current = true;
     if (first) cursor.ref(root);
     // description is only where it starts, and known changes with skillsKey.
@@ -90,7 +93,7 @@ export function DescriptionEditor({ description, customizations, whereLabel, cur
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root || ChipPieces.toText(ChipContent.read(root)) === description) return;
-    write(root, [{ kind: 'text', text: description }]);
+    write(root, [new TextPiece(description)]);
     setEmpty(description === '');
   }, [description]);
 
@@ -125,8 +128,8 @@ export function DescriptionEditor({ description, customizations, whereLabel, cur
   const shown = focused && token && !dismissed ? token : undefined;
   const completion = shown ? SkillCompletions.of(list, shown.query, pointed?.query === shown.query ? pointed.name : undefined) : undefined;
   const area = areaRef.current;
-  const menuAnchor: MenuAnchor | undefined = completion && shown && area ? EditorPoints.ofToken(shown, area) : undefined;
-  const card = focused && !completion && Array.isArray(list) ? cardOf() : undefined;
+  const menuAnchor = completion && shown && area ? EditorPoints.ofToken(shown, area) : undefined;
+  const card = focused && !completion && list instanceof ReadCustomizations ? cardOf() : undefined;
 
   // Puts pieces in root in place of what it holds, with each skill they name as a chip,
   // keeping the cursor and the focus where they were.
@@ -138,11 +141,11 @@ export function DescriptionEditor({ description, customizations, whereLabel, cur
 
   // What the card is for, and where it opens: the chip just before the cursor, or the
   // skill named in text that it's in.
-  function cardOf(): { reference: SkillReference; anchor: MenuAnchor } | undefined {
+  function cardOf() {
     if (!area) return undefined;
     const name = ChipContent.chipName(chip);
     if (chip?.isConnected && name !== undefined) {
-      const reference = { start: 0, end: 0, name, ...(SkillReferences.of(name, known) ?? { status: 'unknown' as const }) };
+      const reference = { start: 0, end: 0, name, ...SkillReferences.of(name, known) };
       return { reference, anchor: EditorPoints.ofElement(chip, area) };
     }
     if (textReference?.node.isConnected) return { reference: textReference.reference, anchor: EditorPoints.ofText(textReference, area) };
@@ -175,7 +178,7 @@ export function DescriptionEditor({ description, customizations, whereLabel, cur
   }
 
   function chipHtml(skill: SlashCommand) {
-    return ChipContent.html([{ kind: 'skill', name: skill.name }], known);
+    return ChipContent.html([new SkillPiece(skill.name)], known);
   }
 
   function complete(skill: SlashCommand) {

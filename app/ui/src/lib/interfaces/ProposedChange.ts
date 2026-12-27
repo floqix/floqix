@@ -1,7 +1,7 @@
 // The change to a file that Claude asks to make, as the chat shows it before you answer: the
 // file's path, as the question names it (path), and what Claude would do to it (action): edit a
-// file that's there, create one that isn't, or write one, when the app can't tell whether it's
-// there.
+// file that's there ('edit'), create one that isn't ('create'), or write one, when the app can't
+// tell whether it's there ('write').
 //
 // patch is the change as a unified diff's hunks, as claude reports one it has made, with three
 // unchanged lines around what changes, or the first of its lines when there are more than the app
@@ -16,7 +16,7 @@
 // patch empty.
 export interface ProposedChange {
   path: string;
-  action: 'edit' | 'create' | 'write';
+  action: string;
   patch: string;
   truncated: boolean;
   lineCount: number;

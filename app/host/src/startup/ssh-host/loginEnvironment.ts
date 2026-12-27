@@ -40,21 +40,21 @@ export class LoginEnvironment {
   // Takes on the user's environment in place of this program's own, for all it runs from now
   // on. When their shell doesn't say what that is, it keeps its own, so claude still runs.
   static async enter() {
-    const environment = (await LoginEnvironment.ofShell(os.userInfo().shell)) ?? LoginEnvironment.own();
+    const environment = (await LoginEnvironment.ofShell(os.userInfo().shell ?? undefined)) ?? LoginEnvironment.own();
     const taken = LoginEnvironment.withInstalledPrograms(environment);
     for (const name of Object.keys(process.env)) delete process.env[name];
     Object.assign(process.env, taken);
   }
 
-  // What shell, given by its path, sets as the user logs in to a terminal, or null when it
+  // What shell, given by its path, sets as the user logs in to a terminal, or undefined when it
   // doesn't say within limitMs. It's asked to print this once it has read its startup files,
   // between two delimiters, as those may print something too.
-  static ofShell(shell: string | null, limitMs = LoginEnvironment.SHELL_MS): Promise<Environment | null> {
-    if (!shell) return Promise.resolve(null);
+  static ofShell(shell?: string, limitMs = LoginEnvironment.SHELL_MS) {
+    if (!shell) return Promise.resolve(undefined);
     const delimiter = crypto.randomUUID();
     const delimited = new RegExp(`${delimiter}(\\{.*\\})${delimiter}`, 's');
     const print = `'${process.execPath}' -p '"${delimiter}" + JSON.stringify(process.env) + "${delimiter}"'`;
-    const answer = Promise.withResolvers<Environment | null>();
+    const answer = Promise.withResolvers<{ environment?: Environment }>();
     // It leads a group of its own, so that all it started can end with it, and has no
     // terminal, which a shell that thinks it has one could stop to wait for.
     const child = spawn(shell, ['-ilc', print], { detached: true, stdio: ['ignore', 'pipe', 'ignore'], env: LoginEnvironment.own() });
@@ -63,15 +63,15 @@ export class LoginEnvironment {
     child.stdout.on('data', (chunk: string) => {
       printed += chunk;
       const [, json] = delimited.exec(printed) ?? [];
-      if (json !== undefined) answer.resolve(LoginEnvironment.without(JSON.parse(json)));
+      if (json !== undefined) answer.resolve({ environment: LoginEnvironment.without(JSON.parse(json)) });
     });
-    child.once('error', () => answer.resolve(null));
-    child.once('close', () => answer.resolve(null));
+    child.once('error', () => answer.resolve({}));
+    child.once('close', () => answer.resolve({}));
     const late = setTimeout(() => {
       LoginEnvironment.endGroup(child.pid);
-      answer.resolve(null);
+      answer.resolve({});
     }, limitMs);
-    return answer.promise.finally(() => {
+    return answer.promise.then(({ environment }) => environment).finally(() => {
       clearTimeout(late);
       // Something its startup files left running, such as an SSH agent, may keep its output
       // open, and this program with it.

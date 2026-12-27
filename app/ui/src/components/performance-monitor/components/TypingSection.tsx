@@ -1,7 +1,10 @@
 import { CardSection } from '@/components/common/CardSection';
 import { METER_FILLS, MeterBar, type MeterTone } from '@/components/common/MeterBar';
-import { MonitorRow, TONE_TEXT } from '@/components/performance-monitor/components/MonitorRow';
+import { MonitorRow } from '@/components/performance-monitor/components/MonitorRow';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
+import { ColumnWidth72 } from '@/components/performance-monitor/lib/column-width/columnWidth72';
+import { ColumnWidth96 } from '@/components/performance-monitor/lib/column-width/columnWidth96';
+import { ColumnWidth176 } from '@/components/performance-monitor/lib/column-width/columnWidth176';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
 import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
 import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
@@ -83,7 +86,7 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
   const columns: MonitorColumn<Interaction>[] = [
     {
       header: 'When',
-      width: 96,
+      width: new ColumnWidth96(),
       cell: (each) => (
         <>
           {each.kind === 'key' ? 'Key' : 'Click'}
@@ -91,10 +94,10 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
         </>
       ),
     },
-    { header: 'Took', width: 72, cell: (each) => <span className={`font-medium ${TONE_TEXT[MonitorTones.keyTime(each.ms)]}`}>{FigureFormat.ms(each.ms)}</span> },
+    { header: 'Took', width: new ColumnWidth72(), cell: (each) => <span className={`font-medium ${MonitorTones.keyTime(each.ms).textClass}`}>{FigureFormat.ms(each.ms)}</span> },
     {
       header: 'Input delay, processing, presentation',
-      width: 176,
+      width: new ColumnWidth176(),
       cell: (each) => [each.inputDelay, each.processingDuration, each.presentationDelay].map((ms) => FigureFormat.ms(ms)).join(' · '),
     },
     { header: 'Rendered or ran meanwhile', cell: (each) => <span className="text-muted-foreground">{whatRan(each)}</span> },
@@ -121,7 +124,7 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-label text-foreground">{FigureFormat.count(summary.keys)} keys pressed</span>
               <span className="text-small text-muted-foreground">
-                slowest <span className={TONE_TEXT[MonitorTones.keyTime(summary.slowest)]}>{FigureFormat.ms(summary.slowest)}</span>
+                slowest <span className={MonitorTones.keyTime(summary.slowest).textClass}>{FigureFormat.ms(summary.slowest)}</span>
               </span>
             </div>
             <MeterBar parts={summary.counts.map((count, index) => ({ value: count, tone: RANGE_TONES[index] }))} total={summary.keys} />
@@ -135,10 +138,10 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
             </div>
           </div>
           <MonitorRow label="Median" detail="Half of the keys took this long or less." tone={MonitorTones.keyTime(summary.median)}>
-            {summary.median === null ? 'under 16 ms' : FigureFormat.ms(summary.median)}
+            {summary.median === undefined ? 'under 16 ms' : FigureFormat.ms(summary.median)}
           </MonitorRow>
           <MonitorRow label="95th percentile" detail="5% of the keys took this long or longer." tone={MonitorTones.keyTime(summary.p95)}>
-            {summary.p95 === null ? 'under 16 ms' : FigureFormat.ms(summary.p95)}
+            {summary.p95 === undefined ? 'under 16 ms' : FigureFormat.ms(summary.p95)}
           </MonitorRow>
           {times.count > 0 && (
             <div className="flex flex-col gap-3 px-4 py-3">

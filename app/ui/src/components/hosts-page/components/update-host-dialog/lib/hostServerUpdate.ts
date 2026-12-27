@@ -1,4 +1,7 @@
-import type { InPlaceUpdateState } from './inPlaceUpdateSteps';
+import { InstallFailed } from './in-place-update-state/installFailed';
+import { InstallingVersion } from './in-place-update-state/installingVersion';
+import type { InPlaceUpdateState } from './in-place-update-state/inPlaceUpdateState';
+import { RestartingHostServer } from './in-place-update-state/restartingHostServer';
 
 // Updating a host whose host server updates itself, as the host's Update asks (see
 // UpdateHostDialog): the main process has the server install its latest version (see
@@ -8,9 +11,9 @@ export class HostServerUpdate {
   // server restarts, or couldn't install the version. It goes on there even when nothing here
   // listens any more, as once the dialog has closed.
   static start(id: number, onState: (state: InPlaceUpdateState) => void) {
-    onState({ step: 'install' });
+    onState(new InstallingVersion());
     void window.hosts.update(id).then((result) => {
-      onState(result.error === undefined ? { step: 'restart', version: result.version } : { step: 'failed', problem: result.error });
+      onState(result.error === undefined ? new RestartingHostServer(result.version) : new InstallFailed(result.error));
     });
   }
 }

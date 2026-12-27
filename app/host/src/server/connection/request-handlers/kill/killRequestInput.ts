@@ -4,7 +4,7 @@ import { RequestInput } from '../requestInput.ts';
 
 export class KillRequestInput extends RequestInput {
   readonly process: string;
-  readonly signal: Signal | undefined;
+  readonly signal?: Signal;
 
   constructor(given: RequestInput) {
     super(given.method, given.params);
