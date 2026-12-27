@@ -24,10 +24,11 @@ const TIMEOUT = 420_000;
 type FailedDownload = { site: string; fault: Fault; exitCode: number; said: string };
 
 const NO_SERVER = 'Floqix: Its server could not be downloaded from floqix.com. Check the internet connection of this host, then run the command again.';
+const CORRUPTED_SERVER = 'Floqix: Its server, as downloaded from floqix.com, is corrupted. Check the internet connection of this host, then run the command again.';
 const NO_NODE = "Floqix: Node.js didn't download from nodejs.org. Check this host's internet connection, then try again.";
 const CLAUDE_CODE_DOES_NOT_FIT = "Couldn't install Claude Code there: the host's disk is full. Make some room on it, then try again.";
 
-// The script that the command downloads is about 9 KB, the server about 80 KB, and Node.js
+// The script that the command downloads is about 9 KB, the server about 90 KB, and Node.js
 // about 60 MB.
 const FOR_SSH_HOST: FailedDownload[] = [
   { site: 'floqix.com', fault: new UnknownHostname(), exitCode: 0, said: 'curl: (6) Could not resolve host: floqix.com' },
@@ -35,6 +36,7 @@ const FOR_SSH_HOST: FailedDownload[] = [
   { site: 'floqix.com', fault: new UnexpectedPage(), exitCode: 2, said: 'Syntax error: newline unexpected' },
   { site: 'floqix.com', fault: new CutOffDownload(6000), exitCode: 2, said: 'Syntax error: end of file unexpected (expecting "}")' },
   { site: 'floqix.com', fault: new CutOffDownload(40_000), exitCode: 1, said: NO_SERVER },
+  { site: 'floqix.com', fault: new CorruptedDownload(40_000), exitCode: 1, said: CORRUPTED_SERVER },
   { site: 'nodejs.org', fault: new UnknownHostname(), exitCode: 1, said: NO_NODE },
   { site: 'nodejs.org', fault: new CutOffDownload(5_000_000), exitCode: 1, said: NO_NODE },
   { site: 'nodejs.org', fault: new CorruptedDownload(), exitCode: 1, said: "Floqix: The checksum of the downloaded Node.js 24.24.0 doesn't match the one nodejs.org published." },

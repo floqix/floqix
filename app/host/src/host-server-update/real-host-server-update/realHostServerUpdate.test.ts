@@ -11,15 +11,18 @@ import type { HostKind } from '../../protocol.ts';
 import { Testing } from '../../testing.ts';
 import { RealHostServerUpdate } from './realHostServerUpdate.ts';
 
-// An update runs curl, tar and sh, which every host has. The toolbox has no curl, so there these
-// skip, and run in the container (see scripts/container/check.ts), as they do on Windows, where
-// the host server updates nothing.
+// An update runs curl, gzip, tar and sh, which every host has. The toolbox has no curl, so there
+// these skip, and run in the container (see scripts/container/check.ts), as they do on Windows,
+// where the host server updates nothing.
 const NEEDS_HOST = { skip: process.platform === 'win32' || Boolean(spawnSync('curl', ['--version']).error) };
 
 // A server that answers the hello of the update that tries it out, and one that rejects it, as
 // one that speaks another protocol does.
 const ANSWERS = "console.log('{\"id\":1,\"result\":{\"protocol\":1}}');";
 const REJECTS = "console.log('{\"id\":1,\"error\":{\"message\":\"Update the app.\"}}');";
+
+// What it says when what it downloaded isn't what the website has.
+const CORRUPTED = "Couldn't download the latest version of the host server: the downloaded file is corrupted. Check the host's internet connection, then try again.";
 
 // The URL of an archive with version of the host server, whose main program (main) and installers,
 // one for each kind of host, are mocks. Each installer leaves a file named for its kind beside
@@ -51,6 +54,22 @@ function proxyPage() {
   const page = path.join(Testing.tempFolder(), 'host-server.tar.gz');
   fs.writeFileSync(page, '<!doctype html><title>Sign in to the network</title>');
   return pathToFileURL(page).href;
+}
+
+// The URL of an archive with a byte that has changed on the way. tar would extract all that's in
+// it before it failed, and here that takes the permission to delete anything from the folder it
+// extracts into, as garbage in a corrupted archive can.
+function corruptedArchive() {
+  const files = Testing.tempFolder();
+  const archive = path.join(Testing.tempFolder(), 'host-server.tar.gz');
+  fs.writeFileSync(path.join(files, 'version'), '1.7.0');
+  fs.chmodSync(files, 0o500);
+  execFileSync('tar', ['-czf', archive, '-C', files, '--no-recursion', '.', 'version']);
+  const bytes = fs.readFileSync(archive);
+  // The archive ends with gzip's checksum and its size, 4 bytes each.
+  bytes[bytes.length - 8] ^= 0xff;
+  fs.writeFileSync(archive, bytes);
+  return pathToFileURL(archive).href;
 }
 
 // The update of a server of version 1.6.7, on kind, to the version in archive.
@@ -114,7 +133,7 @@ test('says why the latest version didn’t download', NEEDS_HOST, async () => {
   await assert.rejects(installing, { message: /^Couldn't download the latest version of the host server: curl: \(37\) / });
 });
 
-test('says that what it downloaded is corrupted when it can’t be extracted', NEEDS_HOST, async () => {
+test('says that what it downloaded is corrupted when it’s a proxy’s page', NEEDS_HOST, async () => {
   // Given
   const update = updateTo(proxyPage());
 
@@ -122,7 +141,18 @@ test('says that what it downloaded is corrupted when it can’t be extracted', N
   const installing = update.install();
 
   // Then
-  await assert.rejects(installing, { message: "Couldn't download the latest version of the host server: the downloaded file is corrupted. Check the host's internet connection, then try again." });
+  await assert.rejects(installing, { message: CORRUPTED });
+});
+
+test('says that what it downloaded is corrupted when a byte of it has changed', NEEDS_HOST, async () => {
+  // Given
+  const update = updateTo(corruptedArchive());
+
+  // When
+  const installing = update.install();
+
+  // Then
+  await assert.rejects(installing, { message: CORRUPTED });
 });
 
 test('doesn’t install the version that’s running, as when the website doesn’t have a newer one yet', NEEDS_HOST, async () => {

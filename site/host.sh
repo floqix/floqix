@@ -126,19 +126,23 @@ install_server() {
   script='
     set -eu
     umask 077
+    stop() {
+      echo "Floqix: $1" >&2
+      exit 1
+    }
     mkdir -p ~/.floqix
     cd ~/.floqix
     rm -rf server.new
     mkdir server.new
     curl -fsSL -o server.new/files.tar.gz "$2" </dev/null || {
-      case $? in
-        # What curl exits with when it cannot write what it downloads.
-        23) why="The disk of this host is full. Make some room on it, then run the command again." ;;
-        *) why="Its server could not be downloaded from floqix.com. Check the internet connection of this host, then run the command again." ;;
-      esac
-      echo "Floqix: $why" >&2
-      exit 1
+      # What curl exits with when it cannot write what it downloads.
+      [ $? != 23 ] || stop "The disk of this host is full. Make some room on it, then run the command again."
+      stop "Its server could not be downloaded from floqix.com. Check the internet connection of this host, then run the command again."
     }
+    # tar extracts what it can of a corrupted file, and can take garbage in it for the permissions
+    # of server.new itself, which no later run could then delete.
+    gzip -t server.new/files.tar.gz ||
+      stop "Its server, as downloaded from floqix.com, is corrupted. Check the internet connection of this host, then run the command again."
     tar -xzf server.new/files.tar.gz -C server.new
     rm server.new/files.tar.gz
     exec sh server.new/packaging/ssh-host/install.sh "$1"

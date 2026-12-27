@@ -42,9 +42,12 @@ export class DownloadedServer {
 
   // Extracts archive into folder. Unless the disk is full, one that can't be extracted isn't
   // what the website has, such as a page that a proxy answers with in its place, and the last
-  // line tar writes says only that it stops.
+  // line tar writes says only that it stops. gzip checks the whole of it first, as tar extracts
+  // what it can of a corrupted one, and can take garbage in it for the permissions of folder
+  // itself, which then can't be deleted.
   private static async extract(archive: string, folder: string) {
     try {
+      await UpdateProgram.run('gzip', ['-t', archive]);
       await UpdateProgram.run('tar', ['-xzf', archive, '-C', folder]);
     } catch (error) {
       if (UpdateProgram.isDiskFull(error)) throw error;
