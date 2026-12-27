@@ -2,7 +2,7 @@ import type { ProcessReading } from './ProcessReading.ts';
 import type { ClaudeProcessReading } from './ClaudeProcessReading.ts';
 import type { EventLoopDelay } from './EventLoopDelay.ts';
 import type { ChannelTraffic } from './ChannelTraffic.ts';
-import type { GpuFeatures } from './GpuFeatures.ts';
+import type { GpuFeatureStatus } from './GpuFeatureStatus.ts';
 
 // What the main process measures for the Performance page, as of a moment (at, a
 // Date.now() time):
@@ -37,7 +37,7 @@ export interface PerformanceReading {
     hidden: boolean;
     devTools: boolean;
     hardwareAcceleration: boolean;
-    gpu: GpuFeatures;
+    gpu: GpuFeatureStatus;
     zoom: number;
     switches: string[];
     uptime: number;

@@ -22,7 +22,7 @@ const SMALL_BUTTON =
 // the wifi-off beside the first line, and Retry stays whole beside them.
 interface HostOfflineBannerProps {
   host: Host;
-  status: Exclude<HostStatus, 'connected'>;
+  status: HostStatus;
   saved: boolean;
   onRetry: () => void;
 }

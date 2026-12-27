@@ -26,7 +26,7 @@ import { ClaudeInstaller } from './claudeInstaller.main.ts';
 import { HostClaudeCli } from './host-claude-cli/hostClaudeCli.main.ts';
 import type { HostClaudeProgress } from './host-claude-cli/HostClaudeProgress.main.ts';
 import type { HostConnection } from './host-connection/hostConnection.main.ts';
-import type { FileTexts } from '../../interfaces/FileTexts.main.ts';
+import type { FileTexts } from '../../../../../host/src/interfaces/FileTexts.ts';
 import type { HostConnectionStatus } from '../../interfaces/HostConnectionStatus.main.ts';
 
 export class HostClient implements HostConnectionStatus {

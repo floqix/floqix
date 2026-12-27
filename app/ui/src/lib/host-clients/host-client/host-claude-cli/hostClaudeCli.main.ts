@@ -44,7 +44,7 @@ import type { HostServerConnection } from '../../../hostServerConnection.main.ts
 import type { HostProcess } from '../HostProcess.main.ts';
 import type { HostClaudeProgress } from './HostClaudeProgress.main.ts';
 import { HostInputs } from './hostInputs.main.ts';
-import type { FileTexts } from '../../../interfaces/FileTexts.main.ts';
+import type { FileTexts } from '../../../../../../host/src/interfaces/FileTexts.ts';
 import { ProcessEventHandlers } from './process-event-handlers/processEventHandlers.main.ts';
 
 export class HostClaudeCli extends ClaudeCli implements HostProcess {

@@ -21,7 +21,7 @@ import { HostServerConnection } from '../../../hostServerConnection.main.ts';
 import { JsonLines } from '../../../jsonLines.main.ts';
 import { TestHostServer } from '../../../testHostServer.main.ts';
 import { HostClaudeCli } from './hostClaudeCli.main.ts';
-import type { FileTexts } from '../../../interfaces/FileTexts.main.ts';
+import type { FileTexts } from '../../../../../../host/src/interfaces/FileTexts.ts';
 
 const HOST: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
 const NAMES = new HostProcessNames('0123abcd');

@@ -31,6 +31,7 @@ import type { AppOptions } from './lib/interfaces/AppOptions.ts';
 import { RampImage } from './lib/rampImage.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
+import type { FilesByPath } from './lib/interfaces/FilesByPath.ts';
 
 const TIMEOUT = 300_000;
 
@@ -129,7 +130,7 @@ function daysBefore(days: number) {
 // The folders of an app with a project, Garden, holding Session 1, which is open, and the
 // other sessions given (sessions), and the tasks given (tasks). The project's folder holds
 // files beside its notes, each by its path in it.
-function garden(t: TestContext, tasks: object[] = [], sessions: object[] = [], files: Record<string, string> = {}) {
+function garden(t: TestContext, tasks: object[] = [], sessions: object[] = [], files: FilesByPath = {}) {
   const folders = AppFolders.make(t);
   const folder = folders.repository('garden', { 'notes.txt': 'The community garden opened in April.\n', ...files });
   folders.sessions({

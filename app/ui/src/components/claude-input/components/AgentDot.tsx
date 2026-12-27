@@ -1,9 +1,10 @@
 import type { AgentState } from '@/components/claude-input/lib/subagents';
+import type { AgentStateTable } from '@/components/claude-input/lib/interfaces/AgentStateTable';
 
 // The dot's colour for each state: the Claude Code extension for VS Code's busy green
 // while a subagent works, the red once it failed, and the quiet grey once it's done or
 // stopped, as the extension colours a subagent's dot.
-const COLOURS: Record<AgentState, string> = {
+const COLOURS: AgentStateTable<string> = {
   working: 'bg-agents-working',
   failed: 'bg-destructive',
   finished: 'bg-status-quiet',

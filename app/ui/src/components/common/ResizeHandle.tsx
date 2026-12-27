@@ -1,17 +1,11 @@
 import { useEffect, useEffectEvent, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-
-// Where the handle's hit target and its line sit, by the edge the handle is on, kept
-// whole for Tailwind to find. The line stops 28px inside the sidebar's top and bottom, and
-// 20px inside a side panel's, or 16% of the way in on something as short as a column
-// header.
-const HIT_TARGET = { left: '-left-1.5', right: '-right-1.5' };
-const LINE = { left: 'inset-y-[min(1.25rem,16%)]', right: 'inset-y-[min(1.75rem,16%)]' };
+import type { Edge } from '@/components/common/lib/edge/edge';
 
 // The resize handle of the element it's put in, such as a panel (ResizablePanel), which
-// you drag to resize the element: it lies along its right edge, or with edge="left" its
-// left one. The element has a position, for the handle to lie on its edge, and keeps its
-// own size. A press on the handle starts a drag (onStart), each move of the pointer after
+// you drag to resize the element: it lies along the edge it's given (edge), which says
+// where its hit target and its line sit. The element has a position, for the handle to
+// lie on its edge, and keeps its own size. A press on the handle starts a drag (onStart), each move of the pointer after
 // it says how far across the window it is (onMove), as an EdgeDrag asks for both, and the
 // drag ends (onEnd) once you let go. A double-click asks for its default size (onReset).
 // resizing says that the handle is being dragged.
@@ -20,7 +14,7 @@ const LINE = { left: 'inset-y-[min(1.25rem,16%)]', right: 'inset-y-[min(1.75rem,
 // hover, and while you drag it, a soft 2px line fades in, from 90% to its full height,
 // over 120ms.
 interface ResizeHandleProps {
-  edge: keyof typeof HIT_TARGET;
+  edge: Edge;
   resizing: boolean;
   onStart: (event: PointerEvent<HTMLElement>) => void;
   onMove: (x: number) => void;
@@ -71,12 +65,12 @@ export function ResizeHandle({ edge, resizing, onStart, onMove, onEnd, onReset }
         onPointerCancel={handleResizeEnd}
         onLostPointerCapture={handleResizeEnd}
         onDoubleClick={handleDoubleClick}
-        className={`group/resize absolute inset-y-0 z-10 w-3 cursor-col-resize touch-none ${HIT_TARGET[edge]}`}
+        className={`group/resize absolute inset-y-0 z-10 w-3 cursor-col-resize touch-none ${edge.handlePlace()}`}
       >
         <div
           className={[
             'pointer-events-none absolute left-1/2 w-0.5 -translate-x-1/2 scale-y-90 bg-linear-to-b from-transparent via-resize-line to-transparent opacity-0 transition-[opacity,scale] duration-120 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover/resize:scale-y-100 group-hover/resize:opacity-100 motion-reduce:transition-none',
-            LINE[edge],
+            edge.handleLineInset(),
           ].join(' ')}
         />
       </div>

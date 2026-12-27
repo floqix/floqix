@@ -32,15 +32,15 @@ import { PermissionModes } from '../../permission-mode/permissionModes.ts';
 export class PermissionRequests {
   // Where an ask rule is kept, by claude's name for each place, for the line that says why
   // claude asks.
-  private static readonly RULE_PLACES: Record<string, string> = {
-    projectSettings: "the project's .claude/settings.json",
-    localSettings: "the project's .claude/settings.local.json",
-    userSettings: 'your ~/.claude/settings.json',
-    policySettings: "your organization's managed settings",
-    flagSettings: 'the settings claude was started with',
-    cliArg: "claude's command line",
-    session: 'this session',
-  };
+  private static readonly RULE_PLACES = new Map<string, string>([
+    ['projectSettings', "the project's .claude/settings.json"],
+    ['localSettings', "the project's .claude/settings.local.json"],
+    ['userSettings', 'your ~/.claude/settings.json'],
+    ['policySettings', "your organization's managed settings"],
+    ['flagSettings', 'the settings claude was started with'],
+    ['cliArg', "claude's command line"],
+    ['session', 'this session'],
+  ]);
 
   // What the chat shows of claude's request with the ID id (ask; see PermissionRequest in
   // src/lib/bridge.ts): for a write, what it would change in the file (change; see
@@ -114,7 +114,7 @@ export class PermissionRequests {
     const reason = AskText.plain(ask.decision_reason);
     if (reason) return reason;
     if (ask.decision_reason_type !== 'rule') return undefined;
-    const place = PermissionRequests.RULE_PLACES[ask.decision_reason_rule_source ?? ''];
+    const place = PermissionRequests.RULE_PLACES.get(ask.decision_reason_rule_source ?? '');
     return place ? `An ask rule in ${place} asks before this.` : 'An ask rule asks before this.';
   }
 

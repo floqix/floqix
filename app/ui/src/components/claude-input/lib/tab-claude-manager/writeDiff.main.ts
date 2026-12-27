@@ -3,6 +3,8 @@
 import type { FileChange } from '../../../../lib/bridge.ts';
 import type { ToolUseResult } from '../../../../lib/claude-client/interfaces/ToolUseResult.main.ts';
 import { StepPayloads } from './stepPayloads.main.ts';
+import type { ToolInput } from '../../../../lib/interfaces/ToolInput.ts';
+import type { JsonObject } from '../../../../lib/interfaces/JsonObject.ts';
 
 export class WriteDiff {
   // How much of a file's diff is kept, in characters: its first 16K (see
@@ -14,7 +16,7 @@ export class WriteDiff {
   // change, or for a file it created, every line as added. A result that comes without
   // them, as a subagent's does, has the change its call asked for (call, see
   // callPatchLines).
-  static of(input: Record<string, unknown>, result?: ToolUseResult, call?: Record<string, unknown>): { file: FileChange } {
+  static of(input: ToolInput, result?: ToolUseResult, call?: ToolInput): { file: FileChange } {
     const hunks = Array.isArray(result?.structuredPatch) ? result.structuredPatch : [];
     let lines: string[];
     if (hunks.length > 0) {
@@ -47,10 +49,10 @@ export class WriteDiff {
   // hunks, these have no line numbers and no unchanged lines around them. A permission
   // request for a write shows the change it asks for this way only when that can't be
   // compared with the file (see ProposedChanges).
-  static callPatchLines(call: Record<string, unknown> = {}) {
+  static callPatchLines(call: ToolInput = {}) {
     const edit = (each: unknown) => {
       // An object from claude's JSON, each of whose fields is checked before use.
-      const fields = each && typeof each === 'object' ? (each as Record<string, unknown>) : {};
+      const fields = each && typeof each === 'object' ? (each as JsonObject) : {};
       return [...WriteDiff.diffLines(fields.old_string, '-'), ...WriteDiff.diffLines(fields.new_string, '+')];
     };
     if (Array.isArray(call.edits)) return call.edits.flatMap(edit);

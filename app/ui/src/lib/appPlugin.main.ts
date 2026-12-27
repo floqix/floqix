@@ -7,7 +7,7 @@
 // SkillsPage.main.ts).
 import fs from 'node:fs';
 import path from 'node:path';
-import type { FileTexts } from './interfaces/FileTexts.main.ts';
+import type { FileTexts } from '../../../host/src/interfaces/FileTexts.ts';
 
 export class AppPlugin {
   // The plugin's name, as its manifest gives it (.claude-plugin/plugin.json), which claude
