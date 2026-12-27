@@ -82,7 +82,7 @@ export function UpdatesTab() {
                   youHave(runningVersion, offered.publishedAt)
                 )
               }
-              action={<UpdateButton release={offered} label="Update" size="small" emphasis="primary" />}
+              action={<UpdateButton release={offered} label="Update" small />}
             />
             {offered.changes.length > 0 && (
               <SettingsCardRow
@@ -138,7 +138,7 @@ export function UpdatesTab() {
       </div>
       {releases.length > 0 && (
         <div className="mt-5">
-          <RecentVersions releases={releases} running={runningVersion} installing={install?.release.version ?? null} />
+          <RecentVersions releases={releases} running={runningVersion} installing={install?.release.version} />
         </div>
       )}
     </section>

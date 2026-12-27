@@ -75,7 +75,7 @@ export function SetupStepSummary({ steps, label, onRetry }: SetupStepSummaryProp
 // What a screen reader hears of the steps (label): the one under way (step), or that all are
 // done.
 interface AnnouncementProps {
-  step: SetupStep | undefined;
+  step?: SetupStep;
   label: string;
 }
 
@@ -92,7 +92,7 @@ function Announcement({ step, label }: AnnouncementProps) {
 // progress, what to do while it waits on you, what to check, or Try again once it has failed.
 interface SetupStepLineProps {
   step: SetupStep;
-  took: number | undefined;
+  took?: number;
   withCommand: boolean;
   onRetry: () => void;
 }

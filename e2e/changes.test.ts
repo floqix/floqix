@@ -10,6 +10,7 @@ import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 import type { TurnLine } from './lib/interfaces/TurnLine.ts';
+import type { FilesByPath } from './lib/interfaces/FilesByPath.ts';
 
 const TIMEOUT = 300_000;
 
@@ -20,9 +21,6 @@ const BESIDE = 1100;
 // The row at the end of the conversation while Claude works, which never holds still: its
 // dots beat, a band of light sweeps its words, and its timer counts.
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
-
-// How long Claude worked, once it has, which takes in how long the test took to answer.
-const WORKED_TIME = { pattern: /^\d+s$/, within: { pattern: /^Worked for \d+s$/ } };
 
 // The side panel, for what the permission prompt in the chat has too.
 const SIDE_PANEL = { selector: 'aside[aria-label="Side panel"]' };
@@ -107,7 +105,7 @@ const ASK_COMMAND = { tool_name: 'Bash', input: COMMAND, tool_use_id: 'bash-1' }
 
 // An app, width by height, started in a folder with rota.md and notes.txt, whose Claude, for
 // the message sent, waits for your answer to what it asks in turn.
-async function asking(t: TestContext, { width = 800, height = 600, turn = WRITING, files = {} }: { width?: number; height?: number; turn?: TurnLine[]; files?: Record<string, string> } = {}) {
+async function asking(t: TestContext, { width = 800, height = 600, turn = WRITING, files = {} }: { width?: number; height?: number; turn?: TurnLine[]; files?: FilesByPath } = {}) {
   const folders = AppFolders.make(t);
   const all = { 'rota.md': rotaWithout('+'), 'notes.txt': 'The rain barrels are full.\nThe herb bed is watered on Sundays.\n', ...files };
   for (const [file, text] of Object.entries(all)) folders.write(['start', ...file.split('/')], text);
@@ -204,7 +202,7 @@ test("once you've answered, the change stays there with your answer", { timeout:
   await app.find({ name: REPLY });
 
   // Then
-  Screenshots.check({ 'changes-allowed': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'changes-allowed': await app.screenshot() });
 });
 
 test('Escape in the diff denies the change, as on the prompt', { timeout: TIMEOUT }, async (t) => {
@@ -216,7 +214,7 @@ test('Escape in the diff denies the change, as on the prompt', { timeout: TIMEOU
   await app.find({ name: 'You stopped Claude' });
 
   // Then
-  Screenshots.check({ 'changes-denied': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'changes-denied': await app.screenshot() });
 });
 
 test("once you've stopped Claude without answering, the change stays there as Stopped", { timeout: TIMEOUT }, async (t) => {
@@ -231,7 +229,7 @@ test("once you've stopped Claude without answering, the change stays there as St
   await app.find({ name: 'You stopped Claude' });
 
   // Then
-  Screenshots.check({ 'changes-stopped': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'changes-stopped': await app.screenshot() });
 });
 
 test('the next change comes in its place, and a commit reported meanwhile only marks Artifacts', { timeout: TIMEOUT }, async (t) => {
@@ -281,7 +279,7 @@ test('your answer there gives the chat back', { timeout: TIMEOUT }, async (t) =>
   await app.find({ name: REPLY });
 
   // Then
-  Screenshots.check({ 'changes-narrow-allowed': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'changes-narrow-allowed': await app.screenshot() });
 });
 
 test('Escape there gives the chat back without an answer', { timeout: TIMEOUT }, async (t) => {

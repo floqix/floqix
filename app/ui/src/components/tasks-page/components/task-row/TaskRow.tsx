@@ -213,7 +213,7 @@ export function TaskRow({
             />
           </span>
         ) : (
-          task.sessionDeleted && <DeletedSessionNote look="cell" />
+          task.sessionDeleted && <DeletedSessionNote inCell />
         )}
       </td>
       <td>

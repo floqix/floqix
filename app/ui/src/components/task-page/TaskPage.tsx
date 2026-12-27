@@ -106,7 +106,7 @@ export function TaskPage({ task, session, author, projects, onChange, onOpenSess
               Open session
             </button>
           ) : (
-            task.sessionDeleted && <DeletedSessionNote look="page" />
+            task.sessionDeleted && <DeletedSessionNote />
           )}
         </div>
       }
