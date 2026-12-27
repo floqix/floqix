@@ -1,6 +1,7 @@
 // For the tests of the mock claude (mockClaudeCli.main.test.ts): a MockClaudeCli
 // that works in the folder /project, and keeps what it prints, each line parsed, in the
 // order it came (printed), and how it ended, once it has (ended).
+import type { ChildProcess } from 'node:child_process';
 import type { MockAccount } from '../../mockAccount.main.ts';
 import type { MockScript } from './interfaces/MockScript.main.ts';
 import type { PrintedLine } from './interfaces/PrintedLine.main.ts';
@@ -8,7 +9,7 @@ import { MockClaudeCli } from './mockClaudeCli.main.ts';
 
 export class RecordingMockClaudeCli extends MockClaudeCli {
   readonly printed: PrintedLine[] = [];
-  readonly ended: { code: number | null; signal: NodeJS.Signals | null }[] = [];
+  readonly ended: { code: ChildProcess['exitCode']; signal: ChildProcess['signalCode'] }[] = [];
   // What it has printed of a line that hasn't ended yet.
   private unfinishedLine = '';
 

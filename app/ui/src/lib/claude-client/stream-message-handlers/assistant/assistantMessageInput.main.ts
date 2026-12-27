@@ -4,7 +4,7 @@ import { StreamMessageInput } from '../streamMessageInput.main.ts';
 
 export class AssistantMessageInput extends StreamMessageInput {
   readonly byClaude: boolean;
-  readonly error: string | undefined;
+  readonly error?: string;
 
   constructor(given: StreamMessageInput) {
     super(given.message);

@@ -10,9 +10,9 @@ import { VersionNumbers } from './versionNumbers.ts';
 export class DismissedUpdate {
   private static readonly KEY = 'dismissed-update';
 
-  // The version the banner stays closed for, or null for none.
-  static version(): string | null {
-    return localStorage.getItem(DismissedUpdate.KEY);
+  // The version the banner stays closed for, or nothing when it stays closed for none.
+  static version() {
+    return localStorage.getItem(DismissedUpdate.KEY) ?? undefined;
   }
 
   // Remembers that the banner stays closed for version, unless it already does, as it
@@ -22,11 +22,11 @@ export class DismissedUpdate {
     localStorage.setItem(DismissedUpdate.KEY, version);
   }
 
-  // Whether the banner stays closed for version once it stays closed for dismissed, or
-  // null for none: when version is dismissed or older, compared as numbers (see
+  // Whether the banner stays closed for version once it stays closed for dismissed, left
+  // out for none: when version is dismissed or older, compared as numbers (see
   // VersionNumbers). When either hasn't three numbers, it doesn't stay closed.
-  static hides(version: string, dismissed: string | null): boolean {
-    if (dismissed === null) return false;
+  static hides(version: string, dismissed?: string): boolean {
+    if (dismissed === undefined) return false;
     return VersionNumbers.isSame(version, dismissed) || VersionNumbers.isNewer(dismissed, version);
   }
 }

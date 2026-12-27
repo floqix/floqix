@@ -1,21 +1,22 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: one thing in a turn of a session's conversation, as Claude reads it (see
 // SessionTurn): something that was said, a note Claude wrote on the way to its answer, or a
-// call of a tool.
+// call of a tool (see TurnEntryKind).
+import type { TurnEntryKind } from './turn-entry-kind/turnEntryKind.main.ts';
+import { TurnEntryKinds } from './turn-entry-kind/turnEntryKinds.main.ts';
+
 export class TurnEntry {
-  // How much of a call Claude is given, and how much it's given on each side of the words it
-  // searches for, in characters.
-  private static readonly MOST_OF_CALL = 300;
+  // How much Claude is given on each side of the words it searches for, in characters.
   private static readonly AROUND = 150;
 
-  readonly kind: 'said' | 'note' | 'call';
+  readonly kind: TurnEntryKind;
   // What the text is, as Claude is told it, such as user for what you wrote; the text, whole;
   // and what Claude is told beside it, such as the files you attached.
   private readonly name: string;
   private readonly text: string;
   private readonly beside: object;
 
-  private constructor(kind: 'said' | 'note' | 'call', name: string, text: string, beside: object) {
+  private constructor(kind: TurnEntryKind, name: string, text: string, beside: object) {
     this.kind = kind;
     this.name = name;
     this.text = text;
@@ -24,24 +25,24 @@ export class TurnEntry {
 
   // Something that was said, by whoever name says.
   static said(name: string, text: string, beside: object = {}) {
-    return new TurnEntry('said', name, text, beside);
+    return new TurnEntry(TurnEntryKinds.SAID, name, text, beside);
   }
 
   // What Claude wrote between its tool calls.
   static note(text: string) {
-    return new TurnEntry('note', 'claude', text, {});
+    return new TurnEntry(TurnEntryKinds.NOTE, 'claude', text, {});
   }
 
   // A call of a tool, in words, with how it ended, unless it did what it was called for (see
   // ToolCallWords).
   static call(text: string, state?: string) {
-    return new TurnEntry('call', 'tool', text, state === undefined ? {} : { state });
+    return new TurnEntry(TurnEntryKinds.CALL, 'tool', text, state === undefined ? {} : { state });
   }
 
-  // The entry as Claude is given it, with at most so many characters of its text (most), and
-  // how many are left out.
+  // The entry as Claude is given it, with at most so many characters of its text (most), or
+  // fewer for a kind that's given less, and how many are left out.
   shown(most: number) {
-    const kept = this.kind === 'call' ? Math.min(most, TurnEntry.MOST_OF_CALL) : most;
+    const kept = this.kind.kept(most);
     const leftOut = this.text.length - kept;
     return { [this.name]: this.text.slice(0, kept), ...(leftOut > 0 ? { charactersLeftOut: leftOut } : {}), ...this.beside };
   }

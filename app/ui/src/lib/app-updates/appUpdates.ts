@@ -3,9 +3,9 @@ import type { AppRelease, UpdateStatus } from '../bridge';
 import { ChangeNotifier } from '../changeNotifier';
 import { VersionNumbers } from '../versionNumbers';
 
-// What the app knows about its updates (status), or null until the main process first
+// What the app knows about its updates (status), left out until the main process first
 // answers, and whether a look the component asked for is under way (checking).
-type Known = { status: UpdateStatus | null; checking: boolean };
+type Known = { status?: UpdateStatus; checking: boolean };
 
 // What the app knows about its updates, which the main process finds out on GitHub (see
 // appUpdates.main.ts), for the update banner (UpdateBanner), Settings' Updates tab
@@ -13,14 +13,14 @@ type Known = { status: UpdateStatus | null; checking: boolean };
 // what installs a version in place of the one running. One AppUpdates keeps it for one
 // component, made for it by useAppUpdates.
 export class AppUpdates {
-  private known: Known = { status: null, checking: false };
+  private known: Known = { checking: false };
   private readonly changes = new ChangeNotifier();
 
   // What the app knows about its updates, for the component that calls it, made once for
   // it, which draws the component again each time that changes: after each look the
   // main process makes, and as a look the component asked for (check) starts and ends.
   static useAppUpdates() {
-    const made = useRef<AppUpdates | null>(null);
+    const made = useRef<AppUpdates>(null);
     made.current ??= new AppUpdates();
     const updates = made.current;
     ChangeNotifier.useChanges(updates.changes);
@@ -28,8 +28,8 @@ export class AppUpdates {
     return updates;
   }
 
-  // What the app knows about its updates, kept up to date after each look, or null until
-  // the main process first answers.
+  // What the app knows about its updates, kept up to date after each look, or nothing
+  // until the main process first answers.
   status() {
     return this.known.status;
   }
@@ -56,10 +56,10 @@ export class AppUpdates {
     return Boolean(this.known.status?.installsItself && release.hasUpdateFiles);
   }
 
-  // The version on its way to being installed, when it's release's version, or null.
+  // The version on its way to being installed, when it's release's version, or nothing.
   installOf(release: AppRelease) {
     const install = this.known.status?.install;
-    return install && VersionNumbers.isSame(install.release.version, release.version) ? install : null;
+    return install && VersionNumbers.isSame(install.release.version, release.version) ? install : undefined;
   }
 
   // Starts installing release in place of the version running: the main process downloads

@@ -2,7 +2,7 @@
 import { StreamMessageInput } from '../streamMessageInput.main.ts';
 
 export class SessionTitleMessageInput extends StreamMessageInput {
-  readonly title: string | undefined;
+  readonly title?: string;
 
   constructor(given: StreamMessageInput) {
     super(given.message);

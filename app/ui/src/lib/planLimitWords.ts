@@ -11,6 +11,11 @@ export class PlanLimitWords {
   // as in 'seven_day_opus'.
   private static readonly MODEL_WEEK = 'seven_day_';
 
+  // How a day within a week of today is named, as toLocaleDateString takes it: its
+  // weekday, short, "Fri", before a clock time, or long, "Friday", in a sentence.
+  private static readonly SHORT_WEEKDAY: Intl.DateTimeFormatOptions = { weekday: 'short' };
+  private static readonly LONG_WEEKDAY: Intl.DateTimeFormatOptions = { weekday: 'long' };
+
   // A limit's name, from claude's name for its window: "5-hour limit", "Weekly limit",
   // or for a model's own, "Weekly limit · Opus". Any other reads as claude names it.
   static name(window: string) {
@@ -32,21 +37,21 @@ export class PlanLimitWords {
   // time, after its day when that isn't today (now): "3:45 PM", "Fri 8:00 AM", or a week
   // or more away, "Dec 26 8:00 AM".
   static time(at: number, now: number) {
-    const day = PlanLimitWords.dayOf(at, now, 'short');
+    const day = PlanLimitWords.dayOf(at, now, PlanLimitWords.SHORT_WEEKDAY);
     return day ? `${day} ${PlanLimitWords.clockOf(at)}` : PlanLimitWords.clockOf(at);
   }
 
   // When something happens (at), as a sentence says it: "at 3:45 PM" today (now), "on
   // Friday at 8:00 AM" within a week of today, or further away, "on Dec 26 at 8:00 AM".
   static when(at: number, now: number) {
-    const day = PlanLimitWords.dayOf(at, now, 'long');
+    const day = PlanLimitWords.dayOf(at, now, PlanLimitWords.LONG_WEEKDAY);
     return day ? `on ${day} at ${PlanLimitWords.clockOf(at)}` : `at ${PlanLimitWords.clockOf(at)}`;
   }
 
   // The day something happens (at), as a sentence names it: "today", "Friday", or a week
   // or more from now, "Dec 26".
   static day(at: number, now: number) {
-    return PlanLimitWords.dayOf(at, now, 'long') ?? 'today';
+    return PlanLimitWords.dayOf(at, now, PlanLimitWords.LONG_WEEKDAY) ?? 'today';
   }
 
   // How long from now until something happens (at), such as a limit's reset, close
@@ -66,12 +71,12 @@ export class PlanLimitWords {
   }
 
   // The day something happens (at), when it isn't today (now): its weekday, "Fri" or
-  // "Friday" (weekday), within a week of today, or further away, its date, "Dec 26".
-  // Undefined when it's today.
-  private static dayOf(at: number, now: number, weekday: 'short' | 'long') {
+  // "Friday" (as weekday names it), within a week of today, or further away, its date,
+  // "Dec 26". Nothing when it's today.
+  private static dayOf(at: number, now: number, weekday: Intl.DateTimeFormatOptions) {
     const date = new Date(at);
     if (date.toDateString() === new Date(now).toDateString()) return undefined;
-    if (Math.abs(at - now) < 6 * PlanLimitWords.DAY) return date.toLocaleDateString(undefined, { weekday });
+    if (Math.abs(at - now) < 6 * PlanLimitWords.DAY) return date.toLocaleDateString(undefined, weekday);
     return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   }
 

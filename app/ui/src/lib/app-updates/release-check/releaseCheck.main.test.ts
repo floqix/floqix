@@ -73,7 +73,7 @@ test('a release that is the version running is no update', () => {
   const update = ReleaseCheck.offeredUpdate(RELEASE, running);
 
   // Then
-  assert.equal(update, null);
+  assert.equal(update, undefined);
 });
 
 test('a release whose tag has not three numbers is no update', () => {
@@ -87,7 +87,7 @@ test('a release whose tag has not three numbers is no update', () => {
   const updates = releases.map((release) => ReleaseCheck.offeredUpdate(release, '1.1.0'));
 
   // Then
-  assert.deepEqual(updates, [null, null]);
+  assert.deepEqual(updates, [undefined, undefined]);
 });
 
 test('a draft, a pre-release, or something that is no release is no update', () => {
@@ -105,7 +105,7 @@ test('a draft, a pre-release, or something that is no release is no update', () 
   const updates = releases.map((release) => ReleaseCheck.offeredUpdate(release, '1.1.0'));
 
   // Then
-  assert.deepEqual(updates, [null, null, null, null, null, null]);
+  assert.deepEqual(updates, [undefined, undefined, undefined, undefined, undefined, undefined]);
 });
 
 test('a release without notes or a date still is one', () => {

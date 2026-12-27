@@ -1,15 +1,16 @@
 import { StatusIndicator } from '@/components/status-indicator/StatusIndicator';
 import type { Tab } from '@/lib/bridge';
-import { SessionStates, type SessionState } from '@/lib/sessionStates';
+import type { SessionState } from '@/lib/session-state/sessionState';
+import { SessionStates } from '@/lib/session-state/sessionStates';
 
 // The states worth a look, what needs you first, as the Tasks page sorts its sessions, with
 // how a tooltip and a screen reader say how many are in each.
 const STATES: { state: SessionState; words: (count: number) => string }[] = [
-  { state: 'asking', words: (count) => `${count} ${count === 1 ? 'needs' : 'need'} your input` },
-  { state: 'failed', words: (count) => `${count} stopped on an error` },
-  { state: 'unread', words: (count) => `${count} unread` },
-  { state: 'working', words: (count) => `${count} working` },
-  { state: 'waiting', words: (count) => `${count} waiting ${count === 1 ? 'its' : 'their'} turn` },
+  { state: SessionStates.ASKING, words: (count) => `${count} ${count === 1 ? 'needs' : 'need'} your input` },
+  { state: SessionStates.FAILED, words: (count) => `${count} stopped on an error` },
+  { state: SessionStates.UNREAD, words: (count) => `${count} unread` },
+  { state: SessionStates.WORKING, words: (count) => `${count} working` },
+  { state: SessionStates.WAITING, words: (count) => `${count} waiting ${count === 1 ? 'its' : 'their'} turn` },
 ];
 
 // A host's sessions (sessions) in little room: how many there are in each state worth a
@@ -29,7 +30,7 @@ export function SessionCounts({ sessions }: SessionCountsProps) {
   return (
     <span className="-ml-1 flex items-center gap-1.5">
       {counts.map(({ state, count, words }) => (
-        <span key={state} title={words} className="flex items-center text-small text-foreground tabular-nums">
+        <span key={state.text} title={words} className="flex items-center text-small text-foreground tabular-nums">
           <StatusIndicator state={state} />
           <span aria-hidden="true">{count}</span>
           <span className="sr-only">{words}</span>

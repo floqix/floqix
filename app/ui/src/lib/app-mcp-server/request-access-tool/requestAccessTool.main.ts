@@ -8,17 +8,14 @@ import type { AllSessions } from '../../allSessions.main.ts';
 import { ProjectAccessWords } from '../../projectAccessWords.ts';
 import type { SavedProjectAccess } from '../../savedProjectAccess.main.ts';
 import type { AppMcpTool } from '../interfaces/AppMcpTool.main.ts';
-import type { ToolPermission } from '../interfaces/ToolPermission.main.ts';
+import type { AskedPermission } from '../interfaces/AskedPermission.main.ts';
 import { ListSessionsTool } from '../list-sessions-tool/listSessionsTool.main.ts';
 import { ProjectFinder } from '../projectFinder.main.ts';
 import { ProjectSessions } from '../projectSessions.main.ts';
 import { ToolInput } from '../toolInput.main.ts';
 import { UnaskedCall } from '../unaskedCall.main.ts';
 import { AccessRequest } from './accessRequest.main.ts';
-
-// What Claude asks for: that the sessions in its own project (own) may read those in another
-// (project), and why; or what's wrong with how it asked (problem).
-type Asked = { own: ProjectSessions; project: ProjectSessions; reason: string } | { problem: string };
+import type { AccessAsked } from './interfaces/AccessAsked.main.ts';
 
 export class RequestAccessTool implements AppMcpTool {
   // The tool, as the server names it.
@@ -68,27 +65,28 @@ export class RequestAccessTool implements AppMcpTool {
 
   // What the chat asks you, unless Claude asked wrongly, or its project's sessions may read
   // those in the other already.
-  asks(input: unknown): ToolPermission | undefined {
-    const asked = this.askedFor(input);
-    if ('problem' in asked || this.access.allows(asked.own.id, asked.project.id)) return undefined;
-    const wanted = { readerId: asked.own.id, projectId: asked.project.id };
-    return new AccessRequest(wanted, new ProjectAccessWords(wanted, this.sessions.projects(), this.sessions.hosts()), asked.reason, this.access);
+  asks(input: unknown): AskedPermission {
+    const { wanted } = this.askedFor(input);
+    if (!wanted || this.access.allows(wanted.own.id, wanted.project.id)) return {};
+    const projectAccess = { readerId: wanted.own.id, projectId: wanted.project.id };
+    const words = new ProjectAccessWords(projectAccess, this.sessions.projects(), this.sessions.hosts());
+    return { permission: new AccessRequest(projectAccess, words, wanted.reason, this.access) };
   }
 
   // Tells Claude whether its project's sessions may read those in the other now. It never lets
   // them itself: your Allow does (see AccessRequest), so a call you weren't asked about changes
   // nothing.
   call(input: unknown): { text: string; isError?: boolean } {
-    const asked = this.askedFor(input);
-    if ('problem' in asked) return { text: asked.problem, isError: true };
-    if (this.access.allows(asked.own.id, asked.project.id)) {
-      return { text: `This session can read those in ${asked.project.heading()}. ${RequestAccessTool.READ_SESSION} reads one by its ID.` };
+    const { wanted, problem } = this.askedFor(input);
+    if (problem !== undefined) return { text: problem, isError: true };
+    if (wanted && this.access.allows(wanted.own.id, wanted.project.id)) {
+      return { text: `This session can read those in ${wanted.project.heading()}. ${RequestAccessTool.READ_SESSION} reads one by its ID.` };
     }
     return UnaskedCall.ANSWER;
   }
 
   // What Claude asks for with input.
-  private askedFor(input: unknown): Asked {
+  private askedFor(input: unknown): AccessAsked {
     const given = new ToolInput(input);
     const name = given.text('project');
     const reason = given.text('reason');
@@ -99,6 +97,6 @@ export class RequestAccessTool implements AppMcpTool {
     const project = finder.find(name);
     if (!project) return { problem: finder.notFound(name) };
     const own = ProjectSessions.withSession(projects, this.tabId);
-    return own ? { own, project, reason } : { problem: "The user has deleted this session, so it can't ask for access." };
+    return own ? { wanted: { own, project, reason } } : { problem: "The user has deleted this session, so it can't ask for access." };
   }
 }

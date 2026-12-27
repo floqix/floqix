@@ -1,4 +1,4 @@
-import type { SetupStepState } from '../setupStepStyles.ts';
+import type { SetupStepState } from '../setup-step-state/setupStepState.ts';
 
 // One thing the app does by itself, or waits for, in setting a container or an SSH host up,
 // as a step of a list that ticks itself off (see SetupStepSummary): what tells it from the

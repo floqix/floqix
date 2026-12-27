@@ -8,14 +8,13 @@
 // - macOS's ps lists them (see MacProcesses).
 // - Linux's ps gives CPU time only to the second, too coarse to measure over two, so
 //   they're read from /proc, as ps reads them (see LinuxProcesses).
-import type { SystemProcess } from '../SystemProcess.main.ts';
 import { LinuxProcesses } from './linuxProcesses.main.ts';
 import { MacProcesses } from './macProcesses.main.ts';
 import { WindowsProcesses } from './windows-processes/windowsProcesses.main.ts';
 
 export class SystemProcesses {
-  // Every process running now, or null when the system's tool couldn't list them.
-  static list(): Promise<SystemProcess[] | null> {
+  // Every process running now, or nothing when the system's tool couldn't list them.
+  static list() {
     if (process.platform === 'win32') return WindowsProcesses.list();
     if (process.platform === 'darwin') return MacProcesses.list();
     return LinuxProcesses.list();

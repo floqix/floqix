@@ -3,7 +3,7 @@
 // It needs nothing of Electron's, so the test beside it can load it.
 import path from 'node:path';
 import type { RollbackPreview } from '../../../../lib/bridge.ts';
-import type { Rewind } from '../../../../lib/claude-client/claudeClient.main.ts';
+import type { Rewind } from '../../../../lib/claude-client/interfaces/Rewind.main.ts';
 
 export class RewindPreview {
   // What claude says when it has no checkpoint at the message, such as one sent before
@@ -17,7 +17,7 @@ export class RewindPreview {
   // by its path from the folder, or by its absolute path when it's anywhere else; or why
   // none can be restored, in words that follow "Files can't be restored: ".
   static of(rewind: Rewind, folder: string): RollbackPreview {
-    if (rewind.error === undefined) return { files: rewind.files.map((file) => RewindPreview.shownPath(file, folder)) };
+    if (rewind.files) return { files: rewind.files.map((file) => RewindPreview.shownPath(file, folder)) };
     if (rewind.error === RewindPreview.NO_CHECKPOINT) return { unavailable: 'Claude Code kept no checkpoint of them from before this turn' };
     if (rewind.error === RewindPreview.CHECKPOINTS_OFF) return { unavailable: "file checkpointing is turned off in Claude Code's settings" };
     return { unavailable: rewind.error };

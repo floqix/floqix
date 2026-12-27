@@ -21,8 +21,10 @@ const MAX_NAME = 100;
 // Save, or Enter in a field, hands the name, the folder and the limit to onSave. A folder
 // that has changed is checked first, as New project checks it, as Claude can't start in one
 // that isn't there; one that hasn't isn't, so the rest can change while the host is
-// offline. While any of them can't be saved, it says how to fix it instead, in red, with the
-// cursor in the first of them and Advanced expanded for the limit. Cancel closes the dialog.
+// offline. With a new one goes whether the one the project had isn't there any more
+// (folderGone). While any of them can't be saved, it says how to fix it instead, in red, with
+// the cursor in the first of them and Advanced expanded for the limit. Cancel closes the
+// dialog, which saves nothing, even while the folder is being checked.
 interface ProjectSettingsFormProps {
   project: ProjectFolderSettings;
   host?: ProjectHost;
@@ -64,24 +66,28 @@ export function ProjectSettingsForm({ project, host, startsOnLimit, numberRef, o
     setLimitWrong(false);
   }
 
-  // Whether the folder typed in is there (see ProjectFolders.check).
+  // Whether the folder typed in is there (see ProjectFolders.check), and whether the one the
+  // project had isn't any more (folderGone), as when you've moved it.
   async function checkFolder() {
     setChecking(true);
-    const found = await ProjectFolders.check(folder, host);
+    const [found, before] = await Promise.all([ProjectFolders.check(folder, host), ProjectFolders.check(project.path, host)]);
     setChecking(false);
-    return found;
+    return { ...found, folderGone: before.error !== undefined };
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (checking) return;
+    const form = event.currentTarget;
     const missing = name.trim() === '';
     const wrong = !limit.canSave();
     const found = folder.trim() === project.path ? undefined : await checkFolder();
+    // The dialog has closed meanwhile.
+    if (!form.isConnected) return;
     const problem = found?.error;
     const path = found?.path ?? project.path;
     if (!missing && !problem && !wrong) {
-      onSave({ name: name.trim(), path, maxConcurrentSessions: limit.limit() });
+      onSave({ name: name.trim(), path, maxConcurrentSessions: limit.limit(), folderGone: found?.folderGone });
       return;
     }
     // Drawn at once, so the number field is there to focus.

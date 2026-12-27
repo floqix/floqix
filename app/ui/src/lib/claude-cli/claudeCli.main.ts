@@ -7,22 +7,23 @@
 // a process of the app's own, for a question or two; and MockClaudeCli (mockClaudeCli.main.ts)
 // mocks one, calling no model, in an app started with --mock-claude. It needs nothing of
 // Electron's, so the tests can load it.
+import type { ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import type { HostClaudeProgress } from '../host-clients/host-client/host-claude-cli/HostClaudeProgress.main.ts';
+import type { HostClaudeCli } from '../host-clients/host-client/host-claude-cli/hostClaudeCli.main.ts';
 
 // What a claude tells the app: text it printed on stdout or stderr, as it came, which
 // may end partway through a line; an error, when it couldn't start, with the code ENOENT
 // when claude isn't installed; and close, once it has ended and printed all it will,
-// with its exit code, or the signal that ended it. One on a host that was started for the
-// app to open its pages (see HostClaudeCli) also tells it each page it opens in a browser
-// (link), or that none will come (noLinks), as from a container from before those could; and
-// one that an earlier run of the app left running says once it has printed again all that
-// app had read (caughtUp).
+// with its exit code, or the signal that ended it, as Node gives a child process's, with
+// null for the other. One on a host that was started for the app to open its pages (see
+// HostClaudeCli) also tells it each page it opens in a browser (link), or that none will
+// come (noLinks), as from a container from before those could; and one that an earlier run
+// of the app left running says once it has printed again all that app had read (caughtUp).
 type ClaudeCliEvents = {
   stdout: [text: string];
   stderr: [text: string];
   error: [error: NodeJS.ErrnoException];
-  close: [code: number | null, signal: NodeJS.Signals | null];
+  close: [code: ChildProcess['exitCode'], signal: ChildProcess['signalCode']];
   link: [url: string];
   noLinks: [];
   caughtUp: [];
@@ -50,10 +51,10 @@ export abstract class ClaudeCli extends EventEmitter<ClaudeCliEvents> {
     this.end();
   }
 
-  // The ID of the process it runs in on the local machine, which the session's CPU and
-  // memory usage is measured from (see ChatPerformance.main.ts), or undefined while it has
-  // none there, as on a host.
-  pid(): number | undefined {
+  // The ID of the process it runs in on the local machine, as Node gives a child process's,
+  // which the session's CPU and memory usage is measured from (see ChatPerformance.main.ts),
+  // or undefined while it has none there, as on a host.
+  pid(): ChildProcess['pid'] {
     return undefined;
   }
 
@@ -75,8 +76,9 @@ export abstract class ClaudeCli extends EventEmitter<ClaudeCliEvents> {
   leave() {}
 
   // How far the app has got with it, for the app to take it up when it opens again, or
-  // undefined while there's nothing to take up, as with one that can't run on.
-  progress(): HostClaudeProgress | undefined {
+  // undefined while there's nothing to take up, as with one that can't run on: only one on a
+  // host can (see HostClaudeCli.progress).
+  progress(): ReturnType<HostClaudeCli['progress']> {
     return undefined;
   }
 }

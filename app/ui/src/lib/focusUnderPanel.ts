@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, type createRef } from 'react';
 
 // Where the focus goes as a side panel covers what it's about (see SidePanelRoom), which is
 // out of reach under it: the chat's over the chat (ChatSidePanel), or a skill's details
@@ -11,7 +11,7 @@ export class FocusUnderPanel {
   // focus elsewhere meanwhile. Neither scrolls to what gets the focus, so what the panel
   // covers stays scrolled as you left it. When nothing covered had it, the panel only gives
   // it up, which the chat's text box then takes (see PermissionPromptFocus.useReturnToBox).
-  static useFocusUnderPanel(covers: boolean, panel: RefObject<HTMLElement | null>) {
+  static useFocusUnderPanel(covers: boolean, panel: ReturnType<typeof createRef<HTMLElement>>) {
     useEffect(() => {
       const cover = panel.current;
       if (!covers || !cover) return;

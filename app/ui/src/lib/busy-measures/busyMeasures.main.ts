@@ -28,9 +28,9 @@ export class BusyMeasures {
 
   // While something reads: the event loop's delays since the last reading, the system's
   // cores' times as of the last reading, and the timer that stops it all after IDLE_MS.
-  private static delays: ELDHistogram | undefined;
-  private static cores: { idle: number; total: number } | undefined;
-  private static idleTimer: ReturnType<typeof setTimeout> | undefined;
+  private static delays?: ELDHistogram;
+  private static cores?: { idle: number; total: number };
+  private static idleTimer?: ReturnType<typeof setTimeout>;
 
   // What the claude processes, and all the system's others, had used as of the last
   // reading of them.

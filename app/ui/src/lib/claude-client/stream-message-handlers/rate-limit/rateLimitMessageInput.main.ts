@@ -3,7 +3,7 @@ import type { RateLimitInfo } from '../../interfaces/RateLimitInfo.main.ts';
 import { StreamMessageInput } from '../streamMessageInput.main.ts';
 
 export class RateLimitMessageInput extends StreamMessageInput {
-  readonly info: RateLimitInfo | undefined;
+  readonly info?: RateLimitInfo;
 
   constructor(given: StreamMessageInput) {
     super(given.message);

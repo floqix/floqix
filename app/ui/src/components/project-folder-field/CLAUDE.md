@@ -4,7 +4,8 @@ A project's Folder field, the folder its sessions start in, the same in New proj
 
 - As the user asked, in a container the field starts as `/home/claude`, the home folder of claude's user there, which a volume of the container keeps. On the local machine and on an SSH host it starts empty.
 - Project settings checks the folder only once it has changed, so a project's name or limit can still change while its host is offline.
-- As the user asked, a new folder is for the sessions made from then on: those the project has keep working in the folder they had, as their conversations are there, and so do their forks.
+- As the user picked, a new folder is for the sessions made from then on, and those the project has keep working in the folder they had, for their conversations to go on, and so do their forks. A session you haven't used yet has no conversation to go on with, so it works in the new folder too. So do they all once the folder they had isn't there any more, as when you've moved it: a conversation can go on in another folder, as Claude Code 2.1.352 resumes one from any, and tells Claude which folder it's in now.
+- Closing either dialog, or going back a step in New project, while it checks the folder saves nothing.
 
 ## Screenshots
 

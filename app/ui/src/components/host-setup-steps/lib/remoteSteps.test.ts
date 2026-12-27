@@ -2,6 +2,7 @@
 // (remoteSteps.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { SetupStepStates } from '../../../lib/setup-step-state/setupStepStates.ts';
 import type { HostSetupView } from './HostSetupView.ts';
 import { RemoteSteps } from './remoteSteps.ts';
 
@@ -12,7 +13,7 @@ test('every step waits until there is an address to look at', () => {
   const host = HOST;
 
   // When
-  const states = RemoteSteps.of(host).map((step) => step.state);
+  const states = RemoteSteps.of(host).map((step) => step.state.text);
 
   // Then
   assert.deepEqual(states, ['pending', 'pending', 'pending']);
@@ -27,9 +28,9 @@ test('the host is reachable once its port refuses, and the app waits for the con
 
   // Then
   assert.deepEqual(steps, [
-    { state: 'done', title: 'build-box is reachable' },
-    { state: 'running', title: 'Waiting for the container on port 2222' },
-    { state: 'pending', title: 'Connect to build-box' },
+    { state: SetupStepStates.DONE, title: 'build-box is reachable' },
+    { state: SetupStepStates.RUNNING, title: 'Waiting for the container on port 2222' },
+    { state: SetupStepStates.PENDING, title: 'Connect to build-box' },
   ]);
 });
 
@@ -52,7 +53,7 @@ test('once something answers that hasn’t authorized the app’s key, the wait 
   const [, server] = RemoteSteps.of(host);
 
   // Then
-  assert.equal(server.state, 'needs');
+  assert.equal(server.state, SetupStepStates.NEEDS_INPUT);
 });
 
 test('every step is done once the app has connected', () => {
@@ -60,7 +61,7 @@ test('every step is done once the app has connected', () => {
   const host: HostSetupView = { ...HOST, remoteSetup: { step: 'connected', reach: 'build-box' } };
 
   // When
-  const states = RemoteSteps.of(host).map((step) => step.state);
+  const states = RemoteSteps.of(host).map((step) => step.state.text);
 
   // Then
   assert.deepEqual(states, ['done', 'done', 'done']);
@@ -75,5 +76,5 @@ test('what keeps the app from ever connecting fails the connection, saying what 
   const [, , connect] = RemoteSteps.of(host);
 
   // Then
-  assert.deepEqual(connect, { id: 'connect', state: 'failed', title: "Couldn't connect to build-box", fix: problem.fix, command: 'host-server connect' });
+  assert.deepEqual(connect, { id: 'connect', state: SetupStepStates.FAILED, title: "Couldn't connect to build-box", fix: problem.fix, command: 'host-server connect' });
 });

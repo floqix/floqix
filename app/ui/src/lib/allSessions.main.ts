@@ -5,7 +5,8 @@
 // the page has saved each time, as they change while Claude works. Whether Claude is at work
 // in one, or waits on you there, isn't saved, as it ends with the app, so it's asked of what
 // runs the chats' claudes (activityOf), as is what has been said in one (conversationOf).
-import type { SavedTabs, Tab } from './bridge.ts';
+import type { SessionStore } from '../services/session-store/sessionStore.main.ts';
+import type { Tab } from './bridge.ts';
 import type { ClaudeActivity } from './interfaces/ClaudeActivity.ts';
 import type { ConversationNow } from './interfaces/ConversationNow.main.ts';
 import type { HostConnectionStatus } from './interfaces/HostConnectionStatus.main.ts';
@@ -13,17 +14,17 @@ import type { HostConnectionStatus } from './interfaces/HostConnectionStatus.mai
 export class AllSessions {
   // How the saved sessions are read (see SessionStore in sessionStore.main.ts), what Claude
   // is doing in one now, by its tab's ID (see TabClaude), the app's connection to a host, by
-  // its ID, when it has one (see HostClients), and what has been said in a session, by its
-  // tab's ID (see ChatRuns).
-  private readonly savedTabs: () => SavedTabs | undefined;
+  // its ID, when it has one, or none, as a map's get gives it (see HostClients), and what
+  // has been said in a session, by its tab's ID (see ChatRuns).
+  private readonly savedTabs: typeof SessionStore.savedTabs;
   private readonly activityOf: (tabId: number) => ClaudeActivity;
-  readonly connectionTo: (hostId: number) => HostConnectionStatus | undefined;
+  readonly connectionTo: ReadonlyMap<number, HostConnectionStatus>['get'];
   readonly conversationOf: (tabId: number) => ConversationNow;
 
   constructor(
-    savedTabs: () => SavedTabs | undefined,
+    savedTabs: typeof SessionStore.savedTabs,
     activityOf: (tabId: number) => ClaudeActivity,
-    connectionTo: (hostId: number) => HostConnectionStatus | undefined,
+    connectionTo: ReadonlyMap<number, HostConnectionStatus>['get'],
     conversationOf: (tabId: number) => ConversationNow,
   ) {
     this.savedTabs = savedTabs;

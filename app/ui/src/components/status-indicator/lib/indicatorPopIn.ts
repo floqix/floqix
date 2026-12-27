@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { ChangeNotifier } from '@/lib/changeNotifier';
-import type { SessionState } from '@/lib/sessionStates';
+import type { SessionState } from '@/lib/session-state/sessionState';
+import { SessionStates } from '@/lib/session-state/sessionStates';
 
 // Whether a session's status indicator pops in (see StatusIndicator): a question mark that
 // comes as Claude asks, an hourglass that comes as the session begins to wait, or a check
@@ -65,6 +66,7 @@ export class IndicatorPopIn {
   // whose answer was an error has the alert whether it's read or not.
   private static cameNow(shown: SessionState, state: SessionState) {
     if (state === shown) return false;
-    return state === 'asking' || state === 'waiting' || state === 'failed' || (state === 'unread' && shown !== 'read');
+    if (state === SessionStates.UNREAD) return shown !== SessionStates.READ;
+    return state === SessionStates.ASKING || state === SessionStates.WAITING || state === SessionStates.FAILED;
   }
 }

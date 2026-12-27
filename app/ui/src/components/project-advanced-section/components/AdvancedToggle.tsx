@@ -1,4 +1,5 @@
 import { CollapseChevron } from '@/components/common/CollapseChevron';
+import { ChevronTones } from '@/components/common/lib/chevron-tone/chevronTones';
 import { ConcurrencyLimitWords } from '@/lib/concurrencyLimitWords';
 
 // The row that expands a project's Advanced settings, and collapses it again (open),
@@ -25,7 +26,7 @@ export function AdvancedToggle({ open, limit, onToggle }: AdvancedToggleProps) {
       onClick={handleClick}
       className="-mx-2 flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2 text-left text-control font-semibold text-foreground outline-none hover:bg-interactive-hover focus-visible:bg-interactive-hover"
     >
-      <CollapseChevron open={open} tone="muted" animated />
+      <CollapseChevron open={open} tone={ChevronTones.MUTED} animated />
       Advanced
       {!open && limit !== undefined && <span className="ml-auto text-small font-normal text-muted-foreground">Max {ConcurrencyLimitWords.sessions(limit)}</span>}
     </button>
