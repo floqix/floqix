@@ -50,7 +50,7 @@ export class AppEnvironment {
   // runs claude when it finds it (see app/ui/src/lib/claude-command/claudeCommand.main.ts),
   // to show the model claude works with in the text box, which differs from one machine to
   // the next.
-  private static path(given: string | undefined) {
+  private static path(given?: string) {
     // On Windows the variable is usually spelled Path, and setting PATH too would make two.
     const name = Object.keys(process.env).find((each) => each.toUpperCase() === 'PATH') ?? 'PATH';
     if (given !== undefined) return { [name]: given };
