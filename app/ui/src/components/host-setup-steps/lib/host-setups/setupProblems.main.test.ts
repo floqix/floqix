@@ -68,6 +68,25 @@ test("says what to do about a download that didn't come, by what Docker said", (
   assert.deepEqual(said, cases);
 });
 
+test("says why the container didn't start, rather than what docker prints after that", () => {
+  // Given
+  // What docker printed, as it creates the container and as it starts one that's there, and
+  // what the dialog says: docker 29's words, then those of older versions.
+  const reason = 'Error response from daemon: failed to set up container networking: network bridge not found';
+  const cases: [string, string][] = [
+    [`docker: ${reason}\n\nRun 'docker run --help' for more information`, `docker: ${reason}`],
+    [`${reason}\nfailed to start containers: floqix`, reason],
+    [`docker: ${reason}.\nSee 'docker run --help'.`, `docker: ${reason}.`],
+    [`${reason}\nError: failed to start containers: floqix`, reason],
+  ];
+
+  // When
+  const said = cases.map(([error]) => [error, SetupProblems.ofStart(new Error(error)).fix]);
+
+  // Then
+  assert.deepEqual(said, cases);
+});
+
 test("says which of the two to update when the container and the app don't speak the same version", () => {
   // Given
   // What the container's host server, or docker for a container that has none, said, and

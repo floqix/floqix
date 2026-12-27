@@ -8,15 +8,15 @@
 // when they aren't yet, and a fork of it; a project in a container the app can't reach, in
 // the sidebar and in its chat; the project's own skills on the Skills page, and Skills
 // disabled in the + menu there; and Add a host, from the SSH host tile, the same page as Add a container's
-// for a Linux host, and the project there that it goes on to; and what each says when
-// that fails (see
+// for a Linux host, and the project there that it goes on to (see
 // app/ui/src/components/sidebar/components/projects-section/ and the notes in its folders).
 // The sidebar's Hosts row opens the Hosts page, which lists the local machine and every
 // host, with the sessions on each, and how each is: Healthy; Unhealthy, while something there
 // keeps Claude from working; or Offline, while the app can't reach it. Where Reconnect puts
 // that right, it goes through the steps that added the host again; and Update to, where a
 // host's host server isn't the latest, has it updated. A click on a host opens its own page,
-// with everything that's checked of it (see app/ui/src/components/hosts-page/).
+// with everything that's checked of it (see app/ui/src/components/hosts-page/). What each step of
+// all this says when it fails is in host-failures.test.ts.
 // Docker, the remote host, the host server and the browser are mocks (--mock-hosts), and a
 // test can hold back what happens in them, to check what the app shows until it does
 // (HeldEvents).
@@ -30,59 +30,45 @@ import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { HeldEvents } from './lib/heldEvents.ts';
 import type { AppOptions } from './lib/interfaces/AppOptions.ts';
+import { ClaudeCodeDownloaded } from './lib/outside-events/claudeCodeDownloaded.ts';
 import { CommandRan } from './lib/outside-events/commandRan.ts';
-import { DockerRunning } from './lib/outside-events/dockerRunning.ts';
 import { Downloaded } from './lib/outside-events/downloaded.ts';
-import { Installed } from './lib/outside-events/installed.ts';
 import type { OutsideEvent } from './lib/outside-events/outsideEvent.ts';
 import { SignedIn } from './lib/outside-events/signedIn.ts';
 import { Updated } from './lib/outside-events/updated.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
+import { SetupStepCrops } from './lib/setupStepCrops.ts';
 import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
-// A menu that something in the chat has open.
-const MENU = { selector: '[role="menu"]' };
-
-// The text box, with all it holds and its row of tools.
-const TEXT_BOX = { selector: 'form:has([aria-label="Prompt"])' };
-
-// The Hosts page's title, summary, search and Add.
-const HOSTS_HEADER = { selector: 'header', within: { selector: 'section', name: 'Hosts' } };
-
-// The Hosts page's table of hosts.
-const HOSTS_TABLE = { selector: 'table', within: { selector: 'section', name: 'Hosts' } };
-
-// The dialog that's open, the first of them when one is over another.
-const DIALOG = { selector: '[role="dialog"]' };
-
-// Add a container's, Add a host's or Reconnect's numbered steps, as far as the dialog shows them.
-const HOST_SETUP_STEPS = { selector: '[role="dialog"] div:has(> ol:not(ol ol))' };
-
-// One part's steps of setting a host up, folded or open, with its chevron line; give it within, the numbered step it's in.
-const SETUP_STEP_SUMMARY = { selector: 'div:has(> button[aria-expanded])' };
-
-// One step's line of setting a host up, with its icon; give it pattern, the start of its title.
-const STEP_LINE = { selector: 'div:has(> span > svg):has(> div > p)' };
-
-// The panel that signs Claude in on a host, in the dialog.
 const CLAUDE_SIGN_IN = { selector: 'div:has(> div[role="status"])', within: { selector: '[role="dialog"]' } };
 
-// The command to run on the host, with its system chips or Linux label, Copy, and the line under it.
 const COMMAND_BOX = { selector: 'div:has(> div > div > code):has(> p)' };
 
-// The banner over a chat whose host is offline or was never set up.
+const DIALOG = { selector: '[role="dialog"]' };
+
+const FOLDER_FIELD = { selector: '[role="dialog"] div:has(> label)', pattern: /^Folder/ };
+
+const HOSTS_HEADER = { selector: 'header', within: { selector: 'section', name: 'Hosts' } };
+
+const HOSTS_TABLE = { selector: 'table', within: { selector: 'section', name: 'Hosts' } };
+
 const HOST_OFFLINE_BANNER = { selector: 'div[role="status"]', pattern: /is offline|hasn't been set up/ };
 
-// The sidebar, all of it.
-const SIDEBAR = { selector: 'nav[aria-label="Sidebar"]' };
+const HOST_SETUP_STEPS = { selector: '[role="dialog"] div:has(> ol:not(ol ol))' };
 
-// The sidebar's Projects section, its heading, its projects and their sessions.
+const MENU = { selector: '[role="menu"]' };
+
 const PROJECTS_SECTION = { selector: 'section[aria-label="Projects"]' };
 
-// The Folder field in a project's dialog: its label, the path, Browse… where there is one, and its hint or what is wrong.
-const FOLDER_FIELD = { selector: '[role="dialog"] div:has(> label)', pattern: /^Folder/ };
+const SETUP_STEP_SUMMARY = { selector: 'div:has(> button[aria-expanded])' };
+
+const SIDEBAR = { selector: 'nav[aria-label="Sidebar"]' };
+
+const STEP_LINE = { selector: 'div:has(> span > svg):has(> div > p)' };
+
+const TEXT_BOX = { selector: 'form:has([aria-label="Prompt"])' };
 
 // New project's row that adds a container or a host, and in the step it goes on to, the
 // tiles that add a container and an SSH host. Each is named by its text, from its start.
@@ -100,11 +86,11 @@ const SIGN_IN_BUTTON = { selector: 'button:enabled', name: 'Sign in with your br
 const USE_CODE_BUTTON = { selector: 'button:enabled', name: 'Use a code instead' };
 
 // The button that installs Claude Code, where it isn't, in a chat's card; what tries again,
-// at the step of an install that failed; and why it couldn't be installed the last time, in a
-// test that has it fail.
+// at the step of an install that failed; and why it couldn't be downloaded the last time, in a
+// test that has that fail.
 const INSTALL_BUTTON = { selector: 'button:enabled', name: 'Install Claude Code' };
 const TRY_AGAIN = { selector: 'button:enabled', name: 'Try again' };
-const INSTALL_PROBLEM = 'curl: (6) Could not resolve host: claude.ai';
+const INSTALL_PROBLEM = 'curl: (6) Could not resolve host: downloads.claude.ai';
 
 // The Hosts page's Reconnect on the container on the local machine, and on build-box; and
 // what closes its dialog, once Claude is signed in there.
@@ -119,20 +105,14 @@ const FULL_DISK_HOST = 'nightly-full-disk';
 const OUTDATED_HOST = 'gpu-before-results';
 
 // The first version of a mock host's host server that updates itself (see
-// MockHosts.FIRST_TO_UPDATE_ITSELF in app/ui/src/lib/mockHosts.main.ts); build-box's Update to
-// on the Hosts page, and the dialog's Update; and why it couldn't update, in a test that has
-// it fail.
+// MockHosts.FIRST_TO_UPDATE_ITSELF in app/ui/src/lib/mockHosts.main.ts); and build-box's Update
+// to on the Hosts page, and the dialog's Update.
 const UPDATES_ITSELF = '1.6.5';
 const UPDATE_BUILD_BOX = { selector: 'button', name: 'Update build-box to 1.6.7' };
 const UPDATE_BUTTON = { selector: '[role="dialog"] button', name: 'Update' };
-const UPDATE_PROBLEM = "Couldn't download the latest version of the host server: curl: (6) Could not resolve host: floqix.com";
 
 // What claude 2.1.357 says in a chat once Anthropic has rejected Claude's sign-in.
 const SIGN_IN_REJECTED = 'Failed to authenticate: OAuth session expired and could not be refreshed';
-
-// The address of a mock host that can't be set up (see MockHosts.fails in
-// app/ui/src/lib/mockHosts.main.ts).
-const FAILING_HOST = '198.51.100.10';
 
 // The arrow before New project's title, which goes back a step.
 const BACK_ARROW = { selector: '[role="dialog"] button', name: 'Back' };
@@ -383,8 +363,8 @@ async function signedOutContainer(t: TestContext) {
 // An app with a container on the local machine where Claude Code couldn't be installed, and a
 // project, Site, in it; and what happens outside it, with the install held back.
 async function containerWithoutClaude(t: TestContext) {
-  const { app, events } = await addingContainer(t, { claude: [TURN], held: [new Installed()] });
-  events.failInstall(INSTALL_PROBLEM);
+  const { app, events } = await addingContainer(t, { claude: [TURN] });
+  events.fail(new ClaudeCodeDownloaded(), INSTALL_PROBLEM);
   await enterAddress(app, 'localhost');
   await app.find(TRY_AGAIN);
   await app.click({ selector: 'button', name: 'Sign in later' });
@@ -569,22 +549,6 @@ test('an SSH host that updates itself goes through its steps, and is then up to 
   Screenshots.check({ 'hosts-page-updating-in-place': installing, 'hosts-page-updated-in-place': await app.screenshot({ crops: [{ component: 'hosts-page/components/update-host-dialog', name: 'updated-in-place', of: [DIALOG] }] }) });
 });
 
-test("a container on a remote host that couldn't update itself says why, with the command that updates it instead", { timeout: TIMEOUT }, async (t) => {
-  // Given
-  const { app, events } = await remoteAddress(t, { claude: [TURN], hostVersion: UPDATES_ITSELF, held: [new Updated()] });
-  await skipSignIn(app);
-  await openHosts(app);
-  events.failUpdate(UPDATE_PROBLEM);
-  await app.click(UPDATE_BUILD_BOX);
-
-  // When
-  await app.click(UPDATE_BUTTON);
-  await app.find({ ...COMMAND, pattern: /docker run/ });
-
-  // Then
-  Screenshots.check({ 'hosts-page-update-failed': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'hosts-page/components/update-host-dialog', name: 'in-place-failed', of: [DIALOG] }, { component: '', name: 'try-again-with-fix', of: [{ selector: 'p', pattern: /^Couldn't download the latest version/ }, TRY_AGAIN] }] }) });
-});
-
 test("Update to, on the Hosts page, shows the command that updates an SSH host whose host server can't update itself yet", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsOn(t, { claude: [TURN], hostVersion: '1.6.3' });
@@ -609,7 +573,7 @@ test('Reconnect, on the Hosts page, goes through the steps that added a containe
   await app.find(SIGN_IN_BUTTON);
 
   // Then
-  Screenshots.check({ 'hosts-page-reconnect': await app.screenshot({ crops: [{ component: 'hosts-page', name: 'reconnect-host-dialog-sign-in', of: [DIALOG] }, { component: 'setup-step-summary', name: 'one-step', of: [{ ...STEP_LINE, pattern: /^Claude Code is already installed/ }] }] }) });
+  Screenshots.check({ 'hosts-page-reconnect': await app.screenshot({ crops: [SetupStepCrops.ofInstalling('one-step'), { component: 'hosts-page', name: 'reconnect-host-dialog-sign-in', of: [DIALOG] }] }) });
 });
 
 test("a container is healthy again on the Hosts page, once you've signed Claude in from Reconnect", { timeout: TIMEOUT }, async (t) => {
@@ -636,7 +600,7 @@ test('Reconnect installs Claude Code by itself in a container without it, and go
   // Given
   const { app, events } = await containerWithoutClaude(t);
   await openHosts(app);
-  events.happen(new Installed());
+  events.happen(new ClaudeCodeDownloaded());
 
   // When
   await app.click(RECONNECT_LOCALHOST);
@@ -787,18 +751,6 @@ test("Container, in Add a container or host, goes straight on to the host's addr
   Screenshots.check({ 'hosts-address': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'host-setup-steps', name: 'container-empty', of: [HOST_SETUP_STEPS] }, { component: '', name: 'command-box-container', of: [COMMAND_BOX] }, { component: 'sidebar/components/projects-section/components/new-project-dialog', name: 'add-host-step-container', of: [DIALOG] }] }) });
 });
 
-test("on the local machine, Add a container says when Docker isn't running, and what to do about it", { timeout: TIMEOUT }, async (t) => {
-  // Given
-  const { app } = await addingContainer(t, { held: [new DockerRunning()] });
-
-  // When
-  await enterAddress(app, 'localhost');
-  await app.find({ name: "Docker isn't running" });
-
-  // Then
-  Screenshots.check({ 'hosts-docker-stopped': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'local-docker-stopped', of: [HOST_SETUP_STEPS] }, { component: 'local-setup-steps', name: 'docker-stopped', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'li:has(> div > h3)', pattern: /Start the container/ } }] }, { component: 'setup-step-summary', name: 'not-started', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'li:has(> div > h3)', pattern: /Install Claude Code/ } }] }, { component: 'claude-sign-in-panel', name: 'waiting-for-install', of: [CLAUDE_SIGN_IN] }, { component: '', name: 'step-line-needs', of: [{ ...STEP_LINE, pattern: /^Docker isn't running/ }] }, { component: '', name: 'step-status-icon-needs', of: [{ ...STEP_LINE, pattern: /^Docker isn't running/ }] }] }) });
-});
-
 test("on the local machine, Add a container downloads the container's image by itself, saying how much of it has come", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await addingContainer(t, { held: [new Downloaded()] });
@@ -808,32 +760,19 @@ test("on the local machine, Add a container downloads the container's image by i
   await app.find({ name: '87 of 131 MB' });
 
   // Then
-  Screenshots.check({ 'hosts-downloading': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'local-downloading', of: [HOST_SETUP_STEPS] }, { component: 'local-setup-steps', name: 'downloading', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'li:has(> div > h3)', pattern: /Start the container/ } }] }, { component: '', name: 'step-line-running-progress', of: [{ ...STEP_LINE, pattern: /^Downloading the container's image/ }] }] }) });
+  Screenshots.check({ 'hosts-downloading': await app.screenshot({ crops: [SetupStepCrops.ofConnecting('downloading'), SetupStepCrops.ofInstalling('waiting-to-start'), { component: 'host-setup-steps', name: 'local-downloading', of: [HOST_SETUP_STEPS] }, { component: 'local-setup-steps', name: 'downloading', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'li:has(> div > h3)', pattern: /Start the container/ } }] }, { component: '', name: 'step-line-running-progress', of: [{ ...STEP_LINE, pattern: /^Downloading the container's image/ }] }] }) });
 });
 
 test('Add a container installs Claude Code in the container by itself, as it comes without it', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await addingContainer(t, { held: [new Installed()] });
+  const { app } = await addingContainer(t, { held: [new ClaudeCodeDownloaded()] });
 
   // When
   await enterAddress(app, 'localhost');
   await app.find({ name: 'Downloading Claude Code and verifying its checksum' });
 
   // Then
-  Screenshots.check({ 'hosts-installing': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'installing-claude-code', of: [HOST_SETUP_STEPS] }, { component: 'local-setup-steps', name: 'started', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'li:has(> div > h3)', pattern: /Start the container/ } }] }, { component: 'setup-step-summary', name: 'running', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'li:has(> div > h3)', pattern: /Install Claude Code/ } }] }, { component: '', name: 'step-status-icon-running', of: [{ ...STEP_LINE, pattern: /^Downloading Claude Code/ }] }] }) });
-});
-
-test("Add a container says why Claude Code couldn't be installed in the container, with a button that tries again", { timeout: TIMEOUT }, async (t) => {
-  // Given
-  const { app, events } = await addingContainer(t, { held: [new Installed()] });
-  events.failInstall(INSTALL_PROBLEM);
-
-  // When
-  await enterAddress(app, 'localhost');
-  await app.find(TRY_AGAIN);
-
-  // Then
-  Screenshots.check({ 'hosts-install-failed': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'install-failed', of: [HOST_SETUP_STEPS] }, { component: 'setup-step-summary', name: 'failed-open', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'li:has(> div > h3)', pattern: /Install Claude Code/ } }] }, { component: '', name: 'step-line-found-with-command', of: [{ ...STEP_LINE, pattern: /^Looked for Claude Code/ }] }, { component: '', name: 'step-line-failed', of: [{ ...STEP_LINE, pattern: /^Couldn't install Claude Code there/ }] }, { component: '', name: 'step-status-icon-found-failed-pending', of: [{ selector: 'ol[aria-label="Installing Claude Code"]' }] }, { component: '', name: 'try-again', of: [TRY_AGAIN] }] }) });
+  Screenshots.check({ 'hosts-installing': await app.screenshot({ crops: [SetupStepCrops.ofConnecting('done'), SetupStepCrops.ofInstalling('under-way'), { component: 'host-setup-steps', name: 'installing-claude-code', of: [HOST_SETUP_STEPS] }, { component: 'local-setup-steps', name: 'started', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'li:has(> div > h3)', pattern: /Start the container/ } }] }, { component: '', name: 'step-status-icon-running', of: [{ ...STEP_LINE, pattern: /^Downloading Claude Code/ }] }] }) });
 });
 
 test('Add a container goes on to signing Claude in by itself, once Claude Code is installed in the container', { timeout: TIMEOUT }, async (t) => {
@@ -845,7 +784,7 @@ test('Add a container goes on to signing Claude in by itself, once Claude Code i
   await app.find(SIGN_IN_BUTTON);
 
   // Then
-  Screenshots.check({ 'hosts-sign-in': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'sign-in', of: [HOST_SETUP_STEPS] }, { component: 'setup-step-summary', name: 'done', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'li:has(> div > h3)', pattern: /Install Claude Code/ } }] }, { component: 'claude-sign-in-panel', name: 'ready', of: [CLAUDE_SIGN_IN] }] }) });
+  Screenshots.check({ 'hosts-sign-in': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'sign-in', of: [HOST_SETUP_STEPS] }, { component: 'claude-sign-in-panel', name: 'ready', of: [CLAUDE_SIGN_IN] }] }) });
 });
 
 test("Sign in with your browser opens Claude's page, and waits for you to sign in there", { timeout: TIMEOUT }, async (t) => {
@@ -884,22 +823,6 @@ test("Use a code instead asks for the code that Claude's page shows", { timeout:
 
   // Then
   Screenshots.check({ 'hosts-code': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'code', of: [HOST_SETUP_STEPS] }, { component: 'claude-sign-in-panel', name: 'code', of: [CLAUDE_SIGN_IN] }] }) });
-});
-
-test("a code that Claude doesn't accept says why, with both ways to sign in again", { timeout: TIMEOUT }, async (t) => {
-  // Given
-  const { app } = await localContainer(t);
-  await app.click(USE_CODE_BUTTON);
-
-  // When
-  await app.click({ selector: 'input', name: 'Paste the code' });
-  await app.type('wrong#code');
-  await app.press('Enter');
-  await app.find({ pattern: /That code wasn't accepted/ });
-  await app.find(SIGN_IN_BUTTON);
-
-  // Then
-  Screenshots.check({ 'hosts-code-rejected': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'code-rejected', of: [HOST_SETUP_STEPS] }, { component: 'claude-sign-in-panel', name: 'code-rejected', of: [CLAUDE_SIGN_IN] }] }) });
 });
 
 test("New project on the container goes on to the project in it, with its folder starting in the home folder of claude's user there", { timeout: TIMEOUT }, async (t) => {
@@ -968,18 +891,6 @@ test('Add a container connects to the container on a remote host by itself, once
   Screenshots.check({ 'hosts-remote-connected': await app.screenshot({ mask: [COMMAND] }) });
 });
 
-test("Add a container says why it can't connect to the container on a remote host, with Try again", { timeout: TIMEOUT }, async (t) => {
-  // Given
-  const { app } = await addingContainer(t);
-
-  // When
-  await enterAddress(app, FAILING_HOST);
-  await app.find({ selector: '[role="dialog"] button', name: 'Try again' });
-
-  // Then
-  Screenshots.check({ 'hosts-remote-failed': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'host-setup-steps', name: 'remote-failed', of: [HOST_SETUP_STEPS] }] }) });
-});
-
 test('SSH host, in Add a container or host, goes on to Add a host, in a copy started as a user starts it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsOn(t, { args: [] });
@@ -1018,18 +929,6 @@ test('Add a host connects to the Linux host by itself, once the command has run 
 
   // Then
   Screenshots.check({ 'hosts-ssh-sign-in': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'host-setup-steps', name: 'ssh-host-connected', of: [HOST_SETUP_STEPS] }] }) });
-});
-
-test("Add a host says why it can't connect to the Linux host, with Try again", { timeout: TIMEOUT }, async (t) => {
-  // Given
-  const { app } = await hostsOn(t);
-
-  // When
-  await enterLinuxHost(app, FAILING_HOST);
-  await app.find({ selector: '[role="dialog"] button', name: 'Try again' });
-
-  // Then
-  Screenshots.check({ 'hosts-ssh-failed': await app.screenshot({ mask: [COMMAND] }) });
 });
 
 test("Add a host ticks its last step off by itself, once you've signed in on Claude's page", { timeout: TIMEOUT }, async (t) => {
@@ -1188,7 +1087,7 @@ test("a message in a chat in a container where Claude is signed in gets Claude's
 
 test('a message in a chat in a container without Claude Code ends in a card that shows it being installed there', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await addingContainer(t, { claude: [TURN], held: [new Installed()] });
+  const { app } = await addingContainer(t, { claude: [TURN], held: [new ClaudeCodeDownloaded()] });
   await enterAddress(app, 'localhost');
   await app.click({ selector: 'button', name: 'Sign in later' });
   await createSite(app);
@@ -1198,20 +1097,15 @@ test('a message in a chat in a container without Claude Code ends in a card that
   await app.find({ name: 'Install Claude Code on localhost' });
 
   // Then
-  Screenshots.check({ 'hosts-chat-installing': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn', name: 'sign-in-card-installing', of: [{ selector: 'section', name: 'Install Claude Code on localhost' }] }, { component: 'setup-step-summary', name: 'in-chat', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'section', name: 'Install Claude Code on localhost' } }] }, { component: 'status-indicator', name: 'failed', of: [{ selector: '[data-tab-row]', pattern: /^How does the site/ }] }] }) });
+  Screenshots.check({ 'hosts-chat-installing': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn', name: 'sign-in-card-installing', of: [{ selector: 'section', name: 'Install Claude Code on localhost' }] }, { component: 'status-indicator', name: 'failed', of: [{ selector: '[data-tab-row]', pattern: /^How does the site/ }] }] }) });
 });
 
 test("Install Claude Code, in a chat's card, installs it in the container and goes on to signing Claude in", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app, events } = await addingContainer(t, { claude: [TURN], held: [new Installed()] });
-  events.failInstall(INSTALL_PROBLEM);
-  await enterAddress(app, 'localhost');
-  await app.find(TRY_AGAIN);
-  await app.click({ selector: 'button', name: 'Sign in later' });
-  await createSite(app);
+  const { app, events } = await containerWithoutClaude(t);
   await app.send('How does the site build?');
   await app.find({ name: 'Install Claude Code on localhost' });
-  events.happen(new Installed());
+  events.happen(new ClaudeCodeDownloaded());
 
   // When
   await app.click(INSTALL_BUTTON);
