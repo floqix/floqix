@@ -1,6 +1,6 @@
 // Adapted from the reference design's usage-limit indicator; see THIRD_PARTY_NOTICES.md.
 // Modified from the original: reading the limits from claude's own reports (see
-// UsageLimits in src/components/claude-input/lib/tab-claude/usageLimits.main.ts),
+// UsageLimits in src/components/claude-input/lib/tab-claude-manager/tab-claude/usageLimits.main.ts),
 // showing only while Claude Code warns of one, naming it, and leaving out the second slot
 // it keeps for agents that report two windows.
 //

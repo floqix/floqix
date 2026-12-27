@@ -1,5 +1,5 @@
 // How the chat names the steps Claude takes on the way to an answer (see
-// src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts for what a step is): what each tool
+// src/components/claude-input/lib/tab-claude-manager/tab-claude/claude-steps/claudeSteps.main.ts for what a step is): what each tool
 // call did, in the words a person would use ("Read a.ts", "Searched for TODO"), whether
 // it's still under way, and whether it failed. Grouping a turn's steps is MessageList's,
 // and summing up a run of tool calls is StepRun's.

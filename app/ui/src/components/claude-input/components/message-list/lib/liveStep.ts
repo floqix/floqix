@@ -1,6 +1,6 @@
 // Adapted from the reference design's choice of the step its live row names; see
 // THIRD_PARTY_NOTICES.md. Modified from the original: written for the steps this app
-// keeps (see src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts); a subagent never named
+// keeps (see src/components/claude-input/lib/tab-claude-manager/tab-claude/claude-steps/claudeSteps.main.ts); a subagent never named
 // there, as it shows in the conversation while it works, as the Claude Code extension
 // for VS Code shows it; and without its cases for approvals and a chat reopened while a
 // turn runs.

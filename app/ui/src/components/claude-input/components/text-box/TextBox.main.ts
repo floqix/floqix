@@ -8,7 +8,7 @@ import { app } from 'electron';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { Attachments } from '../../lib/attachments/attachments.main.ts';
 import { ModelSettings } from '../../lib/model-settings/modelSettings.main.ts';
-import { TabClaude } from '../../lib/tab-claude/tabClaude.main.ts';
+import { TabClaudeManager } from '../../lib/tab-claude-manager/tabClaudeManager.main.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
 import { MockSpeechRecognizer } from './lib/speech-recognizer/mockSpeechRecognizer.main.ts';
 import { RealSpeechRecognizer } from './lib/speech-recognizer/real-speech-recognizer/realSpeechRecognizer.main.ts';
@@ -43,12 +43,12 @@ Bridge.handle('speech:prepare', () => speechRecognizer.prepare());
 Bridge.handle('speech:transcribe', (_event, samples) => speechRecognizer.transcribe(samples));
 
 // The slash commands the chat of the tab with the ID tabId has, for its menu (see
-// TabClaude.commandsOf), working in folder, on the host with the ID hostId, or null for
+// TabClaudeManager.commandsOf), working in folder, on the host with the ID hostId, or null for
 // the local machine. A host the app doesn't know has none.
 Bridge.handle('claude:slash-commands', (_event, tabId, folder, hostId) => {
   const host = hostId === null ? undefined : HostClients.of(hostId);
   if (hostId !== null && !host) return [];
-  return TabClaude.commandsOf(tabId, folder, host);
+  return TabClaudeManager.commandsOf(tabId, folder, host);
 });
 
 // The model and effort level Claude Code's settings give, and the models claude offers. The

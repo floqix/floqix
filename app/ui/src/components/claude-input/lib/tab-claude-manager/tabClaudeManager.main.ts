@@ -1,0 +1,223 @@
+// Runs in the main process (see the top of main.ts): every tab's claude, by the tab's ID, which
+// the rest of the app goes through to reach one. A tab's chat works with one claude from one
+// message to the next (see TabClaude, in tab-claude/, which does that work for one tab); this
+// only keeps track of them: it starts one when a chat's message needs it (see ask), finds the one
+// a tab works with (of), lets go of one as its tab is deleted (forget), takes up those the app left
+// at work on hosts as it last quit (takeUpLeft), and answers what's asked of all of them at once,
+// such as which tabs have work under way (busyTabs). A session that needs something of another,
+// such as what Claude is doing there, asks this rather than that session's claude.
+//
+// It also answers what's asked of a tab's claude before it has one, such as the slash commands its
+// text box offers (commandsOf), and of a session on a task that has none yet (customizationsForTask).
+import path from 'node:path';
+import { app } from 'electron';
+import type { TaskCustomizations } from '../../../../lib/bridge.ts';
+import { AllSessions } from '../../../../lib/allSessions.main.ts';
+import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
+import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
+import { SessionStore } from '../../../../services/session-store/sessionStore.main.ts';
+import type { ChatPage } from '../chat-page/chatPage.main.ts';
+import { ChatRuns } from '../chat-runs/chatRuns.main.ts';
+import type { ClaudeRun } from '../chat-runs/claudeRun.main.ts';
+import type { ClaudeOptions } from '../interfaces/ClaudeOptions.main.ts';
+import type { HostClaudeRecord } from '../interfaces/HostClaudeRecord.main.ts';
+import type { SentMessage } from '../interfaces/SentMessage.main.ts';
+import { ClaudeStart } from './claude-start/claudeStart.main.ts';
+import { CustomizationsLookup } from './customizations-lookup/customizationsLookup.main.ts';
+import { HostClaudeRecords } from './hostClaudeRecords.main.ts';
+import { ReportedArtifacts } from './reportedArtifacts.main.ts';
+import { SessionPermissions } from './session-permissions/sessionPermissions.main.ts';
+import { SessionSkills } from './session-skills/sessionSkills.main.ts';
+import { SlashCommandLookup } from './slashCommandLookup.main.ts';
+import { TabClaude } from './tab-claude/tabClaude.main.ts';
+
+export class TabClaudeManager {
+  // The claude each tab's chat works with, by the tab's ID, while it's there.
+  private static readonly claudes = new Map<number, TabClaude>();
+
+  // Whether the app is quitting, which leaves each claude as it is (see TabClaude.leave).
+  private static quitting = false;
+
+  // Ahead of the connections to the hosts, which end the claudes there that don't outlive
+  // the app (see HostClients.quit).
+  static {
+    app.prependListener('before-quit', () => {
+      if (TabClaudeManager.quitting) return;
+      TabClaudeManager.quitting = true;
+      for (const claude of TabClaudeManager.claudes.values()) claude.leave();
+    });
+  }
+
+  // The records of the claudes at work on hosts, read the first time they're needed, once
+  // the app's data folder is known (see records), and whether those that the app left
+  // running when it last quit have been taken up.
+  private static keptRecords: HostClaudeRecords | undefined;
+  private static tookUp = false;
+
+  // Has the claude that the chat of run works with answer the run's message (message): now,
+  // while it works on nothing, or else once it has done with the runs before it.
+  //
+  // The chat's claude takes the message when it works in the session the chat goes on in
+  // (sessionId, the session of the chat's last answer) and the chat's folder (cwd).
+  // Otherwise another starts for it, and the one before it ends: for the chat's first
+  // message, for a fork's first, which starts the fork's own session (forkFrom; see
+  // ClaudeSession.args in claudeSession.main.ts), and once the chat's claude has been
+  // closed or has failed.
+  static ask(run: ClaudeRun, message: SentMessage) {
+    const { page } = run;
+    let claude = TabClaudeManager.of(page.tabId);
+    if (claude && !claude.takes(message)) {
+      claude.end();
+      claude = undefined;
+    }
+    claude ??= TabClaudeManager.start(page, message);
+    claude.take(run, message);
+  }
+
+  // The claude the chat of the tab with the ID tabId works with, while it has one.
+  static of(tabId: number) {
+    return TabClaudeManager.claudes.get(tabId);
+  }
+
+  // Lets go of the chat of the tab with the ID tabId, as the tab, or a project with it, is
+  // deleted: its claude ends, and its run if it's still working, rather than leave claude
+  // editing files and running commands for no one (see TabClaude.end), and what you've allowed
+  // for its session and what Claude reported it made in it are forgotten. Its skills folder goes
+  // too, once its claude, which watches it, has ended, though not the skills linked into it.
+  static forget(tabId: number) {
+    const claude = TabClaudeManager.of(tabId);
+    claude?.end();
+    SessionPermissions.forget(tabId);
+    ReportedArtifacts.forget(tabId);
+    void (claude?.closed ?? Promise.resolve()).then(() => SessionSkills.remove(TabClaudeManager.skillsFolderOf(tabId)));
+  }
+
+  // Tells page, whose chat has started over, all it may not have of the chat's claude beyond the
+  // chat's runs (see ChatRuns.replay), as run events in the order they'd have come: what its
+  // claude runs in the background (see TabClaude.replayTo); each thing Claude has reported it
+  // made in the chat since the app started (see ReportedArtifacts); and whether it has work
+  // under way.
+  static replay(page: ChatPage) {
+    const claude = TabClaudeManager.of(page.tabId);
+    claude?.replayTo(page);
+    for (const artifact of ReportedArtifacts.of(page.tabId)) page.tell({ type: 'artifact', artifact });
+    page.tell({ type: 'busy', busy: claude?.busy() ?? false });
+  }
+
+  // Has the chat of the tab with the ID tabId have the skills in folders, as the page saved
+  // them with the chat, installed in its session (see SessionSkills): its claude, if one is
+  // running, loads or drops the ones that changed at once, and is given their folders to read.
+  static installSkills(tabId: number, folders: unknown) {
+    const skills = TabClaudeManager.skillsFolderOf(tabId);
+    if (SessionSkills.sync(skills, folders)) TabClaudeManager.of(tabId)?.reloadSkills(SessionSkills.linked(skills));
+  }
+
+  // Takes up each claude that the app left at work on a host when it last quit (see the top
+  // of tabClaude.main.ts), the first time the page asks what runs. pageOf gives the page of the
+  // chat of the tab with an ID. One whose tab or host has gone is forgotten, and its host, if
+  // there is one, is told to end it as the app connects there (see HostConnection.sweep).
+  static takeUpLeft(pageOf: (tabId: number) => ChatPage) {
+    if (TabClaudeManager.tookUp) return;
+    TabClaudeManager.tookUp = true;
+    const tabs = new Set(SessionStore.savedTabs()?.tabs.map((tab) => tab.id));
+    for (const record of TabClaudeManager.records().all()) {
+      const host = HostClients.of(record.hostId);
+      if (host && tabs.has(record.tabId)) TabClaudeManager.takeUp(record, pageOf(record.tabId), host);
+      else TabClaudeManager.records().forget(record.tabId);
+    }
+  }
+
+  // The IDs of the tabs whose chat's claude has work under way (see TabClaude.busy).
+  static busyTabs() {
+    return [...TabClaudeManager.claudes].filter(([, claude]) => claude.busy()).map(([tabId]) => tabId);
+  }
+
+  // The process IDs of the chats' claudes on the local machine, which the host server there
+  // runs, for the Performance page to measure (see PerformanceMonitor.main.ts). A mock claude
+  // has none of its own, as it runs in the app's (see MockClaudeCli.pid).
+  static localProcesses() {
+    return [...TabClaudeManager.claudes.values()].flatMap((claude) => {
+      const pid = claude.pid();
+      return pid === undefined || pid === process.pid ? [] : [pid];
+    });
+  }
+
+  // The slash commands the chat of the tab with the ID tabId has, for the text box's menu,
+  // working in the folder cwd, on host when the session is on one: those its claude last said
+  // it has, or until it has, those a claude started only to say would have (see
+  // SlashCommandLookup).
+  static commandsOf(tabId: number, cwd: string | undefined, host: HostClient | undefined) {
+    const known = TabClaudeManager.of(tabId)?.commands();
+    if (known) return Promise.resolve(known);
+    return SlashCommandLookup.list(`commands${tabId}`, cwd, host, TabClaudeManager.skillsFolderOf(tabId)).then((commands) => commands ?? []);
+  }
+
+  // What Claude would have in a session that works on a task, for the task's page (see
+  // TaskEditor), working in the folder cwd, on host when the task's project is on one, with no
+  // skills installed in the session, as a new one has none (see TaskCustomizations). undefined
+  // when claude couldn't say.
+  static customizationsForTask(cwd: string | undefined, host: HostClient | undefined): Promise<TaskCustomizations | undefined> {
+    return CustomizationsLookup.read(ClaudeStart.startForLookup('task-skills', cwd, host, TabClaudeManager.taskSkillsFolder()));
+  }
+
+  // Starts a claude for the chat in page, started with options, which the chat then works with,
+  // in place of any it worked with before.
+  private static start(page: ChatPage, options: ClaudeOptions) {
+    const claude = new TabClaude(page, options, TabClaudeManager.setupOf(page.tabId));
+    TabClaudeManager.claudes.set(page.tabId, claude);
+    return claude;
+  }
+
+  // Takes up the claude that record tells of, on host, for the chat in page.
+  private static takeUp(record: HostClaudeRecord, page: ChatPage, host: HostClient) {
+    const { tabId, cwd, pick, session, grants } = record;
+    SessionPermissions.takeUp(tabId, grants);
+    const options: ClaudeOptions = { cwd, host, permissionMode: 'manual', pick, sessionId: session ?? null, forkFrom: null };
+    TabClaudeManager.claudes.set(tabId, new TabClaude(page, options, { ...TabClaudeManager.setupOf(tabId), left: record }));
+  }
+
+  // What a claude for the tab with the ID tabId needs of the others, and of where the app keeps
+  // what's its (see TabClaudeSetup).
+  private static setupOf(tabId: number) {
+    return {
+      sessions: new AllSessions(SessionStore.savedTabs, TabClaudeManager.activityOf, HostClients.of, TabClaudeManager.conversationOf),
+      skillsFolder: TabClaudeManager.skillsFolderOf(tabId),
+      records: TabClaudeManager.records,
+      leftTab: TabClaudeManager.leftTab,
+    };
+  }
+
+  // Stops claude being the one its tab's chat works with, if it still is (see TabClaude.end).
+  private static readonly leftTab = (tabId: number, claude: TabClaude) => {
+    if (TabClaudeManager.claudes.get(tabId) === claude) TabClaudeManager.claudes.delete(tabId);
+  };
+
+  private static readonly records = () => {
+    TabClaudeManager.keptRecords ??= new HostClaudeRecords(app.getPath('userData'));
+    return TabClaudeManager.keptRecords;
+  };
+
+  // What Claude is doing in the chat of the tab with the ID tabId, as the page has it (see
+  // Tab): whether it's at work, on a message of yours, on a turn it started by itself or on
+  // something in the background, and whether it waits on you there.
+  private static readonly activityOf = (tabId: number) => ({
+    working: ChatRuns.atWork(tabId) || (TabClaudeManager.of(tabId)?.busy() ?? false),
+    asking: ChatRuns.asking(tabId),
+  });
+
+  // What has been said in the chat of the tab with the ID tabId, as it is now.
+  private static readonly conversationOf = (tabId: number) => ChatRuns.conversationNow(tabId, SessionStore.savedChat(tabId)?.messages ?? []);
+
+  // The folder a task's page reads its skills with (see customizationsForTask), which has no
+  // skills linked into it, as a new session has none installed.
+  private static taskSkillsFolder() {
+    return path.join(app.getPath('userData'), 'chat-skills', 'task');
+  }
+
+  // The folder the app keeps in its data folder for the chat of the tab with the ID
+  // tabId, which the skills installed in the chat's session are linked into for its
+  // claude to load (see SessionSkills in sessionSkills.main.ts).
+  private static skillsFolderOf(tabId: number) {
+    return path.join(app.getPath('userData'), 'chat-skills', String(tabId));
+  }
+}

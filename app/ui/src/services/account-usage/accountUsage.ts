@@ -4,7 +4,7 @@ import { ChangeNotifier } from '@/lib/changeNotifier';
 import { SavedPlanUsage } from './savedPlanUsage';
 
 // How much of your Claude plan is used, as the newest report of it in any chat's answers
-// said (see UsageLimits in src/components/claude-input/lib/tab-claude/usageLimits.main.ts),
+// said (see UsageLimits in src/components/claude-input/lib/tab-claude-manager/tab-claude/usageLimits.main.ts),
 // or undefined until an answer has brought one. One reading for the whole app, as the
 // plan is the account's: the indicator under every chat's text box, the banner over the
 // chat and Settings' Usage tab show the same one. It's kept in the page's localStorage
