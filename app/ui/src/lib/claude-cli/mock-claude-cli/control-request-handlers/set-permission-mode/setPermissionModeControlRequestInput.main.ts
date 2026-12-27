@@ -2,7 +2,7 @@
 import { ControlRequestInput } from '../controlRequestInput.main.ts';
 
 export class SetPermissionModeControlRequestInput extends ControlRequestInput {
-  readonly mode: string | undefined;
+  readonly mode?: string;
 
   constructor(given: ControlRequestInput) {
     super(given.id, given.request);
