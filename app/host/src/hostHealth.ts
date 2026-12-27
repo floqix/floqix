@@ -11,7 +11,7 @@ import { EventBus } from './event-bus/eventBus.ts';
 import type { HealthChecks } from './health-checks/healthChecks.ts';
 import type { ClaudeProgram } from './interfaces/ClaudeProgram.ts';
 import type { HealthReport } from './interfaces/HealthReport.ts';
-import type { HealthCheckName, HealthCheckResult } from './protocol.ts';
+import type { HealthCheckResult } from './interfaces/HealthCheckResult.ts';
 
 export class HostHealth {
   // How long after a round the next one starts, in ms: when all is well, when a round has
@@ -26,8 +26,8 @@ export class HostHealth {
   // How often at most it checks again for itself (see recheck), in ms.
   private static readonly RECHECK_MS = 60_000;
 
-  // The name that every app knows each check by (see HealthCheckName).
-  private static readonly NAMES: Record<HealthCheckResult['check'], HealthCheckName> = {
+  // The name that every app knows each check by (see HealthReport.failed).
+  private static readonly NAMES: Record<string, string> = {
     'claude-code': 'claude',
     'sign-in': 'claude',
     api: 'claude',

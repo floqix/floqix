@@ -213,7 +213,7 @@ The checks are the same in a container and on an SSH host:
 - `memory`: 256 MB is left, of the machine's, or of what the container may use. Only Linux says, so it isn't checked on the local machine.
 - `process`: a program can start and end. It's the one that checks the disks and the memory, so that a disk that hangs never hangs the server.
 
-The server answers `health` with the names of those that fail (`HealthCheckName` in `src/protocol.ts`), and with what each found (`HealthCheckResult`), which a host's page in the app shows (see `app/ui/src/components/hosts-page/CLAUDE.md`):
+The server answers `health` with the names of those that fail (`failed` in `src/interfaces/HealthReport.ts`), and with what each found (`HealthCheckResult`, in `src/interfaces/`), which a host's page in the app shows (see `app/ui/src/components/hosts-page/CLAUDE.md`):
 
 - `claude` comes to three results there: `claude-code`, that it's installed and says whether it's signed in; `sign-in`; and `api`, that the server it uses accepts a connection.
 - A result has what the check measured, such as how much of the disk is free, and when it failed, a kind of problem, for the app to put in its own words, and why, in the server's. The app has no words for a failure that no kind names (`not-working`), such as a program that couldn't start, so it shows the server's.

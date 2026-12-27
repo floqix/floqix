@@ -4,7 +4,8 @@ import { ProcessEventLostEvent } from './bus-events/processEventLostEvent.ts';
 import { EventBus } from './event-bus/eventBus.ts';
 import { MockHealthChecks } from './health-checks/mockHealthChecks.ts';
 import { HostHealth } from './hostHealth.ts';
-import type { HealthCheckResult } from './protocol.ts';
+import type { ApiCheckResult } from './interfaces/ApiCheckResult.ts';
+import type { HealthCheckResult } from './interfaces/HealthCheckResult.ts';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -89,10 +90,11 @@ test('says what the checks found', async (t) => {
 test('names what fails as every app knows it, each once', async (t) => {
   // Given
   const { health, checks } = newHealth(t);
+  const offline: ApiCheckResult = { check: 'api', hostname: 'api.anthropic.com', problem: 'no-connection', why: "couldn't connect to api.anthropic.com: ENOTFOUND" };
   checks.found = [
     { check: 'claude-code', problem: 'not-installed', why: "Claude Code isn't installed" },
     SIGNED_OUT,
-    { check: 'api', hostname: 'api.anthropic.com', problem: 'no-connection', why: "couldn't connect to api.anthropic.com: ENOTFOUND" },
+    offline,
     { check: 'process', problem: 'not-exiting', why: "a program didn't exit within 20 s" },
   ];
 

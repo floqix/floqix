@@ -9,16 +9,12 @@
 // Fork's tooltip shows, don't say where.
 import fs from 'node:fs';
 import path from 'node:path';
+import type { MadeWorktree } from '../interfaces/MadeWorktree.ts';
 import { Refusal } from '../refusal.ts';
 import { FilesCommit } from './filesCommit.ts';
 import { ForkNames } from './forkNames.ts';
 import { Git } from './git.ts';
 import { GitError } from './gitError.ts';
-
-// The worktree made for a fork: the folder the fork works in (folder), its copy of the one
-// its session works in (from); or neither, for a session whose folder isn't in a git
-// repository, whose fork works in that folder too.
-export type MadeWorktree = { folder: string; from: string } | { folder?: undefined; from?: undefined };
 
 export class Worktrees {
   // What git says of a folder that's in no worktree: in no repository, whether it has looked

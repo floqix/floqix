@@ -5,7 +5,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { ProcessEvent } from './protocol.ts';
+import type { ProcessEvent } from './interfaces/ProcessEvent.ts';
+import { Protocol } from './protocol.ts';
 
 export class Testing {
   private static sockets = 0;
@@ -33,7 +34,7 @@ export class Testing {
 
   // What a process printed, a line of JSON at a time, as the mock claude prints.
   static printed(events: ProcessEvent[]): unknown[] {
-    const text = events.map((event) => (event.type === 'stdout' ? event.data : '')).join('');
+    const text = events.map((event) => (Protocol.isOutput(event) && event.type === 'stdout' ? event.data : '')).join('');
     return text
       .split('\n')
       .filter(Boolean)
@@ -45,7 +46,7 @@ export class Testing {
   }
 
   static exitOf(events: ProcessEvent[]) {
-    return events.find((event) => event.type === 'exit');
+    return events.find(Protocol.isExit);
   }
 
   // Whether call throws an error of the class kind, as assert.throws(call, kind) checks of

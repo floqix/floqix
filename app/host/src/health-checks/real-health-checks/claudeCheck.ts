@@ -3,7 +3,8 @@
 // uses. It can't tell whether that server accepts the sign-in: a chat finds that out, and so
 // does the app, as it asks a claude here (see "Signing Claude in" in app/host/CLAUDE.md).
 import type { ClaudeProgram } from '../../interfaces/ClaudeProgram.ts';
-import type { HealthCheckResult } from '../../protocol.ts';
+import type { ApiCheckResult } from '../../interfaces/ApiCheckResult.ts';
+import type { HealthCheckResult } from '../../interfaces/HealthCheckResult.ts';
 import { ApiEndpoint } from './apiEndpoint.ts';
 import type { AuthStatus } from './authStatus.ts';
 import { HealthCheck } from './healthCheck.ts';
@@ -39,7 +40,7 @@ export class ClaudeCheck extends HealthCheck {
   }
 
   // Whether this host can connect to endpoint, or nothing when there's none to try.
-  private static async connecting(endpoint?: ApiEndpoint): Promise<HealthCheckResult[]> {
+  private static async connecting(endpoint?: ApiEndpoint): Promise<ApiCheckResult[]> {
     if (!endpoint) return [];
     const { hostname } = endpoint;
     try {

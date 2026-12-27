@@ -5,7 +5,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Protocol, type HostKind, type Response } from '../../protocol.ts';
+import { Protocol, type HostKind } from '../../protocol.ts';
+import type { Response } from '../../interfaces/Response.ts';
 import { Refusal } from '../../refusal.ts';
 import { UpdateProgram } from './updateProgram.ts';
 
@@ -72,7 +73,7 @@ export class DownloadedServer {
     } finally {
       fs.rmSync(data, { recursive: true, force: true });
     }
-    if ('error' in answer) throw new Refusal(answer.error.message);
+    if (answer.error) throw new Refusal(answer.error.message);
   }
 
   // Installs it in place of the host server that's here, with its own installer for kind, which
