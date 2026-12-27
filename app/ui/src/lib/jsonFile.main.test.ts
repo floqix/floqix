@@ -53,7 +53,7 @@ test('reads a file that is missing or not JSON as undefined', (t) => {
   const files = [path.join(folder, 'missing.json'), path.join(folder, 'half.json')];
 
   // When
-  const read = files.map(JsonFile.read);
+  const read = files.map((file) => JsonFile.read(file));
 
   // Then
   assert.deepEqual(read, [undefined, undefined]);

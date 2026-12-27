@@ -2,6 +2,7 @@
 import { BackgroundCommands } from '@/components/claude-input/lib/backgroundCommands';
 import { Subagents } from '@/components/claude-input/lib/subagents';
 import type { ToolStep } from '@/lib/bridge';
+import { StepKinds } from '@/lib/stepKinds';
 import { TurnItemHandler } from '../turnItemHandler';
 import type { TurnItemInput } from '../turnItemInput';
 import { TurnItemOutput } from '../turnItemOutput';
@@ -9,7 +10,7 @@ import { TurnItemOutput } from '../turnItemOutput';
 export class RunTurnItemHandler extends TurnItemHandler<ToolStep> {
   isMatch(given: TurnItemInput): given is TurnItemInput<ToolStep> {
     const { step } = given;
-    if (step.parent || step.type !== 'tool' || step.kind === 'write' || step.kind === 'question') return false;
+    if (step.parent || !StepKinds.isTool(step) || step.kind === 'write' || step.kind === 'question') return false;
     return !Subagents.isAgentCall(step) && !BackgroundCommands.isBackgroundCommandCall(step);
   }
 
