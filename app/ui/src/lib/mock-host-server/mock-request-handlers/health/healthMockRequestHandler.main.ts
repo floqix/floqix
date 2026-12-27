@@ -4,7 +4,10 @@
 // and what the mock host has wrong with it (see MockHost). The checks run as the app first asks
 // on a connection, and each time it asks for them to run now.
 import type { Requests } from '../../../../../../host/src/interfaces/Requests.ts';
-import type { HealthCheckResult } from '../../../../../../host/src/protocol.ts';
+import type { ApiCheckResult } from '../../../../../../host/src/interfaces/ApiCheckResult.ts';
+import type { DiskCheckResult } from '../../../../../../host/src/interfaces/DiskCheckResult.ts';
+import type { HealthCheckResult } from '../../../../../../host/src/interfaces/HealthCheckResult.ts';
+import type { MemoryCheckResult } from '../../../../../../host/src/interfaces/MemoryCheckResult.ts';
 import type { MockHost } from '../../../interfaces/MockHost.main.ts';
 import { MockRequestHandler } from '../mockRequestHandler.main.ts';
 import type { MockRequestInput } from '../mockRequestInput.main.ts';
@@ -47,14 +50,14 @@ export class HealthMockRequestHandler extends MockRequestHandler {
     return [{ check: 'process' }, this.disk(), ...(this.host.local ? [] : [this.memory()])];
   }
 
-  private disk(): HealthCheckResult {
+  private disk(): DiskCheckResult {
     const { FOLDER: folder, MB, GB } = HealthMockRequestHandler;
     const disk = { check: 'disk', folder, total: 64 * GB } as const;
     if (this.host.problem !== 'low-space') return { ...disk, free: 38 * GB };
     return { ...disk, free: 400 * MB, problem: 'low-space', why: `under 1024 MB is free in ${folder}` };
   }
 
-  private memory(): HealthCheckResult {
+  private memory(): MemoryCheckResult {
     const { MB, GB } = HealthMockRequestHandler;
     const memory = { check: 'memory', total: 16 * GB } as const;
     if (this.host.problem !== 'low-memory') return { ...memory, available: 9.4 * GB };
@@ -67,13 +70,13 @@ export class HealthMockRequestHandler extends MockRequestHandler {
     if (this.host.problem === 'not-exiting') return [{ check: 'claude-code', problem: 'not-working', why: "claude didn't say within 60 s whether it's signed in" }];
     if (this.host.install) return [{ check: 'claude-code', problem: 'not-installed', why: "Claude Code isn't installed" }];
     if (!this.host.account.isSignedIn()) return [{ check: 'claude-code' }, { check: 'sign-in', problem: 'signed-out', why: "claude isn't signed in" }];
-    const api: HealthCheckResult = { check: 'api', hostname };
+    const api: ApiCheckResult = { check: 'api', hostname };
     if (this.host.noInternet) return [{ check: 'claude-code' }, { check: 'sign-in' }, { ...api, problem: 'no-connection', why: `couldn't connect to ${hostname}: ENOTFOUND` }];
     return [{ check: 'claude-code' }, { check: 'sign-in' }, api];
   }
 
   // What the host server calls a check among those that fail, where Claude's are one.
-  private static nameOf(check: HealthCheckResult['check']) {
+  private static nameOf(check: string) {
     return check === 'process' || check === 'disk' || check === 'memory' ? check : 'claude';
   }
 }

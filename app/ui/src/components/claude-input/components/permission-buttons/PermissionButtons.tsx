@@ -2,7 +2,7 @@ import { useState, type KeyboardEvent, type RefObject } from 'react';
 import { ChevronDown, ClockCircle, Infinity as InfinityIcon } from '@mynaui/icons-react';
 import { DropdownMenu } from 'radix-ui';
 import { MenuStyles } from '@/components/common/lib/menuStyles';
-import type { PermissionDecision, PermissionRequest } from '@/lib/bridge';
+import type { PermissionRequest } from '@/lib/bridge';
 import { ContentWidth } from './lib/contentWidth';
 
 // What the buttons share: 28px tall, 10px in at the sides, 12px text, a fill
@@ -50,7 +50,7 @@ interface PermissionButtonsProps {
   answering: boolean;
   escapeDenies: boolean;
   menuWithin: RefObject<HTMLElement | null>;
-  onAnswer: (decision: PermissionDecision) => void;
+  onAnswer: (decision: string) => void;
 }
 
 export function PermissionButtons({ request, answering, escapeDenies, menuWithin, onAnswer }: PermissionButtonsProps) {

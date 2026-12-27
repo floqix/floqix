@@ -1,5 +1,5 @@
 import type { App } from '../../lib/app/app.ts';
-import type { Locator } from '../../lib/app/interfaces/Locator.ts';
+import type { Target } from '../../lib/app/interfaces/Target.ts';
 import { SignInPanel } from './signInPanel.ts';
 
 // The chat of the session that's open in the app, whose claude works on a host, as you see
@@ -9,7 +9,7 @@ export class Chat {
   // lost its connection to at least once a minute, and a host takes a while to boot.
   private static readonly LONGEST_MS = 180_000;
   // The banner that says that the host is offline.
-  private static readonly OFFLINE = { selector: '[role="status"] p', name: /is offline/ };
+  private static readonly OFFLINE = { selector: '[role="status"] p', pattern: /is offline/ };
   // What asks you to allow what Claude is about to do.
   private static readonly PERMISSION_PROMPT = { selector: '[aria-label="Permission prompt"]' };
 
@@ -31,7 +31,7 @@ export class Chat {
 
   // Waits until Claude has said text.
   async replied(text: string) {
-    await this.app.find(text.trim(), { limit: Chat.LONGEST_MS });
+    await this.app.find({ name: text.trim() }, { limit: Chat.LONGEST_MS });
   }
 
   // Waits until the chat says that its host is offline, and gives what it says, where the
@@ -48,7 +48,7 @@ export class Chat {
 
   // Waits until the chat says that Claude couldn't answer, and gives what it says of it.
   problem() {
-    return this.says({ selector: '[role="alert"]', name: /^Claude ran into a problem/ });
+    return this.says({ selector: '[role="alert"]', pattern: /^Claude ran into a problem/ });
   }
 
   // Waits until the chat asks for something to be done on the host, in a card in place of
@@ -66,7 +66,7 @@ export class Chat {
   // question, and the lines that the change deletes and those that it adds.
   async askedToChange() {
     const within = Chat.PERMISSION_PROMPT;
-    const question = await this.says({ selector: 'p', name: /^Do you want to/, within });
+    const question = await this.says({ selector: 'p', pattern: /^Do you want to/, within });
     return { question, deletes: await this.app.texts({ selector: 'del', within }), adds: await this.app.texts({ selector: 'ins', within }) };
   }
 
@@ -78,11 +78,11 @@ export class Chat {
   // Goes back to it from another page, by the session's row in the sidebar.
   async open() {
     await this.app.click({ selector: '[data-tab-select]', name: this.lastSent });
-    await this.app.find('Prompt');
+    await this.app.find({ name: 'Prompt' });
   }
 
   // Waits until target shows, and gives its text, as one line.
-  private async says(target: Locator) {
+  private async says(target: Target) {
     await this.app.find(target, { limit: Chat.LONGEST_MS });
     const [text] = await this.app.texts(target);
     return text;

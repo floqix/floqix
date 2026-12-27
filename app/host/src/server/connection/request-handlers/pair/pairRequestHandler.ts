@@ -8,7 +8,7 @@ import { PairRequestInput } from './pairRequestInput.ts';
 import { PairRequestOutput } from './pairRequestOutput.ts';
 
 export class PairRequestHandler extends RequestHandler {
-  private readonly pairing: Pairing | undefined;
+  private readonly pairing?: Pairing;
   private readonly log: (message: string) => void;
 
   constructor(log: (message: string) => void, pairing?: Pairing) {

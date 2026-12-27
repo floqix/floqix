@@ -82,7 +82,7 @@ function updateTo(archive: string, kind: HostKind = 'container', stop = () => {}
 
 // Has the folder that this program's environment variable names, its temporary folder or its data
 // folder, be one of the test t's own, and gives it.
-function ownFolder(t: TestContext, variable: 'TMPDIR' | 'HOST_SERVER_DATA') {
+function ownFolder(t: TestContext, variable: string) {
   const before = process.env[variable];
   const folder = Testing.tempFolder();
   process.env[variable] = folder;

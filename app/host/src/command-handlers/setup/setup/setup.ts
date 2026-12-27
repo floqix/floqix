@@ -18,7 +18,7 @@ import { SetupInput } from './setupInput.ts';
 export class Setup {
   // Authorizes key with the pairing code (code), if any, on the server that host has started,
   // and gives the server's host key, once it accepts connections.
-  private static async authorizeOn(host: HostServerSetup, key: string, code: string | null) {
+  private static async authorizeOn(host: HostServerSetup, key: string, code?: string) {
     const authorized = await host.authorize(key, code);
     const hostKey = authorized.stdout.trim();
     if (authorized.exitCode !== 0 || !/^ssh-ed25519 [A-Za-z0-9+/]+={0,3}$/.test(hostKey)) {

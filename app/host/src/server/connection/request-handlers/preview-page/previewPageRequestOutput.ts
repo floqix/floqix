@@ -3,10 +3,10 @@ import type { Requests } from '../../../../interfaces/Requests.ts';
 import { RequestOutput } from '../requestOutput.ts';
 
 export class PreviewPageRequestOutput extends RequestOutput {
-  readonly result: Promise<Requests['previewPage']['result']>;
+  readonly later: Promise<Requests['previewPage']['result']>;
 
-  constructor(result: Promise<Requests['previewPage']['result']>) {
+  constructor(later: Promise<Requests['previewPage']['result']>) {
     super();
-    this.result = result;
+    this.later = later;
   }
 }

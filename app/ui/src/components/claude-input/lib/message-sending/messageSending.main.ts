@@ -5,7 +5,7 @@
 // src/lib/).
 import fs from 'node:fs';
 import { AppEventBus } from '../../../../lib/appEventBus.main.ts';
-import type { AskRequest, PermissionMode, SendResult, SteerRequest } from '../../../../lib/bridge.ts';
+import type { AskRequest, SendResult, SteerRequest } from '../../../../lib/bridge.ts';
 import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
 import { Attachments } from '../attachments/attachments.main.ts';
@@ -15,6 +15,7 @@ import { ChatRuns } from '../chat-runs/chatRuns.main.ts';
 import type { ClaudeRun } from '../chat-runs/claudeRun.main.ts';
 import type { ChatPage } from '../chat-page/chatPage.main.ts';
 import { ModelPicks } from '../modelPicks.main.ts';
+import { PermissionModes } from '../permission-mode/permissionModes.ts';
 import { PageInput } from '../pageInput.main.ts';
 import { SessionFolder } from '../sessionFolder.main.ts';
 import { TabClaudeManager } from '../tab-claude-manager/tabClaudeManager.main.ts';
@@ -25,11 +26,6 @@ import { ForkNote } from './forkNote.main.ts';
 import './messageDispatcher.main.ts';
 
 export class MessageSending {
-  // The permission modes the page can ask for, as claude's --permission-mode flag names
-  // them. Any other value is refused rather than left out, because claude would then run
-  // in whatever mode its own settings pick.
-  private static readonly PERMISSION_MODES: PermissionMode[] = ['auto', 'manual', 'acceptEdits', 'dontAsk', 'bypassPermissions'];
-
   // What the page is told of a message that came too late to steer.
   private static readonly TOO_LATE: SendResult = { error: "Claude finished before the message could join its turn, so it's sent next instead." };
 
@@ -67,7 +63,9 @@ export class MessageSending {
     const pick = request.pick ?? ModelPicks.NONE;
     const host = request.hostId == null ? undefined : HostClients.of(request.hostId);
     const fail = (error: string) => run.end({ error });
-    if (!MessageSending.PERMISSION_MODES.includes(permissionMode)) return fail(`The app doesn't know the permission mode "${permissionMode}".`);
+    // A permission mode that isn't one of PermissionModes' is refused rather than left out, as
+    // claude would then run in whatever mode its own settings pick.
+    if (!PermissionModes.find(permissionMode)) return fail(`The app doesn't know the permission mode "${permissionMode}".`);
     if (!Attachments.filesAreValid(files)) return fail("The app couldn't tell which files were attached.");
     if (host && cwd === undefined) return fail(`The app couldn't tell which folder on ${host.host.name} the session is in.`);
     // Checked first, as claude given a folder that's gone fails as if it weren't installed.
@@ -85,7 +83,7 @@ export class MessageSending {
       // What messageContent and mkdir reject with is always an Error.
       return fail((error as Error).message);
     }
-    AppEventBus.bus.publish(new MessageSentEvent({ runId, content, permissionMode, pick, sessionId, forkFrom, cwd, host }));
+    AppEventBus.bus.publish(new MessageSentEvent({ runId, content, permissionMode, pick, sessionId: sessionId ?? null, forkFrom, cwd, host }));
   }
 
   // Steers a message, with any files attached to it, into a run while claude works on it (see

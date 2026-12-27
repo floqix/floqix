@@ -2,13 +2,13 @@
 // THIRD_PARTY_NOTICES.md. Modified from the original: its opening and closing in a class
 // of their own.
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type createRef } from 'react';
 import { flushSync } from 'react-dom';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 
 // Where a fold is: whether it's open, and while it opens or closes (moving), the height
 // it's heading for, if it's known.
-type FoldState = { open: boolean; moving: boolean; heading: number | undefined };
+type FoldState = { open: boolean; moving: boolean; heading?: number };
 
 // Whether a long message's fold is open (see MessageFold), and how its height moves as it
 // opens and closes: from where it is to where it's going, over the 220ms MessageFold.css
@@ -22,12 +22,12 @@ export class FoldMotion {
   // Where the fold is, and what has the fold drawn again when that changes.
   private now: FoldState = { open: false, moving: false, heading: undefined };
   private readonly changes = new ChangeNotifier();
-  private fallbackTimer: number | undefined;
+  private fallbackTimer?: number;
 
   // The motion of the fold that calls it, made once for it, which draws the fold again
   // each time where it is changes.
   static useFoldMotion() {
-    const made = useRef<FoldMotion | null>(null);
+    const made = useRef<FoldMotion>(null);
     made.current ??= new FoldMotion();
     const motion = made.current;
     ChangeNotifier.useChanges(motion.changes);
@@ -56,16 +56,17 @@ export class FoldMotion {
     this.change({ open, moving: false, heading: undefined });
   }
 
-  // Opens the fold, its height moving from the fold to the whole text (content).
-  unfold(content: HTMLElement | null) {
+  // Opens the fold, its height moving from the fold to the whole text (in contentRef).
+  unfold(contentRef: ReturnType<typeof createRef<HTMLElement>>) {
     this.finishLater();
-    this.change({ open: true, moving: true, heading: content?.offsetHeight });
+    this.change({ open: true, moving: true, heading: contentRef.current?.offsetHeight });
   }
 
-  // Closes the fold, its height moving from where it is (clip) to the fold (foldHeight).
-  // Open, the clip has no set height, and a height can't move from none: this sets it to
-  // the height it has now, lets the browser lay that out, then heads for the fold.
-  fold(clip: HTMLElement | null, foldHeight?: number) {
+  // Closes the fold, its height moving from where it is (the clip, in clipRef) to the fold
+  // (foldHeight). Open, the clip has no set height, and a height can't move from none: this
+  // sets it to the height it has now, lets the browser lay that out, then heads for the fold.
+  fold(clipRef: ReturnType<typeof createRef<HTMLElement>>, foldHeight?: number) {
+    const clip = clipRef.current;
     this.finishLater();
     flushSync(() => this.change({ open: false, moving: true, heading: clip?.offsetHeight }));
     clip?.getBoundingClientRect();

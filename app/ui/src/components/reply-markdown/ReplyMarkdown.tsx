@@ -1,8 +1,10 @@
 import { memo, type MouseEvent } from 'react';
 import { Markdown, type Components, type PluginConfig } from '@pierre/words/react';
 import { CodeHighlighter } from './lib/codeHighlighter';
-import { DiffRenderer } from './lib/diffRenderer';
+import { DiffRenderer } from './lib/diff-renderer/diffRenderer';
 import { ReplyFileLinks } from './lib/replyFileLinks';
+import type { MarkdownTone } from './lib/markdownTone';
+import { ReplyTone } from './lib/replyTone';
 
 // Words' hooks take and return HTML. This one puts each table in a frame that scrolls
 // sideways when the table is too wide, so the table itself can fill the frame's width.
@@ -15,6 +17,9 @@ const COMPONENTS: Components = {
 // for every reply: Words reads the text again whenever its plugins change.
 const PLUGINS: PluginConfig = { code: CodeHighlighter.plugin, renderers: [DiffRenderer.renderer] };
 
+// The tone a reply has unless it's given another.
+const REPLY = new ReplyTone();
+
 // One of Claude's replies, or a section of a skill's instructions on its page (see
 // SkillPage), drawn from its Markdown by Words (@pierre/words): headings,
 // lists, tables, quotes, code and links. A reply arrives whole for now, so Words draws
@@ -22,7 +27,7 @@ const PLUGINS: PluginConfig = { code: CodeHighlighter.plugin, renderers: [DiffRe
 // highlighting, and have no copy button yet. A diff, as the user asked, has a green or
 // red band on each line it adds or removes. The look is in ReplyMarkdown.css, beside this
 // file (src/styles/app.css imports it), and main.ts opens web links in the browser. A
-// summary of Claude's thinking (tone="thinking", in ThinkingStep) is in the chat's grey
+// summary of Claude's thinking (a ThinkingTone, in StepText) is in the chat's grey
 // rather than near-black.
 //
 // As the user asked, a link to a folder opens it in the system's file manager, and one
@@ -34,11 +39,11 @@ const PLUGINS: PluginConfig = { code: CodeHighlighter.plugin, renderers: [DiffRe
 // with each step Claude takes.
 interface ReplyMarkdownProps {
   text: string;
-  cwd: string | undefined;
-  tone?: 'reply' | 'thinking';
+  cwd?: string;
+  tone?: MarkdownTone;
 }
 
-export const ReplyMarkdown = memo(function ReplyMarkdown({ text, cwd, tone = 'reply' }: ReplyMarkdownProps) {
+export const ReplyMarkdown = memo(function ReplyMarkdown({ text, cwd, tone = REPLY }: ReplyMarkdownProps) {
   // A click on a link to a file or folder opens it, and so does a middle click, which
   // would otherwise ask main.ts to open the link in the browser. A click on any other
   // link goes on to main.ts as before.
@@ -57,7 +62,7 @@ export const ReplyMarkdown = memo(function ReplyMarkdown({ text, cwd, tone = 're
       components={COMPONENTS}
       plugins={PLUGINS}
       urlTransform={ReplyFileLinks.keep}
-      className={tone === 'thinking' ? 'reply-markdown reply-markdown-thinking' : 'reply-markdown'}
+      className={tone.className}
       onClick={handleClick}
       onAuxClick={handleClick}
     >

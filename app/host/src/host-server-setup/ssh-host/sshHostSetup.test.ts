@@ -28,11 +28,11 @@ test('tells which port a service has its SSH server on', () => {
 
 test('has no port for a service that has no unit', () => {
   // Given
-  const unit = null;
+  const unit = undefined;
 
   // When
   const port = SshHostSetup.portOf(unit);
 
   // Then
-  assert.equal(port, null);
+  assert.equal(port, undefined);
 });

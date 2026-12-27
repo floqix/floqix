@@ -23,7 +23,7 @@ export class EventStoringHostServer {
 
   // One that keeps what it has in folder.
   constructor(folder: string) {
-    this.busEvents = new BusEventStore(path.join(folder, EventStoringHostServer.EVENTS));
+    this.busEvents = new BusEventStore(() => path.join(folder, EventStoringHostServer.EVENTS));
     const processes = new Processes({ dataDir: path.join(folder, 'processes'), claude: new MockClaudeCli() });
     const requests = new PassThrough();
     this.stdin.on('data', (request: Buffer) => {

@@ -20,7 +20,8 @@ import { HostHealth } from '../hostHealth.ts';
 import { MessageDispatcher } from '../messageDispatcher.ts';
 import { Pairing } from '../pairing.ts';
 import { Processes } from '../processes/processes.ts';
-import { Protocol, type HostKind, type Response } from '../protocol.ts';
+import { Protocol, type HostKind } from '../protocol.ts';
+import type { Response } from '../interfaces/Response.ts';
 import { Refusal } from '../refusal.ts';
 import { RecordingConnection } from './recordingConnection.ts';
 import { Server } from './server.ts';
@@ -89,7 +90,7 @@ async function greetedWithUpdate(t: TestContext, update: HostServerUpdate) {
 // first in its store.
 async function greetedWithEvent(t: TestContext) {
   const folder = Testing.tempFolder();
-  const busEvents = new BusEventStore(folder);
+  const busEvents = new BusEventStore(() => folder);
   t.after(() => {
     busEvents.close();
     fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10 });
@@ -102,13 +103,13 @@ async function greetedWithEvent(t: TestContext) {
 
 // The list in an answer to busEvents, or nothing when it has none, or isn't one.
 function busEventsOf(response: Response) {
-  return 'result' in response && 'list' in response.result ? response.result.list : undefined;
+  return response.result && 'list' in response.result ? response.result.list : undefined;
 }
 
 // Whether the server rejected a request, answering it (response) with an error whose
 // message says why.
 function rejected(response: Response, why: RegExp) {
-  return 'error' in response && why.test(response.error.message);
+  return response.error !== undefined && why.test(response.error.message);
 }
 
 // A git repository with a file in it, for a session to work in, by its path as git says it.
@@ -121,15 +122,14 @@ function repository() {
 
 // The processes in an answer to list, or nothing when it isn't one.
 function processesOf(response: Response) {
-  if (!('result' in response)) return undefined;
   const { result } = response;
-  return 'processes' in result ? result.processes : undefined;
+  return result && 'processes' in result ? result.processes : undefined;
 }
 
 // What the server didn't take of what apps asked: the requests it answered with an error,
 // and the lists it answered with anything but the processes.
 function notTaken(...apps: RecordingConnection[]) {
-  return apps.flatMap((app) => app.asked).filter(({ method, response }) => !('result' in response) || (method === 'list' && processesOf(response) === undefined));
+  return apps.flatMap((app) => app.asked).filter(({ method, response }) => !response.result || (method === 'list' && processesOf(response) === undefined));
 }
 
 // Sends what the server rejects before an app has said hello with its protocol (see
@@ -143,7 +143,7 @@ async function rejectedBeforeHello(app: RecordingConnection) {
 
 // Sends each request that the server rejects, as the tests above send them.
 async function sendWhatItRejects(app: RecordingConnection) {
-  await app.raw('not json', null);
+  await app.raw('not json');
   await app.raw('{"id": 7, "params": {}}', 7);
   await app.raw('{"id": 8, "method": "dance", "params": {}}', 8);
   await app.raw('{"id": 9, "method": "start", "params": {"process": 1}}', 9);
@@ -384,7 +384,7 @@ test('rejects a request that isn’t JSON', async (t) => {
   const app = await greeted(t);
 
   // When
-  const response = await app.raw('not json', null);
+  const response = await app.raw('not json');
 
   // Then
   assert.ok(rejected(response, /wasn't JSON/), JSON.stringify(response));
@@ -499,7 +499,7 @@ test('installs Claude Code when the app asks, and sends the app what the install
   await app.until(Testing.ended);
 
   // Then
-  const expected = { process: 'installing', seq: app.events.length, type: 'exit', code: 0, signal: null };
+  const expected = { process: 'installing', seq: app.events.length, type: 'exit', code: 0 };
   assert.deepEqual(Testing.exitOf(app.events), expected);
 });
 
@@ -907,7 +907,7 @@ test('on the local machine, checks the claude that the app gives', async (t) => 
   await app.request('health', { now: true, claude });
 
   // Then
-  assert.deepEqual(checks.claudes, [claude]);
+  assert.deepEqual(checks.claudes, [{ claude }]);
 });
 
 test('rejects a claude to check that the app gives, except on the local machine', async (t) => {
