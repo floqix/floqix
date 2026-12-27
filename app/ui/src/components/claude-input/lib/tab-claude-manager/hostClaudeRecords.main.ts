@@ -5,6 +5,7 @@
 import path from 'node:path';
 import { JsonFile } from '../../../../lib/jsonFile.main.ts';
 import type { HostClaudeRecord } from '../interfaces/HostClaudeRecord.main.ts';
+import { SavedModelPick } from '../savedModelPick.ts';
 
 export class HostClaudeRecords {
   // The file the records are kept in, in the app's data folder.
@@ -19,7 +20,7 @@ export class HostClaudeRecords {
     const saved = JsonFile.read(this.file);
     // The app wrote the file itself, whole (see JsonFile.write).
     const records = Array.isArray(saved) ? (saved as HostClaudeRecord[]) : [];
-    this.records = new Map(records.map((record) => [record.tabId, record]));
+    this.records = new Map(records.map((record) => [record.tabId, HostClaudeRecords.withPicksRead(record)]));
   }
 
   // Every record.
@@ -36,6 +37,13 @@ export class HostClaudeRecords {
   // Forgets the record of the tab with the ID tabId, if it has one.
   forget(tabId: number) {
     if (this.records.delete(tabId)) this.write();
+  }
+
+  // record, with each model and effort level picked as SavedModelPick reads it, as one kept
+  // before a pick left out what it left to Claude Code's settings has null there.
+  private static withPicksRead(record: HostClaudeRecord): HostClaudeRecord {
+    const waiting = record.waiting.map((message) => ({ ...message, pick: SavedModelPick.of(message.pick) }));
+    return { ...record, pick: SavedModelPick.of(record.pick), waiting };
   }
 
   private write() {

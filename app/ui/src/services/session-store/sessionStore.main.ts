@@ -81,7 +81,11 @@ export class SessionStore {
   // is.
   static savedChat(id: number) {
     // What the file holds is what the page saved there (see sessions:save-chat).
-    return JsonFile.read(SessionStore.chatFile(id)) as SavedChat | undefined;
+    const saved = JsonFile.read(SessionStore.chatFile(id)) as SavedChat | undefined;
+    // A conversation saved before a missing session was left out has null for it, which reads
+    // back as missing (see Chat).
+    if (saved && typeof saved.sessionId !== 'string') delete saved.sessionId;
+    return saved;
   }
 
   // Changes the task whose ID is taskId, as Claude does (changes; see SetTaskStatusTool in

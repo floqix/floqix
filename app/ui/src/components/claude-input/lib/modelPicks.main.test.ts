@@ -11,9 +11,9 @@ test('aliases, model IDs and the effort levels claude takes all go to claude', (
   const picks: ModelPick[] = [
     { model: 'sonnet', effort: 'high' },
     { model: 'opus[1m]', effort: 'max' },
-    { model: 'claude-haiku-4-5-20251001', effort: null },
+    { model: 'claude-haiku-4-5-20251001' },
     { model: 'claude-opus-4-5@20251101', effort: 'xhigh' },
-    { model: null, effort: 'low' },
+    { effort: 'low' },
     ModelPicks.NONE,
   ];
 
@@ -26,7 +26,7 @@ test('aliases, model IDs and the effort levels claude takes all go to claude', (
 
 test('a model named like one of claude\'s options is rejected', () => {
   // Given
-  const pick = { model: '--dangerously-skip-permissions', effort: null };
+  const pick = { model: '--dangerously-skip-permissions' };
 
   // When
   const problem = ModelPicks.problemWith(pick);
@@ -37,7 +37,7 @@ test('a model named like one of claude\'s options is rejected', () => {
 
 test('an effort level claude doesn\'t take is rejected', () => {
   // Given
-  const pick = { model: null, effort: 'ultra' };
+  const pick = { effort: 'ultra' };
 
   // When
   const problem = ModelPicks.problemWith(pick);

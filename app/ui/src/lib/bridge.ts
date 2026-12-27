@@ -47,10 +47,6 @@ export type { LoadedSessions } from './interfaces/LoadedSessions.ts';
 
 // ---- A chat's conversation ------------------------------------------------------------
 
-// The permission modes a message can be sent in, as claude's --permission-mode flag names
-// them (see PermissionModePicker).
-export type PermissionMode = 'auto' | 'manual' | 'acceptEdits' | 'dontAsk' | 'bypassPermissions';
-
 export type { SentFile } from './interfaces/SentFile.ts';
 export type { ForkPoint } from './interfaces/ForkPoint.ts';
 export type { UserMessage } from './interfaces/UserMessage.ts';
@@ -84,6 +80,8 @@ export type { ClaudeSettings } from './interfaces/ClaudeSettings.ts';
 export type { ModelChoice } from './interfaces/ModelChoice.ts';
 export type { ModelOptions } from './interfaces/ModelOptions.ts';
 export type { ModelPick } from './interfaces/ModelPick.ts';
+export type { MessagePicks } from './interfaces/MessagePicks.ts';
+export type { ModelOptionsAnswer } from './interfaces/ModelOptionsAnswer.ts';
 
 export type { AnswerDetails } from './interfaces/AnswerDetails.ts';
 export type { AnswerContent } from './interfaces/AnswerContent.ts';
@@ -93,12 +91,6 @@ export type { Answer } from './interfaces/Answer.ts';
 
 export type { PermissionRequest } from './interfaces/PermissionRequest.ts';
 export type { ProposedChange } from './interfaces/ProposedChange.ts';
-
-// Your answer to a permission request: allow it this once ('allow'), allow it and the
-// same again for the rest of the session ('allow-session', see sessionAllowLabel),
-// allow it and what it offers to allow from now on ('allow-always', see
-// alwaysAllowLabel), or deny it, which stops Claude, as No does in Claude Code.
-export type PermissionDecision = 'allow' | 'allow-session' | 'allow-always' | 'deny';
 
 export type { RequestAnswer } from './interfaces/RequestAnswer.ts';
 export type { PermissionAnswer } from './interfaces/PermissionAnswer.ts';
@@ -176,14 +168,10 @@ export type { AskRequest } from './interfaces/AskRequest.ts';
 export type { SteerRequest } from './interfaces/SteerRequest.ts';
 export type { SendResult } from './interfaces/SendResult.ts';
 export type { FileCheckpoint } from './interfaces/FileCheckpoint.ts';
+export type { RollbackTarget } from './interfaces/RollbackTarget.ts';
+export type { ChatRollback } from './interfaces/ChatRollback.ts';
 export type { RollbackRequest } from './interfaces/RollbackRequest.ts';
-
-// What a rollback would do to the files Claude changed (see FileCheckpoint): the files it
-// would restore, each by its path from the session's folder, or by its absolute path when
-// it's anywhere else (files, empty when none has changed since); or why none can be
-// restored (unavailable), in words that follow "Files can't be restored: ", when only the
-// conversation would be rolled back.
-export type RollbackPreview = { files: string[]; unavailable?: undefined } | { unavailable: string; files?: undefined };
+export type { RollbackPreview } from './interfaces/RollbackPreview.ts';
 
 // Whether text names a folder that's there: its absolute path, or what to say in the
 // dialog.
