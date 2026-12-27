@@ -6,7 +6,7 @@ import type { KeptGrants } from './KeptGrants.main.ts';
 import type { KeptRun } from './KeptRun.main.ts';
 
 // What the app keeps of a claude at work on a host, to take it up when it opens again (see
-// HostClaudeRecords, and TabClaude.takeUp), beyond what claude's own messages say, which
+// HostClaudeRecords, and TabClaudeManager.takeUp), beyond what claude's own messages say, which
 // the app reads again then: the tab whose chat it works for (tabId), the host (hostId), the
 // session's folder there (cwd), and how far the app had got with it (progress); the session
 // it works in, its permission mode as claude names it (mode), and the model and effort level
