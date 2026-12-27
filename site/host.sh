@@ -134,16 +134,18 @@ install_server() {
     cd ~/.floqix
     rm -rf server.new
     mkdir server.new
+    full="The disk of this host is full. Make some room on it, then run the command again."
     curl -fsSL -o server.new/files.tar.gz "$2" </dev/null || {
       # What curl exits with when it cannot write what it downloads.
-      [ $? != 23 ] || stop "The disk of this host is full. Make some room on it, then run the command again."
+      [ $? != 23 ] || stop "$full"
       stop "Its server could not be downloaded from floqix.com. Check the internet connection of this host, then run the command again."
     }
     # tar extracts what it can of a corrupted file, and can take garbage in it for the permissions
     # of server.new itself, which no later run could then delete.
     gzip -t server.new/files.tar.gz ||
       stop "Its server, as downloaded from floqix.com, is corrupted. Check the internet connection of this host, then run the command again."
-    tar -xzf server.new/files.tar.gz -C server.new
+    # An intact one is about 1 MB once extracted, ten times what was downloaded.
+    tar -xzf server.new/files.tar.gz -C server.new || stop "$full"
     rm server.new/files.tar.gz
     exec sh server.new/packaging/ssh-host/install.sh "$1"
   '

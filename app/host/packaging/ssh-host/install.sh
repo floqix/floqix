@@ -22,6 +22,9 @@ NODE_VERSION=24.24.0
 NODE_SHA256_X64=dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937
 NODE_SHA256_ARM64=b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8
 
+# What it says when something doesn't fit on the disk.
+DISK_FULL="This host's disk is full. Make some room on it, then try again."
+
 # Prints why it can't go on, to stderr, and exits.
 stop() {
   echo "Floqix: $1" >&2
@@ -44,12 +47,12 @@ install_node() {
   echo "Downloading Node.js $NODE_VERSION…"
   curl -fL --progress-bar -o "$work/node.tar.gz" "https://nodejs.org/dist/v$NODE_VERSION/$name.tar.gz" </dev/null || {
     # What curl exits with when it can't write what it downloads.
-    [ $? != 23 ] || stop "This host's disk is full. Make some room on it, then try again."
+    [ $? != 23 ] || stop "$DISK_FULL"
     stop "Node.js didn't download from nodejs.org. Check this host's internet connection, then try again."
   }
   [ "$(sha256sum "$work/node.tar.gz" | cut -d ' ' -f 1)" = "$sha256" ] ||
     stop "The checksum of the downloaded Node.js $NODE_VERSION doesn't match the one nodejs.org published."
-  tar -xzf "$work/node.tar.gz" -C "$work" "$name/bin/node" "$name/LICENSE"
+  tar -xzf "$work/node.tar.gz" -C "$work" "$name/bin/node" "$name/LICENSE" || stop "$DISK_FULL"
   "$work/$name/bin/node" --version >/dev/null || stop "Node.js $NODE_VERSION doesn't run on this host."
   rm -rf node
   mv "$work/$name" node
@@ -66,7 +69,7 @@ install_server() {
   if [ -x bin/floqix ] && [ "$(cat "$files/build")" = "$(cat server/build 2>/dev/null)" ]; then return; fi
   echo 'Installing the Floqix server…'
   rm -rf server.next
-  cp -R "$files" server.next
+  cp -R "$files" server.next || stop "$DISK_FULL"
   mkdir -p bin
   install -m 700 server.next/packaging/ssh-host/floqix server.next/packaging/ssh-host/floqix-browser bin
   rm -rf server

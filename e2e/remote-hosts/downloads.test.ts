@@ -23,6 +23,8 @@ const TIMEOUT = 420_000;
 // last line, or the end of it, after what differs from one run to the next.
 type FailedDownload = { site: string; fault: Fault; exitCode: number; said: string };
 
+const NO_ROOM_FOR_SERVER = { exitCode: 1, said: 'Floqix: The disk of this host is full. Make some room on it, then run the command again.' };
+const NO_ROOM_FOR_NODE = { exitCode: 1, said: "Floqix: This host's disk is full. Make some room on it, then try again." };
 const NO_SERVER = 'Floqix: Its server could not be downloaded from floqix.com. Check the internet connection of this host, then run the command again.';
 const CORRUPTED_SERVER = 'Floqix: Its server, as downloaded from floqix.com, is corrupted. Check the internet connection of this host, then run the command again.';
 const NO_NODE = "Floqix: Node.js didn't download from nodejs.org. Check this host's internet connection, then try again.";
@@ -94,8 +96,12 @@ describe('what the command downloads', { concurrency: true }, () => {
     await dialog.enterAddress(host.address);
     const command = await dialog.copyCommand();
     const forServer = await host.run(command);
+    await disk.grow('500k');
+    const forServerExtracted = await host.run(command);
     await disk.grow('40m');
     const forNode = await host.run(command);
+    await disk.grow('100m');
+    const forNodeExtracted = await host.run(command);
     await disk.grow('250m');
     await host.run(command);
     const forClaude = await dialog.says(HostSetupDialog.INSTALL, /Couldn't/);
@@ -105,11 +111,13 @@ describe('what the command downloads', { concurrency: true }, () => {
 
     // Then
     const expected = {
-      forServer: { exitCode: 1, said: 'Floqix: The disk of this host is full. Make some room on it, then run the command again.' },
-      forNode: { exitCode: 1, said: "Floqix: This host's disk is full. Make some room on it, then try again." },
+      forServer: NO_ROOM_FOR_SERVER,
+      forServerExtracted: NO_ROOM_FOR_SERVER,
+      forNode: NO_ROOM_FOR_NODE,
+      forNodeExtracted: NO_ROOM_FOR_NODE,
       forClaude: CLAUDE_CODE_DOES_NOT_FIT,
     };
-    assert.deepEqual({ forServer, forNode, forClaude }, expected);
+    assert.deepEqual({ forServer, forServerExtracted, forNode, forNodeExtracted, forClaude }, expected);
   });
 
   test('a container whose host has a full disk is set up once it has room, step by step', { timeout: TIMEOUT }, async (t) => {
