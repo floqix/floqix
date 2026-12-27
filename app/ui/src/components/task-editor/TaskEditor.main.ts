@@ -30,7 +30,7 @@ Bridge.handle('files:read-task-image', (_event, file) => images().read(file));
 // What Claude would have in a session on the task, working in folder, on the host with the ID
 // hostId, or null for the local machine (see TabClaude.customizationsForTask), or null when
 // it can't be read: while that host isn't connected, or when claude can't say.
-Bridge.handle('skills:for-task', async (_event, folder, hostId) => {
+Bridge.handle('skills:for-task', async (_event, hostId, folder) => {
   const host = hostId === null ? undefined : HostClients.of(hostId);
   if (hostId !== null && host?.status() !== 'connected') return null;
   return (await TabClaude.customizationsForTask(folder, host)) ?? null;
