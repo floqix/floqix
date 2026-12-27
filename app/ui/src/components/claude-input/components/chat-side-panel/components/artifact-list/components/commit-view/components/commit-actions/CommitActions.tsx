@@ -34,10 +34,14 @@ export function CommitActions({ sha, message, host, finder }: CommitActionsProps
   const unavailable = CommitPageNote.of(page, host);
   const viewSaysWhy = host !== undefined || page?.unavailable === 'not-found';
 
-  // The URL of the commit's page, once git has answered, or undefined when it has
-  // none.
+  // The URL of the commit's page, once git has answered, or '' when it has none.
   async function pageUrl() {
-    return (await finder.onceFound(sha))?.url;
+    return (await finder.onceFound(sha))?.url ?? '';
+  }
+
+  // The commit's hash, to copy.
+  async function hash() {
+    return sha;
   }
 
   async function handleOpen() {
@@ -52,7 +56,7 @@ export function CommitActions({ sha, message, host, finder }: CommitActionsProps
         {elsewhere ? 'Open in browser' : 'Open on GitHub'}
       </button>
       <CopyAction label="Copy link" text={pageUrl} unavailable={unavailable} Icon={Link} />
-      <CopyAction label="Copy hash" text={() => sha} Icon={Copy} />
+      <CopyAction label="Copy hash" text={hash} Icon={Copy} />
       <CopyAction label="Copy message" text={message} Icon={TextAlignLeft} />
       {unavailable && !viewSaysWhy ? <p className="text-caption whitespace-nowrap text-passive">{unavailable}</p> : null}
     </div>

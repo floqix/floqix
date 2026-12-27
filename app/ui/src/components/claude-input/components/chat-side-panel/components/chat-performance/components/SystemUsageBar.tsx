@@ -15,7 +15,7 @@ import type { SystemUsage } from '@/components/claude-input/components/chat-side
 // In a panel too narrow for all the words, "Rest of the system" is "Rest".
 interface SystemUsageBarProps {
   title: string;
-  usage: SystemUsage | undefined;
+  usage?: SystemUsage;
   format: (value: number) => string;
 }
 
