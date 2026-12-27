@@ -6,17 +6,19 @@
 // itself at once (checkNow).
 //
 // Whether the host answers at all is for the app to find out, as a host that's gone can't say
-// so. Once nothing has come from it for a while, though it was asked (see unanswered), the
-// connection may never bring anything again, so the app ends it and makes another. The
-// sessions there run on meanwhile, and the app takes them up as it connects (see
-// HostClaudeCli). On the local machine they would end with the connection, as the host server
-// there does, so the app keeps it: the local machine is offline until its host server answers.
+// so, nor why the app can't reach it (see HostClient.whyOffline). Once nothing has come from
+// it for a while, though it was asked (see unanswered), the connection may never bring anything
+// again, so the app ends it and makes another. The sessions there run on meanwhile, and the app
+// takes them up as it connects (see HostClaudeCli). On the local machine they would end with the
+// connection, as the host server there does, so the app keeps it: the local machine is offline
+// until its host server answers.
 //
 // The one thing a host can't find out by itself is that Anthropic refuses its sign-in, as claude
 // there still says it's signed in. A chat finds out (signInRefused), and the host is unhealthy
 // from then on, whatever its own checks say, until Claude answers in a chat there
 // (signInWorks), or its sign-in there is found to work, as once you've signed in again (see
 // ClaudeSignIn). The app remembers it when it's opened again too (see RefusedSignIns).
+import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
 import type { HostHealth, HostHealthStatus } from '../../bridge.ts';
 import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
 import type { RefusedSignIns } from '../../refusedSignIns.main.ts';
@@ -32,19 +34,25 @@ export class HostHealthMonitor {
   private static readonly ANSWER_MS = 10_000;
   private static readonly IN_A_ROW = 3;
 
+  // How far apart two times of the same checks may come out, in ms, as the host says how long
+  // ago they ran to the second, and its answer takes a while to come.
+  private static readonly SAME_CHECKS_MS = 2_000;
+
   // The app's client of the host.
   private readonly client: HostClient;
   // The hosts where a chat was refused (see above), this one among them while it holds.
   private readonly refused: RefusedSignIns;
   private readonly onHealth: (health: HostHealth) => void;
-  // The checks that failed there, as the host last said since the app connected to it, or
-  // undefined until it has.
-  private failed: string[] | undefined;
+  // What its checks found, as the host last said since the app connected to it, with when they
+  // ran, as a Date.now() time, or undefined until it has.
+  private found: (Pick<HealthReport, 'failed' | 'results'> & { checkedAt: number }) | undefined;
   // Whether its host server can't say, as one from before the health checks.
   private cantSay = false;
   // Whether the host is to check itself now, as soon as the app is connected to it (see
   // checkNow).
   private checkWanted = false;
+  // The check it was last asked to run at once, while that's under way.
+  private check: Promise<void> | undefined;
   // How many times in a row it was asked and nothing came from it.
   private silences = 0;
   // Asks it again, or notices that it hasn't answered.
@@ -60,12 +68,22 @@ export class HostHealthMonitor {
     this.refused = refused;
     this.onHealth = onHealth;
     client.onStatus(() => this.connectionChanged());
+    client.onUnreached(() => this.tell());
   }
 
   // How the host is now.
   health(): HostHealth {
     const status = this.status();
-    return { status, failed: status === 'unhealthy' ? this.failures() : [] };
+    const answers = status === 'healthy' || status === 'unhealthy';
+    return {
+      status,
+      failed: status === 'unhealthy' ? this.failures() : [],
+      results: answers ? this.found?.results : undefined,
+      checkedAt: answers ? this.found?.checkedAt : undefined,
+      checking: this.isChecking(),
+      signInRefused: this.isRefused(),
+      whyOffline: status === 'offline' ? this.client.whyOffline() : undefined,
+    };
   }
 
   // Has the host check itself now, as something there has just gone wrong or been put right, or
@@ -101,14 +119,26 @@ export class HostHealthMonitor {
     if (status !== 'connected') return status;
     if (this.isSilent()) return 'offline';
     if (this.failures().length > 0) return 'unhealthy';
-    if (this.failed) return 'healthy';
+    if (this.found) return 'healthy';
     return this.cantSay ? 'unknown' : 'connecting';
   }
 
   // The checks that fail there, with claude's among them when a chat was refused.
-  private failures() {
-    const failed = this.failed ?? [];
-    return this.refused.has(this.client.host.id) && !failed.includes('claude') ? [...failed, 'claude'] : failed;
+  private failures(): string[] {
+    const failed = this.found?.failed ?? [];
+    return this.isRefused() && !failed.includes('claude') ? [...failed, 'claude'] : failed;
+  }
+
+  // Whether Claude's sign-in there was refused in a chat, and hasn't worked since.
+  private isRefused() {
+    return this.refused.has(this.client.host.id);
+  }
+
+  // Whether its checks run now, as far as the app knows: because it asked for that, or as the
+  // first since the app connected to it haven't ended yet.
+  private isChecking() {
+    if (this.client.status() !== 'connected' || this.isSilent()) return false;
+    return this.check !== undefined || (!this.found && !this.cantSay);
   }
 
   private isSilent() {
@@ -120,7 +150,8 @@ export class HostHealthMonitor {
   private connectionChanged() {
     if (this.stopped) return;
     clearTimeout(this.timer);
-    this.failed = undefined;
+    this.found = undefined;
+    this.check = undefined;
     this.cantSay = false;
     this.silences = 0;
     this.ask();
@@ -132,7 +163,14 @@ export class HostHealthMonitor {
   private checkIfWanted() {
     if (!this.checkWanted || this.client.status() !== 'connected') return;
     this.checkWanted = false;
-    void this.request(true);
+    const check = this.request(true);
+    this.check = check;
+    this.tell();
+    void check.then(() => {
+      if (this.check !== check) return;
+      this.check = undefined;
+      this.tell();
+    });
   }
 
   // Asks the host how it is, and again later, whether it answers or not, for as long as the
@@ -147,21 +185,29 @@ export class HostHealthMonitor {
   // its answer.
   private async request(now: boolean) {
     try {
-      this.answered(await this.client.failedChecks({ now }));
+      this.answered(await this.client.healthReport({ now }));
     } catch {
       // One that a dropped connection leaves unanswered is asked again on the next.
       if (this.client.status() === 'connected') this.rejected();
     }
   }
 
-  // The host has said which of its checks fail (failed), or that they haven't run yet.
-  private answered(failed: string[] | undefined) {
+  // The host has said what its checks found (report), or that they haven't run yet.
+  private answered(report: HealthReport | undefined) {
     if (this.stopped) return;
     clearTimeout(this.timer);
     this.silences = 0;
-    this.failed = failed ?? this.failed;
-    this.timer = setTimeout(() => this.ask(), this.failed ? HostHealthMonitor.ASK_MS : HostHealthMonitor.AGAIN_MS);
+    if (report) this.found = { failed: report.failed, results: report.results, checkedAt: this.whenChecked(report.secondsAgo) };
+    this.timer = setTimeout(() => this.ask(), this.found ? HostHealthMonitor.ASK_MS : HostHealthMonitor.AGAIN_MS);
     this.tell();
+  }
+
+  // When the checks ran that the host says ended secondsAgo, as a Date.now() time: the time it
+  // came to before, when they're the same ones, so that it doesn't change with each answer.
+  private whenChecked(secondsAgo: number) {
+    const at = Date.now() - secondsAgo * 1000;
+    const before = this.found?.checkedAt;
+    return before !== undefined && Math.abs(at - before) < HostHealthMonitor.SAME_CHECKS_MS ? before : at;
   }
 
   // Its host server can't say how the host is, so it isn't asked again on this connection.

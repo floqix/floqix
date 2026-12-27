@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { RenameField } from '@/components/common/RenameField';
 import { ProjectActions } from '@/components/project-actions/ProjectActions';
-import type { HostStatus, Project } from '@/lib/bridge';
+import type { Project } from '@/lib/bridge';
+import type { Availability } from '@/lib/host-availability/availabilityStatus';
 import { FolderColumn } from '../lib/folderColumn';
 import type { ProjectListing } from '../lib/ProjectListing';
 import { FolderPath } from './FolderPath';
@@ -22,7 +23,7 @@ import { LastActive } from './LastActive';
 interface ProjectTableRowProps {
   listing: ProjectListing;
   showsHost: boolean;
-  hostStatus?: HostStatus;
+  hostStatus?: Availability;
   onNewSession: () => void;
   onRename: (name: string) => void;
   onSaveSettings: (settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;

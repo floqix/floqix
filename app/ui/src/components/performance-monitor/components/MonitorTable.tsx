@@ -20,7 +20,7 @@ const EDGES = 'px-3 first:pl-4 last:pr-4';
 // narrowest window without scrolling.
 const REST_LEAST_WIDTH = 130;
 
-// A table in a section's card on the Performance page (see MonitorSection), with its
+// A table in a section's card on the Performance page (see CardSection), with its
 // columns (see MonitorColumn), a row for each of rows, keyed by rowKey, and what it says
 // when there are none (empty). In a card too narrow for its columns, as in a narrow
 // window, it keeps their widths and scrolls sideways, as a wide table in a reply does.

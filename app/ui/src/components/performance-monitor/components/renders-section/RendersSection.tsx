@@ -1,5 +1,5 @@
+import { CardSection } from '@/components/common/CardSection';
 import { MonitorRow } from '@/components/performance-monitor/components/MonitorRow';
-import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
 import { FigureFormat } from '@/lib/figureFormat';
@@ -29,7 +29,7 @@ export function RendersSection({ measures, devServer, partName }: RendersSection
   ];
 
   return (
-    <MonitorSection
+    <CardSection
       title="React renders"
       description="How often each part of the app rendered, and its time on it. Every chat renders, hidden ones too, so one that renders on each key or while you're in another chat slows your typing."
     >
@@ -43,6 +43,6 @@ export function RendersSection({ measures, devServer, partName }: RendersSection
       ) : (
         <MonitorRow label="No renders yet" detail="Use the app, then come back here." />
       )}
-    </MonitorSection>
+    </CardSection>
   );
 }

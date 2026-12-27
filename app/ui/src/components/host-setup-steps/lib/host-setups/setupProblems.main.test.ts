@@ -79,7 +79,7 @@ test("says which of the two to update when the container and the app don't speak
       'OCI runtime exec failed: exec failed: unable to start container process: exec: "host-server": executable file not found in $PATH: unknown',
       'The container on your local machine is from an older version of Floqix.',
     ],
-    ["The container didn't answer.", "The container is running, but didn't answer."],
+    ["The host server didn't answer.", "The container is running, but didn't answer."],
   ];
 
   // When

@@ -6,6 +6,7 @@ A component's `CLAUDE.md`, or a folder's, says what the user sees and does with 
 
 - Leave out how the code works, such as which files, functions or state do what: an agent reads the code for that.
 - Don't repeat what other notes say. A component's notes don't explain what the components in it add: `ClaudeInput`'s don't explain the model picker or the permission mode picker, as an agent sees in the code that they're there and reads their own notes for what they do.
+- Its "Screenshots" heading lists the crops in its `screenshots/` folder, one for each way it can look (see "A component's screenshots" in the repository's `app/ui/CLAUDE.md`).
 - "What goes in CLAUDE.md" in the repository's `app/ui/CLAUDE.md` says what else the notes hold.
 
 ## A component that only one other component uses goes in that component's folder
@@ -79,7 +80,7 @@ Update, or Go back, wherever the app offers another version: the update banner a
 
 ## What setting a host up and updating it share
 
-New project's Add a container and Add a host, and the Hosts page's Reconnect (see `src/components/host-setup-steps/CLAUDE.md`), and a host's Update on the Hosts page (see `src/components/hosts-page/CLAUDE.md`) draw the same parts, so they're here: `CommandBox`, the command to run on a host, with Copy; `StepLine` and its `StepStatusIcon`, a line for each thing the app does by itself; `TryAgain`, under one that failed; `SetupStepSummary`, in `setup-step-summary/`, the steps of one part, folded; and `LocalSetupSteps`, in `local-setup-steps/`, getting the container on the local machine running.
+New project's Add a container and Add a host, and the Hosts page's Reconnect (see `src/components/host-setup-steps/CLAUDE.md`), and a host's Update on the Hosts page (see `src/components/hosts-page/CLAUDE.md`) draw the same parts, so they're here: `CommandBox`, the command to run on a host, with Copy; `StepLine` and its `StepStatusIcon`, a line for each thing the app does by itself, the icon of which each check on a host's page has too; `TryAgain`, under one that failed; `SetupStepSummary`, in `setup-step-summary/`, the steps of one part, folded; and `LocalSetupSteps`, in `local-setup-steps/`, getting the container on the local machine running.
 
 - As the user picked in a design review, each part's steps fold to one line, the step under way or that waits on you, over "2 of 4 steps done", which opens every step with its command and how long it took, and a step that fails opens them by itself. The user asked for every step and command to show with a green check after finding no sign that Claude Code was being installed in a container on a remote host. They picked this over a row for each step always open under the numbered steps, every step a numbered step of its own, and a log of every command in place of the numbered steps. That review is in the commit that added it, `f6efe1a0`.
 

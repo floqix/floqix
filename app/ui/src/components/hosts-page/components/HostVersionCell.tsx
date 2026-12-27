@@ -1,11 +1,11 @@
-import type { HostListing } from '../lib/HostListing';
+import type { HostListing } from '../lib/interfaces/HostListing';
 
-// A host's Version, as the user picked from a design review: the version of its host
-// server (listing's version), grey when it's the latest, and under one that isn't, a link
-// that opens its update (onUpdate). Where there's no version to show, a dash says why: the
-// local machine runs the app's own host server, a host that hasn't connected yet hasn't
-// said, and one built by hand has none. One from before versions has an update all the
-// same.
+// A host's Version, in the Hosts page's table and at the top of the host's own page, as the
+// user picked from a design review: the version of its host server (listing's version), grey
+// when it's the latest, and under one that isn't, a link that opens its update (onUpdate).
+// Where there's no version to show, a dash says why: the local machine runs the app's own host
+// server, a host that hasn't connected yet hasn't said, and one built by hand has none. One
+// from before versions has an update all the same.
 interface HostVersionCellProps {
   listing: HostListing;
   onUpdate: () => void;

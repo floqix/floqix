@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import { Testing } from '../../testing.ts';
 import { MemoryCheck } from './memoryCheck.ts';
 
 const MB = 2 ** 20;
+const GB = 2 ** 30;
 
 // The folder of a container's control group, where Linux says that it may have max bytes of
 // memory, or max when it has no limit, and uses current, files of them for files it has read.
@@ -17,58 +19,92 @@ function controlGroup(max: number | 'max', current: number, files: number) {
   return folder;
 }
 
-test('passes when enough memory is left', async () => {
+// Has the machine have 16 GB of memory in the test t, available of it available.
+function mockMachine(t: TestContext, available: number) {
+  t.mock.method(os, 'totalmem', () => 16 * GB);
+  t.mock.method(os, 'freemem', () => available);
+}
+
+test('says how much of the machine’s memory is available', async (t) => {
   // Given
-  const check = new MemoryCheck(1, controlGroup('max', 0, 0));
+  mockMachine(t, 9 * GB);
+  const check = new MemoryCheck(256 * MB, controlGroup('max', 0, 0));
 
   // When
-  const problems = await check.problems();
+  const results = await check.run();
 
   // Then
-  assert.deepEqual(problems, []);
+  assert.deepEqual(results, [{ check: 'memory', available: 9 * GB, total: 16 * GB }]);
 });
 
-test('fails when the machine has too little left', async () => {
+test('fails when the machine has too little left', async (t) => {
   // Given
-  // More than any machine has.
-  const check = new MemoryCheck(2 ** 80, controlGroup('max', 0, 0));
+  mockMachine(t, 100 * MB);
+  const check = new MemoryCheck(256 * MB, controlGroup('max', 0, 0));
 
   // When
-  const problems = await check.problems();
+  const results = await check.run();
 
   // Then
-  assert.deepEqual(problems, [{ check: 'memory', why: `under ${2 ** 60} MB of memory is left` }]);
+  assert.deepEqual(results, [{ check: 'memory', available: 100 * MB, total: 16 * GB, problem: 'low-memory', why: 'under 256 MB of memory is left' }]);
 });
 
-test('fails when too little is left of the container’s limit', async () => {
+test('says how much is left of the container’s limit, when that’s less', async (t) => {
   // Given
-  const check = new MemoryCheck(MB, controlGroup(100 * MB, 99.5 * MB, 0));
+  mockMachine(t, 9 * GB);
+  const check = new MemoryCheck(256 * MB, controlGroup(4 * GB, 3 * GB, 0));
 
   // When
-  const problems = await check.problems();
+  const results = await check.run();
 
   // Then
-  assert.deepEqual(problems, [{ check: 'memory', why: 'under 1 MB of memory is left' }]);
+  assert.deepEqual(results, [{ check: 'memory', available: GB, total: 4 * GB }]);
 });
 
-test('counts what Linux keeps of files as left', async () => {
+test('goes by the machine when it has less left than the container’s limit', async (t) => {
   // Given
-  const check = new MemoryCheck(MB, controlGroup(100 * MB, 99.5 * MB, 50 * MB));
+  mockMachine(t, 2 * GB);
+  const check = new MemoryCheck(256 * MB, controlGroup(4 * GB, 0, 0));
 
   // When
-  const problems = await check.problems();
+  const results = await check.run();
 
   // Then
-  assert.deepEqual(problems, []);
+  assert.deepEqual(results, [{ check: 'memory', available: 2 * GB, total: 16 * GB }]);
 });
 
-test('checks only the machine’s memory where there’s no control group', async () => {
+test('fails when too little is left of the container’s limit', async (t) => {
   // Given
-  const check = new MemoryCheck(1, path.join(Testing.tempFolder(), 'missing'));
+  mockMachine(t, 9 * GB);
+  const check = new MemoryCheck(256 * MB, controlGroup(GB, GB - 100 * MB, 0));
 
   // When
-  const problems = await check.problems();
+  const results = await check.run();
 
   // Then
-  assert.deepEqual(problems, []);
+  assert.deepEqual(results, [{ check: 'memory', available: 100 * MB, total: GB, problem: 'low-memory', why: 'under 256 MB of memory is left' }]);
+});
+
+test('counts what Linux keeps of files as left', async (t) => {
+  // Given
+  mockMachine(t, 9 * GB);
+  const check = new MemoryCheck(256 * MB, controlGroup(GB, GB - 100 * MB, 500 * MB));
+
+  // When
+  const results = await check.run();
+
+  // Then
+  assert.deepEqual(results, [{ check: 'memory', available: 600 * MB, total: GB }]);
+});
+
+test('checks only the machine’s memory where there’s no control group', async (t) => {
+  // Given
+  mockMachine(t, 9 * GB);
+  const check = new MemoryCheck(256 * MB, path.join(Testing.tempFolder(), 'missing'));
+
+  // When
+  const results = await check.run();
+
+  // Then
+  assert.deepEqual(results, [{ check: 'memory', available: 9 * GB, total: 16 * GB }]);
 });

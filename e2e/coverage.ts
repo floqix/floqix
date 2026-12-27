@@ -15,7 +15,7 @@ CoverageReport.delete();
 // page's included (see lib/app/app.ts).
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-e2e-coverage-'));
 try {
-  const tests = spawnSync(process.execPath, ['--test', '*.test.ts', 'lib/**/*.test.ts'], {
+  const tests = spawnSync(process.execPath, ['--test', '*.test.ts', 'lib/**/*.test.ts', 'remote-hosts/lib/**/*.test.ts'], {
     cwd: import.meta.dirname,
     stdio: 'inherit',
     env: { ...process.env, NODE_V8_COVERAGE: data },
