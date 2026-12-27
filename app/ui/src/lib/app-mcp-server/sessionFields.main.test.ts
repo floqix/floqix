@@ -6,7 +6,7 @@ import { SessionFields } from './sessionFields.main.ts';
 
 // A session whose ID is id, in no project, with what a test gives it (session).
 function session(id: number, session: Partial<Tab> = {}): Tab {
-  return { id, title: `Session ${id}`, projectId: null, ...session };
+  return { id, title: `Session ${id}`, ...session };
 }
 
 test('a session goes by its ID and its title', () => {
