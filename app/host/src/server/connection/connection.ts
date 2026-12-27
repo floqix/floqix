@@ -6,7 +6,9 @@ import type { Readable, Writable } from 'node:stream';
 import { IncomingLines } from '../../incomingLines.ts';
 import type { Listener } from '../../interfaces/Listener.ts';
 import type { Processes } from '../../processes/processes.ts';
-import type { Response } from '../../protocol.ts';
+import type { Requests } from '../../interfaces/Requests.ts';
+import type { Response } from '../../interfaces/Response.ts';
+import type { Method } from '../../protocol.ts';
 import { Refusal } from '../../refusal.ts';
 import type { ConnectionOptions } from './ConnectionOptions.ts';
 import { IncomingRequest } from './incomingRequest.ts';
@@ -43,7 +45,7 @@ export class Connection implements Listener {
       if (this.closing) return;
       for (const line of this.incoming.add(chunk)) if (line.trim()) this.handle(line);
       if (this.incoming.isLongerThan(Connection.MAX_REQUEST_LENGTH)) {
-        this.reply({ id: null, error: { message: `A request was longer than ${Connection.MAX_REQUEST_LENGTH} characters, so the connection is closing.` } });
+        this.reply({ error: { message: `A request was longer than ${Connection.MAX_REQUEST_LENGTH} characters, so the connection is closing.` } });
         this.closing = true;
         this.incoming.drop();
         output.end();
@@ -71,16 +73,17 @@ export class Connection implements Listener {
 
   // Answers the request id, for method, with why it failed (error), which goes to the log
   // too unless the request was only rejected.
-  private replyFailure(id: number | string, method: string, error: unknown) {
+  private replyFailure(id: unknown, method: string, error: unknown) {
     if (!(error instanceof Refusal)) this.log(`${method} failed: ${error instanceof Error ? error.stack : String(error)}`);
     this.reply({ id, error: { message: error instanceof Error ? error.message : String(error) } });
   }
 
-  // Answers the request id, for method, once output's answer has resolved, with what it
-  // resolved with, or with why it rejected. The requests after it don't wait for that.
-  private async replyLater(id: number | string, method: string, output: RequestOutput) {
+  // Answers the request id, for method, once later, the answer of its output, has resolved,
+  // with what it resolved with, or with why it rejected. The requests after it don't wait for
+  // that.
+  private async replyLater(id: unknown, method: string, output: RequestOutput, later: Promise<Requests[Method]['result']>) {
     try {
-      this.reply({ id, result: await output.result });
+      this.reply({ id, result: await later });
     } catch (error) {
       this.replyFailure(id, method, error);
       return;
@@ -102,8 +105,8 @@ export class Connection implements Listener {
   private carryOut({ id, method, params }: IncomingRequest) {
     try {
       const output = this.requests.handle(method, params);
-      if (output.result instanceof Promise) {
-        void this.replyLater(id, method, output);
+      if (output.later) {
+        void this.replyLater(id, method, output, output.later);
         return;
       }
       this.reply({ id, result: output.result });

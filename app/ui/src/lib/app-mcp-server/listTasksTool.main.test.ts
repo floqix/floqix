@@ -25,7 +25,7 @@ test('Claude gets every task, in the order you keep them, by the names the Tasks
 
 test('a task with nothing filled in says so of each field', () => {
   // Given
-  const tool = new ListTasksTool(new MockSavedTabs({ name: ' ', status: 'none', priority: 'none', projectId: null }).savedTasks());
+  const tool = new ListTasksTool(new MockSavedTabs({ name: ' ', status: 'none', priority: 'none', projectId: undefined }).savedTasks());
 
   // When
   const answer = tool.call();

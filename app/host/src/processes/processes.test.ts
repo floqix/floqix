@@ -14,6 +14,7 @@ import { RecordingEventBus } from './recordingEventBus.ts';
 import { RecordingListener } from './recordingListener.ts';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
 import { Processes } from './processes.ts';
+import { Protocol } from '../protocol.ts';
 import { Refusal } from '../refusal.ts';
 import { Testing } from '../testing.ts';
 
@@ -236,7 +237,7 @@ test('records how claude ended as its last event', async (t) => {
   const exit = Testing.exitOf(listener.events);
 
   // Then
-  const expected = { process: 'first', seq: listener.events.length, type: 'exit', code: 0, signal: null };
+  const expected = { process: 'first', seq: listener.events.length, type: 'exit', code: 0 };
   assert.deepEqual(exit, expected);
 });
 
@@ -249,7 +250,7 @@ test('lists a process with how it was started, where it has got to and how it en
   const [info] = processes.list();
 
   // Then
-  const expected = { process: 'first', args: ['-p', '--verbose'], cwd, startedAt: info.startedAt, running: false, input: 2, seq: listener.events.length, exit: { code: 0, signal: null } };
+  const expected = { process: 'first', args: ['-p', '--verbose'], cwd, startedAt: info.startedAt, running: false, input: 2, seq: listener.events.length, exit: { code: 0 } };
   assert.deepEqual(info, expected);
 });
 
@@ -269,7 +270,7 @@ test('starts claude without NODE_OPTIONS, which is for the server', async (t) =>
   processes.end('plain', 1);
   await listener.until(Testing.ended);
   // The mock claude prints how it was started first (see mockClaudeProgram.ts).
-  const [started] = Testing.printed(listener.events) as [{ nodeOptions: string | null }, ...unknown[]];
+  const [started] = Testing.printed(listener.events) as [{ nodeOptions: unknown }, ...unknown[]];
 
   // Then
   assert.equal(started.nodeOptions, null);
@@ -610,7 +611,7 @@ test('passes on what claude writes to stderr', async (t) => {
 
   // When
   await listener.until(Testing.ended);
-  const errors = listener.events.map((event) => (event.type === 'stderr' ? event.data : '')).join('');
+  const errors = listener.events.map((event) => (Protocol.isOutput(event) && event.type === 'stderr' ? event.data : '')).join('');
 
   // Then
   assert.equal(errors.trim(), 'something broke');
@@ -668,10 +669,10 @@ test('says when claude can’t start', async (t) => {
   // Then
   // The error's message is Node's own, so it's taken from the event.
   const [error] = listener.events;
-  const message = error.type === 'error' ? error.message : undefined;
+  const message = Protocol.isError(error) ? error.message : undefined;
   const expected = [
     { process: 'missing', seq: 1, type: 'error', message, code: 'ENOENT' },
-    { process: 'missing', seq: 2, type: 'exit', code: null, signal: null },
+    { process: 'missing', seq: 2, type: 'exit' },
   ];
   assert.deepEqual(listener.events, expected);
 });
@@ -774,8 +775,8 @@ test('knows the processes from before the server stopped, and which it lost', as
 
   // Then
   const expected = [
-    { process: 'lost', args: ['-p'], cwd, startedAt: '2026-12-01T10:00:00.000Z', seq: 2, input: 0, running: false, exit: { code: null, signal: null, lost: true } },
-    { process: 'finished', args: [], cwd: finishedCwd, startedAt: listed[1]?.startedAt, seq: listener.events.length, input: 0, running: false, exit: { code: 0, signal: null } },
+    { process: 'lost', args: ['-p'], cwd, startedAt: '2026-12-01T10:00:00.000Z', seq: 2, input: 0, running: false, exit: { lost: true } },
+    { process: 'finished', args: [], cwd: finishedCwd, startedAt: listed[1]?.startedAt, seq: listener.events.length, input: 0, running: false, exit: { code: 0 } },
   ];
   assert.deepEqual(listed, expected);
 });
@@ -792,7 +793,7 @@ test('catches a listener up on a process it lost, to its end', async (t) => {
   // Then
   const expected = [
     { process: 'lost', seq: 1, type: 'stdout', data: 'hi\n' },
-    { process: 'lost', seq: 2, type: 'exit', code: null, signal: null, lost: true },
+    { process: 'lost', seq: 2, type: 'exit', lost: true },
   ];
   assert.deepEqual(catchingUp.events, expected);
 });
@@ -892,8 +893,8 @@ test('ends every process as the server stops, and records that they ended with i
 
   // Then
   const expected = [
-    { process: 'one', running: false, exit: { code: null, signal: 'SIGTERM', lost: true } },
-    { process: 'two', running: false, exit: { code: null, signal: 'SIGTERM', lost: true } },
+    { process: 'one', running: false, exit: { signal: 'SIGTERM', lost: true } },
+    { process: 'two', running: false, exit: { signal: 'SIGTERM', lost: true } },
   ];
   assert.deepEqual(ends, expected);
 });

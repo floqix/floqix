@@ -9,7 +9,7 @@ import type { FileCheckpoint } from './FileCheckpoint.ts';
 import type { RollbackRequest } from './RollbackRequest.ts';
 import type { RollbackPreview, RunEvent, TaskOutput, Unsubscribe } from '../bridge.ts';
 import type { ClaudeSettings } from './ClaudeSettings.ts';
-import type { ModelOptions } from './ModelOptions.ts';
+import type { ModelOptionsAnswer } from './ModelOptionsAnswer.ts';
 import type { SlashCommand } from './SlashCommand.ts';
 
 // The claude CLI, which the main process runs for the page (see ClaudeInput.main.ts and
@@ -58,15 +58,15 @@ export interface ClaudeBridge {
   // has work under way, such as a command in the background.
   runningTabs(): Promise<number[]>;
   // The model and effort level Claude Code's settings give, and the models claude offers
-  // (see ModelOptions), or undefined when it doesn't say.
-  settings(): Promise<ModelOptions | undefined>;
+  // (see ModelOptionsAnswer), with no options when it doesn't say.
+  settings(): Promise<ModelOptionsAnswer>;
   // Calls listener(settings) each time a run of a chat that has picked neither a model nor
   // an effort level says the model and effort level it works with.
   onSettings(listener: (settings: ClaudeSettings) => void): Unsubscribe;
   // The slash commands the chat of the tab with the ID tabId has (see SlashCommand), working
-  // in folder, or where the app started when it's undefined, on the host with the ID
-  // hostId, or null for the local machine; none when claude couldn't say.
-  slashCommands(tabId: number, hostId: number | null, folder?: string): Promise<SlashCommand[]>;
+  // in folder, or where the app started when it's left out, on the host with the ID hostId,
+  // or the local machine when it's left out; none when claude couldn't say.
+  slashCommands(tabId: number, folder?: string, hostId?: number): Promise<SlashCommand[]>;
   // Calls listener(tabId, commands) each time a chat's claude says its slash commands have
   // changed, as when it finds a skill.
   onSlashCommands(listener: (tabId: number, commands: SlashCommand[]) => void): Unsubscribe;

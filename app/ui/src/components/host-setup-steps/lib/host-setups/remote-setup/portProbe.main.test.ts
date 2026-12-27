@@ -4,6 +4,10 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import net from 'node:net';
 import { test } from 'node:test';
+import { ClosedPort } from './port-answer/closedPort.main.ts';
+import { NoAnswer } from './port-answer/noAnswer.main.ts';
+import { OpenPort } from './port-answer/openPort.main.ts';
+import { UnresolvedHostname } from './port-answer/unresolvedHostname.main.ts';
 import { PortProbe } from './portProbe.main.ts';
 
 // A server on a free port of the local machine's, and the port.
@@ -25,7 +29,7 @@ test('finds what accepts connections at the address and port', async (t) => {
   const answer = await PortProbe.run(at, new AbortController().signal);
 
   // Then
-  assert.equal(answer, 'open');
+  assert.deepEqual(answer, new OpenPort());
 });
 
 test('finds that the host is there, with nothing listening on the port', async () => {
@@ -40,7 +44,7 @@ test('finds that the host is there, with nothing listening on the port', async (
   const answer = await PortProbe.run(at, new AbortController().signal);
 
   // Then
-  assert.equal(answer, 'port-closed');
+  assert.deepEqual(answer, new ClosedPort());
 });
 
 test('finds that the hostname does not resolve', async () => {
@@ -52,7 +56,7 @@ test('finds that the hostname does not resolve', async () => {
   const answer = await PortProbe.run(at, new AbortController().signal);
 
   // Then
-  assert.equal(answer, 'unresolved');
+  assert.deepEqual(answer, new UnresolvedHostname());
 });
 
 test('ends a probe that is stopped, as one that found nothing', async (t) => {
@@ -65,5 +69,5 @@ test('ends a probe that is stopped, as one that found nothing', async (t) => {
   const answer = await PortProbe.run(at, AbortSignal.abort());
 
   // Then
-  assert.equal(answer, 'no-answer');
+  assert.deepEqual(answer, new NoAnswer());
 });

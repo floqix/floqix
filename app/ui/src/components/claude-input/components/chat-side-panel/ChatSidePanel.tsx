@@ -2,7 +2,7 @@ import { createRef, useRef, useState } from 'react';
 import { Tabs } from 'radix-ui';
 import type { SidePanelState } from '@/components/claude-input/lib/kept-side-panel/sidePanelState';
 import { ResizablePanel } from '@/components/common/resizable-panel/ResizablePanel';
-import type { Host, PermissionDecision, PermissionRequest, ReportedArtifact } from '@/lib/bridge';
+import type { Host, PermissionRequest, ReportedArtifact } from '@/lib/bridge';
 import { FocusUnderPanel } from '@/lib/focusUnderPanel';
 import type { AskedChange } from '@/lib/interfaces/AskedChange';
 import type { ChatUiState } from '@/lib/interfaces/ChatUiState';
@@ -83,7 +83,7 @@ interface ChatSidePanelProps {
   host?: Host;
   onToggle: () => void;
   onTabChange: (tab: ChatUiState['sidePanelTab']) => void;
-  onAnswer: (request: PermissionRequest, decision: PermissionDecision) => void;
+  onAnswer: (request: PermissionRequest, decision: string) => void;
 }
 
 export function ChatSidePanel({

@@ -22,7 +22,8 @@ import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Pairing } from '../../src/pairing.ts';
-import { Protocol, type ProcessEvent } from '../../src/protocol.ts';
+import { Protocol } from '../../src/protocol.ts';
+import type { ProcessEvent } from '../../src/interfaces/ProcessEvent.ts';
 import { Testing } from '../../src/testing.ts';
 import { CheckContainer } from './check-container/checkContainer.ts';
 import { CheckArchive } from '../checkArchive.ts';
@@ -91,7 +92,7 @@ async function main() {
     await app.request('start', { process: 'missing', args: ['--version'] });
     await app.until(Testing.ended, 10000);
     const [error] = app.events;
-    assert.ok(error?.type === 'error' && error.code === 'ENOENT', JSON.stringify(app.events));
+    assert.ok(error !== undefined && Protocol.isError(error) && error.code === 'ENOENT', JSON.stringify(app.events));
     await app.request('forget', { process: 'missing' });
     await app.close();
   });

@@ -12,8 +12,8 @@ function projects(...ids: number[]): Project[] {
 
 const ALL: ProjectAccess[] = [
   { readerId: 1, projectId: 2 },
-  { readerId: 2, projectId: null },
-  { readerId: null, projectId: 3 },
+  { readerId: 2 },
+  { projectId: 3 },
 ];
 
 test('access goes with either of its projects', () => {
@@ -24,7 +24,7 @@ test('access goes with either of its projects', () => {
   const access = ProjectAccessList.among(ALL, left);
 
   // Then
-  assert.deepEqual(access, [{ readerId: null, projectId: 3 }]);
+  assert.deepEqual(access, [{ projectId: 3 }]);
 });
 
 test("it's the same list while every project is there, so nothing is saved for no change", () => {

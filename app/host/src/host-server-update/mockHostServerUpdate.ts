@@ -3,8 +3,8 @@
 import { HostServerUpdate } from './hostServerUpdate.ts';
 
 export class MockHostServerUpdate extends HostServerUpdate {
-  // Why an install from now on fails, or null for one that works.
-  failure: Error | null = null;
+  // Why an install from now on fails, if it does.
+  failure?: Error;
   // What an install that starts from now on waits for before it's done, for a test of what comes
   // while it's under way.
   finish: Promise<void> = Promise.resolve();

@@ -20,9 +20,9 @@ export class SystemdService {
     return SystemdService.systemctl('is-active', '--quiet', this.name).status === 0;
   }
 
-  // The text of its unit, or null when it has none yet.
+  // The text of its unit, or undefined when it has none yet.
   unit() {
-    return fs.existsSync(this.file()) ? fs.readFileSync(this.file(), 'utf8') : null;
+    return fs.existsSync(this.file()) ? fs.readFileSync(this.file(), 'utf8') : undefined;
   }
 
   // Gives it unit, the text of its unit, and has it start each time the host boots.
