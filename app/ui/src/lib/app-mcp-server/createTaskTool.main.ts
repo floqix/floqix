@@ -76,13 +76,13 @@ export class CreateTaskTool implements AppMcpTool {
     const project = wanted === undefined ? ProjectSessions.withSession(projects, this.tabId) : finder.find(wanted);
     if (wanted !== undefined && !project) return { text: finder.notFound(wanted), isError: true };
 
-    const draft = { name: name.value, description: given.text('description') ?? '', projectId: project?.id ?? null };
+    const draft = { name: name.value, description: given.text('description') ?? '', projectId: project?.id };
     const already = this.tasks.createdAs(draft, this.tabId);
     if (already) {
       return { text: `This session has created that task already, so nothing changed: it's ${TaskFields.idAndName(already)}, at ${TaskStatuses.of(already.status).label}.` };
     }
     const task = this.tasks.create(draft, this.tabId);
-    const where = project && project.id !== null ? `in the project ${project.name}` : 'in no project';
+    const where = project?.id !== undefined ? `in the project ${project.name}` : 'in no project';
     return { text: `Created ${TaskFields.idAndName(task)}, ${where}. Claude picks it up once the user starts it on the Tasks page.` };
   }
 }

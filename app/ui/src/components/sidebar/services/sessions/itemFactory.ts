@@ -23,10 +23,12 @@ export class ItemFactory {
     this.taskIdSource = new IdSource(nextTaskId);
   }
 
-  // A new tab, in the project with the ID projectId or in none (null).
-  newTab(projectId: number | null): Tab {
+  // A new tab, in the project with the ID projectId or in none (left out).
+  newTab(projectId?: number): Tab {
     const id = this.tabIdSource.newId();
-    return { id, title: `Session ${id}`, projectId };
+    const tab: Tab = { id, title: `Session ${id}` };
+    if (projectId !== undefined) tab.projectId = projectId;
+    return tab;
   }
 
   // A new project, open, on the local machine, or on the host with the ID hostId, with the

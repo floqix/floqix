@@ -53,7 +53,7 @@ export class ListTasksTool implements AppMcpTool {
         TaskFields.idAndName(task),
         TaskStatuses.of(task.status).label,
         TaskPriorities.of(task.priority).label,
-        TaskFields.projectName(task.projectId, projects),
+        TaskFields.projectName(projects, task.projectId),
       ].join(' | '),
     );
     return { text: [ListTasksTool.HEADING, ...lines].join('\n') };

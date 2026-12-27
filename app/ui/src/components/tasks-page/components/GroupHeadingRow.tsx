@@ -20,7 +20,7 @@ interface GroupHeadingRowProps {
 }
 
 export function GroupHeadingRow({ group, projects }: GroupHeadingRowProps) {
-  const ProjectIcon = group.by === 'project' && group.projectId !== null ? Folder : FolderOff;
+  const ProjectIcon = group.by === 'project' && group.projectId !== undefined ? Folder : FolderOff;
 
   return (
     <tr className="text-small font-medium text-muted-foreground">
@@ -31,7 +31,7 @@ export function GroupHeadingRow({ group, projects }: GroupHeadingRowProps) {
       </td>
       <td colSpan={TaskColumns.SPAN - 1} className="pt-4 pb-1 pl-1.5">
         <span className="flex items-center gap-2">
-          <span className="truncate">{group.by === 'status' ? TaskStatuses.of(group.status).label : TaskFields.projectName(group.projectId, projects)}</span>
+          <span className="truncate">{group.by === 'status' ? TaskStatuses.of(group.status).label : TaskFields.projectName(projects, group.projectId)}</span>
           <span className="text-passive tabular-nums">{group.tasks.length}</span>
         </span>
       </td>

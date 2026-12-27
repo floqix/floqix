@@ -18,8 +18,8 @@ test('the sidebar and the pages are named for what they are', () => {
 test('a part of a chat is named after its tab', () => {
   // Given
   const tabs = [
-    { id: 3, title: 'Fix the build', projectId: null },
-    { id: 4, title: 'A name far too long to show whole in a table', projectId: null },
+    { id: 3, title: 'Fix the build' },
+    { id: 4, title: 'A name far too long to show whole in a table' },
   ];
 
   // When

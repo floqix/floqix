@@ -56,7 +56,7 @@ export class GetTaskTool implements AppMcpTool {
       TaskFields.idAndName(task),
       `Status: ${TaskStatuses.of(task.status).label}`,
       `Priority: ${TaskPriorities.of(task.priority).label}`,
-      `Project: ${TaskFields.projectName(task.projectId, this.tasks.projects())}`,
+      `Project: ${TaskFields.projectName(this.tasks.projects(), task.projectId)}`,
       ...(claudesPart ? [`${claudesPart.did === 'created' ? 'Created' : 'Changed'} by: Claude in ${SessionFields.idAndTitle({ id: claudesPart.author.tabId, title: claudesPart.author.title })}`] : []),
     ];
     const text = `${fields.join('\n')}\n\n${task.description.trim() || 'It has no description.'}`;

@@ -5,7 +5,7 @@ import type { Task } from './bridge.ts';
 import { TaskFields } from './taskFields.ts';
 
 // A task that only you have written, and the session whose Claude writes some of it.
-const YOURS: Task = { id: 12, name: 'Water the tomatoes', description: '', projectId: null, status: 'none', priority: 'none', createdAt: Date.now() };
+const YOURS: Task = { id: 12, name: 'Water the tomatoes', description: '', status: 'none', priority: 'none', createdAt: Date.now() };
 const CLAUDE = { tabId: 2, title: 'Plan the week' };
 
 test('the day a task was created says that Claude created it, when it did', () => {

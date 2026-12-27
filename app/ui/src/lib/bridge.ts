@@ -24,8 +24,6 @@ import type { McpServer } from './interfaces/McpServer.ts';
 import type { Plugin } from './interfaces/Plugin.ts';
 import type { PermissionRequest } from './interfaces/PermissionRequest.ts';
 import type { StoppedMessage } from './interfaces/StoppedMessage.ts';
-import type { Tab } from './interfaces/Tab.ts';
-import type { Task } from './interfaces/Task.ts';
 import type { TextStep } from './interfaces/TextStep.ts';
 import type { ThinkingStep } from './interfaces/ThinkingStep.ts';
 import type { ToolStep } from './interfaces/ToolStep.ts';
@@ -42,15 +40,9 @@ export type { TaskAuthor } from './interfaces/TaskAuthor.ts';
 export type { TaskImage } from './interfaces/TaskImage.ts';
 export type { TaskDraft } from './interfaces/TaskDraft.ts';
 
-// A tab as it's saved, without whether Claude is working or asking in it, or when it last
-// started on its task (see SessionStore.saveTabs). One saved before tabs kept unseen has
-// seenAt instead, when you last left it, and the first tab of the app's first start has no
-// projectId.
-export type SavedTab = Omit<Tab, 'working' | 'asking' | 'taskStartedAt' | 'projectId'> & { projectId?: number | null; seenAt?: number };
-
-// A task as it's saved. One saved before tasks had a status, a priority and a time they
-// were made has none of them.
-export type SavedTask = Omit<Task, 'status' | 'priority' | 'createdAt'> & Partial<Pick<Task, 'status' | 'priority' | 'createdAt'>>;
+export type { SavedTab } from './interfaces/SavedTab.ts';
+export type { SavedTask } from './interfaces/SavedTask.ts';
+export type { ClaudeTaskDraft } from './interfaces/ClaudeTaskDraft.ts';
 
 export type { SavedTabs } from './interfaces/SavedTabs.ts';
 export type { SavedSessions } from './interfaces/SavedSessions.ts';

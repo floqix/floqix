@@ -94,7 +94,7 @@ export class UpdateTaskTool implements AppMcpTool {
     return [
       ...(changes.name === undefined ? [] : [`Name: ${task.name.trim() || 'none'}`]),
       ...(changes.priority === undefined ? [] : [`Priority: ${TaskPriorities.of(task.priority).label}`]),
-      ...(changes.projectId === undefined ? [] : [`Project: ${TaskFields.projectName(task.projectId, this.tasks.projects())}`]),
+      ...('projectId' in changes ? [`Project: ${TaskFields.projectName(this.tasks.projects(), task.projectId)}`] : []),
       ...(changes.description === undefined ? [] : [description ? `Description:\n${description}` : 'Description: none']),
     ].join('\n');
   }

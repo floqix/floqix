@@ -30,7 +30,7 @@ test('Claude reads the task its session works on by the names the Tasks page sho
 
 test("a task with nothing filled in says so of each field", () => {
   // Given
-  const tool = toolOnTask(new MockSavedTabs({ name: '', description: ' ', status: 'none', priority: 'none', projectId: null }));
+  const tool = toolOnTask(new MockSavedTabs({ name: '', description: ' ', status: 'none', priority: 'none', projectId: undefined }));
 
   // When
   const answer = tool.call({});

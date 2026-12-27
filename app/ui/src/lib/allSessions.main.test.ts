@@ -39,18 +39,6 @@ test('a session that waits its turn with your answer waits on you no more', () =
   );
 });
 
-test('a session saved before there were projects is in none', () => {
-  // Given
-  const saved = new MockSavedTabs();
-  saved.saved = { ...saved.saved, tabs: [{ id: 1, title: 'Session 1' }] };
-
-  // When
-  const [session] = saved.allSessions().all();
-
-  // Then
-  assert.equal(session.projectId, null);
-});
-
 test('before the page has saved anything, there are no sessions, projects, hosts or tasks', () => {
   // Given
   const all = new AllSessions(

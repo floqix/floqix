@@ -28,8 +28,9 @@ export class TabList {
   // leaving rest: the one below it in its list, or above it when it was last, or else the
   // first tab left.
   static tabInPlaceOf(tabs: Tab[], id: number, rest: Tab[]) {
-    const projectId = tabs.find((tab) => tab.id === id)?.projectId;
-    const list = tabs.filter((tab) => tab.projectId === projectId);
+    const gone = tabs.find((tab) => tab.id === id);
+    if (!gone) return rest[0];
+    const list = tabs.filter((tab) => tab.projectId === gone.projectId);
     const index = list.findIndex((tab) => tab.id === id);
     return list[index + 1] ?? list[index - 1] ?? rest[0];
   }

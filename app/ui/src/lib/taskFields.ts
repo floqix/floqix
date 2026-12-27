@@ -27,7 +27,7 @@ export class TaskFields {
   }
 
   // The name of the project whose ID is projectId, among projects, or "No project" for none.
-  static projectName(projectId: number | null, projects: Project[]) {
+  static projectName(projects: Project[], projectId?: number) {
     return projects.find((project) => project.id === projectId)?.name ?? 'No project';
   }
 

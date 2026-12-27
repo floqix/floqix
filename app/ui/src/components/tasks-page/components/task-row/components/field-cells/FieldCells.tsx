@@ -31,11 +31,11 @@ interface FieldCellsProps {
 
 export const FieldCells = memo(function FieldCells({ task, toDoNote, projects, onChange }: FieldCellsProps) {
   const displayId = TaskFields.displayId(task);
-  const projectName = TaskFields.projectName(task.projectId, projects);
+  const projectName = TaskFields.projectName(projects, task.projectId);
   const ProjectIcon = projects.some((project) => project.id === task.projectId) ? Folder : FolderOff;
   const priority = TaskPriorities.of(task.priority);
 
-  function handleProjectChange(projectId: number | null) {
+  function handleProjectChange(projectId?: number) {
     onChange([task.id], { projectId });
   }
 
@@ -51,7 +51,7 @@ export const FieldCells = memo(function FieldCells({ task, toDoNote, projects, o
     <>
       <td>
         <div className="@container">
-          <ProjectMenu label={`Project of ${displayId}: ${projectName}`} projects={projects} projectId={task.projectId} onChange={handleProjectChange}>
+          <ProjectMenu label={`Project of ${displayId}: ${projectName}`} projects={projects} task={task} onChange={handleProjectChange}>
             <ProjectIcon size={14} aria-hidden="true" className="shrink-0 text-muted-foreground @max-[5rem]:hidden" />
             <span className="truncate">{projectName}</span>
           </ProjectMenu>
