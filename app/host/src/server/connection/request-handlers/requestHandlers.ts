@@ -2,6 +2,7 @@
 // a folder with its input and output. It answers each with what the request asked for, or
 // throws a Refusal, saying why, for Connection to send.
 import type { BusEventStore } from '../../../busEventStore.ts';
+import type { HostServerUpdate } from '../../../host-server-update/hostServerUpdate.ts';
 import type { HostHealth } from '../../../hostHealth.ts';
 import type { Listener } from '../../../interfaces/Listener.ts';
 import type { Pairing } from '../../../pairing.ts';
@@ -31,6 +32,7 @@ import { RequestInput } from './requestInput.ts';
 import type { RequestOutput } from './requestOutput.ts';
 import { RequestParams } from './requestParams.ts';
 import { StartRequestHandler } from './start/startRequestHandler.ts';
+import { UpdateRequestHandler } from './update/updateRequestHandler.ts';
 import { VisitRequestHandler } from './visit/visitRequestHandler.ts';
 import { WriteRequestHandler } from './write/writeRequestHandler.ts';
 
@@ -41,8 +43,8 @@ export class RequestHandlers {
 
   // For the connection listener, which gets the events of the processes it follows, with
   // the pairing codes to prove (pairing), where there are any, on a server that
-  // runs on kind, at version, checks its host's health (health), and stores the events that its
-  // event bus receives (busEvents), if it does.
+  // runs on kind, at version, and checks its host's health (health), updates itself (update)
+  // and stores the events that its event bus receives (busEvents), if it does.
   constructor(
     processes: Processes,
     listener: Listener,
@@ -51,9 +53,10 @@ export class RequestHandlers {
     kind: HostKind,
     version: string,
     health?: HostHealth,
+    update?: HostServerUpdate,
     busEvents?: BusEventStore,
   ) {
-    this.handshake = new Handshake(kind, version);
+    this.handshake = new Handshake(kind, version, update !== undefined);
     this.local = kind === 'local-machine';
     this.handlers = [
       new HelloRequestHandler(this.handshake),
@@ -73,6 +76,7 @@ export class RequestHandlers {
       new ProjectSkillsRequestHandler(),
       new HealthRequestHandler(health, listener),
       new BusEventsRequestHandler(busEvents),
+      new UpdateRequestHandler(update),
       new ListRequestHandler(processes),
       new ForgetRequestHandler(processes),
       new PairRequestHandler(pairing, log),

@@ -29,7 +29,7 @@ export class EventStoringHostServer {
     this.stdin.on('data', (request: Buffer) => {
       if (!this.hangs || !request.includes('busEvents')) requests.write(request);
     });
-    new Connection(requests, this.stdout, processes, () => {}, undefined, 'container', '', undefined, this.busEvents);
+    new Connection(requests, this.stdout, processes, () => {}, undefined, 'container', '', undefined, undefined, this.busEvents);
   }
 
   // Ends it, as ending the command would: its output ends.

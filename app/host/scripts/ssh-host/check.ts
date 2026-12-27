@@ -12,6 +12,8 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { Pairing } from '../../src/pairing.ts';
 import { Protocol } from '../../src/protocol.ts';
+import { Testing } from '../../src/testing.ts';
+import { CheckArchive } from '../checkArchive.ts';
 import { CheckSshHost } from './check-ssh-host/checkSshHost.ts';
 import { CheckResources } from '../checkResources.ts';
 import { CheckStep } from '../checkStep.ts';
@@ -19,11 +21,17 @@ import { SshClient } from '../sshClient.ts';
 
 const HOST_KEY = '/home/dev/.floqix/data/ssh/host_ed25519_key.pub';
 
-// What an app asks the host server first, and what it asks for the host's health, checked now, and
-// for the events that its event bus received.
+// What an app asks the host server first, what it asks for the host's health, checked now, and for
+// the events that its event bus received, and what it has it update itself with.
 const HELLO = JSON.stringify({ id: 1, method: 'hello', params: { protocol: Protocol.VERSION } });
 const CHECK_NOW = JSON.stringify({ id: 2, method: 'health', params: { now: true } });
 const LIST_EVENTS = JSON.stringify({ id: 2, method: 'busEvents', params: { limit: 100 } });
+const UPDATE = JSON.stringify({ id: 2, method: 'update', params: {} });
+
+// What a host server at version, of which this checkout's has none, answers hello.
+function helloFrom(version = '') {
+  return { id: 1, result: { protocol: Protocol.VERSION, version, updatesItself: true } };
+}
 
 function newCode() {
   return randomBytes(16).toString('hex');
@@ -62,7 +70,7 @@ async function main(name: string, distribution: string) {
   await CheckStep.run('logs the app in over SSH with its key, to the host server alone', () => {
     const hello = client.logIn(name, hostKey, '/tmp/app_a');
     assert.equal(hello.status, 0, hello.stderr);
-    assert.deepEqual(JSON.parse(hello.stdout.split('\n')[0] ?? ''), { id: 1, result: { protocol: Protocol.VERSION, version: '' } });
+    assert.deepEqual(JSON.parse(hello.stdout.split('\n')[0] ?? ''), helloFrom());
     const command = client.logIn(name, hostKey, '/tmp/app_a', { command: ['id'], input: '' });
     assert.doesNotMatch(command.stdout, /uid=/);
     const forward = client.logIn(name, hostKey, '/tmp/app_a', { extra: ['-W', 'localhost:22'], input: '' });
@@ -73,14 +81,12 @@ async function main(name: string, distribution: string) {
   });
 
   await CheckStep.run('checks its own health, which only claude fails, as there’s no Claude Code yet', () => {
-    // The connection stays open for a while after them, as the last answer takes a moment.
-    const printed = host.as('dev', `(printf '%s\\n' '${HELLO}' '${CHECK_NOW}'; sleep 5) | ~/.floqix/bin/floqix connect`);
-    assert.deepEqual(JSON.parse(printed.split('\n')[1] ?? 'null'), { id: 2, result: { report: { failed: ['claude'], secondsAgo: 0 } } });
+    assert.deepEqual(host.ask([HELLO, CHECK_NOW], 5)[1], { id: 2, result: { report: { failed: ['claude'], secondsAgo: 0 } } });
   });
 
   await CheckStep.run('stores the events that its event bus receives, of which there are none yet', () => {
-    const printed = host.as('dev', `(printf '%s\\n' '${HELLO}' '${LIST_EVENTS}'; sleep 2) | ~/.floqix/bin/floqix connect`);
-    assert.match(printed.split('\n')[1] ?? '', /^\{"id":2,"result":\{"list":\{"events":\[\],"count":0,/);
+    const [, answer] = host.ask([HELLO, LIST_EVENTS], 2);
+    assert.match(JSON.stringify(answer), /^\{"id":2,"result":\{"list":\{"events":\[\],"count":0,/);
     assert.equal(host.as('dev', 'ls ~/.floqix/data/bus-events.db | wc -l'), '1');
   });
 
@@ -115,6 +121,25 @@ async function main(name: string, distribution: string) {
     assert.match(host.root("ps -eo args | grep '[s]shd.*floqix'"), /-p 2301 /);
     assert.equal(host.setUp('dev', keyA, newCode()).status, 0);
     assert.equal(client.logIn(name, hostKey, '/tmp/app_a').status, 0);
+  });
+
+  await CheckStep.run('updates itself in place when the app asks, with nothing to run there, and restarts as the newer version', async () => {
+    host.offerUpdate(CheckArchive.pack(CheckArchive.NEWER));
+    await Testing.waitFor(() => host.ask([HELLO], 0).length > 0, 30000);
+    assert.deepEqual(host.ask([HELLO, UPDATE], 10), [helloFrom(), { id: 2, result: { version: CheckArchive.NEWER } }]);
+    await Testing.waitFor(() => host.ask([HELLO], 0).length > 0, 30000);
+    assert.deepEqual(host.ask([HELLO], 0), [helloFrom(CheckArchive.NEWER)]);
+    assert.equal(client.logIn(name, hostKey, '/tmp/app_a').status, 0);
+    assert.equal(host.as('dev', 'ls ~/.floqix'), 'bin\ndata\nnode\nserver');
+    assert.equal(host.as('dev', 'ls -d /tmp/floqix-update-* 2>/dev/null || echo none'), 'none');
+  });
+
+  await CheckStep.run('goes on as it was when it’s set up again with the version it has updated itself to', () => {
+    host.publishUpdate();
+    const before = host.serverPid();
+    const ran = host.setUp('dev', keyA, newCode());
+    assert.equal(ran.status, 0, ran.printed);
+    assert.equal(host.serverPid(), before);
   });
 
   await CheckStep.run('refuses a second user, and is undone as host.sh says, for root to be set up', () => {

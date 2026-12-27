@@ -15,8 +15,9 @@ export interface Requests {
   // Says which protocol the app speaks (see Protocol.VERSION), and the kind of host it
   // expects (kind), which the server rejects when it runs on the other. It comes before any
   // other request. An app from before that leaves kind out, and a server from before that
-  // ignores it.
-  hello: { params: { protocol: number; kind?: HostKind }; result: { protocol: number; version?: string } };
+  // ignores it. The answer has the server's own version, and whether it can update itself
+  // (updatesItself, see update), which one that can't leaves out, as one from before that does.
+  hello: { params: { protocol: number; kind?: HostKind }; result: { protocol: number; version?: string; updatesItself?: boolean } };
   // Starts claude with args in the folder cwd, or without one, in the home folder of the
   // user the server runs as, as a new process with the given name. The connection gets its
   // events from the first on, as if it had attached. With links, each page that claude
@@ -96,6 +97,12 @@ export interface Requests {
   // server from before that rejects it as a method it doesn't have, so Protocol.VERSION didn't
   // change for it, and the app then lists none of that host's events.
   busEvents: { params: { limit: number; seen?: string }; result: { list?: BusEventList } };
+  // Updates the server to the latest version, in place of the one that runs (see
+  // HostServerUpdate). Once that's installed, it answers with which version it is, and then
+  // restarts, which ends every process. When it can't install it, it says why, and goes on as it
+  // was. A server from before that rejects it as a method it doesn't have, so Protocol.VERSION
+  // didn't change for it, and the app then shows the command to update it with.
+  update: { params: Empty; result: { version: string } };
   // Every process the server has a record of, running or ended, the oldest first.
   list: { params: Empty; result: { processes: ProcessInfo[] } };
   // Deletes the record of a process that has ended.

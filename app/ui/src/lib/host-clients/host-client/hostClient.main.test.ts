@@ -9,6 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { ProcessEventLostEvent } from '../../../../../host/src/bus-events/processEventLostEvent.ts';
+import type { HostServerUpdate } from '../../../../../host/src/host-server-update/hostServerUpdate.ts';
+import { MockHostServerUpdate } from '../../../../../host/src/host-server-update/mockHostServerUpdate.ts';
 import { Testing } from '../../../../../host/src/testing.ts';
 import { Worktrees } from '../../../../../host/src/worktrees/worktrees.ts';
 import type { Host } from '../../bridge.ts';
@@ -31,16 +33,17 @@ function clientOf(t: TestContext, open: () => ConnectCommand | Promise<ConnectCo
   return client;
 }
 
-// A container's host server, and the app's client of the container, offline until it connects.
-async function container(t: TestContext) {
-  const server = await TestHostServer.start();
+// A container's host server, which updates itself with update, if it does, and the app's client
+// of the container, offline until it connects.
+async function container(t: TestContext, update?: HostServerUpdate) {
+  const server = await TestHostServer.start(undefined, update);
   t.after(() => server.stop());
   return { server, client: clientOf(t, () => server.connectCommand()) };
 }
 
 // The same, once the app has connected to it.
-async function connectedContainer(t: TestContext) {
-  const made = await container(t);
+async function connectedContainer(t: TestContext, update?: HostServerUpdate) {
+  const made = await container(t, update);
   await made.client.connected();
   return made;
 }
@@ -230,7 +233,7 @@ test("deleting a fork while its host is offline removes its worktree once the ap
   assert.equal(fs.existsSync(fork), false);
 });
 
-test('a container too old to make worktrees says how to update it', async (t) => {
+test('a container too old to make worktrees says where to update it', async (t) => {
   // Given
   const client = await outdated(t);
 
@@ -238,10 +241,10 @@ test('a container too old to make worktrees says how to update it', async (t) =>
   const making = client.makeWorktree('/workspace');
 
   // Then
-  await assert.rejects(making, /^Error: The container build-box is too old to fork a session\. To update it, recreate the container from the latest image\.$/);
+  await assert.rejects(making, /^Error: The container build-box is too old to fork a session\. Update it on the Hosts page\.$/);
 });
 
-test('an SSH host whose host server is too old to make worktrees says how to update it', async (t) => {
+test('an SSH host whose host server is too old to make worktrees says where to update it', async (t) => {
   // Given
   const client = await outdated(t, TestHostClient.SSH_HOST);
 
@@ -249,7 +252,7 @@ test('an SSH host whose host server is too old to make worktrees says how to upd
   const making = client.makeWorktree('/home/dev/garden');
 
   // Then
-  await assert.rejects(making, /^Error: The host server on build-box is too old to fork a session\. To update it, wait until Claude is done there, then add the host again from New project, at the same address, on port 2201\.$/);
+  await assert.rejects(making, /^Error: The host server on build-box is too old to fork a session\. Update it on the Hosts page\.$/);
 });
 
 test('a claude in no project works in the projects’ folder of a container, and in the home folder of an SSH host', async (t) => {
@@ -272,6 +275,57 @@ test('a claude in no project on the local machine is the one installed there, an
 
   // Then
   assert.deepEqual(asked, { args: ['auth', 'status'], cwd: process.cwd(), claude: ClaudeCommand.forHostServer() });
+});
+
+test('a host server that updates itself gives the version it has installed', async (t) => {
+  // Given
+  const { client } = await connectedContainer(t, new MockHostServerUpdate('1.7.0'));
+
+  // When
+  const result = await client.update();
+
+  // Then
+  assert.deepEqual(result, { version: '1.7.0' });
+});
+
+test("a host server that can't install its latest version says why", async (t) => {
+  // Given
+  const update = new MockHostServerUpdate('1.7.0');
+  update.failure = new Error("Version 1.7.0 of the host server doesn't start here.");
+  const { client } = await connectedContainer(t, update);
+
+  // When
+  const result = await client.update();
+
+  // Then
+  assert.deepEqual(result, { error: "Version 1.7.0 of the host server doesn't start here." });
+});
+
+test('a connection that drops before the host server has updated says so', async (t) => {
+  // Given
+  const update = new MockHostServerUpdate('1.7.0');
+  update.finish = new Promise(() => {});
+  const { server, client } = await connectedContainer(t, update);
+  const updating = client.update();
+  await Testing.waitFor(() => update.installs === 1);
+
+  // When
+  await server.dropConnections();
+  const result = await updating;
+
+  // Then
+  assert.deepEqual(result, { error: 'The connection to build-box dropped before it had updated.' });
+});
+
+test("a host the app can't reach isn't updated, as it's offline", async (t) => {
+  // Given
+  const { client } = await container(t, new MockHostServerUpdate('1.7.0'));
+
+  // When
+  const result = await client.update();
+
+  // Then
+  assert.deepEqual(result, { error: 'build-box is offline.' });
 });
 
 test('claude runs as root only on an SSH host that was set up as root', () => {

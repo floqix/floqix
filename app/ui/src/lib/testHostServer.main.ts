@@ -13,6 +13,7 @@ import { BusEventStore } from '../../../host/src/busEventStore.ts';
 import { MockClaudeCli } from '../../../host/src/claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../../../host/src/claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
 import { EventBus } from '../../../host/src/event-bus/eventBus.ts';
+import type { HostServerUpdate } from '../../../host/src/host-server-update/hostServerUpdate.ts';
 import { MessageDispatcher } from '../../../host/src/messageDispatcher.ts';
 import { Pairing } from '../../../host/src/pairing.ts';
 import { Processes } from '../../../host/src/processes/processes.ts';
@@ -52,8 +53,9 @@ export class TestHostServer {
     this.server = server;
   }
 
-  // A host server, listening, which installs Claude Code with claudeInstaller.
-  static async start(claudeInstaller = new MockClaudeInstaller()) {
+  // A host server, listening, which installs Claude Code with claudeInstaller, and updates
+  // itself with update, if it does.
+  static async start(claudeInstaller = new MockClaudeInstaller(), update?: HostServerUpdate) {
     const folder = Testing.tempFolder();
     const dataDir = path.join(folder, 'data');
     const busEvents = new BusEventStore(dataDir);
@@ -62,7 +64,7 @@ export class TestHostServer {
     new MessageDispatcher(processes, eventBus);
     const pairing = TestHostServer.pairingIn(dataDir);
     const socketPath = Testing.socketPath();
-    const server = await Server.listen(socketPath, processes, undefined, pairing, undefined, undefined, undefined, busEvents);
+    const server = await Server.listen(socketPath, processes, undefined, pairing, undefined, undefined, undefined, update, busEvents);
     return new TestHostServer(folder, processes, eventBus, busEvents, pairing, socketPath, server);
   }
 

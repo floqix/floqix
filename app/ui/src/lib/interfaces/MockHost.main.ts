@@ -11,8 +11,10 @@ import type { MockAccount } from '../mockAccount.main.ts';
 // opens, read those Claude makes, give a fork its worktree, install Claude Code, list a
 // project's skills, say what's at a new project's folder, check its host's health, or list the
 // events its event bus received (old);
-// and the version of its host server (version), none, as one built by hand has, unless it
-// says.
+// the version of its host server (version), none, as one built by hand has, unless it says;
+// and how that server's update to the latest version goes, when it can update itself: it
+// resolves with the version once it's installed, after which the server restarts, or rejects
+// with why it couldn't be (update).
 export interface MockHost {
   account: MockAccount;
   install?: () => Promise<void>;
@@ -22,4 +24,5 @@ export interface MockHost {
   noInternet?: boolean;
   old?: boolean;
   version?: string;
+  update?: () => Promise<string>;
 }
