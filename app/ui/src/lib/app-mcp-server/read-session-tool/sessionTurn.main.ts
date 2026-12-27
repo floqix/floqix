@@ -22,7 +22,7 @@ export class SessionTurn {
   readonly number: number;
   // When you sent its message (a Date.now() time), if that's known, and whether Claude is
   // still at work on it.
-  private readonly startedAt: number | undefined;
+  private readonly startedAt?: number;
   private readonly underWay: boolean;
   // All that's in it, in the order it came.
   private readonly entries: TurnEntry[];
