@@ -47,7 +47,7 @@ test("a task is for the session's own project, unless Claude names another, or n
   for (const project of [undefined, 'orchard', 'No project']) tool.call({ name: `For ${project}`, project });
 
   // Then
-  assert.deepEqual(sessions.saved.tasks?.slice(1).map((task) => task.projectId), [1, 2, null]);
+  assert.deepEqual(sessions.saved.tasks?.slice(1).map((task) => task.projectId), [1, 2, undefined]);
 });
 
 test('a session in no project creates tasks in none, as Claude is told', () => {
