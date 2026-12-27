@@ -23,7 +23,7 @@ export class SystemUsage {
   // in use is taken as a whole percent, so the three add up to 100 as they're written too
   // (see FigureFormat.percent).
   static cpu({ session, system }: SessionResourceUsage) {
-    if (system.cpu === null) return undefined;
+    if (system.cpu === undefined) return undefined;
     return new SystemUsage(session.cpu, Math.round(Math.max(session.cpu, system.cpu)), 100);
   }
 

@@ -19,28 +19,33 @@ export class Bridge {
 
   // Answers the page's requests on channel (see Requests) with handler, which gets the
   // request's event, for the page that asked (event.sender), and its arguments, and returns
-  // the answer, or a promise of it. Each answer is counted (see traffic): the time until
-  // handler returns, when the main process can do nothing else, and the time until the
-  // answer is ready.
+  // the answer, or a promise of it: one signature for each. Each answer is counted (see
+  // traffic): the time until handler returns, when the main process can do nothing else,
+  // and the time until the answer is ready.
   static handle<C extends keyof Requests>(
     channel: C,
-    handler: (
-      event: IpcMainInvokeEvent,
-      ...args: Parameters<Requests[C]>
-    ) => ReturnType<Requests[C]> | Promise<ReturnType<Requests[C]>>,
+    handler: (event: IpcMainInvokeEvent, ...args: Parameters<Requests[C]>) => Promise<ReturnType<Requests[C]>>,
+  ): void;
+  static handle<C extends keyof Requests>(
+    channel: C,
+    handler: (event: IpcMainInvokeEvent, ...args: Parameters<Requests[C]>) => ReturnType<Requests[C]>,
+  ): void;
+  static handle<C extends keyof Requests>(
+    channel: C,
+    handler: (event: IpcMainInvokeEvent, ...args: Parameters<Requests[C]>) => unknown,
   ): void {
     // The arguments come from the page, which sends them as Requests says (see
     // preload.ts). Each handler still checks what it can't trust, such as an ID.
     ipcMain.handle(channel, async (event, ...args) => {
       const started = performance.now();
-      let busyMs: number | undefined;
+      // An async function runs handler at once, up to its first await, and turns what it
+      // throws into a rejection, so the time it was busy is known either way.
+      const answer = (async () => handler(event, ...(args as Parameters<Requests[C]>)))();
+      const busyMs = performance.now() - started;
       try {
-        const answer = handler(event, ...(args as Parameters<Requests[C]>));
-        busyMs = performance.now() - started;
         return await answer;
       } finally {
-        const answerMs = performance.now() - started;
-        Bridge.count('request', channel, busyMs ?? answerMs, answerMs);
+        Bridge.count('request', channel, busyMs, performance.now() - started);
       }
     });
   }

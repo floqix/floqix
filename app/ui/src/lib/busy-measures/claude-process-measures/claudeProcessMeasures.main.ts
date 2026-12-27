@@ -17,12 +17,12 @@ export class ClaudeProcessMeasures {
   // Each claude (claudes, their process IDs) with what runs under it, as of a reading of
   // the system's processes (processes, taken at at, a Date.now() time), on a system with
   // cores cores: how many processes, how busy they were since the last reading, and the
-  // memory they hold. A claude that has ended is left out. Null on the first reading,
+  // memory they hold. A claude that has ended is left out. Nothing on the first reading,
   // which starts measuring.
-  measure(processes: SystemProcess[], at: number, claudes: number[], cores: number): ClaudeProcessReading[] | null {
+  measure(processes: SystemProcess[], at: number, claudes: number[], cores: number) {
     const last = this.last;
     this.last = { at, cpuSeconds: new Map(processes.map((each) => [each.key, each.cpuSeconds])) };
-    if (!last || at <= last.at) return null;
+    if (!last || at <= last.at) return undefined;
     const tree = new ProcessTree(processes);
     const seconds = (at - last.at) / 1_000;
     return claudes
