@@ -9,6 +9,7 @@ import type { ConversationNow } from '../../interfaces/ConversationNow.main.ts';
 import { MessageRoles } from '../../messageRoles.ts';
 import { StepKinds } from '../../stepKinds.ts';
 import { ToolCallWords } from './toolCallWords.main.ts';
+import { TurnEntryKinds } from './turn-entry-kind/turnEntryKinds.main.ts';
 import { TurnEntry } from './turnEntry.main.ts';
 
 export class SessionTurn {
@@ -58,11 +59,11 @@ export class SessionTurn {
   // The turn on a page of the conversation: what was said in it, and how much Claude wrote and
   // did on the way to its answer (onTheWay), which steps has.
   onPage() {
-    const notes = this.entries.filter((entry) => entry.kind === 'note').length;
-    const toolCalls = this.entries.filter((entry) => entry.kind === 'call').length;
+    const notes = this.entries.filter((entry) => entry.kind === TurnEntryKinds.NOTE).length;
+    const toolCalls = this.entries.filter((entry) => entry.kind === TurnEntryKinds.CALL).length;
     return {
       ...this.heading(),
-      said: this.entries.filter((entry) => entry.kind === 'said').map((entry) => entry.shown(SessionTurn.MOST_OF_EACH)),
+      said: this.entries.filter((entry) => entry.kind === TurnEntryKinds.SAID).map((entry) => entry.shown(SessionTurn.MOST_OF_EACH)),
       ...(notes + toolCalls > 0 ? { onTheWay: { notes, toolCalls } } : {}),
     };
   }
