@@ -56,7 +56,7 @@ export class AccountUsage {
   // does (see nextReset).
   private static useRedrawAtNextReset(reading?: PlanUsage) {
     const [, setNow] = useState(0);
-    const next = AccountUsage.nextReset(reading, Date.now());
+    const next = AccountUsage.nextReset(Date.now(), reading);
     useEffect(() => {
       if (next === undefined) return undefined;
       const timer = setTimeout(() => setNow(Date.now()), Math.min(next - Date.now(), AccountUsage.LONGEST_WAIT));
@@ -66,7 +66,7 @@ export class AccountUsage {
 
   // When the first of a reading's limits still to reset after now resets (a Date.now()
   // time), or undefined when none will.
-  private static nextReset(reading: PlanUsage | undefined, now: number) {
+  private static nextReset(now: number, reading?: PlanUsage) {
     const coming = (reading?.limits ?? []).flatMap((limit) => (limit.resetsAt && limit.resetsAt > now ? [limit.resetsAt] : []));
     return coming.length > 0 ? Math.min(...coming) : undefined;
   }
