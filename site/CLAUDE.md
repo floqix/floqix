@@ -10,6 +10,8 @@ Study the app first, so you understand its features as they are today, not as th
 - Read the pull requests merged since the page last changed (`gh pr list --repo floqix/floqix --state merged`). The README can lag behind them: it still said installers and a session's skills weren't built after both were.
 - Where these disagree, the code decides. If you still aren't sure what a feature does, run the app (the `run-floqix` skill) and look.
 
+As the user asked, also read the `seo` skill in full before any change here, however small: `.claude/skills/seo/SKILL.md` and every file beside it (`sources.md`, `audit.md`, `submissions.md` and any added since). Every page here is how people and AI assistants find Floqix, so a change that reads well can still hide it from search.
+
 The page may say only what the app does. A feature that isn't built, or is in progress, is said to be so.
 
 ## Who it's for, and what it says
