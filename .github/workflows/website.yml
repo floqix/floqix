@@ -6,9 +6,11 @@
 # downloads too, to update itself; and host-server.json, which says that version, for the app
 # to tell whether a host has an update. It fills in the release notes (releases/), the feed
 # and the sitemap from the releases on GitHub, and the newest version on the home page (see
-# "Release notes" in site/CLAUDE.md). The notes, the images' provenance files, the summaries
-# and the script that fills them in stay in the repository. A pull request that changes any of
-# it has the setup of an SSH host checked, and the release notes filled in, and deploys nothing.
+# "Release notes" in site/CLAUDE.md). Once it has deployed, it tells the search engines that
+# take part in IndexNow, Bing among them, which pages changed (see "IndexNow" in
+# site/CLAUDE.md). The notes, the images' provenance files, the summaries and the script that
+# fills them in stay in the repository. A pull request that changes any of it has the setup of
+# an SSH host checked, and the release notes filled in, and deploys nothing.
 name: website
 
 on:
@@ -25,6 +27,11 @@ on:
 
 permissions:
   contents: read
+
+env:
+  # The key that IndexNow checks a submission against, which the deploy publishes as
+  # https://floqix.com/<key>.txt. It isn't a secret: anyone can read it there.
+  INDEXNOW_KEY: 07c00101ca9f0cc8f395dce058b0fa96
 
 jobs:
   # Sets an SSH host up with this host.sh and host server, on each distribution the check has
@@ -80,16 +87,21 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    # The pages this deploy changes, for the indexnow job to submit.
+    outputs:
+      pages: ${{ steps.pages.outputs.urls }}
     steps:
       - uses: actions/checkout@v7
 
       # The page's own files, without the notes (*.md), the images' provenance and the
-      # release notes' summaries (*.json), or the script that fills the release notes in.
+      # release notes' summaries (*.json), or the script that fills the release notes in, and
+      # with the key file that IndexNow checks a submission against, which holds the key alone.
       - name: Gather the page
         run: |
           cp -r site _site
           find _site \( -name '*.md' -o -name '*.json' \) -delete
           rm -r _site/scripts
+          printf '%s' "$INDEXNOW_KEY" > "_site/$INDEXNOW_KEY.txt"
 
       - uses: actions/setup-node@v7
         with:
@@ -149,6 +161,29 @@ jobs:
           protocol=$(sed -n 's/.*static readonly VERSION = \([0-9]*\);.*/\1/p' "$host/src/protocol.ts")
           printf '{"version":"%s","protocol":%s}\n' "$VERSION" "$protocol" > _site/host-server.json
 
+      # The pages this deploy changes: each one in its sitemap, or in the sitemap floqix.com
+      # serves, whose HTML differs from what floqix.com serves now, so a page that's new,
+      # changed or gone. GitHub Pages' CDN can serve a copy up to ten minutes old, so a deploy
+      # soon after another can find a page changed that the one before already submitted.
+      # Whatever goes wrong here, the site still publishes.
+      - id: pages
+        name: Find the pages that changed
+        continue-on-error: true
+        run: |
+          # The URLs in a sitemap, one a line, and none when there's no sitemap.
+          locs() { grep -so '<loc>[^<]*</loc>' "$1" | sed 's/<[^>]*>//g'; }
+          curl -fs -o "$RUNNER_TEMP/sitemap.xml" https://floqix.com/sitemap.xml || true
+          pages=()
+          while read -r url; do
+            file=_site/${url#https://floqix.com/}
+            if [[ $file == */ ]]; then file+=index.html; fi
+            if ! curl -fs -o "$RUNNER_TEMP/page" "$url" || ! cmp -s "$RUNNER_TEMP/page" "$file"; then
+              pages+=("$url")
+            fi
+          done < <({ locs _site/sitemap.xml; locs "$RUNNER_TEMP/sitemap.xml"; } | sort -u)
+          echo "Pages that changed: ${pages[*]:-none}"
+          echo "urls=$(jq -cn '$ARGS.positional' --args "${pages[@]}")" >> "$GITHUB_OUTPUT"
+
       - uses: actions/configure-pages@v6
 
       - uses: actions/upload-pages-artifact@v5
@@ -157,3 +192,33 @@ jobs:
 
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # Submits the pages that the deploy changed to IndexNow, once they're published, so the
+  # search engines that take part, Bing among them, crawl them again within minutes rather
+  # than whenever they next come by. They share what one of them is told, so one request
+  # reaches them all (see "IndexNow" in site/CLAUDE.md).
+  indexnow:
+    needs: deploy
+    if: needs.deploy.outputs.pages != '' && needs.deploy.outputs.pages != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # IndexNow answers 200 when it has received the pages, or 202 while it checks the key
+      # file, the first time. A request it can't read (400), or a key file it can't find the
+      # key in (403), fails the job, as neither goes away by itself. Anything else, such as
+      # too many requests (429), only warns.
+      - name: Submit the pages that changed
+        env:
+          PAGES: ${{ needs.deploy.outputs.pages }}
+        run: |
+          echo "Submitting $PAGES"
+          jq -cn --arg key "$INDEXNOW_KEY" --argjson urls "$PAGES" '{host: "floqix.com", key: $key, urlList: $urls}' > request.json
+          status=$(curl -sS --retry 2 --retry-max-time 60 -o response.txt -w '%{http_code}' \
+            -H 'Content-Type: application/json; charset=utf-8' --data @request.json https://api.indexnow.org/indexnow) || true
+          answer=$(head -c 500 response.txt 2>/dev/null || true)
+          case $status in
+            200 | 202) echo "IndexNow received them ($status)." ;;
+            400) echo "::error::IndexNow couldn't read the request (400): $answer"; exit 1 ;;
+            403) echo "::error::IndexNow didn't find the key in https://floqix.com/$INDEXNOW_KEY.txt (403): $answer"; exit 1 ;;
+            *) echo "::warning::IndexNow didn't take the pages ($status): $answer" ;;
+          esac
