@@ -1,5 +1,5 @@
 import type { SetupStep } from '../../../lib/interfaces/SetupStep.ts';
-import { HostKindWords } from '../../../lib/hostKindWords.ts';
+import { HostKinds } from '../../../lib/host-kind/hostKinds.ts';
 import type { HostSetupView } from './HostSetupView.ts';
 import { WaitingWords } from './waitingWords.ts';
 
@@ -28,7 +28,7 @@ export class RemoteSteps {
   }
 
   private static server(host: HostSetupView): SetupStep {
-    const { noun } = HostKindWords.of(host.kind);
+    const { noun } = HostKinds.of(host.kind);
     const { remoteSetup, port, overdue } = host;
     const name = WaitingWords.nameOf(host);
     const listening: SetupStep = { id: 'server', state: 'done', title: `The ${noun} is listening on port ${port}` };
@@ -47,12 +47,12 @@ export class RemoteSteps {
 
   private static connect(host: HostSetupView): SetupStep {
     const name = WaitingWords.nameOf(host);
-    const { expected } = HostKindWords.of(host.kind);
+    const { expected } = HostKinds.of(host.kind);
     const { remoteSetup } = host;
     const command = 'host-server connect';
     if (remoteSetup?.step === 'pair') return { id: 'connect', state: 'running', title: `Connecting to ${name}`, detail: `Checking it's ${expected}`, command };
     if (remoteSetup?.step === 'connected') return { id: 'connect', state: 'done', title: `Connected to ${name}`, detail: `It's ${expected}`, command };
-    if (remoteSetup?.step === 'failed') return { id: 'connect', state: 'failed', title: remoteSetup.problem.what.replace(/\.$/, ''), fix: remoteSetup.problem.fix, command };
+    if (remoteSetup?.step === 'failed' && remoteSetup.problem) return { id: 'connect', state: 'failed', title: remoteSetup.problem.what.replace(/\.$/, ''), fix: remoteSetup.problem.fix, command };
     if (remoteSetup?.step === 'look' && remoteSetup.found === 'code-expired') {
       return { id: 'connect', state: 'needs', title: 'The one-time pairing code has expired', fix: 'The command ran more than 15 minutes ago. Run it again.', command };
     }

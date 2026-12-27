@@ -15,8 +15,9 @@
 // itself, from version 1.6.5 on, as a real one does from the first version that could.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
-import type { InstallStage } from './bridge.ts';
 import { HostLine } from './hostLine.ts';
+import type { InstallStage } from './install-stage/installStage.ts';
+import { InstallStages } from './install-stage/installStages.ts';
 import type { ConnectCommand } from './hostServerConnection.main.ts';
 import type { MockHost } from './interfaces/MockHost.main.ts';
 import { MockAccount } from './mockAccount.main.ts';
@@ -44,11 +45,11 @@ export class MockHosts {
 
   // What happens as each stage of Claude Code's installer is done, and how long the stage
   // takes, in ms, a good deal less than the real one's, which downloads Claude Code.
-  private static readonly INSTALL = {
-    installer: { event: 'installer-downloaded', ms: 600 },
-    'claude-code': { event: 'claude-code-downloaded', ms: 2600 },
-    'set-up': { event: 'claude-code-set-up', ms: 800 },
-  } as const;
+  private static readonly INSTALL = [
+    { stage: InstallStages.INSTALLER, event: 'installer-downloaded', ms: 600 },
+    { stage: InstallStages.CLAUDE_CODE, event: 'claude-code-downloaded', ms: 2600 },
+    { stage: InstallStages.SET_UP, event: 'claude-code-set-up', ms: 800 },
+  ] as const;
 
   // How long a host server takes to install its latest version, and then until it restarts,
   // in ms.
@@ -87,7 +88,7 @@ export class MockHosts {
   // fail, at each of its stages (see MockEvents), as it can the update of its host server.
   static reached(line: string) {
     if (MockHosts.has(line)) return;
-    const install = (stage: InstallStage) => MockEvents.happens(MockHosts.INSTALL[stage].event, MockHosts.INSTALL[stage].ms);
+    const install = (stage: InstallStage) => MockHosts.installStage(stage);
     const variants = [...MockHosts.VARIANTS].filter(([name]) => line.includes(name));
     const update = VersionNumbers.isNewer(MockHosts.FIRST_TO_UPDATE_ITSELF, MockHosts.STARTING_VERSION) ? undefined : () => MockHosts.installUpdate(line);
     const host: MockHost = { account: new MockAccount(), paceMs: MockHosts.PACE_MS, install, version: MockHosts.STARTING_VERSION, update };
@@ -103,6 +104,13 @@ export class MockHosts {
     if (host) Object.assign(host, { version: MockHosts.LATEST_VERSION, healthReport: undefined });
     for (const server of MockHosts.servers.get(line.trim()) ?? []) server.kill();
     MockHosts.servers.delete(line.trim());
+  }
+
+  // Goes through stage of Claude Code's installer, as a test may hold it back or have it fail
+  // (see MockEvents), for as long as it takes there.
+  private static async installStage(stage: InstallStage) {
+    const install = MockHosts.INSTALL.find((each) => each.stage === stage);
+    if (install !== undefined) await MockEvents.happens(install.event, install.ms);
   }
 
   // Installs the latest version on the host line says how to reach, and gives it, after which

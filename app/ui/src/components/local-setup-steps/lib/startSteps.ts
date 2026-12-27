@@ -33,11 +33,11 @@ export class StartSteps {
     if (state.step === 'docker') return { id: 'download', state: 'pending', title: "Download the container's image" };
     if (state.step === 'download') {
       const running: SetupStep = { id: 'download', state: 'running', title: "Downloading the container's image" };
-      if (state.size === undefined) return running;
+      if (state.size === undefined || state.received === undefined) return running;
       return { ...running, detail: `${StartSteps.megabytes(state.received)} of ${StartSteps.megabytes(state.size)} MB`, progress: state.received / state.size };
     }
     if (state.step === 'extract') return { id: 'download', state: 'running', title: "Extracting the container's image", ...StartSteps.sizeOf(state) };
-    if (state.step === 'failed' && state.at === 'download') return { id: 'download', state: 'failed', ...StartSteps.wordsOf(state.problem) };
+    if (state.step === 'failed' && state.at === 'download' && state.problem) return { id: 'download', state: 'failed', ...StartSteps.wordsOf(state.problem) };
     if (state.size === undefined) return { id: 'download', state: 'found', title: 'The container is already here' };
     return { id: 'download', state: 'done', title: "Downloaded the container's image", ...StartSteps.sizeOf(state) };
   }
@@ -45,7 +45,7 @@ export class StartSteps {
   private static start(state: LocalSetupState): SetupStep {
     if (state.step === 'start') return { id: 'start', state: 'running', title: 'Starting the container' };
     if (state.step === 'connected') return { id: 'start', state: 'done', title: 'The container is running' };
-    if (state.step === 'failed' && state.at === 'start') return { id: 'start', state: 'failed', ...StartSteps.wordsOf(state.problem) };
+    if (state.step === 'failed' && state.at === 'start' && state.problem) return { id: 'start', state: 'failed', ...StartSteps.wordsOf(state.problem) };
     return { id: 'start', state: 'pending', title: 'Start the container' };
   }
 

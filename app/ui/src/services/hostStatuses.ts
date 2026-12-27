@@ -11,7 +11,7 @@
 // (HostStatuses.Context), and a component that shows a host's status gets it with
 // HostStatuses.useHostStatuses.
 import { useContext } from 'react';
-import type { Host, HostStatus } from '../lib/bridge';
+import type { Host } from '../lib/bridge';
 import { ChangeNotifier } from '../lib/changeNotifier';
 import { ServiceContext } from '../lib/serviceContext';
 
@@ -21,7 +21,7 @@ export class HostStatuses {
   static readonly Context = ServiceContext.create<HostStatuses>();
 
   // Each host's status as the main process last said, by the host's ID.
-  private readonly statuses = new Map<number, HostStatus>();
+  private readonly statuses = new Map<number, string>();
   // The hosts Add a host or Reconnect has just reached, which count as connected until the
   // main process has tried to reach them.
   private readonly justReached = new Set<number>();
@@ -51,8 +51,9 @@ export class HostStatuses {
     return host.linux !== undefined && host.reach === undefined;
   }
 
-  // Whether the app can reach the host with the ID id.
-  statusOf(id: number): HostStatus {
+  // Whether the app can reach the host with the ID id: 'connected' while it can; 'connecting'
+  // while it tries because you asked, as with Retry; and 'offline' otherwise.
+  statusOf(id: number) {
     if (this.justReached.has(id)) return 'connected';
     return this.statuses.get(id) ?? 'offline';
   }
@@ -73,7 +74,7 @@ export class HostStatuses {
 
   // What the main process says of the host with the ID id: its status now. A try that
   // ends ends what reaching it stood in for (see reached).
-  private readonly take = (id: number, status: HostStatus) => {
+  private readonly take = (id: number, status: string) => {
     this.statuses.set(id, status);
     if (status !== 'connecting') this.justReached.delete(id);
     this.changes.notify();
