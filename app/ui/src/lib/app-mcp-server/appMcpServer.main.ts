@@ -27,7 +27,7 @@
 // such as mcp__floqix__report_artifact.
 //
 // Every session's claude starts with one (see args, among ClaudeStart's in
-// src/components/claude-input/lib/tab-claude/claude-start/claudeStart.main.ts), and TabClaude
+// src/components/claude-input/lib/tab-claude-manager/claude-start/claudeStart.main.ts), and TabClaude
 // hands it each of its messages (see answer). The Skills page lists the server as one that
 // comes with the app, with what it's for (see DESCRIPTION), which is why it's here rather than
 // with TabClaude.
@@ -176,14 +176,14 @@ export class AppMcpServer {
   // The tool of the server's that claude asks to use by the name it knows it by (name), when
   // it's one that needs your permission each time, and says what the chat asks you (see asks
   // in AppMcpTool), or undefined for any other, which the chat asks about in claude's words.
-  toolThatAsks(name: string | undefined) {
+  toolThatAsks(name?: string) {
     return this.tools.find((tool) => tool.asks && AppMcpServer.nameToClaude(tool) === name);
   }
 
   // What the server answers an MCP message (message) that claude sends the server named name.
   // One for a server the app doesn't run is answered with an error, as the Agent SDK answers
   // one, so claude doesn't wait on it for ever.
-  answer(name: string | undefined, message: JsonRpcMessage) {
+  answer(message: JsonRpcMessage, name?: string) {
     const { reply } =
       name === AppMcpServer.NAME
         ? this.messages.handle(new McpMessageInput(message))

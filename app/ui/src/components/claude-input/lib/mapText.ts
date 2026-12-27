@@ -41,7 +41,7 @@ export class MapText {
 
   // How full the conversation's context window is, as the map says it at its root, such
   // as "20.0k tokens in context", or nothing before Claude's first answer says.
-  static contextText(context: ContextReading | undefined) {
+  static contextText(context?: ContextReading) {
     return context ? `${MapText.tokenCount(context.used)} tokens in context` : '';
   }
 
@@ -83,7 +83,7 @@ export class MapText {
   // subagent has made (made), when it says more: "3", or "3 of 14 shown". While the
   // subagent works (working), the calls it's making are still on their way, so the
   // extension says so only when more than ten are missing.
-  static callCount(shown: number, made: number | undefined, working: boolean) {
+  static callCount(shown: number, working: boolean, made?: number) {
     return made !== undefined && made - shown > (working ? 10 : 0) ? `${shown} of ${made} shown` : String(shown);
   }
 

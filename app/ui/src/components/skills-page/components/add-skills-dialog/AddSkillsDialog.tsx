@@ -71,7 +71,7 @@ export function AddSkillsDialog({ open, folder, added, onClose, onAdd, onChooseA
   const [openCopies, setOpenCopies] = useState<string | null>(null);
   const spin = LoopAnimation.useSpin<SVGSVGElement>();
 
-  const found = new FoundSkills(search?.skills ?? [], added, picked, copies);
+  const found = new FoundSkills(search?.skills ?? [], added, copies, picked);
   const { groups } = found;
   const chosen = found.chosen();
 

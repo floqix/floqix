@@ -32,7 +32,7 @@ export class HostAvailability {
 
     return (id: number): Availability => {
       const health = healths.healthOf(id)?.status;
-      return id === LocalMachine.ID ? AvailabilityStatus.ofLocalMachine(health) : AvailabilityStatus.of(statuses.statusOf(id), health, signIns.canWorkOn(id));
+      return id === LocalMachine.ID ? AvailabilityStatus.ofLocalMachine(health) : AvailabilityStatus.of(statuses.statusOf(id), signIns.canWorkOn(id), health);
     };
   }
 

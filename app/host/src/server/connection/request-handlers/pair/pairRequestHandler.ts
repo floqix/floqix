@@ -11,7 +11,7 @@ export class PairRequestHandler extends RequestHandler {
   private readonly pairing: Pairing | undefined;
   private readonly log: (message: string) => void;
 
-  constructor(pairing: Pairing | undefined, log: (message: string) => void) {
+  constructor(log: (message: string) => void, pairing?: Pairing) {
     super();
     this.pairing = pairing;
     this.log = log;

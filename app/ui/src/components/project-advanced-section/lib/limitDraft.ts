@@ -17,7 +17,7 @@ export class LimitDraft {
   }
 
   // The one for the limit a project has (limit), or undefined for none.
-  static of(limit: number | undefined) {
+  static of(limit?: number) {
     return new LimitDraft(limit !== undefined, String(limit ?? LimitDraft.STARTS_AT));
   }
 

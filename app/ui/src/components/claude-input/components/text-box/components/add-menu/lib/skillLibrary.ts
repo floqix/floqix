@@ -22,12 +22,12 @@ export class SkillLibrary {
   // The library for the menu that calls it, made once for it, which draws the menu again
   // each time a read changes what it has. It reads the skills for folder as the chat
   // opens, and again whenever folder changes. onHost says whether folder is on a host.
-  static useSkillLibrary(folder: string | undefined, onHost: boolean): SkillLibrary {
+  static useSkillLibrary(onHost: boolean, folder?: string): SkillLibrary {
     const made = useRef<SkillLibrary | null>(null);
     made.current ??= new SkillLibrary();
     const library = made.current;
     ChangeNotifier.useChanges(library.changes);
-    useEffect(() => library.readFor(folder, onHost), [folder, onHost]);
+    useEffect(() => library.readFor(onHost, folder), [folder, onHost]);
     return library;
   }
 
@@ -44,7 +44,7 @@ export class SkillLibrary {
   // Reads the skills again, for the folder the session works in.
   readonly read = () => {
     window.skills
-      .forSession(this.folder, this.onHost)
+      .forSession(this.onHost, this.folder)
       .then((list) => {
         this.change({ skills: list, failed: false });
       })
@@ -55,7 +55,7 @@ export class SkillLibrary {
   };
 
   // Reads the skills for the session working in folder, which later reads are for too.
-  private readFor(folder: string | undefined, onHost: boolean) {
+  private readFor(onHost: boolean, folder?: string) {
     this.folder = folder;
     this.onHost = onHost;
     this.read();

@@ -14,7 +14,7 @@ export class ProjectAccessWords {
 
   // The words for access, among all your projects and hosts.
   constructor(access: ProjectAccess, projects: Project[], hosts: Host[]) {
-    const hostOf = (project: Project | undefined) => hosts.find((host) => host.id === project?.hostId);
+    const hostOf = (project?: Project) => hosts.find((host) => host.id === project?.hostId);
     this.reader = projects.find((project) => project.id === access.readerId);
     this.project = projects.find((project) => project.id === access.projectId);
     this.readerHost = hostOf(this.reader);

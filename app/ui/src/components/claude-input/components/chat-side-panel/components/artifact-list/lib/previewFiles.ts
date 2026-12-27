@@ -10,7 +10,7 @@ export class PreviewFiles {
   // file, an absolute path, from folder, the chat's, when it's in it, such as
   // mockups/pricing.html for /home/me/project/mockups/pricing.html in /home/me/project;
   // else the absolute path, as for a chat in no project (folder undefined).
-  static fromFolder(file: string, folder: string | undefined) {
+  static fromFolder(file: string, folder?: string) {
     if (!folder) return file;
     const base = folder.replace(/[\\/]+$/, '');
     const rest = file.slice(base.length + 1);

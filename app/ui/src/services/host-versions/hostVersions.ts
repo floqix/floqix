@@ -63,7 +63,7 @@ export class HostVersions {
 
   // The version that the host with the ID id has an update to, or undefined when it has none.
   updateOf(id: number): string | undefined {
-    return HostUpdate.availableFor(this.versionOf(id), this.latestVersion);
+    return HostUpdate.availableFor(this.latestVersion, this.versionOf(id));
   }
 
   // How many of hosts have an update.

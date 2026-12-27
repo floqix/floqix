@@ -96,6 +96,11 @@ export class RequestParams {
     return folder;
   }
 
+  // The same, or undefined when the request leaves it out.
+  folderIfAny() {
+    return this.params.folder === undefined ? undefined : this.folder();
+  }
+
   signal() {
     if (this.params.signal === undefined) return undefined;
     const known = Protocol.SIGNALS.find((each) => each === this.params.signal);

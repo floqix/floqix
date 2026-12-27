@@ -49,6 +49,6 @@ export class Setup {
     const hostKey = await Setup.authorizeOn(host, key, code);
     const port = await host.port();
     if (code) Setup.printReady(host.name, port);
-    else await HostLine.print(host.name, env.FLOQIX_NAME, port, hostKey);
+    else await HostLine.print(host.name, port, hostKey, env.FLOQIX_NAME);
   }
 }

@@ -1,5 +1,5 @@
 // How the chat names the steps Claude takes on the way to an answer (see
-// src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts for what a step is): what each tool
+// src/components/claude-input/lib/tab-claude-manager/tab-claude/claude-steps/claudeSteps.main.ts for what a step is): what each tool
 // call did, in the words a person would use ("Read a.ts", "Searched for TODO"), whether
 // it's still under way, and whether it failed. Grouping a turn's steps is MessageList's,
 // and summing up a run of tool calls is StepRun's.
@@ -21,7 +21,7 @@ import { StepLabelInput } from './step-label-handlers/stepLabelInput.ts';
 export class StepLabels {
   // The path a file Claude changes (step, a write) is named by: from the folder Claude
   // works in (cwd), as pathInFolder gives it.
-  static writePath(step: ToolStep, cwd: string | undefined) {
+  static writePath(step: ToolStep, cwd?: string) {
     const called = step.input?.file_path;
     return FilePaths.pathInFolder(step.file?.path ?? (typeof called === 'string' ? called : ''), cwd);
   }
@@ -58,7 +58,7 @@ export class StepLabels {
   // while it runs, and "Read a.ts" for the moment a finished one stays on the row. A file
   // Claude changes is named by its path from the folder Claude works in (cwd), as its
   // own row names it ("Editing src\a.ts").
-  static liveStepText(step: ToolStep, cwd: string | undefined) {
+  static liveStepText(step: ToolStep, cwd?: string) {
     const label = StepLabels.stepLabel(step);
     if (!label) return StepLabels.toolName(step).tool;
     const verb = StepLabels.stepVerb(step, label);

@@ -6,7 +6,7 @@ import { MockRequestOutput } from '../mockRequestOutput.main.ts';
 export class KillMockRequestOutput extends MockRequestOutput {
   private readonly running: MockHostClaude | MockClaudeInstaller | undefined;
 
-  constructor(running: MockHostClaude | MockClaudeInstaller | undefined) {
+  constructor(running?: MockHostClaude | MockClaudeInstaller) {
     super();
     this.running = running;
   }

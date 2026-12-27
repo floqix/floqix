@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the MCP servers that come with the app, its system MCP servers, which every
 // chat's claude starts with (see TabClaude in claude-input's
-// lib/tab-claude/tabClaude.main.ts), as the Skills page lists them. For now there's one,
+// lib/tab-claude-manager/tab-claude/tabClaude.main.ts), as the Skills page lists them. For now there's one,
 // floqix, which gives Claude the tools to report what it made in the chat, to list and read
 // your sessions, and to work with your tasks (see AppMcpServer in
 // src/lib/app-mcp-server/appMcpServer.main.ts).
