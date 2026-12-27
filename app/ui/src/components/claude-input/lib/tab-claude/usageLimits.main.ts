@@ -42,7 +42,7 @@ export class UsageLimits {
 
   // How much of your plan is used, by the last report (see reading).
   latest() {
-    return UsageLimits.reading(this.info, this.at);
+    return UsageLimits.reading(this.at, this.info);
   }
 
   // How much of your plan is used, from the last report of it claude made during a turn
@@ -50,7 +50,7 @@ export class UsageLimits {
   // names, with how much of it is used, when it resets and its state (see PlanLimit),
   // and readAt. Undefined when claude made no report, or one with no limit in it, as a
   // claude signed in with an API key, which has no plan limits, makes.
-  static reading(info: RateLimitInfo | undefined, readAt: number): PlanUsage | undefined {
+  static reading(readAt: number, info?: RateLimitInfo): PlanUsage | undefined {
     if (!info) return undefined;
     const limits = UsageLimits.windowsOf(info)
       .filter((reading) => UsageLimits.isPlanLimit(info, reading))
