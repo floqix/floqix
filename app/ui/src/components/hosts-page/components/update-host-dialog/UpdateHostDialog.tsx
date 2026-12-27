@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
 import { Dialog, DialogClose, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import { StepLine } from '@/components/StepLine';
 import type { Host, LocalSetupState } from '@/lib/bridge';
 import { HostLine } from '@/lib/hostLine';
 import { HostStatuses } from '@/services/hostStatuses';
 import { HostVersions } from '@/services/host-versions/hostVersions';
-import type { HostListing } from '../../lib/HostListing';
+import type { HostListing } from '../../lib/interfaces/HostListing';
 import { CommandUpdate } from './components/CommandUpdate';
 import { InPlaceUpdate } from './components/InPlaceUpdate';
 import { LocalUpdate } from './components/LocalUpdate';
@@ -24,14 +24,16 @@ import { RestartWait } from './lib/restartWait';
 // again (CommandUpdate). Each says first what updating stops, warning while Claude is working
 // there, and what it keeps (WhatItStops), and ends once the app has connected to the host again,
 // on the latest version. The dialog can be closed while a remote host updates, which goes on
-// there.
+// there. When it closes, the focus goes back to Update to, or once that has gone, as the host is
+// up to date, to returnFocusTo.
 interface UpdateHostDialogProps {
   listing: HostListing & { host: Host };
   latest: string;
+  returnFocusTo: RefObject<HTMLElement | null>;
   onOpenChange: (open: boolean) => void;
 }
 
-export function UpdateHostDialog({ listing, latest, onOpenChange }: UpdateHostDialogProps) {
+export function UpdateHostDialog({ listing, latest, returnFocusTo, onOpenChange }: UpdateHostDialogProps) {
   const { host, name, version } = listing;
   const connected = HostStatuses.useHostStatuses().statusOf(host.id) === 'connected';
   const updatesItself = HostVersions.useHostVersions().updatesItself(host.id);
@@ -55,7 +57,7 @@ export function UpdateHostDialog({ listing, latest, onOpenChange }: UpdateHostDi
   }
 
   return (
-    <Dialog open onOpenChange={onOpenChange} title={`Update ${name}`} description={description} wide={!local} closeDisabled={busy}>
+    <Dialog open onOpenChange={onOpenChange} title={`Update ${name}`} description={description} wide={!local} closeDisabled={busy} returnFocusTo={returnFocusTo}>
       <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-5 pt-0 pb-3 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
         {upToDate ? (
           <div role="status" className="flex flex-col">

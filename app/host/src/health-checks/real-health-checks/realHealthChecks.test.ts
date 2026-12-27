@@ -5,15 +5,20 @@ import { MockClaudeCli } from '../../claude-cli/mock-claude-cli/mockClaudeCli.ts
 import { Testing } from '../../testing.ts';
 import { RealHealthChecks } from './realHealthChecks.ts';
 
-test('finds nothing wrong where every check passes', async () => {
+test('says what each check found where all is well', async () => {
   // Given
   const checks = new RealHealthChecks({ dataDir: Testing.tempFolder(), memory: false, claude: new MockClaudeCli('API provider: AWS Bedrock') });
 
   // When
-  const problems = await checks.problems();
+  const results = await checks.run();
 
   // Then
-  assert.deepEqual(problems, []);
+  assert.deepEqual(results.map(({ check, problem }) => [check, problem]), [
+    ['process', undefined],
+    ['disk', undefined],
+    ['claude-code', undefined],
+    ['sign-in', undefined],
+  ]);
 });
 
 test('finds everything that’s wrong, not only the first', async () => {
@@ -21,8 +26,8 @@ test('finds everything that’s wrong, not only the first', async () => {
   const checks = new RealHealthChecks({ dataDir: path.join(Testing.tempFolder(), 'missing'), memory: false, claude: new MockClaudeCli() });
 
   // When
-  const problems = await checks.problems();
+  const results = await checks.run();
 
   // Then
-  assert.deepEqual(problems.map(({ check }) => check), ['disk', 'claude']);
+  assert.deepEqual(results.filter(({ problem }) => problem).map(({ check }) => check), ['disk', 'sign-in']);
 });

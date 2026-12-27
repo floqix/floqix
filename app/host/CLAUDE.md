@@ -50,7 +50,7 @@ The host server runs claude for the app, each claude a process the app names, an
 - When the app asks (`install`), it installs Claude Code, running Anthropic's installer as it runs a claude (see "Installing Claude Code"). A server from before that says it has no such method, so `Protocol.VERSION` didn't change for it either, and the app then says where to update it. Only an SSH host is likely to have one, as an older image has Claude Code in it.
 - It reads the pages Claude makes for the user to look at, its previews, for the app to show (`previewPage`): only a file whose name ends in `.html` or `.htm`, up to 20 MB. A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app says that the host needs updating.
 - It says what's at a project's folder (`checkFolder`): a folder, a file or nothing, which New project asks of a project's folder on an SSH host before it adds the project, as claude can't start in one that isn't there (`src/projectFolder.ts`). A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app then takes the folder as typed.
-- It says how its host is (`health`), which it finds out by itself (see "Health checks"). A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app then knows only whether it can reach the host.
+- It says how its host is (`health`), which it finds out by itself (see "Health checks"). A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app then knows only whether it can reach the host. One from before it said what each check found leaves that out (`results`), and the app then knows only which checks fail.
 - It lists the events that its event bus has received (`busEvents`), for the app's Performance page (see "The events it has received"). A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app then lists none of that host's events.
 - It updates itself to the latest version when the app asks (`update`), as Update on the app's Hosts page does (see "Updating itself"), and says in `hello` that it can (`updatesItself`). A server from before that leaves it out, so `Protocol.VERSION` didn't change for it, and the app then shows the command that updates it.
 - When it stops, as on `docker stop`, as it updates itself, or as the host reboots, it ends every claude, and marks each as lost with it (`lost`). If it's killed instead, the next server marks the ones that were running. The app then says that claude exited as the container stopped, or the host server on an SSH host, rather than which code it exited with.
@@ -115,7 +115,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 - `projectFolder.ts`: what's at a project's folder, as `checkFolder` answers.
 - `hostHealth.ts`: how this host is, as `health` answers: when the health checks run, and what they last found (see "Health checks").
 - `health-checks/`: the health checks: trying each thing (`real-health-checks/realHealthChecks.ts`), and the mock of them that the tests run (`mockHealthChecks.ts`), with the base class they share. With the first:
-  - `machineChecks.ts`: checking the disks (`diskCheck.ts`) and the memory (`memoryCheck.ts`), in a program of their own (`healthProgram.ts`).
+  - `machineChecks.ts`: checking the disks (`diskCheck.ts`, with `disk.ts`, how much of one is free) and the memory (`memoryCheck.ts`), in a program of their own (`healthProgram.ts`).
   - `claudeCheck.ts`: checking claude, by what it says of its sign-in (`authStatus.ts`), and by connecting to the server it uses (`apiEndpoint.ts`).
   - `programOutput.ts`: what a program that a check runs printed, and how it ended.
 - `serverEnvironment.ts`: the environment that the programs the server runs get.
@@ -204,16 +204,23 @@ The app's Skills page lists the skills in each project's own `.claude/skills`, w
 
 As the user asked, the app knows whether a session would work on a host, not only whether it can reach it. Each host checks itself, every five minutes and at once when something goes wrong in a chat there, and the app asks each for what it last found. Whether a host answers at all, and what a chat runs into there, are for the app to find out (see "How each host is" in `app/ui/src/lib/CLAUDE.md`).
 
-The server answers `health` with the names of the checks that fail (`HealthCheckName` in `src/protocol.ts`), the same ones in a container and on an SSH host:
+The checks are the same in a container and on an SSH host:
 
 - `claude`: `claude auth status` says that it's signed in, and the server that claude uses, Anthropic's, or the proxy or gateway it's set to go through, accepts a connection.
 - `disk`: the disks of the home folder, `CLAUDE_CONFIG_DIR` and the server's records have 1 GB and 1% of their inodes free, and a file can be written among the records and in the temporary folder. That one only has to take the file, as many systems keep it in memory, where it's never big.
 - `memory`: 256 MB is left, of the machine's, or of what the container may use. Only Linux says, so it isn't checked on the local machine.
 - `process`: a program can start and end. It's the one that checks the disks and the memory, so that a disk that hangs never hangs the server.
 
+The server answers `health` with the names of those that fail (`HealthCheckName` in `src/protocol.ts`), and with what each found (`HealthCheckResult`), which a host's page in the app shows (see `app/ui/src/components/hosts-page/CLAUDE.md`):
+
+- `claude` comes to three results there: `claude-code`, that it's installed and says whether it's signed in; `sign-in`; and `api`, that the server it uses accepts a connection.
+- A result has what the check measured, such as how much of the disk is free, and when it failed, a kind of problem, for the app to put in its own words, and why, in the server's. The app has no words for a failure that no kind names (`not-working`), such as a program that couldn't start, so it shows the server's.
+- The disk's is of the one with a problem, or else of the one with the least free.
+- A check that couldn't be tried has no result, such as `sign-in` where there's no Claude Code, or `disk` when no program can start. So a missing result never means that the check passed.
+
 How it goes:
 
-- As the user asked, no check sends Claude a message, and nothing finds out why claude doesn't work. The reasons that the checks do give go to the server's log, once each. So they can't tell whether Anthropic accepts the sign-in, as `claude auth status` reads the one that's saved. A chat can, and so can the app, which asks as you open the Hosts page or reconnect (see "Signing Claude in").
+- As the user asked, no check sends Claude a message to find out why claude doesn't work: they say no more than what each ran into. That goes to the server's log too, once each. So they can't tell whether Anthropic accepts the sign-in, as `claude auth status` reads the one that's saved. A chat can, and so can the app, which asks as you open the Hosts page or reconnect (see "Signing Claude in").
 - Don't add a check that uses the sign-in, such as one that asks for the usage: claude renews one that's about to expire, and until Claude Code 2.1.352, stopping it as it did could sign the host out. For the same reason, the server never stops a `claude auth status`, however long it takes, nor does the app the claude it asks for the usage.
 - The checks run in rounds, while an app that has asked is connected. A round that fails is tried again after five seconds, and counts once three in a row have failed, so that a blip changes nothing. While the host is unhealthy, there's one a minute, and one that passes puts it right.
 - A round that the app asks for (`now`) counts by itself. The server also has one run, once a minute at most, when it can't store an event of a claude (`ProcessEventLostEvent`), as on a full disk, as the chat only goes quiet then.
@@ -455,7 +462,7 @@ Run the tests and the type check, here and in the toolbox (see "Working on the s
 - the image has no Claude Code, and the host server, asked to start a claude, says so;
 - the host server installs Claude Code with Anthropic's own installer, which downloads it for real, so the check needs the internet;
 - Claude Code runs then: `claude --version`, `claude -p hi`, which says it isn't signed in, and claude's interactive screen, given a terminal by `script`;
-- the host server checks its own health, and finds that only `claude` fails, as it isn't signed in;
+- the host server checks its own health, and finds that only `claude` fails, as it isn't signed in, with a result for each check;
 - the `claude` user installs a package with `sudo`, without a password, and has `sudo` in the container that setup creates too;
 - the host server runs claude for a connection and sends what it does, and sends the same events again to a second connection;
 - a claude started with a plugin that the app gives has the plugin's skill, and the plugin goes once the app forgets the process;
@@ -482,7 +489,7 @@ After a change to `site/host.sh`, `packaging/ssh-host/`, or what setup does, run
 
 - the user an earlier version created is replaced, and the server and its SSH server run as `dev`, whose name stays theirs, from boot;
 - the app's key logs in to `connect` alone: no other command, no forwarding, no other key, and no other user;
-- the server checks the host's health, and finds that only `claude` fails, as there's no Claude Code yet;
+- the server checks the host's health, and finds that only `claude` fails, as there's no Claude Code yet, with a result for each check it could try;
 - the server's store of its event bus's events works there, and has none yet;
 - set up again for a second app, the server goes on as it was, and pairs with that app once;
 - the server updates itself in place when the app asks, here to a version packed from your copy, and goes on as it was when it's then set up again with that version;

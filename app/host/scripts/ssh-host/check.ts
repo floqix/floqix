@@ -10,6 +10,7 @@
 // it ends, as what the container's check makes does.
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import type { Requests } from '../../src/interfaces/Requests.ts';
 import { Pairing } from '../../src/pairing.ts';
 import { Protocol } from '../../src/protocol.ts';
 import { Testing } from '../../src/testing.ts';
@@ -81,7 +82,10 @@ async function main(name: string, distribution: string) {
   });
 
   await CheckStep.run('checks its own health, which only claude fails, as there’s no Claude Code yet', () => {
-    assert.deepEqual(host.ask([HELLO, CHECK_NOW], 5)[1], { id: 2, result: { report: { failed: ['claude'], secondsAgo: 0 } } });
+    // The server's answer to health.
+    const { result } = host.ask([HELLO, CHECK_NOW], 5)[1] as { result?: Requests['health']['result'] };
+    const found = result?.report?.results?.map(({ check, problem }) => `${check}: ${problem ?? 'passes'}`);
+    assert.deepEqual([result?.report?.failed, found], [['claude'], ['process: passes', 'disk: passes', 'memory: passes', 'claude-code: not-installed']]);
   });
 
   await CheckStep.run('stores the events that its event bus receives, of which there are none yet', () => {

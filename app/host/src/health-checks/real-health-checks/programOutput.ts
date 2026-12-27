@@ -14,6 +14,11 @@ export class ProgramOutput {
     this.signal = signal;
   }
 
+  // How it ended, in words that go after its name, such as "exited with code 1".
+  ending() {
+    return this.signal ? `was terminated by ${this.signal}` : `exited with code ${this.code}`;
+  }
+
   // The output of child, a program just started, once it has ended, or a rejection with why it
   // couldn't start. It gets no input.
   static of(child: ChildProcess) {
