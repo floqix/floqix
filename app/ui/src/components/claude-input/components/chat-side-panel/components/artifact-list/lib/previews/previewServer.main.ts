@@ -43,7 +43,7 @@ export class PreviewServer {
   // The previews that have a URL, by its path.
   private readonly previews = new Map<string, PreviewRequest>();
   // The server, once the first URL has been asked for, listening or about to.
-  private listening: Promise<http.Server> | undefined;
+  private listening?: Promise<http.Server>;
 
   constructor(read: (request: PreviewRequest) => Promise<PreviewPage>) {
     this.read = read;

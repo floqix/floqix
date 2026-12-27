@@ -1,4 +1,4 @@
-import type { KeyboardEvent, RefObject } from 'react';
+import { createRef, type KeyboardEvent } from 'react';
 import { ArrowLeft, ExternalLink, Refresh } from '@mynaui/icons-react';
 import { SidePanelCorner } from '@/components/claude-input/components/chat-side-panel/lib/sidePanelCorner';
 import { IconButton } from '@/components/common/IconButton';
@@ -40,10 +40,10 @@ function unshownNote(shown: string, page?: PreviewPage, host?: Host) {
 // reduced motion.
 interface PreviewViewProps {
   preview: PreviewArtifact & { reportedAt: number; editedAt?: number };
-  folder: string | undefined;
+  folder?: string;
   host?: Host;
   shown: boolean;
-  backArrow: RefObject<HTMLButtonElement | null>;
+  backArrow: ReturnType<typeof createRef<HTMLButtonElement>>;
   onBack: () => void;
 }
 

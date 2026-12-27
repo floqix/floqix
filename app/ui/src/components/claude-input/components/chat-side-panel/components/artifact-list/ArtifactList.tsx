@@ -55,10 +55,10 @@ function counted(count: number, noun: string) {
 // preview's view is open, the list stays where it is under it, unseen.
 interface ArtifactListProps {
   artifacts: ReportedArtifact[];
-  cwd: string | undefined;
+  cwd?: string;
   host?: Host;
   shown: boolean;
-  previewing: string | undefined;
+  previewing?: string;
   onPreview: (key?: string) => void;
 }
 

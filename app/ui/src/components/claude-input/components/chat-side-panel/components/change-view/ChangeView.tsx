@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import { createRef, useRef, useState, type KeyboardEvent } from 'react';
 import { SidePanelCorner } from '@/components/claude-input/components/chat-side-panel/lib/sidePanelCorner';
 import { LineCounts } from '@/components/claude-input/components/LineCounts';
 import { PermissionButtons } from '@/components/claude-input/components/permission-buttons/PermissionButtons';
@@ -35,12 +35,12 @@ import { AnswerNote } from './components/AnswerNote';
 // under it where there's no room.
 interface ChangeViewProps {
   asked: AskedChange;
-  request: PermissionRequest | undefined;
+  request?: PermissionRequest;
   answering: boolean;
-  error: string | undefined;
+  error?: string;
   shown: boolean;
   covering: boolean;
-  boxRef: RefObject<HTMLDivElement | null>;
+  boxRef: ReturnType<typeof createRef<HTMLDivElement>>;
   onAnswer: (decision: PermissionDecision) => void;
 }
 
