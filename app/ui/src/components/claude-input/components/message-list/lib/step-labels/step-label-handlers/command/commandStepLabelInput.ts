@@ -2,8 +2,8 @@
 import { StepLabelInput } from '../stepLabelInput.ts';
 
 export class CommandStepLabelInput extends StepLabelInput {
-  readonly description: string | undefined;
-  readonly command: string | undefined;
+  readonly description?: string;
+  readonly command?: string;
 
   constructor(given: StepLabelInput) {
     super(given.step);

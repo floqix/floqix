@@ -48,7 +48,9 @@ const NAME = { selector: 'input', name: 'Name' };
 const DESCRIPTION = { selector: '[role="textbox"]', name: 'Description' };
 // What the list of a task's skills says once it has tried to read them: that it couldn't,
 // with no claude to ask, or, with the mock claude, that the task names none. A screenshot
-// waits for it, as how long that takes changes from one run to the next.
+// waits for it, as how long that takes changes from one run to the next, and so does a click
+// on a button at the page's foot, such as the + or Create task: what the page then says of the
+// skills its project gives Claude can take a second line, which moves the foot down.
 const SKILLS_READ = /^(Couldn't read the skills Claude has|None named yet)/;
 
 // The button that creates a task, on the page New task opens and in the table's last row,
@@ -230,7 +232,8 @@ function imageTile(name: string) {
   return { selector: 'button', name: `Open ${name}` };
 }
 
-// Opens the page New task opens, from anywhere in app, and writes a task for Garden on it.
+// Opens the page New task opens, from anywhere in app, and writes a task for Garden on it, ready
+// for a click on Create task.
 async function writeTask(app: App) {
   await app.click(TASKS_ROW);
   await app.click(NEW_TASK);
@@ -242,6 +245,7 @@ async function writeTask(app: App) {
   await app.click({ selector: 'button', name: 'No project' });
   await app.click({ selector: '[role="menuitemradio"]', name: 'Garden' });
   await app.waitUntilGone({ selector: '[role="menu"]' });
+  await app.find({ pattern: SKILLS_READ });
 }
 
 // Claude working on T-1 once it has picked it up: it reads the garden's notes, sets the
@@ -767,7 +771,6 @@ test("Ctrl+Enter creates the task too, even on its project's button, which has t
   const app = await garden(t).startApp();
   await writeTask(app);
   // Reading what Garden gives Claude leaves the focus there too.
-  await app.find({ pattern: SKILLS_READ });
   await app.waitForFocus({ selector: 'button', name: 'Garden', within: { selector: 'form' } });
 
   // When
@@ -787,12 +790,12 @@ test('Create task asks for a name when the task has none', { timeout: TIMEOUT },
   await app.waitForFocus(NAME);
   await app.click(DESCRIPTION);
   await app.type('Water each bed until the soil is damp all the way down.');
+  await app.find({ pattern: SKILLS_READ });
 
   // When
   await app.click(CREATE_TASK);
   await app.find({ name: 'Give the task a name.' });
   await app.waitForFocus(NAME);
-  await app.find({ pattern: SKILLS_READ });
 
   // Then
   Screenshots.check({ 'tasks-no-name': await app.screenshot() });
@@ -841,6 +844,7 @@ test("Cancel discards what you've written of a new task", { timeout: TIMEOUT }, 
   await app.click(NEW_TASK);
   await app.waitForFocus(NAME);
   await app.type('Water the new beds');
+  await app.find({ pattern: SKILLS_READ });
 
   // When
   await app.click({ selector: 'button', name: 'Cancel' });
@@ -1084,12 +1088,12 @@ test("Start on a task's page has Claude pick the task up, and turns into Open se
   const app = await gardenTasks(t, { claude: [WATERING] });
   await app.click(taskName('Water the new beds'));
   await app.waitForFocus(DESCRIPTION);
+  await app.find({ pattern: SKILLS_READ });
 
   // When
   await app.click(START);
   await app.find(OPEN_SESSION);
   await app.find({ name: 'Projects, 1 unread' });
-  await app.find({ pattern: SKILLS_READ });
 
   // Then
   Screenshots.check({ 'tasks-started-on-page': await app.screenshot() });
@@ -1100,6 +1104,7 @@ test("Open session on a task's page opens the session Claude picked it up in", {
   const app = await gardenTasks(t, { claude: [WATERING] });
   await app.click(taskName('Water the new beds'));
   await app.waitForFocus(DESCRIPTION);
+  await app.find({ pattern: SKILLS_READ });
   await app.click(START);
   await app.find({ name: 'Projects, 1 unread' });
 
@@ -1308,7 +1313,6 @@ test("an image pasted into a new task's description shows over it", { timeout: T
   // When
   await app.pasteImage(DESCRIPTION, 'beds.png', RampImage.up());
   await app.find(imageTile('beds.png'));
-  await app.find({ pattern: SKILLS_READ });
 
   // Then
   Screenshots.check({ 'tasks-image-pasted': await app.screenshot() });
@@ -1324,13 +1328,13 @@ test("images are picked with the + and dropped on a task's page, which says what
   await app.click(TASKS_ROW);
   await app.click({ selector: 'button', name: 'Water the new beds' });
   await app.waitForFocus(DESCRIPTION);
+  await app.find({ pattern: SKILLS_READ });
 
   // When
   await app.chooseFiles([plan], () => app.click({ name: 'Add images' }));
   await app.find(imageTile('bed-plan.png'));
   await app.dropFiles(DESCRIPTION, [shed, rota]);
   await app.find(imageTile('shed.png'));
-  await app.find({ pattern: SKILLS_READ });
 
   // Then
   Screenshots.check({ 'tasks-images-added': await app.screenshot() });
@@ -1345,7 +1349,6 @@ test("clicking a task's image shows it large", { timeout: TIMEOUT }, async (t) =
   // When
   await app.click(imageTile('beds.png'));
   await app.find({ selector: '[role="dialog"] img' });
-  await app.find({ pattern: SKILLS_READ });
 
   // Then
   Screenshots.check({ 'tasks-image-large': await app.screenshot() });

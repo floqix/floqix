@@ -3,6 +3,7 @@ import { StepLabel } from '../stepLabel.ts';
 import { StepLabelHandler } from '../stepLabelHandler.ts';
 import type { StepLabelInput } from '../stepLabelInput.ts';
 import { WebFetchStepLabelInput } from './webFetchStepLabelInput.ts';
+import { WebStepIcon } from '../step-icon/webStepIcon.ts';
 
 export class WebFetchStepLabelHandler extends StepLabelHandler {
   isMatch(given: StepLabelInput) {
@@ -11,6 +12,6 @@ export class WebFetchStepLabelHandler extends StepLabelHandler {
 
   handle(given: StepLabelInput) {
     const input = new WebFetchStepLabelInput(given);
-    return new StepLabel({ done: 'Fetched', live: 'Fetching', icon: 'web' }, input.site || 'URL', input.url);
+    return new StepLabel({ done: 'Fetched', live: 'Fetching', icon: new WebStepIcon() }, input.site || 'URL', input.url);
   }
 }

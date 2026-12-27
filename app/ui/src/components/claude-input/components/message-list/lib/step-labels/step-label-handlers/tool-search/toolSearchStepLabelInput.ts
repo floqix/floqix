@@ -3,7 +3,7 @@
 import { StepLabelInput } from '../stepLabelInput.ts';
 
 export class ToolSearchStepLabelInput extends StepLabelInput {
-  readonly query: string | undefined;
+  readonly query?: string;
   readonly names: string[];
 
   constructor(given: StepLabelInput) {
