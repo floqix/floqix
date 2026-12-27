@@ -22,11 +22,11 @@ export class ComponentCrops {
   // from the one in its folder, a sentence each. On a system other than Windows, only that
   // each component's folder is there, as the crops can't be cut there.
   static problems(name: string, reference: Buffer, crops: MeasuredCrop[]) {
-    const image = process.platform === ComponentCrops.SYSTEM ? Png.decode(reference) : undefined;
+    const image = ComponentCrops.cutHere() ? Png.decode(reference) : undefined;
     return crops.flatMap((crop) => {
       const folder = path.join(ComponentCrops.COMPONENTS, crop.component);
       if (!fs.existsSync(folder)) return [`${name} is cropped for app/ui/src/components/${crop.component}, which isn't a folder.`];
-      if (!image) return [];
+      if (!image || !crop.box) return [];
       const relative = path.join(crop.component, 'screenshots', `${crop.name}.png`);
       const file = path.join(ComponentCrops.COMPONENTS, relative);
       const cut = ComponentCrops.cut(image, crop.box);
@@ -38,6 +38,11 @@ export class ComponentCrops {
       const now = fs.existsSync(file) ? `${shown} isn't cut as it is now from ${name}` : `There's no ${shown}, cut from ${name}`;
       return [`${now}. The new crop is in results/crops/${relative.split(path.sep).join('/')}.`];
     });
+  }
+
+  // Whether crops are cut on this system, so whether a test measures where they are.
+  static cutHere() {
+    return process.platform === ComponentCrops.SYSTEM;
   }
 
   // The part of image within box, with MARGIN around it, as far as the image reaches.

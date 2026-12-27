@@ -46,7 +46,7 @@ A screenshot is taken once the page has stopped changing: three in a row, half a
 As the user asked, each component's folder has a `screenshots/` folder of crops of the reference screenshots, one for each way it can look (see "A component's screenshots" in `app/ui/CLAUDE.md`). The test whose screenshot shows a state asks for its crop, with `crops` in `App.screenshot`: the component's folder under `app/ui/src/components/`, the crop's name, and what it shows, which `App` measures on the page as it takes the screenshot, such as the text box and the menu it has open (`Crop` in `lib/interfaces/`). The crop takes all of it in, with 8 pixels around it.
 
 - Crops are cut from the Windows reference screenshots alone, and only on Windows, where the page is laid out as those show it: elsewhere text takes other widths, and only Windows has the title bar. There, once a screenshot matches its reference screenshot, `Screenshots.check` cuts each crop from the reference screenshot and fails when the one in the component's folder is missing or differs, as it does for a reference screenshot, with the new crop in `results/crops/`, under the path it goes in, such as `results/crops/claude-input/components/text-box/screenshots/empty.png` (`lib/screenshots/componentCrops.ts`). Copy it into place, and commit it with the change.
-- On the other systems, it only checks that the component's folder is there.
+- On the other systems, it doesn't measure them, as what a crop shows may not be there, such as the title bar, and only checks that the component's folder is there.
 - A session on Linux or macOS can't cut them: GitHub's Windows runner does, and `e2e-Windows` holds them (see "When what the app shows changes").
 
 ## Running them
