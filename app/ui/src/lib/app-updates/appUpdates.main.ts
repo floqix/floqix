@@ -127,7 +127,7 @@ export class AppUpdates {
   private static async fetchLatest() {
     try {
       const [latest, releases] = await Promise.all([GitHubReleases.latest(), GitHubReleases.list()]);
-      AppUpdates.found = ReleaseCheck.offeredUpdate(latest, AppUpdates.RUNNING) ?? undefined;
+      AppUpdates.found = ReleaseCheck.offeredUpdate(latest, AppUpdates.RUNNING);
       const latestVersion = ReleaseCheck.release(latest)?.version;
       if (releases !== undefined && latestVersion) AppUpdates.releases = RecentReleases.pick(releases, latestVersion, Date.now());
       AppUpdates.checkedAt = Date.now();
