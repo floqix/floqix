@@ -24,7 +24,7 @@ export class AvailabilityStatus {
 
   // Of the local machine, from how it says it is (health), once it has. The app runs the host
   // server there itself, so there's no connection to it to speak of.
-  static ofLocalMachine(health: HostHealthStatus | undefined): Availability {
+  static ofLocalMachine(health?: HostHealthStatus): Availability {
     return health === 'offline' ? health : AvailabilityStatus.of('connected', health, true);
   }
 }
