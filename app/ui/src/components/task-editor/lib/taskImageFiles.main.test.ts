@@ -22,8 +22,8 @@ function imageFiles(t: TestContext) {
 // draftPaths.
 function saved(paths: string[], draftPaths: string[] = []): SavedTabs {
   const images = (list: string[]) => list.map((each): TaskImage => ({ name: 'bed.png', size: 12, path: each }));
-  const task = { id: 1, name: 'Water the beds', description: '', projectId: null, status: 'none', priority: 'none', createdAt: 0 } as const;
-  return { tabs: [], selectedId: 1, nextId: 2, projects: [], nextProjectId: 1, tasks: [{ ...task, images: images(paths) }], taskDraft: { name: '', description: '', projectId: null, images: images(draftPaths) } };
+  const task = { id: 1, name: 'Water the beds', description: '', status: 'none', priority: 'none', createdAt: 0 } as const;
+  return { tabs: [], selectedId: 1, nextId: 2, projects: [], nextProjectId: 1, tasks: [{ ...task, images: images(paths) }], taskDraft: { name: '', description: '', images: images(draftPaths) } };
 }
 
 // Makes the image at file one that was added two days ago.

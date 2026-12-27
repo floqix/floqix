@@ -15,11 +15,21 @@ import { HostLine } from '../../../../../lib/hostLine.ts';
 import { MockEvents } from '../../../../../lib/mockEvents.main.ts';
 import { MockHosts } from '../../../../../lib/mockHosts.main.ts';
 import { Ssh } from '../../../../../lib/ssh/ssh.main.ts';
-import type { PortAnswer } from './portProbe.main.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
-import type { RemotePairing, RemoteReconnection } from './remoteHost.main.ts';
+import { CodeExpiredOutcome } from './connect-outcome/codeExpiredOutcome.main.ts';
+import type { ConnectOutcome } from './connect-outcome/connectOutcome.main.ts';
+import { FailedOutcome } from './connect-outcome/failedOutcome.main.ts';
+import { PairedOutcome } from './connect-outcome/pairedOutcome.main.ts';
+import { RefusedOutcome } from './connect-outcome/refusedOutcome.main.ts';
+import { UnknownHostOutcome } from './connect-outcome/unknownHostOutcome.main.ts';
+import { ClosedPort } from './port-answer/closedPort.main.ts';
+import { NoAnswer } from './port-answer/noAnswer.main.ts';
+import { OpenPort } from './port-answer/openPort.main.ts';
+import type { PortAnswer } from './port-answer/portAnswer.main.ts';
+import { UnresolvedHostname } from './port-answer/unresolvedHostname.main.ts';
+import type { SetupHost } from './SetupHost.main.ts';
 
-export class MockRemoteHost {
+export class MockRemoteHost implements SetupHost {
   // How long a look and an attempt at pairing take, and how long the command takes to run,
   // in ms.
   private static readonly LOOK_MS = 400;
@@ -33,9 +43,9 @@ export class MockRemoteHost {
   // The hosts that never pair, by the name that each has in its hostname, with what an attempt
   // comes to: one where another SSH server has the port, which refuses the app's key, and one
   // where the command ran too long ago.
-  private static readonly UNPAIRED = new Map<string, RemotePairing>([
-    ['port-in-use', { kind: 'refused' }],
-    ['code-expired', { kind: 'code-expired' }],
+  private static readonly UNPAIRED = new Map<string, ConnectOutcome>([
+    ['port-in-use', new RefusedOutcome()],
+    ['code-expired', new CodeExpiredOutcome()],
   ]);
 
   private readonly request: PairingRequest;
@@ -49,27 +59,27 @@ export class MockRemoteHost {
 
   async look(signal: AbortSignal): Promise<PortAnswer> {
     await sleep(MockRemoteHost.LOOK_MS, undefined, { signal });
-    if (this.request.address.endsWith('.invalid')) return 'unresolved';
-    if (this.request.address.startsWith('192.0.2.')) return 'no-answer';
-    if (this.knownLine() !== undefined) return 'open';
-    return MockEvents.hasHappened('command-ran', this.began, MockRemoteHost.COMMAND_MS) ? 'open' : 'port-closed';
+    if (this.request.address.endsWith('.invalid')) return new UnresolvedHostname();
+    if (this.request.address.startsWith('192.0.2.')) return new NoAnswer();
+    if (this.knownLine() !== undefined) return new OpenPort();
+    return MockEvents.hasHappened('command-ran', this.began, MockRemoteHost.COMMAND_MS) ? new OpenPort() : new ClosedPort();
   }
 
-  async reconnect(signal: AbortSignal): Promise<RemoteReconnection> {
+  async reconnect(signal: AbortSignal): Promise<ConnectOutcome> {
     const reach = this.knownLine();
-    if (reach === undefined) return { kind: 'unknown' };
+    if (reach === undefined) return new UnknownHostOutcome();
     await sleep(MockRemoteHost.PAIR_MS, undefined, { signal });
-    return { kind: 'paired', reach };
+    return new PairedOutcome(reach);
   }
 
-  async pair(signal: AbortSignal): Promise<RemotePairing> {
+  async pair(signal: AbortSignal): Promise<ConnectOutcome> {
     await sleep(MockRemoteHost.PAIR_MS, undefined, { signal });
     const { kind, address, port } = this.request;
-    if (MockHosts.fails(address)) return { kind: 'failed', problem: SetupProblems.newer(kind, address) };
-    for (const [name, pairing] of MockRemoteHost.UNPAIRED) if (address.includes(name)) return pairing;
+    if (MockHosts.fails(address)) return new FailedOutcome(SetupProblems.newer(kind, address));
+    for (const [name, outcome] of MockRemoteHost.UNPAIRED) if (address.includes(name)) return outcome;
     const reach = HostLine.lineOf({ kind: 'ssh', user: Ssh.USER, addresses: [{ host: address, port }], hostKey: MockRemoteHost.KEY });
     MockHosts.reached(reach);
-    return { kind: 'paired', reach, user: MockRemoteHost.USER };
+    return new PairedOutcome(reach, MockRemoteHost.USER);
   }
 
   // The line that reached the host until now, when it still answers there.

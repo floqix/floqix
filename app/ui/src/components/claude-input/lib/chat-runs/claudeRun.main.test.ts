@@ -1,7 +1,7 @@
 // Tests for a run of a chat's claude (claudeRun.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { PermissionRequest, Step } from '../../../../lib/bridge.ts';
+import type { AnswerRunEvent, PermissionRequest, RunEvent, RunRunEvent, TextStep } from '../../../../lib/bridge.ts';
 import { MockChatPage } from '../chat-page/mockChatPage.main.ts';
 import type { RunningClaude } from '../interfaces/RunningClaude.main.ts';
 import { ClaudeRun } from './claudeRun.main.ts';
@@ -31,8 +31,17 @@ class RecordingClaude implements RunningClaude {
 }
 
 // A step Claude takes, and a request that waits on you.
-const STEP: Step = { type: 'text', id: 's1', text: 'Reading the notes.' };
+const STEP: TextStep = { type: 'text', id: 's1', text: 'Reading the notes.' };
 const REQUEST: PermissionRequest = { id: 'r1', tool: 'Bash', question: 'Do you want to run this command?' };
+
+// Whether event is an answer of a run, or a whole run.
+function isAnswer(event: RunEvent): event is AnswerRunEvent {
+  return event.type === 'answer';
+}
+
+function isRun(event: RunEvent): event is RunRunEvent {
+  return event.type === 'run';
+}
 
 // A run that claude hasn't started on yet, in the chat of the tab with the ID 1.
 function newRun() {
@@ -161,7 +170,7 @@ test('claude waits on you in a run while a request of its does', () => {
 test('a step that changes takes the place of what it was', () => {
   // Given
   const { run } = runUnderWay();
-  const changed: Step = { type: 'text', id: 's1', text: 'Reading the notes again.' };
+  const changed: TextStep = { type: 'text', id: 's1', text: 'Reading the notes again.' };
   run.showStep(STEP);
 
   // When
@@ -181,7 +190,7 @@ test("an answer is told to the chat with the run's next ID and when claude start
 
   // Then
   const first = page.events.at(0);
-  const startedAt = first?.type === 'answer' ? first.answer.at : undefined;
+  const startedAt = first && isAnswer(first) ? first.answer.at : undefined;
   assert.deepEqual(page.events.at(1), { type: 'answer', runId: 'run-1', answer: { reply: 'Last.', id: 'run-1:1', startedAt, at: 5000, final: true } });
 });
 
@@ -220,7 +229,7 @@ test('a chat that starts over is told of the run with the answers it may not hav
 
   // Then
   const [event] = page.events;
-  assert.deepEqual(event.type === 'run' ? { finished: event.finished, replies: event.answers.map((answer) => answer.reply) } : event, { finished: true, replies: ['Done.'] });
+  assert.deepEqual(isRun(event) ? { finished: event.finished, replies: event.answers.map((answer) => answer.reply) } : event, { finished: true, replies: ['Done.'] });
 });
 
 test('a run is done with once its last answer has been saved', () => {
@@ -246,5 +255,5 @@ test('a run taken up as it was kept goes on numbering its answers where it was',
   new ClaudeRun(page, 'run-1', run.kept()).end({ reply: 'Last.' });
 
   // Then
-  assert.deepEqual(page.events.map((event) => (event.type === 'answer' ? event.answer.id : event.type)), ['run-1:1']);
+  assert.deepEqual(page.events.map((event) => (isAnswer(event) ? event.answer.id : event.type)), ['run-1:1']);
 });
