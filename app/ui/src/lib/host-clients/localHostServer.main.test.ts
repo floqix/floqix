@@ -16,8 +16,10 @@ const HOST = path.join(import.meta.dirname, '..', '..', '..', '..', 'host', 'src
 const MOCK_CLAUDE = path.join(HOST, 'claude-cli', 'mock-claude-cli', 'mockClaudeProgram.ts');
 const NAMES = new HostProcessNames('0123abcd');
 
-// What the mock claude is run with.
-const CLAUDE = { program: process.execPath, env: { ...(process.env as Record<string, string>), FLOWER: 'poppy' } };
+// What the mock claude is run with: the test's own environment, each variable in it that's
+// set, and FLOWER.
+const ENV = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined));
+const CLAUDE = { program: process.execPath, env: { ...ENV, FLOWER: 'poppy' } };
 
 // A claude that a chat works with through a host server of its own, once it has started, and
 // what it prints. Both end when the test does.
@@ -39,7 +41,7 @@ async function chatClaude(t: TestContext) {
   const claude = new HostClaudeCli(connection, NAMES.newName('tab1'), [MOCK_CLAUDE], folder, { claude: CLAUDE });
   const printed: string[] = [];
   claude.on('stdout', (text) => printed.push(text));
-  await Testing.waitFor(() => printed.length > 0 && claude.pid() !== undefined, 25_000);
+  await Testing.waitFor(() => printed.length > 0 && claude.pid() !== undefined);
   return { claude, printed, servers };
 }
 

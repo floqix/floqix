@@ -9,6 +9,11 @@ import type { ProcessEvent } from './interfaces/ProcessEvent.ts';
 import { Protocol } from './protocol.ts';
 
 export class Testing {
+  // How long a wait goes on before it fails, in ms, unless it's given a limit of its own. It
+  // only ends a wait for what never comes, so it leaves time for a program to start on a busy
+  // machine, which can take over ten seconds.
+  static readonly WAIT_MS = 30_000;
+
   private static sockets = 0;
 
   static tempFolder() {
@@ -25,7 +30,7 @@ export class Testing {
 
   // Waits until check passes, giving true or a promise of true, trying it again every 20 ms,
   // and fails after ms.
-  static async waitFor(check: () => unknown, ms = 10000) {
+  static async waitFor(check: () => unknown, ms = Testing.WAIT_MS) {
     const until = Date.now() + ms;
     while (!(await check())) {
       if (Date.now() > until) throw new Error('Timed out.');

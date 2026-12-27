@@ -58,15 +58,15 @@ export class MockHosts {
   // The mock hosts that have something wrong with them, or an older host server, by the name
   // that each has in its hostname: one from before the health checks, or from before it said
   // what each of them found. Where claude crashes, Claude Code is installed already.
-  private static readonly VARIANTS: Record<string, Partial<MockHost>> = {
-    'full-disk': { problem: 'low-space' },
-    'low-memory': { problem: 'low-memory' },
-    hanging: { problem: 'not-exiting' },
-    'no-internet': { noInternet: true },
-    'crashing-claude': { install: undefined, crashing: true },
-    'before-checks': { healthReport: 'none' },
-    'before-results': { healthReport: 'only-failed' },
-  };
+  private static readonly VARIANTS = new Map<string, Partial<MockHost>>([
+    ['full-disk', { problem: 'low-space' }],
+    ['low-memory', { problem: 'low-memory' }],
+    ['hanging', { problem: 'not-exiting' }],
+    ['no-internet', { noInternet: true }],
+    ['crashing-claude', { install: undefined, crashing: true }],
+    ['before-checks', { healthReport: 'none' }],
+    ['before-results', { healthReport: 'only-failed' }],
+  ]);
 
   // The mock hosts reached since the app started, by the line that says how to reach each,
   // trimmed, as the app keeps it.
@@ -88,7 +88,7 @@ export class MockHosts {
   static reached(line: string) {
     if (MockHosts.has(line)) return;
     const install = (stage: InstallStage) => MockEvents.happens(MockHosts.INSTALL[stage].event, MockHosts.INSTALL[stage].ms);
-    const variants = Object.entries(MockHosts.VARIANTS).filter(([name]) => line.includes(name));
+    const variants = [...MockHosts.VARIANTS].filter(([name]) => line.includes(name));
     const update = VersionNumbers.isNewer(MockHosts.FIRST_TO_UPDATE_ITSELF, MockHosts.STARTING_VERSION) ? undefined : () => MockHosts.installUpdate(line);
     const host: MockHost = { account: new MockAccount(), paceMs: MockHosts.PACE_MS, install, version: MockHosts.STARTING_VERSION, update };
     MockHosts.hosts.set(line.trim(), Object.assign(host, ...variants.map(([, variant]) => variant)));

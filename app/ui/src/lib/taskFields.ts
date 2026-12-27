@@ -1,4 +1,4 @@
-import type { Project, Task, TaskAuthor } from './bridge.ts';
+import type { Project, SavedTask, Task, TaskAuthor } from './bridge.ts';
 
 // How a task's fields read, on the Tasks page and to Claude: its ID, the name of its project,
 // the day it was created, Claude's part in what it says, and whether a session is still to
@@ -16,7 +16,7 @@ export class TaskFields {
   private static readonly DAY_AND_YEAR = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 
   // The ID the app shows for a task, such as T-12, as Linear does for an issue.
-  static displayId(task: Pick<Task, 'id'>) {
+  static displayId(task: SavedTask) {
     return `T-${task.id}`;
   }
 

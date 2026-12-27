@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { JsonFile } from '../../jsonFile.main.ts';
 import { SkillFolders } from '../../skill-folders/skillFolders.main.ts';
+import type { McpJson } from './interfaces/McpJson.main.ts';
 
 export class MockProject {
   // What claude ends the description of a project's skill with, for its own menu to show.
@@ -41,7 +42,7 @@ export class MockProject {
   // Its MCP servers, each as claude reports it before it has connected to it.
   mcpServers() {
     // A .mcp.json holds its servers' configs by their names.
-    const file = JsonFile.read(path.join(this.folder, '.mcp.json')) as { mcpServers?: Record<string, object> } | undefined;
+    const file = JsonFile.read(path.join(this.folder, '.mcp.json')) as McpJson | undefined;
     return Object.entries(file?.mcpServers ?? {}).map(([name, config]) => ({ name, status: 'pending', config: { type: 'stdio', ...config }, scope: 'project' }));
   }
 
