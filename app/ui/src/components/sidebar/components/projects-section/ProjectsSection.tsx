@@ -5,7 +5,7 @@ import { SectionHeading } from '@/components/sidebar/components/SectionHeading';
 import { SessionList } from '@/components/sidebar/components/session-list/SessionList';
 import { LatestTaskStart } from '@/components/sidebar/lib/latestTaskStart';
 import { SectionFold } from '@/components/sidebar/lib/sectionFold';
-import type { Host, NewHost, NewProject, Project, ProjectSettings, Tab } from '@/lib/bridge';
+import type { Host, NewHost, NewProject, Project, ProjectFolderSettings, Tab } from '@/lib/bridge';
 import { HostStatuses } from '@/services/hostStatuses';
 import { NewProjectOpener, type NewProjectStart } from '@/services/newProjectOpener';
 import { HostRow } from './components/host-row/HostRow';
@@ -55,7 +55,7 @@ interface ProjectsSectionProps extends Omit<ComponentProps<typeof SessionList>, 
   onAddProject: (project: NewProject) => void;
   onToggleProject: (id: number) => void;
   onRenameProject: (id: number, name: string) => void;
-  onSaveProjectSettings: (id: number, settings: ProjectSettings) => void;
+  onSaveProjectSettings: (id: number, settings: ProjectFolderSettings) => void;
   onDeleteProject: (id: number) => void;
   onAddHost: (host: NewHost) => Host;
   onRemoveHost: (id: number) => void;
@@ -138,7 +138,7 @@ export function ProjectsSection({
         key={project.id}
         name={project.name}
         path={project.path}
-        host={host?.name}
+        host={host}
         maxConcurrentSessions={project.maxConcurrentSessions}
         open={project.open}
         unread={projectTabs.filter((tab) => tab.unseen || tab.asking).length}

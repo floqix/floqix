@@ -3,14 +3,14 @@ import { Plus } from '@mynaui/icons-react';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import { IconButton } from '@/components/common/IconButton';
 import { ProjectSettingsDialog } from '@/components/project-settings-dialog/ProjectSettingsDialog';
-import type { ProjectFolderSettings, ProjectSettings } from '@/lib/bridge';
+import type { Host, ProjectFolderSettings } from '@/lib/bridge';
 import { ProjectActionsMenu } from './components/ProjectActionsMenu';
 
-// What you can do to a project (project, on the host named host, if it's on one) at the end
+// What you can do to a project (project, on the host host, if it's on one) at the end
 // of its row, the same wherever it has one: a + that starts a session in it (onNewSession),
 // which says "New session" when you point at it, and the ⋮ menu (ProjectActionsMenu).
 // Rename there has the row turn the name into a field (onRename); Project settings opens
-// them in a dialog (ProjectSettingsDialog), with the limit on its concurrent sessions, which
+// them in a dialog (ProjectSettingsDialog), with its folder and the limit on its concurrent sessions, which
 // reports what you save through onSaveSettings; and Delete project asks first
 // (ConfirmDialog), then calls onDelete, and when any of its sessions are forks with
 // worktrees of their own (hasWorktrees), says those go too. Either dialog gives the focus
@@ -20,13 +20,13 @@ import { ProjectActionsMenu } from './components/ProjectActionsMenu';
 // menu opens under the ⋮ rather than beside it.
 interface ProjectActionsProps {
   project: ProjectFolderSettings;
-  host?: string;
+  host?: Pick<Host, 'id' | 'name' | 'linux'>;
   hasWorktrees: boolean;
   inTable?: boolean;
   returnFocusTo?: RefObject<HTMLElement | null>;
   onNewSession: () => void;
   onRename: () => void;
-  onSaveSettings: (settings: ProjectSettings) => void;
+  onSaveSettings: (settings: ProjectFolderSettings) => void;
   onDelete: () => void;
 }
 
@@ -44,7 +44,7 @@ export function ProjectActions({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const menuRef = useRef<HTMLButtonElement>(null);
-  const folderStays = host ? `The project's folder on ${host} stays as it is.` : "The project's folder stays as it is.";
+  const folderStays = host ? `The project's folder on ${host.name} stays as it is.` : "The project's folder stays as it is.";
 
   function handleNewSession() {
     onNewSession();
@@ -58,7 +58,7 @@ export function ProjectActions({
     setSettingsOpen(true);
   }
 
-  function handleSaveSettings(settings: ProjectSettings) {
+  function handleSaveSettings(settings: ProjectFolderSettings) {
     onSaveSettings(settings);
   }
 
