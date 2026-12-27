@@ -16,10 +16,12 @@ Bridge.handle('performance:read-session', async (_event, tabId) => {
   const claudes = pid === undefined ? [] : [pid];
   await BusyMeasures.keepMeasuring(claudes);
   const measured = await BusyMeasures.claudeProcesses(claudes);
-  if (!measured) return null;
+  if (!measured) return {};
   return {
-    // None is measured when its claude has just ended.
-    session: measured[0] ?? NOTHING,
-    system: { cpu: BusyMeasures.systemCpu(), memory: os.totalmem(), availableMemory: process.availableMemory() },
+    usage: {
+      // None is measured when its claude has just ended.
+      session: measured[0] ?? NOTHING,
+      system: { cpu: BusyMeasures.systemCpu(), memory: os.totalmem(), availableMemory: process.availableMemory() },
+    },
   };
 });

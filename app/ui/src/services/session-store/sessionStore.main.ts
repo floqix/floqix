@@ -30,18 +30,19 @@ export class SessionStore {
   // Answers the page from the moment main.ts imports this file.
   static {
     // The sessions as they were last saved: { tabs, selectedId, nextId, chats }, chats
-    // being each tab's conversation by its ID; undefined when none are saved yet.
+    // being each tab's conversation by its ID; left out when none are saved yet.
     Bridge.handle('sessions:load', () => {
       const saved = SessionStore.savedTabs();
       SessionStore.pendingChanges.clear();
       for (const listener of SessionStore.tabsListeners) listener(saved);
       for (const listener of SessionStore.loadListeners) listener(saved);
-      if (!Array.isArray(saved?.tabs)) return undefined;
+      if (!Array.isArray(saved?.tabs)) return {};
       const chats: SavedSessions['chats'] = {};
       for (const tab of saved.tabs) {
-        if (SessionStore.isTabId(tab?.id)) chats[tab.id] = SessionStore.savedChat(tab.id);
+        const chat = SessionStore.isTabId(tab?.id) ? SessionStore.savedChat(tab.id) : undefined;
+        if (chat) chats[tab.id] = chat;
       }
-      return { ...saved, chats };
+      return { saved: { ...saved, chats } };
     });
     // The page's sessions as they are now, once it has taken in the changes of Claude's tools
     // up to the one numbered lastTaken.

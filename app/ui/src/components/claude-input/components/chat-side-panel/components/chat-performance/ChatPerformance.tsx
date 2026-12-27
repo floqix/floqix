@@ -31,19 +31,20 @@ interface ChatPerformanceProps {
 
 export function ChatPerformance({ tabId, host, shown }: ChatPerformanceProps) {
   const reading = SessionReadings.useSessionReading(tabId, shown && !host);
+  const usage = reading?.usage;
 
   // Why there's nothing to show, if there isn't.
   function unmeasured() {
     if (host) return `This session runs on ${host.name}. Floqix can’t measure its CPU and memory usage there yet.`;
-    if (reading === null) return 'Floqix couldn’t measure this session’s CPU and memory usage. It’s still trying.';
+    if (reading && !usage) return 'Floqix couldn’t measure this session’s CPU and memory usage. It’s still trying.';
     return undefined;
   }
 
   // What the line under the title says.
   function processes() {
     if (unmeasured()) return 'Not measured';
-    if (!reading) return 'Measuring…';
-    const count = reading.session.processes;
+    if (!usage) return 'Measuring…';
+    const count = usage.session.processes;
     if (count === 0) return 'Nothing running';
     return `${count} ${count === 1 ? 'process' : 'processes'}`;
   }
@@ -61,8 +62,8 @@ export function ChatPerformance({ tabId, host, shown }: ChatPerformanceProps) {
         </div>
       ) : (
         <div className="mx-4 flex shrink-0 flex-col gap-4 rounded-[10px] border border-border bg-card p-3">
-          <SystemUsageBar title="CPU" usage={reading ? SystemUsage.cpu(reading) : undefined} format={FigureFormat.percent} />
-          <SystemUsageBar title="Memory" usage={reading ? SystemUsage.memory(reading) : undefined} format={FigureFormat.bytes} />
+          <SystemUsageBar title="CPU" usage={usage ? SystemUsage.cpu(usage) : undefined} format={FigureFormat.percent} />
+          <SystemUsageBar title="Memory" usage={usage ? SystemUsage.memory(usage) : undefined} format={FigureFormat.bytes} />
         </div>
       )}
     </div>
