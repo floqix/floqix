@@ -165,14 +165,14 @@ export class ClaudeSignIn {
     const login = new ClaudeLogin(this.client, (problem) => this.codeRejected(problem));
     this.login = login;
     this.tell({ step: 'opening' });
-    void login.outcome().then((problem) => this.ended(login, problem));
+    void login.outcome().then(({ problem }) => this.ended(login, problem));
     return login;
   }
 
   // Opens the page that redirects the browser back, once claude has opened it, or else
   // the one that shows a code, when there's none or the app can't wait for its callback.
   private async openForBrowser(press: SignInPress) {
-    const page = await press.login.browserPage();
+    const { page } = await press.login.browserPage();
     if (!this.isLatest(press)) return;
     const server = page && (await this.waitForCallback(press.login, page));
     if (!this.isLatest(press)) return;
