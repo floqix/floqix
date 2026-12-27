@@ -1,7 +1,7 @@
+import { CardSection } from '@/components/common/CardSection';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { BusEventReadings } from '../../lib/busEventReadings';
 import { MonitorRow } from '../MonitorRow';
-import { MonitorSection } from '../MonitorSection';
 import { EventCount } from './components/EventCount';
 import { EventRow } from './components/EventRow';
 
@@ -33,7 +33,7 @@ export function EventsSection({ readings, openId, onToggle }: EventsSectionProps
   }
 
   return (
-    <MonitorSection title="Event bus" action={count !== undefined && <EventCount all={count} onBus={readings.onBus()} />}>
+    <CardSection title="Event bus" action={count !== undefined && <EventCount all={count} onBus={readings.onBus()} />}>
       {problem && <MonitorRow label="Some events may be missing" detail={problem} />}
       {events.length === 0 && !problem && (
         <p className="px-4 py-2.5 text-control text-pretty text-muted-foreground">
@@ -72,6 +72,6 @@ export function EventsSection({ readings, openId, onToggle }: EventsSectionProps
           </button>
         </div>
       )}
-    </MonitorSection>
+    </CardSection>
   );
 }

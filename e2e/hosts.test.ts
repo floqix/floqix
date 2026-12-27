@@ -12,17 +12,21 @@
 // that fails (see
 // app/ui/src/components/sidebar/components/projects-section/ and the notes in its folders).
 // The sidebar's Hosts row opens the Hosts page, which lists the local machine and every
-// host, with the sessions on each, and where Claude can't work on one, whatever is wrong,
-// says Offline, with Reconnect, which goes through the steps that added it again; and Update
-// to, where a host's host server isn't the latest, which has it updated (see
-// app/ui/src/components/hosts-page/).
+// host, with the sessions on each, and how each is: Healthy; Unhealthy, while something there
+// keeps Claude from working; or Offline, while the app can't reach it. Where Reconnect puts
+// that right, it goes through the steps that added the host again; and Update to, where a
+// host's host server isn't the latest, has it updated. A click on a host opens its own page,
+// with everything that's checked of it (see app/ui/src/components/hosts-page/).
 // Docker, the remote host, the host server and the browser are mocks (--mock-hosts), and a
 // test can hold back what happens in them, to check what the app shows until it does
 // (HeldEvents).
-// A chat in a container works with the mock claude, as any chat in the tests does. Adding
-// containers and hosts is a feature in development, off until it's turned on in Settings'
-// In development tab, which the tests that add one turn it on in, as a user does (see
-// FeaturesInDevelopment in app/ui/src/services/features-in-development/).
+// A chat in a container works with the mock claude, as any chat in the tests does. The tests
+// that open the Hosts page start the app with it too, as the local machine's host server is
+// then a mock, on which nothing is wrong: the real one would say how the machine that runs the
+// tests is.
+// Adding containers and hosts is a feature in development, off until it's turned on in
+// Settings' In development tab, which the tests that add one turn it on in, as a user does
+// (see FeaturesInDevelopment in app/ui/src/services/features-in-development/).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
@@ -61,6 +65,12 @@ const INSTALL_PROBLEM = 'curl: (6) Could not resolve host: claude.ai';
 const RECONNECT_LOCALHOST = { selector: 'td button', name: 'Reconnect localhost' };
 const RECONNECT_BUILD_BOX = { selector: 'td button', name: 'Reconnect build-box' };
 const DONE_BUTTON = { selector: '[role="dialog"] button', name: 'Done' };
+
+// A mock SSH host whose disk is nearly full, and one whose host server is from before it said
+// what each health check found, by their hostnames (see MockHosts.VARIANTS in
+// app/ui/src/lib/mockHosts.main.ts).
+const FULL_DISK_HOST = 'nightly-full-disk';
+const OUTDATED_HOST = 'gpu-before-results';
 
 // The first version of a mock host's host server that updates itself (see
 // MockHosts.FIRST_TO_UPDATE_ITSELF in app/ui/src/lib/mockHosts.main.ts); build-box's Update to
@@ -166,14 +176,15 @@ async function enterLinuxHost(app: App, address: string) {
   await enterAddress(app, address);
 }
 
-// Sets the mock Linux host build-box up, up to where it waits for Claude to be signed in there. The app's
-// command has run there already, unless a test holds that back, so it connects at once.
-async function setUpLinuxHost(app: App) {
-  await enterLinuxHost(app, 'build-box');
+// Sets up the mock Linux host at address, up to where it waits for Claude to be signed in
+// there. The app's command has run there already, unless a test holds that back, so it connects
+// at once.
+async function setUpLinuxHost(app: App, address = 'build-box') {
+  await enterLinuxHost(app, address);
   await app.find(SIGN_IN_BUTTON);
 }
 
-// Leaves New project, in app, once it has added the host build-box, without signing Claude in
+// Leaves New project, in app, once it has added a container or a host, without signing Claude in
 // there, nor a project there.
 async function skipSignIn(app: App) {
   await app.click({ selector: 'button', name: 'Sign in later' });
@@ -280,7 +291,7 @@ async function startedWith(t: TestContext, sessions: object) {
   return folders.startApp({ args: new HeldEvents(folders, []).args });
 }
 
-// An app started with OFFLINE_HOST_SESSIONS.
+// An app started with OFFLINE_HOST_SESSIONS, on its chat.
 async function offlineHost(t: TestContext) {
   const app = await startedWith(t, OFFLINE_HOST_SESSIONS);
   await app.find('build-box is offline');
@@ -293,17 +304,37 @@ async function hostsPageWith(t: TestContext, sessions: object, held: OutsideEven
   const folders = AppFolders.make(t);
   folders.sessions(sessions);
   const events = new HeldEvents(folders, held);
-  const app = await folders.startApp({ args: events.args });
+  const app = await folders.startApp({ args: events.args, claude: [TURN] });
   await turnOnHosts(app);
   await openHosts(app);
   return { app, events };
 }
 
 // Opens the Hosts page from app's sidebar, from the Hosts row, whose name goes on to how
-// many hosts have an update, when any has.
+// many hosts have an update, when any has, and waits until the local machine has been checked,
+// which it is as the page opens.
 async function openHosts(app: App) {
   await app.click({ selector: 'nav button', name: /^Hosts/ });
-  await app.find({ selector: 'h1', name: 'Hosts' });
+  await app.find({ name: 'Healthy', within: { selector: 'tbody tr', name: /^Local machine/ } });
+}
+
+// Opens the own page of the host called name, from its row on app's Hosts page.
+async function openHostPage(app: App, name: string) {
+  await app.click({ selector: 'td button', name });
+  await app.find({ selector: 'h1', name });
+}
+
+// An app on the own page of a mock SSH host at address, which runs an older version of the host
+// server than the latest, one that can update itself, and where Claude is signed out, in a
+// window high enough for the whole page.
+async function linuxHostPage(t: TestContext, address: string) {
+  const { app } = await hostsOn(t, { claude: [TURN], hostVersion: UPDATES_ITSELF });
+  await setUpLinuxHost(app, address);
+  await skipSignIn(app);
+  await openHosts(app);
+  await openHostPage(app, address);
+  await app.resize(800, 880);
+  return app;
 }
 
 // An app on the Hosts page, with a container on the local machine where Claude is signed out,
@@ -319,7 +350,7 @@ async function signedOutContainer(t: TestContext) {
 // An app with a container on the local machine where Claude Code couldn't be installed, and a
 // project, Site, in it; and what happens outside it, with the install held back.
 async function containerWithoutClaude(t: TestContext) {
-  const { app, events } = await addingContainer(t, { held: ['installed'] });
+  const { app, events } = await addingContainer(t, { claude: [TURN], held: ['installed'] });
   events.failInstall(INSTALL_PROBLEM);
   await enterAddress(app, 'localhost');
   await app.find(TRY_AGAIN);
@@ -354,7 +385,7 @@ test("New project's Add a container or host is disabled, as Containers and hosts
 
 test('Hosts, in the sidebar once Containers and hosts is turned on, opens the Hosts page, with the local machine alone', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await hostsOn(t);
+  const { app } = await hostsOn(t, { claude: [TURN] });
 
   // When
   await openHosts(app);
@@ -365,7 +396,7 @@ test('Hosts, in the sidebar once Containers and hosts is turned on, opens the Ho
 
 test('Add, on the Hosts page, asks which kind of host to add', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await hostsOn(t);
+  const { app } = await hostsOn(t, { claude: [TURN] });
   await openHosts(app);
 
   // When
@@ -376,23 +407,83 @@ test('Add, on the Hosts page, asks which kind of host to add', { timeout: TIMEOU
   Screenshots.check({ 'hosts-page-add': await app.screenshot() });
 });
 
-test("a click on a container's name, on the Hosts page, opens a panel with its sessions and projects", { timeout: TIMEOUT }, async (t) => {
+test("a click on a container, on the Hosts page, opens its own page, with everything that's checked of it and what came of that", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await signedInContainer(t);
-  // Wide enough for the table beside the panel, as the row there shows that it's open.
-  await app.resize(1100, 600);
+  // Wide enough for each group's name to be beside its checks, and high enough for all of them.
+  await app.resize(1100, 700);
 
   // When
-  await app.click({ selector: 'td button', name: 'localhost' });
-  await app.find({ selector: 'aside h2', name: 'localhost' });
+  await openHostPage(app, 'localhost');
+  await app.find('Signed in as you@example.com');
 
   // Then
-  Screenshots.check({ 'hosts-page-panel': await app.screenshot() });
+  Screenshots.check({ 'host-page': await app.screenshot() });
+});
+
+test("the local machine's own page has everything but what isn't checked there, its connection and its memory", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsOn(t, { claude: [TURN] });
+  await openHosts(app);
+  await app.resize(800, 700);
+
+  // When
+  await openHostPage(app, 'Local machine');
+  await app.find('Signed in');
+
+  // Then
+  Screenshots.check({ 'host-page-local': await app.screenshot() });
+});
+
+test("an SSH host's own page says what's wrong with it, and what to do about each, with Reconnect where that does it, in the narrowest window too", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await linuxHostPage(t, FULL_DISK_HOST);
+  await app.find('Signed out');
+
+  // When
+  const page = await app.screenshot();
+  await app.resize(App.NARROWEST, 880);
+
+  // Then
+  Screenshots.check({ 'host-page-unhealthy': page, 'host-page-narrow': await app.screenshot() });
+});
+
+test("a host's own page says when its host server is too old to say what each check found, and has all of it once it's updated from there", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await linuxHostPage(t, OUTDATED_HOST);
+  await app.find(/says only which checks fail/);
+  const outdated = await app.screenshot();
+
+  // When
+  await app.click({ selector: 'button', name: 'Update to 1.6.7' });
+  await app.click(UPDATE_BUTTON);
+  await app.find(`${OUTDATED_HOST} is up to date`);
+  await app.click(DONE_BUTTON);
+  await app.find('New ones start and exit');
+
+  // Then
+  Screenshots.check({ 'host-page-outdated': outdated, 'host-page-updated': await app.screenshot() });
+});
+
+test("Hosts, on a host's own page, goes back to the table as you left it, searched", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsPageWith(t, LINUX_HOST_SESSIONS);
+  await app.click({ selector: 'button', name: 'Search hosts' });
+  await app.waitForFocus({ selector: 'input', name: 'Search hosts' });
+  await app.type('build');
+  await openHostPage(app, 'build-box');
+
+  // When
+  await app.click({ selector: 'main section button', name: 'Hosts' });
+  await app.find({ selector: 'td button', name: 'build-box' });
+
+  // Then
+  Screenshots.check({ 'hosts-page-back': await app.screenshot() });
 });
 
 test("a container on an older version than the latest says so in the Hosts page's Version, and the sidebar counts it", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await localContainer(t, { hostVersion: '1.6.3' });
+  const { app } = await localContainer(t, { claude: [TURN], hostVersion: '1.6.3' });
   await app.click({ selector: 'button', name: 'Sign in later' });
   await createSite(app);
 
@@ -406,7 +497,7 @@ test("a container on an older version than the latest says so in the Hosts page'
 
 test('Update to, on the Hosts page, has the app update the container on the local machine, which it then shows up to date', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await localContainer(t, { hostVersion: '1.6.3' });
+  const { app } = await localContainer(t, { claude: [TURN], hostVersion: '1.6.3' });
   await app.click({ selector: 'button', name: 'Sign in later' });
   await createSite(app);
   await openHosts(app);
@@ -441,7 +532,7 @@ test('Update to, on the Hosts page, offers to update a container on a remote hos
 
 test('an SSH host that updates itself goes through its steps, and is then up to date', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app, events } = await hostsOn(t, { hostVersion: UPDATES_ITSELF, held: ['updated'] });
+  const { app, events } = await hostsOn(t, { claude: [TURN], hostVersion: UPDATES_ITSELF, held: ['updated'] });
   await setUpLinuxHost(app);
   await skipSignIn(app);
   await openHosts(app);
@@ -460,7 +551,7 @@ test('an SSH host that updates itself goes through its steps, and is then up to 
 
 test("a container on a remote host that couldn't update itself says why, with the command that updates it instead", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app, events } = await remoteAddress(t, { hostVersion: UPDATES_ITSELF, held: ['updated'] });
+  const { app, events } = await remoteAddress(t, { claude: [TURN], hostVersion: UPDATES_ITSELF, held: ['updated'] });
   await skipSignIn(app);
   await openHosts(app);
   events.failUpdate(UPDATE_PROBLEM);
@@ -476,7 +567,7 @@ test("a container on a remote host that couldn't update itself says why, with th
 
 test("Update to, on the Hosts page, shows the command that updates an SSH host whose host server can't update itself yet", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await hostsOn(t, { hostVersion: '1.6.3' });
+  const { app } = await hostsOn(t, { claude: [TURN], hostVersion: '1.6.3' });
   await setUpLinuxHost(app);
   await skipSignIn(app);
   await openHosts(app);
@@ -487,19 +578,6 @@ test("Update to, on the Hosts page, shows the command that updates an SSH host w
 
   // Then
   Screenshots.check({ 'hosts-page-update-ssh-host': await app.screenshot({ mask: [COMMAND] }) });
-});
-
-test("a click on a session in a container's panel, on the Hosts page, opens its chat", { timeout: TIMEOUT }, async (t) => {
-  // Given
-  const app = await signedInContainer(t);
-  await app.click({ selector: 'td button', name: 'localhost' });
-
-  // When
-  await app.click({ selector: 'aside li button', name: /^Session/ });
-  await app.waitUntilGone({ selector: 'h1', name: 'Hosts' });
-
-  // Then
-  Screenshots.check({ 'hosts-page-session-opened': await app.screenshot() });
 });
 
 test('Reconnect, on the Hosts page, goes through the steps that added a container again, down to signing Claude in, where it was signed out', { timeout: TIMEOUT }, async (t) => {
@@ -514,7 +592,7 @@ test('Reconnect, on the Hosts page, goes through the steps that added a containe
   Screenshots.check({ 'hosts-page-reconnect': await app.screenshot() });
 });
 
-test("a container is connected again on the Hosts page, once you've signed Claude in from Reconnect", { timeout: TIMEOUT }, async (t) => {
+test("a container is healthy again on the Hosts page, once you've signed Claude in from Reconnect", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app, events } = await signedOutContainer(t);
   await app.click(RECONNECT_LOCALHOST);
@@ -527,6 +605,8 @@ test("a container is connected again on the Hosts page, once you've signed Claud
   const signedIn = await app.screenshot();
   await app.click(DONE_BUTTON);
   await app.waitUntilGone({ selector: '[role="dialog"]' });
+  // The container, and the local machine.
+  await app.waitForCount('Healthy', 2);
 
   // Then
   Screenshots.check({ 'hosts-page-reconnect-signed-in': signedIn, 'hosts-page-reconnected': await app.screenshot() });
@@ -583,18 +663,19 @@ test('a container that has moved keeps its projects, once Reconnect has been giv
   events.happen('command-ran');
   await app.click(SIGN_IN_BUTTON);
   await app.click(DONE_BUTTON);
-  await app.click({ selector: 'td button', name: 'build-box-2' });
-  await app.find({ selector: 'aside h2', name: 'build-box-2' });
+  await app.find({ selector: 'td button', name: 'build-box-2' });
+  // The container, and the local machine.
+  await app.waitForCount('Healthy', 2);
 
   // Then
   Screenshots.check({ 'hosts-page-reconnect-moved': await app.screenshot() });
 });
 
-test("a container is offline on the Hosts page once Anthropic has rejected Claude's sign-in there, in a chat", { timeout: TIMEOUT }, async (t) => {
+test("a container is unhealthy on the Hosts page once Anthropic has rejected Claude's sign-in there, in a chat", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await signedInSession(t, { claude: [new Turn().signInFailed(SIGN_IN_REJECTED).lines] });
   await app.send('How does the site build?');
-  await app.find(SIGN_IN_REJECTED);
+  await app.find('Sign Claude in on localhost');
 
   // When
   await openHosts(app);
@@ -604,27 +685,26 @@ test("a container is offline on the Hosts page once Anthropic has rejected Claud
   Screenshots.check({ 'hosts-page-sign-in-rejected': await app.screenshot() });
 });
 
-test("a container that the app can't reach is offline on the Hosts page, and in its panel, with Reconnect", { timeout: TIMEOUT }, async (t) => {
+test("a container on a remote host that the app can't reach is offline on the Hosts page, and its own page says why, with Reconnect", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await offlineHost(t);
-  await turnOnHosts(app);
+  const [host] = OFFLINE_HOST_SESSIONS.hosts;
+  const { app } = await hostsPageWith(t, { ...OFFLINE_HOST_SESSIONS, hosts: [{ ...host, reach: 'claude@build-box:2222 ssh-ed25519 AAAA' }] });
+  await app.find(RECONNECT_BUILD_BOX);
+  const table = await app.screenshot();
 
   // When
-  await openHosts(app);
-  await app.click({ selector: 'td button', name: 'build-box' });
-  await app.find({ selector: 'aside h2', name: 'build-box' });
+  await openHostPage(app, 'build-box');
+  await app.find(/Connection refused/);
 
   // Then
-  Screenshots.check({ 'hosts-page-offline': await app.screenshot() });
+  Screenshots.check({ 'hosts-page-offline': table, 'host-page-offline': await app.screenshot() });
 });
 
-test('in the narrowest window, the Hosts page keeps the names and Status, and leaves out Sessions', { timeout: TIMEOUT }, async (t) => {
+test('in the narrowest window, the Hosts page keeps the names and Status, and leaves out Version and Sessions', { timeout: TIMEOUT }, async (t) => {
   // Given
   const [host] = LINUX_HOST_SESSIONS.hosts;
   const name = 'build-box-for-the-gardening-club.example.com';
-  const app = await startedWith(t, { ...LINUX_HOST_SESSIONS, hosts: [{ ...host, name, address: name }] });
-  await turnOnHosts(app);
-  await openHosts(app);
+  const { app } = await hostsPageWith(t, { ...LINUX_HOST_SESSIONS, hosts: [{ ...host, name, address: name }] });
 
   // When
   await app.resize(App.NARROWEST, 600);
@@ -636,9 +716,7 @@ test('in the narrowest window, the Hosts page keeps the names and Status, and le
 
 test("Remove host, in a host's menu on the Hosts page, asks before it removes it", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await startedWith(t, LINUX_HOST_SESSIONS);
-  await turnOnHosts(app);
-  await openHosts(app);
+  const { app } = await hostsPageWith(t, LINUX_HOST_SESSIONS);
 
   // When
   await app.click({ selector: 'button', name: 'Actions for build-box' });

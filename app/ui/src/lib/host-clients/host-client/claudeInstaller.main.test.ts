@@ -51,16 +51,51 @@ test('has no problem to tell once the installer has installed Claude Code', asyn
   assert.equal(problem, undefined);
 });
 
-test("says why Claude Code couldn't be downloaded, as the last line on stderr does", async (t) => {
+test("says why Claude Code couldn't be downloaded, as the last two lines on stderr do", async (t) => {
   // Given
-  const stderr = "curl: (6) Could not resolve host: claude.ai\ncurl: (7) Failed to connect to claude.ai port 443 after 2 ms: Couldn't connect to server\n";
-  const installer = new MockClaudeInstaller({ stderr, code: 7 });
+  const stderr = 'curl: (6) Could not resolve host: downloads.claude.ai\ncurl: (22) The requested URL returned error: 503\nDownload failed\n';
+  const installer = new MockClaudeInstaller({ stderr, code: 1 });
 
   // When
   const problem = await installWith(t, installer);
 
   // Then
-  assert.equal(problem, "Couldn't install Claude Code there: curl: (7) Failed to connect to claude.ai port 443 after 2 ms: Couldn't connect to server");
+  assert.equal(problem, "Couldn't install Claude Code there: curl: (22) The requested URL returned error: 503. Download failed");
+});
+
+test("joins the installer's last two lines as sentences", async (t) => {
+  // Given
+  const stderr = 'Failed to get a valid version from downloads.claude.ai (got unexpected content).\nThis can happen if the download service is unreachable.\n';
+  const installer = new MockClaudeInstaller({ stderr, code: 1 });
+
+  // When
+  const problem = await installWith(t, installer);
+
+  // Then
+  assert.equal(problem, "Couldn't install Claude Code there: Failed to get a valid version from downloads.claude.ai (got unexpected content). This can happen if the download service is unreachable.");
+});
+
+test("says that the host's disk is full when what was downloaded couldn't be written", async (t) => {
+  // Given
+  const installer = new MockClaudeInstaller({ stderr: 'curl: (23) Failure writing output to destination\nDownload failed\n', code: 1 });
+
+  // When
+  const problem = await installWith(t, installer);
+
+  // Then
+  assert.equal(problem, "Couldn't install Claude Code there: the host's disk is full. Make some room on it, then try again.");
+});
+
+test("says that the host's disk is full when Claude Code couldn't be set up for it", async (t) => {
+  // Given
+  const failed = "✘ Couldn't install Claude Code\n\nENOSPC: no space left on device, write\n";
+  const installer = new MockClaudeInstaller({ stdout: `${SETTING_UP}${failed}`, code: 1 });
+
+  // When
+  const problem = await installWith(t, installer);
+
+  // Then
+  assert.equal(problem, "Couldn't install Claude Code there: the host's disk is full. Make some room on it, then try again.");
 });
 
 test("says why Claude Code couldn't be installed, as the installer prints it on stdout", async (t) => {

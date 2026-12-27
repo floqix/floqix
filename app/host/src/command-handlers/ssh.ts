@@ -3,11 +3,13 @@
 // from another machine, with a key of the app's own that runs host-server connect and
 // nothing else. It runs as the user the host server does, so no one can log in as anyone
 // else, and the host's own SSH server, if it has one, has no part in it. It starts only once
-// a key has been authorized (see SshKeys), so until then it accepts no connections.
+// a key has been authorized (see SshKeys), so until then it accepts no connections, and only
+// while no other program has its port, as one can that took it first when the host booted.
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
-import net from 'node:net';
+import { PortCheck } from '../portCheck.ts';
 import { SshKeys } from '../sshKeys.ts';
+import { SshPidFile } from '../sshPidFile.ts';
 import { ServerSettings } from '../server-settings/serverSettings.ts';
 
 export class Ssh {
@@ -26,6 +28,8 @@ export class Ssh {
   private child: ChildProcess | undefined;
   private timer: NodeJS.Timeout | undefined;
   private stopped = false;
+  // Whether another program had its port when it last looked.
+  private isPortTaken = false;
 
   // Runs the server for as long as the host server runs, once its host key is there (see
   // SshKeys.authorize), restarting it a second after it ends, as when it crashes. What it says
@@ -38,7 +42,9 @@ export class Ssh {
   private constructor(dataDir: string, log: (message: string) => void) {
     this.dataDir = dataDir;
     this.log = log;
-    this.run();
+    // One that a host that lost power has left would say that the server listens already.
+    SshPidFile.remove(dataDir);
+    void this.run();
   }
 
   // Stops the server, as the host server stops, and doesn't restart it.
@@ -46,13 +52,15 @@ export class Ssh {
     this.stopped = true;
     clearTimeout(this.timer);
     this.child?.kill();
+    SshPidFile.remove(this.dataDir);
   }
 
-  // Starts sshd once the server's host key is there, looking again each second until it
-  // is.
-  private readonly run = () => {
+  // Starts sshd once the server's host key is there and its port is free, looking again each
+  // second until they are.
+  private readonly run = async () => {
+    const isReady = fs.existsSync(SshKeys.hostKeyFile(this.dataDir)) && (await this.isPortFree());
     if (this.stopped) return;
-    if (!fs.existsSync(SshKeys.hostKeyFile(this.dataDir))) {
+    if (!isReady) {
       this.timer = setTimeout(this.run, 1000);
       return;
     }
@@ -62,11 +70,22 @@ export class Ssh {
     child.once('error', (error) => this.log(`sshd didn't start: ${error.message}`));
     child.once('exit', (code, signal) => {
       this.child = undefined;
+      SshPidFile.remove(this.dataDir);
       if (this.stopped) return;
       this.log(`sshd exited (${signal ?? code}), so it restarts in a second`);
       this.timer = setTimeout(this.run, 1000);
     });
   };
+
+  // Whether no other program has the server's port, which the log says once when one does. sshd
+  // would start all the same when that program has the port on IPv4 alone, or on IPv6, and
+  // listen on the other.
+  private async isPortFree() {
+    const isFree = await PortCheck.isFree(ServerSettings.SSH_PORT);
+    if (!isFree && !this.isPortTaken) this.log(`another program listens on port ${ServerSettings.SSH_PORT}, so sshd starts once that has stopped`);
+    this.isPortTaken = !isFree;
+    return isFree;
+  }
 
   // OpenSSH's server here, by its path.
   private static program() {
@@ -74,8 +93,8 @@ export class Ssh {
   }
 
   // What sshd is started with: its config, and what differs from one host to the next, which
-  // the config leaves out: its port, its keys, which are in dataDir, and the one command it
-  // runs, by its path.
+  // the config leaves out: its port, its keys and its PID file, which are in dataDir, and the
+  // one command it runs, by its path.
   private static args(dataDir: string) {
     const authorizedKeys = SshKeys.authorizedKeysFile(dataDir).replaceAll('%', '%%');
     return [
@@ -90,30 +109,20 @@ export class Ssh {
       '-o',
       `AuthorizedKeysFile="${authorizedKeys}"`,
       '-o',
+      `PidFile="${SshPidFile.path(dataDir)}"`,
+      '-o',
       `ForceCommand=${ServerSettings.CONNECT}`,
     ];
   }
 
-  // Resolves with whether the server accepts connections here within 20 seconds, as it
-  // does once it has started.
-  static async acceptsConnections() {
+  // Resolves with whether the server of the host server whose data is in dataDir accepts
+  // connections within 20 seconds, as it does once it has started.
+  static async acceptsConnections(dataDir: string) {
     const until = Date.now() + Ssh.START_MS;
     while (Date.now() < until) {
-      if (await Ssh.answers()) return true;
+      if (SshPidFile.exists(dataDir)) return true;
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
     return false;
-  }
-
-  // Whether the server answers on its port now.
-  private static answers() {
-    return new Promise<boolean>((resolve) => {
-      const socket = net.connect({ host: '127.0.0.1', port: ServerSettings.SSH_PORT });
-      socket.once('connect', () => {
-        socket.destroy();
-        resolve(true);
-      });
-      socket.once('error', () => resolve(false));
-    });
   }
 }

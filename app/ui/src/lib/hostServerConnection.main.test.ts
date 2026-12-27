@@ -138,7 +138,7 @@ test('a request still waiting as the connection closes rejects with why it ended
   connection.close();
 
   // Then
-  await assert.rejects(listing, /The connection to the container was closed/);
+  await assert.rejects(listing, /The connection to the host server was closed/);
 });
 
 test('says how long nothing has come from the host server', async (t) => {

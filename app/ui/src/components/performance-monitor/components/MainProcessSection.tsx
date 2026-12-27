@@ -1,5 +1,5 @@
+import { CardSection } from '@/components/common/CardSection';
 import { MonitorRow } from '@/components/performance-monitor/components/MonitorRow';
-import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
 import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
@@ -49,7 +49,7 @@ export function MainProcessSection({ latest, previous, trafficStart }: MainProce
   const rows = PerformanceStats.channelRows(trafficStart, previous?.traffic ?? latest.traffic, latest.traffic, seconds);
 
   return (
-    <MonitorSection
+    <CardSection
       title="Main process"
       description="It runs Node: it saves the sessions, runs claude and answers the page. While it's busy, whatever the page asks of it waits."
     >
@@ -74,6 +74,6 @@ export function MainProcessSection({ latest, previous, trafficStart }: MainProce
         rowKey={(row) => `${row.direction} ${row.channel}`}
         empty="No IPC messages between the page and the main process since then."
       />
-    </MonitorSection>
+    </CardSection>
   );
 }

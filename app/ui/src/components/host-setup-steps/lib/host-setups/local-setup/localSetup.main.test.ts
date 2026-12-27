@@ -218,7 +218,7 @@ test('times out on a container that is running but answers nothing for 30 second
   // Given
   const clock = new SetupTestClock(t);
   const docker = new ScriptedDocker();
-  docker.connectErrors = [new Error("The container didn't answer.")];
+  docker.connectErrors = [new Error("The host server didn't answer.")];
   const { setup, told } = setupWith(t, docker);
 
   // When
@@ -227,7 +227,7 @@ test('times out on a container that is running but answers nothing for 30 second
   await running;
 
   // Then
-  const problem = { what: "The container is running, but didn't answer.", fix: "The container didn't answer." };
+  const problem = { what: "The container is running, but didn't answer.", fix: "The host server didn't answer." };
   assert.deepEqual(told.last(), { step: 'failed', at: 'start', problem });
 });
 
