@@ -44,12 +44,13 @@ async function openGardenSettings(app: App) {
   await app.find({ selector: '[role="dialog"]', pattern: /^Project settings/ });
 }
 
-test("the Projects heading's + opens New project on the project's name and folder, while there's nowhere to run it but the local machine", { timeout: TIMEOUT }, async (t) => {
+test("Local machine, on New project's first step, goes on to the project's name and folder", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp();
+  await app.click({ name: 'New project' });
 
   // When
-  await app.click({ name: 'New project' });
+  await app.click({ name: 'Local machine' });
   await app.find({ name: 'Create project' });
 
   // Then
@@ -60,6 +61,7 @@ test('New project says so when no folder is at the path typed in', { timeout: TI
   // Given
   const app = await AppFolders.make(t).startApp();
   await app.click({ name: 'New project' });
+  await app.click({ name: 'Local machine' });
   await app.click({ name: 'My project' });
   await app.type('Garden');
   await app.press('Tab');
@@ -79,6 +81,7 @@ test('Create project adds the project, with an empty session in it, ready for a 
   const folder = folders.repository('garden', { 'notes.txt': 'The community garden opened in April.\n' });
   const app = await folders.startApp();
   await app.click({ name: 'New project' });
+  await app.click({ name: 'Local machine' });
   await app.click({ name: 'My project' });
   await app.type('Garden');
   await app.press('Tab');
