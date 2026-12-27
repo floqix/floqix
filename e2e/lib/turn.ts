@@ -1,4 +1,6 @@
+import type { PermissionRequests } from './interfaces/PermissionRequests.ts';
 import type { TurnLine } from './interfaces/TurnLine.ts';
+import type { UsageWindows } from './interfaces/UsageWindows.ts';
 
 // A turn for the mock claude to answer a message with (see AppOptions.claude): what
 // claude prints, in stream-json, as Claude works and answers, written a step at a time,
@@ -78,7 +80,7 @@ export class Turn {
   // claude asking the app for several things at once, each as ask has it, by its ID, as when
   // several subagents each want to use a tool. The turn waits there until the app has answered
   // them all.
-  askTogether(requests: Record<string, object>) {
+  askTogether(requests: PermissionRequests) {
     return this.add(...Object.entries(requests).map(([id, request]) => ({ type: 'control_request', request_id: id, request: { subtype: 'can_use_tool', ...request } })));
   }
 
@@ -128,7 +130,7 @@ export class Turn {
   // with how much of it is used (percent) and when it resets (resetsAt, a Date.now() time),
   // and the status claude gives the one it's about (about): 'allowed', or
   // 'allowed_warning' as Claude Code warns of it, or 'rejected' once it's reached.
-  limits(windows: Record<string, { percent: number; resetsAt: number }>, about: string, status: string) {
+  limits(windows: UsageWindows, about: string, status: string) {
     const unifiedWindows = Object.fromEntries(
       Object.entries(windows).map(([window, { percent, resetsAt }]) => [window, { utilization: percent / 100, resetsAt: Math.floor(resetsAt / 1000) }]),
     );

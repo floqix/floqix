@@ -1,7 +1,7 @@
 import type { HostClaudeProgress } from '../../../../lib/host-clients/host-client/host-claude-cli/HostClaudeProgress.main.ts';
 import type { AnswerContent, ModelPick, PermissionMode } from '../../../../lib/bridge.ts';
 import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
-import type { CallTimes } from './CallTimes.main.ts';
+import type { KeptCallTimes } from './KeptCallTimes.main.ts';
 import type { KeptGrants } from './KeptGrants.main.ts';
 import type { KeptRun } from './KeptRun.main.ts';
 
@@ -29,6 +29,6 @@ export interface HostClaudeRecord {
   untaken: string[];
   asked: string[];
   grants: KeptGrants;
-  times: Record<string, CallTimes>;
+  times: KeptCallTimes;
   rateLimitAt: number;
 }

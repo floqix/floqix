@@ -16,13 +16,13 @@ type Source = { scope: McpServerScope; place: string; configScope?: McpConfigSco
 export class McpServers {
   // Claude Code's states for a server, by what the page calls each: connected; waiting
   // for you to sign in; failed; still connecting; or disabled.
-  private static readonly STATUSES: Record<string, McpServerStatus> = {
-    connected: 'connected',
-    'needs-auth': 'needs-sign-in',
-    failed: 'failed',
-    pending: 'connecting',
-    disabled: 'disabled',
-  };
+  private static readonly STATUSES = new Map<string, McpServerStatus>([
+    ['connected', 'connected'],
+    ['needs-auth', 'needs-sign-in'],
+    ['failed', 'failed'],
+    ['pending', 'connecting'],
+    ['disabled', 'disabled'],
+  ]);
 
   // Claude Code's scopes, which say where a server comes from, by what the page calls
   // each and where it says the server is. A server in your settings, for every folder
@@ -30,15 +30,15 @@ export class McpServers {
   // .mcp.json (project) is that folder's, and claude works in your home folder (see
   // SkillsPage.main.ts). Each of those three is in Claude Code's settings, under the same
   // name as claude mcp remove takes (configScope).
-  private static readonly SCOPES: Record<string, Source> = {
-    user: { scope: 'user', place: 'User scope', configScope: 'user' },
-    local: { scope: 'local', place: 'Local scope', configScope: 'local' },
-    project: { scope: 'project', place: 'Your home folder', configScope: 'project' },
-    claudeai: { scope: 'claude.ai', place: 'claude.ai' },
-    plugin: { scope: 'plugin', place: 'A plugin' },
-    enterprise: { scope: 'managed', place: 'Managed by your organization' },
-    managed: { scope: 'managed', place: 'Managed by your organization' },
-  };
+  private static readonly SCOPES = new Map<string, Source>([
+    ['user', { scope: 'user', place: 'User scope', configScope: 'user' }],
+    ['local', { scope: 'local', place: 'Local scope', configScope: 'local' }],
+    ['project', { scope: 'project', place: 'Your home folder', configScope: 'project' }],
+    ['claudeai', { scope: 'claude.ai', place: 'claude.ai' }],
+    ['plugin', { scope: 'plugin', place: 'A plugin' }],
+    ['enterprise', { scope: 'managed', place: 'Managed by your organization' }],
+    ['managed', { scope: 'managed', place: 'Managed by your organization' }],
+  ]);
 
   // Where a server comes from when Claude Code names a scope the page doesn't know.
   private static readonly OTHER: Source = { scope: 'other', place: 'Claude Code' };
@@ -50,14 +50,14 @@ export class McpServers {
   // starts; a URL on the web, over HTTP, server-sent events or a WebSocket; a
   // connector on your claude.ai account; or the app that started claude, as the Agent
   // SDK runs an app's own tools.
-  private static readonly TRANSPORTS: Record<string, McpTransport> = {
-    stdio: 'stdio',
-    http: 'web',
-    sse: 'web',
-    ws: 'web',
-    'claudeai-proxy': 'claude.ai',
-    sdk: 'app',
-  };
+  private static readonly TRANSPORTS = new Map<string, McpTransport>([
+    ['stdio', 'stdio'],
+    ['http', 'web'],
+    ['sse', 'web'],
+    ['ws', 'web'],
+    ['claudeai-proxy', 'claude.ai'],
+    ['sdk', 'app'],
+  ]);
 
   // The longest claude's reason for a failed server may be, in characters: the rest is
   // cut, as it can be a whole error log.
@@ -111,9 +111,9 @@ export class McpServers {
   // called it.
   private static serverOf(server: ClaudeMcpServer): McpServer | undefined {
     if (typeof server.name !== 'string' || !server.name) return undefined;
-    const known = typeof server.status === 'string' ? McpServers.STATUSES[server.status] : undefined;
+    const known = typeof server.status === 'string' ? McpServers.STATUSES.get(server.status) : undefined;
     const problem = McpServers.problemOf(server, known);
-    const { scope, place, configScope } = (typeof server.scope === 'string' && McpServers.SCOPES[server.scope]) || McpServers.OTHER;
+    const { scope, place, configScope } = (typeof server.scope === 'string' && McpServers.SCOPES.get(server.scope)) || McpServers.OTHER;
     return {
       name: server.name,
       status: known ?? 'failed',
@@ -141,7 +141,8 @@ export class McpServers {
   // How claude reaches a server, by its config: its kind, or, when claude names none, a
   // program when it has a command and the web otherwise.
   private static transportOf(config: ClaudeMcpServer['config']): McpTransport {
-    if (typeof config?.type === 'string' && McpServers.TRANSPORTS[config.type]) return McpServers.TRANSPORTS[config.type];
+    const named = typeof config?.type === 'string' ? McpServers.TRANSPORTS.get(config.type) : undefined;
+    if (named) return named;
     return typeof config?.command === 'string' ? 'stdio' : 'web';
   }
 

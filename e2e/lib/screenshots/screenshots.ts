@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DiffImage } from './diffImage.ts';
+import type { NamedScreenshots } from '../interfaces/NamedScreenshots.ts';
 import type { Screenshot } from '../interfaces/Screenshot.ts';
 import { Pieces } from '../pieces.ts';
 import { Png, type Image } from '../png/png.ts';
@@ -31,7 +32,7 @@ export class Screenshots {
   // narrowest window, saying what is. A test that takes more than one checks them all at
   // once, at its end, so one run of it puts every new one in results/, as GitHub's runs are
   // the only way to the macOS and Linux ones.
-  static check(screenshots: Record<string, Screenshot>) {
+  static check(screenshots: NamedScreenshots) {
     const problems = Object.entries(screenshots)
       .flatMap(([name, screenshot]) => [
         Screenshots.difference(name, screenshot.png),

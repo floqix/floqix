@@ -51,12 +51,12 @@ function read(folder: string, name: string) {
 // The files in folder, but git's own, each by its path in folder, with / between folders,
 // and what it holds.
 function files(folder: string) {
-  const found: Record<string, string> = {};
+  const found: [string, string][] = [];
   for (const name of fs.readdirSync(folder, { recursive: true, encoding: 'utf8' })) {
     if (name.split(path.sep)[0] === '.git' || !fs.statSync(path.join(folder, name)).isFile()) continue;
-    found[name.split(path.sep).join('/')] = read(folder, name);
+    found.push([name.split(path.sep).join('/'), read(folder, name)]);
   }
-  return found;
+  return Object.fromEntries(found);
 }
 
 // A folder's real path, as the disk has it, to compare two ways of writing one.

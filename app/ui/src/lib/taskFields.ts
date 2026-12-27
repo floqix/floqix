@@ -1,4 +1,4 @@
-import type { Project, Task, TaskAuthor } from './bridge.ts';
+import type { Numbered, Project, Task, TaskAuthor } from './bridge.ts';
 
 // How a task's fields read, on the Tasks page and to Claude: its ID, its status and its
 // priority, each listed in the order its menu has them, the name of its project, the day it
@@ -33,7 +33,7 @@ export class TaskFields {
   private static readonly DAY_AND_YEAR = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 
   // The ID the app shows for a task, such as T-12, as Linear does for an issue.
-  static displayId(task: Pick<Task, 'id'>) {
+  static displayId(task: Numbered) {
     return `T-${task.id}`;
   }
 

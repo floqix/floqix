@@ -15,7 +15,11 @@ import { ConnectFailures, type ConnectFailure } from './connectFailures.main.ts'
 // - 'unknown': the SSH server there proved another host key, so it may be another host, or
 //   the same one set up anew, which only pairing with it can tell.
 // - 'dropped', 'refused' or 'failed', as any attempt at connecting may (see ConnectFailure).
-export type ReconnectOutcome = { kind: 'connected' } | { kind: 'unknown' } | ConnectFailure;
+export type ReconnectOutcome = { kind: 'connected' } | ReconnectFailure;
+
+// How an attempt at reconnecting ended when it didn't connect (see ReconnectOutcome): the host
+// is unknown, or connecting failed.
+export type ReconnectFailure = { kind: 'unknown' } | ConnectFailure;
 
 export class ReconnectAttempt {
   private readonly hostReach: HostReach;

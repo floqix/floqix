@@ -1,10 +1,7 @@
 import type { Interaction } from '@/lib/interfaces/Interaction';
+import type { MeasuredInteraction } from '@/lib/interfaces/MeasuredInteraction';
 import { ListReader } from '@/lib/listReader';
 import type { TimedEvent } from './interfaces/TimedEvent';
-
-// An interaction as its slowest event has it, before its time is split into its parts
-// (see InteractionParts).
-export type TimedInteraction = Omit<Interaction, 'inputDelay' | 'processingDuration' | 'presentationDelay'>;
 
 // What an interaction's time went on, worked out from the events around it (see
 // PagePerformance.measures).
@@ -16,7 +13,7 @@ export class InteractionParts {
   // An interaction's time in its parts (see Interaction), from the events kept that ran
   // from when it happened until the frame that showed it: input delay until the first of
   // them started, processing them all, and presentation delay for the rest.
-  static of(interaction: TimedInteraction, events: TimedEvent[]): Interaction {
+  static of(interaction: MeasuredInteraction, events: TimedEvent[]): Interaction {
     const paint = interaction.at + interaction.ms + InteractionParts.ROUNDING_MS;
     const reader = new ListReader(events);
     // To the first of the events kept whose listeners started at or after it, as they're

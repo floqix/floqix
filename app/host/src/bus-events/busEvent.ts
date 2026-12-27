@@ -1,3 +1,5 @@
+import type { BusEventMetadata } from '../interfaces/BusEventMetadata.ts';
+
 // An event on the event bus (see EventBus): something that has happened, for whoever
 // subscribes to it. Each kind is a class of its own that extends this one with its details,
 // named for what happened, and a subscriber to a class gets the events of the classes that
@@ -22,7 +24,7 @@ export abstract class BusEvent {
   // The event's details, as JSON can hold them, for whoever looks at them once it's gone (see
   // BusEventStore): the fields that its class adds to those here. A class overrides this when one
   // of its fields isn't data, or reads better another way.
-  metadata(): Record<string, unknown> {
+  metadata(): BusEventMetadata {
     const { occurredAt, retention, ...details }: BusEvent = this;
     return details;
   }

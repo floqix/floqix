@@ -1,5 +1,6 @@
 import type { PermissionMode } from '@/lib/bridge';
 import type { Draft } from '@/lib/interfaces/Draft';
+import type { MessagePicks } from '@/lib/interfaces/MessagePicks';
 import { LastPermissionMode } from './lastPermissionMode';
 import { LastPick } from './lastPick';
 
@@ -10,7 +11,7 @@ import { LastPick } from './lastPick';
 export class NextMessagePicks {
   // The ones picked in the chat's text box, as the chat has kept what's in it (kept), or,
   // until it has kept any, those last picked in any chat, as a new chat starts with.
-  static of(kept?: Draft): Pick<Draft, 'permissionMode' | 'pick'> {
+  static of(kept?: Draft): MessagePicks {
     return { permissionMode: kept?.permissionMode ?? LastPermissionMode.starting(), pick: kept?.pick ?? LastPick.starting() };
   }
 

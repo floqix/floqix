@@ -10,6 +10,7 @@ import { ClaudeClient } from '../../../../lib/claude-client/claudeClient.main.ts
 import type { ClaudeMcpServer } from '../../../../lib/claude-client/interfaces/ClaudeMcpServer.main.ts';
 import { RecordingClaudeCli } from '../../../../lib/claude-client/recordingClaudeCli.main.ts';
 import { TestClaudeProcess } from '../../../../lib/claude-client/testClaudeProcess.main.ts';
+import type { McpConfigServers } from './McpConfigServers.main.ts';
 import { McpStatusCheck, type McpStatusAnswer } from './mcpStatusCheck.main.ts';
 
 // How long a test waits for claude: it connects to a server on the local machine in a
@@ -30,7 +31,7 @@ lines.on('line', (line) => {
 
 // The claude that's installed, started with only the servers in servers, as an MCP config gives
 // them.
-function claudeWithOnly(servers: Record<string, unknown>) {
+function claudeWithOnly(servers: McpConfigServers) {
   return new ChildProcessClaudeCli([...ClaudeClient.ARGS, '--strict-mcp-config', '--mcp-config', JSON.stringify({ mcpServers: servers })], os.tmpdir());
 }
 

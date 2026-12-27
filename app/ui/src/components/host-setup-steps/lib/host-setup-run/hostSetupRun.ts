@@ -1,15 +1,12 @@
 // Its imports come by their path rather than through @/, and with their extension, so the
 // test beside this file, which Node runs, can load it.
 import { useEffect, useRef } from 'react';
-import type { Host, HostKind, HostsBridge } from '../../../../lib/bridge.ts';
+import type { Host, HostAccess, HostKind, HostSetupBridge } from '../../../../lib/bridge.ts';
 import { ChangeNotifier } from '../../../../lib/changeNotifier.ts';
 import { HostLine } from '../../../../lib/hostLine.ts';
 import { PairingCode } from '../../../../lib/pairingCode.ts';
 import type { HostSetupView } from '../HostSetupView.ts';
 import { SshHostCommand } from '../../../../lib/sshHostCommand.ts';
-
-// What a run asks of the main process, which is window.hosts in the app.
-export type SetupBridge = Pick<HostsBridge, 'startLocalSetup' | 'startRemoteSetup' | 'stopSetup' | 'onLocalSetup' | 'onRemoteSetup'>;
 
 // Setting a host up, for the steps that show it (HostSetupSteps): the address you give, which
 // says where the host is, and what the app has done or found there.
@@ -37,7 +34,7 @@ export class HostSetupRun {
   // you copied stays the right one.
   readonly code = PairingCode.create();
 
-  private readonly bridge: SetupBridge;
+  private readonly bridge: HostSetupBridge;
   // The host the app has already, if it's one, and the app's others of its kind.
   private readonly known: Host | undefined;
   private readonly others: Host[];
@@ -55,7 +52,7 @@ export class HostSetupRun {
   private overdueTimer: ReturnType<typeof setTimeout> | undefined;
   private copied = false;
 
-  constructor(bridge: SetupBridge, kind: HostKind, known?: Host, others: Host[] = []) {
+  constructor(bridge: HostSetupBridge, kind: HostKind, known?: Host, others: Host[] = []) {
     this.bridge = bridge;
     this.known = known;
     this.others = others;
@@ -66,7 +63,7 @@ export class HostSetupRun {
   // given, which asks the main process through bridge, and draws the component again each time
   // the host changes. For one the app has already (known), it takes no address where the app
   // has one of its others.
-  static useHostSetupRun(bridge: SetupBridge, kind: HostKind, known?: Host, others?: Host[]) {
+  static useHostSetupRun(bridge: HostSetupBridge, kind: HostKind, known?: Host, others?: Host[]) {
     const made = useRef<HostSetupRun | null>(null);
     made.current ??= new HostSetupRun(bridge, kind, known, others);
     const run = made.current;
@@ -109,7 +106,7 @@ export class HostSetupRun {
   // The host as the app keeps it, once it has connected to it: how it reaches it (see
   // HostLine), and for an SSH host, the user Claude runs as there and its port. One that the
   // app connected to as it did before doesn't say the user, who is the same.
-  reached(): Pick<Host, 'reach' | 'linux'> | undefined {
+  reached(): HostAccess | undefined {
     const { kind, localSetup, remoteSetup } = this.now;
     if (localSetup?.step === 'connected') return { reach: localSetup.reach };
     if (remoteSetup?.step !== 'connected') return undefined;

@@ -14,10 +14,8 @@
 import type { HostKind, RemoteSetupState } from '../../../../../lib/bridge.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
 import { HostSetup } from '../hostSetup.main.ts';
-import type { RemoteHost, RemotePairing } from './remoteHost.main.ts';
-
-// What a setup asks of the remote host, or of a mock of one (see MockRemoteHost).
-export type SetupHost = Pick<RemoteHost, 'look' | 'reconnect' | 'pair'>;
+import type { RemotePairing } from './remoteHost.main.ts';
+import type { SetupHost } from './SetupHost.main.ts';
 
 export class RemoteSetup extends HostSetup<RemoteSetupState> {
   // How long it waits before it looks again, in ms.

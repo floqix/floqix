@@ -4,6 +4,7 @@ import type { ProjectAccess } from './ProjectAccess.ts';
 import type { SlashCommand } from './SlashCommand.ts';
 import type { SpeechModelStatus } from './SpeechModelStatus.ts';
 import type { Task } from './Task.ts';
+import type { TaskDetails } from './TaskDetails.ts';
 import type { UpdateStatus } from './UpdateStatus.ts';
 
 // What the main process can tell the page unasked, by channel: what each comes with.
@@ -11,7 +12,7 @@ export interface Events {
   'claude:run-event': [tabId: number, event: RunEvent];
   'claude:settings': [settings: ClaudeSettings];
   'claude:slash-commands': [tabId: number, commands: SlashCommand[]];
-  'sessions:task-changed': [taskId: number, changes: Partial<Omit<Task, 'id'>>, number: number];
+  'sessions:task-changed': [taskId: number, changes: Partial<TaskDetails>, number: number];
   'sessions:task-created': [task: Task, number: number];
   'sessions:tasks-deleted': [taskIds: number[], number: number];
   'sessions:access-allowed': [access: ProjectAccess, number: number];

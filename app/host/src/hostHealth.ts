@@ -10,8 +10,9 @@ import { ProcessEventLostEvent } from './bus-events/processEventLostEvent.ts';
 import { EventBus } from './event-bus/eventBus.ts';
 import type { HealthChecks } from './health-checks/healthChecks.ts';
 import type { ClaudeProgram } from './interfaces/ClaudeProgram.ts';
+import type { HealthCheckNames } from './interfaces/HealthCheckNames.ts';
 import type { HealthReport } from './interfaces/HealthReport.ts';
-import type { HealthCheckName, HealthCheckResult } from './protocol.ts';
+import type { HealthCheckResult } from './protocol.ts';
 
 export class HostHealth {
   // How long after a round the next one starts, in ms: when all is well, when a round has
@@ -27,7 +28,7 @@ export class HostHealth {
   private static readonly RECHECK_MS = 60_000;
 
   // The name that every app knows each check by (see HealthCheckName).
-  private static readonly NAMES: Record<HealthCheckResult['check'], HealthCheckName> = {
+  private static readonly NAMES: HealthCheckNames = {
     'claude-code': 'claude',
     'sign-in': 'claude',
     api: 'claude',

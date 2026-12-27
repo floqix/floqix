@@ -20,7 +20,7 @@ export class InstalledPlugins {
   private static readonly UNKNOWN_VERSION = 'unknown';
 
   // Claude Code's scopes, which say which settings install a plugin.
-  private static readonly SCOPES: Record<string, PluginScope> = { user: 'user', project: 'project', local: 'local', managed: 'managed', enterprise: 'managed' };
+  private static readonly SCOPES = new Map<string, PluginScope>([['user', 'user'], ['project', 'project'], ['local', 'local'], ['managed', 'managed'], ['enterprise', 'managed']]);
 
   // What the page calls where a plugin comes from, when it doesn't come from a marketplace
   // of yours.
@@ -63,7 +63,7 @@ export class InstalledPlugins {
     const installPath = InstalledPlugins.text(entry.installPath);
     const manifest = installPath ? PluginFolder.manifest(installPath) : {};
     const builtIn = marketplace === InstalledPlugins.BUILT_IN;
-    const scope = (typeof entry.scope === 'string' && InstalledPlugins.SCOPES[entry.scope]) || 'user';
+    const scope = (typeof entry.scope === 'string' && InstalledPlugins.SCOPES.get(entry.scope)) || 'user';
     const version = InstalledPlugins.text(entry.version);
     const author = InstalledPlugins.authorOf(manifest.author);
     return {

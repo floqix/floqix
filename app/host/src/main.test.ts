@@ -4,6 +4,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { HostServerCommand } from './hostServerCommand.ts';
+import type { EnvironmentVariables } from './interfaces/EnvironmentVariables.ts';
 import type { Requests } from './interfaces/Requests.ts';
 import { Protocol } from './protocol.ts';
 import { Testing } from './testing.ts';
@@ -41,7 +42,7 @@ function place() {
 // Runs host-server, to serve at where, with whatever else its environment is to have
 // (more), and resolves with it once it says it's listening. It's ended when the test t
 // ends.
-async function serving(t: TestContext, where: { socket: string; data: string }, more: Record<string, string> = {}) {
+async function serving(t: TestContext, where: { socket: string; data: string }, more: EnvironmentVariables = {}) {
   const server = new HostServerCommand([], where, more);
   t.after(() => server.child.kill());
   await new Promise<void>((resolve, reject) => {

@@ -31,11 +31,12 @@ import { CallbackServer } from './callbackServer.main.ts';
 import { ClaudeLogin } from './claudeLogin.main.ts';
 import type { SignInPage } from './signInPage.main.ts';
 import { SignInVerification } from './signInVerification.main.ts';
+import type { SignalledSignIn } from '../../interfaces/SignalledSignIn.main.ts';
 
 // A press on a way to sign in: the way, and the run of claude's sign-in it's for.
 type SignInPress = { way: SignInWay; login: ClaudeLogin };
 
-export class ClaudeSignIn {
+export class ClaudeSignIn implements SignalledSignIn {
   // The app's client of the host.
   private readonly client: HostClient;
   // The hosts where a chat was refused (see above), this one among them while it holds.

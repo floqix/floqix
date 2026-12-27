@@ -4,6 +4,7 @@
 import type { ContextReading } from '../../../../../../lib/bridge.ts';
 import type { TurnUsage } from '../../../../../../lib/claude-client/interfaces/TurnUsage.main.ts';
 import type { ModelUsage } from '../../../../../../lib/claude-client/interfaces/ModelUsage.main.ts';
+import type { ModelUsages } from '../../../../../../lib/claude-client/interfaces/ModelUsages.main.ts';
 
 // How full the conversation's context window is after a turn, from claude's result
 // (result) and the model it ran on (model, from its first message): { used, window } in
@@ -12,7 +13,7 @@ import type { ModelUsage } from '../../../../../../lib/claude-client/interfaces/
 // Code counts it. The window is that model's; when the model isn't named, the one that
 // read the most, as the conversation's model outweighs any small helper model.
 export function contextOf(
-  result: { usage?: TurnUsage; modelUsage?: Record<string, ModelUsage> },
+  result: { usage?: TurnUsage; modelUsage?: ModelUsages },
   model?: string,
 ): ContextReading | undefined {
   const requests = result.usage?.iterations;

@@ -3,6 +3,7 @@
 // run, if the app gives them.
 import os from 'node:os';
 import type { ClaudeProgram } from '../../../../interfaces/ClaudeProgram.ts';
+import type { PluginFiles } from '../../../../interfaces/PluginFiles.ts';
 import { RequestInput } from '../requestInput.ts';
 
 export class StartRequestInput extends RequestInput {
@@ -10,7 +11,7 @@ export class StartRequestInput extends RequestInput {
   readonly links: boolean;
   readonly process: string;
   readonly args: string[];
-  readonly plugin: Record<string, string> | undefined;
+  readonly plugin: PluginFiles | undefined;
   readonly claude: ClaudeProgram | undefined;
 
   constructor(given: RequestInput) {

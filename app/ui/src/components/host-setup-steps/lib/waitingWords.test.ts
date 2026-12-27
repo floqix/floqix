@@ -2,12 +2,13 @@
 // what the command starts there (waitingWords.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { LookFinding } from '../../../lib/bridge.ts';
 import type { HostSetupView } from './HostSetupView.ts';
 import { WaitingWords } from './waitingWords.ts';
 
 // A host at an address the app looks for its container at, where it has found found, with
 // the command copied long enough ago to be overdue, or not.
-function hostWith(found: Extract<HostSetupView['remoteSetup'], { step: 'look' }>['found'], overdue = false): HostSetupView {
+function hostWith(found: LookFinding, overdue = false): HostSetupView {
   return { kind: 'container', address: '192.168.1.20', port: '2222', remoteSetup: { step: 'look', found }, overdue };
 }
 

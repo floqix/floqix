@@ -5,20 +5,21 @@
 import type { ClaudeSettings, ModelOptions } from '../../../../lib/bridge.ts';
 import { ChildProcessClaudeCli } from '../../../../lib/claude-cli/childProcessClaudeCli.main.ts';
 import { ClaudeClient } from '../../../../lib/claude-client/claudeClient.main.ts';
+import type { SettingsReportingClaude } from '../../../../lib/claude-client/interfaces/SettingsReportingClaude.main.ts';
 import { OneOffClaude } from '../../../../lib/oneOffClaude.main.ts';
 import { ModelReplies } from './modelReplies.main.ts';
 
 export class ModelSettings {
   // The model and effort level that claude works with now, as it says when asked, or
   // undefined when it doesn't name a model.
-  static async inUse(claude: Pick<ClaudeClient, 'settings'>): Promise<ClaudeSettings | undefined> {
+  static async inUse(claude: SettingsReportingClaude): Promise<ClaudeSettings | undefined> {
     return ModelReplies.settingsOf(await claude.settings());
   }
 
   // The name of the model that a chat works with when it has picked none, as claude's
   // setModel takes it: the one Claude Code's settings name, which claude says when asked, or
   // else claude's own default.
-  static async unpickedModel(claude: Pick<ClaudeClient, 'settings'>) {
+  static async unpickedModel(claude: SettingsReportingClaude) {
     return ModelReplies.settingsModelOf(await claude.settings()) ?? 'default';
   }
 

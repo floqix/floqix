@@ -4,7 +4,7 @@ import { Dialog, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import { FormStyles } from '@/components/common/lib/formStyles';
 import { ProjectAdvancedSection } from '@/components/project-advanced-section/ProjectAdvancedSection';
 import { LimitDraft } from '@/components/project-advanced-section/lib/limitDraft';
-import type { Host, HostKind, Project } from '@/lib/bridge';
+import type { Host, HostKind, NewHost, NewProject } from '@/lib/bridge';
 import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
 import { AddHostStep } from './components/AddHostStep';
 import { HostKindList } from './components/host-kind-list/HostKindList';
@@ -101,8 +101,8 @@ interface NewProjectDialogProps {
   initialStep?: 'kind' | 'project';
   focusOnHostAdded?: RefObject<HTMLElement | null>;
   onOpenChange: (open: boolean) => void;
-  onCreate: (project: Pick<Project, 'name' | 'path' | 'hostId' | 'maxConcurrentSessions'>) => void;
-  onAddHost: (host: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) => Host;
+  onCreate: (project: NewProject) => void;
+  onAddHost: (host: NewHost) => Host;
 }
 
 export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focusOnHostAdded, onOpenChange, onCreate, onAddHost }: NewProjectDialogProps) {
@@ -239,7 +239,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
 
   // A host Add a container or Add a host has reached is added at once, and picked, so it
   // stays added however the dialog goes on.
-  function handleHostAdded(reached: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) {
+  function handleHostAdded(reached: NewHost) {
     const added = onAddHost(reached);
     setAddedHostId(added.id);
     pickMachine(added.id);

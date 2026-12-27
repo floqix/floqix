@@ -1,11 +1,13 @@
-import type { Empty, HostKind, PreviewPage, Signal } from '../protocol.ts';
+import type { HostKind, PreviewPage, Signal } from '../protocol.ts';
 import type { FolderFound } from '../projectFolder.ts';
 import type { TextFile } from '../textFiles.ts';
 import type { MadeWorktree } from '../worktrees/worktrees.ts';
 import type { BusEventList } from './BusEventList.ts';
 import type { ClaudeProgram } from './ClaudeProgram.ts';
+import type { Empty } from './Empty.ts';
 import type { HealthReport } from './HealthReport.ts';
 import type { PageResponse } from './PageResponse.ts';
+import type { PluginFiles } from './PluginFiles.ts';
 import type { ProcessInfo } from './ProcessInfo.ts';
 import type { ProcessState } from './ProcessState.ts';
 import type { ProjectSkill } from './ProjectSkill.ts';
@@ -30,7 +32,7 @@ export interface Requests {
   // program and the environment it runs in, as the app finds them. A server anywhere else
   // rejects that.
   start: {
-    params: { process: string; args: string[]; cwd?: string; links?: boolean; plugin?: Record<string, string>; claude?: ClaudeProgram };
+    params: { process: string; args: string[]; cwd?: string; links?: boolean; plugin?: PluginFiles; claude?: ClaudeProgram };
     result: StartedProcess;
   };
   // Installs Claude Code where the server runs, for the user it runs as, with Anthropic's own

@@ -1,6 +1,9 @@
-import type { Project, Tab, Task } from '../../../lib/bridge.ts';
+import type { Project, Tab, Task, WrittenTask } from '../../../lib/bridge.ts';
 import { SessionStates, type SessionState } from '../../../lib/sessionStates.ts';
 import { TaskFields } from '../../../lib/taskFields.ts';
+import type { AllTasksGroup } from './interfaces/AllTasksGroup.ts';
+import type { ProjectTaskGroup } from './interfaces/ProjectTaskGroup.ts';
+import type { StatusTaskGroup } from './interfaces/StatusTaskGroup.ts';
 
 // A column the Tasks page's table sorts by.
 export type SortColumn = 'id' | 'name' | 'project' | 'status' | 'priority' | 'session';
@@ -11,13 +14,13 @@ export type TaskSort = { column: SortColumn; ascending: boolean };
 // What the table's rows are grouped by: nothing, their status or their project.
 export type Grouping = 'none' | 'status' | 'project';
 
+// The rows (tasks) under one of the table's headings (see HeadedTaskGroup); or all of them,
+// under none. key tells it from the other groups.
+export type TaskGroup = AllTasksGroup | HeadedTaskGroup;
+
 // The rows (tasks) under one of the table's headings: a status, or a project (projectId,
-// null for No project); or all of them, under none. key tells it from the other groups.
-export type TaskGroup = { key: string; tasks: Task[] } & (
-  | { by: 'none' }
-  | { by: 'status'; status: Task['status'] }
-  | { by: 'project'; projectId: number | null }
-);
+// null for No project).
+export type HeadedTaskGroup = StatusTaskGroup | ProjectTaskGroup;
 
 // What finds the session that works on a task, if one does (see Sessions.sessionOf).
 type SessionOf = (task: Task) => Tab | undefined;
@@ -32,7 +35,7 @@ export class TaskRows {
 
   // The tasks whose name or description has the words typed into the search (query), in
   // any case; all of them while it's empty.
-  static found<T extends Pick<Task, 'name' | 'description'>>(tasks: T[], query: string) {
+  static found<T extends WrittenTask>(tasks: T[], query: string) {
     const words = query.trim().toLowerCase();
     if (!words) return tasks;
     return tasks.filter((task) => `${task.name} ${task.description}`.toLowerCase().includes(words));

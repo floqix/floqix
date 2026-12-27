@@ -7,14 +7,12 @@
 // each does say. One from before the health checks says nothing of them, and one from before it
 // said what each found says only which of them fail. Of both, Claude Code and Claude's sign-in
 // are as the app found them itself.
-import type { HealthCheckResult, HostHealth, SignInState } from '../../../lib/bridge.ts';
+import type { HealthCheckResult, HealthCheckResults, HostHealth, SignInState } from '../../../lib/bridge.ts';
 import { FigureFormat } from '../../../lib/figureFormat.ts';
 import { HostLine } from '../../../lib/hostLine.ts';
+import type { CheckFinding } from './interfaces/CheckFinding.ts';
 import type { HostCheck } from './interfaces/HostCheck.ts';
 import type { HostListing } from './interfaces/HostListing.ts';
-
-// What came of one thing that's checked, for its line on the page.
-type Finding = Omit<HostCheck, 'name' | 'group'>;
 
 // Where Claude's sign-in on a host stands, as the app last heard: the step it's at, and the
 // account Claude is signed in to, each undefined until the app has heard.
@@ -22,8 +20,8 @@ type SignIn = { step?: SignInState['step']; account?: string };
 
 export class HostChecks {
   // What's said of a check that wasn't run, and of one that runs for the first time.
-  private static readonly NOT_CHECKED: Finding = { state: 'pending', result: 'Not checked' };
-  private static readonly CHECKING: Finding = { state: 'running', result: 'Checking' };
+  private static readonly NOT_CHECKED: CheckFinding = { state: 'pending', result: 'Not checked' };
+  private static readonly CHECKING: CheckFinding = { state: 'running', result: 'Checking' };
 
   // The checks whose results this app has a line for.
   private static readonly KNOWN: string[] = ['claude-code', 'sign-in', 'api', 'disk', 'memory', 'process'] satisfies HealthCheckResult['check'][];
@@ -69,7 +67,7 @@ export class HostChecks {
     ];
   }
 
-  private connection(): Finding {
+  private connection(): CheckFinding {
     const { host, kind, status } = this.listing;
     const throughDocker = host?.reach !== undefined && HostLine.isLocalMachine(host.reach);
     if (status === 'connecting') return { state: 'running', result: 'Connecting' };
@@ -88,7 +86,7 @@ export class HostChecks {
     return { ...failed, result: `Can't connect to ${host?.address}`, help };
   }
 
-  private hostServer(): Finding {
+  private hostServer(): CheckFinding {
     const { kind, version } = this.listing;
     if (kind === 'local') {
       if (this.isReached()) return { state: 'found', result: 'Runs as part of Floqix' };
@@ -98,7 +96,7 @@ export class HostChecks {
     return { state: 'found', result: version ? `Version ${version}, answering` : 'Answering' };
   }
 
-  private claudeCode(): Finding {
+  private claudeCode(): CheckFinding {
     if (!this.isReached()) return HostChecks.NOT_CHECKED;
     if (this.lacksClaudeCode()) return this.notInstalled();
     const result = this.resultOf('claude-code');
@@ -108,13 +106,13 @@ export class HostChecks {
     return this.isSignInKnown() ? { state: 'found', result: 'Installed' } : HostChecks.CHECKING;
   }
 
-  private notInstalled(): Finding {
+  private notInstalled(): CheckFinding {
     const missing = { state: 'failed', result: 'Not installed' } as const;
     if (this.listing.kind === 'local') return { ...missing, help: 'Install Claude Code on your local machine, and Floqix finds it by itself.' };
     return { ...missing, help: 'Reconnect installs it, and then signs Claude in.', reconnects: true };
   }
 
-  private signIn(): Finding {
+  private signIn(): CheckFinding {
     if (!this.isReached() || this.lacksClaudeCode()) return HostChecks.NOT_CHECKED;
     const result = this.resultOf('sign-in');
     if (result?.problem) return this.signedOut();
@@ -125,18 +123,18 @@ export class HostChecks {
     return this.signInNow.step === 'signed-in' ? this.signedIn() : this.signedOut();
   }
 
-  private signedIn(): Finding {
+  private signedIn(): CheckFinding {
     const { account } = this.signInNow;
     return { state: 'found', result: account ? `Signed in as ${account}` : 'Signed in' };
   }
 
-  private signedOut(): Finding {
+  private signedOut(): CheckFinding {
     const signedOut = { state: 'failed', result: 'Signed out' } as const;
     if (this.listing.kind === 'local') return { ...signedOut, help: 'Run claude in a terminal, and sign in with /login.' };
     return { ...signedOut, help: 'Reconnect signs Claude in, in your browser.', reconnects: true };
   }
 
-  private signInRefused(): Finding {
+  private signInRefused(): CheckFinding {
     const refused = { state: 'failed', result: 'Refused by Anthropic' } as const;
     if (this.listing.kind === 'local') return { ...refused, help: "Claude can't answer here until it's signed in again. Run claude in a terminal, and sign in with /login." };
     return { ...refused, help: "Claude can't answer here until it's signed in again. Reconnect does that, in your browser.", reconnects: true };
@@ -145,7 +143,7 @@ export class HostChecks {
   // Whether the host can connect to the server that Claude there uses. It isn't checked until
   // Claude is signed in, nor where Claude goes through something that the check doesn't, such as
   // another provider.
-  private claudeApi(): Finding {
+  private claudeApi(): CheckFinding {
     if (!this.isReached()) return HostChecks.NOT_CHECKED;
     const result = this.resultOf('api');
     if (result?.problem) {
@@ -160,7 +158,7 @@ export class HostChecks {
     return this.isFailing('claude') && signIn.state !== 'found' ? HostChecks.NOT_CHECKED : this.verdictOn('claude');
   }
 
-  private disk(): Finding {
+  private disk(): CheckFinding {
     const result = this.resultOf('disk');
     if (!result) return this.verdictOn('disk');
     const { folder, free, total, problem } = result;
@@ -176,7 +174,7 @@ export class HostChecks {
     return { ...HostChecks.failedAs(result), help: "Claude and the host server keep their files on it. It's checked again every minute." };
   }
 
-  private memory(): Finding {
+  private memory(): CheckFinding {
     const result = this.resultOf('memory');
     if (!result) return this.verdictOn('memory');
     const { available, total, problem } = result;
@@ -186,7 +184,7 @@ export class HostChecks {
     return { state: 'failed', ...howFull, help: `Claude needs at least 256 MB. Stop something that runs there${more}.` };
   }
 
-  private processes(): Finding {
+  private processes(): CheckFinding {
     const result = this.resultOf('process');
     if (!result) return this.verdictOn('process');
     if (!result.problem) return { state: 'found', result: 'New ones start and exit' };
@@ -202,13 +200,13 @@ export class HostChecks {
   }
 
   // What the check found on the host that its host server calls check, once it has said.
-  private resultOf<Check extends HealthCheckResult['check']>(check: Check) {
-    return this.health?.results?.find((result): result is Extract<HealthCheckResult, { check: Check }> => result.check === check);
+  private resultOf<Check extends keyof HealthCheckResults>(check: Check) {
+    return this.health?.results?.find((result): result is HealthCheckResults[Check] => result.check === check);
   }
 
   // Whether the check of a host server fails that it calls name, where that's all it says of it,
   // or why the page doesn't know.
-  private verdictOn(name: string): Finding {
+  private verdictOn(name: string): CheckFinding {
     if (!this.isReached() || this.health?.results) return HostChecks.NOT_CHECKED;
     if (this.isFirstRound()) return HostChecks.CHECKING;
     if (this.health?.checkedAt === undefined) return HostChecks.NOT_CHECKED;
@@ -250,7 +248,7 @@ export class HostChecks {
   }
 
   // What a check that failed comes to, with why in the host server's words.
-  private static failedAs({ why }: HealthCheckResult): Finding {
+  private static failedAs({ why }: HealthCheckResult): CheckFinding {
     return { state: 'failed', result: HostChecks.sentence(why ?? 'failed') };
   }
 

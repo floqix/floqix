@@ -1,10 +1,9 @@
-import type { LocalSetupState, PairingRequest, RemoteSetupState } from '../../../../lib/bridge.ts';
-import type { SetupBridge } from './hostSetupRun.ts';
+import type { HostSetupBridge, LocalSetupState, PairingRequest, RemoteSetupState } from '../../../../lib/bridge.ts';
 
 // The main process, as hostSetupRun.test.ts has a HostSetupRun ask it for setups:
 // it runs none, but records what it's asked for, and tells the run where a setup has got to
 // when the test says so.
-export class RecordingSetupBridge implements SetupBridge {
+export class RecordingSetupBridge implements HostSetupBridge {
   // The setups it was asked to start, in order: of the container on the local machine, or of
   // the host that a request names.
   readonly started: ('local' | PairingRequest)[] = [];

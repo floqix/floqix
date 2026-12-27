@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import type { AriaAttributes, DOMAttributes, Ref } from 'react';
 import { Plus } from '@mynaui/icons-react';
 
 // A round + button, such as the one at the start of the row under the text box, which
@@ -11,8 +11,13 @@ import { Plus } from '@mynaui/icons-react';
 // chat's grey (64% of near-black). Pointing at it, or keyboard focus, shows a 4% fill
 // that starts 4px inside the button and grows to its edge over 150ms, and goes at once
 // when the pointer leaves; pressing deepens it to 7%. There is no focus ring.
-interface AddButtonProps extends Omit<ComponentProps<'button'>, 'className' | 'style'> {
+// It takes a button's handlers, children and aria- props, but not a className or a style,
+// as its look is its own.
+interface AddButtonProps extends DOMAttributes<HTMLButtonElement>, AriaAttributes {
+  ref?: Ref<HTMLButtonElement>;
   label?: string;
+  disabled?: boolean;
+  title?: string;
 }
 
 export function AddButton({ ref, label = 'Add', ...props }: AddButtonProps) {

@@ -1,4 +1,4 @@
-import type { Plugin, PluginContents } from '@/lib/bridge';
+import type { Plugin, PluginContents, PluginNamedContents } from '@/lib/bridge';
 
 // What the Skills page says of a plugin, in words: on its row, what it's for and whether
 // it's enabled; in its details, what its state means, where Claude has it and what it
@@ -13,7 +13,7 @@ export class PluginWords {
 
   // The kinds of thing a plugin gives Claude, in the order its details list them, each
   // with what the page calls one and several.
-  private static readonly KINDS: { key: Exclude<keyof PluginContents, 'hooks'>; one: string; many: string }[] = [
+  private static readonly KINDS: { key: keyof PluginNamedContents; one: string; many: string }[] = [
     { key: 'skills', one: 'skill', many: 'skills' },
     { key: 'commands', one: 'command', many: 'commands' },
     { key: 'agents', one: 'subagent', many: 'subagents' },

@@ -15,7 +15,7 @@ export class Mouse {
   private static readonly DRAG_MOVES = Array.from({ length: 10 }, (_, index) => (index + 1) / 10);
   private static readonly MOVE_MS = 16;
   // What the protocol says each button is held by, a bit for each.
-  private static readonly BITS: Record<Button, number> = { left: 1, right: 2 };
+  private static readonly BITS = { left: 1, right: 2 };
 
   private readonly page: DevTools;
   // The buttons held down, as the protocol says them (see BITS).

@@ -1,12 +1,13 @@
-import type { McpServer, McpServerStatus } from '@/lib/bridge';
+import type { McpServer } from '@/lib/bridge';
 import { McpServerWords } from '@/components/skills-page/lib/mcpServerWords';
+import type { McpServerStatusTones } from '@/components/skills-page/lib/McpServerStatusTones';
 
 // The colour of what a row says at its right, by the server's state: light grey for how
 // many tools it gives Claude, as the time at the end of a sidebar row, or that it's still
 // connecting, disabled or removed; and, in medium, the orange of what needs a look while
 // it waits for you to sign in, or the red of what failed once it failed to connect. Kept
 // whole for Tailwind to find.
-const STATUS_TONES: Record<McpServerStatus, string> = {
+const STATUS_TONES: McpServerStatusTones = {
   connected: 'text-passive',
   'needs-sign-in': 'font-medium text-warning',
   failed: 'font-medium text-destructive',

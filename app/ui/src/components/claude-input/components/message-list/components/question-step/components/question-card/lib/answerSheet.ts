@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import type { AskedQuestion } from '../../../../../../../../../lib/bridge.ts';
+import type { AskedQuestion, QuestionAnswers } from '../../../../../../../../../lib/bridge.ts';
 import { ChangeNotifier } from '../../../../../../../../../lib/changeNotifier.ts';
 
 // Where the answers have got to, each list by the question's index: the labels picked for
@@ -123,7 +123,7 @@ export class AnswerSheet {
 
   // Your answers as claude takes them: by each question's text, the label of each option
   // picked, as Claude wrote it, and what's typed as Other, joined with ", ".
-  answers(): Record<string, string> {
+  answers(): QuestionAnswers {
     return Object.fromEntries(this.questions.map((asked, index) => [asked.question, this.partsOf(index).join(', ')]));
   }
 

@@ -1,14 +1,15 @@
 // A request that came in on a connection, read from its line of JSON and checked to be one:
 // its ID, its method and its params, which each request's own input checks further (see
 // RequestParams).
+import type { IncomingParams } from './IncomingParams.ts';
 import { InvalidRequest } from './invalidRequest.ts';
 
 export class IncomingRequest {
   readonly id: number | string;
   readonly method: string;
-  readonly params: Record<string, unknown>;
+  readonly params: IncomingParams;
 
-  private constructor(id: number | string, method: string, params: Record<string, unknown>) {
+  private constructor(id: number | string, method: string, params: IncomingParams) {
     this.id = id;
     this.method = method;
     this.params = params;
@@ -33,7 +34,8 @@ export class IncomingRequest {
     }
   }
 
-  private static isObject(value: unknown): value is Record<string, unknown> {
+  // Whether value is an object, as a request is, and its params too, with fields by their names.
+  private static isObject(value: unknown): value is IncomingParams {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
   }
 }

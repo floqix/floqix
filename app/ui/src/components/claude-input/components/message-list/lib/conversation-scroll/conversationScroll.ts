@@ -6,6 +6,7 @@ import { Minimap } from './minimap';
 import { PromptNavigation } from './prompt-navigation/promptNavigation';
 import { ScrollKeys } from './scrollKeys';
 import { TurnPlaces } from './turnPlaces';
+import type { ConversationRefs } from './interfaces/ConversationRefs';
 
 // How the conversation scrolls, for MessageList, which puts its elements in the refs here and
 // hands on what you do in the list:
@@ -20,7 +21,7 @@ import { TurnPlaces } from './turnPlaces';
 // One ConversationScroll is made by useConversationScroll for the list that calls it. What
 // changes as you scroll is kept here rather than in MessageList's state, and read with the
 // hooks below, so a scroll redraws what shows it and not every message.
-export class ConversationScroll {
+export class ConversationScroll implements ConversationRefs {
   // The scrolling element, the element inside it that holds the messages, and after that an
   // empty one, the room under the conversation that lets your latest message sit near the top
   // while the list is at its end. A message you sent carries data-turn-start.
@@ -34,7 +35,7 @@ export class ConversationScroll {
   private readonly fade: EdgeFade;
 
   private constructor(
-    refs: Pick<ConversationScroll, 'listRef' | 'contentRef' | 'spacerRef'>,
+    refs: ConversationRefs,
     parts: { follow: FollowEnd; minimap: Minimap; navigation: PromptNavigation; fade: EdgeFade },
   ) {
     this.listRef = refs.listRef;

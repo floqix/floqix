@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import type { AriaAttributes } from 'react';
 import { RadioGroup } from 'radix-ui';
 
 // A radio button, one of the choices in a Radix RadioGroup.Root, such as each copy of a
@@ -11,7 +11,15 @@ import { RadioGroup } from 'radix-ui';
 // picked, its colours easing over 150ms. Pointing at it darkens its edge while it's
 // enabled; keyboard focus shows the app's grey outline 2px out. While disabled it fades
 // to 60%.
-export function RadioItem(props: Omit<ComponentProps<typeof RadioGroup.Item>, 'className' | 'style'>) {
+// It takes the choice it stands for (value), whether it's disabled, and aria- props, but
+// not a className or a style, as its look is its own.
+interface RadioItemProps extends AriaAttributes {
+  value: string;
+  disabled?: boolean;
+  id?: string;
+}
+
+export function RadioItem(props: RadioItemProps) {
   return (
     <RadioGroup.Item
       {...props}

@@ -4,13 +4,11 @@ import type {
   HostStatus,
   HostUpdateResult,
   HostVersion,
-  LocalSetupState,
-  PairingRequest,
-  RemoteSetupState,
   SignInState,
   SignInWay,
   Unsubscribe,
 } from '../bridge.ts';
+import type { HostSetupBridge } from './HostSetupBridge.ts';
 
 // What the page asks of the main process about hosts: what the steps that set one up ask (see
 // HostSetupSteps.main.ts), the app's own SSH public key, for the command that authorizes it on
@@ -20,27 +18,15 @@ import type {
 // HostHealths in hostHealths.main.ts); which version each runs, beside the latest (see
 // LatestHostVersion in latestHostVersion.main.ts), and having one update itself to that (see
 // UpdateHostDialog.main.ts); and signing Claude in on each (see HostSignIns in
-// hostSignIns.main.ts).
-export interface HostsBridge {
+// hostSignIns.main.ts). What the steps ask of setting one up is in HostSetupBridge.
+export interface HostsBridge extends HostSetupBridge {
   // The app's public key, generated the first time it's asked for, or what kept it from
   // being generated.
   appKey(): Promise<AppKeyResult>;
-  // Gets the container running on the local machine, in place of any setup under way,
-  // telling where it has got to under the name setup.
-  startLocalSetup(setup: string): Promise<void>;
-  // Waits for the host server on the host that request names, in a container there or on the
-  // host itself, and pairs with it, in place of any setup under way, telling where it has got
-  // to under the name setup.
-  startRemoteSetup(setup: string, request: PairingRequest): Promise<void>;
   // Updates the container on the local machine: downloads the latest image, and recreates
   // the container from it, keeping its volumes, telling where it has got to under the name
   // setup, as startLocalSetup does.
   startLocalUpdate(setup: string): Promise<void>;
-  // Stops the setup named setup, if it's under way.
-  stopSetup(setup: string): Promise<void>;
-  // Calls listener with a setup's name and where it has got to, each time it moves on.
-  onLocalSetup(listener: (setup: string, state: LocalSetupState) => void): Unsubscribe;
-  onRemoteSetup(listener: (setup: string, state: RemoteSetupState) => void): Unsubscribe;
   // Whether the app can reach each host it has, by the host's ID.
   statuses(): Promise<[id: number, status: HostStatus][]>;
   // Tries to reach the host whose ID is id now, as Retry asks, and as a host just added or

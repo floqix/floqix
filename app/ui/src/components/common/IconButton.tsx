@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import type { AriaAttributes, DOMAttributes, ReactNode, Ref } from 'react';
 import { Tooltip } from 'radix-ui';
 
 // The look, kept whole for Tailwind to find.
@@ -21,9 +21,14 @@ const QUIET =
 // With reduced motion the fill shows at full size without growing. The tooltip shows
 // above it after 400ms, or at once with keyboard focus: white, 12px text, 8px corners,
 // with a small pointed tip, as DeleteButton's.
-interface IconButtonProps extends Omit<ComponentProps<'button'>, 'className' | 'style'> {
+// It takes a button's handlers, children and aria- props, but not a className or a style,
+// as its look is its own.
+interface IconButtonProps extends DOMAttributes<HTMLButtonElement>, AriaAttributes {
+  ref?: Ref<HTMLButtonElement>;
   label: string;
   tooltip?: ReactNode;
+  disabled?: boolean;
+  title?: string;
 }
 
 export function IconButton({ ref, label, tooltip, children, ...props }: IconButtonProps) {

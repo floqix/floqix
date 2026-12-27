@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import { ChevronDown } from '@mynaui/icons-react';
 import { ReorderList } from '@/components/common/reorder-list/ReorderList';
-import type { Project, Tab, Task } from '@/lib/bridge';
+import type { Project, Tab, Task, TaskDetails } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { ToDoNote } from '@/lib/toDoNote';
@@ -69,7 +69,7 @@ interface TasksPageProps {
   onCreateTask: (name: string) => void;
   onOpenTask: (id: number) => void;
   onOpenSession: (id: number) => void;
-  onChangeTasks: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
+  onChangeTasks: (ids: number[], changes: Partial<TaskDetails>) => void;
   onMoveTask: (id: number, overId: number) => void;
   onDeleteTasks: (ids: number[]) => void;
 }
@@ -142,7 +142,7 @@ export function TasksPage({
     setSelected([]);
   }
 
-  function handleChangeSelected(changes: Partial<Omit<Task, 'id'>>) {
+  function handleChangeSelected(changes: Partial<TaskDetails>) {
     onChangeTasks(selectedIds, changes);
   }
 

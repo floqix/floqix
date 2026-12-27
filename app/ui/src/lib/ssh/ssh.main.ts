@@ -15,16 +15,13 @@
 // OpenSSH, so it takes the same options everywhere and prints the same errors.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import type { HostTarget } from '../hostLine.ts';
+import type { SshHostTarget } from '../interfaces/SshHostTarget.ts';
 import type { ConnectCommand } from '../hostServerConnection.main.ts';
 import { AnsweringAddress } from './answeringAddress.main.ts';
 import { AppKey } from './appKey.main.ts';
 import { FirstLogin } from './firstLogin.main.ts';
 import { KnownHosts } from './knownHosts.main.ts';
 import { SshArguments } from './sshArguments.main.ts';
-
-// What an SSH server is reached by: the user to log in as, its addresses and its host key.
-type SshTarget = Extract<HostTarget, { kind: 'ssh' }>;
 
 export type { FirstLogin };
 
@@ -49,14 +46,14 @@ export class Ssh {
   }
 
   // Trusts target's host key at each of its addresses from now on, and no other key there.
-  trust(target: SshTarget) {
+  trust(target: SshHostTarget) {
     return KnownHosts.pin(this.folder, target);
   }
 
   // Logs in to target, at the first of its addresses that answers, trusting only its host
   // key, and resolves with ssh once it has started, joined to what the app's key is
   // authorized to run there, or rejects with what kept it from starting.
-  async connect(target: SshTarget): Promise<ConnectCommand> {
+  async connect(target: SshHostTarget): Promise<ConnectCommand> {
     const at = await AnsweringAddress.of(target.addresses);
     await this.trust(target);
     // windowsHide stops Windows from opening a console window for it.

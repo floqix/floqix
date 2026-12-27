@@ -2,6 +2,7 @@
 // messages of yours and of Claude's, and the steps Claude took on the way, as a chat keeps
 // them.
 import type { ClaudeMessage, Step, StoppedMessage, ToolStep, UserMessage } from '../../bridge.ts';
+import type { ToolInput } from '../../interfaces/ToolInput.ts';
 
 export class SampleMessages {
   // A message you sent ten minutes ago, unless the test gives another time (at), or other
@@ -27,7 +28,7 @@ export class SampleMessages {
 
   // A call of a tool with input, which did what it was called for, unless the test gives
   // other fields, such as its status.
-  static call(tool: string, input: Record<string, unknown>, fields: Partial<ToolStep> = {}): ToolStep {
+  static call(tool: string, input: ToolInput, fields: Partial<ToolStep> = {}): ToolStep {
     return { id: `${tool} ${JSON.stringify(input)}`, type: 'tool', tool, kind: 'tool', status: 'done', input, ...fields };
   }
 }

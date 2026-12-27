@@ -2,15 +2,18 @@
 // come in on a connection. An invalid one is rejected, saying why.
 import path from 'node:path';
 import type { ClaudeProgram } from '../../../interfaces/ClaudeProgram.ts';
+import type { EnvironmentVariables } from '../../../interfaces/EnvironmentVariables.ts';
+import type { PluginFiles } from '../../../interfaces/PluginFiles.ts';
 import { Protocol } from '../../../protocol.ts';
 import { Refusal } from '../../../refusal.ts';
+import type { IncomingParams } from '../IncomingParams.ts';
 
 export class RequestParams {
-  private readonly params: Record<string, unknown>;
+  private readonly params: IncomingParams;
   private readonly local: boolean;
 
   // The params as they came in, to the host server on the local machine (local) or another.
-  constructor(params: Record<string, unknown>, local = false) {
+  constructor(params: IncomingParams, local = false) {
     this.params = params;
     this.local = local;
   }
@@ -53,7 +56,7 @@ export class RequestParams {
     const value = this.params[name];
     if (value === undefined) return undefined;
     if (!this.local) throw new Refusal('Only the host server on the local machine runs a claude that the app gives.');
-    if (typeof value === 'object' && value !== null && 'program' in value && typeof value.program === 'string' && 'env' in value && RequestParams.isTexts(value.env)) {
+    if (typeof value === 'object' && value !== null && 'program' in value && typeof value.program === 'string' && 'env' in value && RequestParams.isEnvironment(value.env)) {
       return { program: value.program, env: value.env };
     }
     throw new Refusal(`${name} has to have a program, a string, and env, an object of strings.`);
@@ -62,10 +65,10 @@ export class RequestParams {
   // The files called name, the text of each by its path in their folder, or undefined when
   // the request leaves them out. A path that leads out of the folder is refused, so that
   // nothing is written outside it.
-  filesIfAny(name: string) {
+  filesIfAny(name: string): PluginFiles | undefined {
     const value = this.params[name];
     if (value === undefined) return undefined;
-    if (!RequestParams.isTexts(value)) throw new Refusal(`${name} has to be an object of strings.`);
+    if (!RequestParams.isFiles(value)) throw new Refusal(`${name} has to be an object of strings.`);
     const outside = Object.keys(value).find((file) => !RequestParams.isInFolder(file));
     if (outside !== undefined) throw new Refusal(`${name} can't have a file at ${JSON.stringify(outside)}.`);
     return value;
@@ -77,7 +80,16 @@ export class RequestParams {
     return !/[\\\0]/.test(file) && file.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
   }
 
-  private static isTexts(value: unknown): value is Record<string, string> {
+  private static isEnvironment(value: unknown): value is EnvironmentVariables {
+    return RequestParams.isTexts(value);
+  }
+
+  private static isFiles(value: unknown): value is PluginFiles {
+    return RequestParams.isTexts(value);
+  }
+
+  // Whether value is an object whose fields are all strings.
+  private static isTexts(value: unknown) {
     return typeof value === 'object' && value !== null && !Array.isArray(value) && Object.values(value).every((each) => typeof each === 'string');
   }
 

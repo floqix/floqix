@@ -1,4 +1,5 @@
 import type { Tab, Task } from '../../../../lib/bridge.ts';
+import type { TaskEventMoves } from './interfaces/TaskEventMoves.ts';
 
 // What happens in a session that can move the status of the task it works on (see
 // TaskProgress): Claude is asked to pick the task up (picked-up), or you stop the session
@@ -22,7 +23,7 @@ export class TaskProgress {
   // What each event moves a task's status to, by the status it's at. It leaves any other as
   // it is: a task leaves To do only as Claude picks it up, or as you stop the session that
   // would have; and none but Claude or you move one off No status or Done.
-  private static readonly MOVES: Record<TaskEvent, Partial<Record<Task['status'], Task['status']>>> = {
+  private static readonly MOVES: TaskEventMoves = {
     'picked-up': { todo: 'doing' },
     'stopped-waiting': { todo: 'none' },
     message: { blocked: 'doing', input: 'doing', review: 'doing' },

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ChangeNotifier } from '@/lib/changeNotifier';
+import type { SectionFoldKeys } from './SectionFoldKeys';
 
 // The sidebar's sections that fold their lists away under their headings.
 type Section = 'sessions' | 'projects';
@@ -13,7 +14,7 @@ type Section = 'sessions' | 'projects';
 // One SectionFold folds one section, made by useSectionFold for the section that calls it.
 export class SectionFold {
   // Where each section's is kept: "false" once it's folded.
-  private static readonly KEYS: Record<Section, string> = {
+  private static readonly KEYS: SectionFoldKeys = {
     sessions: 'sidebar-sessions-open',
     projects: 'sidebar-projects-open',
   };

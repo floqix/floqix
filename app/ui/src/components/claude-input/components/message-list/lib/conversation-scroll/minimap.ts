@@ -173,15 +173,15 @@ export class Minimap {
   scrollByKey(key: string) {
     const { scrollTop, maxScroll, clientHeight } = this.metrics();
     const page = Math.max(Minimap.KEY_STEP_PX, clientHeight * Minimap.PAGE_SHARE);
-    const moves: Record<string, number | undefined> = {
-      ArrowUp: scrollTop - Minimap.KEY_STEP_PX,
-      ArrowDown: scrollTop + Minimap.KEY_STEP_PX,
-      PageUp: scrollTop - page,
-      PageDown: scrollTop + page,
-      Home: 0,
-      End: maxScroll,
-    };
-    const next = moves[key];
+    const moves = new Map<string, number>([
+      ['ArrowUp', scrollTop - Minimap.KEY_STEP_PX],
+      ['ArrowDown', scrollTop + Minimap.KEY_STEP_PX],
+      ['PageUp', scrollTop - page],
+      ['PageDown', scrollTop + page],
+      ['Home', 0],
+      ['End', maxScroll],
+    ]);
+    const next = moves.get(key);
     if (next === undefined) return false;
     this.scrollTo(next);
     return true;

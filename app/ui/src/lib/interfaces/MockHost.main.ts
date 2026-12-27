@@ -1,4 +1,4 @@
-import type { HealthCheckResult } from '../../../../host/src/protocol.ts';
+import type { MockHostProblem } from '../mockHosts.main.ts';
 import type { MockAccount } from '../mockAccount.main.ts';
 
 // A mock of a host, as its host server knows it (see MockHostServer): Claude's sign-in there
@@ -26,7 +26,7 @@ export interface MockHost {
   page?: string;
   paceMs?: number;
   noInternet?: boolean;
-  problem?: Extract<HealthCheckResult['problem'], 'low-space' | 'low-memory' | 'not-exiting'>;
+  problem?: MockHostProblem;
   healthReport?: 'none' | 'only-failed';
   local?: boolean;
   old?: boolean;

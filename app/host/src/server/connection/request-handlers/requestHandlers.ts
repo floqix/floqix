@@ -5,6 +5,7 @@ import type { Listener } from '../../../interfaces/Listener.ts';
 import type { Processes } from '../../../processes/processes.ts';
 import { Refusal } from '../../../refusal.ts';
 import type { ConnectionOptions } from '../ConnectionOptions.ts';
+import type { IncomingParams } from '../IncomingParams.ts';
 import { AttachRequestHandler } from './attach/attachRequestHandler.ts';
 import { BusEventsRequestHandler } from './bus-events/busEventsRequestHandler.ts';
 import { CheckFolderRequestHandler } from './check-folder/checkFolderRequestHandler.ts';
@@ -72,7 +73,7 @@ export class RequestHandlers {
 
   // Has the handler that the request matches carry it out: method, with the params that came
   // with it (params).
-  handle(method: string, params: Record<string, unknown>): RequestOutput {
+  handle(method: string, params: IncomingParams): RequestOutput {
     const given = new RequestInput(method, new RequestParams(params, this.local));
     for (const handler of this.handlers) {
       if (!handler.isMatch(given)) continue;

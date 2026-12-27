@@ -1,7 +1,8 @@
 // The lines of a change that Claude asks to make, as the chat draws them (see ProposedDiff), from the
 // unified diff's hunks that it comes as (see ProposedChange).
-import type { ProposedChange } from '../../../../../../lib/bridge.ts';
+import type { ChangePatch } from '../../../../../../lib/interfaces/ChangePatch.ts';
 import type { ChangeLine } from '../interfaces/ChangeLine.ts';
+import type { LineKindsBefore } from '../interfaces/LineKindsBefore.ts';
 import { ChangedWords } from './changed-words/changedWords.ts';
 
 export class ChangeLines {
@@ -15,19 +16,19 @@ export class ChangeLines {
 
   // The kinds of line that each kind comes after in one place of a change: the lines taken out
   // there, then those put in, either of which may have no line break after its last.
-  private static readonly COMES_AFTER: Partial<Record<ChangeLine['kind'], ChangeLine['kind'][]>> = {
+  private static readonly COMES_AFTER: LineKindsBefore = {
     remove: ['remove'],
     add: ['remove', 'note', 'add'],
     note: ['remove', 'add'],
   };
 
   // The lines of a change.
-  static of({ patch, compared }: Pick<ProposedChange, 'patch' | 'compared'>): ChangeLine[] {
+  static of({ patch, compared }: ChangePatch): ChangeLine[] {
     return patch === '' ? [] : patch.split('\n').map((line) => ChangeLines.read(line, compared));
   }
 
   // The lines of a change, with the words that changed marked in those that were rewritten.
-  static withChangedWords(change: Pick<ProposedChange, 'patch' | 'compared'>): ChangeLine[] {
+  static withChangedWords(change: ChangePatch): ChangeLine[] {
     return ChangeLines.places(ChangeLines.of(change)).flatMap(ChangedWords.marked);
   }
 

@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import type { AriaAttributes } from 'react';
 import { Switch as RadixSwitch } from 'radix-ui';
 
 // A switch that turns something on or off at once, such as a feature in Settings' In
@@ -11,7 +11,16 @@ import { Switch as RadixSwitch } from 'radix-ui';
 // with an open tab's 1px shadow under it, which slides across. Pointing at it darkens its
 // edge while it's enabled; keyboard focus shows the app's grey outline 2px out. Its
 // colours and its thumb ease over 150ms. While disabled it fades to 60%.
-export function Switch(props: Omit<ComponentProps<typeof RadixSwitch.Root>, 'className' | 'style'>) {
+// It takes whether it's on (checked), what turning it does (onCheckedChange), whether it's
+// disabled, and aria- props, but not a className or a style, as its look is its own.
+interface SwitchProps extends AriaAttributes {
+  checked?: boolean;
+  onCheckedChange?: (checked: boolean) => void;
+  disabled?: boolean;
+  id?: string;
+}
+
+export function Switch(props: SwitchProps) {
   return (
     <RadixSwitch.Root
       {...props}

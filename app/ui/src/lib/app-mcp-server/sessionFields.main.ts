@@ -2,7 +2,7 @@
 // Electron: how a session reads to Claude, in what the app's own MCP server tells it (see
 // ListSessionsTool): its ID, its title, what Claude is doing in it, and when its last message
 // or answer came.
-import type { Tab } from '../bridge.ts';
+import type { Numbered, Tab, TabLabel } from '../bridge.ts';
 import { SessionStates, type SessionState } from '../sessionStates.ts';
 import { SessionWords } from '../sessionWords.ts';
 
@@ -13,7 +13,7 @@ export class SessionFields {
 
   // The ID that Claude knows a session by, such as S-12, as it knows a task by T-12. The app
   // shows it nowhere.
-  static displayId(session: Pick<Tab, 'id'>) {
+  static displayId(session: Numbered) {
     return `S-${session.id}`;
   }
 
@@ -25,7 +25,7 @@ export class SessionFields {
   }
 
   // A session by its ID and its title, such as "S-12: Water the new beds".
-  static idAndTitle(session: Pick<Tab, 'id' | 'title'>) {
+  static idAndTitle(session: TabLabel) {
     return `${SessionFields.displayId(session)}: ${session.title}`;
   }
 

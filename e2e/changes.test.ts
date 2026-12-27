@@ -9,6 +9,7 @@ import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
+import type { FolderFiles } from './lib/interfaces/FolderFiles.ts';
 import type { TurnLine } from './lib/interfaces/TurnLine.ts';
 
 const TIMEOUT = 300_000;
@@ -107,7 +108,7 @@ const ASK_COMMAND = { tool_name: 'Bash', input: COMMAND, tool_use_id: 'bash-1' }
 
 // An app, width by height, started in a folder with rota.md and notes.txt, whose Claude, for
 // the message sent, waits for your answer to what it asks in turn.
-async function asking(t: TestContext, { width = 800, height = 600, turn = WRITING, files = {} }: { width?: number; height?: number; turn?: TurnLine[]; files?: Record<string, string> } = {}) {
+async function asking(t: TestContext, { width = 800, height = 600, turn = WRITING, files = {} }: { width?: number; height?: number; turn?: TurnLine[]; files?: FolderFiles } = {}) {
   const folders = AppFolders.make(t);
   const all = { 'rota.md': rotaWithout('+'), 'notes.txt': 'The rain barrels are full.\nThe herb bed is watered on Sundays.\n', ...files };
   for (const [file, text] of Object.entries(all)) folders.write(['start', ...file.split('/')], text);

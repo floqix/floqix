@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
+import type { ToneTextClasses } from '@/components/performance-monitor/lib/interfaces/ToneTextClasses';
 import type { Tone } from '@/components/performance-monitor/lib/monitorTones';
 
 // The colour of a figure on the Performance page by how it reads (see Tone, which
 // MonitorTones works out). Tailwind only finds class names written out in full, so
 // don't build them.
-export const TONE_TEXT: Record<Tone, string> = {
+export const TONE_TEXT: ToneTextClasses = {
   normal: 'text-foreground',
   warn: 'text-warning',
   bad: 'text-destructive',

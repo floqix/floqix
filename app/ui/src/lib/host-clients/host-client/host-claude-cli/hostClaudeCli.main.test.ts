@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { MessageReceivedEvent } from '../../../../../../host/src/bus-events/messageReceivedEvent.ts';
+import type { PluginFiles } from '../../../../../../host/src/interfaces/PluginFiles.ts';
 import { Testing } from '../../../../../../host/src/testing.ts';
 import type { Host } from '../../../bridge.ts';
 import type { ClaudeCli } from '../../../claude-cli/claudeCli.main.ts';
@@ -60,7 +61,7 @@ class ClaudeRecording {
 // does recorded; all ended once the test is done.
 async function hostClaude(
   t: TestContext,
-  { folder, homely = false, links, plugin }: { folder?: string; homely?: boolean; links?: boolean; plugin?: Record<string, string> } = {},
+  { folder, homely = false, links, plugin }: { folder?: string; homely?: boolean; links?: boolean; plugin?: PluginFiles } = {},
 ) {
   const server = await TestHostServer.start();
   t.after(() => server.stop());

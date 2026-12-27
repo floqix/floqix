@@ -14,7 +14,14 @@
 // it missed (see attach in Requests). What the app writes to a process has a sequence
 // number too (input), so after a reconnect it can send again whatever it isn't sure
 // arrived, and the server writes each just once.
-import type { Exit } from './interfaces/Exit.ts';
+import type { ErrorEventBody } from './interfaces/ErrorEventBody.ts';
+import type { ErrorProcessEvent } from './interfaces/ErrorProcessEvent.ts';
+import type { ExitEventBody } from './interfaces/ExitEventBody.ts';
+import type { ExitProcessEvent } from './interfaces/ExitProcessEvent.ts';
+import type { LinkEventBody } from './interfaces/LinkEventBody.ts';
+import type { LinkProcessEvent } from './interfaces/LinkProcessEvent.ts';
+import type { OutputEventBody } from './interfaces/OutputEventBody.ts';
+import type { OutputProcessEvent } from './interfaces/OutputProcessEvent.ts';
 import type { Requests } from './interfaces/Requests.ts';
 
 // One of the signals kill sends (see Protocol.SIGNALS).
@@ -24,8 +31,6 @@ export type Signal = (typeof Protocol.SIGNALS)[number];
 // local machine, as a child process of the app's. The app adds and reaches the first two in the
 // same way, so hello checks that it reached the kind it meant to.
 export type HostKind = (typeof Protocol.HOST_KINDS)[number];
-
-export type Empty = Record<string, never>;
 
 export type Method = keyof Requests;
 
@@ -56,18 +61,15 @@ export type HealthCheckResult = { why?: string } & (
   | { check: 'process'; problem?: 'not-exiting' | 'not-working' }
 );
 
-// What a process did: wrote to stdout or to stderr; couldn't start, or couldn't be sent a
-// signal (error, with Node's code for it, such as ENOENT when Claude Code isn't installed,
-// which install in Requests does);
-// opened a page in a browser, which the app asked to do for it (link, see start in
-// Requests); or ended (exit), which is always its last event.
-export type ProcessEventBody =
-  | { type: 'stdout' | 'stderr'; data: string }
-  | { type: 'error'; message: string; code?: string }
-  | { type: 'link'; url: string }
-  | ({ type: 'exit' } & Exit);
+// What a process did: wrote to stdout or to stderr (see OutputEventBody); couldn't start, or
+// couldn't be sent a signal (see ErrorEventBody); opened a page in a browser, which the app
+// asked to do for it (see LinkEventBody); or ended, which is always its last event (see
+// ExitEventBody).
+export type ProcessEventBody = OutputEventBody | ErrorEventBody | LinkEventBody | ExitEventBody;
 
-export type ProcessEvent = { process: string; seq: number } & ProcessEventBody;
+// What a process did, as the server sends it, with which process it is and where the event
+// comes among its events (see ProcessEventOrigin), one interface for each kind.
+export type ProcessEvent = OutputProcessEvent | ErrorProcessEvent | LinkProcessEvent | ExitProcessEvent;
 
 // A page Claude made on the host for you to look at, as its file holds it now: the page's
 // HTML (html); or why it can't be shown (unavailable): there's no such file (not-found),

@@ -4,11 +4,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { type TestContext, test } from 'node:test';
+import type { PluginFolderFiles } from './interfaces/PluginFolderFiles.main.ts';
 import { PluginFolder } from './pluginFolder.main.ts';
 
 // A plugin's folder with the files given, each by its path in the folder and what's in
 // it, removed after the test.
-function pluginFolder(t: TestContext, files: Record<string, string>) {
+function pluginFolder(t: TestContext, files: PluginFolderFiles) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-'));
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   for (const [file, text] of Object.entries(files)) {

@@ -6,7 +6,7 @@ import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import { IconButton } from '@/components/common/IconButton';
 import { MenuFocus } from '@/components/common/lib/menuFocus';
 import { MenuStyles } from '@/components/common/lib/menuStyles';
-import type { Task } from '@/lib/bridge';
+import type { Task, TaskDetails } from '@/lib/bridge';
 import { TaskFields } from '@/lib/taskFields';
 
 // The ⋮ at the end of a task's row and the menu it opens, as the user picked from a design
@@ -28,7 +28,7 @@ import { TaskFields } from '@/lib/taskFields';
 interface TaskMenuProps {
   task: Task;
   onOpen: (id: number) => void;
-  onChange: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
+  onChange: (ids: number[], changes: Partial<TaskDetails>) => void;
   onDelete: (ids: number[]) => void;
 }
 

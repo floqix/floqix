@@ -1,7 +1,7 @@
 import { Folder, FolderOff } from '@mynaui/icons-react';
 import { StatusIcon } from '@/components/tasks-page/components/StatusIcon';
 import { TaskColumns } from '@/components/tasks-page/lib/taskColumns';
-import type { TaskGroup } from '@/components/tasks-page/lib/taskRows';
+import type { HeadedTaskGroup } from '@/components/tasks-page/lib/taskRows';
 import type { Project } from '@/lib/bridge';
 import { TaskFields } from '@/lib/taskFields';
 
@@ -14,7 +14,7 @@ import { TaskFields } from '@/lib/taskFields';
 // light grey: the icon centred under the checkboxes, and the words where the rows' IDs
 // start, or their names where the IDs are hidden (see TaskColumns).
 interface GroupHeadingRowProps {
-  group: Exclude<TaskGroup, { by: 'none' }>;
+  group: HeadedTaskGroup;
   projects: Project[];
 }
 

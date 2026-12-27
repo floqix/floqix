@@ -7,12 +7,12 @@ export class CommitUrl {
   // The site a remote's host serves its pages from, where that isn't the host itself:
   // GitHub takes SSH on port 443 at ssh.github.com, and serves www.github.com from
   // github.com.
-  private static readonly SITES: Record<string, string> = { 'ssh.github.com': 'github.com', 'www.github.com': 'github.com' };
+  private static readonly SITES = new Map<string, string>([['ssh.github.com', 'github.com'], ['www.github.com', 'github.com']]);
 
   // The path of a commit's page after the repository's, on the sites whose path isn't
   // GitHub's /commit/<hash>. The others a repository is likely to be on take GitHub's,
   // such as GitHub Enterprise, Gitea, Forgejo and Codeberg.
-  private static readonly COMMIT_PATHS: Record<string, string> = { 'gitlab.com': '/-/commit/', 'bitbucket.org': '/commits/' };
+  private static readonly COMMIT_PATHS = new Map<string, string>([['gitlab.com', '/-/commit/'], ['bitbucket.org', '/commits/']]);
 
   // A remote's URL in git's short form for SSH, such as git@github.com:owner/repo.git: a
   // user, the host, a colon and the repository's path. A host of one letter is a Windows
@@ -32,8 +32,8 @@ export class CommitUrl {
   static pageOf(remote: string, hash: string): CommitPage | undefined {
     const repository = CommitUrl.repositoryOf(remote.trim());
     if (!repository) return undefined;
-    const site = CommitUrl.SITES[repository.host] ?? repository.host;
-    const commitPath = CommitUrl.COMMIT_PATHS[site] ?? '/commit/';
+    const site = CommitUrl.SITES.get(repository.host) ?? repository.host;
+    const commitPath = CommitUrl.COMMIT_PATHS.get(site) ?? '/commit/';
     return { url: `${repository.scheme}://${site}/${repository.path}${commitPath}${hash}`, onGitHub: site === 'github.com' };
   }
 

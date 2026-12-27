@@ -10,6 +10,7 @@ import type { ToolCallHandler } from './toolCallHandler.main.ts';
 import { ToolCallInput } from './toolCallInput.main.ts';
 import { ToolCallOutput } from './toolCallOutput.main.ts';
 import { WriteToolCallHandler } from './write/writeToolCallHandler.main.ts';
+import type { ToolInput } from '../../../../../../../lib/interfaces/ToolInput.ts';
 
 export class ToolCallHandlers {
   private static readonly HANDLERS: ToolCallHandler[] = [
@@ -20,7 +21,7 @@ export class ToolCallHandlers {
   ];
 
   // What the step of a call to a tool of kind keeps of what Claude called it with (input).
-  static handle(kind: ToolStep['kind'], input: Record<string, unknown> = {}): ToolCallOutput {
+  static handle(kind: ToolStep['kind'], input: ToolInput = {}): ToolCallOutput {
     const given = new ToolCallInput(kind, input);
     for (const handler of ToolCallHandlers.HANDLERS) {
       if (handler.isMatch(given)) return handler.handle(given);

@@ -1,7 +1,7 @@
 import { Activity, useEffect, useState, type RefObject } from 'react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { ToolbarSearch } from '@/components/common/ToolbarSearch';
-import type { Host, Project, Tab } from '@/lib/bridge';
+import type { Host, Project, ReachedHost, Tab } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { HostAvailability } from '@/lib/host-availability/hostAvailability';
 import { LocalMachine } from '@/lib/localMachine';
@@ -51,7 +51,7 @@ interface HostsPageProps {
   openHostId: number | null;
   onOpenHost: (id: number) => void;
   onOpenHosts: () => void;
-  onReconnectHost: (id: number, host: Pick<Host, 'address' | 'reach' | 'linux'>) => void;
+  onReconnectHost: (id: number, host: ReachedHost) => void;
   onRemoveHost: (id: number) => void;
 }
 
@@ -119,7 +119,7 @@ export function HostsPage({ hosts, projects, tabs, openHostId, onOpenHost, onOpe
   }
 
   // The app has connected to the host with the ID id, in the way host gives.
-  function handleReached(id: number, host: Pick<Host, 'address' | 'reach' | 'linux'>) {
+  function handleReached(id: number, host: ReachedHost) {
     onReconnectHost(id, host);
     statuses.reached(id);
   }

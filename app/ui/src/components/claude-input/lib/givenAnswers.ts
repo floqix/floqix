@@ -2,7 +2,7 @@
 // test beside this file, which Node runs, can load it.
 import type { PermissionRequest, Step } from '../../../lib/bridge.ts';
 import type { HeldAnswer } from '../../../lib/interfaces/HeldAnswer.ts';
-import type { QueuedMessage } from '../../../lib/interfaces/QueuedMessage.ts';
+import type { MessageToSend } from '../../../lib/interfaces/MessageToSend.ts';
 
 // Your answers to what Claude waits on you for in a chat, such as to allow a tool, from
 // when you give each until claude has it (see giveAnswer in ClaudeInput.tsx). Most go to claude
@@ -61,7 +61,7 @@ export class GivenAnswers {
 
   // What you wrote in answers held for a request claude has dropped, which has nowhere to go
   // but the queue.
-  undelivered(requests: PermissionRequest[]): Omit<QueuedMessage, 'id'>[] {
+  undelivered(requests: PermissionRequest[]): MessageToSend[] {
     const waiting = this.waiting(requests);
     return GivenAnswers.messagesOf(this.unsent().filter((each) => !waiting.includes(each)));
   }
@@ -80,7 +80,7 @@ export class GivenAnswers {
   }
 
   // What you wrote in the answers that wait.
-  messages(): Omit<QueuedMessage, 'id'>[] {
+  messages(): MessageToSend[] {
     return GivenAnswers.messagesOf(this.unsent());
   }
 

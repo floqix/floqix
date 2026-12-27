@@ -1,6 +1,7 @@
-import { createContext, useContext, type CSSProperties, type DOMAttributes, type MouseEvent } from 'react';
+import { createContext, useContext, type CSSProperties, type MouseEvent } from 'react';
 import type { UniqueIdentifier } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
+import type { DragListeners } from '@/lib/interfaces/DragListeners';
 import type { ReorderHandle } from '@/lib/interfaces/ReorderHandle';
 import type { ReorderState } from './ReorderState';
 
@@ -40,7 +41,7 @@ export class ItemReorder {
           // dnd-kit types its listeners only as functions by event prop name. They're its
           // sensors' activators, which take React's events: onPointerDown for the pointer
           // and onKeyDown for the keyboard.
-          ...(listeners as Pick<DOMAttributes<HTMLElement>, 'onPointerDown' | 'onKeyDown'> | undefined),
+          ...(listeners as DragListeners | undefined),
           'aria-describedby': attributes['aria-describedby'],
           onClickCapture: handleClickCapture,
         }

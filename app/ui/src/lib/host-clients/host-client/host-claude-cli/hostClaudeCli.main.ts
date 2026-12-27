@@ -36,6 +36,7 @@
 import type { ClaudeProgram } from '../../../../../../host/src/interfaces/ClaudeProgram.ts';
 import type { Exit } from '../../../../../../host/src/interfaces/Exit.ts';
 import type { PageResponse } from '../../../../../../host/src/interfaces/PageResponse.ts';
+import type { PluginFiles } from '../../../../../../host/src/interfaces/PluginFiles.ts';
 import type { StartedProcess } from '../../../../../../host/src/interfaces/StartedProcess.ts';
 import type { ProcessEvent } from '../../../../../../host/src/protocol.ts';
 import { ClaudeCli } from '../../../claude-cli/claudeCli.main.ts';
@@ -52,7 +53,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   private readonly args: string[];
   private readonly cwd: string | undefined;
   private readonly links: boolean;
-  private readonly plugin: Record<string, string> | undefined;
+  private readonly plugin: PluginFiles | undefined;
   private readonly claude: ClaudeProgram | undefined;
   private readonly inputs: HostInputs;
   private readonly events = new ProcessEventHandlers(this, (exit) => this.ended(exit));
@@ -92,7 +93,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     name: string,
     args: string[],
     cwd?: string,
-    { links = false, plugin, claude, left }: { links?: boolean; plugin?: Record<string, string>; claude?: ClaudeProgram; left?: HostClaudeProgress } = {},
+    { links = false, plugin, claude, left }: { links?: boolean; plugin?: PluginFiles; claude?: ClaudeProgram; left?: HostClaudeProgress } = {},
   ) {
     super();
     this.connection = connection;

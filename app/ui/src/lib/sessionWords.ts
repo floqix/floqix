@@ -1,6 +1,7 @@
 import { AgeWords } from './ageWords.ts';
 import type { Tab } from './bridge.ts';
-import { SessionStates, type SessionState } from './sessionStates.ts';
+import { SessionStates } from './sessionStates.ts';
+import type { WordsBySessionState } from './interfaces/WordsBySessionState.ts';
 
 // What Claude is doing in a session, in words, as its indicator shows it (see
 // SessionStates): for the button that opens a task's session (OpenSessionButton), in its
@@ -9,7 +10,7 @@ import { SessionStates, type SessionState } from './sessionStates.ts';
 // instead (see ConcurrencyLimitWords), but to Claude. Its tests run it in Node, which finds
 // our files by their paths, with .ts, as does the main process.
 export class SessionWords {
-  private static readonly STATES: Record<SessionState, string> = {
+  private static readonly STATES: WordsBySessionState = {
     asking: 'Needs your input',
     waiting: 'Waiting its turn',
     working: 'Working',

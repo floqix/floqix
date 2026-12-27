@@ -1,11 +1,10 @@
+import type { LocalHostTarget } from './interfaces/LocalHostTarget.ts';
+import type { SshHostTarget } from './interfaces/SshHostTarget.ts';
+
 // How the app reaches a host, from the line that says it (see HostLine): the app's
-// container on the local machine (local), which it reaches through docker itself; or a host
-// it reaches over SSH (ssh), as user, at the first of its addresses that answers, each on
-// its port, trusting only its host key (hostKey, its type and then its key, as "ssh-ed25519
-// AAAA…").
-export type HostTarget =
-  | { kind: 'local' }
-  | { kind: 'ssh'; user: string; addresses: { host: string; port: number }[]; hostKey: string };
+// container on the local machine (see LocalHostTarget), or a host it reaches over SSH (see
+// SshHostTarget).
+export type HostTarget = LocalHostTarget | SshHostTarget;
 
 // The text that says how to reach a host, which the app keeps as the host's reach, read
 // into a HostTarget: localhost (or 127.0.0.1, or ::1) for the app's container on the local
@@ -90,7 +89,7 @@ export class HostLine {
 
   // The line that says how to reach target, as read reads it: "claude@my-pc:2222
   // ssh-ed25519 AAAA…", with an IPv6 address in brackets, before its port.
-  static lineOf(target: Extract<HostTarget, { kind: 'ssh' }>) {
+  static lineOf(target: SshHostTarget) {
     const where = target.addresses.map(({ host, port }) => `${host.includes(':') ? `[${host}]` : host}:${port}`);
     return `${target.user}@${where.join(',')} ${target.hostKey}`;
   }
@@ -118,13 +117,13 @@ export class HostLine {
 
   // The addresses of target, for saying where something went wrong: "192.168.1.20" or
   // "192.168.1.20 or 203.0.113.7".
-  static addressesOf(target: Extract<HostTarget, { kind: 'ssh' }>) {
+  static addressesOf(target: SshHostTarget) {
     return target.addresses.map((each) => each.host).join(' or ');
   }
 
   // A line of a known_hosts file that trusts target's key at each of its addresses, as
   // ssh writes them: the host alone on SSH's port, and [host]:port on another.
-  static knownHostsLine(target: Extract<HostTarget, { kind: 'ssh' }>) {
+  static knownHostsLine(target: SshHostTarget) {
     const hosts = target.addresses.map(({ host, port }) => (port === HostLine.SSH_PORT ? host : `[${host}]:${port}`));
     return `${hosts.join(',')} ${target.hostKey}`;
   }

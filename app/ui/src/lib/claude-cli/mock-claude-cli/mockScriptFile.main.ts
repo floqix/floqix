@@ -1,6 +1,7 @@
 // The file --mock-claude=<file> names, which says what the mock claude does in place of its
 // own turn, read for MockClaudeCli beside this file.
 import fs from 'node:fs';
+import type { BackgroundOutputs } from './interfaces/BackgroundOutputs.main.ts';
 import type { MockScript } from './interfaces/MockScript.main.ts';
 
 export class MockScriptFile {
@@ -23,7 +24,7 @@ export class MockScriptFile {
     return {
       turns: turns.map((turn) => turn.map(({ line, ...when }) => ({ ...when, line: JSON.stringify(line) }))),
       // Each of its values was checked to be text above.
-      outputs: outputs as Record<string, string>,
+      outputs: outputs as BackgroundOutputs,
     };
   }
 

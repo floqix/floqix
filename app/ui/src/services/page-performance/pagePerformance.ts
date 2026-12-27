@@ -20,7 +20,8 @@ import type { PageNow } from '@/lib/interfaces/PageNow';
 import type { TimedEvent } from './interfaces/TimedEvent';
 import type { EventTimingOptions } from './interfaces/EventTimingOptions';
 import { FrameEntry } from './frameEntry';
-import { InteractionParts, type TimedInteraction } from './interactionParts';
+import type { MeasuredInteraction } from '@/lib/interfaces/MeasuredInteraction';
+import { InteractionParts } from './interactionParts';
 import { RenderRecords } from './render-records/renderRecords';
 import { UntypedFields } from './untypedFields';
 
@@ -53,7 +54,7 @@ export class PagePerformance {
   private keysBefore = 0;
   private clicksBefore = 0;
   private trafficStart: ChannelTraffic[] = [];
-  private readonly interactions = new Map<number, TimedInteraction>();
+  private readonly interactions = new Map<number, MeasuredInteraction>();
   private events: TimedEvent[] = [];
   private frames: LongAnimationFrame[] = [];
   private readonly renders = new RenderRecords();

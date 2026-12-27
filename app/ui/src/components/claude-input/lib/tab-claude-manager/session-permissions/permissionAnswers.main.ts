@@ -1,10 +1,10 @@
 // Runs in the main process (see the top of main.ts): the answers claude gets to its requests to
 // use a tool (see PermissionRequests in permissionRequests.main.ts): yours to one of them, or to
 // the questions Claude asks you through one (see askedQuestions.main.ts).
-import type { PermissionDecision } from '../../../../../lib/bridge.ts';
+import type { PermissionDecision, QuestionsReply } from '../../../../../lib/bridge.ts';
 import type { PermissionResult } from '../../../../../lib/claude-client/claudeClient.main.ts';
 import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
-import { AskedQuestions, type QuestionsReply } from '../../askedQuestions.main.ts';
+import { AskedQuestions } from '../../askedQuestions.main.ts';
 import { PermissionOffers } from './permissionOffers.main.ts';
 
 export class PermissionAnswers {

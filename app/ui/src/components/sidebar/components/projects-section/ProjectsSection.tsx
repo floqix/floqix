@@ -5,7 +5,7 @@ import { SectionHeading } from '@/components/sidebar/components/SectionHeading';
 import { SessionList } from '@/components/sidebar/components/session-list/SessionList';
 import { LatestTaskStart } from '@/components/sidebar/lib/latestTaskStart';
 import { SectionFold } from '@/components/sidebar/lib/sectionFold';
-import type { Host, Project, Tab } from '@/lib/bridge';
+import type { Host, NewHost, NewProject, Project, ProjectSettings, Tab } from '@/lib/bridge';
 import { HostStatuses } from '@/services/hostStatuses';
 import { NewProjectOpener, type NewProjectStart } from '@/services/newProjectOpener';
 import { HostRow } from './components/host-row/HostRow';
@@ -46,18 +46,18 @@ import { ProjectItem } from './components/project-item/ProjectItem';
 // project in it. Should the dialog close without a project, the host's row lights up,
 // with focus on it, as the user asked. The Hosts page opens the same dialog, to add a
 // host or for a project on one (see NewProjectOpener).
-interface ProjectsSectionProps extends Omit<ComponentProps<typeof SessionList>, 'tabs' | 'selectedId'> {
+interface ProjectsSectionProps extends ComponentProps<typeof SessionList> {
   projects: Project[];
   hosts: Host[];
   tabs: Tab[];
   selectedId: number | null;
   onAddTab: (projectId: number) => void;
-  onAddProject: (project: Pick<Project, 'name' | 'path' | 'hostId' | 'maxConcurrentSessions'>) => void;
+  onAddProject: (project: NewProject) => void;
   onToggleProject: (id: number) => void;
   onRenameProject: (id: number, name: string) => void;
-  onSaveProjectSettings: (id: number, settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
+  onSaveProjectSettings: (id: number, settings: ProjectSettings) => void;
   onDeleteProject: (id: number) => void;
-  onAddHost: (host: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) => Host;
+  onAddHost: (host: NewHost) => Host;
   onRemoveHost: (id: number) => void;
 }
 
@@ -114,7 +114,7 @@ export function ProjectsSection({
     if (!next) setJustAddedId(addedInDialogId);
   }
 
-  function handleCreate(project: Pick<Project, 'name' | 'path' | 'hostId' | 'maxConcurrentSessions'>) {
+  function handleCreate(project: NewProject) {
     setCreating(false);
     fold.show();
     onAddProject(project);
@@ -122,7 +122,7 @@ export function ProjectsSection({
 
   // A host the New project dialog adds, which Add a container or Add a host has just
   // reached.
-  function handleAddHost(host: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) {
+  function handleAddHost(host: NewHost) {
     const added = onAddHost(host);
     hostStatuses.reached(added.id);
     setAddedInDialogId(added.id);

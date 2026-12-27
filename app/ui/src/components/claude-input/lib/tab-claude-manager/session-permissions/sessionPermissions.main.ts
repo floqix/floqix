@@ -5,10 +5,9 @@
 // the chat starts later too.
 import type { AppMcpServer } from '../../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import type { ToolPermission } from '../../../../../lib/app-mcp-server/interfaces/ToolPermission.main.ts';
-import type { PermissionDecision, PermissionRequest } from '../../../../../lib/bridge.ts';
+import type { PermissionDecision, PermissionRequest, QuestionsReply } from '../../../../../lib/bridge.ts';
 import type { KeptGrants } from '../../interfaces/KeptGrants.main.ts';
-import type { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
-import type { QuestionsReply } from '../../askedQuestions.main.ts';
+import type { PermissionAnsweringClaude } from '../../../../../lib/claude-client/interfaces/PermissionAnsweringClaude.main.ts';
 import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import type { HostClient } from '../../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { ToolKinds } from '../toolKinds.main.ts';
@@ -25,7 +24,7 @@ import { SessionGrants } from './sessionGrants.main.ts';
 type PendingPermission = { ask: ToolPermissionAsk; permission?: ToolPermission; request?: PermissionRequest };
 
 export class SessionPermissions {
-  private readonly claude: Pick<ClaudeClient, 'answerPermission'>;
+  private readonly claude: PermissionAnsweringClaude;
   // What you've allowed for the tab's session (see SessionGrants).
   private readonly grants: SessionGrants;
   // The app's own MCP server, whose tools that need your permission each time say what the
@@ -42,7 +41,7 @@ export class SessionPermissions {
   // local machine. onAsk is called each time the chat has another request to show you.
   constructor(
     tabId: number,
-    claude: Pick<ClaudeClient, 'answerPermission'>,
+    claude: PermissionAnsweringClaude,
     appServer: AppMcpServer,
     { folder, host }: { folder: string; host?: HostClient },
     onAsk: () => void,

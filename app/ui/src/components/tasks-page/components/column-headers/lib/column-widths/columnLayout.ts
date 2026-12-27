@@ -1,13 +1,11 @@
 import { TaskColumns } from '../../../../lib/taskColumns.ts';
 import type { SortColumn } from '../../../../lib/taskRows.ts';
-
-// A width in px for each column of the Tasks page's table.
-type Widths = Record<SortColumn, number>;
+import type { TaskColumnWidths } from './TaskColumnWidths.ts';
 
 // The widths you've chosen, by dragging the edges between the column headers. A column
 // without one has its default width, and the names' never has one, as it takes what's
 // left.
-export type ChosenWidths = Partial<Widths>;
+export type ChosenWidths = Partial<TaskColumnWidths>;
 
 // How the Tasks page's table shares out its width among its columns, so that it always
 // fits the page: each has the width you've chosen, or its default, and the tasks' names
@@ -19,7 +17,7 @@ export class ColumnLayout {
   // while the table is sorted by it well clear of the next one, about 11px, or it would
   // look like that one's; for a few words of a name; and for the Open button in Session,
   // which has no words to give up.
-  private static readonly NARROWEST: Widths = { id: 40, name: 80, project: 68, status: 64, priority: 68, session: 80 };
+  private static readonly NARROWEST: TaskColumnWidths = { id: 40, name: 80, project: 68, status: 64, priority: 68, session: 80 };
 
   // The widest each column goes by dragging its edge. Past its default, which is already
   // room for its longest text with the gap after it, a column of short words that don't
@@ -27,7 +25,7 @@ export class ColumnLayout {
   // for, so each goes about 32px past it. Session, as wide as its button, can't be
   // widened at all. Project holds names of any length, so it goes as far as a long one
   // takes. The names have no widest: they take what's left.
-  private static readonly WIDEST: Widths = { id: 80, name: Infinity, project: 320, status: 132, priority: 128, session: 80 };
+  private static readonly WIDEST: TaskColumnWidths = { id: 80, name: Infinity, project: 320, status: 132, priority: 128, session: 80 };
 
   // The narrowest the widths you choose may take the names: room for a name of about four
   // words, or what the default widths leave them where that's less, in a narrow table, so
@@ -37,11 +35,11 @@ export class ColumnLayout {
 
   // Each column's width, 0 for one that's hidden. Such a column stays in the
   // table, as the rows that span all of it would make an empty column in its place.
-  private readonly widths: Widths;
+  private readonly widths: TaskColumnWidths;
   // The narrowest the names go in this table (see READABLE_NAME).
   private readonly nameFloor: number;
 
-  private constructor(widths: Widths, nameFloor: number) {
+  private constructor(widths: TaskColumnWidths, nameFloor: number) {
     this.widths = widths;
     this.nameFloor = nameFloor;
   }
@@ -114,7 +112,7 @@ export class ColumnLayout {
   // narrower than 40rem, Priority is hidden where it's narrower than 30rem, and Project has
   // room for a project's name without its folder where it's narrower than 28rem. The cells
   // of a column hide where it does (see TaskRow and FieldCells).
-  private static defaults(table: number): Widths {
+  private static defaults(table: number): TaskColumnWidths {
     const words = table >= 640;
     const { status, priority, session } = ColumnLayout.NARROWEST;
     return {
@@ -154,7 +152,7 @@ export class ColumnLayout {
 
   // What's left for the names in a table this wide (table), with the other columns as
   // wide as widths has them.
-  private static nameIn(table: number, widths: Widths) {
+  private static nameIn(table: number, widths: TaskColumnWidths) {
     const others = TaskColumns.ALL.reduce(
       (sum, { column }) => sum + (column === 'name' ? 0 : widths[column]),
       TaskColumns.CHECKBOX_WIDTH + TaskColumns.MENU_WIDTH,

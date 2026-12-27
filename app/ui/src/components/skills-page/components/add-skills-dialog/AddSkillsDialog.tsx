@@ -9,7 +9,8 @@ import { PageButtons } from '@/components/common/lib/pageButtons';
 import type { FoundSkill, Skill, SkillSearch } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
 import { FolderSearch } from './lib/folderSearch';
-import { FoundSkills, type FoundGroup, type Holdback } from './lib/foundSkills';
+import { FoundSkills, type FoundGroup } from './lib/foundSkills';
+import type { HoldbackNotes } from './lib/HoldbackNotes';
 
 // n of something, such as "1 skill" or "4 copies".
 function count(n: number, one: string, many = `${one}s`) {
@@ -26,7 +27,7 @@ function leftOut({ leftOutForOtherTools: otherTools, leftOutAsTests: tests }: Sk
 }
 
 // What a row says holds its skill back (see Holdback).
-const NOTES: Record<Exclude<Holdback, undefined>, string> = {
+const NOTES: HoldbackNotes = {
   'in-list': 'In your list',
   'same-name': 'Same name as one in your list',
 };

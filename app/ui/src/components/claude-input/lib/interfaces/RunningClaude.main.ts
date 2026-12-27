@@ -1,6 +1,5 @@
-import type { PermissionDecision } from '../../../../lib/bridge.ts';
+import type { PermissionDecision, QuestionsReply } from '../../../../lib/bridge.ts';
 import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
-import type { QuestionsReply } from '../askedQuestions.main.ts';
 
 // The claude that works on a run, as the run hands it what you do meanwhile (see ClaudeRun, and
 // TabClaude, which is one).

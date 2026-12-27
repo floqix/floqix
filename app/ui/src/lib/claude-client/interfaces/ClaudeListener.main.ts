@@ -2,12 +2,13 @@ import type { JsonRpcMessage } from './JsonRpcMessage.main.ts';
 import type { RateLimitInfo } from './RateLimitInfo.main.ts';
 import type { StreamMessage } from './StreamMessage.main.ts';
 import type { ToolPermissionAsk } from './ToolPermissionAsk.main.ts';
+import type { TurnEndListener } from './TurnEndListener.main.ts';
 
 // What hears of what a claude does, from its ClaudeClient, as claude prints it: such as
 // TabClaude, for a chat's. The methods that end in Earlier are for what claude printed before
 // the app last quit, which the client reads again when the app takes claude up (see takenUp in
 // ClaudeClient).
-export interface ClaudeListener {
+export interface ClaudeListener extends TurnEndListener {
   // claude works on a turn, as it has printed a message that it only prints while it does: the
   // turn's start, one of Claude's messages, or a call that waits on you. It comes before what
   // that message says, and again with each such message.
@@ -51,7 +52,6 @@ export interface ClaudeListener {
   requestRejected(attempt: number, error?: string): void;
   // A request of claude's to the API has failed for good, with error.
   requestFailed(error: string): void;
-  // claude has ended its turn, with result.
-  turnEnded(result: StreamMessage): void;
+  // claude has ended its turn, with result, as turnEnded (see TurnEndListener) says.
   turnEndedEarlier(result: StreamMessage): void;
 }

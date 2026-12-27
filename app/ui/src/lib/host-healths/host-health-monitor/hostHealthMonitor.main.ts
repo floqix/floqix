@@ -19,11 +19,13 @@
 // (signInWorks), or its sign-in there is found to work, as once you've signed in again (see
 // ClaudeSignIn). The app remembers it when it's opened again too (see RefusedSignIns).
 import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
+import type { HealthChecksKept } from './HealthChecksKept.main.ts';
 import type { HostHealth, HostHealthStatus } from '../../bridge.ts';
 import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
 import type { RefusedSignIns } from '../../refusedSignIns.main.ts';
+import type { SignalledMonitor } from '../../interfaces/SignalledMonitor.main.ts';
 
-export class HostHealthMonitor {
+export class HostHealthMonitor implements SignalledMonitor {
   // How long after the host has said how it is it's asked again, in ms, and how long while its
   // checks haven't run yet, as just after the app has connected to it.
   private static readonly ASK_MS = 30_000;
@@ -45,7 +47,7 @@ export class HostHealthMonitor {
   private readonly onHealth: (health: HostHealth) => void;
   // What its checks found, as the host last said since the app connected to it, with when they
   // ran, as a Date.now() time, or undefined until it has.
-  private found: (Pick<HealthReport, 'failed' | 'results'> & { checkedAt: number }) | undefined;
+  private found: HealthChecksKept | undefined;
   // Whether its host server can't say, as one from before the health checks.
   private cantSay = false;
   // Whether the host is to check itself now, as soon as the app is connected to it (see

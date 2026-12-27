@@ -10,19 +10,20 @@ import { HostLine } from '../../../../../lib/hostLine.ts';
 import { Ssh, type FirstLogin } from '../../../../../lib/ssh/ssh.main.ts';
 import { PortProbe, type PortAnswer } from './portProbe.main.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
-import { PairingAttempt, type PairingOutcome } from './pairingAttempt.main.ts';
-import { ReconnectAttempt, type ReconnectOutcome } from './reconnectAttempt.main.ts';
+import { PairingAttempt, type PairingFailure } from './pairingAttempt.main.ts';
+import { ReconnectAttempt, type ReconnectFailure } from './reconnectAttempt.main.ts';
+import type { SetupHost } from './SetupHost.main.ts';
 
 // How pairing with a host went (see PairingOutcome): paired, with the line that says how to
 // reach it from then on (reach, see HostLine) and the user Claude runs as there, or not.
-export type RemotePairing = { kind: 'paired'; reach: string; user?: string } | Exclude<PairingOutcome, { kind: 'paired' }>;
+export type RemotePairing = { kind: 'paired'; reach: string; user?: string } | PairingFailure;
 
 // How reconnecting to a host went (see ReconnectOutcome): paired still, with the line that
 // says how to reach it from then on, or not. The host is unknown too when the app hasn't
 // paired with it before.
-export type RemoteReconnection = RemotePairing | Exclude<ReconnectOutcome, { kind: 'connected' }>;
+export type RemoteReconnection = RemotePairing | ReconnectFailure;
 
-export class RemoteHost {
+export class RemoteHost implements SetupHost {
   private readonly request: PairingRequest;
   private readonly folder: string;
   private readonly ssh: Ssh;

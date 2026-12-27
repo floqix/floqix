@@ -31,27 +31,27 @@ import { PermissionOffers } from './permissionOffers.main.ts';
 export class PermissionRequests {
   // Where an ask rule is kept, by claude's name for each place, for the line that says why
   // claude asks.
-  private static readonly RULE_PLACES: Record<string, string> = {
-    projectSettings: "the project's .claude/settings.json",
-    localSettings: "the project's .claude/settings.local.json",
-    userSettings: 'your ~/.claude/settings.json',
-    policySettings: "your organization's managed settings",
-    flagSettings: 'the settings claude was started with',
-    cliArg: "claude's command line",
-    session: 'this session',
-  };
+  private static readonly RULE_PLACES = new Map<string, string>([
+    ['projectSettings', "the project's .claude/settings.json"],
+    ['localSettings', "the project's .claude/settings.local.json"],
+    ['userSettings', 'your ~/.claude/settings.json'],
+    ['policySettings', "your organization's managed settings"],
+    ['flagSettings', 'the settings claude was started with'],
+    ['cliArg', "claude's command line"],
+    ['session', 'this session'],
+  ]);
 
   // The permission modes the text box's picker has, by claude's name for each, for one
   // that allowing a request for the session switches Claude to (see sessionModeOf). Plan
   // isn't one.
-  private static readonly PICKER_MODES: Record<string, PermissionMode> = {
-    acceptEdits: 'acceptEdits',
-    auto: 'auto',
-    bypassPermissions: 'bypassPermissions',
-    default: 'manual',
-    manual: 'manual',
-    dontAsk: 'dontAsk',
-  };
+  private static readonly PICKER_MODES = new Map<string, PermissionMode>([
+    ['acceptEdits', 'acceptEdits'],
+    ['auto', 'auto'],
+    ['bypassPermissions', 'bypassPermissions'],
+    ['default', 'manual'],
+    ['manual', 'manual'],
+    ['dontAsk', 'dontAsk'],
+  ]);
 
   // What the chat shows of claude's request with the ID id (ask; see PermissionRequest in
   // src/lib/bridge.ts): for a write, what it would change in the file (change; see
@@ -125,7 +125,7 @@ export class PermissionRequests {
     const reason = AskText.plain(ask.decision_reason);
     if (reason) return reason;
     if (ask.decision_reason_type !== 'rule') return undefined;
-    const place = PermissionRequests.RULE_PLACES[ask.decision_reason_rule_source ?? ''];
+    const place = PermissionRequests.RULE_PLACES.get(ask.decision_reason_rule_source ?? '');
     return place ? `An ask rule in ${place} asks before this.` : 'An ask rule asks before this.';
   }
 
@@ -146,6 +146,6 @@ export class PermissionRequests {
   // box's picker has it (see PICKER_MODES).
   private static sessionModeOf(updates: PermissionUpdate[]): PermissionMode | undefined {
     const mode = updates.findLast((each) => each.type === 'setMode')?.mode;
-    return mode !== undefined && Object.hasOwn(PermissionRequests.PICKER_MODES, mode) ? PermissionRequests.PICKER_MODES[mode] : undefined;
+    return mode === undefined ? undefined : PermissionRequests.PICKER_MODES.get(mode);
   }
 }

@@ -12,9 +12,10 @@ import path from 'node:path';
 import type { ConnectCommand } from '../hostServerConnection.main.ts';
 import { AppKey } from './appKey.main.ts';
 import { KnownHosts } from './knownHosts.main.ts';
+import type { PairingLogin } from './PairingLogin.main.ts';
 import { SshArguments } from './sshArguments.main.ts';
 
-export class FirstLogin {
+export class FirstLogin implements PairingLogin {
   // ssh, started, joined to what the app's key is authorized to run there.
   readonly command: ConnectCommand;
   // Where ssh writes the host key it's shown.

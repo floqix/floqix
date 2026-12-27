@@ -16,6 +16,7 @@
 // of.
 import type { BusEventList } from '../../../../../host/src/interfaces/BusEventList.ts';
 import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
+import type { PluginFiles } from '../../../../../host/src/interfaces/PluginFiles.ts';
 import type { ProjectSkill } from '../../../../../host/src/interfaces/ProjectSkill.ts';
 import type { FolderFound } from '../../../../../host/src/projectFolder.ts';
 import type { TextFile } from '../../../../../host/src/textFiles.ts';
@@ -27,8 +28,12 @@ import { ClaudeInstaller } from './claudeInstaller.main.ts';
 import { HostClaudeCli } from './host-claude-cli/hostClaudeCli.main.ts';
 import type { HostClaudeProgress } from './host-claude-cli/HostClaudeProgress.main.ts';
 import type { HostConnection } from './host-connection/hostConnection.main.ts';
+import type { HostConnectionState } from '../../interfaces/HostConnectionState.main.ts';
+import type { RootReportingHost } from '../../interfaces/RootReportingHost.main.ts';
+import type { FolderCheckingHost } from '../../interfaces/FolderCheckingHost.main.ts';
+import type { ProjectSkillsHost } from '../../interfaces/ProjectSkillsHost.main.ts';
 
-export class HostClient {
+export class HostClient implements HostConnectionState, RootReportingHost, FolderCheckingHost, ProjectSkillsHost {
   // The folder the projects in the app's container work in, which every container has.
   private static readonly WORKSPACE = '/workspace';
 
@@ -188,7 +193,7 @@ export class HostClient {
   // what it's for in the name of its process, such as tab3 for the chat of tab 3, in letters
   // and digits. With links, the app is handed each page it opens in a browser, and with
   // plugin, it has the app's own plugin, whose files these are (see AppPlugin).
-  startClaude(purpose: string, args: string[], { cwd = this.ownFolder(), links, plugin }: { cwd?: string; links?: boolean; plugin?: Record<string, string> } = {}) {
+  startClaude(purpose: string, args: string[], { cwd = this.ownFolder(), links, plugin }: { cwd?: string; links?: boolean; plugin?: PluginFiles } = {}) {
     const claude = this.isLocal() ? ClaudeCommand.forHostServer() : undefined;
     return new HostClaudeCli(this.connection, this.connection.newProcessName(purpose), args, cwd, { links, plugin, claude });
   }

@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { InferenceSession, Tensor } from 'onnxruntime-web';
 import { CachingDecoder } from './cachingDecoder.main.ts';
-import type { GenerationConfig } from './GenerationConfig.main.ts';
+import type { GenerationConfig } from './interfaces/GenerationConfig.main.ts';
+import type { TokenIds } from './interfaces/TokenIds.main.ts';
 import { Spectrogram } from './spectrogram.main.ts';
 import { Vocabulary } from './vocabulary.main.ts';
 
@@ -43,7 +44,7 @@ export class Transcriber {
   static async load(folder: string) {
     const read = (name: string) => fs.promises.readFile(path.join(folder, name));
     // Their checksums say these two are the files the model's authors wrote, in these shapes.
-    const tokenIds = JSON.parse((await read('vocabulary.json')).toString()) as Record<string, number>;
+    const tokenIds = JSON.parse((await read('vocabulary.json')).toString()) as TokenIds;
     const config = JSON.parse((await read('generation.json')).toString()) as GenerationConfig;
     const encoder = await InferenceSession.create(await read('encoder.onnx'));
     const decoder = await InferenceSession.create(await read('decoder.onnx'));

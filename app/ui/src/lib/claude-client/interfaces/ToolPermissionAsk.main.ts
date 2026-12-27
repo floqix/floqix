@@ -1,4 +1,5 @@
 import type { PermissionUpdate } from './PermissionUpdate.main.ts';
+import type { ToolInput } from '../../interfaces/ToolInput.ts';
 
 // claude's request to use a tool (a control_request of subtype can_use_tool), with the
 // fields permissionRequests.main.ts reads: the tool's name and Claude Code's name for it
@@ -19,7 +20,7 @@ export interface ToolPermissionAsk {
   display_name?: string;
   title?: string;
   description?: string;
-  input?: Record<string, unknown>;
+  input?: ToolInput;
   decision_reason?: string;
   decision_reason_type?: string;
   decision_reason_rule_source?: string;

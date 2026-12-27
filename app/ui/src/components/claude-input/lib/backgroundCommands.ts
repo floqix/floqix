@@ -4,6 +4,7 @@
 // through @/, so the test beside this file, which Node runs, can check them too.
 import type { BackgroundCommand, ChatMessage, Step, ToolStep } from '../../../lib/bridge.ts';
 import type { CommandsSummary } from './interfaces/CommandsSummary.ts';
+import type { CommandStateTable } from './interfaces/CommandStateTable.ts';
 
 // A command's step that ran in the background (see BackgroundCommand).
 export type BackgroundCommandCall = ToolStep & { background: BackgroundCommand };
@@ -11,7 +12,7 @@ export type BackgroundCommandCall = ToolStep & { background: BackgroundCommand }
 export class BackgroundCommands {
   // Where a command comes in a list of them (see inListOrder): those running first, then
   // those that failed, then the rest, as the agent map orders its subagents.
-  private static readonly LIST_PLACE: Record<BackgroundCommand['state'], number> = { running: 0, failed: 1, finished: 2, stopped: 2 };
+  private static readonly LIST_PLACE: CommandStateTable<number> = { running: 0, failed: 1, finished: 2, stopped: 2 };
 
   // Whether step is a command that ran in the background, typed as exactly that.
   static isBackgroundCommandCall(step: Step): step is BackgroundCommandCall {

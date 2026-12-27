@@ -51,8 +51,9 @@ import type {
   PermissionMode,
   PermissionRequest,
   Project,
+  ProjectSettings,
   ReportedArtifact,
-  RunEvent,
+  RunRunEvent,
   SavedChat,
   SendResult,
   SentFile,
@@ -63,7 +64,8 @@ import { HostStatuses } from '@/services/hostStatuses';
 import { IdSource } from '@/lib/idSource';
 import type { HeldAnswer } from '@/lib/interfaces/HeldAnswer';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
-import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
+import type { MessageToSend } from '@/lib/interfaces/MessageToSend';
+import type { WrittenMessage } from '@/lib/interfaces/WrittenMessage';
 import { KeysPressedOutside } from '@/lib/keysPressedOutside';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { RestoredChats } from '@/lib/restoredChats';
@@ -73,10 +75,6 @@ import { ColumnArea } from '@/lib/columnArea';
 
 // How the text box glides from the middle of the chat to the bottom on the first send.
 const SETTLE: Transition = { duration: 0.5, ease: [0.22, 1, 0.36, 1] }; // ease-out-quint
-
-// A run of a chat's that the main process has, as it tells a chat that takes it up (see
-// takeUp below).
-type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 
 // One chat with Claude: the box you type a message into (TextBox) and, above it, the
 // messages and Claude's replies so far (MessageList). Each ClaudeInput keeps its own
@@ -233,7 +231,7 @@ interface ClaudeInputProps {
   onRunOrWait?: (answered: boolean) => boolean;
   onLeaveLine?: () => void;
   onStoppedWaiting?: () => void;
-  onSaveProjectSettings?: (settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
+  onSaveProjectSettings?: (settings: ProjectSettings) => void;
   taskPrompt?: string;
   taskImages?: SentFile[];
   onTaskPromptSent?: () => void;
@@ -666,7 +664,7 @@ export function ClaudeInput({
   // run, with when Claude started on what it's answering now (turnStartedAt), the steps
   // it has taken on it so far, what it waits on you for (asked), and whether you've
   // stopped it (stopped).
-  function takeUp({ runId: id, finished, stopping: stopped, turnStartedAt, steps: taken, permissions: asked, answers }: RunToTakeUp) {
+  function takeUp({ runId: id, finished, stopping: stopped, turnStartedAt, steps: taken, permissions: asked, answers }: RunRunEvent) {
     runIdNow.current = id;
     for (const answer of answers) take(id, answer);
     if (finished) return;
@@ -869,7 +867,7 @@ export function ClaudeInput({
   }
 
   // Puts messages you sent (messages) back in the text box, as one (see TextBox).
-  function giveBack(messages: Pick<QueuedMessage, 'text' | 'files'>[]) {
+  function giveBack(messages: WrittenMessage[]) {
     if (messages.length > 0) setTakenBack({ id: takenBackIds.newId(), ...JoinedMessages.of(messages) });
   }
 
@@ -970,7 +968,7 @@ export function ClaudeInput({
   // you wrote, with the paths of the files you attached, for Claude to read, which claude
   // gives Claude as your reply (see QuestionsAnswer), and the conversation shows where
   // Claude asked (see QuestionStep).
-  function answerInOwnWords(id: string, requestId: string, message: Omit<QueuedMessage, 'id'>) {
+  function answerInOwnWords(id: string, requestId: string, message: MessageToSend) {
     const attached = message.files.map((file) => file.path);
     const reply = attached.length > 0 ? `${message.text}\n\nAttached files:\n${attached.join('\n')}` : message.text;
     void giveAnswer({ answer: { runId: id, requestId, reply }, message });

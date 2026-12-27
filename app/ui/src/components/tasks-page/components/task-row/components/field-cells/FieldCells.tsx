@@ -3,7 +3,7 @@ import { Folder, FolderOff } from '@mynaui/icons-react';
 import { PriorityIcon } from '@/components/tasks-page/components/PriorityIcon';
 import { PriorityMenu } from '@/components/tasks-page/components/PriorityMenu';
 import { ProjectMenu } from '@/components/tasks-page/components/ProjectMenu';
-import type { Project, Task } from '@/lib/bridge';
+import type { Project, Task, TaskDetails } from '@/lib/bridge';
 import { TaskFields } from '@/lib/taskFields';
 import { StatusCell } from './components/StatusCell';
 
@@ -25,7 +25,7 @@ interface FieldCellsProps {
   task: Task;
   toDoNote: string;
   projects: Project[];
-  onChange: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
+  onChange: (ids: number[], changes: Partial<TaskDetails>) => void;
 }
 
 export const FieldCells = memo(function FieldCells({ task, toDoNote, projects, onChange }: FieldCellsProps) {

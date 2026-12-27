@@ -2,6 +2,7 @@ import type { AskedChange } from './AskedChange.ts';
 import type { QueuedMessage } from './QueuedMessage.ts';
 import type { Draft } from './Draft.ts';
 import type { HeldAnswer } from './HeldAnswer.ts';
+import type { KeptSidePanel } from './KeptSidePanel.ts';
 
 // What a chat has besides its conversation, by name (key): 'queue', its queued messages,
 // 'heldAnswers', your answers to what Claude asked that wait for the session's turn to run,
@@ -13,11 +14,9 @@ import type { HeldAnswer } from './HeldAnswer.ts';
 // reloads, but not when the app reopens: then the queue comes from the conversation, which
 // it's saved with too (see Chat), and what Claude asked is gone with its claude. An image's
 // thumbnail lasts only as long as the page, so after a reload the image shows as a file.
-export interface ChatUiState {
+export interface ChatUiState extends KeptSidePanel {
   queue: QueuedMessage[];
   heldAnswers: HeldAnswer[];
   latestChange: AskedChange;
   draft: Draft;
-  sidePanel: 'open' | 'closed';
-  sidePanelTab: 'changes' | 'artifacts' | 'performance';
 }

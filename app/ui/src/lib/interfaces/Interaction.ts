@@ -1,3 +1,5 @@
+import type { MeasuredInteraction } from './MeasuredInteraction.ts';
+
 // A key press or a click (an interaction) that took 16ms or more to show on the screen,
 // the least the browser reports (see the Event Timing API): its ID (id), when it
 // happened (at, a performance.now() time), whether it was a key or a click, and how
@@ -6,11 +8,7 @@
 // - processingDuration: the app's code that ran for it, React's renders in it included;
 // - presentationDelay: from then until the screen showed it: style, layout and paint, and
 //   whatever else ran before the next frame.
-export interface Interaction {
-  id: number;
-  at: number;
-  kind: 'key' | 'click';
-  ms: number;
+export interface Interaction extends MeasuredInteraction {
   inputDelay: number;
   processingDuration: number;
   presentationDelay: number;

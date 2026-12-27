@@ -1,3 +1,5 @@
+import type { TitleStyleBySetupStepState } from './interfaces/TitleStyleBySetupStepState.ts';
+
 // Where something the app does by itself in setting a host up has got to (see StepLine): not
 // started; under way; done, or found already there, which needed nothing done; waiting on the
 // user; or stopped on a problem.
@@ -7,7 +9,7 @@ export type SetupStepState = 'pending' | 'running' | 'done' | 'found' | 'needs' 
 // before it starts, medium-weight while it runs, and medium-weight in the amber or red of
 // what it asks of you. Kept whole for Tailwind to find.
 export class SetupStepStyles {
-  static readonly TITLE: Record<SetupStepState, string> = {
+  static readonly TITLE: TitleStyleBySetupStepState = {
     pending: 'text-muted-foreground',
     running: 'font-medium text-foreground',
     done: 'text-foreground',

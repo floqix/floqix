@@ -1,3 +1,5 @@
+import type { PortBindings } from './PortBindings.ts';
+
 // The parts of what Docker says of a container that setup reads.
 export interface Container {
   Id: string;
@@ -7,7 +9,7 @@ export interface Container {
   HostConfig: {
     Binds?: string[] | null;
     Mounts?: { Target: string }[] | null;
-    PortBindings?: Record<string, { HostPort?: string }[] | null> | null;
+    PortBindings?: PortBindings | null;
   };
-  NetworkSettings: { Ports?: Record<string, { HostPort?: string }[] | null> | null };
+  NetworkSettings: { Ports?: PortBindings | null };
 }

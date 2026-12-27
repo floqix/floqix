@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import type { AriaAttributes, DOMAttributes, Ref } from 'react';
 import { ChevronDown } from '@mynaui/icons-react';
 
 // A button in the row under the text box that opens a menu of choices, drawn as the
@@ -10,9 +10,15 @@ import { ChevronDown } from '@mynaui/icons-react';
 // row under 28rem wide, a container, it's 6px in at its sides rather than 8, to leave its
 // words more room, and in one that's out of room, it has no chevron (see RowFit). It can
 // shrink, so words too long for a whole line are truncated rather than overflowing. It
-// takes a ref and any other prop a button takes, so Radix's DropdownMenu.Trigger, with
-// asChild, can open its menu from it.
-interface PickerButtonProps extends Omit<ComponentProps<'button'>, 'className' | 'style'> {}
+// takes a ref, a button's ARIA attributes and event handlers, its ID, title and whether
+// it's disabled, so Radix's DropdownMenu.Trigger, with asChild, can open its menu from it,
+// but not a class or a style, as it draws itself.
+interface PickerButtonProps extends AriaAttributes, DOMAttributes<HTMLButtonElement> {
+  ref?: Ref<HTMLButtonElement>;
+  id?: string;
+  title?: string;
+  disabled?: boolean;
+}
 
 export function PickerButton({ ref, children, ...props }: PickerButtonProps) {
   return (

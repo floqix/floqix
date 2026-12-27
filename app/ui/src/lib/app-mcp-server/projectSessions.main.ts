@@ -3,7 +3,7 @@
 // server's tools go by them (see ListSessionsTool). The sessions in no project go together
 // as a project does, under NO_PROJECT.
 import type { AllSessions } from '../allSessions.main.ts';
-import type { Host, Project, Tab } from '../bridge.ts';
+import type { Host, Project, ProjectLabel, Tab } from '../bridge.ts';
 import { TaskFields } from '../taskFields.ts';
 import { MachineWords } from './machineWords.main.ts';
 import { SessionFields } from './sessionFields.main.ts';
@@ -19,7 +19,7 @@ export class ProjectSessions {
   readonly host: Host | undefined;
   readonly sessions: Tab[];
 
-  private constructor(sessions: Tab[], project?: Pick<Project, 'id' | 'name'>, host?: Host) {
+  private constructor(sessions: Tab[], project?: ProjectLabel, host?: Host) {
     this.id = project?.id ?? null;
     this.name = project?.name ?? ProjectSessions.NO_PROJECT;
     this.host = host;

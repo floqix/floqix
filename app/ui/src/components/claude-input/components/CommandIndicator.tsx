@@ -1,9 +1,10 @@
 import type { BackgroundCommand } from '@/lib/bridge';
+import type { CommandStateTable } from '@/components/claude-input/lib/interfaces/CommandStateTable';
 
 // The square's colour for each state, as a subagent's dot is coloured (see AgentDot): the
 // Claude Code extension for VS Code's busy green while it runs, the red once it failed,
 // and the quiet grey once it finished or was stopped.
-const COLOURS: Record<BackgroundCommand['state'], string> = {
+const COLOURS: CommandStateTable<string> = {
   running: 'bg-agents-working',
   failed: 'bg-destructive',
   finished: 'bg-status-quiet',

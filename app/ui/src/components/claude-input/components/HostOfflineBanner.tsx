@@ -1,5 +1,5 @@
 import { Refresh, WifiOff } from '@mynaui/icons-react';
-import type { Host, HostStatus } from '@/lib/bridge';
+import type { Host, UnreachedHostStatus } from '@/lib/bridge';
 import { HostStatuses } from '@/services/hostStatuses';
 
 // The small grey button: 28px tall, 10px in at the sides, 12px text, with the dialog
@@ -22,7 +22,7 @@ const SMALL_BUTTON =
 // the wifi-off beside the first line, and Retry stays whole beside them.
 interface HostOfflineBannerProps {
   host: Host;
-  status: Exclude<HostStatus, 'connected'>;
+  status: UnreachedHostStatus;
   saved: boolean;
   onRetry: () => void;
 }

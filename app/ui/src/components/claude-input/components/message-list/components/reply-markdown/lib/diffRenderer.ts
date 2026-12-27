@@ -15,7 +15,7 @@ type DiffLineKind = 'add' | 'remove' | 'context';
 export class DiffRenderer {
   // Characters that mean something in HTML, and the entities that stand for them. Words
   // puts what a renderer returns into the page as it is, so the diff's text is escaped.
-  private static readonly ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  private static readonly ENTITIES = new Map<string, string>([['&', '&amp;'], ['<', '&lt;'], ['>', '&gt;'], ['"', '&quot;'], ["'", '&#39;']]);
 
   // The renderer, for Words' renderers: the languages it draws, and how (see render).
   static readonly renderer = { language: ['diff', 'udiff', 'patch'], render: (options: CodeOptions) => DiffRenderer.render(options) };
@@ -61,6 +61,6 @@ export class DiffRenderer {
   }
 
   private static escapeHtml(text: string) {
-    return text.replace(/[&<>"']/g, (char) => DiffRenderer.ENTITIES[char]);
+    return text.replace(/[&<>"']/g, (char) => DiffRenderer.ENTITIES.get(char) ?? char);
   }
 }

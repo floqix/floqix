@@ -16,17 +16,16 @@ import {
   Spinner,
   Terminal,
   Wrench,
-  type Icon as MynaIcon,
 } from '@mynaui/icons-react';
-import type { StepIcon } from '@/components/claude-input/components/message-list/lib/step-labels/step-label-handlers/stepLabel';
 import { StepLabels } from '@/components/claude-input/components/message-list/lib/step-labels/stepLabels';
 import type { ToolStep } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
 import { CommandBody } from './components/command-body/CommandBody';
 import { ToolBody } from './components/ToolBody';
+import type { StepIcons } from './lib/StepIcons';
 
 // The icon beside each kind of step, from our icon set.
-const STEP_ICONS: Record<StepIcon, MynaIcon> = {
+const STEP_ICONS: StepIcons = {
   read: FileText,
   search: Search,
   find: Search,

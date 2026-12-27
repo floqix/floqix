@@ -9,6 +9,7 @@ import type { ContentBlock } from '../../../../../../lib/claude-client/interface
 import type { StreamMessage } from '../../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
 import { ClaudeSteps } from './claudeSteps.main.ts';
 import type { ToolUseResult } from '../../../../../../lib/claude-client/interfaces/ToolUseResult.main.ts';
+import type { ToolInput } from '../../../../../../lib/interfaces/ToolInput.ts';
 
 // A message of Claude's with these blocks, from the subagent started by the call with
 // the ID parent when there is one. Each has an ID of its own, as claude gives each.
@@ -17,7 +18,7 @@ function assistant(content: ContentBlock[], parent: string | null = null): Strea
 }
 
 // A tool call, as a block of one of Claude's messages.
-function call(id: string, name: string, input: Record<string, unknown>): ContentBlock {
+function call(id: string, name: string, input: ToolInput): ContentBlock {
   return { type: 'tool_use', id, name, input };
 }
 

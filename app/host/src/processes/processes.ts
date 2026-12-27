@@ -21,6 +21,7 @@ import { EventBus } from '../event-bus/eventBus.ts';
 import { InputOrder } from './inputOrder.ts';
 import type { ClaudeProgram } from '../interfaces/ClaudeProgram.ts';
 import type { Listener } from '../interfaces/Listener.ts';
+import type { PluginFiles } from '../interfaces/PluginFiles.ts';
 import type { Process } from './interfaces/Process.ts';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
 import type { ProcessInfo } from '../interfaces/ProcessInfo.ts';
@@ -149,7 +150,7 @@ export class Processes {
     args: string[],
     cwd: string,
     listener: Listener,
-    { links = false, plugin, claude }: { links?: boolean; plugin?: Record<string, string>; claude?: ClaudeProgram } = {},
+    { links = false, plugin, claude }: { links?: boolean; plugin?: PluginFiles; claude?: ClaudeProgram } = {},
   ): StartedProcess {
     const proc = this.add(name, args, cwd, listener);
     if (links) proc.links = new BrowserLinks();

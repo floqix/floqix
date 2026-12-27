@@ -16,16 +16,29 @@ export class CheckSshHost {
   private static readonly HOST_SCRIPT = fileURLToPath(new URL('../../../../../site/host.sh', import.meta.url));
 
   // The distributions it can run: their packages and their OpenSSH differ.
-  static readonly DISTRIBUTIONS: Record<string, Distribution> = {
-    ubuntu: {
-      image: 'ubuntu:24.04',
-      install: 'apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends systemd systemd-sysv libpam-systemd dbus openssh-server sudo curl ca-certificates procps',
-    },
-    fedora: {
-      image: 'fedora:43',
-      install: 'dnf install -y --setopt=install_weak_deps=False systemd dbus-broker openssh-server openssh-clients sudo curl tar gzip util-linux shadow-utils procps-ng',
-    },
-  };
+  static readonly DISTRIBUTIONS = new Map<string, Distribution>([
+    [
+      'ubuntu',
+      {
+        image: 'ubuntu:24.04',
+        install: 'apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends systemd systemd-sysv libpam-systemd dbus openssh-server sudo curl ca-certificates procps',
+      },
+    ],
+    [
+      'fedora',
+      {
+        image: 'fedora:43',
+        install: 'dnf install -y --setopt=install_weak_deps=False systemd dbus-broker openssh-server openssh-clients sudo curl tar gzip util-linux shadow-utils procps-ng',
+      },
+    ],
+  ]);
+
+  // The distribution called name, of those it can run. Throws when it can't run that one.
+  static distributionOf(name: string) {
+    const distribution = CheckSshHost.DISTRIBUTIONS.get(name);
+    if (!distribution) throw new Error(`There's no distribution called ${name} to check, only ${[...CheckSshHost.DISTRIBUTIONS.keys()].join(', ')}.`);
+    return distribution;
+  }
 
   // Where dev's host server finds a newer version of itself (see offerUpdate), and what adds that
   // to its environment: a drop-in of its systemd service, as setup writes the service's unit.

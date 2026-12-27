@@ -12,7 +12,11 @@ import { TasksRow } from './components/TasksRow';
 // What the panel beside the sidebar shows: the chat of the session you're in, a page
 // that one of the sidebar's rows opened in its place, or a page the Tasks page opened in
 // its own place: a task's page, or the one New task opens to write a task on.
-export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'projects' | 'tasks' | 'task' | 'new-task' | 'hosts';
+export type Page = 'chat' | 'task' | StandalonePage;
+
+// A page the panel beside the sidebar shows that's about no one session or task: any but a
+// chat and a task's page, which open on the one they show (see Sessions.openPage).
+export type StandalonePage = 'skills' | 'performance' | 'settings' | 'projects' | 'tasks' | 'new-task' | 'hosts';
 
 // The sidebar: its two sections, Sessions, then Projects, and under them the Tasks row
 // (TasksRow), which opens the Tasks page through onOpenPage('tasks'), and is selected
@@ -65,10 +69,10 @@ const WIDTH_KEY = 'sidebar-width';
 
 // What Projects takes, but for all the tabs, and a new session's project, or null for
 // none; and what the panel shows, with what opens a page there.
-interface SidebarProps extends Omit<ComponentProps<typeof ProjectsSection>, 'onAddTab'> {
+interface SidebarProps extends ComponentProps<typeof ProjectsSection> {
   onAddTab: (projectId: number | null) => void;
   page: Page;
-  onOpenPage: (page: Exclude<Page, 'chat' | 'task'>) => void;
+  onOpenPage: (page: StandalonePage) => void;
 }
 
 export function Sidebar({

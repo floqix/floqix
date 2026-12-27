@@ -102,17 +102,17 @@ test("each of the Performance page's tabs is laid out right, in the narrowest wi
   await app.click({ selector: 'button', name: 'Performance' });
 
   // When
-  const problems: Record<string, (string[] | undefined)[]> = {};
+  const problems = new Map<string, (string[] | undefined)[]>();
   for (const [tab, last] of Object.entries(LAST)) {
     await app.click({ selector: '[role="tab"]', name: new RegExp(`^${tab}`) });
     await app.find(last);
     // Its figures change all the time, and are painted over, so that the page holds still.
     const screenshot = await app.screenshot({ mask: [{ selector: 'main' }] });
-    problems[tab] = [screenshot.problems, screenshot.narrowest?.problems];
+    problems.set(tab, [screenshot.problems, screenshot.narrowest?.problems]);
   }
 
   // Then
-  assert.deepEqual(problems, { Responsiveness: [[], []], Processes: [[], []], Setup: [[], []], Events: [[], []] });
+  assert.deepEqual(Object.fromEntries(problems), { Responsiveness: [[], []], Processes: [[], []], Setup: [[], []], Events: [[], []] });
 });
 
 test('the Events tab lists every event that the event bus received, the one still on it first', { timeout: TIMEOUT }, async (t) => {

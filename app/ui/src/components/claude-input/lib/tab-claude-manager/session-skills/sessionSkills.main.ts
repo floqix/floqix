@@ -20,7 +20,7 @@
 // reload).
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
+import type { SkillReloadingClaude } from '../../../../../lib/claude-client/interfaces/SkillReloadingClaude.main.ts';
 import { NameCandidates } from '../../../../../lib/nameCandidates.main.ts';
 import { SkillFolders } from '../../../../../lib/skill-folders/skillFolders.main.ts';
 
@@ -96,7 +96,7 @@ export class SessionSkills {
   // folders (folders; see linked) to read, in place of the ones it was given before, as it
   // started too, by changing the settings it was started with (see settingsArgs), and then
   // loads its skills again.
-  static async reload(claude: Pick<ClaudeClient, 'applyFlagSettings' | 'reloadSkills'>, folders: string[]) {
+  static async reload(claude: SkillReloadingClaude, folders: string[]) {
     const [, skills] = await Promise.all([claude.applyFlagSettings(SessionSkills.settings(folders)), claude.reloadSkills()]);
     return skills;
   }

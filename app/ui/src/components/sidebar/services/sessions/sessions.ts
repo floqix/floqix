@@ -114,10 +114,9 @@
 // dev, finds them as they were.
 import { createContext, useContext } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
-import type { Chat, Host, PermissionRequest, Project, ProjectAccess, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
+import type { Chat, Host, NewHost, NewProject, PermissionRequest, ProjectAccess, ProjectSettings, ReachedHost, SavedSessions, Tab, Task, TaskDetails, TaskDraft } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import { SessionStore } from '@/services/session-store/sessionStore';
-import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { LocalMachine } from '@/lib/localMachine';
 import { TaskFields } from '@/lib/taskFields';
@@ -139,21 +138,8 @@ import { TaskProgress, type TaskEvent } from './taskProgress';
 import { TaskPrompt } from './taskPrompt';
 import { TaskStarts } from './taskStarts';
 import { TaskTabs } from './taskTabs';
-import type { Page } from '../../Sidebar';
-
-// The sessions as they are at one moment: the tabs, the projects, the hosts, the tasks and
-// the one you're writing (taskDraft), which projects' sessions you've let read those in
-// another (projectAccess), the ID of the tab selected (selectedId), what the panel shows
-// (page), the tab the Settings page shows (settingsTab), the task whose page the panel shows
-// while page is 'task' (openTaskId), and the host whose page it shows while page is 'hosts'
-// (openHostId), or null for the table of them all. Each change makes a new one, with a new
-// list for each list that changed, so React tells one from the next.
-type SessionsNow = Pick<OpenTabs, 'tabs' | 'selectedId' | 'projects' | 'hosts' | 'tasks' | 'taskDraft' | 'projectAccess'> & {
-  page: Page;
-  settingsTab: SettingsTab;
-  openTaskId: number | null;
-  openHostId: number | null;
-};
+import type { SessionsNow } from './interfaces/SessionsNow';
+import type { StandalonePage } from '../../Sidebar';
 
 export class Sessions {
   // Hands the one Sessions down from renderer.tsx to the main page. It holds null
@@ -400,7 +386,7 @@ export class Sessions {
   // on its table, the Skills page, the Performance page or the Settings page, which opens on
   // its Updates tab, from the sidebar; the Tasks page or the Hosts page again, from a page it
   // opened in its own place; or the page New task opens, with what you've written there so far.
-  readonly openPage = (next: Exclude<Page, 'chat' | 'task'>) => {
+  readonly openPage = (next: StandalonePage) => {
     this.change(next === 'settings' ? { page: next, settingsTab: 'updates' } : { page: next, openHostId: null });
   };
 
@@ -450,7 +436,7 @@ export class Sessions {
   // the rows selected, or on a task's page, which changes each of them alike. Those that
   // Claude starts on then (see TaskStarts) have a tab each, for Claude to pick them up in
   // it.
-  readonly changeTasks = (ids: number[], changes: Partial<Omit<Task, 'id'>>) => {
+  readonly changeTasks = (ids: number[], changes: Partial<TaskDetails>) => {
     const before = this.now.tasks;
     const tasks = before.map((task) => (ids.includes(task.id) ? { ...task, ...changes } : task));
     const started = TaskStarts.of(before, tasks, ids, changes);
@@ -578,7 +564,7 @@ export class Sessions {
   // with the limit on its concurrent sessions, if it has one, on the local machine,
   // or on the host with the ID hostId, open, with one new tab in it, selected, as the
   // user asked, so its chat is there to type into right away.
-  readonly addProject = (given: Pick<Project, 'name' | 'path' | 'hostId' | 'maxConcurrentSessions'>) => {
+  readonly addProject = (given: NewProject) => {
     const project = this.items.newProject(given);
     const tab = this.items.newTab(project.id);
     this.change({
@@ -594,7 +580,7 @@ export class Sessions {
   // project to pick it. One the app has already stays the one it was, with its projects, and
   // takes how the app reaches it now: a container, such as the local machine's when Add a
   // container starts it again, or a Linux host, as when Add a host sets it up again.
-  readonly addHost = (given: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>): Host => {
+  readonly addHost = (given: NewHost): Host => {
     const { hosts } = this.now;
     const known = HostList.known(hosts, given);
     const host = this.items.hostFrom(given, known);
@@ -604,7 +590,7 @@ export class Sessions {
 
   // The host with the ID id, once Reconnect has found it, as given ({ address, reach, linux }):
   // the app reaches it that way from now on, and it keeps its projects.
-  readonly reconnectHost = (id: number, given: Pick<Host, 'address' | 'reach' | 'linux'>) => {
+  readonly reconnectHost = (id: number, given: ReachedHost) => {
     this.change({ hosts: this.now.hosts.map((host) => (host.id === id ? HostList.reconnected(host, given) : host)) });
   };
 
@@ -627,7 +613,7 @@ export class Sessions {
   // its sessions that may run at the same time (maxConcurrentSessions), or undefined for any
   // number. It applies at once: those in line run while there's room for them, and none that
   // runs is stopped (see ConcurrencyLimit).
-  readonly saveProjectSettings = (id: number, { name, maxConcurrentSessions }: Pick<Project, 'name' | 'maxConcurrentSessions'>) => {
+  readonly saveProjectSettings = (id: number, { name, maxConcurrentSessions }: ProjectSettings) => {
     const title = ItemName.from(name);
     this.change({
       projects: this.now.projects.map((project) =>

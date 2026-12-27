@@ -1,4 +1,5 @@
-import type { WaitInLine } from './WaitInLine.ts';
+import type { SavedTabFields } from './SavedTabFields.ts';
+import type { TabState } from './TabState.ts';
 
 // A tab in the sidebar, each with its own chat, in the project with the ID projectId or
 // in none (null). renamed once you've named it yourself; unseen from when Claude is done
@@ -14,20 +15,9 @@ import type { WaitInLine } from './WaitInLine.ts';
 // (taskId), and when Claude was last set to start on it there (taskStartedAt, a Date.now()
 // time), as the task was set to To do, which its row in the sidebar lights up for. See
 // Sessions.
-export interface Tab {
-  id: number;
-  title: string;
+// What it has besides is saved with it (see SavedTabFields), and all that says which state its
+// session is in, besides (see TabState).
+export interface Tab extends SavedTabFields, TabState {
   projectId: number | null;
-  renamed?: boolean;
-  unseen?: boolean;
-  failed?: boolean;
-  working?: boolean;
-  asking?: boolean;
-  waiting?: WaitInLine;
-  lastMessageAt?: number;
-  answeredAt?: number;
-  folder?: string;
-  formerFolders?: string[];
-  taskId?: number;
   taskStartedAt?: number;
 }

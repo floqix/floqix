@@ -17,7 +17,7 @@
 // SessionStore.useSessionStore. It's named for what it is, as SavedSessions is the type
 // of what it reads.
 import { createContext, useContext } from 'react';
-import type { Chat, ProjectAccess, SavedSessions, Task } from '@/lib/bridge';
+import type { Chat, ProjectAccess, SavedSessions, Task, TaskDetails } from '@/lib/bridge';
 import type { OpenTabs } from '../../lib/interfaces/OpenTabs';
 import type { ChatUiState } from '../../lib/interfaces/ChatUiState';
 import { RestoredChats } from '../../lib/restoredChats';
@@ -82,7 +82,7 @@ export class SessionStore {
   // Calls listener each time Claude changes a task, with the task's ID (taskId) and what it
   // changed of it, such as its status (changes), which the main process has saved. It returns
   // a function that stops the calls.
-  onTaskChanged(listener: (taskId: number, changes: Partial<Omit<Task, 'id'>>) => void) {
+  onTaskChanged(listener: (taskId: number, changes: Partial<TaskDetails>) => void) {
     return window.sessions.onTaskChanged((taskId, changes, number) => {
       this.lastTaken = number;
       listener(taskId, changes);

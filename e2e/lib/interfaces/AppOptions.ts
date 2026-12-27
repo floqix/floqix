@@ -1,3 +1,4 @@
+import type { CommandOutputs } from './CommandOutputs.ts';
 import type { TurnLine } from './TurnLine.ts';
 
 // How a test starts the app (see App.start), beyond how every test starts it:
@@ -21,7 +22,7 @@ import type { TurnLine } from './TurnLine.ts';
 //   isn't installed.
 export interface AppOptions {
   claude?: true | TurnLine[][];
-  outputs?: Record<string, string>;
+  outputs?: CommandOutputs;
   args?: string[];
   release?: object;
   releases?: object[];

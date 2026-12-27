@@ -19,13 +19,13 @@ export class StepPayloads {
   static of<T>(value: T): T | CutPayload {
     const size = typeof value === 'string' ? value.length : (JSON.stringify(value) ?? '').length;
     if (size <= StepPayloads.MAX_PAYLOAD) return value;
-    const kept: Record<string, string> = {};
+    const kept = new Map<string, string>();
     if (value && typeof value === 'object') {
       for (const [key, field] of Object.entries(value)) {
-        if (typeof field === 'string' && field.length <= 300) kept[key] = field;
+        if (typeof field === 'string' && field.length <= 300) kept.set(key, field);
       }
     }
-    return { ...kept, cut: true, size };
+    return { ...Object.fromEntries(kept), cut: true, size };
   }
 
   // The text of a tool's result, which claude gives as a string or as blocks of text and

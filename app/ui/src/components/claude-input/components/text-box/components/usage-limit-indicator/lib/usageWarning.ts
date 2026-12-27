@@ -8,6 +8,7 @@
 // which Node runs, can check them too.
 import type { PlanLimit, PlanUsage } from '../../../../../../../lib/bridge.ts';
 import { PlanLimitWords } from '../../../../../../../lib/planLimitWords.ts';
+import type { LimitStatePressure } from './LimitStatePressure.ts';
 
 // What the indicator says (see UsageWarning.of).
 type IndicatorWords = { shown: boolean; state: PlanLimit['state']; label: string; detail: string; resets?: string };
@@ -17,7 +18,7 @@ type IndicatorWords = { shown: boolean; state: PlanLimit['state']; label: string
 export class UsageWarning {
   // How pressing each state a limit can be in is, so the indicator speaks of the most
   // pressing: reached, then reached with usage credits paying, then near.
-  private static readonly PRESSING: Record<PlanLimit['state'], number> = { reached: 3, credits: 2, nearing: 1, normal: 0 };
+  private static readonly PRESSING: LimitStatePressure = { reached: 3, credits: 2, nearing: 1, normal: 0 };
 
   // What the indicator says while Claude Code warns of no limit: nothing, as it doesn't
   // show.

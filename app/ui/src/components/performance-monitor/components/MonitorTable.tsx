@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
+import type { MonitorColumnWidthClasses } from '@/components/performance-monitor/lib/interfaces/MonitorColumnWidthClasses';
 
 // The widths a column can have (see MonitorColumn), in px, each with the class that sets
 // it, written out in full for Tailwind.
-const COLUMN_WIDTHS: Record<NonNullable<MonitorColumn<unknown>['width']>, string> = {
+const COLUMN_WIDTHS: MonitorColumnWidthClasses = {
   64: 'w-16',
   72: 'w-18',
   80: 'w-20',

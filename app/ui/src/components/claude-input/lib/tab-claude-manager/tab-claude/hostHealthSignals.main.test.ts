@@ -2,7 +2,9 @@
 // (hostHealthSignals.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HostHealthSignals, type SignalledMonitor, type SignalledSignIn } from './hostHealthSignals.main.ts';
+import { HostHealthSignals } from './hostHealthSignals.main.ts';
+import type { SignalledMonitor } from '../../../../../lib/interfaces/SignalledMonitor.main.ts';
+import type { SignalledSignIn } from '../../../../../lib/interfaces/SignalledSignIn.main.ts';
 
 // What watches a host, which records what it's told rather than act on it.
 class RecordingMonitor implements SignalledMonitor {

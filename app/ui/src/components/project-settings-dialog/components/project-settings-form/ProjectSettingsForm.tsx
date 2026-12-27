@@ -2,7 +2,7 @@ import { useId, useRef, useState, type ChangeEvent, type FormEvent, type RefObje
 import { flushSync } from 'react-dom';
 import { DIALOG_BUTTONS, DialogClose } from '@/components/common/dialog/Dialog';
 import { FormStyles } from '@/components/common/lib/formStyles';
-import type { Project } from '@/lib/bridge';
+import type { ProjectFolderSettings, ProjectSettings } from '@/lib/bridge';
 import { ProjectAdvancedSection } from '@/components/project-advanced-section/ProjectAdvancedSection';
 import { LimitDraft } from '@/components/project-advanced-section/lib/limitDraft';
 
@@ -20,11 +20,11 @@ const MAX_NAME = 100;
 // saved, it says how to fix it instead, in red, with the cursor in the first of them and
 // Advanced expanded for the limit. Cancel closes the dialog.
 interface ProjectSettingsFormProps {
-  project: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>;
+  project: ProjectFolderSettings;
   host?: string;
   startsOnLimit: boolean;
   numberRef: RefObject<HTMLInputElement | null>;
-  onSave: (settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
+  onSave: (settings: ProjectSettings) => void;
 }
 
 export function ProjectSettingsForm({ project, host, startsOnLimit, numberRef, onSave }: ProjectSettingsFormProps) {

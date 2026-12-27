@@ -1,3 +1,5 @@
+import type { NewHost } from './NewHost.ts';
+
 // A host, a machine that a project's sessions can run on (see Sessions): its name, and its
 // address, a hostname or an IP address, such as 192.168.1.20. It is one of two kinds: the
 // app's container on a host, or an SSH host, a Linux host where Claude runs directly, as one
@@ -9,10 +11,6 @@
 // has linux too: the user Claude runs as, and the port of the app's SSH server there, or for
 // one added before the app had one there, of the host's own. One added before the app could
 // set one up has linux alone, until it's added again.
-export interface Host {
+export interface Host extends NewHost {
   id: number;
-  name: string;
-  address: string;
-  reach?: string;
-  linux?: { user: string; port: number };
 }

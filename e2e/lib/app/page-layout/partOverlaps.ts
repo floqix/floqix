@@ -1,8 +1,10 @@
 import { Boxes } from './boxes.ts';
 import type { ElementStyles } from './elementStyles.ts';
 import type { Box } from './interfaces/Box.ts';
+import type { DrawnElement } from './interfaces/DrawnElement.ts';
 import type { PagePart } from './interfaces/PagePart.ts';
 import type { PartOverlap } from './interfaces/PartOverlap.ts';
+import type { ShownElement } from './interfaces/ShownElement.ts';
 import type { PageParts } from './pageParts.ts';
 
 // Finds the parts of the page that something is drawn over, other than what floats there on
@@ -60,7 +62,7 @@ export class PartOverlaps {
     return !this.floatsOver(one.element, other.element) && !this.floatsOver(other.element, one.element);
   }
 
-  private isDrawnOver(above: Pick<PagePart, 'element' | 'text' | 'shown'>, below: PagePart) {
+  private isDrawnOver(above: ShownElement, below: PagePart) {
     const both = Boxes.overlap(above.shown, below.shown);
     if (!PartOverlaps.overlapTooMuch(above, below, both)) return false;
     const stack = document.elementsFromPoint((both.left + both.right) / 2, (both.top + both.bottom) / 2);
@@ -83,7 +85,7 @@ export class PartOverlaps {
 
   // Whether one and other overlap by more than a little, both being where they do, and
   // neither holds the other.
-  private static overlapTooMuch(one: Pick<PagePart, 'element' | 'text'>, other: Pick<PagePart, 'element' | 'text'>, both: Box) {
+  private static overlapTooMuch(one: DrawnElement, other: DrawnElement, both: Box) {
     if (one.element.contains(other.element) || other.element.contains(one.element)) return false;
     const down = one.text && other.text ? PartOverlaps.OVER.downLines : PartOverlaps.OVER.down;
     return both.right - both.left > PartOverlaps.OVER.across && both.bottom - both.top > down;

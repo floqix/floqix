@@ -1,10 +1,10 @@
 // Its imports come by their path rather than through @/, and with their extension, so the
 // test beside this file, which Node runs, can load it.
 import type { ReportedArtifact } from '../../../../lib/bridge.ts';
-import type { ChatUiState } from '../../../../lib/interfaces/ChatUiState.ts';
+import type { KeptSidePanel } from '../../../../lib/interfaces/KeptSidePanel.ts';
 import { ChatArtifacts } from '../chatArtifacts.ts';
 
-type PanelTab = ChatUiState['sidePanelTab'];
+type PanelTab = KeptSidePanel['sidePanelTab'];
 
 // Whether the panel is open beside the chat, and its tab, which it has while it's closed too.
 type Beside = { open: boolean; tab: PanelTab };
@@ -38,7 +38,7 @@ export class SidePanelState {
 
   // The panel of a chat that starts, or starts over, as the chat last kept it (panel and tab),
   // or closed, on Artifacts. hasChange says whether there's a change for its Changes tab.
-  static ofKept(panel?: ChatUiState['sidePanel'], tab: PanelTab = 'artifacts', hasChange = false) {
+  static ofKept(panel?: KeptSidePanel['sidePanel'], tab: PanelTab = 'artifacts', hasChange = false) {
     return new SidePanelState({ open: panel === 'open', tab: tab === 'changes' && !hasChange ? 'artifacts' : tab, tooNarrow: false, news: false });
   }
 
@@ -80,7 +80,7 @@ export class SidePanelState {
 
   // What the chat keeps of it, for when it starts over: whether it's open beside the chat, and
   // its tab there.
-  kept(): Pick<ChatUiState, 'sidePanel' | 'sidePanelTab'> {
+  kept(): KeptSidePanel {
     const { open, tab } = this.showing;
     return { sidePanel: open ? 'open' : 'closed', sidePanelTab: tab };
   }

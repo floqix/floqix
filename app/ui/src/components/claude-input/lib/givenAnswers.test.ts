@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PermissionRequest, ToolStep } from '../../../lib/bridge.ts';
 import type { HeldAnswer } from '../../../lib/interfaces/HeldAnswer.ts';
-import type { QueuedMessage } from '../../../lib/interfaces/QueuedMessage.ts';
+import type { MessageToSend } from '../../../lib/interfaces/MessageToSend.ts';
 import { GivenAnswers } from './givenAnswers.ts';
 
 const COMMAND: PermissionRequest = { id: 'command', tool: 'Bash', question: 'Allow this bash command?', subject: 'npm test' };
@@ -14,7 +14,7 @@ const QUESTION: PermissionRequest = { id: 'question', tool: 'AskUserQuestion', q
 const ASKING: ToolStep = { id: 'asking', type: 'tool', tool: 'AskUserQuestion', kind: 'question', status: 'running', input: {} };
 const READING: ToolStep = { id: 'reading', type: 'tool', tool: 'Read', kind: 'tool', status: 'done', input: {} };
 
-const REPLY: Omit<QueuedMessage, 'id'> = { text: 'Use the first one', files: [], permissionMode: 'auto', pick: { model: null, effort: null } };
+const REPLY: MessageToSend = { text: 'Use the first one', files: [], permissionMode: 'auto', pick: { model: null, effort: null } };
 
 function allowing(request: PermissionRequest): HeldAnswer {
   return { answer: { runId: 'run', requestId: request.id, decision: 'allow' } };

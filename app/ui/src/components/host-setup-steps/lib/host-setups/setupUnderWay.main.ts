@@ -4,14 +4,8 @@
 // the one before.
 import type { LocalSetup } from './local-setup/localSetup.main.ts';
 import type { RemoteSetup } from './remote-setup/remoteSetup.main.ts';
-
-// A frame of the page going to another document, or to another place in the same one, as
-// Electron says it: the page's own frame, or one in it, such as a preview's.
-type FrameNavigation = { isMainFrame: boolean; isSameDocument: boolean };
-
-// The page that asks for a setup, as Electron's WebContents, which says each time one of
-// its frames goes somewhere.
-type SetupPage = Record<'on' | 'off', (event: 'did-start-navigation', listener: (navigation: FrameNavigation) => void) => unknown>;
+import type { FrameNavigation } from './interfaces/FrameNavigation.main.ts';
+import type { SetupPage } from './interfaces/SetupPage.main.ts';
 
 export class SetupUnderWay {
   private static name: string | undefined;

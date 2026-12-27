@@ -1,5 +1,5 @@
-import type { TaskAuthor } from './TaskAuthor.ts';
-import type { TaskImage } from './TaskImage.ts';
+import type { TaskLabel } from './TaskLabel.ts';
+import type { TaskDetails } from './TaskDetails.ts';
 
 // A task you write down for Claude, as you'd write a ticket for a teammate, which the
 // Tasks page lists, a row to each (see Sessions): its name, what Claude is to do
@@ -20,16 +20,4 @@ import type { TaskImage } from './TaskImage.ts';
 // it on as the session does (see TaskProgress in src/components/sidebar/services/sessions/). sessionDeleted
 // is true once you've deleted the session that worked on it, which leaves the status as it
 // was, until Claude starts on it in another (see DeletedSessions, in the same folder).
-export interface Task {
-  id: number;
-  name: string;
-  description: string;
-  images?: TaskImage[];
-  projectId: number | null;
-  status: 'none' | 'todo' | 'doing' | 'blocked' | 'input' | 'review' | 'done';
-  priority: 'urgent' | 'high' | 'medium' | 'low' | 'none';
-  createdAt: number;
-  createdBy?: TaskAuthor;
-  changedBy?: TaskAuthor;
-  sessionDeleted?: boolean;
-}
+export interface Task extends TaskDetails, TaskLabel {}

@@ -8,8 +8,7 @@ import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
-
-type Environment = Record<string, string>;
+import type { EnvironmentVariables } from '../../interfaces/EnvironmentVariables.ts';
 
 export class LoginEnvironment {
   // How long the shell has to answer, in ms. One whose startup files wait for something, or
@@ -49,12 +48,12 @@ export class LoginEnvironment {
   // What shell, given by its path, sets as the user logs in to a terminal, or null when it
   // doesn't say within limitMs. It's asked to print this once it has read its startup files,
   // between two delimiters, as those may print something too.
-  static ofShell(shell: string | null, limitMs = LoginEnvironment.SHELL_MS): Promise<Environment | null> {
+  static ofShell(shell: string | null, limitMs = LoginEnvironment.SHELL_MS): Promise<EnvironmentVariables | null> {
     if (!shell) return Promise.resolve(null);
     const delimiter = crypto.randomUUID();
     const delimited = new RegExp(`${delimiter}(\\{.*\\})${delimiter}`, 's');
     const print = `'${process.execPath}' -p '"${delimiter}" + JSON.stringify(process.env) + "${delimiter}"'`;
-    const answer = Promise.withResolvers<Environment | null>();
+    const answer = Promise.withResolvers<EnvironmentVariables | null>();
     // It leads a group of its own, so that all it started can end with it, and has no
     // terminal, which a shell that thinks it has one could stop to wait for.
     const child = spawn(shell, ['-ilc', print], { detached: true, stdio: ['ignore', 'pipe', 'ignore'], env: LoginEnvironment.own() });
@@ -96,14 +95,14 @@ export class LoginEnvironment {
   }
 
   // environment without the variables that are left out.
-  private static without(environment: NodeJS.ProcessEnv): Environment {
+  private static without(environment: NodeJS.ProcessEnv): EnvironmentVariables {
     const kept = Object.entries(environment).filter(([name]) => !LoginEnvironment.LEFT_OUT.includes(name));
     return Object.fromEntries(kept.map(([name, value]) => [name, value ?? '']));
   }
 
   // environment with ~/.local/bin on its PATH, where Anthropic's installer puts claude, as
   // many systems add that only to a login that comes after it was made.
-  private static withInstalledPrograms(environment: Environment): Environment {
+  private static withInstalledPrograms(environment: EnvironmentVariables): EnvironmentVariables {
     const folder = path.join(os.homedir(), '.local', 'bin');
     const folders = (environment.PATH ?? '').split(path.delimiter).filter(Boolean);
     return folders.includes(folder) ? environment : { ...environment, PATH: [folder, ...folders].join(path.delimiter) };

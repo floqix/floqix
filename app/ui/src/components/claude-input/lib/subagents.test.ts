@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ChatMessage, Step, ToolStep } from '../../../lib/bridge.ts';
-import { Subagents } from './subagents.ts';
+import { Subagents, type AgentState } from './subagents.ts';
 
 // A call that starts a subagent, as the chat keeps it, in the given state.
 function agent(id: string, status: ToolStep['status'], fields: Partial<ToolStep> = {}): ToolStep {
@@ -116,7 +116,7 @@ test('a subagent you stopped never failed', () => {
 });
 
 // A subagent in the background, after its call returned, in the state claude last said.
-function inBackground(id: string, state: NonNullable<ToolStep['agent']>['state'], activity?: string) {
+function inBackground(id: string, state: AgentState, activity?: string) {
   return agent(id, 'done', { agent: { startedAt: 0, background: true, state, ...(activity && { activity }) } });
 }
 

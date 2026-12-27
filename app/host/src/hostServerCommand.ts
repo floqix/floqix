@@ -6,6 +6,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
+import type { EnvironmentVariables } from './interfaces/EnvironmentVariables.ts';
 
 export class HostServerCommand {
   // The command's own file, beside this one.
@@ -15,7 +16,7 @@ export class HostServerCommand {
   private outputText = '';
   private errorText = '';
 
-  constructor(args: string[], where: { socket: string; data: string }, more: Record<string, string> = {}) {
+  constructor(args: string[], where: { socket: string; data: string }, more: EnvironmentVariables = {}) {
     this.child = spawn(process.execPath, [HostServerCommand.MAIN, ...args], {
       env: { ...process.env, HOST_SERVER_SOCKET: where.socket, HOST_SERVER_DATA: where.data, HOST_SERVER_UPDATE_CLAUDE: '', ...more },
     });

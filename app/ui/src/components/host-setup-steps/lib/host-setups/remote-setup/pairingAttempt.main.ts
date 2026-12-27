@@ -9,7 +9,8 @@ import crypto from 'node:crypto';
 import { Pairing } from '../../../../../../../host/src/pairing.ts';
 import type { PairingRequest } from '../../../../../lib/bridge.ts';
 import { HostServerConnection } from '../../../../../lib/hostServerConnection.main.ts';
-import { Ssh, type FirstLogin } from '../../../../../lib/ssh/ssh.main.ts';
+import { Ssh } from '../../../../../lib/ssh/ssh.main.ts';
+import type { PairingLogin } from '../../../../../lib/ssh/PairingLogin.main.ts';
 import { ConnectFailures, type ConnectFailure } from './connectFailures.main.ts';
 
 // How an attempt at pairing ended:
@@ -19,10 +20,14 @@ import { ConnectFailures, type ConnectFailure } from './connectFailures.main.ts'
 // - 'code-expired': the host server no longer proves the code, as it kept it for 15 minutes.
 // - 'dropped', 'refused' or 'failed', as any attempt at connecting may (see ConnectFailure).
 //   What doesn't know the code counts as refused too, as when the command hasn't run there yet.
-export type PairingOutcome = { kind: 'paired'; hostKey: string; user?: string } | { kind: 'code-expired' } | ConnectFailure;
+export type PairingOutcome = { kind: 'paired'; hostKey: string; user?: string } | PairingFailure;
 
-// What an attempt needs of the login it goes through (see FirstLogin).
-export type PairingLogin = Pick<FirstLogin, 'command' | 'hostKey' | 'whatItSaid'>;
+// How an attempt at pairing ended when it didn't pair (see PairingOutcome): the code expired,
+// or connecting failed.
+export type PairingFailure = { kind: 'code-expired' } | ConnectFailure;
+
+// What an attempt needs of the login it goes through (see FirstLogin), for its tests too.
+export type { PairingLogin };
 
 export class PairingAttempt {
   // How long an attempt may take, in ms, as something that isn't an SSH server may accept

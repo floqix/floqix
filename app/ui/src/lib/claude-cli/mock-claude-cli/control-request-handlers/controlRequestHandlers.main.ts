@@ -1,5 +1,6 @@
 // The control requests of the app's that the mock claude does something for, as claude does,
 // each with a handler in a folder of its own. It says of any other that it did as asked.
+import type { BackgroundOutputs } from '../interfaces/BackgroundOutputs.main.ts';
 import type { MockProject } from '../mockProject.main.ts';
 import type { ControlRequestHandler } from './controlRequestHandler.main.ts';
 import type { ControlRequestInput } from './controlRequestInput.main.ts';
@@ -22,7 +23,7 @@ export class ControlRequestHandlers {
   constructor(
     project: MockProject,
     effort: string,
-    outputs: Record<string, string>,
+    outputs: BackgroundOutputs,
     stop: (id: string, cancelQueued: boolean) => void,
     setMode: (mode?: string) => string,
   ) {

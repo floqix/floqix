@@ -18,7 +18,7 @@ import { NewSessionButton } from './components/NewSessionButton';
 // Its sessions are a SessionList, which selectedId and what else it's given (listProps:
 // positionInLineOf, onSelectTab, onRenameTab, onDeleteTab, onTabReadChange and
 // onReorderTabs) go to.
-interface SessionsSectionProps extends Omit<ComponentProps<typeof SessionList>, 'tabs' | 'selectedId'> {
+interface SessionsSectionProps extends ComponentProps<typeof SessionList> {
   tabs: Tab[];
   selectedId: number | null;
   onAddTab: () => void;

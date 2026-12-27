@@ -1,13 +1,14 @@
 // Tests for how the chat names the steps Claude takes (stepLabels.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { FileChange, ToolStep } from '../../../../../../lib/bridge.ts';
+import type { ToolStep } from '../../../../../../lib/bridge.ts';
+import type { ChangedFile } from '../../../../../../lib/interfaces/ChangedFile.ts';
 import { StepLabels } from './stepLabels.ts';
 
 // A file Claude changes, as claude reports it: while the call runs, only the path it
 // was called with; once it's done, the change, with the path claude gives (file, its
 // path and whether it's new; the rest of the change doesn't matter here).
-function write(status: ToolStep['status'], file?: Pick<FileChange, 'path' | 'added'>): ToolStep {
+function write(status: ToolStep['status'], file?: ChangedFile): ToolStep {
   const change = file && { additions: 0, deletions: 0, patch: '', patchCut: false, ...file };
   return { id: 't1', type: 'tool', tool: 'Edit', kind: 'write', status, input: { file_path: '/home/me/app/src/a.ts' }, ...(change && { file: change }) };
 }

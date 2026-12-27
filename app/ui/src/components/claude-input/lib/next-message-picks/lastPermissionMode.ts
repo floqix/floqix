@@ -1,4 +1,5 @@
 import type { PermissionMode } from '@/lib/bridge';
+import type { PermissionModeTable } from '@/lib/interfaces/PermissionModeTable';
 
 // The permission mode last picked, in any chat, kept between runs, which a new chat starts
 // in (see NextMessagePicks), as it starts with the model and effort level last picked (see
@@ -9,7 +10,7 @@ export class LastPermissionMode {
 
   // The modes there are, for telling whether what's kept is one: the type has the type check
   // report one that's missing. And Claude Code's own default mode.
-  private static readonly MODES: Record<PermissionMode, true> = { auto: true, manual: true, acceptEdits: true, dontAsk: true, bypassPermissions: true };
+  private static readonly MODES: PermissionModeTable<true> = { auto: true, manual: true, acceptEdits: true, dontAsk: true, bypassPermissions: true };
   private static readonly DEFAULT: PermissionMode = 'manual';
 
   // The mode a new chat starts in: the one last picked, even in an earlier run, or before

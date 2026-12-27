@@ -2,12 +2,12 @@
 // headings (taskRows.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Project, Tab, Task } from '../../../lib/bridge.ts';
+import type { Project, Tab, Task, TaskDetails } from '../../../lib/bridge.ts';
 import { TaskRows, type TaskGroup } from './taskRows.ts';
 
 // A task with the ID id, named name, with what's given; to do, with no project,
 // description or priority otherwise.
-function task(id: number, name: string, fields: Partial<Omit<Task, 'id' | 'name'>> = {}): Task {
+function task(id: number, name: string, fields: Partial<TaskDetails> = {}): Task {
   return { id, name, description: '', projectId: null, status: 'todo', priority: 'none', createdAt: id * 1000, ...fields };
 }
 

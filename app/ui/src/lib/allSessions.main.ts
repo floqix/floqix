@@ -5,8 +5,8 @@
 // the page has saved each time, as they change while Claude works. Whether Claude is at work
 // in one, or waits on you there, isn't saved, as it ends with the app, so it's asked of what
 // runs the chats' claudes (activityOf), as is what has been said in one (conversationOf).
-import type { SavedTabs, Tab } from './bridge.ts';
-import type { HostClient } from './host-clients/host-client/hostClient.main.ts';
+import type { SavedTabs, Tab, TabActivity } from './bridge.ts';
+import type { HostConnectionState } from './interfaces/HostConnectionState.main.ts';
 import type { ConversationNow } from './interfaces/ConversationNow.main.ts';
 
 export class AllSessions {
@@ -15,14 +15,14 @@ export class AllSessions {
   // its ID, when it has one (see HostClients), and what has been said in a session, by its
   // tab's ID (see ChatRuns).
   private readonly savedTabs: () => SavedTabs | undefined;
-  private readonly activityOf: (tabId: number) => Pick<Tab, 'working' | 'asking'>;
-  readonly connectionTo: (hostId: number) => Pick<HostClient, 'status' | 'offlineSince'> | undefined;
+  private readonly activityOf: (tabId: number) => TabActivity;
+  readonly connectionTo: (hostId: number) => HostConnectionState | undefined;
   readonly conversationOf: (tabId: number) => ConversationNow;
 
   constructor(
     savedTabs: () => SavedTabs | undefined,
-    activityOf: (tabId: number) => Pick<Tab, 'working' | 'asking'>,
-    connectionTo: (hostId: number) => Pick<HostClient, 'status' | 'offlineSince'> | undefined,
+    activityOf: (tabId: number) => TabActivity,
+    connectionTo: (hostId: number) => HostConnectionState | undefined,
     conversationOf: (tabId: number) => ConversationNow,
   ) {
     this.savedTabs = savedTabs;

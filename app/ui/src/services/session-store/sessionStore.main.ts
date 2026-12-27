@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
-import type { Chat, ProjectAccess, SavedChat, SavedSessions, SavedTabs, Task } from '../../lib/bridge.ts';
+import type { Chat, ProjectAccess, SavedChat, SavedSessions, SavedTabs, Task, TaskDetails } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { JsonFile } from '../../lib/jsonFile.main.ts';
 import { SavedTasks } from '../../lib/savedTasks.main.ts';
@@ -84,7 +84,7 @@ export class SessionStore {
 
   // Changes the task whose ID is taskId, as Claude does (changes; see SetTaskStatusTool in
   // app-mcp-server/), for the page to show.
-  static changeTask(taskId: number, changes: Partial<Omit<Task, 'id'>>) {
+  static changeTask(taskId: number, changes: Partial<TaskDetails>) {
     const number = SessionStore.change((saved) => SavedTasks.withChanged(saved, taskId, changes));
     Bridge.sendToAll('sessions:task-changed', taskId, changes, number);
   }

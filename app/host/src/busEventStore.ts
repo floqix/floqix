@@ -15,11 +15,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { BusEvent } from './bus-events/busEvent.ts';
+import type { BusEventCounts } from './interfaces/BusEventCounts.ts';
 import type { BusEventList } from './interfaces/BusEventList.ts';
+import type { BusEventRow } from './interfaces/BusEventRow.ts';
 import type { StoredBusEvent } from './interfaces/StoredBusEvent.ts';
-
-// An event as the database has it.
-type EventRow = Pick<StoredBusEvent, 'id' | 'type' | 'receivedAt'> & { metadata: string; onBus: number; removedAt: number | null };
 
 export class BusEventStore {
   // The database's file, in the data folder.
@@ -98,11 +97,11 @@ export class BusEventStore {
         `SELECT id, type, metadata, received_at AS receivedAt, on_bus AS onBus, removed_at AS removedAt
         FROM events ORDER BY on_bus DESC, received_at DESC, id DESC LIMIT ?`,
       )
-      .all(limit) as EventRow[];
+      .all(limit) as unknown as BusEventRow[];
     // Counts are numbers.
     const counts = database
       .prepare('SELECT (SELECT count(*) FROM events) AS count, (SELECT count(*) FROM events WHERE on_bus = 1) AS onBus')
-      .get() as Pick<BusEventList, 'count' | 'onBus'>;
+      .get() as unknown as BusEventCounts;
     return { events: rows.map(BusEventStore.eventOf), ...counts, revision };
   }
 
@@ -191,7 +190,7 @@ export class BusEventStore {
     return typeof value === 'object' && value !== null && 'type' in value && value.type === 'base64' && 'data' in value && typeof value.data === 'string';
   }
 
-  private static eventOf({ id, type, metadata, receivedAt, onBus, removedAt }: EventRow): StoredBusEvent {
+  private static eventOf({ id, type, metadata, receivedAt, onBus, removedAt }: BusEventRow): StoredBusEvent {
     return {
       id,
       type,

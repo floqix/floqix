@@ -11,7 +11,7 @@ interface SentImageProps {
 }
 
 export function SentImage({ file }: SentImageProps) {
-  const url = ImagePreview.useImagePreview(file);
+  const url = ImagePreview.useImagePreview(file.path, file.preview);
 
   if (url === null) return <SentFileCard file={file} />;
   return (

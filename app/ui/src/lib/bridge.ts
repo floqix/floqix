@@ -22,36 +22,57 @@ import type { PreviewArtifact } from './interfaces/PreviewArtifact.ts';
 import type { ErrorMessage } from './interfaces/ErrorMessage.ts';
 import type { McpServer } from './interfaces/McpServer.ts';
 import type { Plugin } from './interfaces/Plugin.ts';
-import type { PermissionRequest } from './interfaces/PermissionRequest.ts';
 import type { StoppedMessage } from './interfaces/StoppedMessage.ts';
-import type { Tab } from './interfaces/Tab.ts';
-import type { Task } from './interfaces/Task.ts';
 import type { TextStep } from './interfaces/TextStep.ts';
 import type { ThinkingStep } from './interfaces/ThinkingStep.ts';
+import type { StepRunEvent } from './interfaces/StepRunEvent.ts';
+import type { BackgroundRunEvent } from './interfaces/BackgroundRunEvent.ts';
+import type { AnswerRunEvent } from './interfaces/AnswerRunEvent.ts';
+import type { PermissionsRunEvent } from './interfaces/PermissionsRunEvent.ts';
+import type { RunRunEvent } from './interfaces/RunRunEvent.ts';
+import type { BusyRunEvent } from './interfaces/BusyRunEvent.ts';
+import type { ReplayedRunEvent } from './interfaces/ReplayedRunEvent.ts';
+import type { ArtifactRunEvent } from './interfaces/ArtifactRunEvent.ts';
 import type { ToolStep } from './interfaces/ToolStep.ts';
 import type { UserMessage } from './interfaces/UserMessage.ts';
+import type { ClaudeCodeCheckResult } from './interfaces/ClaudeCodeCheckResult.ts';
+import type { LocalSetupFailedState } from './interfaces/LocalSetupFailedState.ts';
+import type { SignInCheckResult } from './interfaces/SignInCheckResult.ts';
+import type { ApiCheckResult } from './interfaces/ApiCheckResult.ts';
+import type { DiskCheckResult } from './interfaces/DiskCheckResult.ts';
+import type { MemoryCheckResult } from './interfaces/MemoryCheckResult.ts';
+import type { ProcessCheckResult } from './interfaces/ProcessCheckResult.ts';
 
 // ---- Sessions: the tabs and projects -------------------------------------------------
 
 export type { Project } from './interfaces/Project.ts';
+export type { NewProject } from './interfaces/NewProject.ts';
+export type { ProjectFolderSettings } from './interfaces/ProjectFolderSettings.ts';
+export type { ProjectSettings } from './interfaces/ProjectSettings.ts';
 export type { ProjectAccess } from './interfaces/ProjectAccess.ts';
 export type { Host } from './interfaces/Host.ts';
+export type { NewHost } from './interfaces/NewHost.ts';
+export type { ReachedHost } from './interfaces/ReachedHost.ts';
+export type { HostAccess } from './interfaces/HostAccess.ts';
 export type { Tab } from './interfaces/Tab.ts';
 export type { Task } from './interfaces/Task.ts';
+export type { TaskDetails } from './interfaces/TaskDetails.ts';
+export type { WrittenTask } from './interfaces/WrittenTask.ts';
 export type { TaskAuthor } from './interfaces/TaskAuthor.ts';
 export type { TaskImage } from './interfaces/TaskImage.ts';
 export type { ClaudeTaskDraft } from './interfaces/ClaudeTaskDraft.ts';
 export type { TaskDraft } from './interfaces/TaskDraft.ts';
-
-// A tab as it's saved, without whether Claude is working or asking in it, or when it last
-// started on its task (see SessionStore.saveTabs). One saved before tabs kept unseen has
-// seenAt instead, when you last left it, and the first tab of the app's first start has no
-// projectId.
-export type SavedTab = Omit<Tab, 'working' | 'asking' | 'taskStartedAt' | 'projectId'> & { projectId?: number | null; seenAt?: number };
-
-// A task as it's saved. One saved before tasks had a status, a priority and a time they
-// were made has none of them.
-export type SavedTask = Omit<Task, 'status' | 'priority' | 'createdAt'> & Partial<Pick<Task, 'status' | 'priority' | 'createdAt'>>;
+export type { Numbered } from './interfaces/Numbered.ts';
+export type { TaskLabel } from './interfaces/TaskLabel.ts';
+export type { TabLabel } from './interfaces/TabLabel.ts';
+export type { TabLastMessage } from './interfaces/TabLastMessage.ts';
+export type { SavedTabState } from './interfaces/SavedTabState.ts';
+export type { TabActivity } from './interfaces/TabActivity.ts';
+export type { TabState } from './interfaces/TabState.ts';
+export type { SavedTabFields } from './interfaces/SavedTabFields.ts';
+export type { SavedTab } from './interfaces/SavedTab.ts';
+export type { SavedTask } from './interfaces/SavedTask.ts';
+export type { ProjectLabel } from './interfaces/ProjectLabel.ts';
 
 export type { SavedTabs } from './interfaces/SavedTabs.ts';
 export type { SavedSessions } from './interfaces/SavedSessions.ts';
@@ -87,6 +108,7 @@ export type { CutPayload } from './interfaces/CutPayload.ts';
 export type { FileChange } from './interfaces/FileChange.ts';
 export type { AgentDetails } from './interfaces/AgentDetails.ts';
 export type { BackgroundCommand } from './interfaces/BackgroundCommand.ts';
+export type { ToolInput } from './interfaces/ToolInput.ts';
 export type { ToolStep } from './interfaces/ToolStep.ts';
 
 export type Step = TextStep | ThinkingStep | ToolStep;
@@ -139,6 +161,8 @@ export type { PermissionAnswer } from './interfaces/PermissionAnswer.ts';
 
 export type { AskedQuestion } from './interfaces/AskedQuestion.ts';
 export type { QuestionOption } from './interfaces/QuestionOption.ts';
+export type { QuestionAnswers } from './interfaces/QuestionAnswers.ts';
+export type { QuestionsReply } from './interfaces/QuestionsReply.ts';
 export type { QuestionsAnswer } from './interfaces/QuestionsAnswer.ts';
 
 export type { StopAgentRequest } from './interfaces/StopAgentRequest.ts';
@@ -181,23 +205,23 @@ export type TaskOutput = { output: string; totalBytes: number; truncated: boolea
 //   runs (see 'claude:replay-runs'), which takes in one it already has in place of the
 //   one it has.
 export type RunEvent =
-  | { type: 'step'; runId: string; step: Step }
-  | { type: 'background'; call: ToolStep }
-  | { type: 'answer'; runId: string; answer: Answer }
-  | { type: 'permissions'; runId: string; permissions: PermissionRequest[] }
-  | {
-      type: 'run';
-      runId: string;
-      finished: boolean;
-      stopping: boolean;
-      turnStartedAt: number;
-      steps: Step[];
-      permissions: PermissionRequest[];
-      answers: Answer[];
-    }
-  | { type: 'busy'; busy: boolean }
-  | { type: 'replayed' }
-  | { type: 'artifact'; artifact: ReportedArtifact };
+  | StepRunEvent
+  | BackgroundRunEvent
+  | AnswerRunEvent
+  | PermissionsRunEvent
+  | RunRunEvent
+  | BusyRunEvent
+  | ReplayedRunEvent
+  | ArtifactRunEvent;
+
+export type { StepRunEvent } from './interfaces/StepRunEvent.ts';
+export type { BackgroundRunEvent } from './interfaces/BackgroundRunEvent.ts';
+export type { AnswerRunEvent } from './interfaces/AnswerRunEvent.ts';
+export type { PermissionsRunEvent } from './interfaces/PermissionsRunEvent.ts';
+export type { RunRunEvent } from './interfaces/RunRunEvent.ts';
+export type { BusyRunEvent } from './interfaces/BusyRunEvent.ts';
+export type { ReplayedRunEvent } from './interfaces/ReplayedRunEvent.ts';
+export type { ArtifactRunEvent } from './interfaces/ArtifactRunEvent.ts';
 
 // ---- What Claude made in a chat (see ReportArtifactTool in app-mcp-server/) ------------
 
@@ -297,7 +321,9 @@ export type LocalSetupState =
   | { step: 'extract'; size?: number }
   | { step: 'start'; size?: number }
   | { step: 'connected'; reach: string; size?: number }
-  | { step: 'failed'; at: 'download' | 'start'; problem: HostProblem; size?: number };
+  | LocalSetupFailedState;
+export type { LocalSetupFailure } from './interfaces/LocalSetupFailure.ts';
+export type { LocalSetupFailedState } from './interfaces/LocalSetupFailedState.ts';
 
 // Where waiting for a remote host's host server has got to, which the app's command starts, in
 // a container or on an SSH host (see RemoteSetup in remoteSetup.main.ts):
@@ -313,15 +339,23 @@ export type LocalSetupState =
 //   there as user, which a container from before it said so leaves out.
 // - 'failed': something keeps the app from ever connecting (problem).
 export type RemoteSetupState =
-  | { step: 'look'; found: 'looking' | 'no-answer' | 'unresolved' | 'port-closed' | 'unauthorized' | 'code-expired' }
+  | { step: 'look'; found: LookFinding }
   | { step: 'pair' }
   | { step: 'connected'; reach: string; user?: string }
   | { step: 'failed'; problem: HostProblem };
 
+// What the app last found at a remote host's address and port while it looks for its host
+// server there (see 'look' in RemoteSetupState).
+export type LookFinding = 'looking' | 'no-answer' | 'unresolved' | 'port-closed' | 'unauthorized' | 'code-expired';
+
 // Whether the app can reach a host (see HostClient in hostClient.main.ts):
 // connected while it can; connecting while it tries because you asked, as with Retry; and
-// offline otherwise.
-export type HostStatus = 'connected' | 'connecting' | 'offline';
+// offline otherwise (see UnreachedHostStatus).
+export type HostStatus = 'connected' | UnreachedHostStatus;
+
+// How a host is while the app can't reach it (see HostStatus): connecting while it tries
+// because you asked, and offline otherwise.
+export type UnreachedHostStatus = 'connecting' | 'offline';
 
 export type { HostHealth } from './interfaces/HostHealth.ts';
 
@@ -341,14 +375,16 @@ export type HostHealthStatus = 'healthy' | 'unhealthy' | 'connecting' | 'offline
 // app/host/src/protocol.ts): that all is well, or what's wrong (problem), and why, in words. Of a
 // disk and the memory, how much is left and how much there is, in bytes. A newer host server may
 // run a check, or find a problem, that isn't here.
-export type HealthCheckResult = { why?: string } & (
-  | { check: 'claude-code'; problem?: 'not-installed' | 'not-working' }
-  | { check: 'sign-in'; problem?: 'signed-out' }
-  | { check: 'api'; hostname: string; problem?: 'no-connection' }
-  | { check: 'disk'; folder?: string; free?: number; total?: number; problem?: 'low-space' | 'low-inodes' | 'not-working' }
-  | { check: 'memory'; available: number; total: number; problem?: 'low-memory' }
-  | { check: 'process'; problem?: 'not-exiting' | 'not-working' }
-);
+// HealthCheckResults has each by its check's name.
+export type HealthCheckResult = ClaudeCodeCheckResult | SignInCheckResult | ApiCheckResult | DiskCheckResult | MemoryCheckResult | ProcessCheckResult;
+export type { HealthCheckFinding } from './interfaces/HealthCheckFinding.ts';
+export type { ClaudeCodeCheckResult } from './interfaces/ClaudeCodeCheckResult.ts';
+export type { SignInCheckResult } from './interfaces/SignInCheckResult.ts';
+export type { ApiCheckResult } from './interfaces/ApiCheckResult.ts';
+export type { DiskCheckResult } from './interfaces/DiskCheckResult.ts';
+export type { MemoryCheckResult } from './interfaces/MemoryCheckResult.ts';
+export type { ProcessCheckResult } from './interfaces/ProcessCheckResult.ts';
+export type { HealthCheckResults } from './interfaces/HealthCheckResults.ts';
 
 // The version of a host's host server, as it said as the app last connected to it (see
 // HostServerConnection.version): such as 1.6.7, the same for a container and an SSH host;
@@ -465,6 +501,7 @@ export type PluginScope = 'user' | 'project' | 'local' | 'managed';
 
 export type { Plugin } from './interfaces/Plugin.ts';
 export type { PluginContents } from './interfaces/PluginContents.ts';
+export type { PluginNamedContents } from './interfaces/PluginNamedContents.ts';
 
 // What asking claude for its plugins found: the plugins, or why it couldn't say, in a
 // sentence, such as that Claude Code isn't installed.
@@ -504,6 +541,7 @@ export type { EventLoopDelay } from './interfaces/EventLoopDelay.ts';
 export type { PerformanceReading } from './interfaces/PerformanceReading.ts';
 export type { BusEventsReading } from './interfaces/BusEventsReading.ts';
 export type { BusEventListing } from './interfaces/BusEventListing.ts';
+export type { BusEventSummary } from './interfaces/BusEventSummary.ts';
 
 // ---- A session's CPU and memory usage (see ChatPerformance.main.ts) --------------------
 
@@ -531,6 +569,7 @@ export type { SessionsBridge } from './interfaces/SessionsBridge.ts';
 export type { NotificationsBridge } from './interfaces/NotificationsBridge.ts';
 export type { ProjectsBridge } from './interfaces/ProjectsBridge.ts';
 export type { HostsBridge } from './interfaces/HostsBridge.ts';
+export type { HostSetupBridge } from './interfaces/HostSetupBridge.ts';
 export type { SkillsBridge } from './interfaces/SkillsBridge.ts';
 export type { ForksBridge } from './interfaces/ForksBridge.ts';
 export type { ArtifactsBridge } from './interfaces/ArtifactsBridge.ts';

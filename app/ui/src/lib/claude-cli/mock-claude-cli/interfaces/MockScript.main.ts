@@ -1,4 +1,5 @@
 import type { MockMessage } from './MockMessage.main.ts';
+import type { BackgroundOutputs } from './BackgroundOutputs.main.ts';
 
 // What a mock claude does (see MockClaudeCli in mockClaudeCli.main.ts): turns, the turn
 // it answers each message with, the first message with the first, and every message
@@ -7,5 +8,5 @@ import type { MockMessage } from './MockMessage.main.ts';
 // reads the end of a command's output for it (get_task_output).
 export interface MockScript {
   turns: MockMessage[][];
-  outputs: Record<string, string>;
+  outputs: BackgroundOutputs;
 }

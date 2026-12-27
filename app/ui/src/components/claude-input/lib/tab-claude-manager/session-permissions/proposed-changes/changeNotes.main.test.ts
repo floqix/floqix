@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ChangeNotes, type Uncompared } from './changeNotes.main.ts';
+import type { ToolInput } from '../../../../../../lib/interfaces/ToolInput.ts';
 
 const WRITE = { file_path: '/workspace/CLAUDE.md', content: 'one\n' };
 const EDIT = { file_path: '/workspace/CLAUDE.md', old_string: 'one', new_string: 'two' };
@@ -82,7 +83,7 @@ test('a host whose host server is too old says where to update it, for an SSH ho
 
 test('a change of no lines says what comes of it', () => {
   // Given
-  const calls: [Record<string, unknown>, string | undefined][] = [
+  const calls: [ToolInput, string | undefined][] = [
     [WRITE, 'one\n'],
     [WRITE, 'one\r\n'],
     [{ ...WRITE, content: '' }, undefined],

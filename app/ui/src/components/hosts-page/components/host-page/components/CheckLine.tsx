@@ -1,10 +1,11 @@
 import { MeterBar } from '@/components/common/MeterBar';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import type { HostCheck } from '@/components/hosts-page/lib/interfaces/HostCheck';
+import type { HostCheckStateWords } from '@/components/hosts-page/lib/interfaces/HostCheckStateWords';
 import { StepStatusIcon } from '@/components/StepStatusIcon';
 
 // What a screen reader hears of each check before what it found, as its icon says it.
-const STATES: Record<HostCheck['state'], string> = { found: 'passed', failed: 'failed', pending: 'not checked', running: 'under way' };
+const STATES: HostCheckStateWords = { found: 'passed', failed: 'failed', pending: 'not checked', running: 'under way' };
 
 // One of the things that are checked of a host (check) on one line of its page, as a step of
 // setting a host up is (see StepLine): its icon, its name, and what was found, with a bar of how

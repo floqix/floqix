@@ -1,4 +1,4 @@
-import { Activity, Profiler, useState, type CSSProperties, type ReactNode } from 'react';
+import { Activity, Profiler, useState, type ReactNode } from 'react';
 import { ClaudeInput } from '@/components/claude-input/ClaudeInput';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { CrashPanel, ErrorBoundary } from '@/components/common/error-boundary/ErrorBoundary';
@@ -11,17 +11,18 @@ import { SettingsPage, type SettingsTab } from '@/components/settings-page/Setti
 import { SkillsPage } from '@/components/skills-page/SkillsPage';
 import { TaskPage } from '@/components/task-page/TaskPage';
 import { TasksPage } from '@/components/tasks-page/TasksPage';
-import type { Chat, Host, PermissionRequest, Project, SavedSessions, Tab, Task, TaskDraft, TaskImage } from '@/lib/bridge';
+import type { Chat, Host, PermissionRequest, Project, ProjectSettings, ReachedHost, SavedSessions, Tab, Task, TaskDetails, TaskDraft, TaskImage } from '@/lib/bridge';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { TaskFields } from '@/lib/taskFields';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { SessionStore } from '@/services/session-store/sessionStore';
+import type { CentreHomeStyle } from './lib/CentreHomeStyle';
 
 // The middle of the panel with the sidebar at its default width and no side panel
 // open: half-way between the sidebar's edge there and the panel's right edge, 8px in
 // from the window's (its mr-2). What the panel shows stays centred there in the window,
 // whatever the panels beside it do (see centre-column, in src/styles/centreColumn.css).
-const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
+const CENTRE_HOME: CentreHomeStyle = {
   '--centre-home': `calc((${SIDEBAR_WIDTH}px + 100vw - 8px) / 2)`,
 };
 
@@ -82,7 +83,7 @@ interface CentrePanelProps {
   onCreateAndStartTask: () => void;
   onCreateTaskNamed: (name: string) => void;
   onOpenTask: (id: number) => void;
-  onChangeTasks: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
+  onChangeTasks: (ids: number[], changes: Partial<TaskDetails>) => void;
   onMoveTask: (id: number, overId: number) => void;
   onDeleteTasks: (ids: number[]) => void;
   onOpenTasks: () => void;
@@ -90,7 +91,7 @@ interface CentrePanelProps {
   openHostId: number | null;
   onOpenHost: (id: number) => void;
   onOpenHosts: () => void;
-  onReconnectHost: (id: number, host: Pick<Host, 'address' | 'reach' | 'linux'>) => void;
+  onReconnectHost: (id: number, host: ReachedHost) => void;
   onRemoveHost: (id: number) => void;
   onAddTab: (projectId: number) => void;
   onRenameProject: (id: number, name: string) => void;
@@ -103,7 +104,7 @@ interface CentrePanelProps {
   onTabRunOrWait: (id: number, answered: boolean) => boolean;
   onTabLeaveLine: (id: number) => void;
   onTabStoppedWaiting: (id: number) => void;
-  onSaveProjectSettings: (id: number, settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
+  onSaveProjectSettings: (id: number, settings: ProjectSettings) => void;
   taskPromptOf: (tab: Tab) => string | undefined;
   taskImagesOf: (tab: Tab) => TaskImage[] | undefined;
   onTabTaskPromptSent: (id: number) => void;

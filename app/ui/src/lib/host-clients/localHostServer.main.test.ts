@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import type { EnvironmentVariables } from '../../../../host/src/interfaces/EnvironmentVariables.ts';
 import { Testing } from '../../../../host/src/testing.ts';
 import { HostClaudeCli } from './host-client/host-claude-cli/hostClaudeCli.main.ts';
 import { HostConnection } from './host-client/host-connection/hostConnection.main.ts';
@@ -17,7 +18,7 @@ const MOCK_CLAUDE = path.join(HOST, 'claude-cli', 'mock-claude-cli', 'mockClaude
 const NAMES = new HostProcessNames('0123abcd');
 
 // What the mock claude is run with.
-const CLAUDE = { program: process.execPath, env: { ...(process.env as Record<string, string>), FLOWER: 'poppy' } };
+const CLAUDE = { program: process.execPath, env: { ...(process.env as EnvironmentVariables), FLOWER: 'poppy' } };
 
 // A claude that a chat works with through a host server of its own, once it has started, and
 // what it prints. Both end when the test does.

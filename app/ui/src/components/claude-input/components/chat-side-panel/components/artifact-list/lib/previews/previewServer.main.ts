@@ -16,6 +16,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { PreviewPage, PreviewRequest } from '../../../../../../../../lib/bridge.ts';
 import { PreviewDocument } from '../previewDocument.ts';
+import type { PreviewProblems } from './PreviewProblems.main.ts';
 
 export class PreviewServer {
   // The address it listens on, which only the local machine can reach.
@@ -30,7 +31,7 @@ export class PreviewServer {
   private static readonly SANDBOX = 'sandbox allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox';
 
   // What the browser shows in place of a page that can't be shown, by why.
-  private static readonly PROBLEMS: Record<NonNullable<PreviewPage['unavailable']>, string> = {
+  private static readonly PROBLEMS: PreviewProblems = {
     'not-found': "Floqix can't find this page: Claude may have moved or deleted it.",
     'not-a-page': "This isn't a page: its name doesn't end in .html or .htm.",
     'too-big': 'This page is over 20 MB, too big to show from another machine.',

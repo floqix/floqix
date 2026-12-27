@@ -1,12 +1,13 @@
 import { ChartPie, ClockCircle } from '@mynaui/icons-react';
-import { MeterBar, type MeterTone } from '@/components/common/MeterBar';
+import { MeterBar } from '@/components/common/MeterBar';
 import type { PlanLimit } from '@/lib/bridge';
 import { PlanLimitWords } from '@/lib/planLimitWords';
+import type { LimitStateTones } from '../lib/LimitStateTones';
 import { LimitWindows } from '../lib/limitWindows';
 
 // The bar's colour in each state of a limit: the accent blue while there's room, amber
 // once Claude Code warns of it or usage credits pay past it, and red once it's reached.
-const TONES: Record<PlanLimit['state'], MeterTone> = {
+const TONES: LimitStateTones = {
   normal: 'accent-blue',
   nearing: 'caution',
   credits: 'caution',

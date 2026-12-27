@@ -2,8 +2,10 @@
 // Electron: the arguments that Claude calls one of the app's own MCP server's tools with, by
 // their names. claude checks them against the tool's inputSchema, but a call can come from
 // something else on a host, so each is checked here as it's read.
+import type { JsonObject } from '../interfaces/JsonObject.ts';
+
 export class ToolInput {
-  private readonly input: Record<string, unknown>;
+  private readonly input: JsonObject;
 
   constructor(input: unknown) {
     this.input = typeof input === 'object' && input !== null ? { ...input } : {};

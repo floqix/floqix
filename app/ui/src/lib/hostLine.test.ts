@@ -4,12 +4,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HostLine, type HostTarget } from './hostLine.ts';
+import type { SshHostTarget } from './interfaces/SshHostTarget.ts';
 
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X';
 
 // The host that `ubuntu@192.168.1.20,203.0.113.7 ${KEY}` says to reach, as read() reads
 // it (see "takes an address without a port as on SSH's own").
-function twoAddresses(): Extract<HostTarget, { kind: 'ssh' }> {
+function twoAddresses(): SshHostTarget {
   return {
     kind: 'ssh',
     user: 'ubuntu',
@@ -122,7 +123,7 @@ test("writes a host's known_hosts line as ssh does: an address alone on SSH's po
   // Given
   // The host that the line in "takes a port after an address, and IPv6 addresses bare or
   // in brackets" says to reach.
-  const target: Extract<HostTarget, { kind: 'ssh' }> = {
+  const target: SshHostTarget = {
     kind: 'ssh',
     user: 'tester',
     addresses: [
@@ -268,7 +269,7 @@ test('takes a port from 1 to 65535, in digits alone', () => {
 
 test('writes the line that reaches a host as it reads one, with an IPv6 address in brackets', () => {
   // Given
-  const target: Extract<HostTarget, { kind: 'ssh' }> = {
+  const target: SshHostTarget = {
     kind: 'ssh',
     user: 'claude',
     addresses: [

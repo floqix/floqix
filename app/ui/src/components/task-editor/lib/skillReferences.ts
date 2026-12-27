@@ -1,5 +1,6 @@
 import type { SlashCommand } from '../../../lib/bridge.ts';
 import { EditDistance } from './editDistance.ts';
+import type { SkillMatch } from './interfaces/SkillMatch.ts';
 import type { SkillReference } from './interfaces/SkillReference.ts';
 
 // The skills a task's description names, for its page to mark: each /name at the start of
@@ -28,7 +29,7 @@ export class SkillReferences {
 
   // What a card says of the skill named name, which a chip holds, against skills: the
   // skill, a typo of one, or neither, whatever the name looks like, as a chip was a skill.
-  static of(name: string, skills: SlashCommand[]): Pick<SkillReference, 'status' | 'skill' | 'suggestion'> | undefined {
+  static of(name: string, skills: SlashCommand[]): SkillMatch | undefined {
     const lower = name.toLowerCase();
     const skill = skills.find((each) => each.name.toLowerCase() === lower);
     if (skill) return { status: 'skill', skill };
