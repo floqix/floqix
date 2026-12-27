@@ -46,9 +46,9 @@ test('rejects a line that isn’t a request, with its ID when it has one', () =>
   // Then
   const incomplete = 'A request has an id, a method and its params.';
   assert.deepEqual(failures, [
-    { id: null, message: "A request wasn't JSON." },
-    { id: null, message: incomplete },
-    { id: null, message: incomplete },
+    { id: undefined, message: "A request wasn't JSON." },
+    { id: undefined, message: incomplete },
+    { id: undefined, message: incomplete },
     { id: 7, message: incomplete },
   ]);
 });

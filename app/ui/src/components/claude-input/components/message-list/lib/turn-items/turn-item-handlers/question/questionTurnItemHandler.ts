@@ -1,5 +1,6 @@
 // A call that asked you questions, on its own.
 import type { ToolStep } from '@/lib/bridge';
+import { QuestionTurnItem } from '../../questionTurnItem';
 import { StepKinds } from '@/lib/stepKinds';
 import { TurnItemHandler } from '../turnItemHandler';
 import type { TurnItemInput } from '../turnItemInput';
@@ -11,7 +12,6 @@ export class QuestionTurnItemHandler extends TurnItemHandler<ToolStep> {
   }
 
   handle(given: TurnItemInput<ToolStep>) {
-    const { step } = given;
-    return new TurnItemOutput({ kind: 'question', key: step.id, step });
+    return new TurnItemOutput(new QuestionTurnItem(given.step));
   }
 }

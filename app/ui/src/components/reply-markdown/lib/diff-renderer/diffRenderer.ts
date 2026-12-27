@@ -4,15 +4,20 @@
 // ../WriteStep.tsx): each added line on a faint green band with a green +, and each
 // removed one on a faint red band with a red -. Its look is in ReplyMarkdown.css.
 import type { createHighlightsPlugin } from '@pierre/words/highlights';
+import { AddedDiffLine } from './addedDiffLine.ts';
+import { ContextDiffLine } from './contextDiffLine.ts';
+import { RemovedDiffLine } from './removedDiffLine.ts';
 
 // What Words hands a plugin about a code block: its code, its language, the rest of its
 // fence's label, and whether it's still being written. Words doesn't name the type.
 type CodeOptions = Parameters<ReturnType<typeof createHighlightsPlugin>['highlight']>[0];
 
-// What each of a diff's lines is (see DiffRenderer.diffLineKinds).
-type DiffLineKind = 'add' | 'remove' | 'context';
-
 export class DiffRenderer {
+  // One of each kind of line, which every diff's lines share.
+  private static readonly ADDED = new AddedDiffLine();
+  private static readonly REMOVED = new RemovedDiffLine();
+  private static readonly CONTEXT = new ContextDiffLine();
+
   // Characters that mean something in HTML, and the entities that stand for them. Words
   // puts what a renderer returns into the page as it is, so the diff's text is escaped.
   private static readonly ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -20,16 +25,16 @@ export class DiffRenderer {
   // The renderer, for Words' renderers: the languages it draws, and how (see render).
   static readonly renderer = { language: ['diff', 'udiff', 'patch'], render: (options: CodeOptions) => DiffRenderer.render(options) };
 
-  // What each of a diff's lines is: 'add' for one that starts with +, 'remove' for one
-  // that starts with -, and 'context' for the rest, such as an unchanged line, a hunk's @@
+  // What each of a diff's lines is: added for one that starts with +, removed for one
+  // that starts with -, and context for the rest, such as an unchanged line, a hunk's @@
   // line, and the lines git diff prints about each file. Those include the file's ---
   // and +++ lines, which aren't taken for a removed line and an added one.
-  static diffLineKinds(lines: string[]): DiffLineKind[] {
+  static diffLineKinds(lines: string[]) {
     return lines.map((line, index) => {
-      if (DiffRenderer.isFileLine(lines, index)) return 'context';
-      if (line.startsWith('+')) return 'add';
-      if (line.startsWith('-')) return 'remove';
-      return 'context';
+      if (DiffRenderer.isFileLine(lines, index)) return DiffRenderer.CONTEXT;
+      if (line.startsWith('+')) return DiffRenderer.ADDED;
+      if (line.startsWith('-')) return DiffRenderer.REMOVED;
+      return DiffRenderer.CONTEXT;
     });
   }
 
@@ -53,9 +58,7 @@ export class DiffRenderer {
     const kinds = DiffRenderer.diffLineKinds(lines);
     const rows = lines.map((line, index) => {
       const kind = kinds[index];
-      const indicator = kind === 'add' ? '+' : kind === 'remove' ? '-' : ' ';
-      const text = kind === 'context' && !line.startsWith(' ') ? line : line.slice(1);
-      return `<div data-diff-line="${kind}"><span data-diff-indicator="" aria-hidden="true">${indicator}</span><span data-diff-text="">${DiffRenderer.escapeHtml(text)}</span></div>`;
+      return `<div data-diff-line="${kind.name}"><span data-diff-indicator="" aria-hidden="true">${kind.indicator}</span><span data-diff-text="">${DiffRenderer.escapeHtml(kind.text(line))}</span></div>`;
     });
     return `<div data-reply-diff=""><div data-diff-lines="">${rows.join('')}</div></div>`;
   }

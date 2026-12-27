@@ -34,7 +34,7 @@ export class EventBus {
     (event) => this.store?.removed(event),
   );
   private readonly log: (message: string) => void;
-  private readonly store: BusEventStore | undefined;
+  private readonly store?: BusEventStore;
 
   // A bus that tells log of each event that a subscriber fails to handle, and store, if it has
   // one, of each event it receives and removes.
@@ -45,16 +45,15 @@ export class EventBus {
 
   publish(event: BusEvent) {
     this.store?.received(event);
-    if (event.retention === 'until-consumed') this.unconsumed.add(event);
-    const handled = this.offer(event);
-    if (event.retention === 'none') void handled.then(() => this.store?.removed(event));
+    event.retention.keep(event, this.unconsumed);
+    event.retention.removeOnceHandled(this.offer(event), () => this.store?.removed(event));
   }
 
   // Has handle called with each event of the class eventClass, or of one that extends it: first
   // those that still stay until they're consumed, then those published from now on. They come one
   // at a time: when handle returns a promise, the next waits for it to settle. Gives the function
   // that unsubscribes, after which handle isn't called again.
-  subscribe<E extends BusEvent>(eventClass: EventClass<E>, handle: (event: E) => void | Promise<void>) {
+  subscribe<E extends BusEvent>(eventClass: EventClass<E>, handle: (event: E) => void) {
     const queue = new SubscriberQueue(handle, this.unconsumed, this.log);
     const offer = async (event: BusEvent) => {
       if (event instanceof eventClass) await queue.add(event);

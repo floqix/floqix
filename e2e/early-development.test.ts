@@ -31,7 +31,7 @@ test('a banner says Floqix is in early development the first time the app starts
 
   // When
   const app = await folders.startApp({ args: SHOW_BANNER });
-  await app.find(BANNER_TEXT);
+  await app.find({ name: BANNER_TEXT });
 
   // Then
   Screenshots.check({ 'early-development-banner': await app.screenshot() });
@@ -40,7 +40,7 @@ test('a banner says Floqix is in early development the first time the app starts
 test("in the narrowest window, the banner's Report a problem goes under its words", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp({ args: SHOW_BANNER });
-  await app.find(BANNER_TEXT);
+  await app.find({ name: BANNER_TEXT });
 
   // When
   await app.resize(App.NARROWEST, 600);
@@ -52,7 +52,7 @@ test("in the narrowest window, the banner's Report a problem goes under its word
 test("the banner's Report a problem opens a new issue on GitHub, with the version and operating system filled in", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp({ args: SHOW_BANNER });
-  await app.find(BANNER_TEXT);
+  await app.find({ name: BANNER_TEXT });
 
   // When
   await app.click({ selector: 'a', name: 'Report a problem' });
@@ -66,8 +66,8 @@ test("the banner's ✕ hides it for good, even when the app starts again", { tim
   // Given
   const folders = AppFolders.make(t);
   const first = await folders.startApp({ args: SHOW_BANNER });
-  await first.click({ selector: 'button', name: 'Close', within: { selector: '[role="status"]', name: /early development/ } });
-  await first.waitUntilGone(BANNER_TEXT);
+  await first.click({ selector: 'button', name: 'Close', within: { selector: '[role="status"]', pattern: /early development/ } });
+  await first.waitUntilGone({ name: BANNER_TEXT });
   await first.close();
 
   // When
@@ -81,7 +81,7 @@ test("Settings' Report a problem opens a new issue on GitHub, with the version a
   // Given
   const app = await AppFolders.make(t).startApp();
   await app.click({ selector: 'button', name: 'Settings' });
-  await app.find('Early development');
+  await app.find({ name: 'Early development' });
 
   // When
   await app.click({ selector: 'a', name: 'Report a problem' });

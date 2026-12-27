@@ -56,7 +56,7 @@ async function answered(t: TestContext, turn: TurnLine[]) {
   folders.write(['start', 'rota.md'], '# Hose rota\n');
   const app = await folders.startApp({ claude: [turn] });
   await app.send('What does the committee want?');
-  await app.find({ name: /^Worked for \d+s$/ });
+  await app.find({ pattern: /^Worked for \d+s$/ });
   return app;
 }
 
@@ -73,8 +73,8 @@ test('a run of calls folds into one line that sums them up, under how long Claud
   const app = await answered(t, turn);
 
   // When
-  await app.click({ selector: 'button', name: /^Worked for/ });
-  await app.find(/^Read 2 files/);
+  await app.click({ selector: 'button', pattern: /^Worked for/ });
+  await app.find({ pattern: /^Read 2 files/ });
 
   // Then
   Screenshots.check({ 'steps-run': await app.screenshot() });
@@ -116,11 +116,11 @@ test('a command opens onto what it ran and what it printed', { timeout: TIMEOUT 
     .result('bash-1', 'Exit code 1\nnotes.txt: all 14 links work\nrota.md: https://example.com/gardens/elm-street/rota/2026/may-to-september answered 404 Not Found\nbeds.md: all 3 links work', { isError: true })
     .reply("One of the rota's links is broken.").lines;
   const app = await answered(t, turn);
-  await app.click({ selector: 'button', name: /^Worked for/ });
+  await app.click({ selector: 'button', pattern: /^Worked for/ });
 
   // When
-  await app.click({ selector: 'button', name: /^Check the links/ });
-  await app.find(/all 14 links work/);
+  await app.click({ selector: 'button', pattern: /^Check the links/ });
+  await app.find({ pattern: /all 14 links work/ });
 
   // Then
   Screenshots.check({ 'steps-command-opened': await app.screenshot() });
@@ -136,8 +136,8 @@ test("a summary of Claude's thinking shows among its steps", { timeout: TIMEOUT 
   const app = await answered(t, turn);
 
   // When
-  await app.click({ selector: 'button', name: /^Worked for/ });
-  await app.find('Thought');
+  await app.click({ selector: 'button', pattern: /^Worked for/ });
+  await app.find({ name: 'Thought' });
 
   // Then
   Screenshots.check({ 'steps-thinking': await app.screenshot() });
@@ -164,7 +164,7 @@ test("Claude's reply is drawn from its Markdown, with syntax highlighting in its
 
   // When
   const app = await answered(t, turn);
-  await app.find("The garden's plan");
+  await app.find({ name: "The garden's plan" });
 
   // Then
   Screenshots.check({ 'steps-markdown': await app.screenshot() });
@@ -175,7 +175,7 @@ test('a link to a web page in a reply opens in the browser', { timeout: TIMEOUT 
   const app = await answered(t, new Turn().reply(MARKDOWN).lines);
 
   // When
-  await app.click("the city's page on gardens");
+  await app.click({ name: "the city's page on gardens" });
   // An app run hidden, as the tests run it, says what it would open.
   const line = await app.waitForPrinted(/Hidden, so not opening https?:/);
 
@@ -188,7 +188,7 @@ test("a link to a file in a reply opens it in the system's app for it", { timeou
   const app = await answered(t, new Turn().reply(MARKDOWN).lines);
 
   // When
-  await app.click('the hose rota');
+  await app.click({ name: 'the hose rota' });
   const line = await app.waitForPrinted(/Hidden, so not (opening|showing) .*rota/);
 
   // Then
@@ -201,7 +201,7 @@ test('a turn that went wrong says Claude ran into a problem, and why', { timeout
 
   // When
   const app = await answered(t, turn);
-  await app.find('Claude ran into a problem');
+  await app.find({ name: 'Claude ran into a problem' });
 
   // Then
   Screenshots.check({ 'steps-error': await app.screenshot() });
@@ -211,11 +211,11 @@ test("a message in a project whose folder has gone says so, as claude can't star
   // Given
   const folders = AppFolders.make(t);
   folders.sessions({ tabs: [{ id: 1, title: 'Session 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Gone', path: '/no-such-folder', open: true }], nextProjectId: 2 });
-  const app = await folders.startApp({ claude: true });
+  const app = await folders.startApp({ summingClaude: true });
 
   // When
   await app.send('Sum up notes.txt');
-  await app.find('Claude ran into a problem');
+  await app.find({ name: 'Claude ran into a problem' });
 
   // Then
   Screenshots.check({ 'steps-folder-gone': await app.screenshot() });
@@ -237,7 +237,7 @@ test('pointing at the usage-limit indicator names the limit, how much of it is u
   const app = await answered(t, new Turn().usage(91, App.NOW + 2 * HOUR).reply('Done.').lines);
 
   // When
-  await app.hover({ selector: 'button', name: /^Approaching your 5-hour limit\./ });
+  await app.hover({ selector: 'button', pattern: /^Approaching your 5-hour limit\./ });
 
   // Then
   Screenshots.check({ 'steps-usage-tooltip': await app.screenshot({ pointing: true }) });
@@ -265,8 +265,8 @@ test("the usage-limit indicator opens Settings' Usage tab, with each limit claud
   const app = await answered(t, new Turn().limits(windows, 'seven_day', 'allowed_warning').reply('Done.').lines);
 
   // When
-  await app.click({ selector: 'button', name: /^Approaching your weekly limit\./ });
-  await app.find('Weekly limit');
+  await app.click({ selector: 'button', pattern: /^Approaching your weekly limit\./ });
+  await app.find({ name: 'Weekly limit' });
 
   // Then
   Screenshots.check({ 'steps-usage-settings': await app.screenshot() });
@@ -279,7 +279,7 @@ test("Settings' Usage tab says when no answer has said how much of the plan is u
   // When
   await app.click({ selector: 'button', name: 'Settings' });
   await app.click({ selector: 'button', name: 'Usage' });
-  await app.find('No reading yet');
+  await app.find({ name: 'No reading yet' });
 
   // Then
   Screenshots.check({ 'steps-usage-none': await app.screenshot() });
@@ -290,7 +290,7 @@ test('pointing at the context meter says how full the context window is', { time
   const app = await answered(t, new Turn().reply('Done.', 84_000).lines);
 
   // When
-  await app.hover('Context window used');
+  await app.hover({ name: 'Context window used' });
 
   // Then
   Screenshots.check({ 'steps-context': await app.screenshot({ pointing: true }) });

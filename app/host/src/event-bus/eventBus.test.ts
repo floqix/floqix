@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { test, type TestContext } from 'node:test';
 import { setImmediate as nextIteration, setTimeout as delay } from 'node:timers/promises';
 import { BusEvent } from '../bus-events/busEvent.ts';
+import { UntilConsumedRetention } from '../bus-events/retention/untilConsumedRetention.ts';
 import { BusEventStore } from '../busEventStore.ts';
 import { Testing } from '../testing.ts';
 import { EventBus, type EventClass } from './eventBus.ts';
@@ -22,7 +23,7 @@ class NumberedEvent extends BusEvent {
 class SpecialNumberedEvent extends NumberedEvent {}
 
 class RetainedNumberedEvent extends NumberedEvent {
-  override readonly retention = 'until-consumed';
+  override readonly retention = new UntilConsumedRetention();
 }
 
 class OtherEvent extends BusEvent {}
@@ -40,7 +41,7 @@ function received<E extends BusEvent>(bus: EventBus, eventClass: EventClass<E>) 
 // event is still on the bus, as the store has it, the newest first.
 function storedBus(t: TestContext) {
   const folder = Testing.tempFolder();
-  const store = new BusEventStore(folder);
+  const store = new BusEventStore(() => folder);
   t.after(() => {
     store.close();
     fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10 });

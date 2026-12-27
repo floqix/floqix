@@ -5,7 +5,8 @@
 // printed in a container of the app's in December 2026. It downloads Claude Code, as it seems
 // to, for as long as the host says (see install in MockHost), and sets it up at once after,
 // after which Claude Code counts as installed there.
-import type { ProcessEvent, ProcessEventBody } from '../../../../host/src/protocol.ts';
+import type { ProcessEvent } from '../../../../host/src/interfaces/ProcessEvent.ts';
+import type { ProcessEventBody } from '../../../../host/src/interfaces/ProcessEventBody.ts';
 import type { MockHost } from '../interfaces/MockHost.main.ts';
 
 export class MockClaudeInstaller {
@@ -30,26 +31,26 @@ export class MockClaudeInstaller {
       await this.host.install?.();
     } catch (error) {
       this.tell({ type: 'stderr', data: `${error instanceof Error ? error.message : String(error)}\n` });
-      this.end({ type: 'exit', code: 1, signal: null });
+      this.end({ type: 'exit', code: 1 });
       return;
     }
     if (this.ended) return;
     this.host.install = undefined;
     this.tell({ type: 'stdout', data: 'Setting up Claude Code...\n\nChecking installation…\nInstalling Claude Code native build stable…\n' });
     this.tell({ type: 'stdout', data: '✔ Claude Code successfully installed!\n' });
-    this.end({ type: 'exit', code: 0, signal: null });
+    this.end({ type: 'exit', code: 0 });
   }
 
   kill() {
-    this.end({ type: 'exit', code: null, signal: 'SIGTERM' });
+    this.end({ type: 'exit', signal: 'SIGTERM' });
   }
 
-  private end(exit: ProcessEventBody) {
+  private end<Body extends ProcessEventBody>(exit: Body) {
     this.tell(exit);
     this.ended = true;
   }
 
-  private tell(body: ProcessEventBody) {
+  private tell<Body extends ProcessEventBody>(body: Body) {
     if (!this.ended) this.onEvent({ process: this.name, seq: ++this.events, ...body });
   }
 }

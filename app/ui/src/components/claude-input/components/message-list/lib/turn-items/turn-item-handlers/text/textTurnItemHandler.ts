@@ -1,6 +1,7 @@
 // A stretch of text Claude wrote, or a summary of its thinking.
 import type { WrittenStep } from '@/lib/bridge';
 import { StepKinds } from '@/lib/stepKinds';
+import { TextTurnItem } from '../../textTurnItem';
 import { TurnItemHandler } from '../turnItemHandler';
 import type { TurnItemInput } from '../turnItemInput';
 import { TurnItemOutput } from '../turnItemOutput';
@@ -11,7 +12,6 @@ export class TextTurnItemHandler extends TurnItemHandler<WrittenStep> {
   }
 
   handle(given: TurnItemInput<WrittenStep>) {
-    const { step } = given;
-    return new TurnItemOutput({ kind: StepKinds.isThinking(step) ? 'thinking' : 'text', key: step.id, step });
+    return new TurnItemOutput(new TextTurnItem(given.step));
   }
 }
