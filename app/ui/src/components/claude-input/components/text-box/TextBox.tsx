@@ -2,15 +2,15 @@ import { useId, useRef, useState, type ClipboardEvent, type DragEvent, type Keyb
 import { Dictation } from '@/components/claude-input/lib/dictation/dictation';
 import type { CommandsSummary } from '@/components/claude-input/lib/interfaces/CommandsSummary';
 import type { SubagentSummary } from '@/components/claude-input/lib/interfaces/SubagentSummary';
+import type { SwitchedMode } from '@/components/claude-input/lib/interfaces/SwitchedMode';
 import type { TakenBackMessage } from '@/components/claude-input/lib/interfaces/TakenBackMessage';
 import type {
   ContextReading,
   Host,
   ModelPick,
-  PermissionAnswer,
+  PermissionDecision,
   PermissionMode,
   PermissionRequest,
-  SendResult,
   SentFile,
   SlashCommand,
 } from '@/lib/bridge';
@@ -140,11 +140,14 @@ const DICTATION_HINTS = {
 //
 // While Claude waits on you to allow or deny something in the run it's working on
 // (permissions, the oldest first), the first takes the box's place (PermissionPrompt),
-// under the queue, and your answer goes to onAnswer. The box keeps what you were writing
-// meanwhile, and comes back with it once they're all answered, with the cursor in it
-// unless something else took the focus. Allowing one for the session can switch the box's
-// permission mode, such as to Accept Edits for every edit, for the chat's later messages;
-// unlike a pick, it isn't saved for the next chat.
+// under the queue, and your answer goes to onAnswer(request, decision). While it's on its way
+// (answering), it takes no other, and answerError says why the last one couldn't go. Its Open
+// diff goes to onDiffToggle, which opens all of a change to a file in the chat's side panel,
+// or closes it while it's in view there (diffOpen). The box keeps what you were writing
+// meanwhile, and comes back with it once they're all answered, with the cursor in it unless
+// something else took the focus. Allowing one for the session can switch the box's permission
+// mode, such as to Accept Edits for every edit, for the chat's later messages (switchedMode;
+// see TextBoxContents).
 //
 // While the conversation ends in the card that signs Claude in on the chat's host
 // (signingIn; see SignInCard), the box stays as it is, and the cursor goes to it once the
@@ -167,6 +170,10 @@ interface TextBoxProps {
   editing: QueuedMessage | null;
   takenBack: TakenBackMessage | null;
   permissions: PermissionRequest[];
+  answering: boolean;
+  answerError: string | undefined;
+  diffOpen: boolean;
+  switchedMode: SwitchedMode | null;
   signingIn: boolean;
   covered: boolean;
   dictation: Dictation;
@@ -177,7 +184,8 @@ interface TextBoxProps {
   onOpenCommands: () => void;
   onSend: (text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) => void;
   onStop: () => void;
-  onAnswer: (answer: PermissionAnswer) => Promise<SendResult>;
+  onAnswer: (request: PermissionRequest, decision: PermissionDecision) => void;
+  onDiffToggle: () => void;
   onSteered: (message: { id: string; text: string; files: SentFile[]; at: number }) => void;
   onEditQueued: (id: string) => void;
   onDeleteQueued: (id: string) => void;
@@ -204,6 +212,10 @@ export function TextBox({
   editing,
   takenBack,
   permissions,
+  answering,
+  answerError,
+  diffOpen,
+  switchedMode,
   signingIn,
   covered,
   dictation,
@@ -215,6 +227,7 @@ export function TextBox({
   onSend,
   onStop,
   onAnswer,
+  onDiffToggle,
   onSteered,
   onEditQueued,
   onDeleteQueued,
@@ -240,7 +253,7 @@ export function TextBox({
   // What's in the box, as its chat last kept it, the text and files of a queued message
   // while you edit it, and those of a message you take back (see TextBoxContents). Each
   // puts the cursor in the box as it comes, and so does an edit ending.
-  const contents = TextBoxContents.useTextBoxContents(tabId, editing, takenBack, () => textareaRef.current?.focus());
+  const contents = TextBoxContents.useTextBoxContents(tabId, editing, takenBack, switchedMode, () => textareaRef.current?.focus());
   const draft = contents.draft();
   const files = contents.files();
   const permissionMode = contents.permissionMode();
@@ -257,7 +270,7 @@ export function TextBox({
   const [steerNextRequest, setSteerNextRequest] = useState(0);
   // Whether the box sent a message too lately for Ctrl/Cmd+Enter to steer the next one.
   const recentSend = RecentSend.useRecentSend();
-  const slashCommands = SlashCommandList.useSlashCommandList(tabId, folder, host?.id ?? null, skills);
+  const slashCommands = SlashCommandList.useSlashCommandList(tabId, host?.id ?? null, skills, folder);
   const slashMenu = SlashMenuState.useSlashMenuState();
   const slashListId = useId();
   // What you dictate, which goes in the box once you finish.
@@ -484,8 +497,11 @@ export function TextBox({
           key={permissions[0].id}
           request={permissions[0]}
           more={permissions.length - 1}
-          onAnswer={(decision) => onAnswer({ runId, requestId: permissions[0].id, decision })}
-          onModeChange={contents.setPermissionMode}
+          answering={answering}
+          error={answerError}
+          diffOpen={diffOpen}
+          onDiffToggle={onDiffToggle}
+          onAnswer={(decision) => onAnswer(permissions[0], decision)}
         />
       )}
       {/* Hidden rather than left out while Claude waits on you, so it keeps its place in

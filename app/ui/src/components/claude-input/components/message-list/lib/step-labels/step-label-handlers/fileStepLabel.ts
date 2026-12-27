@@ -4,7 +4,7 @@ import { FilePaths } from '../../filePaths.ts';
 import { StepLabel, type StepIcon } from './stepLabel.ts';
 
 export class FileStepLabel extends StepLabel {
-  constructor(words: { done: string; live: string; icon: StepIcon }, path: string | undefined) {
+  constructor(words: { done: string; live: string; icon: StepIcon }, path?: string) {
     const name = path && FilePaths.fileBasename(path);
     super(words, name || undefined, name && name !== path ? path : undefined);
   }

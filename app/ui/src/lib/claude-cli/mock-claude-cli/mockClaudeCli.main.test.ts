@@ -616,6 +616,26 @@ test('an answer the app gives as it reads the request, as for a call allowed alr
   assert.deepEqual(replies(cli.printed), ['Edited.']);
 });
 
+test('several requests at once hold the rest of the turn until the app has answered them all', async (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const second = { at: ASKING[0].at, line: ASKING[0].line.replace('ask-1', 'ask-2') };
+  const cli = new RecordingMockClaudeCli([], { turns: [[second, ...ASKING]], outputs: {} });
+  cli.write(messageLine(FIRST, 'Edit notes.txt'));
+  t.mock.timers.tick(1800);
+  cli.write(answerLine('ask-1', { behavior: 'allow', updatedInput: {} }));
+  await settle();
+  t.mock.timers.tick(60_000);
+  const sooner = replies(cli.printed);
+
+  // When
+  cli.write(answerLine('ask-2', { behavior: 'allow', updatedInput: {} }));
+  t.mock.timers.tick(700);
+
+  // Then
+  assert.deepEqual({ sooner, then: replies(cli.printed) }, { sooner: [], then: ['Edited.'] });
+});
+
 test('a denial that stops Claude there ends the turn as a stop does, and nothing more of it comes', async (t) => {
   // Given
   const cli = asked(t);

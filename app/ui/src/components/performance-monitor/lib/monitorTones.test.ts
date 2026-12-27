@@ -146,7 +146,7 @@ test("the Setup tab reads as the worst of how the app runs and the page's size",
   ];
 
   // When
-  const tones = cases.map(([latest, page]) => MonitorTones.setup(latest, page));
+  const tones = cases.map(([latest, page]) => MonitorTones.setup(page, latest));
 
   // Then
   assert.deepEqual(tones, ['normal', 'warn', 'warn', 'bad', 'warn']);

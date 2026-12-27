@@ -33,22 +33,22 @@ export class InstallSteps {
 
   // The steps for a host's sign-in (state), for a component that follows it as it goes, which
   // remembers that it saw an install, so its steps stay done once it has finished.
-  static useInstallSteps(state: SignInState | undefined): SetupStep[] {
+  static useInstallSteps(state?: SignInState): SetupStep[] {
     const [ran, setRan] = useState(false);
 
     useEffect(() => {
       if (state?.step === 'installing') setRan(true);
     }, [state?.step]);
 
-    return InstallSteps.of(state, ran || state?.step === 'installing');
+    return InstallSteps.of(ran || state?.step === 'installing', state);
   }
 
   // The steps for a host's sign-in (state), undefined while there's no host yet, where an
   // install was seen (ran), or not.
-  static of(state: SignInState | undefined, ran: boolean): SetupStep[] {
-    const look = InstallSteps.look(state, ran);
+  static of(ran: boolean, state?: SignInState): SetupStep[] {
+    const look = InstallSteps.look(ran, state);
     if (look.state === 'found') return [look];
-    return [look, ...InstallSteps.STAGES.map((stage) => InstallSteps.stage(stage, state, ran))];
+    return [look, ...InstallSteps.STAGES.map((stage) => InstallSteps.stage(stage, ran, state))];
   }
 
   // Whether every step is done, so Claude Code is there.
@@ -56,7 +56,7 @@ export class InstallSteps {
     return steps.every((step) => step.state === 'done' || step.state === 'found');
   }
 
-  private static look(state: SignInState | undefined, ran: boolean): SetupStep {
+  private static look(ran: boolean, state?: SignInState): SetupStep {
     const step = { id: 'look', command: InstallSteps.LOOK };
     if (state === undefined) return { ...step, state: 'pending', title: 'Look for Claude Code' };
     if (state.step === 'installing' || state.step === 'not-installed' || ran) return { ...step, state: 'done', title: 'Looked for Claude Code', detail: 'Not installed yet' };
@@ -64,7 +64,7 @@ export class InstallSteps {
     return { ...step, state: 'found', title: 'Claude Code is already installed' };
   }
 
-  private static stage(stage: InstallStage, state: SignInState | undefined, ran: boolean): SetupStep {
+  private static stage(stage: InstallStage, ran: boolean, state?: SignInState): SetupStep {
     const words = InstallSteps.WORDS[stage];
     const step = { id: stage, command: words.command };
     const at = InstallSteps.STAGES.indexOf(stage);

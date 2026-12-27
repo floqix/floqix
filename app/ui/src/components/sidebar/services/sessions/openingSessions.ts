@@ -35,7 +35,7 @@ export class OpeningSessions {
   // (see DeletedSessions). A task whose tab was cut short is left as an error in
   // the tab leaves it (see TaskProgress). What you've let the sessions in a project read
   // (projectAccess) is gone with either project.
-  static from(saved: SavedSessions | undefined): OpenTabs {
+  static from(saved?: SavedSessions): OpenTabs {
     const hosts = (saved?.hosts ?? []).filter(OpeningSessions.isHost);
     const hostIds = new Set(hosts.map((host) => host.id));
     const projects = (saved?.projects ?? []).filter(
@@ -111,7 +111,7 @@ export class OpeningSessions {
 
   // Whether something saved as the task you're writing is one: { name, description,
   // projectId }, with images when any were added.
-  private static isTaskDraft(draft: TaskDraft | undefined): draft is TaskDraft {
+  private static isTaskDraft(draft?: TaskDraft): draft is TaskDraft {
     return (
       typeof draft?.name === 'string' &&
       typeof draft.description === 'string' &&
@@ -127,7 +127,7 @@ export class OpeningSessions {
   }
 
   // Whether something saved as a task's image is one: { name, size, path }.
-  private static isTaskImage(image: TaskImage | undefined) {
+  private static isTaskImage(image?: TaskImage) {
     return typeof image?.name === 'string' && typeof image.size === 'number' && typeof image.path === 'string';
   }
 }

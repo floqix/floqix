@@ -19,7 +19,7 @@ They take ports, change `/etc/hosts`, create and remove containers and networks,
 - **Claude Code** is the one that Anthropic publishes, unchanged, installed with Anthropic's own installer.
 - **The browser** is the runner's Google Chrome, without a window, which goes to the links that the app opens.
 - **The internet** is `MockInternet`, which answers the hosts' DNS and HTTPS requests, with a certificate that they trust. It leaves them to the real sites but for these: `floqix.com` and `ghcr.io`, which publish what the command downloads; Anthropic's, which are the mock Claude server; `downloads.claude.ai` and `nodejs.org`, which it mirrors, so that each runner downloads a file from them once; and any that a test breaks down. The app's own few requests don't come to it, but to the mocks of all the end-to-end tests (`lib/mocks.cts` in the folder above), such as the one for the latest version of the host server, which `TestBed` has them answer as `MockInternet` would.
-- **Claude's server** is a mock (`MockClaudeServer`), as the user suggested, with an account of its own to sign in to, so no test needs a real one. It answers by Anthropic's own hostnames, so claude signs in and works as it does with the real one, and its model repeats each message it gets, which shows that it went all the way there and back.
+- **Claude's server** is a mock (`MockClaudeServer`), as the user suggested, with an account of its own to sign in to, so no test needs a real one. It answers by Anthropic's own hostnames, so claude signs in and works as it does with the real one, and its model repeats each message it gets, which shows that it went all the way there and back. A test can have it use tools first, such as to write a file (`ModelReplies.useTools`).
 
 What they can't show is a real boot, SELinux, any distribution but Ubuntu (`npm run check:ssh-host` in `app/host/` has Fedora too), a cloud's own network, and a local machine that runs Windows or macOS.
 
@@ -37,6 +37,7 @@ Each file is about one step, from the address you enter to a session that Claude
 - `claude-install.test.ts`: installing Claude Code.
 - `claude-sign-in.test.ts`: signing Claude in.
 - `sessions.test.ts`: a session on a host that goes wrong while Claude works there, or before your next message.
+- `changes.test.ts`: a change that Claude asks to make to a file there, which the chat compares with the file before you allow it.
 - `host-server-update.test.ts`: updating the host server on a host from the app's Hosts page.
 
 As the user asked, containers and SSH hosts share all of it: each test runs for both (`HOSTS` in its file), but for those about something that only one of them has.

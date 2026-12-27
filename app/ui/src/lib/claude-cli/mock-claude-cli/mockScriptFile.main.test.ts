@@ -31,6 +31,17 @@ test("read reads a file's turns, each line given as an object, and its outputs",
   assert.deepEqual(script, { turns: [[{ at: 2000, line: JSON.stringify(REPLY) }]], outputs: { b1: 'ok\n' } });
 });
 
+test("read reads which of claude's requests a line comes after", (t) => {
+  // Given
+  const file = scriptFile(t, { turns: [[{ at: 2000, line: REPLY, after: 'ask-1' }]] });
+
+  // When
+  const script = MockScriptFile.read(file);
+
+  // Then
+  assert.deepEqual(script.turns, [[{ at: 2000, line: JSON.stringify(REPLY), after: 'ask-1' }]]);
+});
+
 test('read takes a file without outputs for one with none', (t) => {
   // Given
   const file = scriptFile(t, { turns: [[{ at: 2000, line: REPLY }]] });
@@ -44,7 +55,8 @@ test('read takes a file without outputs for one with none', (t) => {
 
 test("read throws at a file that holds no turns, or turns that aren't lists of { at, line }", (t) => {
   // Given
-  const files = [{}, { turns: [] }, { turns: [[{ at: 'soon', line: REPLY }]] }, { turns: [[{ at: 2000, line: 'text' }]] }].map((script) => scriptFile(t, script));
+  const turns = [[{ at: 'soon', line: REPLY }], [{ at: 2000, line: 'text' }], [{ at: 2000, line: REPLY, after: 1 }]];
+  const files = [{}, { turns: [] }, ...turns.map((turn) => ({ turns: [turn] }))].map((script) => scriptFile(t, script));
 
   // When
   const errors = files.map((file) => {
@@ -57,7 +69,7 @@ test("read throws at a file that holds no turns, or turns that aren't lists of {
   });
 
   // Then
-  assert.deepEqual(errors, [true, true, true, true]);
+  assert.deepEqual(errors, [true, true, true, true, true]);
 });
 
 test("read throws at outputs that aren't each a command's text", (t) => {

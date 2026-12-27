@@ -14,7 +14,7 @@ import { TimelineEnd } from './lib/timelineEnd';
 const HIDDEN_TOOLS = new Set(['ToolSearch']);
 
 // A subagent: the call that started it (step) and the steps it took (steps, see
-// src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts), on a timeline, each entry with a dot
+// src/components/claude-input/lib/tab-claude-manager/tab-claude/claude-steps/claudeSteps.main.ts), on a timeline, each entry with a dot
 // that blinks while it runs and turns green once it went fine, or red when it failed,
 // which each entry draws itself (see TimelineStep), told whether it's first and last. The call comes first, as "Agent:" and the description Claude gave the
 // subagent, with the prompt it was given in a box under it, cut to about three lines

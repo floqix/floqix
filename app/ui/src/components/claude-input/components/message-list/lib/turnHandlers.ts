@@ -11,7 +11,7 @@ export class TurnHandlers {
   private onRollback?: (index: number) => void;
   private onFork?: (index: number) => Promise<ForkResult | undefined>;
   private onOpenCommand?: (id: string) => void;
-  private onSendAgain?: (account: string | undefined) => void;
+  private onSendAgain?: (account?: string) => void;
 
   // The handlers of the list that calls it, made once for it: a rollback asks through
   // the latest onRollback it was given, a fork through the latest onFork, a command's card
@@ -21,7 +21,7 @@ export class TurnHandlers {
     onRollback?: (index: number) => void,
     onFork?: (index: number) => Promise<ForkResult | undefined>,
     onOpenCommand?: (id: string) => void,
-    onSendAgain?: (account: string | undefined) => void,
+    onSendAgain?: (account?: string) => void,
   ) {
     const handlers = useRef<TurnHandlers | null>(null);
     handlers.current ??= new TurnHandlers();
@@ -44,13 +44,13 @@ export class TurnHandlers {
 
   // Sends your message again, now that Claude is signed in, as account when claude names
   // one.
-  readonly sendAgain = (account: string | undefined) => this.onSendAgain?.(account);
+  readonly sendAgain = (account?: string) => this.onSendAgain?.(account);
 
   private askThrough(
     onRollback?: (index: number) => void,
     onFork?: (index: number) => Promise<ForkResult | undefined>,
     onOpenCommand?: (id: string) => void,
-    onSendAgain?: (account: string | undefined) => void,
+    onSendAgain?: (account?: string) => void,
   ) {
     this.onRollback = onRollback;
     this.onFork = onFork;

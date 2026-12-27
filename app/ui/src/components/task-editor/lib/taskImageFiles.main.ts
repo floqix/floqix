@@ -52,7 +52,7 @@ export class TaskImageFiles {
   // Deletes the images that none of the saved tasks, nor the one you're writing, has any
   // more, as when you've deleted the task. Without saved tasks to go by, as when they
   // couldn't be read, all of them stay.
-  async deleteUnused(saved: SavedTabs | undefined) {
+  async deleteUnused(saved?: SavedTabs) {
     if (!Array.isArray(saved?.tasks)) return;
     const used = new Set([...saved.tasks, saved.taskDraft].flatMap((task) => task?.images ?? []).map((image) => path.basename(path.dirname(image.path))));
     const folders = await fs.readdir(this.folder).catch((): string[] => []);

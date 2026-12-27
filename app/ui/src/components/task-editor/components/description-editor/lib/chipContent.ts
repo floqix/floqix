@@ -37,7 +37,7 @@ export class ChipContent {
   }
 
   // The skill's name if node is a chip.
-  static chipName(node: Node | null | undefined): string | undefined {
+  static chipName(node?: Node | null): string | undefined {
     return node instanceof HTMLElement ? node.dataset.skill : undefined;
   }
 

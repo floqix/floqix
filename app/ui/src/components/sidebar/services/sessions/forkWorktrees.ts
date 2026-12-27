@@ -5,13 +5,13 @@ import type { Tab } from '@/lib/bridge';
 export class ForkWorktrees {
   // Makes a worktree with the files of folder as they are now, when it's in a git
   // repository (see Worktrees.make in app/host/src/worktrees/worktrees.ts).
-  static make(folder: string | undefined, hostId: number | undefined) {
+  static make(folder?: string, hostId?: number) {
     return window.forks.makeWorktree(folder ?? null, hostId);
   }
 
   // Removes the worktree of a fork that worked in folder, with any changes in it (see
   // Worktrees.remove in app/host/src/worktrees/worktrees.ts).
-  static remove(folder: string, hostId: number | undefined) {
+  static remove(folder: string, hostId?: number) {
     window.forks.removeWorktree(folder, hostId).catch((error: unknown) => console.error("Couldn't remove a fork's worktree:", error));
   }
 

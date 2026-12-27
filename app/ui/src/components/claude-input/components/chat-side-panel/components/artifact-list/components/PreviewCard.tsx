@@ -35,7 +35,7 @@ interface PreviewCardProps {
 }
 
 export function PreviewCard({ preview, folder, host, shown, arrived, openerRef, onOpen }: PreviewCardProps) {
-  const reader = PreviewPageReader.usePreviewPageReader(preview.file, host, preview.editedAt ?? preview.reportedAt, shown);
+  const reader = PreviewPageReader.usePreviewPageReader(preview.file, preview.editedAt ?? preview.reportedAt, shown, host);
   const html = reader.page()?.html;
   const title = preview.title ?? PreviewFiles.nameOf(preview.file);
   const made = [
