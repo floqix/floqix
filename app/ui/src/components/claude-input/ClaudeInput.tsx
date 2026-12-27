@@ -565,7 +565,7 @@ export function ClaudeInput({
   // on the chat's host (see MessageToResend), now that it is, as account when claude names
   // one: as soon as the session may run (see goAgain), unless another message of yours waits
   // to.
-  function sendAgain(account: string | undefined) {
+  function sendAgain(account?: string) {
     if (!MessageToResend.in(messagesNow.current) || messageWaits || runIdNow.current !== null) return;
     setResend({ id: crypto.randomUUID(), account });
   }
