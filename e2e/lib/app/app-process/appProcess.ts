@@ -107,16 +107,17 @@ export class AppProcess {
     if (!fs.existsSync(path.join(AppProcess.UI, 'dist', 'index.html'))) throw new Error("The app isn't built: run npm run build in app/ui/ first.");
   }
 
-  // The app's command line: hidden, with its data in folders, its DevTools on a port that
-  // Chromium picks and prints as it starts (port 0), its page's console printed, and
-  // rendering on the CPU, as GitHub's runners have no GPU, and a GPU antialiases the
-  // edges of icons a little differently; with Chromium's fake microphone, which beeps
-  // twice a second, as GitHub's runners have none, and yours would hear the room; then
-  // the mock claude and the rest of what options ask for.
+  // The app's command line: hidden, unless options have it shown, when it goes on drawing
+  // while another test's app covers its window, which Chromium stops otherwise; with its data
+  // in folders, its DevTools on a port that Chromium picks and prints as it starts (port 0),
+  // its page's console printed, and rendering on the CPU, as GitHub's runners have no GPU, and
+  // a GPU antialiases the edges of icons a little differently; with Chromium's fake
+  // microphone, which beeps twice a second, as GitHub's runners have none, and yours would
+  // hear the room; then the mock claude and the rest of what options ask for.
   private static commandLine(folders: AppFolders, options: AppOptions) {
     return [
       AppProcess.UI,
-      '--hidden',
+      options.shown ? '--disable-backgrounding-occluded-windows' : '--hidden',
       `--user-data-dir=${folders.data}`,
       '--remote-debugging-port=0',
       '--enable-logging',

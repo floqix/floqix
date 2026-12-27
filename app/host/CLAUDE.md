@@ -26,7 +26,7 @@ To the code, the local machine is a third kind (`HostKind` in `src/protocol.ts`)
 
 ## The container
 
-Debian, with git and Node, and claude, once the app has installed it (see "Installing Claude Code"), run as a user of its own, `claude`, not root, as is the host server, which starts it. So is the container's SSH server, OpenSSH's, which the host server runs too, on port 2222, once it has authorized an app's key (see `sshd_config`).
+Debian, with git, the GitHub CLI (`gh`) and Node, and claude, once the app has installed it (see "Installing Claude Code"), run as a user of its own, `claude`, not root, as is the host server, which starts it. So is the container's SSH server, OpenSSH's, which the host server runs too, on port 2222, once it has authorized an app's key (see `sshd_config`).
 
 As the user asked, Claude can install what a project needs in the container: with `sudo`, the `claude` user runs any command as root, without a password, such as `sudo apt-get update && sudo apt-get install -y <package>`.
 
@@ -53,7 +53,7 @@ The host server runs claude for the app, each claude a process the app names, an
 - It says how its host is (`health`), which it finds out by itself (see "Health checks"). A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app then knows only whether it can reach the host. One from before it said what each check found leaves that out (`results`), and the app then knows only which checks fail.
 - It lists the events that its event bus has received (`busEvents`), for the app's Performance page (see "The events it has received"). A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app then lists none of that host's events.
 - It updates itself to the latest version when the app asks (`update`), as Update on the app's Hosts page does (see "Updating itself"), and says in `hello` that it can (`updatesItself`). A server from before that leaves it out, so `Protocol.VERSION` didn't change for it, and the app then shows the command that updates it.
-- When it stops, as on `docker stop`, it ends every claude and records how. If it's killed instead, the next server marks the ones that were running as lost.
+- When it stops, as on `docker stop`, as it updates itself, or as the host reboots, it ends every claude, and marks each as lost with it (`lost`). If it's killed instead, the next server marks the ones that were running. The app then says that claude exited as the container stopped, or the host server on an SSH host, rather than which code it exited with.
 
 Its files, in `src/`, where a class's folder holds the classes only it uses (see "A class's folder" in the `coding-style` skill):
 
@@ -81,7 +81,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
       - `dockerFrames.ts`: the frames Docker sends a command's output in, as `docker.ts` reads what `host-server authorize` prints in the container.
       - `triesLeft.ts`: the attempts left at something retried until it works, as `docker.ts` asks Docker whether a command has ended.
     - `Container.ts`: the parts of what Docker says of a container that setup reads.
-  - `ssh-host/`: getting it running on an SSH host, as a systemd service (`sshHostSetup.ts`), with that service (`systemdService.ts`) and whether a port is free (`portCheck.ts`).
+  - `ssh-host/`: getting it running on an SSH host, as a systemd service (`sshHostSetup.ts`), with that service (`systemdService.ts`).
 - `startup/`: what the host server does as it starts on one kind of host alone:
   - `container/`: updating Claude Code (`claudeUpdate.ts`, see "Installing Claude Code").
   - `ssh-host/`: taking on the environment that a terminal of the user's has (`loginEnvironment.ts`, see "On an SSH host"), as `host-server run` does too.
@@ -127,6 +127,8 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `forkNames.ts`: the names to try for a worktree, `fork-1`, `fork-2` and so on.
 - `project-skills/`: the skills in a project's own `.claude/skills` (`projectSkills.ts`, see "Project skills").
 - `sshKeys.ts`: the SSH server's host key, and the apps' keys it authorizes.
+- `sshPidFile.ts`: the SSH server's PID file, which is there while it listens on its port.
+- `portCheck.ts`: whether a port of the host is free for the SSH server.
 - `pairing.ts`: the one-time pairing codes that apps' commands leave, and the proof of one that `pair` answers with.
 - `setupProblem.ts`: what went wrong in `host-server setup`, said for the person who ran it.
 - `interfaces/`: the interfaces of these files, each in a file of its own.
@@ -265,6 +267,7 @@ The SSH server (`sshd_config`, `src/command-handlers/ssh.ts`, `src/sshKeys.ts`):
 
 - As the user asked, the app logs in as `floqix`, as it does on an SSH host (`Ssh.USER` in the app). In the container that's a second name for the `claude` user, with the same user ID, as the server runs as `claude`, not root, so it can log in no one else. On an SSH host it's one for the user in the same way. It takes `claude` too, which apps from before that log in as, and which the lines of the containers they added have. The host server starts it only once a key is authorized: until then, it accepts no SSH connections.
 - It accepts keys alone, and an authorized key runs `host-server connect` and nothing else, which the config says (`ForceCommand`) and so does each key's line in `authorized_keys` (`restrict` and a `command`): no shell, no other command, no terminal, no forwarding of any kind, no sftp.
+- It starts only once no other program has its port, which it looks for each second, as on an SSH host another program can take the port first while the host boots. On its own, sshd would start all the same when that program has the port on IPv4 alone, and listen on IPv6. sshd writes its PID file, `ssh/sshd.pid` in the server's data, once it listens on the port, so that `authorize` and `setup` can tell this server from another program that answers there, and setup then says that the port is in use.
 - Its host key and the keys it authorizes are in `/var/lib/host-server/ssh`, in the `floqix-server` volume, so they stay when the container is recreated, and on an SSH host in `~/.floqix/data/ssh`, with the pairing codes not yet proved, in `pairing/`, which only the user the server runs as can read. The image has no SSH keys of its own: the server generates its host key the first time a key is authorized.
 - Docker's socket is root on the host, so only `setup`'s own container, which goes when it ends, has it, never the `floqix` container.
 
@@ -491,8 +494,13 @@ After a change to `site/host.sh`, `packaging/ssh-host/`, or what setup does, run
 - set up again for a second app, the server goes on as it was, and pairs with that app once;
 - the server updates itself in place when the app asks, here to a version packed from your copy, and goes on as it was when it's then set up again with that version;
 - a port that's in use, or below 1024, is refused with the server going on, and it moves to another port and back with its keys;
+- setup says that the port is in use when another program took it before the server started, and the server has it back once that program has stopped;
 - a second user is refused, and undoing it as `host.sh` says leaves `dev`'s files and processes alone.
 
 A container can't check SELinux, which Fedora enforces, or a real boot. For those, boot Fedora's cloud image in QEMU, which itself runs in a container, and without hardware virtualization (`-accel tcg`) takes a few minutes.
 
-To see it in the app without mocks, add such a host in a hidden copy of the app (see the `run-floqix` skill). To get past signing in to Claude without an account, add `export ANTHROPIC_API_KEY=x` to the user's `~/.profile` before you run the command: claude then says that it's signed in, whatever the key.
+### From the app
+
+On each pull request, GitHub also has the app itself set both kinds of host up, sign Claude in there and work in a session, with what can go wrong at each step going wrong for real, such as another program on the port (see `e2e/remote-hosts/CLAUDE.md`). These tests compare what the command and the host server say word for word, so a change to that changes them too, and a new way for either to fail takes a test there. They run on GitHub alone.
+
+To see it in the app yourself without mocks, add such a host in a hidden copy of the app (see the `run-floqix` skill). To get past signing in to Claude without an account, add `export ANTHROPIC_API_KEY=x` to the user's `~/.profile` before you run the command: claude then says that it's signed in, whatever the key.

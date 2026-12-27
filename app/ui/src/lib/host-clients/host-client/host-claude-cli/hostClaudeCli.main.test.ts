@@ -294,6 +294,18 @@ test('stops once the app connects again, when told to while the connection was d
   assert.deepEqual(recording.ended, [null, 'SIGTERM']);
 });
 
+test("says that the app's container stopped, rather than how claude ended, when it ended with that", async (t) => {
+  // Given
+  const { server, recording } = await startedHostClaude(t);
+
+  // When
+  await server.processes.shutdown(1000);
+  await Testing.waitFor(() => recording.ended !== undefined);
+
+  // Then
+  assert.deepEqual(recording.errors, ["claude exited as the app's container on build-box stopped."]);
+});
+
 test('hands on each page claude opens in a browser, when started for them', async (t) => {
   // Given
   const { server, claude, recording } = await startedHostClaude(t, { links: true });

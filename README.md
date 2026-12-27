@@ -158,6 +158,8 @@ Started with `--mock-claude`, as in `npm start -- --mock-claude`, every session 
 
 The end-to-end tests in `e2e/` start the app built in `app/ui/dist/` and use it as a user would, with a mock claude that calls no model, and compare each screen they reach with a reference screenshot for each system: run `npm install` and `npm run build` in `app/ui/`, then `npm test` in `e2e/`. GitHub runs them on Windows and Linux for each pull request, and on macOS too once a day. `npm run coverage` in `e2e/`, after `npm install` there, runs them and also reports how much of the app's code they ran, which the three e2e coverage badges above show from the daily run on each system.
 
+Those in `e2e/remote-hosts/` have the app set up containers and SSH hosts for real, on hosts made for each test, with a mock Claude server to sign in to, and make what can go wrong at each step go wrong, such as another program on the port or a firewall in the way. They change the machine they run on, so they run only on GitHub, for each pull request.
+
 The host server has tests of its own in `app/host/` (`npm install`, then `npm test`), and `npm run check` there builds its Docker image and checks it end to end, as `npm run check:ssh-host` does setting an SSH host up. The toolbox runs these in a Linux container, the same way on any machine with Docker:
 
 ```sh

@@ -34,7 +34,7 @@ export class AuthorizeCommandHandler extends CommandHandler {
       new Pairing(ServerSettings.DATA).offer(key, valid);
     }
     const hostKey = SshKeys.authorize(ServerSettings.DATA, key, ServerSettings.CONNECT);
-    if (!(await Ssh.acceptsConnections())) {
+    if (!(await Ssh.acceptsConnections(ServerSettings.DATA))) {
       ServerLog.write("the SSH server didn't start: its log says why");
       return new CommandOutput(1);
     }

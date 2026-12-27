@@ -675,7 +675,7 @@ test("a container is unhealthy on the Hosts page once Anthropic has rejected Cla
   // Given
   const app = await signedInSession(t, { claude: [new Turn().signInFailed(SIGN_IN_REJECTED).lines] });
   await app.send('How does the site build?');
-  await app.find(SIGN_IN_REJECTED);
+  await app.find('Sign Claude in on localhost');
 
   // When
   await openHosts(app);

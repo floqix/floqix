@@ -282,7 +282,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   // Why the host server has no claude by its name any more, given what it says of it (error).
   // On the local machine it's another server than the one that ran claude, which stopped.
   private whyGone(error: unknown) {
-    if (this.connection.isLocal()) return "claude exited as Floqix's host server stopped.";
+    if (this.connection.isLocal()) return this.whyStopped();
     return `claude is no longer on ${this.connection.host.name}: ${HostClaudeCli.messageOf(error)}`;
   }
 
@@ -324,21 +324,22 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     }
   }
 
-  // claude has ended (exit): the chat is told how, and the host server forgets it. A claude
-  // whose end the host server didn't see, as its container was killed, or on a Linux host,
-  // the server itself, ended with it.
+  // claude has ended (exit): the chat is told how, and the host server forgets it. One that
+  // ended as the host server stopped didn't by itself, so the chat is told that instead.
   private ended(exit: Exit) {
     this.over = true;
     this.connection.drop(this);
-    if (exit.lost) this.emit('error', new Error(`claude exited as ${this.whatRanIt()} on ${this.connection.host.name} stopped.`));
+    if (exit.lost) this.emit('error', new Error(this.whyStopped()));
     // The host server names the signal as Node names it there.
     this.emit('close', exit.code, exit.signal as NodeJS.Signals | null);
     void this.server?.request('forget', { process: this.name }).catch(() => {});
   }
 
-  // What ran claude on the host, by the kind of host it is (see Host).
-  private whatRanIt() {
-    return this.connection.host.linux ? "Floqix's host server" : "the app's container";
+  // Why claude ended, when what runs it stopped, by the kind of host it's on (see Host).
+  private whyStopped() {
+    if (this.connection.isLocal()) return "claude exited as Floqix's host server stopped.";
+    const { linux, name } = this.connection.host;
+    return `claude exited as ${linux ? "Floqix's host server" : "the app's container"} on ${name} stopped.`;
   }
 
   // claude couldn't start, or the host has no record of it any more (why): the chat is told
