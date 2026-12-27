@@ -11,13 +11,14 @@ import type { Answer, Chat, ForkPoint } from '../../../lib/bridge.ts';
 // One SessionToResume is made for each chat, by useSessionToResume, from the conversation
 // it opens with.
 export class SessionToResume {
-  // claude's ID for the conversation, left out while it has none.
+  // claude's ID for the conversation, while it has one.
   private sessionId?: string;
-  // Where the next message starts the conversation's session from, while it has none.
+  // Where the next message starts the conversation's session from, while it has none, if
+  // anywhere.
   private forkFrom?: ForkPoint;
 
   constructor(opening?: Chat) {
-    this.sessionId = opening?.sessionId ?? undefined;
+    this.sessionId = opening?.sessionId;
     this.forkFrom = opening?.forkFrom;
   }
 
@@ -30,14 +31,15 @@ export class SessionToResume {
   }
 
   // What a message asks claude to go on in (see AskRequest): the session, or, while
-  // there's none, where to start one from, each null without one.
+  // there's none, where to start one from, each left out when there's none.
   forAsk() {
-    return { sessionId: this.sessionId ?? null, forkFrom: (this.sessionId ? undefined : this.forkFrom) ?? null };
+    if (this.sessionId) return { sessionId: this.sessionId };
+    return this.forkFrom ? { forkFrom: this.forkFrom } : {};
   }
 
-  // The session as the conversation is saved with it (see Chat), null without one.
+  // The session as the conversation is saved with it (see Chat).
   saved() {
-    return { sessionId: this.sessionId ?? null, forkFrom: this.forkFrom };
+    return { ...(this.sessionId ? { sessionId: this.sessionId } : {}), ...(this.forkFrom ? { forkFrom: this.forkFrom } : {}) };
   }
 
   // claude's ID for the session the conversation is in, whose checkpoints a rollback

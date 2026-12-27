@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, type MouseEvent, type PointerEvent, type RefCallback } from 'react';
+import type { Checkbox as RadixCheckbox } from 'radix-ui';
 import { DeletedSessionNote } from '@/components/DeletedSessionNote';
 import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -60,8 +61,8 @@ const NEW_FOR_MS = 1200;
 interface TaskRowProps {
   task: Task;
   projects: Project[];
-  session: Tab | undefined;
-  positionInLine: PositionInLine | undefined;
+  session?: Tab;
+  positionInLine?: PositionInLine;
   selected: boolean;
   selecting: boolean;
   onSelect: (id: number, selected: boolean) => void;
@@ -92,8 +93,8 @@ export function TaskRow({
   const nameRef = useRef<HTMLButtonElement>(null);
   // The name is both what takes the focus in a new row and where a drag from the keyboard
   // starts.
-  const setNameRef = useCallback(
-    (node: HTMLButtonElement | null) => {
+  const setNameRef = useCallback<RefCallback<HTMLButtonElement>>(
+    (node) => {
       nameRef.current = node;
       dragRef?.(node);
     },
@@ -147,7 +148,7 @@ export function TaskRow({
     else onOpen(task.id);
   }
 
-  function handleCheckedChange(state: boolean | 'indeterminate') {
+  function handleCheckedChange(state: RadixCheckbox.CheckedState) {
     onSelect(task.id, state === true);
   }
 

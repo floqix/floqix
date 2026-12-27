@@ -18,7 +18,7 @@ function answer(steps: Step[]): ChatMessage {
   return { role: 'claude', text: 'Done.', at: 0, workedMs: 1000, answerId: 'run:0', steps };
 }
 
-const read: Step = { id: 'read', type: 'tool', tool: 'Read', kind: 'tool', status: 'done', input: { file_path: 'a.txt' } };
+const read: ToolStep = { id: 'read', type: 'tool', tool: 'Read', kind: 'tool', status: 'done', input: { file_path: 'a.txt' } };
 
 // How many subagents are at work, and their state as a whole.
 const summary = (messages: ChatMessage[], live?: Step[]) => Subagents.summary(Subagents.ofChat(messages, live));

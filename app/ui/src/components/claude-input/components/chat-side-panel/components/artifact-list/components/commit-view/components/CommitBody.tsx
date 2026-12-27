@@ -1,4 +1,7 @@
 import { CommitMessage } from '../lib/commitMessage';
+import { ListBlock } from '../lib/listBlock';
+import { ParagraphBlock } from '../lib/paragraphBlock';
+import { TrailersBlock } from '../lib/trailersBlock';
 
 // A commit's body (body; see CommitMessage.body), as the user picked from a design review:
 // its paragraphs and its lists' items with git's line breaks joined, so they wrap to the
@@ -16,8 +19,8 @@ export function CommitBody({ body }: CommitBodyProps) {
   return (
     <div className="flex flex-col gap-3 text-body wrap-break-word text-foreground">
       {CommitMessage.blocks(body).map((block, index) => {
-        if (block.kind === 'paragraph') return <p key={index}>{block.text}</p>;
-        if (block.kind === 'list') {
+        if (block instanceof ParagraphBlock) return <p key={index}>{block.text}</p>;
+        if (block instanceof ListBlock) {
           return (
             <ul key={index} className="flex list-disc flex-col gap-1 pl-5 marker:text-muted-foreground">
               {block.items.map((item, itemIndex) => (
@@ -26,6 +29,7 @@ export function CommitBody({ body }: CommitBodyProps) {
             </ul>
           );
         }
+        if (!(block instanceof TrailersBlock)) return null;
         return (
           <p key={index} className="text-small text-muted-foreground">
             {block.lines.map((line, lineIndex) => (

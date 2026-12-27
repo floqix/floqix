@@ -16,10 +16,10 @@ export class SetupInput {
     return port;
   }
 
-  // The pairing code the command piped setup (piped), or null when it piped none, as an app
+  // The pairing code the command piped setup (piped), or undefined when it piped none, as an app
   // from before pairing's doesn't.
   static codeOf(piped: string) {
-    if (piped.trim() === '') return null;
+    if (piped.trim() === '') return undefined;
     const code = Pairing.codeOf(piped);
     if (!code) throw new SetupProblem("What was piped to this command isn't the app's pairing code. Copy the command from the app again.");
     return code;

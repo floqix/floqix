@@ -19,7 +19,7 @@
 // that needs your permission each time goes to the chat in the tool's words, with nothing to
 // allow beyond the call (see ToolPermission).
 import type { ToolPermission } from '../../../../../lib/app-mcp-server/interfaces/ToolPermission.main.ts';
-import type { PermissionMode, PermissionRequest, ProposedChange } from '../../../../../lib/bridge.ts';
+import type { PermissionRequest, ProposedChange } from '../../../../../lib/bridge.ts';
 import { StepPayloads } from '../stepPayloads.main.ts';
 import { ToolKinds } from '../toolKinds.main.ts';
 import { AskedQuestions } from '../../askedQuestions.main.ts';
@@ -27,6 +27,7 @@ import { AskText } from './askText.main.ts';
 import type { PermissionUpdate } from '../../../../../lib/claude-client/interfaces/PermissionUpdate.main.ts';
 import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import { PermissionOffers } from './permissionOffers.main.ts';
+import { PermissionModes } from '../../permission-mode/permissionModes.ts';
 
 export class PermissionRequests {
   // Where an ask rule is kept, by claude's name for each place, for the line that says why
@@ -39,18 +40,6 @@ export class PermissionRequests {
     flagSettings: 'the settings claude was started with',
     cliArg: "claude's command line",
     session: 'this session',
-  };
-
-  // The permission modes the text box's picker has, by claude's name for each, for one
-  // that allowing a request for the session switches Claude to (see sessionModeOf). Plan
-  // isn't one.
-  private static readonly PICKER_MODES: Record<string, PermissionMode> = {
-    acceptEdits: 'acceptEdits',
-    auto: 'auto',
-    bypassPermissions: 'bypassPermissions',
-    default: 'manual',
-    manual: 'manual',
-    dontAsk: 'dontAsk',
   };
 
   // What the chat shows of claude's request with the ID id (ask; see PermissionRequest in
@@ -146,9 +135,10 @@ export class PermissionRequests {
   }
 
   // The permission mode that claude's changes (updates) switch Claude to, when the text
-  // box's picker has it (see PICKER_MODES).
+  // box's picker has it, by the picker's text for it (see PermissionModes.ofClaudeName). Plan
+  // isn't one.
   private static sessionModeOf(updates: PermissionUpdate[]) {
     const mode = updates.findLast((each) => each.type === 'setMode')?.mode;
-    return mode !== undefined && Object.hasOwn(PermissionRequests.PICKER_MODES, mode) ? PermissionRequests.PICKER_MODES[mode] : undefined;
+    return mode === undefined ? undefined : PermissionModes.ofClaudeName(mode)?.text;
   }
 }

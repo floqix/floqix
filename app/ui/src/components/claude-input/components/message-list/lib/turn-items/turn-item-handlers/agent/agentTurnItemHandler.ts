@@ -1,6 +1,7 @@
 // A call that starts a subagent, which the steps it takes join.
 import { Subagents } from '@/components/claude-input/lib/subagents';
 import type { ToolStep } from '@/lib/bridge';
+import { AgentTurnItem } from '../../agentTurnItem';
 import { TurnItemHandler } from '../turnItemHandler';
 import type { TurnItemInput } from '../turnItemInput';
 import { TurnItemOutput } from '../turnItemOutput';
@@ -11,7 +12,6 @@ export class AgentTurnItemHandler extends TurnItemHandler<ToolStep> {
   }
 
   handle(given: TurnItemInput<ToolStep>) {
-    const { step } = given;
-    return new TurnItemOutput({ kind: 'agent', key: step.id, step, steps: [] });
+    return new TurnItemOutput(new AgentTurnItem(given.step));
   }
 }

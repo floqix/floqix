@@ -3,6 +3,7 @@ import { StepLabel } from '../stepLabel.ts';
 import { StepLabelHandler } from '../stepLabelHandler.ts';
 import type { StepLabelInput } from '../stepLabelInput.ts';
 import { GlobStepLabelInput } from './globStepLabelInput.ts';
+import { FindStepIcon } from '../step-icon/findStepIcon.ts';
 
 export class GlobStepLabelHandler extends StepLabelHandler {
   isMatch(given: StepLabelInput) {
@@ -11,6 +12,6 @@ export class GlobStepLabelHandler extends StepLabelHandler {
 
   handle(given: StepLabelInput) {
     const input = new GlobStepLabelInput(given);
-    return new StepLabel({ done: 'Found files', live: 'Finding files', icon: 'find' }, input.pattern);
+    return new StepLabel({ done: 'Found files', live: 'Finding files', icon: new FindStepIcon() }, input.pattern);
   }
 }

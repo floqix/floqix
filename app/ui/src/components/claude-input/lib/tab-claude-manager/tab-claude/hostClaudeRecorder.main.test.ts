@@ -36,7 +36,7 @@ const RECORD: HostClaudeRecord = {
   progress: { process: 'floqix-0123abcd-tab1-000001', seq: 7, inputs: 1, unconfirmed: [] },
   session: 'session-1',
   mode: 'default',
-  pick: { model: null, effort: null },
+  pick: {},
   run: undefined,
   held: undefined,
   waiting: [],

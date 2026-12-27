@@ -32,7 +32,7 @@ export class ServeCommandHandler extends CommandHandler {
   async handle() {
     const { SOCKET, DATA, BROWSER, KIND, VERSION, ARCHIVE, LOGIN, UPDATE_CLAUDE } = ServerSettings;
     if (LOGIN) await LoginEnvironment.enter();
-    const busEvents = new BusEventStore(DATA, ServerLog.write);
+    const busEvents = new BusEventStore(() => DATA, ServerLog.write);
     const eventBus = new EventBus(ServerLog.write, busEvents);
     const processes = new Processes({ dataDir: DATA, browser: BROWSER, eventBus, log: ServerLog.write });
     new MessageDispatcher(processes, eventBus);

@@ -5,6 +5,7 @@
 // the same way wherever it runs.
 import path from 'node:path';
 import { Worktrees } from '../../../../../../host/src/worktrees/worktrees.ts';
+import type { MadeWorktree } from '../../../../lib/bridge.ts';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
 
@@ -12,16 +13,18 @@ export class Forks {
   // Answers the page from the moment main.ts imports this file.
   static {
     // A worktree for a fork of the session that works in folder: its project's, or a
-    // fork's own, or null for a session in no project, which works where the app started.
+    // fork's own, or left out for a session in no project, which works where the app started.
     // The folder is on the host whose ID is hostId, or without one, on the local machine.
     // Or no worktree, when the folder isn't in a git repository, or why it couldn't be made.
     Bridge.handle('forks:make-worktree', async (_event, folder, hostId) => {
-      if (folder !== null && (typeof folder !== 'string' || !path.isAbsolute(folder))) {
+      if (folder !== undefined && (typeof folder !== 'string' || !path.isAbsolute(folder))) {
         return { error: "The app couldn't tell which folder the session is in." };
       }
       const source = folder ?? process.cwd();
       try {
-        return await (hostId === undefined ? Worktrees.make(source) : Forks.clientOf(hostId).makeWorktree(source));
+        if (hostId !== undefined) return await Forks.clientOf(hostId).makeWorktree(source);
+        // Worktrees makes a worktree, or none, as MadeWorktree has it.
+        return (await Worktrees.make(source)) as MadeWorktree;
       } catch (error) {
         return { error: error instanceof Error ? error.message : String(error) };
       }

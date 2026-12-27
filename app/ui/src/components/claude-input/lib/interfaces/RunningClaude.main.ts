@@ -1,4 +1,3 @@
-import type { PermissionDecision } from '../../../../lib/bridge.ts';
 import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
 import type { QuestionsReply } from './QuestionsReply.main.ts';
 
@@ -12,7 +11,7 @@ export interface RunningClaude {
   interrupt(): void;
   // Takes your answer (decision) to its permission request with the ID requestId, and says
   // whether it waited on it.
-  answerPermission(requestId: string, decision: PermissionDecision): boolean;
+  answerPermission(requestId: string, decision: string): boolean;
   // Takes your answer (reply) to the questions it asks in its request with the ID requestId,
   // and says whether it waited on it.
   answerQuestions(requestId: string, reply: QuestionsReply): boolean;

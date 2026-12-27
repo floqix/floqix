@@ -2,7 +2,7 @@
 // Code extension for VS Code draws one, as the user asked. Our own code, written to work
 // as the extension's card does, in the app's dialog, with its colours and text styles.
 
-import { useState, type ReactNode, type RefObject } from 'react';
+import { useState, type createRef, type ReactNode } from 'react';
 import { AgentDot } from '@/components/claude-input/components/AgentDot';
 import { AgentStep } from '@/components/claude-input/components/agent-step/AgentStep';
 import { AgentStates } from '@/components/claude-input/lib/agent-state/agentStates';
@@ -11,7 +11,8 @@ import type { Subagent } from '@/components/claude-input/lib/interfaces/Subagent
 import { ToolTitle } from '@/components/claude-input/lib/tool-title/toolTitle';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { DIALOG_BUTTONS, Dialog } from '@/components/common/dialog/Dialog';
-import type { Step, TextStep, ThinkingStep, ToolStep } from '@/lib/bridge';
+import type { Step, ToolStep, WrittenStep } from '@/lib/bridge';
+import { StepKinds } from '@/lib/stepKinds';
 
 // The tools the extension leaves out of a subagent's calls: ToolSearch, which only loads
 // the tools Claude asks for.
@@ -19,7 +20,7 @@ const HIDDEN_TOOLS = new Set(['ToolSearch']);
 
 // The subagent's tool calls, as the card lists them.
 function toolCalls(steps: Step[]) {
-  return steps.filter((step): step is ToolStep => step.type === 'tool' && !HIDDEN_TOOLS.has(step.tool));
+  return steps.filter((step): step is ToolStep => StepKinds.isTool(step) && !HIDDEN_TOOLS.has(step.tool));
 }
 
 // A subagent (subagent, see Subagent) and what it's done, in a dialog over the map,
@@ -43,11 +44,11 @@ function toolCalls(steps: Step[]) {
 interface AgentCardProps {
   open: boolean;
   subagent: Subagent;
-  parent: Subagent | undefined;
+  parent?: Subagent;
   now: number;
-  runId: string | null;
-  renderText: (step: TextStep | ThinkingStep) => ReactNode;
-  returnFocusTo: RefObject<HTMLElement | null>;
+  runId?: string;
+  renderText: (step: WrittenStep) => ReactNode;
+  returnFocusTo: ReturnType<typeof createRef<HTMLElement>>;
   onBack: () => void;
   onClose: () => void;
 }
@@ -150,7 +151,7 @@ function ToolName({ step }: ToolNameProps) {
 interface NowLineProps {
   steps: Step[];
   live: boolean;
-  activity: string | undefined;
+  activity?: string;
 }
 
 function NowLine({ steps, live, activity }: NowLineProps) {
@@ -201,8 +202,8 @@ function Section({ title, defaultOpen, children }: SectionProps) {
 // asks claude to stop it, as the extension's does, and says "Stopping…" until claude
 // answers. When it couldn't, a line in red under them says so.
 interface ActionsProps {
-  taskId: string | undefined;
-  runId: string | null;
+  taskId?: string;
+  runId?: string;
   onOpenTranscript: () => void;
 }
 

@@ -2,13 +2,13 @@
 // (messageToResend.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ChatMessage, ForkPoint, SentFile, Step } from '../../../lib/bridge.ts';
+import type { ChatMessage, ErrorMessage, ForkPoint, SentFile, ToolStep } from '../../../lib/bridge.ts';
 import { MessageToResend } from './messageToResend.ts';
 
 const EARLIER: ForkPoint = { sessionId: '5d0c4bb3-6a9e-4c1e-9f57-2f1f6c0a7e21', at: 'end-1' };
 const PLAN: SentFile = { name: 'plan.png', size: 10, path: '/files/plan.png' };
 const NOTES: SentFile = { name: 'notes.png', size: 20, path: '/files/notes.png' };
-const EDIT: Step = { id: 'edit', type: 'tool', tool: 'Edit', kind: 'write', status: 'done', input: { file_path: 'notes.txt' } };
+const EDIT: ToolStep = { id: 'edit', type: 'tool', tool: 'Edit', kind: 'write', status: 'done', input: { file_path: 'notes.txt' } };
 
 // A message you sent, with fields of its own (more).
 function sent(text: string, more: object = {}): ChatMessage {
@@ -22,7 +22,7 @@ function reply(forkPoint?: ForkPoint): ChatMessage {
 }
 
 // Claude saying that it isn't signed in, with fields of its own (more).
-function signedOut(more: object = {}): ChatMessage {
+function signedOut(more: object = {}): ErrorMessage {
   return { role: 'error', text: "Claude isn't signed in on build-box.", signIn: true, workedMs: 100, answerId: 'signed-out', ...more };
 }
 

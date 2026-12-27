@@ -37,7 +37,7 @@ class SwitchedClaude {
   }
 }
 
-const NO_PICK = { model: null, effort: null };
+const NO_PICK = {};
 
 test('a message in another permission mode switches claude to it, by its own name for it', async () => {
   // Given
@@ -91,7 +91,7 @@ test("claude that runs as root isn't asked for Bypass Permissions, which it does
 test('only what differs in what is picked for a message is switched', async () => {
   // Given
   const claude = new SwitchedClaude();
-  const settings = new SettingsSwitcher(claude, 'default', { model: 'opus', effort: null });
+  const settings = new SettingsSwitcher(claude, 'default', { model: 'opus' });
 
   // When
   await settings.switchPick({ model: 'opus', effort: 'high' });
@@ -103,7 +103,7 @@ test('only what differs in what is picked for a message is switched', async () =
 test("a chat that no longer picks a model goes back to the one Claude Code's settings name, or else to claude's own", async () => {
   // Given
   const claudes = [new SwitchedClaude({ effective: { model: 'opus[1m]' } }), new SwitchedClaude()];
-  const settings = claudes.map((claude) => new SettingsSwitcher(claude, 'default', { model: 'sonnet', effort: null }));
+  const settings = claudes.map((claude) => new SettingsSwitcher(claude, 'default', { model: 'sonnet' }));
 
   // When
   for (const each of settings) await each.switchPick(NO_PICK);

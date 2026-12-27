@@ -1,6 +1,7 @@
 // Its imports come by their path rather than through @/, and with their extension, so the
 // test beside this file, which Node runs, can load it.
 import type { ChatMessage, ErrorMessage, ForkPoint, SentFile, UserMessage } from '../../../lib/bridge.ts';
+import { MessageRoles } from '../../../lib/messageRoles.ts';
 import { JoinedMessages } from './joinedMessages.ts';
 
 // What you sent last, when Claude couldn't start on it as it isn't signed in on the chat's
@@ -39,10 +40,10 @@ export class MessageToResend {
   // would have it start over.
   static in(messages: ChatMessage[]) {
     const answer = messages.at(-1);
-    if (answer?.role !== 'error' || !answer.signIn || answer.steps?.length) return undefined;
+    if (!answer || !MessageRoles.isError(answer) || !answer.signIn || answer.steps?.length) return undefined;
     const rest = messages.slice(0, -1);
     const start = rest.findLastIndex((message) => message.role !== 'user') + 1;
-    const sent = rest.slice(start).filter((message) => message.role === 'user');
+    const sent = rest.slice(start).filter(MessageRoles.isUser);
     return sent.length > 0 ? new MessageToResend(rest.slice(0, start), sent, answer) : undefined;
   }
 

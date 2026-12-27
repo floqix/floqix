@@ -3,7 +3,7 @@ import { RequestInput } from '../requestInput.ts';
 
 export class ReadTextFileRequestInput extends RequestInput {
   readonly file: string;
-  readonly folder: string | undefined;
+  readonly folder?: string;
 
   constructor(given: RequestInput) {
     super(given.method, given.params);

@@ -13,6 +13,7 @@ import { PluginDetails } from './components/PluginDetails';
 import { PluginList } from './components/PluginList';
 import { RemoveMcpServerDialog } from './components/RemoveMcpServerDialog';
 import { SkillDetails } from './components/SkillDetails';
+import { SkillPage } from './components/skill-page/SkillPage';
 import { SkillRow } from './components/SkillRow';
 import { SkillsPageTabs } from './components/SkillsPageTabs';
 import { SystemSkills } from './components/SystemSkills';
@@ -119,6 +120,10 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   const [builtInPluginsOpen, setBuiltInPluginsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // Whether the picked skill's page is open in the page's place, and the section it opens
+  // at, if any; and Read SKILL.md in its details, for the focus to come back to.
+  const [reading, setReading] = useState<{ section?: string } | null>(null);
+  const readButton = useRef<HTMLButtonElement>(null);
   const [selectedServerKey, setSelectedServerKey] = useState<string | null>(null);
   const [selectedPluginId, setSelectedPluginId] = useState<string | null>(null);
   // The folder being searched, with an ID of its own, so each search starts afresh
@@ -159,7 +164,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
     tab === 'plugins' ? [...pluginsShown, ...(builtInPluginsOpen ? builtInPluginsShown : [])].find((plugin) => plugin.id === selectedPluginId) : undefined;
 
   async function chooseFolder() {
-    const folder = await window.skills.chooseFolder();
+    const { folder } = await window.skills.chooseFolder();
     if (!folder) return;
     setFolderSearch({ folder, id: searchIdSource.newId() });
     setAddDialogOpen(true);
@@ -199,6 +204,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   }
 
   function handleSelect(key: string) {
+    setReading(null);
     setSelectedKey(selected && key === SkillLists.keyOf(selected) ? null : key);
   }
 
@@ -215,6 +221,18 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   function handleConfirmRemove() {
     if (removing) lists.remove(removing);
     setConfirming(false);
+    setReading(null);
+  }
+
+  function handleRead(section?: string) {
+    setReading({ section });
+  }
+
+  // Back from the skill's page to the list and its details as you left them, with the
+  // focus on Read SKILL.md, once they show again.
+  function handleBackFromPage() {
+    setReading(null);
+    requestAnimationFrame(() => readButton.current?.focus());
   }
 
   function handleRemoveServerClick(server: McpServer) {
@@ -259,163 +277,181 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
     setQuery('');
   }
 
+  const readSkill = reading && selected && !selected.missing ? selected : undefined;
+
   return (
-    <Tabs.Root ref={pageRef} value={tab} onValueChange={handleTabChange} className="relative flex h-full min-h-0">
-      {/* The list sits in a column that stays where it is in the window as the details
-          beside it open, close or change width (see ColumnArea.ref). */}
-      <div
-        ref={ColumnArea.ref}
-        inert={tooNarrow && (selected !== undefined || selectedServer !== undefined || selectedPlugin !== undefined)}
-        className="min-w-0 flex-1 overflow-y-auto pr-8.5 pl-4 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]"
-      >
-        <div className="centre-column flex flex-col gap-6 pt-6 pb-8">
-          <header className="@container">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1">
-              <h1 className="text-heading text-foreground">Skills</h1>
-              <div className="flex items-center gap-1 @md:row-span-2">
-                {(tab !== 'skills' || list.length > 0 || projectSkills.length > 0 || system.length > 0) && (
-                  <ToolbarSearch label={TABS[tab].search} query={query} onQueryChange={setQuery} />
-                )}
-                {tab === 'skills' && (
-                  <button type="button" onClick={handleAddClick} className={PageButtons.PRIMARY_SM}>
-                    Add skills
-                  </button>
-                )}
+    <>
+      {/* The list and its details stay as you left them, hidden, while a skill's page shows
+          in their place. */}
+      <Tabs.Root ref={pageRef} hidden={readSkill !== undefined} value={tab} onValueChange={handleTabChange} className="relative flex h-full min-h-0">
+        {/* The list sits in a column that stays where it is in the window as the details
+            beside it open, close or change width (see ColumnArea.ref). */}
+        <div
+          ref={ColumnArea.ref}
+          inert={tooNarrow && (selected !== undefined || selectedServer !== undefined || selectedPlugin !== undefined)}
+          className="min-w-0 flex-1 overflow-y-auto pr-8.5 pl-4 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]"
+        >
+          <div className="centre-column flex flex-col gap-6 pt-6 pb-8">
+            <header className="@container">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1">
+                <h1 className="text-heading text-foreground">Skills</h1>
+                <div className="flex items-center gap-1 @md:row-span-2">
+                  {(tab !== 'skills' || list.length > 0 || projectSkills.length > 0 || system.length > 0) && (
+                    <ToolbarSearch label={TABS[tab].search} query={query} onQueryChange={setQuery} />
+                  )}
+                  {tab === 'skills' && (
+                    <button type="button" onClick={handleAddClick} className={PageButtons.PRIMARY_SM}>
+                      Add skills
+                    </button>
+                  )}
+                </div>
+                <p className="text-control text-pretty text-muted-foreground @max-md:col-span-2">{TABS[tab].line}</p>
               </div>
-              <p className="text-control text-pretty text-muted-foreground @max-md:col-span-2">{TABS[tab].line}</p>
-            </div>
-          </header>
-          <div className="flex flex-col gap-4">
-            <SkillsPageTabs attention={mcp.attention()} />
-            <Tabs.Content value="skills" className="flex flex-col gap-6 outline-none">
-              {skills && skills.length === 0 && projectSkills.length === 0 && (
-                <div className="flex flex-col items-center gap-3 border-t border-border pt-12 pb-8 text-center">
-                  <BookOpen size={20} aria-hidden="true" className="text-passive" />
-                  <p className="max-w-[46ch] text-control text-muted-foreground">
-                    No skills yet. Add skills searches a folder you pick for skill folders, and you choose which to add.
-                  </p>
-                  <button type="button" onClick={handleAddClick} className={PageButtons.SECONDARY_SM}>
-                    Add skills
-                  </button>
-                </div>
-              )}
-              {shown.length > 0 && (
-                <section aria-label="Your skills" className="-mx-2 flex flex-col gap-0.5">
-                  {shown.map((skill) => (
-                    <SkillRow
-                      key={SkillLists.keyOf(skill)}
-                      skill={skill}
-                      project={projectOf(skill)}
-                      selected={selected !== undefined && SkillLists.keyOf(skill) === SkillLists.keyOf(selected)}
-                      onSelect={() => handleSelect(SkillLists.keyOf(skill))}
-                    />
-                  ))}
-                </section>
-              )}
-              {systemShown.length > 0 && (
-                <SystemSkills
-                  skills={systemShown}
-                  open={systemOpen}
-                  selectedPath={selected && SkillLists.keyOf(selected)}
-                  onOpenChange={setSystemOpen}
-                  onSelect={handleSelect}
+            </header>
+            <div className="flex flex-col gap-4">
+              <SkillsPageTabs attention={mcp.attention()} />
+              <Tabs.Content value="skills" className="flex flex-col gap-6 outline-none">
+                {skills && skills.length === 0 && projectSkills.length === 0 && (
+                  <div className="flex flex-col items-center gap-3 border-t border-border pt-12 pb-8 text-center">
+                    <BookOpen size={20} aria-hidden="true" className="text-passive" />
+                    <p className="max-w-[46ch] text-control text-muted-foreground">
+                      No skills yet. Add skills searches a folder you pick for skill folders, and you choose which to add.
+                    </p>
+                    <button type="button" onClick={handleAddClick} className={PageButtons.SECONDARY_SM}>
+                      Add skills
+                    </button>
+                  </div>
+                )}
+                {shown.length > 0 && (
+                  <section aria-label="Your skills" className="-mx-2 flex flex-col gap-0.5">
+                    {shown.map((skill) => (
+                      <SkillRow
+                        key={SkillLists.keyOf(skill)}
+                        skill={skill}
+                        project={projectOf(skill)}
+                        selected={selected !== undefined && SkillLists.keyOf(skill) === SkillLists.keyOf(selected)}
+                        onSelect={() => handleSelect(SkillLists.keyOf(skill))}
+                      />
+                    ))}
+                  </section>
+                )}
+                {systemShown.length > 0 && (
+                  <SystemSkills
+                    skills={systemShown}
+                    open={systemOpen}
+                    selectedPath={selected && SkillLists.keyOf(selected)}
+                    onOpenChange={setSystemOpen}
+                    onSelect={handleSelect}
+                  />
+                )}
+                {query.trim() !== '' && shown.length === 0 && systemShown.length === 0 && (
+                  <div className="flex flex-col items-center gap-1 py-12 text-center">
+                    <p className="text-control font-medium text-foreground">No skills match.</p>
+                    <button type="button" onClick={handleClearSearch} className={PageButtons.QUIET_SM}>
+                      Clear search
+                    </button>
+                  </div>
+                )}
+              </Tabs.Content>
+              <Tabs.Content value="servers" className="flex flex-col gap-6 outline-none">
+                <McpServerList
+                  servers={mcp.servers()}
+                  removed={mcp.removed()}
+                  system={mcp.system()}
+                  problem={mcp.problem()}
+                  query={query}
+                  selectedKey={selectedServer ? McpServerLists.keyOf(selectedServer) : undefined}
+                  removedOpen={removedServersOpen}
+                  systemOpen={systemServersOpen}
+                  onRemovedOpenChange={setRemovedServersOpen}
+                  onSystemOpenChange={setSystemServersOpen}
+                  onSelect={handleSelectServer}
+                  onClearSearch={handleClearSearch}
                 />
-              )}
-              {query.trim() !== '' && shown.length === 0 && systemShown.length === 0 && (
-                <div className="flex flex-col items-center gap-1 py-12 text-center">
-                  <p className="text-control font-medium text-foreground">No skills match.</p>
-                  <button type="button" onClick={handleClearSearch} className={PageButtons.QUIET_SM}>
-                    Clear search
-                  </button>
-                </div>
-              )}
-            </Tabs.Content>
-            <Tabs.Content value="servers" className="flex flex-col gap-6 outline-none">
-              <McpServerList
-                servers={mcp.servers()}
-                removed={mcp.removed()}
-                system={mcp.system()}
-                problem={mcp.problem()}
-                query={query}
-                selectedKey={selectedServer ? McpServerLists.keyOf(selectedServer) : undefined}
-                removedOpen={removedServersOpen}
-                systemOpen={systemServersOpen}
-                onRemovedOpenChange={setRemovedServersOpen}
-                onSystemOpenChange={setSystemServersOpen}
-                onSelect={handleSelectServer}
-                onClearSearch={handleClearSearch}
-              />
-            </Tabs.Content>
-            <Tabs.Content value="plugins" className="flex flex-col gap-6 outline-none">
-              <PluginList
-                plugins={plugins.yours()}
-                builtIn={plugins.builtIn()}
-                problem={plugins.problem()}
-                query={query}
-                selectedId={selectedPlugin?.id}
-                builtInOpen={builtInPluginsOpen}
-                onBuiltInOpenChange={setBuiltInPluginsOpen}
-                onSelect={handleSelectPlugin}
-                onClearSearch={handleClearSearch}
-              />
-            </Tabs.Content>
+              </Tabs.Content>
+              <Tabs.Content value="plugins" className="flex flex-col gap-6 outline-none">
+                <PluginList
+                  plugins={plugins.yours()}
+                  builtIn={plugins.builtIn()}
+                  problem={plugins.problem()}
+                  query={query}
+                  selectedId={selectedPlugin?.id}
+                  builtInOpen={builtInPluginsOpen}
+                  onBuiltInOpenChange={setBuiltInPluginsOpen}
+                  onSelect={handleSelectPlugin}
+                  onClearSearch={handleClearSearch}
+                />
+              </Tabs.Content>
+            </div>
           </div>
         </div>
-      </div>
-      {selected && (
-        <SkillDetails
-          key={SkillLists.keyOf(selected)}
-          skill={selected}
-          project={projectOf(selected)}
-          shadowedBy={shadowing(selected)}
-          covering={tooNarrow}
-          onClose={() => setSelectedKey(null)}
-          onRemove={() => handleRemoveClick(selected)}
+        {selected && (
+          <SkillDetails
+            key={SkillLists.keyOf(selected)}
+            skill={selected}
+            project={projectOf(selected)}
+            shadowedBy={shadowing(selected)}
+            covering={tooNarrow}
+            readButton={readButton}
+            onRead={handleRead}
+            onClose={() => setSelectedKey(null)}
+            onRemove={() => handleRemoveClick(selected)}
+          />
+        )}
+        {selectedServer && (
+          <McpServerDetails
+            key={McpServerLists.keyOf(selectedServer)}
+            server={selectedServer}
+            covering={tooNarrow}
+            checking={mcp.checking()}
+            onCheckAgain={mcp.check}
+            onRemove={() => handleRemoveServerClick(selectedServer)}
+            onPutBack={() => handlePutBackServer(selectedServer)}
+            onClose={() => setSelectedServerKey(null)}
+          />
+        )}
+        {selectedPlugin && (
+          <PluginDetails
+            key={selectedPlugin.id}
+            plugin={selectedPlugin}
+            covering={tooNarrow}
+            onEnabledChange={(enabled) => handlePluginEnabledChange(selectedPlugin, enabled)}
+            onUninstall={() => handleUninstallPluginClick(selectedPlugin)}
+            onClose={() => setSelectedPluginId(null)}
+          />
+        )}
+        {folderSearch && (
+          <AddSkillsDialog
+            key={folderSearch.id}
+            open={addDialogOpen}
+            folder={folderSearch.folder}
+            added={list}
+            onClose={() => setAddDialogOpen(false)}
+            onAdd={handleAdd}
+            onChooseAnother={handleChooseAnother}
+          />
+        )}
+        <ConfirmDialog
+          open={confirming}
+          onOpenChange={setConfirming}
+          title={`Remove ${removing?.name ?? 'this skill'} from Skills?`}
+          description={removing ? removalWords(removing) : undefined}
+          confirmLabel="Remove"
+          onConfirm={handleConfirmRemove}
+        />
+        <RemoveMcpServerDialog server={removingServer} open={confirmingServer} onOpenChange={setConfirmingServer} onRemove={handleRemoveServer} />
+        <UninstallPluginDialog plugin={uninstallingPlugin} open={confirmingPlugin} onOpenChange={setConfirmingPlugin} onUninstall={handleUninstallPlugin} />
+      </Tabs.Root>
+      {readSkill && (
+        <SkillPage
+          key={SkillLists.keyOf(readSkill)}
+          skill={readSkill}
+          project={projectOf(readSkill)}
+          startAt={reading?.section}
+          onBack={handleBackFromPage}
+          onRemove={() => handleRemoveClick(readSkill)}
         />
       )}
-      {selectedServer && (
-        <McpServerDetails
-          key={McpServerLists.keyOf(selectedServer)}
-          server={selectedServer}
-          covering={tooNarrow}
-          checking={mcp.checking()}
-          onCheckAgain={mcp.check}
-          onRemove={() => handleRemoveServerClick(selectedServer)}
-          onPutBack={() => handlePutBackServer(selectedServer)}
-          onClose={() => setSelectedServerKey(null)}
-        />
-      )}
-      {selectedPlugin && (
-        <PluginDetails
-          key={selectedPlugin.id}
-          plugin={selectedPlugin}
-          covering={tooNarrow}
-          onEnabledChange={(enabled) => handlePluginEnabledChange(selectedPlugin, enabled)}
-          onUninstall={() => handleUninstallPluginClick(selectedPlugin)}
-          onClose={() => setSelectedPluginId(null)}
-        />
-      )}
-      {folderSearch && (
-        <AddSkillsDialog
-          key={folderSearch.id}
-          open={addDialogOpen}
-          folder={folderSearch.folder}
-          added={list}
-          onClose={() => setAddDialogOpen(false)}
-          onAdd={handleAdd}
-          onChooseAnother={handleChooseAnother}
-        />
-      )}
-      <ConfirmDialog
-        open={confirming}
-        onOpenChange={setConfirming}
-        title={`Remove ${removing?.name ?? 'this skill'} from Skills?`}
-        description={removing ? removalWords(removing) : undefined}
-        confirmLabel="Remove"
-        onConfirm={handleConfirmRemove}
-      />
-      <RemoveMcpServerDialog server={removingServer} open={confirmingServer} onOpenChange={setConfirmingServer} onRemove={handleRemoveServer} />
-      <UninstallPluginDialog plugin={uninstallingPlugin} open={confirmingPlugin} onOpenChange={setConfirmingPlugin} onUninstall={handleUninstallPlugin} />
-    </Tabs.Root>
+    </>
   );
 }

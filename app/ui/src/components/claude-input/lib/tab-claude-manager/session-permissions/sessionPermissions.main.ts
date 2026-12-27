@@ -5,7 +5,7 @@
 // the chat starts later too.
 import type { AppMcpServer } from '../../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import type { ToolPermission } from '../../../../../lib/app-mcp-server/interfaces/ToolPermission.main.ts';
-import type { PermissionDecision, PermissionRequest } from '../../../../../lib/bridge.ts';
+import type { PermissionRequest } from '../../../../../lib/bridge.ts';
 import type { KeptGrants } from '../../interfaces/KeptGrants.main.ts';
 import type { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
 import type { QuestionsReply } from '../../interfaces/QuestionsReply.main.ts';
@@ -128,7 +128,7 @@ export class SessionPermissions {
   // session is kept for the tab (see SessionGrants.grant), what you allow one of the app's own
   // tools is done before claude calls it (see ToolPermission), and any other request waiting
   // that either covers goes ahead with it.
-  answer(id: string, decision: PermissionDecision) {
+  answer(id: string, decision: string) {
     const waitingOn = this.asked.get(id);
     if (!waitingOn) return;
     this.asked.delete(id);

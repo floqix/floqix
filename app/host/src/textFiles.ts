@@ -5,13 +5,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-
-// What a file holds (text), or why that can't be said (unavailable): there's no such file
-// (not-found), it's bigger than the app compares (too-big), it isn't text (not-text), or it can't
-// be read, as a folder can't, nor a file that you may not read (unreadable).
-export type TextFile =
-  | { text: string; unavailable?: undefined }
-  | { unavailable: 'not-found' | 'too-big' | 'not-text' | 'unreadable'; text?: undefined };
+import type { TextFile } from './interfaces/TextFile.ts';
 
 export class TextFiles {
   // The biggest file that's read, in bytes.

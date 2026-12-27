@@ -9,14 +9,14 @@ export abstract class BusEvents {
   // Tells the bus from every other, and with their IDs in its store, its events from theirs.
   abstract readonly busId: string;
 
-  private last: BusEventList | undefined;
+  private last?: BusEventList;
 
   // Reads the newest events again, up to limit of them, and resolves once the list has them, or
   // once it's clear that it can't.
   abstract refresh(limit: number): Promise<void>;
 
-  // Why there's no newer list, in a sentence, or undefined when nothing is wrong.
-  abstract problem(): string | undefined;
+  // Why there's no newer list, in a sentence, or none when nothing is wrong.
+  abstract problems(): string[];
 
   // The list as last read, or undefined until it has been.
   list() {

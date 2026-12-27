@@ -1,15 +1,13 @@
 // Its imports come by their path rather than through @/, and with their extension, so the
 // test beside this file, which Node runs, can load it.
 import { useEffect, useRef } from 'react';
-import type { Host, HostKind, HostsBridge } from '../../../../lib/bridge.ts';
+import type { Host, HostKind } from '../../../../lib/bridge.ts';
 import { ChangeNotifier } from '../../../../lib/changeNotifier.ts';
 import { HostLine } from '../../../../lib/hostLine.ts';
 import { PairingCode } from '../../../../lib/pairingCode.ts';
 import type { HostSetupView } from '../HostSetupView.ts';
 import { SshHostCommand } from '../../../../lib/sshHostCommand.ts';
-
-// What a run asks of the main process, which is window.hosts in the app.
-export type SetupBridge = Pick<HostsBridge, 'startLocalSetup' | 'startRemoteSetup' | 'stopSetup' | 'onLocalSetup' | 'onRemoteSetup'>;
+import type { SetupBridge } from './SetupBridge.ts';
 
 // Setting a host up, for the steps that show it (HostSetupSteps): the address you give, which
 // says where the host is, and what the app has done or found there.
@@ -39,7 +37,7 @@ export class HostSetupRun {
 
   private readonly bridge: SetupBridge;
   // The host the app has already, if it's one, and the app's others of its kind.
-  private readonly known: Host | undefined;
+  private readonly known?: Host;
   private readonly others: Host[];
   // Whether the app has looked for the host, and couldn't connect to it by itself.
   private couldntConnect = false;
@@ -51,8 +49,8 @@ export class HostSetupRun {
   private name = '';
   // What acts on the address once you've stopped typing, and what says the host server is
   // overdue, once you've copied the command.
-  private typedTimer: ReturnType<typeof setTimeout> | undefined;
-  private overdueTimer: ReturnType<typeof setTimeout> | undefined;
+  private typedTimer?: ReturnType<typeof setTimeout>;
+  private overdueTimer?: ReturnType<typeof setTimeout>;
   private copied = false;
 
   constructor(bridge: SetupBridge, kind: HostKind, known?: Host, others: Host[] = []) {
@@ -67,7 +65,7 @@ export class HostSetupRun {
   // the host changes. For one the app has already (known), it takes no address where the app
   // has one of its others.
   static useHostSetupRun(bridge: SetupBridge, kind: HostKind, known?: Host, others?: Host[]) {
-    const made = useRef<HostSetupRun | null>(null);
+    const made = useRef<HostSetupRun>(null);
     made.current ??= new HostSetupRun(bridge, kind, known, others);
     const run = made.current;
     ChangeNotifier.useChanges(run.changes);
@@ -108,8 +106,9 @@ export class HostSetupRun {
 
   // The host as the app keeps it, once it has connected to it: how it reaches it (see
   // HostLine), and for an SSH host, the user Claude runs as there and its port. One that the
-  // app connected to as it did before doesn't say the user, who is the same.
-  reached(): Pick<Host, 'reach' | 'linux'> | undefined {
+  // app connected to as it did before doesn't say the user, who is the same. Nothing until
+  // then.
+  reached() {
     const { kind, localSetup, remoteSetup } = this.now;
     if (localSetup?.step === 'connected') return { reach: localSetup.reach };
     if (remoteSetup?.step !== 'connected') return undefined;
@@ -155,23 +154,23 @@ export class HostSetupRun {
     const address = HostLine.hostOf(this.now.address);
     const port = HostLine.portOf(this.now.port);
     if (port === null) {
-      this.change({ problem: { field: 'port', text: 'The port must be a number from 1 to 65535.' }, remoteSetup: undefined });
+      this.change({ problem: { onPort: true, text: 'The port must be a number from 1 to 65535.' }, remoteSetup: undefined });
       return;
     }
     if (this.now.kind === 'ssh-host' && port < SshHostCommand.LOWEST_PORT) {
       const text = `The port must be a number from ${SshHostCommand.LOWEST_PORT} to 65535, as only root can listen on a lower one.`;
-      this.change({ problem: { field: 'port', text }, remoteSetup: undefined });
+      this.change({ problem: { onPort: true, text }, remoteSetup: undefined });
       return;
     }
     if (!this.now.address.trim()) return;
     if (!address) {
-      this.change({ problem: { field: 'address', text: `${this.now.address.trim()} isn't a valid hostname or IP address.` }, remoteSetup: undefined });
+      this.change({ problem: { onPort: false, text: `${this.now.address.trim()} isn't a valid hostname or IP address.` }, remoteSetup: undefined });
       return;
     }
     // Two of the app's hosts in one place would each end the other's sessions there.
     const other = this.others.find((each) => each.reach !== undefined && HostLine.isAt(each.reach, address, port));
     if (other) {
-      this.change({ problem: { field: 'address', text: `The app already has ${other.name} at this address and port.` }, localSetup: undefined, remoteSetup: undefined });
+      this.change({ problem: { onPort: false, text: `The app already has ${other.name} at this address and port.` }, localSetup: undefined, remoteSetup: undefined });
       return;
     }
     this.name = crypto.randomUUID();

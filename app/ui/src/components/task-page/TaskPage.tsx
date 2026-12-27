@@ -40,8 +40,8 @@ import { SavedNote } from './components/SavedNote';
 // near-black, as the page's one main action, and Open session in light grey.
 interface TaskPageProps {
   task: Task;
-  session: Tab | undefined;
-  author: Tab | undefined;
+  session?: Tab;
+  author?: Tab;
   projects: Project[];
   onChange: (changes: Partial<Omit<Task, 'id'>>) => void;
   onOpenSession: (id: number) => void;
@@ -60,7 +60,7 @@ export function TaskPage({ task, session, author, projects, onChange, onOpenSess
     setSaved(true);
   }
 
-  function handleProjectChange(projectId: number | null) {
+  function handleProjectChange(projectId?: number) {
     handleChange({ projectId });
   }
 
@@ -89,7 +89,7 @@ export function TaskPage({ task, session, author, projects, onChange, onOpenSess
       images={images}
       projects={projects}
       projectId={task.projectId}
-      cursorIn={task.name ? 'description' : 'name'}
+      startsInDescription={Boolean(task.name)}
       started={started}
       note={
         <div className="flex items-center gap-3">

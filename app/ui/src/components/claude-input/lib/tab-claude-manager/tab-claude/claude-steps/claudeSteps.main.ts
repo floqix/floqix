@@ -28,7 +28,8 @@
 // background, and so does one that a subagent started: only the steps of a subagent the
 // conversation itself started come, while its call runs (see showsSteps). The prompt the
 // subagent was given is its call's input, and what it answered is its call's result.
-import type { BackgroundCommand, Step, ToolStep } from '../../../../../../lib/bridge.ts';
+import type { BackgroundCommand, Step, TextStep, ThinkingStep, ToolStep } from '../../../../../../lib/bridge.ts';
+import { StepKinds } from '../../../../../../lib/stepKinds.ts';
 import type { CallTimes } from '../../../interfaces/CallTimes.main.ts';
 import type { ContentBlock, StreamMessage } from '../../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
 import type { ToolUseResult } from '../../../../../../lib/claude-client/interfaces/ToolUseResult.main.ts';
@@ -110,11 +111,11 @@ export class ClaudeSteps {
 
   take(reply?: string) {
     // Up to the last step that isn't text of the reply's (see above).
-    const last = this.steps.findLastIndex((step) => step.type !== 'text' || step.parent || !reply?.includes(step.text.trim()));
+    const last = this.steps.findLastIndex((step) => !StepKinds.isText(step) || step.parent || !reply?.includes(step.text.trim()));
     const taken = this.steps.slice(0, last + 1);
     if (this.stopping) {
       for (const step of taken) {
-        if (step.type !== 'tool' || step.status !== 'running') continue;
+        if (!StepKinds.isTool(step) || step.status !== 'running') continue;
         step.status = 'stopped';
         this.stopAgent(step);
       }
@@ -243,7 +244,7 @@ export class ClaudeSteps {
     const added = ClaudeSteps.assistantSteps(message, parent);
     for (const step of added) {
       this.steps.push(step);
-      if (step.type === 'tool') this.calls.set(step.id, step);
+      if (StepKinds.isTool(step)) this.calls.set(step.id, step);
     }
     const changed = added.map((step) => ({ ...step }));
     const agent = this.agentModel(parent, message.message?.model);
@@ -393,8 +394,14 @@ export class ClaudeSteps {
     const from = parent ? { parent } : {};
     return content.flatMap((block, index): Step[] => {
       const id = `${message.uuid}:${index}`;
-      if (block.type === 'text' && block.text?.trim()) return [{ id, type: 'text', text: block.text, ...from }];
-      if (block.type === 'thinking' && block.thinking?.trim()) return [{ id, type: 'thinking', text: block.thinking, ...from }];
+      if (block.type === 'text' && block.text?.trim()) {
+        const text: TextStep = { id, type: 'text', text: block.text, ...from };
+        return [text];
+      }
+      if (block.type === 'thinking' && block.thinking?.trim()) {
+        const thinking: ThinkingStep = { id, type: 'thinking', text: block.thinking, ...from };
+        return [thinking];
+      }
       if (block.type !== 'tool_use') return [];
       const kind = ToolKinds.of(block.name);
       const step: ToolStep = { id: block.id, type: 'tool', tool: block.name, kind, status: 'running', input: ToolCallHandlers.handle(kind, block.input).input, ...from };

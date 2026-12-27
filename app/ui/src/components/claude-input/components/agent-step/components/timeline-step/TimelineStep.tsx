@@ -8,7 +8,8 @@ import { Diff } from '@/components/claude-input/components/Diff';
 import { Subagents } from '@/components/claude-input/lib/subagents';
 import { ToolTitle } from '@/components/claude-input/lib/tool-title/toolTitle';
 import { TimelineEnd } from '@/components/claude-input/components/agent-step/lib/timelineEnd';
-import type { Step, TextStep, ThinkingStep, ToolStep } from '@/lib/bridge';
+import type { Step, ToolStep, WrittenStep } from '@/lib/bridge';
+import { StepKinds } from '@/lib/stepKinds';
 import { LoopAnimation } from '@/lib/loopAnimation';
 import { ToolCallBox } from './components/tool-call-box/ToolCallBox';
 import { StepSummary } from './lib/stepSummary';
@@ -28,7 +29,7 @@ const TARGET = 'text-step-target';
 // short, and, once the turn is over, one that never got a result. Text and thinking
 // have none.
 function dotState(step: Step, live: boolean) {
-  if (step.type !== 'tool') return 'none';
+  if (!StepKinds.isTool(step)) return 'none';
   if (step.status === 'running') return live ? 'running' : 'failed';
   return step.status === 'done' ? 'done' : 'failed';
 }
@@ -54,7 +55,7 @@ interface TimelineStepProps {
   first?: boolean;
   last?: boolean;
   footer?: ReactNode;
-  renderText: (step: TextStep | ThinkingStep) => ReactNode;
+  renderText: (step: WrittenStep) => ReactNode;
 }
 
 export const TimelineStep = memo(function TimelineStep({
@@ -79,15 +80,14 @@ export const TimelineStep = memo(function TimelineStep({
       data-last={last || undefined}
       className="timeline-step min-w-0 max-w-full"
     >
-      {step.type === 'tool' ? (
+      {StepKinds.isTool(step) ? (
         <>
           <Title step={step} />
           <Body step={step} />
           {footer}
         </>
-      ) : (
-        renderText(step)
-      )}
+      ) : null}
+      {StepKinds.isWritten(step) ? renderText(step) : null}
     </motion.div>
   );
 });
@@ -131,15 +131,15 @@ interface BodyProps {
 function Body({ step }: BodyProps) {
   const failed = step.status === 'failed';
   const result = typeof step.result === 'string' ? step.result : '';
-  const errorBox = failed ? <ToolCallBox rows={[ToolCallRows.output(step)]} /> : null;
+  const errorBox = failed ? <ToolCallBox rows={ToolCallRows.output(step)} /> : null;
 
   if (Subagents.isAgentCall(step)) {
     const prompt = step.input?.prompt;
     return (
       <ToolCallBox
         rows={[
-          typeof prompt === 'string' && prompt ? { label: 'IN', text: step.input.promptCut ? `${prompt}…` : prompt } : null,
-          failed ? ToolCallRows.output(step) : null,
+          ...(typeof prompt === 'string' && prompt ? [{ label: 'IN', text: step.input.promptCut ? `${prompt}…` : prompt }] : []),
+          ...(failed ? ToolCallRows.output(step) : []),
         ]}
       />
     );
@@ -149,7 +149,7 @@ function Body({ step }: BodyProps) {
       <ToolCallBox
         rows={[
           { label: 'IN', text: typeof step.input?.command === 'string' ? step.input.command : '' },
-          ToolCallRows.commandOutput(step),
+          ...ToolCallRows.commandOutput(step),
         ]}
       />
     );
@@ -190,7 +190,7 @@ function Body({ step }: BodyProps) {
       );
     default:
       // An MCP server's tool shows only what it answered, as in the extension.
-      return <ToolCallBox rows={[step.tool?.startsWith('mcp__') ? null : ToolCallRows.input(step), ToolCallRows.output(step)]} />;
+      return <ToolCallBox rows={[...(step.tool?.startsWith('mcp__') ? [] : ToolCallRows.input(step)), ...ToolCallRows.output(step)]} />;
   }
 }
 

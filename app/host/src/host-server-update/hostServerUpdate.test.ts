@@ -29,7 +29,7 @@ test('installs it again when it’s asked to after an install that failed', asyn
   const update = new MockHostServerUpdate('1.7.0');
   update.failure = new Error('No space left on device');
   await update.install().catch(() => {});
-  update.failure = null;
+  update.failure = undefined;
 
   // When
   const version = await update.install();

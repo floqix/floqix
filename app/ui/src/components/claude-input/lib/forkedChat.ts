@@ -13,7 +13,6 @@ export class ForkedChat {
     const answeredSince = messages.slice(index + 1).some((message) => message.role !== 'user');
     return {
       messages: messages.slice(0, index + 1),
-      sessionId: null,
       forkFrom: reply.forkPoint,
       context: answeredSince ? undefined : context,
       ...(skills.length > 0 ? { skills } : {}),

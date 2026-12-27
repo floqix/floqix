@@ -1,10 +1,10 @@
-import type { McpCheck, McpServerChange, PluginCheck, PluginChange } from '../bridge.ts';
+import type { FolderChoice, McpCheck, McpServerChange, PluginCheck, PluginChange } from '../bridge.ts';
 import type { McpServer } from './McpServer.ts';
 import type { Plugin } from './Plugin.ts';
 import type { SessionSkill } from './SessionSkill.ts';
 import type { Skill } from './Skill.ts';
 import type { SkillSearch } from './SkillSearch.ts';
-import type { TaskCustomizations } from './TaskCustomizations.ts';
+import type { TaskCustomizationsLookup } from './TaskCustomizationsLookup.ts';
 import type { Project } from './Project.ts';
 
 // The skills on the Skills page, kept in the app's data folder, finding more on disk, and
@@ -18,8 +18,9 @@ export interface SkillsBridge {
   loadSystemSkills(): Promise<Skill[]>;
   // Saves the list: the skills' folders (paths), in the order they were added.
   save(paths: string[]): Promise<void>;
-  // Opens the system's folder picker, and resolves with the folder picked, or null.
-  chooseFolder(): Promise<string | null>;
+  // Opens the system's folder picker, and resolves with the folder picked, if any (see
+  // FolderChoice).
+  chooseFolder(): Promise<FolderChoice>;
   // Searches folder, and the folders in it, for skills (see SkillSearch).
   search(folder: string): Promise<SkillSearch>;
   // Opens the skill's folder (path) in the system's file manager, with its SKILL.md
@@ -32,10 +33,10 @@ export interface SkillsBridge {
   forSession(onHost: boolean, folder?: string): Promise<SessionSkill[]>;
   // What Claude would have in a session that works on a task, for the task's page: the
   // skills its description can name, and the skills, MCP servers and plugins of the project
-  // in folder, from a claude started there, on the host with the ID hostId, or null for the
-  // local machine (see TaskCustomizations). null when it can't be read, as while the host is
-  // offline, or claude can't say.
-  forTask(hostId: number | null, folder?: string): Promise<TaskCustomizations | null>;
+  // in folder, from a claude started there, on the host with the ID hostId, or the local
+  // machine when it's left out (see TaskCustomizations). The answer has none when they can't
+  // be read, as while the host is offline, or claude can't say (see TaskCustomizationsLookup).
+  forTask(folder?: string, hostId?: number): Promise<TaskCustomizationsLookup>;
   // The skills in each of projects' .claude/skills, which Claude Code loads in every
   // session in the project, read on the host each is on, or the local machine (see
   // ProjectSkills in app/host/src/project-skills/). A project whose host can't be reached

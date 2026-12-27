@@ -23,8 +23,8 @@ export class Browser {
   private readonly links: string;
   private followed = 0;
   private readonly address: string;
-  private chrome: ChildProcess | undefined;
-  private page: DevTools | undefined;
+  private chrome?: ChildProcess;
+  private page?: DevTools;
 
   constructor(folders: AppFolders, programs: LocalPrograms, address: string) {
     this.address = address;

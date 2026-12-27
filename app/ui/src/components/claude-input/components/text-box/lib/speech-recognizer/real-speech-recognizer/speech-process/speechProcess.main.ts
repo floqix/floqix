@@ -15,14 +15,14 @@ export class SpeechProcess {
   // How long it stays after it was last asked for anything.
   private static readonly IDLE_MS = 5 * 60 * 1000;
 
-  // The one that's running, or null for none.
-  private static running: SpeechProcess | null = null;
+  // The one that's running, if one is.
+  private static running?: SpeechProcess;
 
   private readonly child = utilityProcess.fork(SpeechProcess.PROGRAM, [SpeechModel.folder()], { serviceName: 'Speech to text' });
   // Those waiting for a transcription, the earliest first, which is the order it makes
   // them in.
   private waiting: PromiseWithResolvers<Transcription>[] = [];
-  private idle: NodeJS.Timeout | undefined;
+  private idle?: NodeJS.Timeout;
 
   private constructor() {
     this.child.on('message', (answer: Transcription) => this.waiting.shift()?.resolve(answer));
@@ -85,7 +85,7 @@ export class SpeechProcess {
   // Has whoever asks from now on get another process.
   private retire() {
     clearTimeout(this.idle);
-    if (SpeechProcess.running === this) SpeechProcess.running = null;
+    if (SpeechProcess.running === this) SpeechProcess.running = undefined;
   }
 
   // Tells those still waiting that there's no transcription for them.

@@ -1,6 +1,6 @@
-import type { ModelPick } from '../../../../lib/interfaces/ModelPick.ts';
 import type { QueuedMessage } from '../../../../lib/interfaces/QueuedMessage.ts';
 import { JoinedMessages } from '../joinedMessages.ts';
+import { SavedModelPick } from '../savedModelPick.ts';
 import { SlashCommand } from '../slashCommand.ts';
 
 // The messages of a chat's queue that go next, together, as one message (see MessageQueue):
@@ -14,10 +14,6 @@ import { SlashCommand } from '../slashCommand.ts';
 // picked, or one you're editing, ends the batch before it: the messages released after it go
 // at once in a batch of their own.
 export class NextBatch {
-  // What a message queued before the app could pick a model goes with: neither picked, so
-  // Claude Code's settings choose, as they did then.
-  private static readonly NO_PICK: ModelPick = { model: null, effort: null };
-
   // The first of the messages, and those that go with it.
   private readonly first: QueuedMessage;
   private readonly others: QueuedMessage[];
@@ -65,9 +61,11 @@ export class NextBatch {
     return one.permissionMode === other.permissionMode && onePick.model === otherPick.model && onePick.effort === otherPick.effort;
   }
 
-  // The model and effort level a queued message (message) goes with.
+  // The model and effort level a queued message (message) goes with: for one queued before
+  // the app could pick a model, neither, so Claude Code's settings choose, as they did then,
+  // and for one saved before a pick left out what it left to them, as SavedModelPick reads it.
   private static pickOf(message: QueuedMessage) {
-    return message.pick ?? NextBatch.NO_PICK;
+    return SavedModelPick.of(message.pick);
   }
 
   // Whether a message (message) can go together with others: it's released, and not a

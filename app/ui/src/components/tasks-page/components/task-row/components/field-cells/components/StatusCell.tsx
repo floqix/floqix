@@ -3,6 +3,7 @@ import { ChevronDown, Play } from '@mynaui/icons-react';
 import { StatusIcon } from '@/components/tasks-page/components/StatusIcon';
 import { StatusMenu } from '@/components/tasks-page/components/StatusMenu';
 import type { Task } from '@/lib/bridge';
+import { TaskStatuses } from '@/lib/task-status/taskStatuses';
 import { TaskFields } from '@/lib/taskFields';
 import { ToDoNote } from '@/lib/toDoNote';
 
@@ -23,12 +24,12 @@ import { ToDoNote } from '@/lib/toDoNote';
 interface StatusCellProps {
   task: Task;
   toDoNote: string;
-  onChange: (status: Task['status']) => void;
+  onChange: (status: string) => void;
 }
 
 export function StatusCell({ task, toDoNote, onChange }: StatusCellProps) {
   const displayId = TaskFields.displayId(task);
-  const statusLabel = TaskFields.statusLabel(task.status);
+  const status = TaskStatuses.of(task.status);
   const starts = task.status === 'none';
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   // Whether what you just did takes the button with the focus away.
@@ -40,9 +41,9 @@ export function StatusCell({ task, toDoNote, onChange }: StatusCellProps) {
     losesFocus.current = false;
   }, [starts]);
 
-  function handleStatusChange(status: Task['status']) {
-    losesFocus.current = (status === 'none') !== starts;
-    onChange(status);
+  function handleStatusChange(picked: string) {
+    losesFocus.current = (picked === 'none') !== starts;
+    onChange(picked);
   }
 
   function handleStart() {
@@ -66,10 +67,10 @@ export function StatusCell({ task, toDoNote, onChange }: StatusCellProps) {
           <span aria-hidden="true" className="h-3.5 w-px bg-border" />
           <StatusMenu
             ref={menuButtonRef}
-            label={`Status of ${displayId}: ${statusLabel}`}
+            label={`Status of ${displayId}: ${status.label}`}
             status={task.status}
             toDoNote={toDoNote}
-            look="split"
+            split
             onChange={handleStatusChange}
           >
             <ChevronDown size={12} aria-hidden="true" />
@@ -78,14 +79,13 @@ export function StatusCell({ task, toDoNote, onChange }: StatusCellProps) {
       ) : (
         <StatusMenu
           ref={menuButtonRef}
-          label={`Status of ${displayId}: ${statusLabel}`}
+          label={`Status of ${displayId}: ${status.label}`}
           status={task.status}
           toDoNote={toDoNote}
-          look="cell"
           onChange={handleStatusChange}
         >
-          <StatusIcon status={task.status} />
-          <span className="truncate @max-[4.5rem]:hidden">{statusLabel}</span>
+          <StatusIcon status={status} />
+          <span className="truncate @max-[4.5rem]:hidden">{status.label}</span>
         </StatusMenu>
       )}
     </div>

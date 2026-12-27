@@ -4,7 +4,7 @@
 // `docker exec -i floqix host-server connect` on the local machine.
 //
 // The app sends requests, { id, method, params }, and the server answers each with
-// { id, result } or { id, error: { message } }, in the order they came, but for those that
+// { id, result } or { id, error: { message } } (see Response), in the order they came, but for those that
 // wait for something else: visit, for a process's own answer, previewPage, checkFolder and
 // readTextFile, for a file, and makeWorktree and removeWorktree, for git; projectSkills, for
 // the skills' files; health, when it's to run the checks first, for those; and update, for
@@ -14,7 +14,11 @@
 // it missed (see attach in Requests). What the app writes to a process has a sequence
 // number too (input), so after a reconnect it can send again whatever it isn't sure
 // arrived, and the server writes each just once.
-import type { Exit } from './interfaces/Exit.ts';
+import type { ErrorEventBody } from './interfaces/ErrorEventBody.ts';
+import type { ExitEventBody } from './interfaces/ExitEventBody.ts';
+import type { LinkEventBody } from './interfaces/LinkEventBody.ts';
+import type { OutputEventBody } from './interfaces/OutputEventBody.ts';
+import type { ProcessEventBody } from './interfaces/ProcessEventBody.ts';
 import type { Requests } from './interfaces/Requests.ts';
 
 // One of the signals kill sends (see Protocol.SIGNALS).
@@ -28,54 +32,6 @@ export type HostKind = (typeof Protocol.HOST_KINDS)[number];
 export type Empty = Record<string, never>;
 
 export type Method = keyof Requests;
-
-export type Response =
-  | { id: number | string; result: Requests[Method]['result'] }
-  | { id: number | string | null; error: { message: string } };
-
-// What a host server checks of its host (see HealthChecks), by the names that every app knows:
-// that there's room on the disks that claude and the server use, and files can be written to
-// them (disk); that there's memory left (memory); that a program can start and exit there
-// (process); and that claude is installed and signed in, and the host can connect to the server
-// that claude uses (claude). A newer server may check more.
-export type HealthCheckName = 'disk' | 'memory' | 'process' | 'claude';
-
-// What one health check found: that all is well, or what's wrong (problem), and why, in words
-// that go to the server's log too, and are all that not-working says. What HealthCheckName calls
-// claude is three checks here: that Claude Code is installed and answers (claude-code), that
-// it's signed in (sign-in), and that the host can connect to the server it uses, at hostname
-// (api). A disk is that of folder, with how much of it is free and how big it is, in bytes,
-// where its file system says, and the memory has how much of it is available. A newer server may
-// check more, and find other problems.
-export type HealthCheckResult = { why?: string } & (
-  | { check: 'claude-code'; problem?: 'not-installed' | 'not-working' }
-  | { check: 'sign-in'; problem?: 'signed-out' }
-  | { check: 'api'; hostname: string; problem?: 'no-connection' }
-  | { check: 'disk'; folder?: string; free?: number; total?: number; problem?: 'low-space' | 'low-inodes' | 'not-working' }
-  | { check: 'memory'; available: number; total: number; problem?: 'low-memory' }
-  | { check: 'process'; problem?: 'not-exiting' | 'not-working' }
-);
-
-// What a process did: wrote to stdout or to stderr; couldn't start, or couldn't be sent a
-// signal (error, with Node's code for it, such as ENOENT when Claude Code isn't installed,
-// which install in Requests does);
-// opened a page in a browser, which the app asked to do for it (link, see start in
-// Requests); or ended (exit), which is always its last event.
-export type ProcessEventBody =
-  | { type: 'stdout' | 'stderr'; data: string }
-  | { type: 'error'; message: string; code?: string }
-  | { type: 'link'; url: string }
-  | ({ type: 'exit' } & Exit);
-
-export type ProcessEvent = { process: string; seq: number } & ProcessEventBody;
-
-// A page Claude made on the host for you to look at, as its file holds it now: the page's
-// HTML (html); or why it can't be shown (unavailable): there's no such file (not-found),
-// the file isn't a page, one whose name ends in .html or .htm (not-a-page), or it's bigger
-// than the app shows (too-big).
-export type PreviewPage =
-  | { html: string; unavailable?: undefined }
-  | { unavailable: 'not-found' | 'not-a-page' | 'too-big'; html?: undefined };
 
 export class Protocol {
   // The protocol's version, which changes whenever a message changes in a way the other
@@ -92,4 +48,24 @@ export class Protocol {
 
   // The signals kill sends.
   static readonly SIGNALS = ['SIGINT', 'SIGTERM', 'SIGKILL'] as const;
+
+  // Whether event, of a process (see ProcessEventBody), is what it wrote to stdout or stderr.
+  static isOutput<Event extends ProcessEventBody>(event: Event): event is Event & OutputEventBody {
+    return event.type === 'stdout' || event.type === 'stderr';
+  }
+
+  // Whether event is that it couldn't start, or couldn't be sent a signal.
+  static isError<Event extends ProcessEventBody>(event: Event): event is Event & ErrorEventBody {
+    return event.type === 'error';
+  }
+
+  // Whether event is a page it opened in a browser.
+  static isLink<Event extends ProcessEventBody>(event: Event): event is Event & LinkEventBody {
+    return event.type === 'link';
+  }
+
+  // Whether event is its end.
+  static isExit<Event extends ProcessEventBody>(event: Event): event is Event & ExitEventBody {
+    return event.type === 'exit';
+  }
 }

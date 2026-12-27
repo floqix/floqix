@@ -5,9 +5,9 @@ import type { SpeechModelStatus } from '@/lib/bridge';
 // that offers to download it (SpeechModelNote).
 export class SpeechModel {
   // How the model is, kept up to date as it downloads, for the component that calls it, or
-  // null until the main process first answers.
+  // undefined until the main process first answers.
   static useSpeechModelStatus() {
-    const [status, setStatus] = useState<SpeechModelStatus | null>(null);
+    const [status, setStatus] = useState<SpeechModelStatus>();
     useEffect(() => {
       const stop = window.speech.onModelStatus(setStatus);
       void window.speech.modelStatus().then(setStatus);

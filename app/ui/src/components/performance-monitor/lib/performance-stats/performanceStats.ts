@@ -132,18 +132,18 @@ export class PerformanceStats {
   }
 
   // Whether the GPU renders the page, from Chromium's word for each GPU feature (see
-  // PerformanceReading in src/lib/bridge.ts): null when it does, or the features rendered
+  // PerformanceReading in src/lib/bridge.ts): undefined when it does, or the features rendered
   // in software or not at all, such as ['gpu_compositing'].
   static softwareRendering(gpu: Record<string, string>, hardwareAcceleration: boolean) {
     const features = ['gpu_compositing', 'rasterization'].filter((feature) => !gpu[feature]?.startsWith('enabled'));
     if (!hardwareAcceleration && features.length === 0) return ['hardware acceleration'];
-    return features.length ? features : null;
+    return features.length ? features : undefined;
   }
 
   // A key at a percentile (0.5 for the middle) of keys in all, from the slow ones' times
-  // sorted slowest first, or null where it's one of those too quick to be measured.
+  // sorted slowest first, or undefined where it's one of those too quick to be measured.
   private static percentile(slowFirst: number[], keys: number, share: number) {
     const fromTop = Math.floor((1 - share) * keys);
-    return fromTop < slowFirst.length ? slowFirst[fromTop] : null;
+    return fromTop < slowFirst.length ? slowFirst[fromTop] : undefined;
   }
 }

@@ -1,4 +1,4 @@
-import type { ModelPick, PermissionMode } from '../../../../lib/bridge.ts';
+import type { ModelPick } from '../../../../lib/bridge.ts';
 import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import type { ResumedSession } from './ResumedSession.main.ts';
 
@@ -12,6 +12,6 @@ export interface ClaudeOptions extends ResumedSession {
   // The host the session is on, or undefined for one on the local machine.
   host?: HostClient;
   // The permission mode the message goes in, and the model and effort level picked for it.
-  permissionMode: PermissionMode;
+  permissionMode: string;
   pick: ModelPick;
 }

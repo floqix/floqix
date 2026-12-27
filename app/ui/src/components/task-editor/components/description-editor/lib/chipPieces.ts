@@ -1,6 +1,8 @@
 import type { SlashCommand } from '../../../../../lib/bridge.ts';
 import { SkillReferences } from '../../../lib/skillReferences.ts';
-import type { ChipPiece } from './interfaces/ChipPiece.ts';
+import type { ChipPiece } from './chipPiece.ts';
+import { SkillPiece } from './skillPiece.ts';
+import { TextPiece } from './textPiece.ts';
 
 // A task's description as its editor holds it, text and skills as chips, and as text, as
 // it's kept and as Claude gets it, where a chip is its /name. Its tests run it in Node,
@@ -10,22 +12,22 @@ export class ChipPieces {
   static fromText(text: string, skills: SlashCommand[]): ChipPiece[] {
     const pieces: ChipPiece[] = [];
     let from = 0;
-    for (const reference of SkillReferences.in(text, skills).filter((each) => each.status === 'skill')) {
-      pieces.push({ kind: 'text', text: text.slice(from, reference.start) }, { kind: 'skill', name: reference.name });
+    for (const reference of SkillReferences.in(text, skills).filter((each) => each.skill)) {
+      pieces.push(new TextPiece(text.slice(from, reference.start)), new SkillPiece(reference.name));
       from = reference.end;
     }
-    pieces.push({ kind: 'text', text: text.slice(from) });
-    return pieces.filter((piece) => piece.kind === 'skill' || piece.text !== '');
+    pieces.push(new TextPiece(text.slice(from)));
+    return pieces.filter((piece) => piece.toText() !== '');
   }
 
   // pieces, with each skill their text names that skills has as a chip, and their chips as
   // they were, as the skills are read once the page has opened.
   static withChips(pieces: ChipPiece[], skills: SlashCommand[]): ChipPiece[] {
-    return pieces.flatMap((piece) => (piece.kind === 'text' ? ChipPieces.fromText(piece.text, skills) : [piece]));
+    return pieces.flatMap((piece) => (piece instanceof TextPiece ? ChipPieces.fromText(piece.text, skills) : [piece]));
   }
 
   // The text that pieces make, as it's kept.
   static toText(pieces: ChipPiece[]): string {
-    return pieces.map((piece) => (piece.kind === 'text' ? piece.text : `/${piece.name}`)).join('');
+    return pieces.map((piece) => piece.toText()).join('');
   }
 }

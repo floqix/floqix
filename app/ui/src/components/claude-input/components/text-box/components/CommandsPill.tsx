@@ -28,7 +28,7 @@ const SQUARES: SummaryStateChoices<string> = {
 // as the agents pill is. Pointing at it says their state, and a screen reader hears the
 // count with it. Keyboard focus shows a 2px grey outline 2px out.
 interface CommandsPillProps {
-  commands: CommandsSummary | undefined;
+  commands?: CommandsSummary;
   onOpen: () => void;
 }
 

@@ -1,5 +1,5 @@
 // Runs Claude Code's installer (see MockClaudeInstaller).
-import type { ProcessEvent } from '../../../../../../host/src/protocol.ts';
+import type { ProcessEvent } from '../../../../../../host/src/interfaces/ProcessEvent.ts';
 import type { MockHost } from '../../../interfaces/MockHost.main.ts';
 import { MockClaudeInstaller } from '../../mockClaudeInstaller.main.ts';
 import { MockRequestHandler } from '../mockRequestHandler.main.ts';

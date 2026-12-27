@@ -43,7 +43,7 @@ const FAILED = "Couldn't fork this session";
 // over 150ms and doesn't take the pointer. Why a fork failed can take a sentence or two,
 // or have a long path in it, so it wraps at 320px, rather than run off the window's edge.
 interface ForkButtonProps {
-  onFork: () => Promise<ForkResult | undefined>;
+  onFork: () => Promise<ForkResult>;
   working: boolean;
   latest: boolean;
 }
@@ -51,7 +51,7 @@ interface ForkButtonProps {
 export function ForkButton({ onFork, working, latest }: ForkButtonProps) {
   const [forking, setForking] = useState(false);
   // What kept the last fork from opening, shown until the tooltip closes.
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string>();
   // Whether the tooltip shows: as Radix shows it on hover and focus, and as soon as a
   // fork fails.
   const [open, setOpen] = useState(false);
@@ -60,15 +60,10 @@ export function ForkButton({ onFork, working, latest }: ForkButtonProps) {
   async function handleClick() {
     if (forking) return;
     setForking(true);
-    setError(null);
-    let result: ForkResult | undefined;
-    try {
-      result = await onFork();
-    } catch {
-      result = { error: FAILED };
-    }
+    setError(undefined);
+    const result = await onFork().catch((): ForkResult => ({ error: FAILED }));
     setForking(false);
-    if (result?.error) {
+    if (result.error) {
       setError(result.error);
       setOpen(true);
     }
@@ -77,7 +72,7 @@ export function ForkButton({ onFork, working, latest }: ForkButtonProps) {
   // The tooltip closing, as the pointer leaves, puts the button's own words back.
   function handleOpenChange(next: boolean) {
     setOpen(next);
-    if (!next) setError(null);
+    if (!next) setError(undefined);
   }
 
   const name = error ?? (forking ? FORKING : working ? WORKING : latest ? LABEL : LABEL_EARLIER);

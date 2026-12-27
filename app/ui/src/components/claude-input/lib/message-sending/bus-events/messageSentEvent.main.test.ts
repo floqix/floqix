@@ -8,7 +8,7 @@ const MESSAGE = {
   runId: 'run-1',
   content: 'Water the beds',
   permissionMode: 'auto',
-  pick: { model: null, effort: null },
+  pick: {},
   cwd: '/workspace/garden',
 } as const;
 

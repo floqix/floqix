@@ -2,10 +2,12 @@ import { memo } from 'react';
 import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
 import type { Transition } from 'motion/react';
-import { TurnItems, type TextOrThinking, type TurnItem } from '@/components/claude-input/components/message-list/lib/turn-items/turnItems';
-import type { ChatMessage, Host } from '@/lib/bridge';
+import type { TurnItem } from '@/components/claude-input/components/message-list/lib/turn-items/turnItem';
+import { TurnItems } from '@/components/claude-input/components/message-list/lib/turn-items/turnItems';
+import type { ChatMessage, Host, WrittenStep } from '@/lib/bridge';
+import { MessageRoles } from '@/lib/messageRoles';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
-import { ReplyMarkdown } from '../reply-markdown/ReplyMarkdown';
+import { ReplyMarkdown } from '@/components/reply-markdown/ReplyMarkdown';
 import { TurnSteps } from '../turn-steps/TurnSteps';
 import { ReplyActions } from './components/reply-actions/ReplyActions';
 import { SignedInLine } from './components/SignedInLine';
@@ -57,17 +59,17 @@ const ANSWER_ROW = <div aria-hidden="true" className="mt-1 h-7" />;
 interface TurnProps {
   message: ChatMessage;
   index: number;
-  cwd: string | undefined;
+  cwd?: string;
   working: boolean;
   waiting: boolean;
   latest: boolean;
   endsConversation: boolean;
   rollbackable: boolean;
-  reduceMotion: boolean | null;
+  reduceMotion?: boolean;
   signInHost?: Host;
-  renderText: (step: TextOrThinking) => ReactNode;
+  renderText: (step: WrittenStep) => ReactNode;
   onRollback?: (index: number) => void;
-  onFork?: (index: number) => Promise<ForkResult | undefined>;
+  onFork?: (index: number) => Promise<ForkResult>;
   onOpenCommand?: (id: string) => void;
   onSendAgain?: (account?: string) => void;
 }
@@ -90,7 +92,7 @@ export const Turn = memo(function Turn({
   onSendAgain,
 }: TurnProps) {
   // A message saved when the app last closed (restored) is drawn in place.
-  if (message.role === 'user') {
+  if (MessageRoles.isUser(message)) {
     return (
       <>
         <UserMessage text={message.text} at={message.at} files={message.files} restored={message.restored} />
@@ -118,7 +120,7 @@ export const Turn = memo(function Turn({
         </motion.div>
       )}
       <TurnSteps items={kept} cwd={cwd} enter={false} renderText={renderText} onOpenCommand={onOpenCommand} />
-      {message.role === 'claude' ? (
+      {MessageRoles.isClaude(message) ? (
         // A reply is one hover area with its copy-and-time row, so pointing anywhere on
         // it brings up its time.
         <div className="group/message">
@@ -144,9 +146,9 @@ export const Turn = memo(function Turn({
         <TurnStopped onRollback={rollback} onFork={fork} working={working} waiting={waiting} latest={latest} />
       ) : signInHost ? (
         <SignInCard host={signInHost} restored={message.restored} onSendAgain={onSendAgain} />
-      ) : (
+      ) : MessageRoles.isError(message) ? (
         <TurnError text={message.text} />
-      )}
+      ) : null}
     </>
   );
 });

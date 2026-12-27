@@ -28,7 +28,7 @@ test('an SSH host is set up with one command, and Claude works there', { timeout
   const browserSays = await dialog.signIn(bed.browser);
   await dialog.createProject('Site', '/home/dev/code/site');
   await app.send('Hello');
-  await app.find(ModelReplies.to('Hello'));
+  await app.find({ name: ModelReplies.to('Hello') });
   const claudeWorksIn = await host.user('basename ~/.claude/projects/*');
 
   // Then
@@ -50,11 +50,11 @@ test('a container is set up with one command, and Claude works in it', { timeout
   const browserSays = await dialog.signIn(bed.browser);
   await dialog.createProject('Site');
   await app.send('Hello');
-  await app.find(ModelReplies.to('Hello'));
+  await app.find({ name: ModelReplies.to('Hello') });
   const claudeWorksIn = await host.root("docker exec floqix sh -c 'ls ~/.claude/projects'");
 
   // Then
   const ready = "If this host has a firewall, allow inbound TCP connections on port 2222. On AWS or another cloud, that's in its security group.";
-  const expected = { command: { exitCode: 0, said: ready }, browserSays: SignedInPageRequestHandler.TEXT, claudeWorksIn: '-workspace' };
+  const expected = { command: { exitCode: 0, said: ready }, browserSays: SignedInPageRequestHandler.TEXT, claudeWorksIn: '-home-claude' };
   assert.deepEqual({ command, browserSays, claudeWorksIn }, expected);
 });

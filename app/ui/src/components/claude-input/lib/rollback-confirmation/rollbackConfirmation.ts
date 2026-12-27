@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import type { Host, RollbackPreview } from '@/lib/bridge';
+import type { ChatRollback, Host, RollbackPreview } from '@/lib/bridge';
 import { BridgeRequest } from '../bridgeRequest';
 import type { AskedRollback } from './interfaces/AskedRollback';
-import type { RollbackCheckpoint } from './interfaces/RollbackCheckpoint';
 import { LatestAsk } from './latestAsk';
 
 // The confirmation of a chat's rollback (see RollbackDialog, which shows it), from when you
@@ -54,17 +53,18 @@ export class RollbackConfirmation {
     return this.asked?.preview && !this.asked.busy ? this.asked.index : undefined;
   }
 
-  // Opens for a rollback to before the answer at index, and asks the main process what it
-  // would do to the files, from claude's checkpoint (see RollbackCheckpoint). On a host, the
-  // files are left as they are, as the app can't restore them there yet, and it says so.
-  async ask(index: number, { messageId, sessionId, cwd }: RollbackCheckpoint, host?: Host) {
+  // Opens for a rollback to before the answer at index, whose message has the ID messageId,
+  // and asks the main process what it would do to the files, from claude's checkpoints in
+  // the session with the ID sessionId, which worked in the folder cwd, if any. On a host, the files
+  // are left as they are, as the app can't restore them there yet, and it says so.
+  async ask(index: number, { messageId, sessionId, cwd, host }: { messageId: string; sessionId?: string; cwd?: string; host?: Host }) {
     const ask = this.asks.newAsk();
     this.setAsked({ index, busy: false });
     let preview: RollbackPreview = { unavailable: 'Claude has no session to restore them from' };
     if (host) preview = { unavailable: `they're on ${host.name}, where the app can't restore files yet` };
     else if (sessionId) {
       preview = await BridgeRequest.answer(
-        () => window.claude.previewRollback({ sessionId, messageId, cwd: cwd ?? null }),
+        () => window.claude.previewRollback({ sessionId, messageId, cwd }),
         (unavailable): RollbackPreview => ({ unavailable }),
       );
     }
@@ -82,16 +82,14 @@ export class RollbackConfirmation {
     if (this.asked) this.setAsked({ ...this.asked, error });
   }
 
-  // Has the main process do its part of the rollback you confirmed in the tab with the ID
-  // tabId (see 'claude:rollback' in ClaudeInput.main.ts), from claude's checkpoint, and
-  // resolves with whether it did: the files go back as they were, when the confirmation said
-  // they would. When it couldn't, the confirmation says why.
-  async carryOut(tabId: number, { messageId, sessionId, cwd }: RollbackCheckpoint) {
+  // Has the main process do its part of the rollback you confirmed (see 'claude:rollback' in
+  // ClaudeInput.main.ts), and resolves with whether it did: the files go back as they were,
+  // when the confirmation said they would. When it couldn't, the confirmation says why.
+  async carryOut(request: ChatRollback) {
     if (!this.asked) return false;
     const restoreFiles = Boolean(this.asked.preview?.files?.length);
     this.setAsked({ ...this.asked, busy: true, error: undefined });
-    const request = { tabId, messageId, sessionId: sessionId ?? null, cwd: cwd ?? null, restoreFiles };
-    const { error } = await BridgeRequest.result(() => window.claude.rollback(request));
+    const { error } = await BridgeRequest.result(() => window.claude.rollback({ ...request, restoreFiles }));
     if (error) this.setAsked((now) => now && { ...now, busy: false, error });
     return !error;
   }

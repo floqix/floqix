@@ -8,17 +8,14 @@
 // (NewProjectOpener.Context). What opens the dialog gets it with
 // NewProjectOpener.useNewProjectOpener, and what has the dialog opens it as
 // NewProjectOpener.useOnOpen tells it to.
-import { createContext, useContext, useEffect, useLayoutEffect, useRef } from 'react';
-
-// Where the dialog starts: on the project on the host whose ID is hostId, on the step given,
-// which kind of host to add (kind) or the local machine's project (project), or, with
-// neither, where it starts from the sidebar's +.
-export type NewProjectStart = { hostId?: number; step?: 'kind' | 'project' };
+import { useContext, useEffect, useLayoutEffect, useRef } from 'react';
+import { ServiceContext } from '@/lib/serviceContext';
+import type { NewProjectStart } from './NewProjectStart';
 
 export class NewProjectOpener {
   // Hands the one NewProjectOpener down from renderer.tsx to every part of the page. It
-  // holds null outside it, where there's none.
-  static readonly Context = createContext<NewProjectOpener | null>(null);
+  // holds nothing outside it, where there's none.
+  static readonly Context = ServiceContext.create<NewProjectOpener>();
 
   private readonly listeners = new Set<(start: NewProjectStart) => void>();
 
@@ -53,13 +50,13 @@ export class NewProjectOpener {
 
   // Opens the dialog on the page that adds a container or a host.
   openToAddHost() {
-    this.open({ step: 'kind' });
+    this.open({ addHost: true });
   }
 
   // Opens the dialog on a new project's name, on the host whose ID is hostId, or without one,
   // on the local machine.
   openOn(hostId?: number) {
-    this.open(hostId === undefined ? { step: 'project' } : { hostId });
+    this.open(hostId === undefined ? { localProject: true } : { hostId });
   }
 
   private open(start: NewProjectStart) {

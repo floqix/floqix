@@ -29,7 +29,7 @@ const DOTS: SummaryStateChoices<string> = {
 // state, and a screen reader hears the count with it. Keyboard focus shows a 2px grey
 // outline 2px out.
 interface AgentsPillProps {
-  agents: SubagentSummary | undefined;
+  agents?: SubagentSummary;
   onOpen: () => void;
 }
 

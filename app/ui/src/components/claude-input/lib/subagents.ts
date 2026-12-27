@@ -4,6 +4,7 @@
 // path rather than through @/, so the tests beside this file, which Node runs, can check
 // them too.
 import type { ChatMessage, Step, ToolStep } from '../../../lib/bridge.ts';
+import { StepKinds } from '../../../lib/stepKinds.ts';
 import type { AgentState } from './agent-state/agentState.ts';
 import { AgentStates } from './agent-state/agentStates.ts';
 import type { Subagent } from './interfaces/Subagent.ts';
@@ -15,7 +16,7 @@ export class Subagents {
   // the app told these apart, one is a call to the Agent tool, or to Task as it was called
   // before.
   static isAgentCall(step: Step) {
-    return step.type === 'tool' && (step.kind === 'agent' || step.tool === 'Agent' || step.tool === 'Task');
+    return StepKinds.isTool(step) && (step.kind === 'agent' || step.tool === 'Agent' || step.tool === 'Task');
   }
 
   // The state of the subagent an agent call started (call), in a turn that's under way
@@ -58,7 +59,7 @@ export class Subagents {
     const stopped = new Map<string, ToolStep>();
     for (const message of messages) {
       for (const step of message.steps ?? []) {
-        if (step.type !== 'tool' || !step.agent?.background || step.agent.state !== 'working') continue;
+        if (!StepKinds.isTool(step) || !step.agent?.background || step.agent.state !== 'working') continue;
         const { activity: _activity, ...agent } = step.agent;
         stopped.set(step.id, { ...step, agent: { ...agent, state: 'stopped' } });
       }
@@ -81,7 +82,7 @@ export class Subagents {
     const subagents: Subagent[] = [];
     for (const step of steps) {
       if (step.parent) byCall.get(step.parent)?.steps.push(step);
-      if (step.type !== 'tool' || !Subagents.isAgentCall(step)) continue;
+      if (!StepKinds.isTool(step) || !Subagents.isAgentCall(step)) continue;
       const subagent: Subagent = { call: step, steps: [], ...(step.parent && { parent: step.parent }), live, state: Subagents.agentState(step, live) };
       byCall.set(step.id, subagent);
       subagents.push(subagent);

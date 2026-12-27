@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useState, type RefCallback } from 'react';
 import { RowPlace } from './rowPlace';
 
 // Keeps the rows of the Events tab's table that you read where they are as others come in over them
@@ -10,21 +10,21 @@ export class TablePlace {
   private static readonly ROWS = '[data-event]';
   private static readonly OPEN_ROW = '[data-event]:has([aria-expanded="true"])';
 
-  private scroller: HTMLElement | null = null;
+  private scroller?: HTMLElement;
   // How wide that was when its rows were last put in place, in px, and where the row that stays was.
   private width = 0;
-  private held: RowPlace | null = null;
+  private held?: RowPlace;
 
   // One for the component that calls it, whose table lists events, with the one whose ID is openId
   // open.
-  static useTablePlace(events: readonly unknown[], openId: string | null) {
+  static useTablePlace(events: readonly unknown[], openId?: string) {
     const [place] = useState(() => new TablePlace());
     useLayoutEffect(() => place.keep(), [place, events, openId]);
     return place;
   }
 
   // The ref of the element that scrolls. When that changes size, its rows can change height.
-  readonly ref = (scroller: HTMLElement | null) => {
+  readonly ref: RefCallback<HTMLElement> = (scroller) => {
     if (!scroller) return;
     this.scroller = scroller;
     const observer = new ResizeObserver(() => this.keep());
@@ -55,7 +55,7 @@ export class TablePlace {
 
   // Has the open row stay, or else the first in sight, each where it is now.
   private chooseRow() {
-    this.held = null;
+    this.held = undefined;
     this.hold();
     if (!this.held) this.holdFirstInSight();
   }
