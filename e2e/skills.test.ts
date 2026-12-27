@@ -26,12 +26,19 @@ const BESIDE = 1100;
 
 // What shows a folder's absolute path, which holds the test's temporary folder, so it
 // changes from one run to the next, and would show this machine's: a skill's folder in
-// its details, and the lines of Add skills and Remove that name a folder.
-const PATHS = { selector: 'p', name: /[\\/]/ };
+// its details and on its page, and the lines of Add skills and Remove that name a folder.
+const PATHS = { selector: 'p, dd', name: /[\\/]/ };
 
-// The instructions in a system skill's SKILL.md, which change with the app's own plugin,
-// not with what these tests check.
-const INSTRUCTIONS = { selector: 'pre' };
+// A skill's Read SKILL.md, in its details, which open with it.
+const READ = { selector: 'button', name: 'Read SKILL.md' };
+
+// The heading of the compost skill's page, which Read SKILL.md opens.
+const SKILL_PAGE = { selector: 'h1', name: 'compost' };
+
+// What a system skill's details say of the instructions in its SKILL.md, the sections they
+// have and how long they are, which change with the app's own plugin, not with what these
+// tests check.
+const INSTRUCTIONS = { selector: 'aside li, aside dd', name: /./ };
 
 // A skill's SKILL.md: its name and what it's for, then its instructions.
 function skillFile(name: string, description: string, instructions: string) {
@@ -42,7 +49,7 @@ function skillFile(name: string, description: string, instructions: string) {
 // compost skill and the seeds skill at its top, and two copies of the rota skill, Claude
 // Code's in .claude/skills and another for a plugin.
 function library(folders: AppFolders) {
-  folders.write(['library', 'compost', 'SKILL.md'], skillFile('compost', "Turn the garden's scraps into compost, step by step.", '# Compost\n\nLayer greens and browns.'));
+  folders.write(['library', 'compost', 'SKILL.md'], skillFile('compost', "Turn the garden's scraps into compost, step by step.", '# Compost\n\nLayer greens and browns.\n\n## Greens\n\nKitchen scraps and **grass cuttings**.\n\n## Browns\n\n- Dry leaves\n- Torn card'));
   folders.write(['library', 'seeds', 'SKILL.md'], skillFile('seeds', 'Keep track of which seeds are sown in which bed.', '# Seeds\n\nNote the bed and the date.'));
   folders.write(['library', '.claude', 'skills', 'rota', 'SKILL.md'], skillFile('rota', 'Draw up the hose rota for the beds.', '# Rota\n\nOne household a day.'));
   folders.write(['library', 'plugin', 'rota', 'SKILL.md'], skillFile('rota', 'Draw up the hose rota for the beds.', '# Rota\n\nOne household a day.'));
@@ -222,7 +229,7 @@ test("a skill's row opens its details beside the list", { timeout: TIMEOUT }, as
 
   // When
   await app.click({ selector: 'button', name: /^compost/ });
-  await app.find('Instructions (SKILL.md)');
+  await app.find(READ);
 
   // Then
   Screenshots.check({ 'skills-details': await app.screenshot({ mask: [PATHS] }) });
@@ -236,7 +243,7 @@ test("in a window too narrow for both, a skill's details cover the list", { time
 
   // When
   await app.click({ selector: 'button', name: /^compost/ });
-  await app.find('Instructions (SKILL.md)');
+  await app.find(READ);
 
   // Then
   Screenshots.check({ 'skills-details-narrow': await app.screenshot({ mask: [PATHS] }) });
@@ -247,11 +254,11 @@ test("Escape closes a skill's details that cover the list, with the focus back o
   const app = await skillsPage(t);
   await addLibrary(app);
   await app.click({ selector: 'button', name: /^compost/ });
-  await app.find('Instructions (SKILL.md)');
+  await app.find(READ);
 
   // When
   await app.press('Escape');
-  await app.waitUntilGone('Instructions (SKILL.md)');
+  await app.waitUntilGone(READ);
 
   // Then
   const { focused } = await app.find({ selector: 'button', name: /^compost/ });
@@ -263,15 +270,47 @@ test("Escape closes details that cover the list with the focus outside them too,
   const app = await skillsPage(t);
   await addLibrary(app);
   await app.click({ selector: 'button', name: /^compost/ });
-  await app.find('Instructions (SKILL.md)');
+  await app.find(READ);
   await app.click({ selector: 'nav button', name: 'Skills' });
 
   // When
   await app.press('Escape');
-  await app.waitUntilGone('Instructions (SKILL.md)');
+  await app.waitUntilGone(READ);
 
   // Then
   Screenshots.check({ 'skills-added': await app.screenshot() });
+});
+
+test("Read SKILL.md opens a skill's instructions on a page of their own, in the list's place", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await app.resize(BESIDE, 600);
+  await addLibrary(app);
+  await app.click({ selector: 'button', name: /^compost/ });
+
+  // When
+  await app.click(READ);
+  await app.find(SKILL_PAGE);
+
+  // Then
+  Screenshots.check({ 'skills-skill-page': await app.screenshot({ mask: [PATHS] }) });
+});
+
+test("Escape goes back from a skill's page to its details, with the focus on Read SKILL.md", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await app.resize(BESIDE, 600);
+  await addLibrary(app);
+  await app.click({ selector: 'button', name: /^compost/ });
+  await app.click(READ);
+  await app.find(SKILL_PAGE);
+
+  // When
+  await app.press('Escape');
+  await app.waitUntilGone(SKILL_PAGE);
+
+  // Then
+  await app.waitForFocus(READ);
 });
 
 test('in the narrowest window, what the page says of its skills goes under its search and Add skills', { timeout: TIMEOUT }, async (t) => {
@@ -341,7 +380,7 @@ test("a project's own skills are listed beside yours, by name, each ending with 
   Screenshots.check({ 'skills-project-skills': await app.screenshot() });
 });
 
-test("a project skill's details say where Claude loads it, and its Remove says to delete its folder instead", { timeout: TIMEOUT }, async (t) => {
+test("a project skill's details say which project it's in, and its Remove says to delete its folder instead", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await skillsPageWithProject(t);
   await app.resize(BESIDE, 600);

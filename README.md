@@ -67,7 +67,7 @@ When Claude starts subagents, the agent map shows them all, with any subagents t
 
 ### Skills
 
-The Skills page gathers the skills you've found on your local machine, each a folder with a SKILL.md in it, and shows each one's description, where Claude uses it and its instructions. Beside them, by name, it lists each project's own skills, those in its `.claude/skills`, which Claude Code loads in that project's sessions, on the local machine, in a container or on an SSH host, each ending its row with its project's name. Add skills searches a folder, and the folders in it, for more, and lists each skill once, even when a repository keeps a copy of it for each AI tool, adding the copy made for Claude Code.
+The Skills page gathers the skills you've found on your local machine, each a folder with a SKILL.md in it, and shows each one's description, the sections of its instructions, and its folder and files. Read SKILL.md opens its instructions on a page of their own, drawn from their Markdown, with an outline of their sections. Beside them, by name, it lists each project's own skills, those in its `.claude/skills`, which Claude Code loads in that project's sessions, on the local machine, in a container or on an SSH host, each ending its row with its project's name. Add skills searches a folder, and the folders in it, for more, and lists each skill once, even when a repository keeps a copy of it for each AI tool, adding the copy made for Claude Code.
 
 Under the text box, the + menu's Skills installs any of them in that session. Claude gets it at once, even in a session it's already working in, so its slash command works straight away. A session in a container or on an SSH host can't reach the skills on the local machine, so there it has only the project's own skills, those on that host and the ones that come with Floqix.
 
@@ -77,7 +77,7 @@ A server's details remove it from Claude Code, for every session, after asking: 
 
 The Plugins tab lists the plugins installed in Claude Code, each enabled or disabled, with the ones built into Claude Code folded away. A plugin's details say what it's for and what it gives Claude: its skills, commands, subagents, hooks and MCP servers. From there you can disable or enable it, or uninstall it after Floqix asks, for every session Claude Code starts from then on. A plugin your organization manages can't be changed, and one built into Claude Code can't be uninstalled.
 
-![The Skills page on its Skills tab, beside the MCP servers and Plugins tabs: five skills in a list, and the details of one, write-tests, with its description, where Claude uses it, and its SKILL.md.](docs/images/skills.png)
+![The Skills page on its Skills tab, beside the MCP servers and Plugins tabs: five skills in a list, and the details of one, write-tests, with Read SKILL.md, its description, the sections of its instructions, and its folder and files.](docs/images/skills.png)
 
 ### Tasks
 
