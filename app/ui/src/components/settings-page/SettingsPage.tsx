@@ -1,12 +1,11 @@
 import { ColumnArea } from '@/lib/columnArea';
+import type { SettingsTab } from '@/lib/settings-tabs/settingsTab';
+import { SettingsPageTabs } from '@/lib/settings-tabs/settingsPageTabs';
 import { InDevelopmentTab } from './components/in-development-tab/InDevelopmentTab';
 import { ProjectAccessTab } from './components/project-access-tab/ProjectAccessTab';
 import { SettingsTabs } from './components/SettingsTabs';
 import { UpdatesTab } from './components/updates-tab/UpdatesTab';
 import { UsageTab } from './components/usage-tab/UsageTab';
-
-// The Settings page's tabs.
-export type SettingsTab = 'updates' | 'usage' | 'project-access' | 'in-development';
 
 // The Settings page, which the sidebar's Settings row opens in the chat's place, as the
 // Skills and Performance rows open theirs: "Settings", then its tabs, listed down its left
@@ -43,10 +42,10 @@ export function SettingsPage({ tab, onOpenTab }: SettingsPageProps) {
             <SettingsTabs open={tab} onOpen={onOpenTab} />
           </div>
           <div className="min-w-0 flex-1">
-            {tab === 'updates' && <UpdatesTab />}
-            {tab === 'usage' && <UsageTab />}
-            {tab === 'project-access' && <ProjectAccessTab />}
-            {tab === 'in-development' && <InDevelopmentTab />}
+            {tab === SettingsPageTabs.UPDATES && <UpdatesTab />}
+            {tab === SettingsPageTabs.USAGE && <UsageTab />}
+            {tab === SettingsPageTabs.PROJECT_ACCESS && <ProjectAccessTab />}
+            {tab === SettingsPageTabs.IN_DEVELOPMENT && <InDevelopmentTab />}
           </div>
         </div>
       </div>

@@ -3,6 +3,7 @@
 // ReportArtifactTool, checked and read as the artifact.
 import path from 'node:path';
 import type { Artifact, CommitArtifact, PreviewArtifact, PullRequestArtifact } from '../../bridge.ts';
+import type { ToolInput } from '../../interfaces/ToolInput.ts';
 
 export class ArtifactReport {
   // What a report that can't be shown is missing, or has wrong, for Claude to fix.
@@ -45,7 +46,7 @@ export class ArtifactReport {
   static read(input: unknown): Artifact | string {
     if (typeof input !== 'object' || input === null || Array.isArray(input)) return ArtifactReport.NOT_AN_OBJECT;
     // The tool's arguments, as Claude wrote them: each field is checked below before use.
-    const fields = input as Record<string, unknown>;
+    const fields = input as ToolInput;
     const title = ArtifactReport.line(fields.title, ArtifactReport.TITLE_MAX);
     const branch = ArtifactReport.line(fields.branch, ArtifactReport.NAME_MAX);
     const folder = ArtifactReport.absolutePath(fields.folder);

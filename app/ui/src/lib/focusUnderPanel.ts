@@ -8,11 +8,9 @@ export class FocusUnderPanel {
   // was in what's covered, such as the row that opened the panel, so the keyboard goes on
   // in the panel. It stays on the chat's button for the panel when you clicked that. Once
   // the panel no longer covers it, what had the focus gets it back, unless you took the
-  // focus elsewhere meanwhile. Neither scrolls to what gets the focus: the panel is still
-  // sliding in, and scrolled to, what it covers would move aside, and stay there if you
-  // closed the panel before it was in place. When nothing covered had it, the panel only
-  // gives it up, which the chat's text box then takes (see
-  // PermissionPromptFocus.useReturnToBox).
+  // focus elsewhere meanwhile. Neither scrolls to what gets the focus, so what the panel
+  // covers stays scrolled as you left it. When nothing covered had it, the panel only gives
+  // it up, which the chat's text box then takes (see PermissionPromptFocus.useReturnToBox).
   static useFocusUnderPanel(covers: boolean, panel: RefObject<HTMLElement | null>) {
     useEffect(() => {
       const cover = panel.current;

@@ -24,7 +24,10 @@ const SLIDE =
 // it takes no room, and nothing in it takes focus or the pointer. As it closes, it slides
 // out past its other edge while what's beside it widens into its room, and back as it
 // opens: only then, so a drag of its edge or a window that changes width moves it at
-// once. A parent that doesn't clip it shows it sliding past that edge.
+// once. A parent that doesn't clip it shows it sliding past that edge. One that clips it
+// does so with overflow-clip, not overflow-hidden, which still scrolls to what gets the
+// focus in the panel, as Tab gives it: close the panel before it has slid in, and what's
+// beside it would stay scrolled out of view.
 //
 // A panel can be sized differently at times, as the chat's side panel is while it shows
 // a preview: each sizing has a storageKey of its own, under which its own width is

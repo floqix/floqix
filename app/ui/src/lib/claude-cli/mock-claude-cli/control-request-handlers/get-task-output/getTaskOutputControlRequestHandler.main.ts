@@ -1,14 +1,15 @@
 // Answers with what a command in the background printed, when the mock's script says (see
 // MockScript).
+import type { CommandOutputs } from '../../interfaces/CommandOutputs.main.ts';
 import { ControlRequestHandler } from '../controlRequestHandler.main.ts';
 import type { ControlRequestInput } from '../controlRequestInput.main.ts';
 import { ControlRequestOutput } from '../controlRequestOutput.main.ts';
 import { GetTaskOutputControlRequestInput } from './getTaskOutputControlRequestInput.main.ts';
 
 export class GetTaskOutputControlRequestHandler extends ControlRequestHandler {
-  private readonly outputs: Record<string, string>;
+  private readonly outputs: CommandOutputs;
 
-  constructor(outputs: Record<string, string>) {
+  constructor(outputs: CommandOutputs) {
     super();
     this.outputs = outputs;
   }
