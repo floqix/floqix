@@ -13,7 +13,7 @@ export class HealthRequestHandler extends RequestHandler {
   private readonly connection: Listener;
 
   // For connection, on a server that checks its host's health (health), if it does.
-  constructor(health: HostHealth | undefined, connection: Listener) {
+  constructor(connection: Listener, health?: HostHealth) {
     super();
     this.health = health;
     this.connection = connection;

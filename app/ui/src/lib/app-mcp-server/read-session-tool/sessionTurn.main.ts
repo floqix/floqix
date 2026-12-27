@@ -25,7 +25,7 @@ export class SessionTurn {
   // All that's in it, in the order it came.
   private readonly entries: TurnEntry[];
 
-  private constructor(number: number, messages: ChatMessage[], steps: Step[] | undefined) {
+  private constructor(number: number, messages: ChatMessage[], steps?: Step[]) {
     this.number = number;
     this.startedAt = messages[0]?.at;
     this.underWay = steps !== undefined;

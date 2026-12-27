@@ -37,7 +37,7 @@ export class StdioCommandHandler extends CommandHandler {
     const health = new HostHealth(new RealHealthChecks({ memory: false }), eventBus, ServerLog.write);
     // The app's own host server, so it has no version of its own to tell the app, and is updated
     // with the app rather than by itself.
-    new Connection(process.stdin, process.stdout, processes, ServerLog.write, undefined, ServerSettings.KIND, '', health, undefined, busEvents);
+    new Connection(process.stdin, process.stdout, processes, ServerLog.write, { kind: ServerSettings.KIND, version: '', health, busEvents });
     StopSignals.onStop(async () => {
       await processes.shutdown();
       busEvents.close();

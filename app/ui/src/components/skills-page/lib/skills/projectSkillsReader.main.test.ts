@@ -7,7 +7,7 @@ import { ProjectSkillsReader } from './projectSkillsReader.main.ts';
 
 // A host that says skills are in each project there, or can't say, as one whose host server is
 // from before it could read them (skills undefined).
-function hostWith(skills: { folder: string; text: string; files: string[] }[] | undefined) {
+function hostWith(skills?: { folder: string; text: string; files: string[] }[]) {
   return {
     projectSkills: () => (skills ? Promise.resolve(skills) : Promise.reject(new Error('The host server has no method called projectSkills.'))),
   };

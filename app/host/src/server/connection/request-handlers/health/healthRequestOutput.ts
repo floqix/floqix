@@ -7,12 +7,12 @@ export class HealthRequestOutput extends RequestOutput {
   readonly result: Requests['health']['result'] | Promise<Requests['health']['result']>;
 
   // Without a report, the checks haven't found anything yet.
-  constructor(report: HealthReport | undefined | Promise<HealthReport | undefined>) {
+  constructor(report?: HealthReport | Promise<HealthReport | undefined>) {
     super();
     this.result = report instanceof Promise ? report.then(HealthRequestOutput.resultOf) : HealthRequestOutput.resultOf(report);
   }
 
-  private static resultOf(report: HealthReport | undefined) {
+  private static resultOf(report?: HealthReport) {
     return report ? { report } : {};
   }
 }

@@ -81,7 +81,7 @@ export class LoginEnvironment {
   }
 
   // Ends a shell that timed out, whose process is pid, with all it started.
-  private static endGroup(pid: number | undefined) {
+  private static endGroup(pid?: number) {
     if (pid === undefined) return;
     try {
       process.kill(-pid, 'SIGKILL');

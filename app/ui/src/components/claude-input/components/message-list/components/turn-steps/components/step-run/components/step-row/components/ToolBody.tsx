@@ -1,6 +1,6 @@
 // Adapted from the reference design's opened tool call; see THIRD_PARTY_NOTICES.md.
 // Modified from the original: written for the steps this app keeps (see
-// src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts), with what a tool was called with in
+// src/components/claude-input/lib/tab-claude-manager/tab-claude/claude-steps/claudeSteps.main.ts), with what a tool was called with in
 // one colour rather than coloured as code, and a tool's answer always shown as text.
 
 import { CutPayloadNote } from '@/components/claude-input/lib/cutPayloadNote';

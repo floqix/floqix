@@ -15,7 +15,7 @@ export class LatestChange {
   //
   // An answer that couldn't go leaves the change waiting for another. One that's held until it's
   // the session's turn to run counts for nothing once Claude has dropped what it was to.
-  static of(latest: AskedChange | undefined, requests: PermissionRequest[], givenAnswers: GivenAnswers): AskedChange | undefined {
+  static of(requests: PermissionRequest[], givenAnswers: GivenAnswers, latest?: AskedChange): AskedChange | undefined {
     const [first] = givenAnswers.toAsk(requests).filter((request) => !request.questions);
     if (first?.change && !givenAnswers.isOnItsWay(first.id)) {
       const isKnown = latest?.id === first.id && latest.state === 'waiting';
@@ -28,7 +28,7 @@ export class LatestChange {
 
   // The latest change (latest) once you've answered (decision) the request with the ID id, which
   // may be about something else.
-  static answered(latest: AskedChange | undefined, id: string, decision: PermissionDecision): AskedChange | undefined {
+  static answered(id: string, decision: PermissionDecision, latest?: AskedChange): AskedChange | undefined {
     if (latest?.id !== id) return latest;
     return { ...latest, state: decision === 'deny' ? 'denied' : 'allowed' };
   }

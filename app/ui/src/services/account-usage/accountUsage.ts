@@ -4,7 +4,7 @@ import { ChangeNotifier } from '@/lib/changeNotifier';
 import { SavedPlanUsage } from './savedPlanUsage';
 
 // How much of your Claude plan is used, as the newest report of it in any chat's answers
-// said (see UsageLimits in src/components/claude-input/lib/tab-claude/usageLimits.main.ts),
+// said (see UsageLimits in src/components/claude-input/lib/tab-claude-manager/tab-claude/usageLimits.main.ts),
 // or undefined until an answer has brought one. One reading for the whole app, as the
 // plan is the account's: the indicator under every chat's text box, the banner over the
 // chat and Settings' Usage tab show the same one. It's kept in the page's localStorage
@@ -45,7 +45,7 @@ export class AccountUsage {
 
   // Takes the reading an answer brought (usage), when it's newer than the one kept: a
   // chat that hasn't run for a while still carries the reading of its last turn.
-  report(usage: PlanUsage | undefined) {
+  report(usage?: PlanUsage) {
     if (!usage || (this.current && usage.readAt <= this.current.readAt)) return;
     this.current = usage;
     SavedPlanUsage.write(usage);
@@ -54,9 +54,9 @@ export class AccountUsage {
 
   // Draws the component that calls it again when the next of a reading's limits to reset
   // does (see nextReset).
-  private static useRedrawAtNextReset(reading: PlanUsage | undefined) {
+  private static useRedrawAtNextReset(reading?: PlanUsage) {
     const [, setNow] = useState(0);
-    const next = AccountUsage.nextReset(reading, Date.now());
+    const next = AccountUsage.nextReset(Date.now(), reading);
     useEffect(() => {
       if (next === undefined) return undefined;
       const timer = setTimeout(() => setNow(Date.now()), Math.min(next - Date.now(), AccountUsage.LONGEST_WAIT));
@@ -66,7 +66,7 @@ export class AccountUsage {
 
   // When the first of a reading's limits still to reset after now resets (a Date.now()
   // time), or undefined when none will.
-  private static nextReset(reading: PlanUsage | undefined, now: number) {
+  private static nextReset(now: number, reading?: PlanUsage) {
     const coming = (reading?.limits ?? []).flatMap((limit) => (limit.resetsAt && limit.resetsAt > now ? [limit.resetsAt] : []));
     return coming.length > 0 ? Math.min(...coming) : undefined;
   }

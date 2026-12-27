@@ -25,7 +25,7 @@ export class DialogFocus {
   // Gives focus back as the dialog closes: to first while it's there, then, unless
   // toPrompt, to what had keyboard focus as the dialog opened, or else to fallback, and
   // when none of them is there, to the text box of the chat on screen.
-  giveBack(first: HTMLElement | null | undefined, fallback: HTMLElement | null | undefined, toPrompt: boolean) {
+  giveBack(toPrompt: boolean, first?: HTMLElement | null, fallback?: HTMLElement | null) {
     const back = [first, ...(toPrompt ? [] : [this.returnTo, fallback])].find((element) => element?.isConnected);
     (back ?? DialogFocus.shownPrompt())?.focus();
   }

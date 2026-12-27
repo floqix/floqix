@@ -91,7 +91,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     connection: HostConnection,
     name: string,
     args: string[],
-    cwd: string | undefined,
+    cwd?: string,
     { links = false, plugin, claude, left }: { links?: boolean; plugin?: Record<string, string>; claude?: ClaudeProgram; left?: HostClaudeProgress } = {},
   ) {
     super();

@@ -32,7 +32,7 @@ export class HostChecks {
   private readonly health: HostHealth | undefined;
   private readonly signInNow: SignIn;
 
-  private constructor(listing: HostListing, health: HostHealth | undefined, signInNow: SignIn) {
+  private constructor(listing: HostListing, signInNow: SignIn, health?: HostHealth) {
     this.listing = listing;
     this.health = health;
     this.signInNow = signInNow;
@@ -40,13 +40,13 @@ export class HostChecks {
 
   // What's checked of the host that listing is of, from how it is (health), once the app has
   // heard, and where Claude's sign-in there stands (signIn).
-  static of(listing: HostListing, health: HostHealth | undefined, signIn: SignIn = {}): HostCheck[] {
-    return new HostChecks(listing, health, signIn).all();
+  static of(listing: HostListing, health?: HostHealth, signIn: SignIn = {}): HostCheck[] {
+    return new HostChecks(listing, signIn, health).all();
   }
 
   // What the host server of a host with health is too old to say, once it has answered: anything
   // of its health checks, or what each of them found.
-  static unsaidBy(health: HostHealth | undefined): 'checks' | 'results' | undefined {
+  static unsaidBy(health?: HostHealth): 'checks' | 'results' | undefined {
     if (health?.status !== 'healthy' && health?.status !== 'unhealthy' && health?.status !== 'unknown') return undefined;
     if (health.checkedAt === undefined) return health.checking ? undefined : 'checks';
     return health.results ? undefined : 'results';

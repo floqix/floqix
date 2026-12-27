@@ -14,7 +14,7 @@ export class MachineWords {
 
   // The machine, by its name in the app: "container on build-box" or "SSH host gpu-1" for a
   // host, or the local machine for none.
-  static of(host: Host | undefined) {
+  static of(host?: Host) {
     if (!host) return MachineWords.LOCAL_MACHINE;
     if (host.linux) return `SSH host ${host.name}`;
     const local = host.reach !== undefined && HostLine.isLocalMachine(host.reach);

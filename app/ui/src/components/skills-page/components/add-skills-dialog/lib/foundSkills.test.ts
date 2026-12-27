@@ -29,7 +29,7 @@ function search() {
 
 test('a skill found in several folders is one skill, with its copies in the order found', () => {
   // Given
-  const skills = new FoundSkills(search(), [], undefined, new Map());
+  const skills = new FoundSkills(search(), [], new Map());
 
   // When
   const groups = skills.groups.map((group) => [group.name, group.copies.map((copy) => copy.relativePath)]);
@@ -47,7 +47,7 @@ test('a skill is held back when a copy of it is in the list, or another skill th
   const added = [found('deploy', 'two'), found('lint', 'elsewhere')];
 
   // When
-  const skills = new FoundSkills(search(), added, undefined, new Map());
+  const skills = new FoundSkills(search(), added, new Map());
 
   // Then
   assert.deepEqual(skills.groups.map((group) => group.holdback), ['in-list', 'same-name']);
@@ -58,7 +58,7 @@ test('the skills nothing holds back start checked', () => {
   const added = [found('lint', 'elsewhere')];
 
   // When
-  const skills = new FoundSkills(search(), added, undefined, new Map());
+  const skills = new FoundSkills(search(), added, new Map());
 
   // Then
   assert.deepEqual(skills.groups.map((group) => skills.isChecked(group)), [true, false]);
@@ -70,7 +70,7 @@ test('a skill adds its copy in the list, else the one picked, else the first', (
   const picked = new Map([['deploy', 'C:\\searched\\one\\deploy']]);
 
   // When
-  const skills = new FoundSkills(search(), added, undefined, picked);
+  const skills = new FoundSkills(search(), added, picked);
 
   // Then
   assert.deepEqual(skills.groups.map((group) => skills.copyOf(group).relativePath), ['one\\deploy', 'tools\\lint']);
@@ -79,7 +79,7 @@ test('a skill adds its copy in the list, else the one picked, else the first', (
 test('Add adds the copy of each skill checked, and none that is in the list', () => {
   // Given
   const added = [found('lint', 'tools')];
-  const skills = new FoundSkills(search(), added, new Set(['deploy', 'lint']), new Map());
+  const skills = new FoundSkills(search(), added, new Map(), new Set(['deploy', 'lint']));
 
   // When
   const chosen = skills.chosen();
@@ -90,7 +90,7 @@ test('Add adds the copy of each skill checked, and none that is in the list', ()
 
 test('unchecking a skill leaves the others checked as they were', () => {
   // Given
-  const skills = new FoundSkills(search(), [], undefined, new Map());
+  const skills = new FoundSkills(search(), [], new Map());
 
   // When
   const checked = skills.checkedWith('deploy', false);

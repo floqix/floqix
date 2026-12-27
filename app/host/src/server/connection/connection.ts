@@ -3,15 +3,12 @@
 // What each request asks for is RequestHandlers' to do. It's the listener of the processes
 // it follows, which send it their events.
 import type { Readable, Writable } from 'node:stream';
-import type { BusEventStore } from '../../busEventStore.ts';
-import type { HostServerUpdate } from '../../host-server-update/hostServerUpdate.ts';
-import type { HostHealth } from '../../hostHealth.ts';
 import { IncomingLines } from '../../incomingLines.ts';
 import type { Listener } from '../../interfaces/Listener.ts';
-import type { Pairing } from '../../pairing.ts';
 import type { Processes } from '../../processes/processes.ts';
-import type { HostKind, Response } from '../../protocol.ts';
+import type { Response } from '../../protocol.ts';
 import { Refusal } from '../../refusal.ts';
+import type { ConnectionOptions } from './ConnectionOptions.ts';
 import { IncomingRequest } from './incomingRequest.ts';
 import { InvalidRequest } from './invalidRequest.ts';
 import { RequestHandlers } from './request-handlers/requestHandlers.ts';
@@ -34,24 +31,11 @@ export class Connection implements Listener {
 
   // Serves one connection: answers the requests that come in on input, a line each, in the
   // order they come (see protocol.ts for those that take longer), on output, which is the same
-  // stream for a socket, on a server that runs on kind, at version, and checks its host's
-  // health (health), updates itself (update) and stores the events that its event bus receives
-  // (busEvents), if it does.
-  constructor(
-    input: Readable,
-    output: Writable,
-    processes: Processes,
-    log: (message: string) => void,
-    pairing: Pairing | undefined,
-    kind: HostKind,
-    version: string,
-    health?: HostHealth,
-    update?: HostServerUpdate,
-    busEvents?: BusEventStore,
-  ) {
+  // stream for a socket, on the server that options says.
+  constructor(input: Readable, output: Writable, processes: Processes, log: (message: string) => void, options: ConnectionOptions) {
     this.output = output;
     this.log = log;
-    this.requests = new RequestHandlers(processes, this, log, pairing, kind, version, health, update, busEvents);
+    this.requests = new RequestHandlers(processes, this, log, options);
     log('a connection opened');
 
     input.setEncoding('utf8');
@@ -67,7 +51,7 @@ export class Connection implements Listener {
     });
     input.on('close', () => {
       processes.detachAll(this);
-      health?.leave(this);
+      options.health?.leave(this);
       log('a connection closed');
     });
     // A connection that breaks closes, which is all that's done about it.

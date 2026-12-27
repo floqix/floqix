@@ -88,7 +88,7 @@ export class HostHealth {
 
   // Takes asker in, with the claude it gives. What was found before the first one came may no
   // longer hold, so it's forgotten.
-  private admit(asker: object, claude: ClaudeProgram | undefined) {
+  private admit(asker: object, claude?: ClaudeProgram) {
     this.claude = claude;
     if (this.askers.size === 0) {
       this.found = undefined;
