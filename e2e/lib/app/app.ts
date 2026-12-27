@@ -4,6 +4,7 @@ import { AppProcess } from './app-process/appProcess.ts';
 import type { DevTools } from './dev-tools/devTools.ts';
 import { FilePicker } from './filePicker.ts';
 import type { AppOptions } from '../interfaces/AppOptions.ts';
+import type { Box, Crop } from '../interfaces/Crop.ts';
 import type { Modifiers } from './interfaces/Modifiers.ts';
 import type { Screenshot } from '../interfaces/Screenshot.ts';
 import { Keyboard } from './keyboard.ts';
@@ -86,24 +87,43 @@ export class App {
   // that changes from one run to the next, as is every time the app measured and marks so
   // (MEASURED_TIMES). withoutScrollbars leaves the scrollbars out,
   // where how long one is depends on what differs from one machine to the next, such as a
-  // path below what shows.
+  // path below what shows. crops says what the test cuts from it for the components'
+  // screenshots/ folders (see Crop), which it measures here, as the page shows it.
   //
   // The page is then drawn in the narrowest window too, as high as this one, for the same of
   // it there, so every screen a test reaches is checked at that width, and then as it was.
-  async screenshot({ mask: asked = [], pointing = false, withoutScrollbars = false }: { mask?: Target[]; pointing?: boolean; withoutScrollbars?: boolean } = {}): Promise<Screenshot> {
+  async screenshot({ mask: asked = [], pointing = false, withoutScrollbars = false, crops: askedCrops = [] }: { mask?: Target[]; pointing?: boolean; withoutScrollbars?: boolean; crops?: Crop[] } = {}): Promise<Screenshot> {
     const mask = [...asked, App.MEASURED_TIMES];
     if (!pointing) await this.moveMouseAway();
     const png = await this.waitFor('the page to stop changing', 500, this.screenshots.stillScreenshot(mask, withoutScrollbars));
     const problems = await this.layout.problems();
+    const crops = await Promise.all(askedCrops.map(async ({ component, name, of }) => ({ component, name, box: await this.boxAround(of) })));
     const { width, height } = this.size;
-    if (width === App.NARROWEST) return { png, problems };
+    if (width === App.NARROWEST) return { png, problems, crops };
     await this.resize(App.NARROWEST, height);
     const narrowest = {
       png: await this.waitFor('the page to stop changing in the narrowest window', 100, this.screenshots.stillScreenshot(mask, withoutScrollbars)),
       problems: await this.layout.problems(),
     };
     await this.resize(width, height);
-    return { png, problems, narrowest };
+    return { png, problems, narrowest, crops };
+  }
+
+  // The smallest box that holds all that targets point at, as the page shows it now.
+  // Fails when one of them doesn't show, as a crop of it would show something else.
+  private async boxAround(targets: Target[]): Promise<Box> {
+    const found = await Promise.all(
+      targets.map(async (target) => {
+        const element = await this.elements.locate(target);
+        if (!element) throw new Error(`${PageElements.describe(target)} doesn't show, so the screenshot can't be cropped to it.`);
+        return element;
+      }),
+    );
+    const left = Math.min(...found.map((each) => each.left));
+    const top = Math.min(...found.map((each) => each.top));
+    const right = Math.max(...found.map((each) => each.left + each.width));
+    const bottom = Math.max(...found.map((each) => each.top + each.height));
+    return { left, top, width: right - left, height: bottom - top };
   }
 
   // Waits until target shows on the page, and says where it is.
