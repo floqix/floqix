@@ -9,6 +9,7 @@ import type { InitializeReply } from '../../../../../lib/claude-client/interface
 import type { PluginsReply } from '../../../../../lib/claude-client/interfaces/PluginsReply.main.ts';
 import type { SettingsReply } from '../../../../../lib/claude-client/interfaces/SettingsReply.main.ts';
 import { SlashCommandReplies } from '../slashCommandReplies.main.ts';
+import type { JsonObject } from '../../../../../lib/interfaces/JsonObject.ts';
 
 export class CustomizationReplies {
   // Where claude says a skill in the project's own .claude/skills comes from.
@@ -97,7 +98,7 @@ export class CustomizationReplies {
   }
 
   // An object claude gave (value), or an empty one when it isn't an object.
-  private static objectOf(value: unknown): Record<string, unknown> {
+  private static objectOf(value: unknown): JsonObject {
     return typeof value === 'object' && value !== null ? { ...value } : {};
   }
 }

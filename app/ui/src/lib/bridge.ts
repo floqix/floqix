@@ -96,6 +96,7 @@ export type { PermissionAnswer } from './interfaces/PermissionAnswer.ts';
 
 export type { AskedQuestion } from './interfaces/AskedQuestion.ts';
 export type { QuestionOption } from './interfaces/QuestionOption.ts';
+export type { QuestionsReply } from './interfaces/QuestionsReply.ts';
 export type { QuestionsAnswer } from './interfaces/QuestionsAnswer.ts';
 export type { QuestionAnswers } from './interfaces/QuestionAnswers.ts';
 
