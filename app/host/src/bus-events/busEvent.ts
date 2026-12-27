@@ -4,6 +4,7 @@
 // extend it too. All its subscribers get the same event, so its fields are read-only. The
 // events of a process, which the app gets, are another thing (see ProcessEvent in
 // interfaces/).
+import type { BusEventMetadata } from '../interfaces/BusEventMetadata.ts';
 import { NoRetention } from './retention/noRetention.ts';
 import type { Retention } from './retention/retention.ts';
 
@@ -21,7 +22,7 @@ export abstract class BusEvent {
   // The event's details, as JSON can hold them, for whoever looks at them once it's gone (see
   // BusEventStore): the fields that its class adds to those here. A class overrides this when one
   // of its fields isn't data, or reads better another way.
-  metadata(): Record<string, unknown> {
+  metadata(): BusEventMetadata {
     const { occurredAt, retention, ...details }: BusEvent = this;
     return details;
   }

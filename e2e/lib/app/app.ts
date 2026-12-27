@@ -35,8 +35,9 @@ export class App {
   // of the title bar's buttons, even in the narrowest window, where nothing shows a tooltip
   // or lights up.
   private static readonly SIZE = { width: 800, height: 600 };
-  // How long something the app did took, such as a step of setting a host up, which it
-  // measures, so it differs from one run to the next (see MeasuredTime in the app).
+  // How long something the app did took, such as a step of setting a host up or "Worked for"
+  // over a reply, which it measures, so it differs from one run to the next (see
+  // MeasuredTime and WorkedFor in the app).
   private static readonly MEASURED_TIMES: Target = { selector: '[data-measured-time]' };
   private static readonly REST = { x: 400, y: 1 };
 

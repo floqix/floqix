@@ -12,14 +12,14 @@ export class CachingDecoder {
   private readonly decoder: InferenceSession;
   private readonly audioFeatures: Tensor;
   // The cache, by the names the decoder takes it in under.
-  private readonly cache: Record<string, Tensor> = {};
+  private readonly cache = new Map<string, Tensor>();
   private started = false;
 
   constructor(decoder: InferenceSession, audioFeatures: Tensor) {
     this.decoder = decoder;
     this.audioFeatures = audioFeatures;
     for (const name of decoder.inputNames.filter((input) => input.startsWith('past_key_values.'))) {
-      this.cache[name] = new Tensor('float32', new Float32Array(0), CachingDecoder.EMPTY);
+      this.cache.set(name, new Tensor('float32', new Float32Array(0), CachingDecoder.EMPTY));
     }
   }
 
@@ -28,7 +28,7 @@ export class CachingDecoder {
   async read(tokens: number[]): Promise<Float32Array[]> {
     const outputs = await this.decoder.run(
       {
-        ...this.cache,
+        ...Object.fromEntries(this.cache),
         encoder_hidden_states: this.audioFeatures,
         input_ids: new Tensor('int64', BigInt64Array.from(tokens, BigInt), [1, tokens.length]),
         use_cache_branch: new Tensor('bool', [this.started], [1]),
@@ -52,7 +52,7 @@ export class CachingDecoder {
 
   private updateCache(outputs: InferenceSession.ReturnType) {
     for (const [name, value] of Object.entries(outputs)) {
-      if (name.startsWith('present.')) this.cache[name.replace('present.', 'past_key_values.')] = value;
+      if (name.startsWith('present.')) this.cache.set(name.replace('present.', 'past_key_values.'), value);
     }
   }
 }

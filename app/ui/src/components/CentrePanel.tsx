@@ -1,4 +1,4 @@
-import { Activity, Profiler, useState, type CSSProperties, type ReactNode } from 'react';
+import { Activity, Profiler, useState, type ReactNode } from 'react';
 import { ClaudeInput } from '@/components/claude-input/ClaudeInput';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { CrashPanel, ErrorBoundary } from '@/components/common/error-boundary/ErrorBoundary';
@@ -14,6 +14,8 @@ import { SkillsPage } from '@/components/skills-page/SkillsPage';
 import { TaskPage } from '@/components/task-page/TaskPage';
 import { TasksPage } from '@/components/tasks-page/TasksPage';
 import type { Chat, Host, HostAddress, PermissionRequest, Project, ProjectFolderSettings, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
+import type { CentreHomeStyle } from '@/lib/interfaces/CentreHomeStyle';
+import type { TaskContents } from '@/lib/interfaces/TaskContents';
 import { TaskFields } from '@/lib/taskFields';
 import type { PanelPage } from '@/lib/panel-pages/panelPage';
 import { PanelPages } from '@/lib/panel-pages/panelPages';
@@ -24,7 +26,7 @@ import { SessionStore } from '@/services/session-store/sessionStore';
 // open: half-way between the sidebar's edge there and the panel's right edge, 8px in
 // from the window's (its mr-2). What the panel shows stays centred there in the window,
 // whatever the panels beside it do (see centre-column, in src/styles/centreColumn.css).
-const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
+const CENTRE_HOME: CentreHomeStyle = {
   '--centre-home': `calc((${SIDEBAR_WIDTH}px + 100vw - 8px) / 2)`,
 };
 
@@ -85,7 +87,7 @@ interface CentrePanelProps {
   onCreateAndStartTask: () => void;
   onCreateTaskNamed: (name: string) => void;
   onOpenTask: (id: number) => void;
-  onChangeTasks: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
+  onChangeTasks: (ids: number[], changes: Partial<TaskContents>) => void;
   onMoveTask: (id: number, overId: number) => void;
   onDeleteTasks: (ids: number[]) => void;
   onOpenTasks: () => void;

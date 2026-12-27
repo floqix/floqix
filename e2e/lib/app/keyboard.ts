@@ -9,19 +9,19 @@ type Key = { key: string; code: string; keyCode: number; text?: string };
 // others held, text typed as a keyboard's input method types it, and an image pasted.
 export class Keyboard {
   // The keys the tests press by name, as Chromium's own US layout has them.
-  private static readonly KEYS: Record<string, Key> = {
-    Enter: { key: 'Enter', code: 'Enter', keyCode: 13, text: '\r' },
-    Escape: { key: 'Escape', code: 'Escape', keyCode: 27 },
-    Tab: { key: 'Tab', code: 'Tab', keyCode: 9 },
-    Backspace: { key: 'Backspace', code: 'Backspace', keyCode: 8 },
-    Delete: { key: 'Delete', code: 'Delete', keyCode: 46 },
-    ArrowUp: { key: 'ArrowUp', code: 'ArrowUp', keyCode: 38 },
-    ArrowDown: { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40 },
-    ArrowLeft: { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37 },
-    ArrowRight: { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39 },
-    Home: { key: 'Home', code: 'Home', keyCode: 36 },
-    End: { key: 'End', code: 'End', keyCode: 35 },
-  };
+  private static readonly KEYS = new Map<string, Key>([
+    ['Enter', { key: 'Enter', code: 'Enter', keyCode: 13, text: '\r' }],
+    ['Escape', { key: 'Escape', code: 'Escape', keyCode: 27 }],
+    ['Tab', { key: 'Tab', code: 'Tab', keyCode: 9 }],
+    ['Backspace', { key: 'Backspace', code: 'Backspace', keyCode: 8 }],
+    ['Delete', { key: 'Delete', code: 'Delete', keyCode: 46 }],
+    ['ArrowUp', { key: 'ArrowUp', code: 'ArrowUp', keyCode: 38 }],
+    ['ArrowDown', { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40 }],
+    ['ArrowLeft', { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37 }],
+    ['ArrowRight', { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39 }],
+    ['Home', { key: 'Home', code: 'Home', keyCode: 36 }],
+    ['End', { key: 'End', code: 'End', keyCode: 35 }],
+  ]);
 
   // How often a keyboard repeats a key that's held down for about half a second.
   private static readonly REPEATS = 10;
@@ -62,7 +62,7 @@ export class Keyboard {
   }
 
   private async dispatch(name: string, modifiers: Modifiers, repeats: number) {
-    const key = Keyboard.KEYS[name] ?? Keyboard.character(name);
+    const key = Keyboard.KEYS.get(name) ?? Keyboard.character(name);
     const text = Keyboard.typed(key, modifiers);
     const pressed = { key: key.key, code: key.code, windowsVirtualKeyCode: key.keyCode, modifiers: Keyboard.held(modifiers) };
     const down = { type: text ? 'keyDown' : 'rawKeyDown', ...pressed, ...(text && { text, unmodifiedText: text }) };
