@@ -124,6 +124,7 @@ export type Answer = AnswerContent & {
 // ---- Asking you before Claude acts (see permissionRequests.main.ts) ---------------------
 
 export type { PermissionRequest } from './interfaces/PermissionRequest.ts';
+export type { ProposedChange } from './interfaces/ProposedChange.ts';
 
 // Your answer to a permission request: allow it this once ('allow'), allow it and the
 // same again for the rest of the session ('allow-session', see sessionAllowLabel),

@@ -20,7 +20,23 @@ const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 // How long Claude worked, once it has, which takes in how long the test took to answer.
 const WORKED_TIME = { name: /^\d+s$/, within: { name: /^Worked for \d+s$/ } };
 
-// The edit Claude asks to make, and what claude reports of it once made.
+// What notes.txt holds, in the folder Claude works in.
+const NOTES = `Garden committee, 28 November
+
+The harvest supper fed forty. Keep the long tables for next year.
+The tool shed goes up in March, beside the rain barrels.
+The beds share one compost heap from April.
+
+Problems so far:
+
+slugs in the lettuce,
+arguments over the long hose on weekends, and
+one bed left untended since June.
+
+The next meeting is on 5 December.
+`;
+
+// The edit Claude asks to make to it, and what claude reports of it once made.
 const EDIT = { file_path: 'notes.txt', old_string: 'one bed left untended since June.', new_string: 'every bed tended since the rota began.' };
 const EDITED = {
   details: {
@@ -47,7 +63,9 @@ const EDITING = new Turn().call('edit-1', 'Edit', EDIT).ask('ask-1', ASK_EDIT).r
 // An app whose Claude, for the message sent, waits on the card for an answer to its
 // request in turn.
 async function asking(t: TestContext, turn: TurnLine[] = EDITING) {
-  const app = await AppFolders.make(t).startApp({ claude: [turn] });
+  const folders = AppFolders.make(t);
+  folders.write(['start', 'notes.txt'], NOTES);
+  const app = await folders.startApp({ claude: [turn] });
   await app.send('Note that every bed is tended');
   await app.find('Allow once');
   return app;
@@ -106,10 +124,9 @@ async function allowAccess(app: App) {
 
 test('Claude asks before it edits a file, with the change as a diff, in the text box\'s place', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await AppFolders.make(t).startApp({ claude: [EDITING] });
+  const app = await asking(t);
 
   // When
-  await app.send('Note that every bed is tended');
   await app.find('Do you want to make this edit to notes.txt?');
 
   // Then

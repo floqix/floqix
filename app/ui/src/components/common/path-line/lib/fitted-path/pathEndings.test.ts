@@ -1,4 +1,4 @@
-// Tests for shortening a folder's path from its start (pathEndings.ts). npm test runs them.
+// Tests for shortening a path from its start (pathEndings.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PathEndings } from './pathEndings.ts';
@@ -28,6 +28,17 @@ test('one too long loses as many folders from its start as it has to', () => {
 
   // Then
   assert.deepEqual(shown, ['…\\you\\code\\web-shop', '…/you/code/web-shop']);
+});
+
+test('a file loses its folders before any of its name', () => {
+  // Given
+  const path = 'apps/web/src/components/RecipeCard.tsx';
+
+  // When
+  const shown = PathEndings.longest(path, room(16));
+
+  // Then
+  assert.equal(shown, '…/RecipeCard.tsx');
 });
 
 test('one whose last folder is too long by itself is left with that folder', () => {
