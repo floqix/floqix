@@ -41,7 +41,7 @@ export function UsageLimitBanner({ onOpenUsage }: UsageLimitBannerProps) {
   return (
     <Banner
       icon={<ClockCircle size={16} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />}
-      tone="problem"
+      problem
       actions={
         <button
           type="button"

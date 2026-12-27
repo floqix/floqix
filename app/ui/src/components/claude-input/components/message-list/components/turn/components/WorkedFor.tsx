@@ -11,6 +11,8 @@ import { Duration } from '@/components/claude-input/components/message-list/lib/
 // prompt to the reply. A row as tall as the thinking row it takes over from, in the
 // chat's grey (64% of near-black), with the time in tabular figures 4px after the
 // words. The space before the time is for screen readers and copying; the gap draws it.
+// The time is marked as one that was measured (data-measured-time), as MeasuredTime's is,
+// so the end-to-end tests paint it over, as it differs from one run to the next.
 //
 // When Claude took steps on the way that fold away (children), the row is the fold: a
 // 14px chevron after the time says so, and pressing it opens the steps under it, 8px
@@ -26,7 +28,7 @@ export function WorkedFor({ durationMs, children }: WorkedForProps) {
   const reduceMotion = useReducedMotion();
   const label = (
     <>
-      Worked for <span className="shrink-0 tabular-nums">{Duration.format(durationMs)}</span>
+      Worked for <span data-measured-time="" className="shrink-0 tabular-nums">{Duration.format(durationMs)}</span>
     </>
   );
   if (!children) {

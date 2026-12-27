@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import type { Checkbox as RadixCheckbox } from 'radix-ui';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Edges } from '@/components/common/lib/edge/edges';
 import { ResizeHandle } from '@/components/common/ResizeHandle';
 import { SortButton } from '@/components/common/SortButton';
 import { TaskColumns } from '@/components/tasks-page/lib/task-columns/taskColumns';
@@ -70,7 +71,7 @@ export function ColumnHeaders({ shown, selected, sort, onSelectAll, onSort }: Co
               <SortButton label={column.label} sorted={sort?.column === column} ascending={sort?.ascending ?? true} onSort={() => onSort(column)} />
               {layout.next(column) && (
                 <ResizeHandle
-                  edge="right"
+                  edge={Edges.RIGHT}
                   resizing={widths.resizing() === column}
                   onStart={(event) => widths.startDrag(column, event)}
                   onMove={widths.dragTo}
