@@ -2,7 +2,7 @@
 import { StepLabelInput } from '../stepLabelInput.ts';
 
 export class GlobStepLabelInput extends StepLabelInput {
-  readonly pattern: string | undefined;
+  readonly pattern?: string;
 
   constructor(given: StepLabelInput) {
     super(given.step);

@@ -21,7 +21,7 @@ export class SessionStateChangedEvent extends BusEvent {
   // The state it was in before, which tells a turn that was cut off, from running to exited,
   // from a claude that closed with nothing to do, from idle to exited. There's none before the
   // first that a claude says.
-  readonly previousState: SessionState | undefined;
+  readonly previousState?: SessionState;
 
   constructor(process: string, sessionId: string, state: SessionState, previousState?: SessionState) {
     super();

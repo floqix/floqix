@@ -12,7 +12,7 @@ export class ReplyFileLinks {
   // Keeps a link to a file or folder that Words would drop (see DROPPED) as a relative
   // link, behind ./, which Words lets through. Opening it takes the ./ off again (see
   // fileLinks.main.ts). Words checks every other link and image as it would without this.
-  static keep(url: string, key: 'href' | 'src') {
+  static keep(url: string, key: string) {
     return key === 'href' && !defaultUrlTransform(url) && ReplyFileLinks.DROPPED.test(url) ? `./${url}` : url;
   }
 

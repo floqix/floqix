@@ -1,5 +1,5 @@
 import { Boxes } from './boxes.ts';
-import type { ElementStyles } from './elementStyles.ts';
+import { ElementStyles } from './elementStyles.ts';
 import type { Box } from './interfaces/Box.ts';
 import type { Clip } from './interfaces/Clip.ts';
 
@@ -14,13 +14,14 @@ export class Clipping {
 
   // Where what's in around, placed as position says, can show. What's placed absolutely isn't
   // clipped by an element that isn't positioned.
-  of(around: Element | null, position: string): Clip {
+  of(position: string, around?: Element): Clip {
     let clip: Box = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
     let reach: Box = { left: 0, top: -Infinity, right: innerWidth, bottom: Infinity };
     let scrollsAcross = false;
-    let scroller: Element | null = null;
+    let scroller;
     let placed = position;
-    for (let node = around; node && node !== document.documentElement; node = node.parentElement) {
+    for (const node of around ? ElementStyles.upFrom(around) : []) {
+      if (node === document.documentElement) break;
       const style = this.styles.of(node);
       const holdsAll = [style.transform, style.translate, style.scale, style.rotate, style.filter, style.backdropFilter].some((value) => value !== 'none');
       if (placed === 'fixed' && !holdsAll) continue;

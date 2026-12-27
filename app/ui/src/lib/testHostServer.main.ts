@@ -58,7 +58,7 @@ export class TestHostServer {
   static async start(claudeInstaller = new MockClaudeInstaller(), update?: HostServerUpdate) {
     const folder = Testing.tempFolder();
     const dataDir = path.join(folder, 'data');
-    const busEvents = new BusEventStore(dataDir);
+    const busEvents = new BusEventStore(() => dataDir);
     const eventBus = new EventBus(undefined, busEvents);
     const processes = new Processes({ dataDir, claude: new MockClaudeCli(), claudeInstaller, eventBus });
     new MessageDispatcher(processes, eventBus);

@@ -1,10 +1,12 @@
 // claude couldn't start, or failed to take a signal, which claude tells the app as a process
 // does, with Node's code for it, when there is one.
-import type { ProcessEvent } from '../../../../../../../../host/src/protocol.ts';
+import type { ErrorEventBody } from '../../../../../../../../host/src/interfaces/ErrorEventBody.ts';
+import type { ProcessEvent } from '../../../../../../../../host/src/interfaces/ProcessEvent.ts';
+import { Protocol } from '../../../../../../../../host/src/protocol.ts';
 import type { ClaudeCli } from '../../../../../claude-cli/claudeCli.main.ts';
 import { ProcessEventHandler } from '../processEventHandler.main.ts';
 
-type ErrorEvent = Extract<ProcessEvent, { type: 'error' }>;
+type ErrorEvent = ProcessEvent & ErrorEventBody;
 
 export class ErrorEventHandler extends ProcessEventHandler<ErrorEvent> {
   private readonly claude: ClaudeCli;
@@ -15,7 +17,7 @@ export class ErrorEventHandler extends ProcessEventHandler<ErrorEvent> {
   }
 
   isMatch(given: ProcessEvent): given is ErrorEvent {
-    return given.type === 'error';
+    return Protocol.isError(given);
   }
 
   handle(given: ErrorEvent) {

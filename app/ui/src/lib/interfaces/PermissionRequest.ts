@@ -1,4 +1,3 @@
-import type { PermissionMode } from '../bridge.ts';
 import type { AskedQuestion } from './AskedQuestion.ts';
 import type { ProposedChange } from './ProposedChange.ts';
 
@@ -30,7 +29,7 @@ export interface PermissionRequest {
   subject?: string;
   allowLabel?: string;
   sessionAllowLabel?: string;
-  sessionMode?: PermissionMode;
+  sessionMode?: string;
   alwaysAllowLabel?: string;
   questions?: AskedQuestion[];
   toolUseId?: string;

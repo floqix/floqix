@@ -5,7 +5,7 @@ import { PermissionButtons } from '@/components/claude-input/components/permissi
 import { ProposedDiff } from '@/components/claude-input/components/proposed-diff/ProposedDiff';
 import { StopKeys } from '@/components/claude-input/lib/stopKeys';
 import { PathLine } from '@/components/common/path-line/PathLine';
-import type { PermissionDecision, PermissionRequest } from '@/lib/bridge';
+import type { PermissionRequest } from '@/lib/bridge';
 import type { AskedChange } from '@/lib/interfaces/AskedChange';
 import { AnswerNote } from './components/AnswerNote';
 
@@ -41,7 +41,7 @@ interface ChangeViewProps {
   shown: boolean;
   covering: boolean;
   boxRef: RefObject<HTMLDivElement | null>;
-  onAnswer: (decision: PermissionDecision) => void;
+  onAnswer: (decision: string) => void;
 }
 
 export function ChangeView({ asked, request, answering, error, shown, covering, boxRef, onAnswer }: ChangeViewProps) {

@@ -56,13 +56,13 @@ const PAGE: PageNow = { elements: 1_000, animations: 0 };
 
 test("a key's time is fine under 50 ms, worth a look under 100 ms, and bad from there", () => {
   // Given
-  const times = [null, 49, 50, 99, 100];
+  const times = [undefined, 49, 50, 99, 100];
 
   // When
   const tones = times.map(MonitorTones.keyTime);
 
   // Then
-  assert.deepEqual(tones, ['normal', 'normal', 'warn', 'warn', 'bad']);
+  assert.deepEqual(tones, [MonitorTones.NORMAL, MonitorTones.NORMAL, MonitorTones.WARN, MonitorTones.WARN, MonitorTones.BAD]);
 });
 
 test("long animation frames' share of the time is worth a look from 10% and bad from 25%", () => {
@@ -73,7 +73,7 @@ test("long animation frames' share of the time is worth a look from 10% and bad 
   const tones = shares.map(MonitorTones.longFrameShare);
 
   // Then
-  assert.deepEqual(tones, ['normal', 'warn', 'warn', 'bad']);
+  assert.deepEqual(tones, [MonitorTones.NORMAL, MonitorTones.WARN, MonitorTones.WARN, MonitorTones.BAD]);
 });
 
 test("the main process's delay is worth a look from 16 ms and bad from 50 ms", () => {
@@ -84,18 +84,18 @@ test("the main process's delay is worth a look from 16 ms and bad from 50 ms", (
   const tones = delays.map(MonitorTones.eventLoopDelay);
 
   // Then
-  assert.deepEqual(tones, ['normal', 'warn', 'warn', 'bad']);
+  assert.deepEqual(tones, [MonitorTones.NORMAL, MonitorTones.WARN, MonitorTones.WARN, MonitorTones.BAD]);
 });
 
 test('the worst of some tones is the worst of them, or normal when there are none', () => {
   // Given
-  const lists: Parameters<typeof MonitorTones.worst>[0][] = [['normal', 'bad', 'warn'], ['warn', 'normal'], []];
+  const lists: Parameters<typeof MonitorTones.worst>[0][] = [[MonitorTones.NORMAL, MonitorTones.BAD, MonitorTones.WARN], [MonitorTones.WARN, MonitorTones.NORMAL], []];
 
   // When
   const worst = lists.map(MonitorTones.worst);
 
   // Then
-  assert.deepEqual(worst, ['bad', 'warn', 'normal']);
+  assert.deepEqual(worst, [MonitorTones.BAD, MonitorTones.WARN, MonitorTones.NORMAL]);
 });
 
 test("the Responsiveness tab reads as its keys' 95th percentile, when the frames are fine", () => {
@@ -107,7 +107,7 @@ test("the Responsiveness tab reads as its keys' 95th percentile, when the frames
   const tone = MonitorTones.responsiveness(measured, 10_000);
 
   // Then
-  assert.equal(tone, 'bad');
+  assert.equal(tone, MonitorTones.BAD);
 });
 
 test('the Responsiveness tab reads as its long animation frames, when the keys are fine', () => {
@@ -119,7 +119,7 @@ test('the Responsiveness tab reads as its long animation frames, when the keys a
   const tone = MonitorTones.responsiveness(measured, 10_000);
 
   // Then
-  assert.equal(tone, 'warn');
+  assert.equal(tone, MonitorTones.WARN);
 });
 
 test('the Processes tab reads as the main process, and as fine before its first reading', () => {
@@ -130,24 +130,24 @@ test('the Processes tab reads as the main process, and as fine before its first 
   const tones = readings.map(MonitorTones.processes);
 
   // Then
-  assert.deepEqual(tones, ['normal', 'warn', 'bad']);
+  assert.deepEqual(tones, [MonitorTones.NORMAL, MonitorTones.WARN, MonitorTones.BAD]);
 });
 
 test("the Setup tab reads as the worst of how the app runs and the page's size", () => {
   // Given
   // The built app as it should run, from the dev server, with DevTools open, from
   // the dev server and drawn in software, and before the first reading, on a large page.
-  const cases: [PerformanceReading | undefined, PageNow][] = [
-    [reading(), PAGE],
-    [reading({ devServer: true }), PAGE],
-    [reading({ devTools: true }), PAGE],
-    [reading({ devServer: true, software: true }), PAGE],
-    [undefined, { ...PAGE, elements: 60_000 }],
+  const cases: [PageNow, PerformanceReading?][] = [
+    [PAGE, reading()],
+    [PAGE, reading({ devServer: true })],
+    [PAGE, reading({ devTools: true })],
+    [PAGE, reading({ devServer: true, software: true })],
+    [{ ...PAGE, elements: 60_000 }],
   ];
 
   // When
-  const tones = cases.map(([latest, page]) => MonitorTones.setup(page, latest));
+  const tones = cases.map(([page, latest]) => MonitorTones.setup(page, latest));
 
   // Then
-  assert.deepEqual(tones, ['normal', 'warn', 'warn', 'bad', 'warn']);
+  assert.deepEqual(tones, [MonitorTones.NORMAL, MonitorTones.WARN, MonitorTones.WARN, MonitorTones.BAD, MonitorTones.WARN]);
 });

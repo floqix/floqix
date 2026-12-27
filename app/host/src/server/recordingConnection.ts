@@ -6,15 +6,16 @@ import { once } from 'node:events';
 import net from 'node:net';
 import { EventRecorder } from '../eventRecorder.ts';
 import { IdSource } from '../idSource.ts';
-import type { EventMessage } from '../interfaces/EventMessage.ts';
 import type { Requests } from '../interfaces/Requests.ts';
-import type { Method, Response } from '../protocol.ts';
+import type { Method } from '../protocol.ts';
+import type { Response } from '../interfaces/Response.ts';
+import type { ServerMessage } from '../interfaces/ServerMessage.ts';
 
 export class RecordingConnection extends EventRecorder {
   readonly socket: net.Socket;
   readonly asked: { method: Method; response: Response }[] = [];
   // What's done with the answer to each request sent, by its ID.
-  private readonly answers = new Map<number | string | null, (response: Response) => void>();
+  private readonly answers = new Map<unknown, (response: Response) => void>();
   private readonly ids = new IdSource();
   // What has come of a line that hasn't ended yet.
   private partial = '';
@@ -44,8 +45,9 @@ export class RecordingConnection extends EventRecorder {
     return response;
   }
 
-  // Sends line as a request of its own, and resolves with the answer to the request id.
-  raw(line: string, id: number | string | null) {
+  // Sends line as a request of its own, and resolves with the answer to the request id, or
+  // to a line without one.
+  raw(line: string, id?: unknown) {
     const answered = this.answer(id);
     this.socket.write(`${line}\n`);
     return answered;
@@ -59,7 +61,7 @@ export class RecordingConnection extends EventRecorder {
   }
 
   // Resolves with the answer to the request id, once it comes.
-  private answer(id: number | string | null) {
+  private answer(id?: unknown) {
     return new Promise<Response>((resolve) => this.answers.set(id, resolve));
   }
 
@@ -68,9 +70,9 @@ export class RecordingConnection extends EventRecorder {
     this.partial = lines.pop() ?? '';
     for (const line of lines) {
       // The server's own messages.
-      const message = JSON.parse(line) as Response | EventMessage;
-      if ('id' in message) this.answers.get(message.id)?.(message);
-      else this.add([message.params]);
+      const message = JSON.parse(line) as ServerMessage;
+      if (message.params) this.add([message.params]);
+      else this.answers.get(message.id)?.(message);
     }
   }
 }
