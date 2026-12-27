@@ -1,4 +1,5 @@
 import { CutPayloadNote } from '@/components/claude-input/lib/cutPayloadNote';
+import { CutPayloads } from '@/components/claude-input/lib/cutPayloads';
 import { TerminalText } from '@/components/claude-input/lib/terminalText';
 import type { ToolStep } from '@/lib/bridge';
 
@@ -15,7 +16,7 @@ export class ToolCallRows {
   // What a call answered, or why it failed.
   static output(step: ToolStep) {
     const result = step.result;
-    if (typeof result !== 'string' && result?.cut) return { label: 'OUT', text: CutPayloadNote.of('answer', result.size) };
+    if (CutPayloads.isCut(result)) return { label: 'OUT', text: CutPayloadNote.of('answer', result.size) };
     return typeof result === 'string' && result.trim() ? { label: 'OUT', text: result, error: step.status === 'failed' } : null;
   }
 

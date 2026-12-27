@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { PathLine } from '@/components/common/path-line/PathLine';
 import { RenameField } from '@/components/common/RenameField';
 import { ProjectActions } from '@/components/project-actions/ProjectActions';
-import type { Project } from '@/lib/bridge';
+import type { ProjectFolderSettings } from '@/lib/bridge';
 import type { Availability } from '@/lib/host-availability/availabilityStatus';
 import { FolderColumn } from '../lib/folderColumn';
 import type { ProjectListing } from '../lib/ProjectListing';
@@ -26,7 +26,7 @@ interface ProjectTableRowProps {
   hostStatus?: Availability;
   onNewSession: () => void;
   onRename: (name: string) => void;
-  onSaveSettings: (settings: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>) => void;
+  onSaveSettings: (settings: ProjectFolderSettings) => void;
   onDelete: () => void;
 }
 
@@ -51,7 +51,7 @@ export function ProjectTableRow({ listing, showsHost, hostStatus, onNewSession, 
     setRenaming(false);
   }
 
-  function handleSaveSettings(settings: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>) {
+  function handleSaveSettings(settings: ProjectFolderSettings) {
     onSaveSettings(settings);
   }
 

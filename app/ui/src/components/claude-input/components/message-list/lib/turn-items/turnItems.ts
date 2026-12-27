@@ -6,14 +6,10 @@
 // kept out of the runs, on its own with its diff, and so is each subagent, with the steps
 // it takes, both staying in view once the turn is done, as does each command Claude runs
 // in the background.
-import type { Step, ToolStep } from '@/lib/bridge';
+import type { Step } from '@/lib/bridge';
 import { TurnItemHandlers } from './turn-item-handlers/turnItemHandlers';
 import { TurnItemInput } from './turn-item-handlers/turnItemInput';
 import type { TurnItem } from './turnItem';
-
-// A stretch of text Claude wrote, or a summary of its thinking: a step that isn't a
-// tool call.
-export type TextOrThinking = Exclude<Step, ToolStep>;
 
 export class TurnItems {
   // A turn's steps as the chat draws them, in order: back-to-back tool calls as one run

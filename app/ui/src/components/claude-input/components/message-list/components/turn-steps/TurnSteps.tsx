@@ -8,9 +8,8 @@ import { QuestionTurnItem } from '@/components/claude-input/components/message-l
 import { RunTurnItem } from '@/components/claude-input/components/message-list/lib/turn-items/runTurnItem';
 import { TextTurnItem } from '@/components/claude-input/components/message-list/lib/turn-items/textTurnItem';
 import type { TurnItem } from '@/components/claude-input/components/message-list/lib/turn-items/turnItem';
-import type { TextOrThinking } from '@/components/claude-input/components/message-list/lib/turn-items/turnItems';
 import { WriteTurnItem } from '@/components/claude-input/components/message-list/lib/turn-items/writeTurnItem';
-import type { ToolStep } from '@/lib/bridge';
+import type { ToolStep, WrittenStep } from '@/lib/bridge';
 import { QuestionStep } from '../question-step/QuestionStep';
 import { BackgroundCommandStep } from './components/BackgroundCommandStep';
 import { StepRun } from './components/step-run/StepRun';
@@ -29,7 +28,7 @@ interface TurnStepsProps {
   items: TurnItem[];
   cwd?: string;
   enter: boolean;
-  renderText: (step: TextOrThinking) => ReactNode;
+  renderText: (step: WrittenStep) => ReactNode;
   onOpenCommand?: (id: string) => void;
   liveRowStep?: ToolStep;
   asking?: Asking;
