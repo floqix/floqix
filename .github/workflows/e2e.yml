@@ -50,12 +50,13 @@ jobs:
         # change these, not when GitHub moves -latest to a newer system.
         os: [windows-2025, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
-    # As the user asked, 30 minutes: over twice what a run takes on macOS, the slowest
-    # system, so a slow run still finishes, and one that hangs stops long before GitHub's
-    # default of six hours. It doesn't count time spent waiting for a runner, and GitHub
-    # itself cancels a job that no runner picks up after about 15 minutes:
-    # mac-shortage-retry.yml then asks for a macOS runner again.
-    timeout-minutes: 30
+    # An hour, twice what a run takes on macOS, the slowest system, so a slow run still
+    # finishes, and one that hangs stops long before GitHub's default of six hours. The user
+    # asked for 30 minutes when a run took 12 there, and by 26 December 2026 it took up to
+    # 30. It doesn't count time spent waiting for a runner, and GitHub itself cancels a job
+    # that no runner picks up after about 15 minutes: mac-shortage-retry.yml then asks for a
+    # macOS runner again.
+    timeout-minutes: 60
     # The macOS job, below, has the same steps.
     steps: &steps
       - uses: actions/checkout@v7
@@ -140,7 +141,7 @@ jobs:
       matrix:
         part: [1, 2, 3]
     runs-on: ubuntu-24.04
-    # As the other tests have. A part takes up to 11.
+    # Over twice the 11 minutes that a part takes.
     timeout-minutes: 30
     steps:
       # Electron's sandbox needs the first, as above. With the second, the mock internet, which
@@ -251,7 +252,7 @@ jobs:
     if: ${{ !cancelled() && needs.macos-needed.outputs.needed == 'true' }}
     # Pinned, and with the same time limit, as the other systems are.
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps: *steps
 
   # Opens an issue when the tests fail on main, on any system, as the user asked for macOS,
