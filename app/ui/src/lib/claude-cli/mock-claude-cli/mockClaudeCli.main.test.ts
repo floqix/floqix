@@ -1,8 +1,9 @@
 // Tests for the mock claude that each chat works with in an app started with
 // --mock-claude (mockClaudeCli.main.ts). npm test runs them. They move its clock on by
-// hand (t.mock.timers), so a turn takes no time at all. What it does a moment later, as
-// claude would (setImmediate), happens for real once a test lets it (see settle):
-// Node's mock clock runs a timer twice when it starts one due at the same moment.
+// hand (t.mock.timers), its timers and Date.now() together, from 0, so a turn takes no time
+// at all. What it does a moment later, as claude would (setImmediate), happens for real once
+// a test lets it (see settle): Node's mock clock runs a timer twice when it starts one due at
+// the same moment.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { MockAccount } from '../../mockAccount.main.ts';
@@ -74,7 +75,6 @@ function writtenWhileItWorks(t: TestContext) {
 
 test('each line of a turn comes at its time', (t) => {
   // Given
-  // Date too, as then Date.now() says how far the mock clock has moved on, from 0.
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = new RecordingMockClaudeCli(['--permission-mode', 'acceptEdits']);
   const times = [MockClaudeCli.INIT_AT, MockClaudeCli.ECHO_AT, ...RecordedTurns.MESSAGES.map((message) => message.at)];
@@ -99,7 +99,7 @@ test('each line of a turn comes at its time', (t) => {
 
 test('nothing more comes once a turn has ended', (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = new RecordingMockClaudeCli(['--permission-mode', 'acceptEdits']);
   cli.write(messageLine(FIRST, 'Sum up notes.txt'));
   t.mock.timers.tick(TURN_ENDS_AT);
@@ -113,7 +113,7 @@ test('nothing more comes once a turn has ended', (t) => {
 
 test('a turn opens in the folder, model and permission mode it was started with, in a session', (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = new RecordingMockClaudeCli(['--permission-mode', 'acceptEdits']);
 
   // When
@@ -129,7 +129,7 @@ test('a turn opens in the folder, model and permission mode it was started with,
 
 test('a turn echoes the message it answers', (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = new RecordingMockClaudeCli(['--permission-mode', 'acceptEdits']);
 
   // When
@@ -151,7 +151,7 @@ test('a turn echoes the message it answers', (t) => {
 
 test('a message is answered with the messages, after the turn opens', (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = new RecordingMockClaudeCli(['--permission-mode', 'acceptEdits']);
 
   // When
@@ -168,7 +168,7 @@ test('a message is answered with the messages, after the turn opens', (t) => {
 
 test('every line of a turn is in the session it opened in', (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = new RecordingMockClaudeCli(['--permission-mode', 'acceptEdits']);
 
   // When
@@ -185,7 +185,7 @@ test('every line of a turn is in the session it opened in', (t) => {
 
 test('every line of a turn has an ID of its own', (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = new RecordingMockClaudeCli(['--permission-mode', 'acceptEdits']);
 
   // When
@@ -198,7 +198,7 @@ test('every line of a turn has an ID of its own', (t) => {
 
 test('a turn ends with its result', (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = new RecordingMockClaudeCli(['--permission-mode', 'acceptEdits']);
 
   // When
@@ -212,7 +212,7 @@ test('a turn ends with its result', (t) => {
 
 test("the app's control requests are answered as claude answers them", async (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = new RecordingMockClaudeCli();
 
   // When
@@ -231,7 +231,7 @@ test("the app's control requests are answered as claude answers them", async (t)
 
 test("the app's control requests are answered a moment after it writes them, not while it does", (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = new RecordingMockClaudeCli();
 
   // When
@@ -243,7 +243,7 @@ test("the app's control requests are answered a moment after it writes them, not
 
 test('the next turn opens in the permission mode the app switched to', async (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = new RecordingMockClaudeCli();
   writeRequests(cli);
   await settle();
@@ -259,7 +259,7 @@ test('the next turn opens in the permission mode the app switched to', async (t)
 
 test('a stop ends the turn under way at once, opening it first if it had not', async (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = turnUnderWay(t);
 
   // When
@@ -281,7 +281,7 @@ test('a stop ends the turn under way at once, opening it first if it had not', a
 
 test('a stop that opens the turn echoes the message the turn was for', async (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = turnUnderWay(t);
 
   // When
@@ -294,7 +294,7 @@ test('a stop that opens the turn echoes the message the turn was for', async (t)
 
 test('a stop ends the turn in an error', async (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = turnUnderWay(t);
 
   // When
@@ -307,7 +307,7 @@ test('a stop ends the turn in an error', async (t) => {
 
 test('nothing more of a turn comes after a stop', async (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = turnUnderWay(t);
   cli.write(controlLine('interrupt', { subtype: 'interrupt' }));
   await settle();
@@ -321,7 +321,7 @@ test('nothing more of a turn comes after a stop', async (t) => {
 
 test('a message written while it works waits its turn', async (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = writtenWhileItWorks(t);
 
   // When
@@ -334,7 +334,7 @@ test('a message written while it works waits its turn', async (t) => {
 
 test('it does not exit while a message waits its turn', async (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = writtenWhileItWorks(t);
 
   // When
@@ -347,7 +347,7 @@ test('it does not exit while a message waits its turn', async (t) => {
 
 test('a message that waited its turn is answered once the turn before has ended', async (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = writtenWhileItWorks(t);
   t.mock.timers.tick(TURN_ENDS_AT - 100);
   await settle();
@@ -362,7 +362,7 @@ test('a message that waited its turn is answered once the turn before has ended'
 
 test('messages are answered in the order they were written', async (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = writtenWhileItWorks(t);
   t.mock.timers.tick(TURN_ENDS_AT - 100);
   await settle();
@@ -380,7 +380,7 @@ test('messages are answered in the order they were written', async (t) => {
 
 test('it exits once its stdin closes and it has answered', async (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = writtenWhileItWorks(t);
   t.mock.timers.tick(TURN_ENDS_AT - 100);
   await settle();
@@ -395,7 +395,7 @@ test('it exits once its stdin closes and it has answered', async (t) => {
 
 test('it goes on in the session --resume names', (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = new RecordingMockClaudeCli(['--resume', SESSION]);
 
   // When
@@ -408,7 +408,7 @@ test('it goes on in the session --resume names', (t) => {
 
 test('it goes on in a new session for a fork', (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = new RecordingMockClaudeCli(['--resume', SESSION, '--fork-session', '--resume-session-at', FIRST]);
 
   // When
@@ -442,7 +442,7 @@ function answerLine(id: string, response: object) {
 
 test('given turns, it answers each message with the next, and every message after the last with the last', (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = new RecordingMockClaudeCli([], { turns: [saying('One', 2000), saying('Two', 2000)], outputs: {} });
   cli.write(messageLine(FIRST, 'First'));
   cli.write(messageLine(SECOND, 'Second'));
@@ -461,7 +461,7 @@ test('given turns, it answers each message with the next, and every message afte
 
 test("while Claude isn't signed in, each message is told so, and once it is, the next gets the first turn", (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const account = new MockAccount();
   const cli = new RecordingMockClaudeCli([], { turns: [saying('One', 2000), saying('Two', 2000)], outputs: {} }, account);
   cli.write(messageLine(FIRST, 'First'));
@@ -482,7 +482,7 @@ test("while Claude isn't signed in, each message is told so, and once it is, the
 
 test("Claude is signed out from a turn on that says its sign-in doesn't work, as claude removes it", (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const account = MockAccount.signedIn();
   const failing: MockMessage[] = [{ at: 1800, line: JSON.stringify({ type: 'assistant', message: { content: [] }, error: 'authentication_failed' }) }];
   const cli = new RecordingMockClaudeCli([], { turns: [failing], outputs: {} }, account);
@@ -506,7 +506,7 @@ const FAILING: MockMessage[] = [
 // A mock claude that does as script says, whose clock has moved past its whole turn, the
 // exit and all. Its clock moves only when the test t moves it.
 async function failed(t: TestContext, script: MockScript) {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = new RecordingMockClaudeCli([], script);
   cli.write(messageLine(FIRST, 'Start the dev server'));
   t.mock.timers.tick(3000);
@@ -553,7 +553,7 @@ const ASKING: MockMessage[] = [
 // A mock claude answering with ASKING, whose clock has moved on to the request in it,
 // which it has printed. Its clock moves only when the test t moves it.
 function asked(t: TestContext) {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = new RecordingMockClaudeCli([], { turns: [ASKING], outputs: {} });
   cli.write(messageLine(FIRST, 'Edit notes.txt'));
   t.mock.timers.tick(1800);
@@ -599,7 +599,7 @@ test("the rest of the turn comes as long after the app's answer as it came after
 
 test('an answer the app gives as it reads the request, as for a call allowed already, lets the turn go on', (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = new RecordingMockClaudeCli([], { turns: [ASKING], outputs: {} });
   cli.on('stdout', (text) => {
     if (text.includes('"control_request"')) cli.write(answerLine('ask-1', { behavior: 'allow', updatedInput: {} }));
@@ -618,7 +618,7 @@ test('an answer the app gives as it reads the request, as for a call allowed alr
 
 test('several requests at once hold the rest of the turn until the app has answered them all', async (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const second = { at: ASKING[0].at, line: ASKING[0].line.replace('ask-1', 'ask-2') };
   const cli = new RecordingMockClaudeCli([], { turns: [[second, ...ASKING]], outputs: {} });
   cli.write(messageLine(FIRST, 'Edit notes.txt'));

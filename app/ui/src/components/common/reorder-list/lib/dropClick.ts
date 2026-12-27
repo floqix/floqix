@@ -5,11 +5,11 @@ import type { UniqueIdentifier } from '@dnd-kit/core';
 // for nothing, so that a drop doesn't open the item.
 export class DropClick {
   // The item whose drop the browser's next click comes from, until that click is over.
-  private id: UniqueIdentifier | null = null;
+  private id?: UniqueIdentifier;
 
   // The drop's click of the ReorderList that calls it, made once for it.
   static useDropClick() {
-    const dropClick = useRef<DropClick | null>(null);
+    const dropClick = useRef<DropClick>(null);
     dropClick.current ??= new DropClick();
     return dropClick.current;
   }
@@ -19,7 +19,7 @@ export class DropClick {
   dropped(id: UniqueIdentifier) {
     this.id = id;
     setTimeout(() => {
-      if (this.id === id) this.id = null;
+      if (this.id === id) this.id = undefined;
     }, 0);
   }
 
@@ -27,7 +27,7 @@ export class DropClick {
   // nothing. It's an arrow function, so the list can hand it to its items as it is.
   readonly take = (id: UniqueIdentifier) => {
     if (this.id !== id) return false;
-    this.id = null;
+    this.id = undefined;
     return true;
   };
 }
