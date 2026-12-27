@@ -9,6 +9,7 @@ import type { Chat, ProjectAccess, SavedChat, SavedChats, SavedTabs, Task, TaskC
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { JsonFile } from '../../lib/jsonFile.main.ts';
 import { SavedTasks } from '../../lib/savedTasks.main.ts';
+import { NoPickNulls } from './noPickNulls.main.ts';
 import { NoProjectNulls } from './noProjectNulls.main.ts';
 import { PendingChanges } from './pendingChanges.main.ts';
 
@@ -54,7 +55,8 @@ export class SessionStore {
     });
     Bridge.handle('sessions:save-chat', (_event, id, chat) => {
       if (!SessionStore.isTabId(id)) return;
-      JsonFile.write(SessionStore.chatFile(id), chat);
+      // In the form that the versions Go back installs can read too.
+      JsonFile.write(SessionStore.chatFile(id), NoPickNulls.putBack(chat));
       for (const listener of SessionStore.savedListeners) listener(id, chat);
     });
     Bridge.handle('sessions:delete-chat', (_event, id) => {

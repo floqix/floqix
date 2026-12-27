@@ -499,7 +499,7 @@ test('installs Claude Code when the app asks, and sends the app what the install
   await app.until(Testing.ended);
 
   // Then
-  const expected = { process: 'installing', seq: app.events.length, type: 'exit', code: 0 };
+  const expected = { process: 'installing', seq: app.events.length, type: 'exit', code: 0, signal: null };
   assert.deepEqual(Testing.exitOf(app.events), expected);
 });
 

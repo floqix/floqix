@@ -11,7 +11,7 @@ import { SignInVerification } from './signInVerification.main.ts';
 // The app's client of host, once the app has connected to it, which closes once the test is
 // done. server is the host server there.
 async function clientOf(t: TestContext, host: MockHost, server = new MockHostServer(host)) {
-  const client = new TestHostClient(() => server);
+  const client = new TestHostClient(async () => server);
   t.after(() => client.close());
   await client.connected();
   return client;

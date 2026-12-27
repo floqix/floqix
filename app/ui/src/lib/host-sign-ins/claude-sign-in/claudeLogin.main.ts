@@ -12,18 +12,16 @@ import type { PageResponse } from '../../../../../host/src/interfaces/PageRespon
 import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
 import { SignInPage } from './signInPage.main.ts';
 
-// How a sign-in came out: undefined when Claude is signed in, or else what went wrong, in
-// words for you.
-type LoginProblem = string | undefined;
-
 export class ClaudeLogin {
   // What claude says before why it couldn't sign you in, as its last words.
   private static readonly COULD_NOT = /^couldn't log in:\s*/i;
 
   private readonly claude: ReturnType<HostClient['startClaude']>;
-  private readonly forBrowser = Promise.withResolvers<SignInPage | undefined>();
+  private readonly forBrowser = Promise.withResolvers<{ page?: SignInPage }>();
   private readonly forCode = Promise.withResolvers<SignInPage>();
-  private readonly result = Promise.withResolvers<LoginProblem>();
+  // How the sign-in came out: what went wrong, in words for you (problem), or nothing when
+  // Claude is signed in.
+  private readonly result = Promise.withResolvers<{ problem?: string }>();
   // What claude has printed, and the last it said on stderr.
   private printed = '';
   private lastError = '';
@@ -36,19 +34,19 @@ export class ClaudeLogin {
   constructor(client: HostClient, onRejectedCode: (problem: string) => void) {
     this.onRejectedCode = onRejectedCode;
     this.claude = client.startClaude('signin', ['auth', 'login'], { links: true });
-    this.claude.on('link', (url) => this.takePage(url, (page) => this.forBrowser.resolve(page)));
-    this.claude.on('noLinks', () => this.forBrowser.resolve(undefined));
+    this.claude.on('link', (url) => this.takePage(url, (page) => this.forBrowser.resolve({ page })));
+    this.claude.on('noLinks', () => this.forBrowser.resolve({}));
     this.claude.on('stdout', (text) => this.readPrinted(text));
     this.claude.on('stderr', (text) => this.readError(text));
     // Where Claude Code isn't installed, there's nothing to say of the sign-in: claude, asked
     // next whether it's signed in, turns out not to be there (see AuthStatus).
-    this.claude.on('error', (error: NodeJS.ErrnoException) => this.result.resolve(error.code === 'ENOENT' ? undefined : error.message));
-    this.claude.on('close', (code) => this.result.resolve(code === 0 ? undefined : this.lastError || "Claude's sign-in there ended before it had finished."));
+    this.claude.on('error', (error: NodeJS.ErrnoException) => this.result.resolve(error.code === 'ENOENT' ? {} : { problem: error.message }));
+    this.claude.on('close', (code) => this.result.resolve(code === 0 ? {} : { problem: this.lastError || "Claude's sign-in there ended before it had finished." }));
   }
 
-  // The page that redirects the browser back to claude, once claude has opened it, or
-  // undefined when none will come, as from a container from before its pages could be
-  // opened here.
+  // The page that redirects the browser back to claude (page), once claude has opened it,
+  // or none when none will come, as from a container from before its pages could be opened
+  // here.
   browserPage() {
     return this.forBrowser.promise;
   }
@@ -58,7 +56,7 @@ export class ClaudeLogin {
     return this.forCode.promise;
   }
 
-  // What went wrong, or undefined when Claude is signed in, once it has ended.
+  // What went wrong (problem), or nothing when Claude is signed in, once it has ended.
   outcome() {
     return this.result.promise;
   }
@@ -88,7 +86,7 @@ export class ClaudeLogin {
       take(page);
       return;
     }
-    this.result.resolve("The app didn't open the page to sign in on, as it isn't one of Anthropic's.");
+    this.result.resolve({ problem: "The app didn't open the page to sign in on, as it isn't one of Anthropic's." });
     this.claude.stop();
   }
 

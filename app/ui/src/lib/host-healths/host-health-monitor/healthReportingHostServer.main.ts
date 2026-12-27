@@ -22,7 +22,7 @@ export class HealthReportingHostServer {
   readonly stderr = new PassThrough();
   // What the health checks last found there, or undefined while they haven't run yet (see
   // report).
-  private lastReport: HealthReport | undefined;
+  private lastReport?: HealthReport;
   // When they last ran, or the test last said what they found, as a Date.now() time.
   private reportedAt = 0;
   // What came with each request for that, in order.
@@ -35,7 +35,7 @@ export class HealthReportingHostServer {
   private readonly unanswered: AppRequest[] = [];
 
   constructor(report?: HealthReport) {
-    this.report = report;
+    if (report) this.report = report;
     this.stdin.setEncoding('utf8');
     this.stdin.on('data', (chunk: string) => {
       for (const request of this.requests.read(chunk)) this.take(request);
@@ -43,14 +43,14 @@ export class HealthReportingHostServer {
   }
 
   // The health checks find report from now on, which says how long before now they ran.
-  set report(report: HealthReport | undefined) {
+  set report(report: HealthReport) {
     this.lastReport = report;
     this.reportedAt = Date.now();
   }
 
   // One from before the health checks, which knows no request for them.
   static old() {
-    const server = new HealthReportingHostServer(undefined);
+    const server = new HealthReportingHostServer();
     server.isOld = true;
     return server;
   }

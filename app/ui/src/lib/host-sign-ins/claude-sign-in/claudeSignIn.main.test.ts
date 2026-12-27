@@ -56,7 +56,7 @@ function refusedSignIns(t: TestContext) {
 async function signInOn(t: TestContext, options: Partial<MockHost> = {}, refused = refusedSignIns(t)) {
   const host: MockHost = { account: new MockAccount(), port: options.port ?? (await freePort(t)), ...options };
   const servers: MockHostServer[] = [];
-  const client = new TestHostClient(() => {
+  const client = new TestHostClient(async () => {
     const server = new MockHostServer(host);
     servers.push(server);
     return server;

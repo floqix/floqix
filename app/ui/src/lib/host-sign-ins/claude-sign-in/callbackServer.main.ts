@@ -38,7 +38,7 @@ export class CallbackServer {
   // Waits for page's callback, and answers it with what visit resolves with. Undefined
   // when it can't: page has no callback on the local machine, or another program has its
   // port, on either address, as the browser might go to that one.
-  static async from(page: SignInPage, visit: (url: string) => Promise<PageResponse>): Promise<CallbackServer | undefined> {
+  static async from(page: SignInPage, visit: (url: string) => Promise<PageResponse>) {
     const callback = page.callback();
     if (!callback) return undefined;
     const waiting = new CallbackServer(callback.redirectUri, callback.state, visit);
@@ -55,24 +55,24 @@ export class CallbackServer {
   // Listens on the callback's port at host, one of localhost's addresses, and resolves
   // with whether it could.
   private async listen(host: string) {
-    return (await this.problemListening(host)) === undefined;
+    return (await this.problemListening(host)).problem === undefined;
   }
 
   // The same, where not having the address at all is fine, as on a machine without IPv6.
   private async listenAlso(host: string) {
-    const problem = await this.problemListening(host);
+    const { problem } = await this.problemListening(host);
     return problem === undefined || problem === 'EADDRNOTAVAIL' || problem === 'EAFNOSUPPORT';
   }
 
   // Listens on the callback's port at host, and resolves with Node's code for what kept
-  // it from that, or undefined once it does.
+  // it from that (problem), or with none once it does.
   private problemListening(host: string) {
-    return new Promise<string | undefined>((resolve) => {
+    return new Promise<{ problem?: string }>((resolve) => {
       const server = http.createServer((request, response) => void this.answer(request, response));
-      server.once('error', (error: NodeJS.ErrnoException) => resolve(error.code ?? error.message));
+      server.once('error', (error: NodeJS.ErrnoException) => resolve({ problem: error.code ?? error.message }));
       server.listen({ host, port: Number(this.redirectUri.port) }, () => {
         this.servers.push(server);
-        resolve(undefined);
+        resolve({});
       });
     });
   }

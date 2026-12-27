@@ -158,7 +158,7 @@ test("says why it couldn't reach the host, once an attempt has failed", async (t
   // Given
   const connection = new HostConnection(HOST, () => Promise.reject(new Error('Nothing answered at build-box.')), OWN);
   t.after(() => connection.close());
-  const why: (string | undefined)[] = [connection.whyOffline()];
+  const why = [connection.whyOffline()];
   connection.onUnreached(() => why.push(connection.whyOffline()));
 
   // When

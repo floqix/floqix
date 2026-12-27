@@ -64,13 +64,13 @@ export class HostClients {
 
   private static readonly hosts = new Map<number, KeptHost>();
   // The local machine, once its host server has been needed, and that server, as last started.
-  private static localHost: KeptHost | undefined;
-  private static localServer: LocalHostServer | undefined;
+  private static localHost?: KeptHost;
+  private static localServer?: LocalHostServer;
   // What to call with each client (see onClient).
   private static readonly clientListeners: ((client: HostClient) => void)[] = [];
   // The names of the app's processes on hosts, made the first time they're needed, once
   // the app's data folder is known (see names).
-  private static processNames: HostProcessNames | undefined;
+  private static processNames?: HostProcessNames;
   // Set once the app has ended its processes on hosts as it quits (see quit).
   private static quitting = false;
 
