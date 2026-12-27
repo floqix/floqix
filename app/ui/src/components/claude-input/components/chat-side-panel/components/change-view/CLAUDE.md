@@ -10,3 +10,18 @@ The side panel's Changes tab: all of the change to a file that Claude last asked
 - It shows at most the first 5,000 lines of a change, or 500,000 characters, saying that it's truncated and that nothing is written until you allow it.
 
 The user picked it from two design reviews, which are in the commits that added them, `e0cf159e` and `50f78968`. The first was of what you see before you let Claude change a file: they picked opening the change beside the chat over showing what really changes on the prompt alone, a prompt that grows with the change, and the change in the conversation. The second was of how that fits with the side panel: they picked a tab in it over a panel of its own for one change, the change over whatever the side panel shows, and a second panel side by side with it. A list of every change Claude made is left for the planned Reviews view (see "UI direction" in `src/CLAUDE.md`).
+
+## AnswerNote
+
+What came of the change, beside the tab's title.
+
+- `answer-note-waiting.png`: it waits for your answer (`e2e/screenshots/changes-beside-win32.png`).
+- `answer-note-allowed.png`: you allowed it (`e2e/screenshots/changes-allowed-win32.png`).
+- `answer-note-denied.png`: you denied it (`e2e/screenshots/changes-denied-win32.png`).
+
+## Screenshots
+
+- `waiting.png`: a change that waits for your answer (`e2e/screenshots/changes-beside-win32.png`).
+- `allowed.png`: the same one once you've allowed it (`e2e/screenshots/changes-allowed-win32.png`).
+- `denied.png`: once you've denied it (`e2e/screenshots/changes-denied-win32.png`).
+- `over-the-chat.png`: in the narrowest window, over the chat, asking the question itself, with a long path and more lines than the app shows (`e2e/screenshots/changes-narrow-win32.png`).

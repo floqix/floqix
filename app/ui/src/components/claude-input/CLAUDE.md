@@ -112,16 +112,19 @@ What Claude waits on you to allow or deny is noted with the card that asks you, 
 
 The diff under each file Claude changes and under each edit a subagent makes, drawn as WriteStep's notes in `components/message-list/components/turn-steps/CLAUDE.md` say.
 
-## ProposedDiff: a change Claude asks to make, line by line
+## LineCounts: how many lines a change adds and deletes
 
-What Claude would change in a file, on the permission prompt, six lines at a time, and all of it in the side panel's Changes tab, its lines drawn as Diff's are. What they don't say themselves is in words over or under them, such as that the diff is truncated. On the prompt, a long line scrolls sideways, as in the conversation. In the tab it wraps, and the words that changed are marked. The conversation's diffs do neither: the user was asked whether they should, with the design review, and hasn't said.
+After the permission prompt's question, and beside the file's path in the side panel's Changes tab. A change that couldn't be compared with its file has none.
 
-## PermissionButtons and LineCounts: what the prompt and the Changes tab share
-
-Deny and Allow once, with its menu, and how many lines a change adds and deletes. They're noted with the prompt, in `components/text-box/components/permission-prompt/CLAUDE.md`.
+- `line-counts.png`: three added and three deleted (`e2e/screenshots/changes-prompt-win32.png`).
 
 ## RollbackDialog: "Roll back to this point?"
 
 The dialog a Roll back button opens before the chat rolls back (see `components/message-list/components/turn/components/reply-actions/CLAUDE.md`): that Claude will forget the turn and everything after it, then the files it will restore, listed once the app has checked, or why none can be restored and that they're left as they are. Roll back waits until the check is done, and while the rollback is under way the dialog stays, its buttons disabled; when it can't happen, the dialog says why and nothing is rolled back.
 
 - It's drawn in the app's `ConfirmDialog`.
+
+## Screenshots
+
+- `change-beside.png`: a change that Claude waits for your answer on, opened in the side panel beside the conversation (`e2e/screenshots/changes-beside-win32.png`).
+- `change-over-the-chat.png`: a change in the narrowest window, where it takes the chat's place (`e2e/screenshots/changes-narrow-win32.png`).

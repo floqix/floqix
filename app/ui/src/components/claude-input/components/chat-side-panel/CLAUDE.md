@@ -26,3 +26,11 @@ As the user picked from a design review, the tabs are icons beside the panel's b
 ## SidePanelTabs
 
 The tabs: a diff's icon for Changes, a commit's for Artifacts and a pulse for Performance, each a quiet button drawn as the panel's button is, the open one filled as the button is while the panel is open, each named in a tooltip under it. The arrow keys move between them. A blue dot on Artifacts says that it has something new that you haven't seen, which the panel didn't open on by itself.
+
+- `side-panel-tabs-without-changes.png`: before Claude has asked to change a file, with Artifacts open (`e2e/screenshots/side-panel-open-win32.png`).
+- `side-panel-tabs-changes.png`: once it has, with Changes open (`e2e/screenshots/changes-beside-win32.png`).
+- `side-panel-tabs-something-new.png`: with something new on Artifacts (`e2e/screenshots/changes-next-win32.png`).
+
+## Screenshots
+
+- `changes-open.png`: on the Changes tab, with something new on Artifacts, which it doesn't open on while the change waits for your answer (`e2e/screenshots/changes-next-win32.png`).

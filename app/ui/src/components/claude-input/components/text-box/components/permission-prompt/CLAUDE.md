@@ -20,3 +20,14 @@ For a change to a file, the card shows only what would change in it, line by lin
 - claude asks with what it would write, never with what that changes: all of a file that it writes again, or the text that an edit replaces, but not where in the file. The card once showed that as the change, so a few new lines in a long `CLAUDE.md` showed as the whole file, all green and truncated, which the user took for an error. So the app reads the file itself as claude asks, on a host through its host server, works out what Claude would make of it, and compares the two.
 - Where it can't, it says why, and shows Claude's version of the file without a + on any line, or what an edit replaces and with what. So it does for a file over 5 MB or one that isn't text, for an edit whose text isn't in the file, while the host is offline, and where the host server is too old, with where to update it.
 - A change that changes no line says that instead, such as one to a file that already has exactly that text, or one of only its line endings.
+
+## Screenshots
+
+- `change.png`: a file that Claude writes again, with what changes in it (`e2e/screenshots/changes-prompt-win32.png`).
+- `diff-open.png`: the same one while its diff is open beside the chat (`e2e/screenshots/changes-beside-win32.png`).
+- `uncompared-change.png`: an edit whose text isn't in the file (`e2e/screenshots/changes-uncompared-win32.png`).
+- `more-waiting.png`: with two more requests behind it (`e2e/screenshots/changes-several-win32.png`).
+- `menu-open.png`: the menu of more ways to allow an edit, open (`e2e/screenshots/permissions-more-win32.png`).
+- `command.png`: a command (`e2e/screenshots/permissions-command-win32.png`).
+- `another-projects-sessions.png`: reading another project's sessions (`e2e/screenshots/permissions-access-win32.png`).
+- `delete-tasks.png`: deleting tasks (`e2e/screenshots/tasks-claude-delete-asks-win32.png`).
