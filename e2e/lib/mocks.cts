@@ -32,7 +32,7 @@ type ElectronApp = {
   whenReady(): Promise<void>;
   getPath(name: 'userData'): string;
 };
-type Protocol = { handle(scheme: string, handler: (request: Request) => Response | Promise<Response>): void };
+type Protocol = { handle(scheme: string, handler: (request: Request) => Response): void };
 type Clipboard = { writeText(text: string): void; readText(): string };
 type Electron = { app: ElectronApp; protocol: Protocol; clipboard: Clipboard };
 
@@ -117,7 +117,7 @@ function mockClipboard(clipboard: Clipboard) {
 // Answers whatever the app fetches from the internet: each URL that answers has some JSON
 // for with that, and anything else as not there. It comes through here once Electron is
 // ready, as protocol needs it to be, which is before the app's first look for a release.
-function mockInternet(app: ElectronApp, protocol: Protocol, answers: Map<string, string | undefined>) {
+function mockInternet(app: ElectronApp, protocol: Protocol, answers: Map<string, string>) {
   app.whenReady().then(() => {
     protocol.handle('https', (request) => {
       const answer = answers.get(request.url);
@@ -175,11 +175,11 @@ if ('type' in process && process.type === 'browser') {
     // As the electron module is, for the parts used here (see above).
     const { app, protocol, clipboard } = require('electron') as Electron;
     mockClipboard(clipboard);
-    const answers = new Map([
-      [LATEST_RELEASE, process.env.E2E_LATEST_RELEASE],
-      [RELEASES, process.env.E2E_RELEASES],
-      [HOST_SERVER, process.env.E2E_HOST_SERVER],
-    ]);
+    // Only what the test gives an answer for, so anything else isn't there.
+    const answers = new Map<string, string>();
+    if (process.env.E2E_LATEST_RELEASE) answers.set(LATEST_RELEASE, process.env.E2E_LATEST_RELEASE);
+    if (process.env.E2E_RELEASES) answers.set(RELEASES, process.env.E2E_RELEASES);
+    if (process.env.E2E_HOST_SERVER) answers.set(HOST_SERVER, process.env.E2E_HOST_SERVER);
     mockInternet(app, protocol, answers);
     pinPageClockAndPlace(app, offset);
     if (process.env.E2E_FRAMES_PER_SECOND) drawSlowly(app, Number(process.env.E2E_FRAMES_PER_SECOND));
