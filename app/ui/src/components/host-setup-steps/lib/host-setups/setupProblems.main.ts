@@ -16,6 +16,10 @@ export class SetupProblems {
   // refused there.
   private static readonly OFFLINE = /failed to do request|dial tcp|no such host|timeout|network is unreachable|connection (refused|reset)/i;
 
+  // The lines that docker prints after it has said what went wrong: where to read more of its
+  // command, and which container it couldn't start. Its older versions word both otherwise.
+  private static readonly AFTER_THE_REASON = /^(Run 'docker .+ --help' for more information|See 'docker .+ --help'\.?|(Error: )?failed to start containers: .+)$/;
+
   // Why Docker on the local machine doesn't answer. The app goes on by itself once it does,
   // but an app that's open doesn't find a docker installed since, as it keeps the PATH it
   // started with.
@@ -137,8 +141,10 @@ export class SetupProblems {
     return error instanceof Error ? error.message : String(error);
   }
 
-  // The last line that text has anything on, which is where a program says what went wrong.
+  // The last line that text has anything on, which is where a program says what went wrong,
+  // but for what docker prints after that.
   private static lastLine(text: string) {
-    return text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).pop() ?? '';
+    const lines = text.split(/\r?\n/).map((line) => line.trim());
+    return lines.findLast((line) => line && !SetupProblems.AFTER_THE_REASON.test(line)) ?? '';
   }
 }
