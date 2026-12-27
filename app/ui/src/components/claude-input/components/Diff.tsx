@@ -19,10 +19,8 @@ const ORANGE = 'text-warning';
 // corners that scrolls once it's taller than 256px or wider than the chat. When the diff
 // was truncated (cut), an orange note under it says so. It draws the change under each
 // file Claude changes (WriteStep, in message-list/) and under each edit a subagent makes
-// (TimelineStep, in agent-step/), and the change Claude asks to make (PermissionPrompt,
-// in text-box/). There it's compact: it scrolls once it's taller than 128px, to leave room
-// for the conversation. Its corners are rounded, so the canvas it's drawn on doesn't
-// show around them on a white card.
+// (TimelineStep, in agent-step/); one Claude asks to make is ProposedDiff's. Its corners are
+// rounded, so the canvas it's drawn on doesn't show around them on a white card.
 //
 // The lines sit in one column as wide as the longest of them, or the box if that's
 // wider, and every band fills it, as the user asked, so that scrolled sideways no line's
@@ -34,18 +32,12 @@ const ORANGE = 'text-warning';
 interface DiffProps {
   patch: string;
   cut?: boolean;
-  compact?: boolean;
 }
 
-export const Diff = memo(function Diff({ patch, cut = false, compact = false }: DiffProps) {
+export const Diff = memo(function Diff({ patch, cut = false }: DiffProps) {
   return (
     <div className="mt-0.5 mb-1 overflow-hidden rounded-lg bg-background">
-      <div
-        className={[
-          'overflow-auto rounded-lg border border-border bg-background py-1 font-mono text-small-code [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]',
-          compact ? 'max-h-32' : 'max-h-64',
-        ].join(' ')}
-      >
+      <div className="max-h-64 overflow-auto rounded-lg border border-border bg-background py-1 font-mono text-small-code [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
         <div className="w-max min-w-full">
           {patch.split('\n').map((line, index) => {
             const kind = line.startsWith('+') ? 'add' : line.startsWith('-') ? 'remove' : 'context';

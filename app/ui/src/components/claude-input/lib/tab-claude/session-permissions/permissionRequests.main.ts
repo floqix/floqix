@@ -19,10 +19,9 @@
 // that needs your permission each time goes to the chat in the tool's words, with nothing to
 // allow beyond the call (see ToolPermission).
 import type { ToolPermission } from '../../../../../lib/app-mcp-server/interfaces/ToolPermission.main.ts';
-import type { PermissionMode, PermissionRequest } from '../../../../../lib/bridge.ts';
+import type { PermissionMode, PermissionRequest, ProposedChange } from '../../../../../lib/bridge.ts';
 import { StepPayloads } from '../stepPayloads.main.ts';
 import { ToolKinds } from '../toolKinds.main.ts';
-import { WriteDiff } from '../writeDiff.main.ts';
 import { AskedQuestions } from '../../askedQuestions.main.ts';
 import { AskText } from './askText.main.ts';
 import type { PermissionUpdate } from '../../../../../lib/claude-client/interfaces/PermissionUpdate.main.ts';
@@ -55,26 +54,21 @@ export class PermissionRequests {
   };
 
   // What the chat shows of claude's request with the ID id (ask; see PermissionRequest in
-  // src/lib/bridge.ts): for a write, the change it asks for as a diff's lines, its first
-  // WriteDiff.MAX_PATCH characters (see WriteDiff.callPatchLines), and for any other
-  // call its subject. An offer of claude's that lasts only for the session is the
-  // session's way to allow it (see sessionOptionOf), or else isn't shown, as the ask rule
-  // that holds the call would still ask; one that lasts beyond it is the way to allow it
-  // from now on. Questions Claude asks you are the questions, with the first as the
-  // question, and the ID of the call that asks them (see questionsRequestOf).
-  static of(id: string, ask: ToolPermissionAsk): PermissionRequest {
+  // src/lib/bridge.ts): for a write, what it would change in the file (change; see
+  // ProposedChanges), and for any other call its subject. An offer of claude's that lasts only
+  // for the session is the session's way to allow it (see sessionOptionOf), or else isn't
+  // shown, as the ask rule that holds the call would still ask; one that lasts beyond it is the
+  // way to allow it from now on. Questions Claude asks you are the questions, with the first as
+  // the question, and the ID of the call that asks them (see questionsRequestOf).
+  static of(id: string, ask: ToolPermissionAsk, change?: ProposedChange): PermissionRequest {
     const tool = AskText.toolOf(ask);
     const questions = tool === AskedQuestions.TOOL ? PermissionRequests.questionsRequestOf(id, ask) : undefined;
     if (questions) return questions;
-    const request: PermissionRequest = { id, tool, question: PermissionRequests.questionOf(ask, tool) };
+    const request: PermissionRequest = { id, tool, question: PermissionRequests.questionOf(ask, tool, change) };
     const reason = PermissionRequests.reasonOf(ask);
     if (reason) request.reason = reason;
-    const lines = ToolKinds.of(tool) === 'write' ? WriteDiff.callPatchLines(ask.input) : [];
-    if (lines.length > 0) {
-      const patch = lines.join('\n');
-      request.patch = patch.slice(0, WriteDiff.MAX_PATCH);
-      request.patchCut = patch.length > WriteDiff.MAX_PATCH;
-    } else {
+    if (change) request.change = change;
+    else {
       const subject = PermissionRequests.subjectOf(ask, tool);
       if (subject) request.subject = subject;
     }
@@ -108,24 +102,21 @@ export class PermissionRequests {
   }
 
   // The question to put to you about the call, in Claude Code's words when it sends its
-  // own. Otherwise, as Claude Code asks: whether to make an edit to a file, named by its
-  // path from the folder Claude works in, or to write one; whether to run a command; and
-  // for any other tool, whether to allow it.
-  private static questionOf(ask: ToolPermissionAsk, tool: string) {
+  // own. Otherwise, as Claude Code asks: whether to make a change to a file (change); whether to
+  // run a command; and for any other tool, whether to allow it.
+  private static questionOf(ask: ToolPermissionAsk, tool: string, change: ProposedChange | undefined) {
     const title = AskText.plain(ask.title);
     if (title) return title;
-    const kind = ToolKinds.of(tool);
-    if (kind === 'command') return 'Do you want to run this command?';
-    if (kind === 'write') {
-      const input = ask.input ?? {};
-      const name =
-        AskText.plain(ask.description) ??
-        AskText.plain(input.file_path) ??
-        AskText.plain(input.notebook_path) ??
-        'this file';
-      return tool === 'Write' ? `Do you want to write ${name}?` : `Do you want to make this edit to ${name}?`;
-    }
+    if (change) return PermissionRequests.changeQuestionOf(change);
+    if (ToolKinds.of(tool) === 'command') return 'Do you want to run this command?';
     return `Do you want to allow ${AskText.plain(ask.display_name) ?? tool}?`;
+  }
+
+  // Whether to make a change to a file: to edit it, to create it when it isn't there yet, or to
+  // write it, when the app can't tell which.
+  private static changeQuestionOf({ action, path }: ProposedChange) {
+    if (action === 'edit') return `Do you want to make this edit to ${path}?`;
+    return `Do you want to ${action} ${path}?`;
   }
 
   // Why claude asks, when it says: its own reason, such as that a path is outside the

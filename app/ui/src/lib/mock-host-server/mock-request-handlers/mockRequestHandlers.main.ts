@@ -19,6 +19,7 @@ import { MockRequestOutput } from './mockRequestOutput.main.ts';
 import { NothingToDoMockRequestHandler } from './nothing-to-do/nothingToDoMockRequestHandler.main.ts';
 import { PreviewPageMockRequestHandler } from './preview-page/previewPageMockRequestHandler.main.ts';
 import { ProjectSkillsMockRequestHandler } from './project-skills/projectSkillsMockRequestHandler.main.ts';
+import { ReadTextFileMockRequestHandler } from './read-text-file/readTextFileMockRequestHandler.main.ts';
 import { StartMockRequestHandler } from './start/startMockRequestHandler.main.ts';
 import { UnknownMethodMockRequestHandler } from './unknown-method/unknownMethodMockRequestHandler.main.ts';
 import { UpdateMockRequestHandler } from './update/updateMockRequestHandler.main.ts';
@@ -49,6 +50,7 @@ export class MockRequestHandlers {
       new NothingToDoMockRequestHandler(host),
       new ProjectSkillsMockRequestHandler(host),
       new HealthMockRequestHandler(host),
+      new ReadTextFileMockRequestHandler(host),
       new BusEventsMockRequestHandler(host),
       new UpdateMockRequestHandler(host),
     ];

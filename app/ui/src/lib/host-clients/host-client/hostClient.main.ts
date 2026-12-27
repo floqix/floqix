@@ -1,8 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the app's client of one host, the local machine too, with a method for each thing
-// the app asks of it: the page of a preview Claude made there, a worktree for a fork, a
-// project's skills, what its event bus has received, claude itself, for a chat to work with, and
-// the update of its host server. HostClients has the client of each host the app knows.
+// the app asks of it: the page of a preview Claude made there, what a file that Claude asks to
+// write holds, a worktree for a fork, a project's skills, what its event bus has received,
+// claude itself, for a chat to work with, and the update of its host server. HostClients has the
+// client of each host the app knows.
 //
 // How any of this gets there and back is behind it, in this folder, so what asks knows
 // nothing of it: the connection to the host server there, which the app keeps, and makes
@@ -17,6 +18,7 @@ import type { BusEventList } from '../../../../../host/src/interfaces/BusEventLi
 import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
 import type { ProjectSkill } from '../../../../../host/src/interfaces/ProjectSkill.ts';
 import type { FolderFound } from '../../../../../host/src/projectFolder.ts';
+import type { TextFile } from '../../../../../host/src/textFiles.ts';
 import type { HostStatus, HostUpdateResult, InstallStage, MadeWorktree, PreviewPage } from '../../bridge.ts';
 import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
 import { HostServerConnection } from '../../hostServerConnection.main.ts';
@@ -108,6 +110,17 @@ export class HostClient {
   async previewPage(file: string): Promise<PreviewPage> {
     try {
       return await this.connection.request('previewPage', { file });
+    } catch (error) {
+      return { unavailable: HostServerConnection.lacksMethod(error) ? 'outdated' : 'offline' };
+    }
+  }
+
+  // What file there holds now, as text, named as Claude names it in a session that works in
+  // folder: by its absolute path, or by its path from there. Or why that can't be said, as
+  // TextFiles gives it, or as with a page (see previewPage), when the request fails.
+  async readTextFile(file: string, folder: string): Promise<TextFile | { unavailable: 'outdated' | 'offline'; text?: undefined }> {
+    try {
+      return await this.connection.request('readTextFile', { file, folder });
     } catch (error) {
       return { unavailable: HostServerConnection.lacksMethod(error) ? 'outdated' : 'offline' };
     }
