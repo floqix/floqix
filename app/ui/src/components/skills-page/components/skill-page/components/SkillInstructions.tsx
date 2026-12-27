@@ -10,7 +10,7 @@ import type { InstructionSection } from '@/components/skills-page/lib/Instructio
 // Its look is a reply's, with 16px between sections, as between a reply's paragraphs.
 interface SkillInstructionsProps {
   sections: InstructionSection[];
-  folder: string | undefined;
+  folder?: string;
 }
 
 export function SkillInstructions({ sections, folder }: SkillInstructionsProps) {

@@ -14,7 +14,7 @@ import { UnavailableRemoveButton } from './UnavailableRemoveButton';
 // Its look: a grey Show in folder and a quiet Remove with a trash icon.
 interface SkillActionsProps {
   skill: Skill;
-  project: { project: Project; host: Host | undefined } | undefined;
+  project?: { project: Project; host: Host | undefined };
   onRemove: () => void;
 }
 

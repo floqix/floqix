@@ -31,8 +31,8 @@ import { SkillOutline } from './components/SkillOutline';
 // the facts sit over the hairline, and there's no outline.
 interface SkillPageProps {
   skill: Skill;
-  project: { project: Project; host: Host | undefined } | undefined;
-  startAt: string | undefined;
+  project?: { project: Project; host: Host | undefined };
+  startAt?: string;
   onBack: () => void;
   onRemove: () => void;
 }
