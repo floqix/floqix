@@ -27,7 +27,8 @@ Where Floqix stands in search, and what's left to do. Newest check first. Update
 
 ### Elsewhere
 
-- Not in `hesreallyhim/awesome-claude-code`.
+- Not in `hesreallyhim/awesome-claude-code`. Its submissions were paused the same day, so it waits in "Later" in submissions.md.
+- Pull requests opened the same day on five other lists (see submissions.md).
 - Not named in the December 2026 roundups of Claude Code GUIs (see "The field Floqix is in" in sources.md).
 - Assistant panel: not run yet.
 
@@ -37,5 +38,5 @@ Where Floqix stands in search, and what's left to do. Newest check first. Update
 2. With the user's OK: the repository's description, more topics and the social preview.
 3. The user verifies floqix.com in Google Search Console and Bing Webmaster Tools, and submits the sitemap.
 4. Make the `<title>` and the questions match what people ask (see "The website" in SKILL.md).
-5. Draft entries for awesome-claude-code and other lists, and a Show HN post, for the user to send.
+5. Work through "Open now" in submissions.md: the pull requests the user approves, and drafts of the forms and posts for the user to send, starting with a Show HN post.
 6. Run the assistant panel and record the answers here.
