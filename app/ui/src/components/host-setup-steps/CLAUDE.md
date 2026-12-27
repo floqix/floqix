@@ -14,6 +14,26 @@ From a design review, the user picked this page, with every step there from the 
 - The app can't tell a command that hasn't run from an address or a port that doesn't reach the host, as both answer with nothing, so it keeps trying for as long as the page is open. Two minutes after you copied the command, longer than the download should take, it also says what to check.
 - A container or host is added as soon as the app has connected to it, so it stays added however the dialog goes on. Until then, Back goes back to Add a container or host. After that, Sign in later goes on without signing Claude in, which a chat there asks for once it needs it. An install of Claude Code that's under way goes on meanwhile.
 
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `code.png`: Use a code instead: the field for the code, with Sign in.
+- `code-rejected.png`: a code Claude didn't accept: why, with both ways to sign in again.
+- `container-empty.png`: Add a container before an address: the field empty, the command with Linux and macOS or Windows (masked), the steps waiting.
+- `install-failed.png`: Claude Code couldn't be installed: its steps open, with why and Try again.
+- `installing-claude-code.png`: the container started, Claude Code installing, 2 of 4 steps done.
+- `local-docker-stopped.png`: localhost found, but Docker isn't running, with what to do; Install Claude Code and Sign Claude in waiting.
+- `local-downloading.png`: the container's image downloading on the local machine, with its progress bar.
+- `remote-failed.png`: the container on a remote host from a newer version of Floqix: the steps open, with why and Try again.
+- `remote-waiting.png`: a remote host found, waiting for the container on port 2222 once the command (masked) runs there.
+- `sign-in.png`: the first three steps ticked off, Sign Claude in with both ways to sign in.
+- `signed-in.png`: every step ticked off, Claude signed in as you@example.com.
+- `ssh-host-connected.png`: the SSH host connected and Claude Code installed, scrolled down to Sign Claude in.
+- `ssh-host-empty.png`: Add a host before an address: the Linux command (masked), the steps waiting.
+- `ssh-host-waiting.png`: an SSH host found, waiting for the host server on port 2222 once the command (masked) runs there.
+- `waiting-for-browser.png`: waiting for you to sign in on Claude's page, with Open the page again.
+
 ## Reconnecting a container or host
 
 As the user picked in a design review, Reconnect on the Hosts page (see `src/components/hosts-page/CLAUDE.md`) opens these same steps on a container or an SSH host the app has already, with its address filled in, and starts at once. So a change to the steps is one to all three.

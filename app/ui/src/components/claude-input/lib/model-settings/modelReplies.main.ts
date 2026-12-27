@@ -6,6 +6,7 @@ import type { ClaudeSettings, ModelChoice } from '../../../../lib/bridge.ts';
 import { ModelName } from '../modelName.main.ts';
 import type { InitializeReply } from '../../../../lib/claude-client/interfaces/InitializeReply.main.ts';
 import type { SettingsReply } from '../../../../lib/claude-client/interfaces/SettingsReply.main.ts';
+import type { JsonObject } from '../../../../lib/interfaces/JsonObject.ts';
 
 export class ModelReplies {
   // The environment variable that sets the effort level, which outranks a level picked in a
@@ -55,7 +56,7 @@ export class ModelReplies {
   private static choiceOf(model: unknown, marksOlder: boolean): ModelChoice | undefined {
     if (typeof model !== 'object' || model === null) return undefined;
     // What claude says comes in as JSON: each field is checked below before it's used.
-    const { value, displayName, description, resolvedModel, supportedEffortLevels, overflow } = model as Record<string, unknown>;
+    const { value, displayName, description, resolvedModel, supportedEffortLevels, overflow } = model as JsonObject;
     if (typeof value !== 'string' || value === '' || typeof displayName !== 'string') return undefined;
     return {
       value,

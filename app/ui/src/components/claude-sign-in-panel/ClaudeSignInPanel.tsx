@@ -35,7 +35,7 @@ import { CodeForm } from './components/CodeForm';
 // reader hears the line each time it changes. In a chat too narrow for a button, its label
 // is truncated.
 interface ClaudeSignInPanelProps {
-  hostId: number | undefined;
+  hostId?: number;
   about?: string;
   focusOnArrival?: boolean;
 }

@@ -12,6 +12,8 @@ import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import { Testing } from '../../../../../host/src/testing.ts';
 import type { SignInState } from '../../bridge.ts';
+import type { InstallStage } from '../../install-stage/installStage.ts';
+import { InstallStages } from '../../install-stage/installStages.ts';
 import { TestHostClient } from '../../host-clients/host-client/testHostClient.main.ts';
 import type { MockHost } from '../../interfaces/MockHost.main.ts';
 import { MockAccount } from '../../mockAccount.main.ts';
@@ -68,6 +70,13 @@ async function signInOn(t: TestContext, options: Partial<MockHost> = {}, refused
   return { host, servers, opened, states, signIn };
 }
 
+// An install of Claude Code that fails at the stage called failing, for the reason why.
+function installFailingAt(failing: InstallStage, why: string): MockHost['install'] {
+  return async (stage) => {
+    if (stage === failing) throw new Error(why);
+  };
+}
+
 // Waits until the sign-in has got to step.
 function reaches(signIn: ClaudeSignIn, step: string) {
   return Testing.waitFor(() => signIn.state().step === step);
@@ -93,6 +102,19 @@ test("asks claude on the host whether it's signed in", async (t) => {
 
   // Then
   assert.deepEqual(signIn.state(), { step: 'signed-out' });
+});
+
+test("says why claude on the host couldn't be asked whether it's signed in", async (t) => {
+  // Given
+  const { signIn } = await signInOn(t, { crashing: true });
+
+  // When
+  signIn.check();
+  await Testing.waitFor(() => signIn.state().step !== 'checking');
+
+  // Then
+  const problem = "Couldn't ask claude there whether it's signed in: it said nothing.";
+  assert.deepEqual(signIn.state(), { step: 'signed-out', problem, unanswered: true });
 });
 
 test('says which account Claude is signed in with on the host', async (t) => {
@@ -292,29 +314,33 @@ test('Claude is signed in as soon as Claude Code is installed, where its sign-in
   assert.deepEqual(signIn.state(), { step: 'signed-in', account: MockAccount.EMAIL });
 });
 
-test("says why Claude Code couldn't be installed", async (t) => {
+test("says why Claude Code couldn't be installed, and at which stage, whichever fails", async (t) => {
   // Given
-  const { signIn } = await signInOn(t, { install: () => Promise.reject(new Error('curl: (22) The requested URL returned error: 503')) });
+  const failures: [InstallStage, string][] = [
+    [InstallStages.INSTALLER, 'curl: (6) Could not resolve host: claude.ai'],
+    [InstallStages.CLAUDE_CODE, 'curl: (22) The requested URL returned error: 503'],
+    [InstallStages.SET_UP, "ENOTDIR: not a directory, mkdir '/home/claude/.local/share/claude/versions'"],
+  ];
+  const signIns = await Promise.all(failures.map(([stage, why]) => signInOn(t, { install: installFailingAt(stage, why) })));
 
   // When
-  signIn.install();
-  await reaches(signIn, 'not-installed');
+  await Promise.all(signIns.map(({ signIn }) => signIn.install()));
 
   // Then
-  const problem = "Couldn't install Claude Code there: curl: (22) The requested URL returned error: 503";
-  assert.deepEqual(signIn.state(), { step: 'not-installed', problem, failedAt: 'claude-code' });
+  const expected = failures.map(([failedAt, why]) => ({ step: 'not-installed', problem: `Couldn't install Claude Code there: ${why}`, failedAt: failedAt.text }));
+  assert.deepEqual(signIns.map(({ signIn }) => signIn.state()), expected);
 });
 
 test('installs Claude Code once when asked twice', async (t) => {
   // Given
-  const installs: string[] = [];
-  const { signIn } = await signInOn(t, { install: async () => void installs.push('Claude Code') });
+  const stages: InstallStage[] = [];
+  const { signIn } = await signInOn(t, { install: async (stage) => void stages.push(stage) });
 
   // When
   await Promise.all([signIn.install(), signIn.install()]);
 
   // Then
-  assert.deepEqual(installs, ['Claude Code']);
+  assert.deepEqual(stages.map((stage) => stage.text), ['installer', 'claude-code', 'set-up']);
 });
 
 test('starts installing at once in a chat that has found no Claude Code there', async (t) => {

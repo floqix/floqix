@@ -8,3 +8,10 @@ The questions Claude asks you with choices (Claude Code's AskUserQuestion), up t
 - While Claude waits on your answer, the row under the conversation says "Waiting for your answer", and the sidebar's indicator and the notification say the session needs you, as for a permission prompt: "Session 3 has a question for you".
 - While your answer waits for the session's turn to run (see "While a session waits its turn" in `src/components/claude-input/CLAUDE.md`), the answered line shows already.
 - The answered line stays in view once Claude has answered, rather than folding under "Worked for", as each file Claude changed does.
+
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `answered.png`: once answered, a line that opens onto the answers.
+- `asking.png`: Claude's questions asked in the conversation, the first of three.

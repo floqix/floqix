@@ -5,8 +5,8 @@
 // has answered, and given up on once it has had its time.
 import type { ClaudeCli } from './claude-cli/claudeCli.main.ts';
 import { ClaudeClient } from './claude-client/claudeClient.main.ts';
-import type { ClaudeListener } from './claude-client/interfaces/ClaudeListener.main.ts';
 import type { StreamMessage } from './claude-client/interfaces/StreamMessage.main.ts';
+import type { TurnEndListener } from './claude-client/interfaces/TurnEndListener.main.ts';
 
 // Why a one-off claude didn't answer all it was asked: it had no more time (late); it couldn't
 // start (failed, with the error, whose code is ENOENT when claude isn't installed); or it ended
@@ -17,7 +17,7 @@ export type OneOffProblem =
   | { kind: 'failed'; error: NodeJS.ErrnoException }
   | { kind: 'ended'; code: number | null; stderr: string; failure: string | undefined };
 
-export class OneOffClaude implements Pick<ClaudeListener, 'turnEnded'> {
+export class OneOffClaude implements TurnEndListener {
   // How long claude has to answer, in ms, unless it's given another time: it answers at once,
   // once it has started, which can take a few seconds, more on a host.
   static readonly ANSWER_MS = 30_000;

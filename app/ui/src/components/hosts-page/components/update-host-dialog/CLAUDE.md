@@ -9,3 +9,14 @@ The dialog that Update to, under an older version in the Hosts page's table, ope
 No host updates by itself, as updating stops Claude there. So the dialog first says what it stops, with a warning while Claude is working there, and what it keeps. What Claude installed in a container with `sudo` is lost only when the container is recreated, as on the local machine, or by the command.
 
 You can close the dialog while a host updates itself, as that goes on there, but not while the app recreates the container on the local machine.
+
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `command-ssh-host.png`: an SSH host whose host server can't update itself yet: the command to run there (masked), waiting for it to restart.
+- `in-place-failed.png`: a remote container that couldn't update itself: why, Try again, and the command that updates it instead (masked).
+- `in-place-while-claude-works.png`: Update on a remote container, warning that Claude is working in a session there, with what it keeps.
+- `local-up-to-date.png`: the container on the local machine, updated by the app, up to date, with Done.
+- `updated-in-place.png`: the SSH host up to date on version 1.6.7, with Done.
+- `updating-in-place.png`: an SSH host updating itself: Installing version 1.6.7, 0 of 2 steps done, with Close.

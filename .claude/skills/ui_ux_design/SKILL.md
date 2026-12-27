@@ -52,7 +52,7 @@ You may learn from how any product works, and describe it in your own words with
 - Three or four, usually. Each must be one you'd be content to build, and they should differ in approach, not just in colour or wording. Don't pad the list with one made to lose.
 - Include the user's own idea, if they had one, drawn as well as the others, and the smallest change that would do.
 - Work out every state from step 1 for each option.
-- Write the real words, following the `terminology` skill. Say what's going on and what the person can do about it, in their terms.
+- Write the real words, following the `user_facing_content` skill and its `writing.md`. Say what's going on and what the person can do about it, in their terms.
 - Make each usable with a keyboard and a screen reader. What's needed to go on can't depend on hovering or on colour alone.
 - Give honest reasons against each, including the one you recommend.
 

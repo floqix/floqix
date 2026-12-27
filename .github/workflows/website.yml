@@ -4,9 +4,11 @@
 # from app/host/ as it was for the latest image of the container, with that image's version,
 # so a container and an SSH host have one version between them, and which the server on either
 # downloads too, to update itself; and host-server.json, which says that version, for the app
-# to tell whether a host has an update. The notes and the images' provenance files stay in the
-# repository. A pull request that changes any of it has the setup of an SSH host checked, and
-# deploys nothing.
+# to tell whether a host has an update. It fills in the release notes (releases/), the feed
+# and the sitemap from the releases on GitHub, and the newest version on the home page (see
+# "Release notes" in site/CLAUDE.md). The notes, the images' provenance files, the summaries
+# and the script that fills them in stay in the repository. A pull request that changes any of
+# it has the setup of an SSH host checked, and the release notes filled in, and deploys nothing.
 name: website
 
 on:
@@ -18,7 +20,7 @@ on:
   pull_request:
     paths: ['site/**', 'app/host/**', '!app/host/**/*.md', '!app/host/toolbox/**', '.github/workflows/website.yml']
   # And by hand, from its Actions page or with gh workflow run website.yml, as host-image.yml
-  # does once it has published an image.
+  # does once it has published an image, and release.yml once it has published a release.
   workflow_dispatch:
 
 permissions:
@@ -43,8 +45,27 @@ jobs:
       - name: Check setting an SSH host up
         run: node app/host/scripts/ssh-host/check.ts ${{ matrix.distribution }}
 
+  # Fills the release notes in on a copy of the site, so a mistake in the script shows on its
+  # pull request rather than once it's merged.
+  release-notes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Fill in the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp -r site "$RUNNER_TEMP/site"
+          node site/scripts/releaseNotes.mjs "$RUNNER_TEMP/site"
+
   deploy:
-    needs: check
+    needs: [check, release-notes]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -62,11 +83,24 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The page's own files, without the notes (*.md) or the images' provenance (*.json).
+      # The page's own files, without the notes (*.md), the images' provenance and the
+      # release notes' summaries (*.json), or the script that fills the release notes in.
       - name: Gather the page
         run: |
           cp -r site _site
           find _site \( -name '*.md' -o -name '*.json' \) -delete
+          rm -r _site/scripts
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Each version and its pull requests, the feed and the sitemap, and the newest version
+      # on the home page, from the releases on GitHub.
+      - name: Fill in the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node site/scripts/releaseNotes.mjs _site
 
       # The latest image's version, which its environment holds (HOST_SERVER_VERSION), or
       # for one from before that, its label, and the commit it was built from, from the

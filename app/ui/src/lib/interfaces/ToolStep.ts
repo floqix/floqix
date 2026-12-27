@@ -1,7 +1,7 @@
 import type { FileChange } from './FileChange.ts';
 import type { AgentDetails } from './AgentDetails.ts';
 import type { BackgroundCommand } from './BackgroundCommand.ts';
-import type { QuestionAnswers } from './QuestionAnswers.ts';
+import type { QuestionsReply } from './QuestionsReply.ts';
 import type { Step } from './Step.ts';
 import type { ToolInput } from './ToolInput.ts';
 
@@ -20,7 +20,7 @@ import type { ToolInput } from './ToolInput.ts';
 // agent, what claude says of its subagent as it works, and a command that runs in the
 // background has background, what claude says of it as it runs, after its call has
 // returned.
-export interface ToolStep extends Step {
+export interface ToolStep extends Step, QuestionsReply {
   type: 'tool';
   tool: string;
   kind: string;
@@ -31,8 +31,6 @@ export interface ToolStep extends Step {
   exitCode?: number;
   file?: FileChange;
   error?: string;
-  answers?: QuestionAnswers;
-  reply?: string;
   result?: unknown;
   agent?: AgentDetails;
   background?: BackgroundCommand;

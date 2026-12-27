@@ -33,7 +33,7 @@ export function AddHostStep({ kind, addressRef, onBack, onAdd, onContinue }: Add
   const run = HostSetupRun.useHostSetupRun(window.hosts, kind);
   const signIns = HostSignIns.useHostSignIns();
   // The host's ID, once it has been added.
-  const [hostId, setHostId] = useState<number | undefined>(undefined);
+  const [hostId, setHostId] = useState<number>();
   const continueRef = useRef<HTMLButtonElement>(null);
   const added = hostId !== undefined;
   const signedIn = added && signIns.stateOf(hostId)?.step === 'signed-in';

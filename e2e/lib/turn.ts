@@ -1,4 +1,6 @@
 import type { TurnLine } from './interfaces/TurnLine.ts';
+import type { PermissionRequestsById } from './interfaces/PermissionRequestsById.ts';
+import type { UsageWindows } from './interfaces/UsageWindows.ts';
 
 // A turn for the mock claude to answer a message with (see AppOptions.claude): what
 // claude prints, in stream-json, as Claude works and answers, written a step at a time,
@@ -78,7 +80,7 @@ export class Turn {
   // claude asking the app for several things at once, each as ask has it, by its ID, as when
   // several subagents each want to use a tool. The turn waits there until the app has answered
   // them all.
-  askTogether(requests: Record<string, object>) {
+  askTogether(requests: PermissionRequestsById) {
     return this.add(...Object.entries(requests).map(([id, request]) => ({ type: 'control_request', request_id: id, request: { subtype: 'can_use_tool', ...request } })));
   }
 
@@ -88,12 +90,12 @@ export class Turn {
     return this.appTool(id, request, 'report_artifact', artifact, 'Done: it is listed in the side panel beside the chat.');
   }
 
-  // A subagent in the background reporting what it made (artifact), as report has it, once the
-  // app has answered what the subagent asked, in the request with the ID asked, whatever else
-  // the turn waits on then. claude prints no more of its call than the request to the app,
-  // with the ID request.
+  // A subagent in the background reporting what it made (artifact), as report has it, as soon as
+  // the app has answered what the subagent asked in the step before, in the request with the ID
+  // asked, whatever else the turn waits on then. claude prints no more of its call than the
+  // request to the app, with the ID request.
   reportAfter(asked: string, request: string, artifact: object) {
-    this.lines.push({ at: this.at, line: this.appToolRequest(request, 'report_artifact', artifact), after: asked });
+    this.lines.push({ at: this.at - Turn.STEP, line: this.appToolRequest(request, 'report_artifact', artifact), after: asked });
     return this;
   }
 
@@ -128,7 +130,7 @@ export class Turn {
   // with how much of it is used (percent) and when it resets (resetsAt, a Date.now() time),
   // and the status claude gives the one it's about (about): 'allowed', or
   // 'allowed_warning' as Claude Code warns of it, or 'rejected' once it's reached.
-  limits(windows: Record<string, { percent: number; resetsAt: number }>, about: string, status: string) {
+  limits(windows: UsageWindows, about: string, status: string) {
     const unifiedWindows = Object.fromEntries(
       Object.entries(windows).map(([window, { percent, resetsAt }]) => [window, { utilization: percent / 100, resetsAt: Math.floor(resetsAt / 1000) }]),
     );

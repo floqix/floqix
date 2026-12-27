@@ -1,15 +1,25 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: a mock of Claude Code's installer on a host, which MockHostServer runs when the
-// app asks it to install Claude Code there. It installs nothing: it prints the line the host
-// server prints once it has downloaded Anthropic's installer, then what that installer
-// printed in a container of the app's in December 2026. It downloads Claude Code, as it seems
-// to, for as long as the host says (see install in MockHost), and sets it up at once after,
-// after which Claude Code counts as installed there.
+// app asks it to install Claude Code there. It installs nothing: it goes through the stages of
+// a real install (see InstallStage), each for as long as the host says (see install in
+// MockHost), after which Claude Code counts as installed there. As each is done, it prints the
+// line the host server prints once it has downloaded Anthropic's installer, or what that
+// installer printed in a container of the app's in December 2026. A stage that fails ends it,
+// in the words the host gives, where the real one would say why.
 import type { ProcessEvent } from '../../../../host/src/interfaces/ProcessEvent.ts';
 import type { ProcessEventBody } from '../../../../host/src/interfaces/ProcessEventBody.ts';
+import type { InstallStage } from '../install-stage/installStage.ts';
+import { InstallStages } from '../install-stage/installStages.ts';
 import type { MockHost } from '../interfaces/MockHost.main.ts';
 
 export class MockClaudeInstaller {
+  // The stages, in the order they run, each with what it prints once it's done.
+  private static readonly STAGES: { stage: InstallStage; printed: string }[] = [
+    { stage: InstallStages.INSTALLER, printed: "Downloaded Anthropic's installer.\n" },
+    { stage: InstallStages.CLAUDE_CODE, printed: 'Setting up Claude Code...\n\nChecking installation…\nInstalling Claude Code native build stable…\n' },
+    { stage: InstallStages.SET_UP, printed: '✔ Claude Code successfully installed!\n' },
+  ];
+
   private readonly name: string;
   private readonly host: MockHost;
   private readonly onEvent: (event: ProcessEvent) => void;
@@ -26,23 +36,30 @@ export class MockClaudeInstaller {
   }
 
   async run() {
-    this.tell({ type: 'stdout', data: "Downloaded Anthropic's installer.\n" });
-    try {
-      await this.host.install?.();
-    } catch (error) {
-      this.tell({ type: 'stderr', data: `${error instanceof Error ? error.message : String(error)}\n` });
-      this.end({ type: 'exit', code: 1 });
-      return;
+    for (const { stage, printed } of MockClaudeInstaller.STAGES) {
+      try {
+        await this.host.install?.(stage);
+      } catch (error) {
+        this.fail(stage, error instanceof Error ? error.message : String(error));
+        return;
+      }
+      if (this.ended) return;
+      this.tell({ type: 'stdout', data: printed });
     }
-    if (this.ended) return;
     this.host.install = undefined;
-    this.tell({ type: 'stdout', data: 'Setting up Claude Code...\n\nChecking installation…\nInstalling Claude Code native build stable…\n' });
-    this.tell({ type: 'stdout', data: '✔ Claude Code successfully installed!\n' });
     this.end({ type: 'exit', code: 0 });
   }
 
   kill() {
     this.end({ type: 'exit', signal: 'SIGTERM' });
+  }
+
+  // Ends it at stage, which failed, for the reason why: a download that fails says so on
+  // stderr, and claude install, which sets Claude Code up, on stdout.
+  private fail(stage: InstallStage, why: string) {
+    if (stage === InstallStages.SET_UP) this.tell({ type: 'stdout', data: `✘ Couldn't install Claude Code\n\n${why}\n\n\nTry running with --force to override checks\n` });
+    else this.tell({ type: 'stderr', data: `${why}\n` });
+    this.end({ type: 'exit', code: 1 });
   }
 
   private end<Body extends ProcessEventBody>(exit: Body) {

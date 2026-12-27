@@ -66,10 +66,28 @@ The plugins installed in Claude Code, which the app asks claude for each time th
 
 ## Screenshots
 
-A skill's details (`components/SkillDetails.tsx`), cut from the e2e tests' Windows reference screenshots:
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`). A skill's own page has its crops in `components/skill-page/`.
 
-- `screenshots/skill-details.png`: a personal skill's details beside the list, with its sections and its facts (`e2e/screenshots/skills-details-win32.png`).
-- `screenshots/skill-details-covering.png`: the details covering the list in the narrowest window (`e2e/screenshots/skills-details-narrow-win32.png`).
-- `screenshots/skill-details-project-skill.png`: a project skill's details, with Remove disabled (`e2e/screenshots/skills-project-skill-details-win32.png`).
-
-A skill's own page has its crops in `components/skill-page/`.
+- `add-skills-open.png`: Add skills open over the page, with the skills it found in the folder picked.
+- `empty.png`: the Skills tab with no skills yet, saying how to add them.
+- `mcp-server-details.png`: a failed MCP server's details beside the list, with Check again.
+- `mcp-server-removed.png`: a removed MCP server folded under its own line, its details with Put back.
+- `mcp-servers.png`: the MCP servers tab, each server with its tools, Failed or Needs sign-in, and the tab marked with a red circle.
+- `mcp-servers-no-claude.png`: the MCP servers tab saying it can't ask Claude Code, which isn't installed.
+- `mcp-servers-system.png`: the system MCP servers unfolded, floqix's details saying what it's for.
+- `narrowest.png`: the Skills tab in the narrowest window, the line under the title below the search and Add skills.
+- `plugin-details.png`: a managed plugin's details beside the list, with what it gives Claude and no buttons.
+- `plugin-disabled.png`: a plugin just disabled, its row saying Disabled and its details offering Enable.
+- `plugins.png`: the Plugins tab, each plugin Enabled or Disabled, the built-in ones folded under a line.
+- `plugins-built-in.png`: the built-in plugins unfolded, one's details with no Uninstall.
+- `plugins-no-claude.png`: the Plugins tab saying it can't ask Claude Code, which isn't installed.
+- `project-skills.png`: a project's own skills listed among yours, each ending with its project's name.
+- `remove-mcp-server-asks.png`: an MCP server's Remove asking first, saying what removing a claude.ai connector does.
+- `remove-skill-asks.png`: Remove asking first, saying the skill's folder stays where it is.
+- `search.png`: the search open with words typed, listing only the skills that match.
+- `skill-details.png`: a personal skill's details beside the list, with its sections and its facts (`e2e/screenshots/skills-details-win32.png`).
+- `skill-details-covering.png`: the details covering the list in the narrowest window (`e2e/screenshots/skills-details-narrow-win32.png`).
+- `skill-details-project-skill.png`: a project skill's details, with Remove disabled (`e2e/screenshots/skills-project-skill-details-win32.png`).
+- `skills-list.png`: the Skills tab listing three skills, with the system skills folded under a line.
+- `system-skill-remove-disabled.png`: a system skill's details covering the list, pointing at its disabled Remove saying why.
+- `system-skills-open.png`: the system skills unfolded under your skills, saying they come with Floqix.

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, type KeyboardEvent, type RefCallback } from 'react';
 import { ChevronLeft } from '@mynaui/icons-react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import type { Host, Project, Skill } from '@/lib/bridge';
@@ -31,7 +31,7 @@ import { SkillOutline } from './components/SkillOutline';
 // the facts sit over the hairline, and there's no outline.
 interface SkillPageProps {
   skill: Skill;
-  project?: { project: Project; host: Host | undefined };
+  project?: { project: Project; host?: Host };
   startAt?: string;
   onBack: () => void;
   onRemove: () => void;
@@ -44,7 +44,7 @@ export function SkillPage({ skill, project, startAt, onBack, onRemove }: SkillPa
   const outline = sections.filter((section) => section.level === 2);
   // The element that scrolls the page, which also keeps the column in its place (see
   // ColumnArea.ref).
-  const keepScroller = useCallback((element: HTMLDivElement | null) => {
+  const keepScroller = useCallback<RefCallback<HTMLDivElement>>((element) => {
     scrollerRef.current = element;
     return ColumnArea.ref(element);
   }, []);

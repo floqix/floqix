@@ -5,6 +5,17 @@ Projects in the sidebar: a project's row, with its chevron, its + and its ⋮ me
 - As the user asked, a project always shows its chevron, with no icon.
 - From a design review, the user picked how unread sessions show: while sessions in a project are unread, its name is semibold and near-black with their number after it, folded or not, as the Sessions and Projects headings are for the sessions under them. A session in which Claude waits on you to allow something counts too, as the user asked.
 
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `container-added.png`: a container just added, with no project yet, offering New project.
+- `container-offline.png`: a project in a container that's offline, under the container's row, with Retry.
+- `empty.png`: no projects, the heading alone, with its +.
+- `project-open.png`: a project open, with a session and its fork.
+- `projects-and-hosts.png`: projects on the local machine, then a container's and an SSH host's, each host's row over them, one offline and one not set up.
+- `unread-folded.png`: a project folded with an unread session in it, it and the heading counting it.
+
 ## Projects in a container
 
 From a design review, the user picked how projects whose sessions run in the app's container, on the local machine or a remote host, show. They come after the local machine's projects, with the container's name, the address the app reaches it at, in a small badge on their row, and while the app can't reach the container, a row over them says so, with Retry. Containers are added from New project (see `components/new-project-dialog/CLAUDE.md`).

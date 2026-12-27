@@ -23,7 +23,7 @@ const TWO_AT_ONCE = [
 // LINES, started on the test's clock, with what it has printed, each line's type in the
 // order it came, and whether it has said it has printed its last line.
 function started(t: TestContext, lines = LINES) {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const printed: unknown[] = [];
   const done: boolean[] = [];
   const turn = new PrintingTurn(
@@ -32,6 +32,14 @@ function started(t: TestContext, lines = LINES) {
     () => done.push(true),
   );
   return { turn, printed, done };
+}
+
+// Stops the test's clock for ms from now, while its timers go on, as the e2e tests' clock
+// stops while the app's main process is held up.
+function stopClock(t: TestContext, ms: number) {
+  const { now } = Date;
+  const stoppedAt = now();
+  t.mock.method(Date, 'now', () => Math.max(stoppedAt, now() - ms));
 }
 
 test('each line is printed at its time from the start', (t) => {
@@ -43,6 +51,31 @@ test('each line is printed at its time from the start', (t) => {
 
   // Then
   assert.deepEqual(printed, ['assistant']);
+});
+
+test('a line waits for its time by the clock, when the clock has stopped for a while and its timer comes sooner', (t) => {
+  // Given
+  const { printed } = started(t);
+  stopClock(t, 60);
+
+  // When
+  t.mock.timers.tick(159);
+  const early = [...printed];
+  t.mock.timers.tick(1);
+
+  // Then
+  assert.deepEqual([early, printed], [[], ['assistant']]);
+});
+
+test('lines at the same time come in the order of the turn', (t) => {
+  // Given
+  const { printed } = started(t, [LINES[0], { at: 100, line: '{"type":"user"}' }, { ...LINES[2], at: 100 }]);
+
+  // When
+  t.mock.timers.tick(100);
+
+  // Then
+  assert.deepEqual(printed, ['assistant', 'user', 'result']);
 });
 
 test("a request holds the rest of the turn while the app doesn't answer it", (t) => {
@@ -143,7 +176,7 @@ test('it holds nothing of the turn, which goes on once the app has answered the 
 
 test('a request the app answers before the next one at the same time has come leaves the turn waiting on that one', (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const printed: unknown[] = [];
   const turn: PrintingTurn = new PrintingTurn(
     TWO_AT_ONCE,

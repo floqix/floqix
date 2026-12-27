@@ -1,5 +1,5 @@
 // The download button for the visitor's operating system, and links to the latest
-// release.
+// release and its notes.
 (() => {
 
   // The primary button downloads the Windows installer. On a Mac or Linux it names
@@ -44,7 +44,7 @@
         const text = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
         for (const el of document.querySelectorAll('[data-release-date]')) el.textContent = text;
       }
-      if (release.html_url) for (const el of document.querySelectorAll('[data-release-notes]')) el.href = release.html_url;
+      if (release.tag_name) for (const el of document.querySelectorAll('[data-release-notes]')) el.setAttribute('href', 'releases/#' + release.tag_name);
     })
     .catch(() => {});
 })();

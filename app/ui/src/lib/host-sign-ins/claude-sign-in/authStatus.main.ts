@@ -15,7 +15,8 @@ export class AuthStatus {
       return AuthStatus.stateIn(await AuthStatus.printed(client));
     } catch (error) {
       if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return { step: 'not-installed' };
-      return { step: 'signed-out', problem: `Couldn't ask claude there whether it's signed in: ${error instanceof Error ? error.message : String(error)}` };
+      const why = error instanceof Error ? error.message : String(error);
+      return { step: 'signed-out', problem: `Couldn't ask claude there whether it's signed in: ${why}`, unanswered: true };
     }
   }
 

@@ -13,20 +13,16 @@
 // stops, or when it's closed (close): a request still waiting for its answer then rejects
 // with why, and onClose says so. One that nothing comes through any more, though the command
 // runs on, doesn't end by itself: silentFor says how long that has been.
-import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
 import type { Requests } from '../../../host/src/interfaces/Requests.ts';
 import { Protocol, type Method } from '../../../host/src/protocol.ts';
 import type { ProcessEvent } from '../../../host/src/interfaces/ProcessEvent.ts';
 import type { ServerMessage } from '../../../host/src/interfaces/ServerMessage.ts';
 import type { HostServerVersion } from './bridge.ts';
+import type { ConnectCommand } from './interfaces/ConnectCommand.main.ts';
 import { JsonLines } from './jsonLines.main.ts';
 
-// What joins the app to a host server: docker exec or ssh running host-server connect
-// (see Docker.connect and Ssh.connect), started, whose stdin and stdout are the
-// connection's and whose stderr says what went wrong, or a mock of them (see
-// MockHostServer). The connection ends as its output does, and kill ends it.
-export type ConnectCommand = Pick<ChildProcessWithoutNullStreams, 'stdin' | 'stdout' | 'stderr' | 'kill'>;
+export type { ConnectCommand };
 
 // A request sent that hasn't been answered yet: what waits for its answer, and its size, in
 // bytes.

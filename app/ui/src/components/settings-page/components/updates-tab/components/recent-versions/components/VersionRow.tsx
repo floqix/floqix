@@ -66,7 +66,7 @@ export function VersionRow({ release, divided, mine, skipped, older, installing,
             Go back
           </button>
         ) : (
-          <UpdateButton release={release} label={older ? 'Go back' : 'Update'} size="small" emphasis="secondary" />
+          <UpdateButton release={release} label={older ? 'Go back' : 'Update'} small secondary />
         )
       }
     />

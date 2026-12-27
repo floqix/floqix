@@ -11,12 +11,41 @@ import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
+// The chat: its conversation, its text box and its side panel.
+const CHAT = { selector: '[data-chat]' };
+
+// The conversation, above the text box.
+const CONVERSATION = { selector: '[role="log"][aria-label="Conversation"]' };
+
+// The Roll back button under the last turn.
+const LAST_ROLL_BACK = { name: 'Roll back to here', nth: -1 };
+
+// The Fork button under the last reply, the end of its row of buttons.
+const LAST_FORK = { pattern: /^Fork this session/, nth: -1 };
+
+// The Copy button under the last reply, the start of its row of buttons.
+const LAST_COPY = { name: 'Copy message as Markdown', nth: -1 };
+
+// A message of yours in the conversation, with the files sent with it.
+const USER_MESSAGE = { selector: '[data-turn-start]' };
+
+// The conversation's scrollbar, with a tick for each turn.
+const MINIMAP = { selector: '[role="scrollbar"][aria-label="Conversation scrollbar"]' };
+
+// The bar over the conversation that keeps your last message in view, with its arrows.
+const LAST_PROMPT_BAR = { selector: 'nav[aria-label="Your messages"]' };
+
+// The send button, at the end of the text box's row of tools.
+const SEND_BUTTON = { selector: 'button', name: 'Send message' };
+
+// The model picker in the text box's row of tools.
+const MODEL_PICKER = { selector: 'button', pattern: /^Model: / };
+
+// The effort picker in the text box's row of tools.
+const EFFORT_PICKER = { selector: 'button', pattern: /^Effort: / };
+
 // The line over each of Claude's answers, a fold when it took steps on the way.
 const WORKED_FOR = { pattern: /^Worked for \d+s$/ };
-
-// How long Claude worked, which, in the mock claude's own turn, is the mock's, and in a
-// turn you stopped, takes in how long the test took to stop it.
-const WORKED_TIME = { pattern: /^\d+s$/, within: WORKED_FOR };
 
 // A turn in which Claude answers text at once.
 function answering(text: string) {
@@ -77,7 +106,7 @@ test("a message gets Claude's reply, under how long Claude worked, and the sessi
 
   // Then
   // How long the mock took is its own, five seconds or six.
-  Screenshots.check({ 'chat-reply': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'chat-reply': await app.screenshot({ crops: [{ component: 'claude-input', name: 'conversation', of: [CHAT] }, { component: 'claude-input/components/message-list', name: 'reply', of: [CONVERSATION] }, { component: 'claude-input/components/message-list/components/turn/components/reply-actions', name: 'under-a-reply', of: [LAST_COPY, LAST_FORK] }, { component: 'claude-input/components/message-list/components/last-prompt-bar', name: 'one-message', of: [LAST_PROMPT_BAR] }, { component: 'claude-input/components/text-box', name: 'send-button-nothing-to-send', of: [SEND_BUTTON] }, { component: 'claude-input/components/text-box', name: 'mic-button', of: [{ name: 'Dictate your prompt' }] }, { component: 'claude-input/components/text-box/components/model-picker', name: 'closed', of: [MODEL_PICKER] }, { component: 'claude-input/components/text-box/components/effort-picker', name: 'closed-max-warning', of: [EFFORT_PICKER] }, { component: 'common/copy-button', name: 'idle', of: [{ selector: 'button', name: 'Copy message as Markdown' }] }] }) });
 });
 
 test('the steps Claude took open under how long it worked, each onto what it did', { timeout: TIMEOUT }, async (t) => {
@@ -92,7 +121,7 @@ test('the steps Claude took open under how long it worked, each onto what it did
   await app.find({ pattern: /The garden committee meets on the first Saturday/ });
 
   // Then
-  Screenshots.check({ 'chat-steps': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'chat-steps': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list', name: 'steps-open', of: [CONVERSATION] }, { component: 'claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row', name: 'tool-open', of: [{ selector: 'div.min-w-0.max-w-full:has(> button[aria-expanded="true"])', pattern: /^Read notes\.txt/ }] }] }) });
 });
 
 test('Escape stops Claude, and the turn says it was interrupted', { timeout: TIMEOUT }, async (t) => {
@@ -104,7 +133,7 @@ test('Escape stops Claude, and the turn says it was interrupted', { timeout: TIM
   await app.find({ name: 'You stopped Claude' });
 
   // Then
-  Screenshots.check({ 'chat-stopped': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'chat-stopped': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn', name: 'turn-stopped', of: [{ name: 'You stopped Claude' }, LAST_ROLL_BACK, LAST_FORK] }, { component: 'claude-input/components/message-list/components/turn/components/reply-actions', name: 'after-a-stop', of: [LAST_ROLL_BACK, LAST_FORK] }] }) });
 });
 
 test('Ctrl+C stops Claude as Escape does', { timeout: TIMEOUT }, async (t) => {
@@ -116,7 +145,7 @@ test('Ctrl+C stops Claude as Escape does', { timeout: TIMEOUT }, async (t) => {
   await app.find({ name: 'You stopped Claude' });
 
   // Then
-  Screenshots.check({ 'chat-stopped': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'chat-stopped': await app.screenshot() });
 });
 
 test('a queued message steered into the turn under way is answered right after it', { timeout: TIMEOUT }, async (t) => {
@@ -132,7 +161,7 @@ test('a queued message steered into the turn under way is answered right after i
   await app.waitForCount(WORKED_FOR, 2);
 
   // Then
-  Screenshots.check({ 'chat-steered': await app.screenshot() });
+  Screenshots.check({ 'chat-steered': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list', name: 'steered', of: [CONVERSATION] }] }) });
 });
 
 test('a long message folds to ten lines, with Show more', { timeout: TIMEOUT }, async (t) => {
@@ -147,7 +176,7 @@ test('a long message folds to ten lines, with Show more', { timeout: TIMEOUT }, 
   await app.find({ name: 'That is the whole list.' });
 
   // Then
-  Screenshots.check({ 'chat-folded': await app.screenshot() });
+  Screenshots.check({ 'chat-folded': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn/components/user-message/components/message-fold', name: 'folded', of: [USER_MESSAGE] }] }) });
 });
 
 test('Show more opens a long message whole', { timeout: TIMEOUT }, async (t) => {
@@ -159,7 +188,7 @@ test('Show more opens a long message whole', { timeout: TIMEOUT }, async (t) => 
   await app.find({ name: 'Show less' });
 
   // Then
-  Screenshots.check({ 'chat-unfolded': await app.screenshot() });
+  Screenshots.check({ 'chat-unfolded': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn/components/user-message/components/message-fold', name: 'unfolded', of: [USER_MESSAGE] }] }) });
 });
 
 test("pointing at a tick on the conversation's scrollbar shows its turn's message", { timeout: TIMEOUT }, async (t) => {
@@ -171,7 +200,7 @@ test("pointing at a tick on the conversation's scrollbar shows its turn's messag
   await app.find({ name: 'Who rents the beds?', nth: -1 });
 
   // Then
-  Screenshots.check({ 'chat-scrollbar': await app.screenshot({ pointing: true }) });
+  Screenshots.check({ 'chat-scrollbar': await app.screenshot({ pointing: true, crops: [{ component: 'claude-input/components/message-list/components/turn-minimap', name: 'preview', of: [MINIMAP, { selector: '[role="tooltip"]', within: MINIMAP }] }] }) });
 });
 
 test("pressing a tick on the conversation's scrollbar takes you to its turn's message", { timeout: TIMEOUT }, async (t) => {
@@ -183,7 +212,7 @@ test("pressing a tick on the conversation's scrollbar takes you to its turn's me
   await app.find({ name: 'Jump to latest' });
 
   // Then
-  Screenshots.check({ 'chat-first-turn': await app.screenshot() });
+  Screenshots.check({ 'chat-first-turn': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list', name: 'jump-to-latest', of: [{ name: 'Jump to latest' }] }, { component: 'claude-input/components/message-list/components/turn-minimap', name: 'three-turns', of: [MINIMAP] }, { component: 'claude-input/components/message-list/components/last-prompt-bar', name: 'arrows-only', of: [LAST_PROMPT_BAR] }] }) });
 });
 
 test('Jump to latest takes you back to the latest message', { timeout: TIMEOUT }, async (t) => {
@@ -209,7 +238,7 @@ test('your last message shows over the conversation once out of view, and clicks
   await app.find({ name: 'Go to your message: Who rents the beds?' });
 
   // Then
-  Screenshots.check({ 'chat-earlier-message': await app.screenshot() });
+  Screenshots.check({ 'chat-earlier-message': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/last-prompt-bar', name: 'one-of-three', of: [LAST_PROMPT_BAR] }] }) });
 });
 
 test('the arrows over the conversation go to the message before and to the next one', { timeout: TIMEOUT }, async (t) => {

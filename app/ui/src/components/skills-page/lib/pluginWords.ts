@@ -13,12 +13,12 @@ export class PluginWords {
   static readonly WHEN_CHANGES_APPLY = 'A change applies to the sessions Claude Code starts from now on, in Floqix and in a terminal. One already running keeps what it had.';
 
   // The kinds of thing a plugin gives Claude, in the order its details list them, each
-  // with what the page calls one and several.
-  private static readonly KINDS: { key: Exclude<keyof PluginContents, 'hooks'>; one: string; many: string }[] = [
-    { key: 'skills', one: 'skill', many: 'skills' },
-    { key: 'commands', one: 'command', many: 'commands' },
-    { key: 'agents', one: 'subagent', many: 'subagents' },
-    { key: 'mcpServers', one: 'MCP server', many: 'MCP servers' },
+  // with a plugin's names of that kind and what the page calls one and several.
+  private static readonly KINDS: { names: (contents: PluginContents) => string[]; one: string; many: string }[] = [
+    { names: (contents) => contents.skills, one: 'skill', many: 'skills' },
+    { names: (contents) => contents.commands, one: 'command', many: 'commands' },
+    { names: (contents) => contents.agents, one: 'subagent', many: 'subagents' },
+    { names: (contents) => contents.mcpServers, one: 'MCP server', many: 'MCP servers' },
   ];
 
   // The line under a plugin's name on its row: what it's for, or else its ID.
@@ -47,15 +47,15 @@ export class PluginWords {
   // What a plugin gives Claude, kind by kind, each with its names, leaving out the kinds it
   // has none of.
   static contents(contents: PluginContents) {
-    return PluginWords.KINDS.filter((kind) => contents[kind.key].length > 0).map((kind) => ({
-      title: `${kind.many[0].toUpperCase()}${kind.many.slice(1)} (${contents[kind.key].length})`,
-      names: contents[kind.key],
+    return PluginWords.KINDS.filter((kind) => kind.names(contents).length > 0).map((kind) => ({
+      title: `${kind.many[0].toUpperCase()}${kind.many.slice(1)} (${kind.names(contents).length})`,
+      names: kind.names(contents),
     }));
   }
 
   // Whether a plugin gives Claude anything the page can name.
   static hasContents(contents: PluginContents) {
-    return contents.hooks || PluginWords.KINDS.some((kind) => contents[kind.key].length > 0);
+    return contents.hooks || PluginWords.KINDS.some((kind) => kind.names(contents).length > 0);
   }
 
   // What the dialog asks before plugin is uninstalled.

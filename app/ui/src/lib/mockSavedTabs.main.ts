@@ -3,7 +3,9 @@
 // sessions, kept in memory, the first on no task (ON_NO_TASK) and the second on T-12
 // (ON_TASK), which is the only task until a test adds others.
 import { AllSessions } from './allSessions.main.ts';
-import type { Host, Project, ProjectAccess, SavedTab, SavedTabs, SavedTask, Task } from './bridge.ts';
+import type { Host, Project, ProjectAccess, SavedTab, SavedTabs, SavedTask, Task, TaskContents } from './bridge.ts';
+import type { NamedProject } from './interfaces/NamedProject.ts';
+import type { NamedTask } from './interfaces/NamedTask.ts';
 import type { ConversationNow } from './interfaces/ConversationNow.main.ts';
 import { SavedProjectAccess } from './savedProjectAccess.main.ts';
 import { SavedTasks } from './savedTasks.main.ts';
@@ -45,17 +47,17 @@ export class MockSavedTabs {
   // Adds a task after the others, as you do on the Tasks page, with no description and no
   // project, and as one saved before tasks had a status and a priority, unless it's given
   // them (task).
-  addTask(task: Partial<SavedTask> & Pick<SavedTask, 'id' | 'name'>) {
+  addTask(task: Partial<SavedTask> & NamedTask) {
     this.saved = { ...this.saved, tasks: [...(this.saved.tasks ?? []), { description: '', ...task }] };
   }
 
   // Adds a session after the others, in no project unless it's given one (session).
-  addSession(session: Partial<SavedTab> & Pick<SavedTab, 'id' | 'title'>) {
+  addSession(session: SavedTab) {
     this.saved = { ...this.saved, tabs: [...this.saved.tabs, { ...session }] };
   }
 
   // Adds a project after the others, on the local machine unless it's given a host (project).
-  addProject(project: Partial<Project> & Pick<Project, 'id' | 'name'>) {
+  addProject(project: Partial<Project> & NamedProject) {
     this.saved = { ...this.saved, projects: [...this.saved.projects, { path: `/projects/${project.id}`, open: true, ...project }] };
   }
 
@@ -108,7 +110,7 @@ export class MockSavedTabs {
     this.saved = { ...this.saved, projectAccess: [...(this.saved.projectAccess ?? []), access] };
   };
 
-  private readonly saveTaskChanges = (taskId: number, changes: Partial<Omit<Task, 'id'>>) => {
+  private readonly saveTaskChanges = (taskId: number, changes: Partial<TaskContents>) => {
     this.saved = SavedTasks.withChanged(this.saved, taskId, changes);
   };
 

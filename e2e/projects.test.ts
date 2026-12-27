@@ -12,6 +12,27 @@ import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
+// The sidebar's Projects section, its heading, its projects and their sessions.
+const PROJECTS_SECTION = { selector: 'section[aria-label="Projects"]' };
+
+// The menu that is open, such as a project's ⋮ menu.
+const MENU = { selector: '[role="menu"]' };
+
+// The dialog that is open, such as the project's settings or the one that asks before deleting it.
+const DIALOG = { selector: '[role="dialog"]' };
+
+// The + and ⋮ at the end of Garden's row in the sidebar.
+const GARDEN_ACTIONS = { selector: 'span:has(> [aria-label="New session in Garden"])' };
+
+// Advanced at the foot of a project's dialog: its line, and the limit on concurrent sessions under it while expanded.
+const ADVANCED = { selector: '[role="dialog"] div:has(> button[aria-expanded])' };
+
+// The Folder field in a project's dialog: its label, the path, Browse… where there is one, and its hint or what is wrong.
+const FOLDER_FIELD = { selector: '[role="dialog"] div:has(> label)', pattern: /^Folder/ };
+
+// The radio buttons that set a project's limit: Unlimited, and At most with its number.
+const LIMIT_RADIOS = { selector: '[role="radiogroup"]' };
+
 // The project's Folder field in its settings, found by its example, as it holds an absolute
 // path, which differs from one run to the next.
 const FOLDER = { selector: '[role="dialog"] input', pattern: /my-project$/ };
@@ -44,22 +65,24 @@ async function openGardenSettings(app: App) {
   await app.find({ selector: '[role="dialog"]', pattern: /^Project settings/ });
 }
 
-test("the Projects heading's + opens New project on the project's name and folder, while there's nowhere to run it but the local machine", { timeout: TIMEOUT }, async (t) => {
+test("Local machine, on New project's first step, goes on to the project's name and folder", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp();
+  await app.click({ name: 'New project' });
 
   // When
-  await app.click({ name: 'New project' });
+  await app.click({ name: 'Local machine' });
   await app.find({ name: 'Create project' });
 
   // Then
-  Screenshots.check({ 'projects-new': await app.screenshot() });
+  Screenshots.check({ 'projects-new': await app.screenshot({ crops: [{ component: 'sidebar/components/projects-section/components/new-project-dialog', name: 'local-machine', of: [DIALOG] }, { component: 'project-folder-field', name: 'folder-empty', of: [FOLDER_FIELD] }] }) });
 });
 
 test('New project says so when no folder is at the path typed in', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp();
   await app.click({ name: 'New project' });
+  await app.click({ name: 'Local machine' });
   await app.click({ name: 'My project' });
   await app.type('Garden');
   await app.press('Tab');
@@ -70,7 +93,7 @@ test('New project says so when no folder is at the path typed in', { timeout: TI
   await app.find({ name: "There's no folder at that path." });
 
   // Then
-  Screenshots.check({ 'projects-no-folder': await app.screenshot() });
+  Screenshots.check({ 'projects-no-folder': await app.screenshot({ crops: [{ component: 'sidebar/components/projects-section/components/new-project-dialog', name: 'folder-missing', of: [DIALOG] }, { component: 'project-folder-field', name: 'folder-path-not-found', of: [FOLDER_FIELD] }] }) });
 });
 
 test('Create project adds the project, with an empty session in it, ready for a message', { timeout: TIMEOUT }, async (t) => {
@@ -79,6 +102,7 @@ test('Create project adds the project, with an empty session in it, ready for a 
   const folder = folders.repository('garden', { 'notes.txt': 'The community garden opened in April.\n' });
   const app = await folders.startApp();
   await app.click({ name: 'New project' });
+  await app.click({ name: 'Local machine' });
   await app.click({ name: 'My project' });
   await app.type('Garden');
   await app.press('Tab');
@@ -101,7 +125,7 @@ test("a project's menu offers Rename, Project settings and Delete project", { ti
   await app.find({ selector: '[role="menuitem"]', pattern: /^Delete project/ });
 
   // Then
-  Screenshots.check({ 'projects-menu': await app.screenshot({ pointing: true }) });
+  Screenshots.check({ 'projects-menu': await app.screenshot({ pointing: true, crops: [{ component: 'sidebar/components/projects-section/components/project-item', name: 'menu-open', of: [{ selector: 'div:has(> [data-project-row])', pattern: /^Garden/ }, MENU] }, { component: 'project-actions', name: 'menu-open-sidebar', of: [GARDEN_ACTIONS, MENU] }] }) });
 });
 
 test("Rename in a project's menu renames it in place", { timeout: TIMEOUT }, async (t) => {
@@ -128,7 +152,7 @@ test("Project settings in a project's menu opens its settings, with Advanced col
   await openGardenSettings(app);
 
   // Then
-  Screenshots.check({ 'projects-settings': await app.screenshot({ mask: [FOLDER] }) });
+  Screenshots.check({ 'projects-settings': await app.screenshot({ mask: [FOLDER], crops: [{ component: 'project-actions', name: 'project-settings-open', of: [DIALOG] }, { component: 'project-settings-dialog', name: 'advanced-collapsed', of: [DIALOG] }, { component: 'project-advanced-section', name: 'collapsed', of: [ADVANCED] }, { component: 'project-folder-field', name: 'folder-local', of: [FOLDER_FIELD] }, { component: 'common/dialog', name: 'form', of: [DIALOG] }] }) });
 });
 
 test("Advanced in a project's settings has the limit on its concurrent sessions, which typing a number sets", { timeout: TIMEOUT }, async (t) => {
@@ -142,7 +166,7 @@ test("Advanced in a project's settings has the limit on its concurrent sessions,
   await app.type('2');
 
   // Then
-  Screenshots.check({ 'projects-settings-limit': await app.screenshot({ mask: [FOLDER] }) });
+  Screenshots.check({ 'projects-settings-limit': await app.screenshot({ mask: [FOLDER], crops: [{ component: 'project-settings-dialog', name: 'limit-typed', of: [DIALOG] }, { component: 'project-advanced-section', name: 'at-most', of: [ADVANCED] }, { component: 'common', name: 'radio-item', of: [LIMIT_RADIOS] }] }) });
 });
 
 test("once it's saved, a project's limit shows beside Advanced in its settings", { timeout: TIMEOUT }, async (t) => {
@@ -160,7 +184,7 @@ test("once it's saved, a project's limit shows beside Advanced in its settings",
   await app.find({ name: 'Max 2 concurrent sessions' });
 
   // Then
-  Screenshots.check({ 'projects-settings-limited': await app.screenshot({ mask: [FOLDER] }) });
+  Screenshots.check({ 'projects-settings-limited': await app.screenshot({ mask: [FOLDER], crops: [{ component: 'project-settings-dialog', name: 'limit-saved', of: [DIALOG] }, { component: 'project-advanced-section', name: 'collapsed-with-limit', of: [ADVANCED] }] }) });
 });
 
 test("Save asks for the limit's number when there's none", { timeout: TIMEOUT }, async (t) => {
@@ -176,7 +200,7 @@ test("Save asks for the limit's number when there's none", { timeout: TIMEOUT },
   await app.find({ name: 'Enter a number, 1 or more.' });
 
   // Then
-  Screenshots.check({ 'projects-settings-no-number': await app.screenshot({ mask: [FOLDER] }) });
+  Screenshots.check({ 'projects-settings-no-number': await app.screenshot({ mask: [FOLDER], crops: [{ component: 'project-settings-dialog', name: 'no-number', of: [DIALOG] }, { component: 'project-advanced-section', name: 'no-number', of: [ADVANCED] }] }) });
 });
 
 test("Save in a project's settings says so when its new folder isn't there", { timeout: TIMEOUT }, async (t) => {
@@ -192,7 +216,7 @@ test("Save in a project's settings says so when its new folder isn't there", { t
   await app.find({ name: "There's no folder at that path." });
 
   // Then
-  Screenshots.check({ 'projects-settings-folder-gone': await app.screenshot({ mask: [FOLDER] }) });
+  Screenshots.check({ 'projects-settings-folder-gone': await app.screenshot({ mask: [FOLDER], crops: [{ component: 'project-settings-dialog', name: 'folder-not-there', of: [DIALOG] }, { component: 'project-folder-field', name: 'folder-not-there', of: [FOLDER_FIELD] }] }) });
 });
 
 test('deleting a project asks first', { timeout: TIMEOUT }, async (t) => {
@@ -205,7 +229,7 @@ test('deleting a project asks first', { timeout: TIMEOUT }, async (t) => {
   await app.find({ name: 'Are you sure you want to delete this project?' });
 
   // Then
-  Screenshots.check({ 'projects-delete-asks': await app.screenshot() });
+  Screenshots.check({ 'projects-delete-asks': await app.screenshot({ crops: [{ component: 'project-actions', name: 'delete-asks', of: [DIALOG] }, { component: 'common/dialog', name: 'confirm', of: [DIALOG] }] }) });
 });
 
 test('Delete in the dialog deletes the project, and the sessions in it', { timeout: TIMEOUT }, async (t) => {
@@ -262,5 +286,5 @@ test("a project folded away shows how many of its sessions are unread, in its na
   await app.waitUntilGone(sessionRow('Water the beds'));
 
   // Then
-  Screenshots.check({ 'projects-unread': await app.screenshot() });
+  Screenshots.check({ 'projects-unread': await app.screenshot({ crops: [{ component: 'sidebar/components/projects-section', name: 'unread-folded', of: [PROJECTS_SECTION] }, { component: 'sidebar/components/projects-section/components/project-item', name: 'folded-unread', of: [{ selector: 'div:has(> [data-project-row])', pattern: /^Garden/ }] }] }) });
 });

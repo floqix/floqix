@@ -15,11 +15,13 @@ export interface Crop {
 }
 
 // Where a crop is on its screenshot, once the page has been measured: its box, in the
-// page's pixels, which are the screenshot's.
+// page's pixels, which are the screenshot's, or none on a system that doesn't cut crops
+// (see ComponentCrops.cutHere), where what it shows may not be there, such as the title
+// bar, which only Windows has.
 export interface MeasuredCrop {
   component: string;
   name: string;
-  box: Box;
+  box?: Box;
 }
 
 export interface Box {

@@ -16,16 +16,25 @@ The box you type a message into, with the row of tools under it. It starts one l
 
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
-- `empty.png`: the box in a new chat, with its placeholder, the model and effort pickers, and the permission mode last picked.
-- `with-text.png`: what you dictated, put in the box.
-- `files-attached.png`: an image and a file attached, as tiles above the text.
-- `permission-modes-open.png`: the permission mode picker's menu, open on Manual.
-- `effort-levels-open.png`: the effort picker's menu, open on Max.
+- `agents-pill-none-working.png`: AgentsPill: none at work, its dot grey.
+- `agents-pill-working.png`: AgentsPill: one subagent at work, its dot green.
+- `commands-pill-none-running.png`: CommandsPill: none running, its square grey.
+- `commands-pill-running.png`: CommandsPill: one command running, its square green.
 - `dictating.png`: the bar that takes the tools' place while you dictate, with its waveform and time masked.
-- `speech-model-offered.png`: the note that offers to download the speech model.
-- `speech-model-failed.png`: the note when the speech model can't be downloaded.
-- `nothing-heard.png`: the note after a dictation in which nothing was said.
+- `editing-queued-message.png`: EditingQueuedMessage: the line over the text while you edit a queued message, with Cancel edit.
+- `effort-levels-open.png`: the effort picker's menu, open on Max.
+- `empty.png`: the box in a new chat, with its placeholder, the model and effort pickers, and the permission mode last picked.
+- `files-attached.png`: an image and a file attached, as tiles above the text.
+- `mic-button.png`: MicButton: the microphone beside the send button.
 - `narrowest-row-wrapped.png`: the row of tools in the narrowest window, full, with the agents and commands pills and the usage limit, its words left out and wrapped onto a second line.
+- `nothing-heard.png`: the note after a dictation in which nothing was said.
+- `permission-modes-open.png`: the permission mode picker's menu, open on Manual.
+- `send-button-nothing-to-send.png`: SendButton: grey, with nothing in the box to send.
+- `send-button-ready.png`: SendButton: dark, with something to send.
+- `send-button-stop.png`: SendButton: Stop, while Claude works and the box is empty.
+- `speech-model-failed.png`: the note when the speech model can't be downloaded.
+- `speech-model-offered.png`: the note that offers to download the speech model.
+- `with-text.png`: what you dictated, put in the box.
 
 ## SlashMenu: the menu of slash commands
 

@@ -10,6 +10,12 @@ import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
+// The menu of slash commands over the text box, with its hints.
+const SLASH_MENU = { selector: 'div:has(> [role="listbox"][aria-label="Slash commands"])' };
+
+// The text box, with all it holds and its row of tools.
+const TEXT_BOX = { selector: 'form:has([aria-label="Prompt"])' };
+
 test('a slash in the text box lists the slash commands, with what each takes and does', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp({ claude: [new Turn().reply('Done.').lines] });
@@ -20,7 +26,7 @@ test('a slash in the text box lists the slash commands, with what each takes and
   await app.find({ selector: '[role="option"]', pattern: /^\/calendar:schedule/ });
 
   // Then
-  Screenshots.check({ 'slash-menu': await app.screenshot() });
+  Screenshots.check({ 'slash-menu': await app.screenshot({ crops: [{ component: '', name: 'slash-command-row-picked', of: [{ selector: '[role="option"][aria-selected="true"]' }] }, { component: '', name: 'slash-command-row-plugin', of: [{ selector: '[role="option"]', pattern: /^\/task / }] }, { component: 'claude-input/components/text-box/components/slash-menu', name: 'all-commands', of: [SLASH_MENU, TEXT_BOX] }] }) });
 });
 
 test('typing after the slash narrows the list, and Tab puts the command picked in the text box', { timeout: TIMEOUT }, async (t) => {

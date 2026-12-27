@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { createRef } from 'react';
 import { BookOpen } from '@mynaui/icons-react';
 import { SidePanel, SidePanelSection } from '@/components/common/SidePanel';
 import { PageButtons } from '@/components/common/lib/pageButtons';
@@ -29,10 +29,10 @@ const WIDTH_KEY = 'skill-details-width';
 // focused, as the list's rows are.
 interface SkillDetailsProps {
   skill: Skill;
-  project?: { project: Project; host: Host | undefined };
+  project?: { project: Project; host?: Host };
   shadowedBy?: Skill;
   covering: boolean;
-  readButton: RefObject<HTMLButtonElement | null>;
+  readButton: ReturnType<typeof createRef<HTMLButtonElement>>;
   onRead: (section?: string) => void;
   onClose: () => void;
   onRemove: () => void;

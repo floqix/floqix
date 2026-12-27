@@ -50,12 +50,13 @@ jobs:
         # change these, not when GitHub moves -latest to a newer system.
         os: [windows-2025, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
-    # As the user asked, 30 minutes: over twice what a run takes on macOS, the slowest
-    # system, so a slow run still finishes, and one that hangs stops long before GitHub's
-    # default of six hours. It doesn't count time spent waiting for a runner, and GitHub
-    # itself cancels a job that no runner picks up after about 15 minutes:
-    # mac-shortage-retry.yml then asks for a macOS runner again.
-    timeout-minutes: 30
+    # As the user asked, over twice what a run takes on macOS, the slowest system, so a
+    # slow run still finishes, and one that hangs stops long before GitHub's default of six
+    # hours. That was 30 minutes, until a run on macOS came to take 23 to 29, and slow ones
+    # were cancelled before they could upload their screenshots. It doesn't count time spent
+    # waiting for a runner, and GitHub itself cancels a job that no runner picks up after
+    # about 15 minutes: mac-shortage-retry.yml then asks for a macOS runner again.
+    timeout-minutes: 60
     # The macOS job, below, has the same steps.
     steps: &steps
       - uses: actions/checkout@v7
@@ -141,7 +142,7 @@ jobs:
         part: [1, 2, 3]
     runs-on: ubuntu-24.04
     # As the other tests have. A part takes up to 11.
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       # Electron's sandbox needs the first, as above. With the second, the mock internet, which
       # runs in the tests' own process, can listen on the ports of DNS and HTTPS without root.
@@ -251,17 +252,18 @@ jobs:
     if: ${{ !cancelled() && needs.macos-needed.outputs.needed == 'true' }}
     # Pinned, and with the same time limit, as the other systems are.
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps: *steps
 
   # Opens an issue when the tests fail on main, on any system, as the user asked for macOS,
   # with the tests that failed on each and a link to the run, or comments on the one that's
   # still open. Not when GitHub had no macOS runner, which mac-shortage-retry.yml sees to,
   # nor when the run was cancelled, as a newer one does, which says nothing of the tests. A
-  # job that times out counts as cancelled too, but its run doesn't.
+  # job that times out counts as cancelled too, but its run doesn't. Nor for a pull request's
+  # run, which GitHub gives main's ref when the pull request merged before the run began.
   issue:
     needs: [e2e, remote-hosts, macos]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     # Enough to read the jobs' logs, and to open an issue.
@@ -286,8 +288,9 @@ jobs:
             fi
 
             # Node lists the tests that failed at the end of its output, each after a ✖.
-            # Windows ends each line with a carriage return too.
-            failed=$(gh api "repos/$GH_REPO/actions/jobs/$job/logs" | tr -d '\r' \
+            # Windows ends each line with a carriage return too. The log has colours, which gh
+            # won't output without --allow-escape-sequences, and the lines read the same without.
+            failed=$(gh api --allow-escape-sequences "repos/$GH_REPO/actions/jobs/$job/logs" | tr -d '\r' \
               | sed -n '/✖ failing tests:/,$p' | sed -n 's/^[^ ]* *✖ \(.*\) ([0-9.]*ms)$/- `\1`/p')
             {
               echo "$name:"
@@ -323,8 +326,9 @@ jobs:
   # e2e-coverage-linux.json, which shields.io draws the badges from.
   badge:
     needs: [e2e, macos]
-    # One started by hand on main can skip macOS, so it doesn't have to have run.
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    # One started by hand on main can skip macOS, so it doesn't have to have run. Not a pull
+    # request's run that GitHub gives main's ref (see issue).
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     # One at a time, as each keeps the badges it finds of the systems it didn't run on.
     concurrency:
       group: e2e-badges

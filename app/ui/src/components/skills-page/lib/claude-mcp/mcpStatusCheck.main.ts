@@ -9,12 +9,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { ClaudeCli } from '../../../../lib/claude-cli/claudeCli.main.ts';
 import type { ClaudeClient } from '../../../../lib/claude-client/claudeClient.main.ts';
 import type { ClaudeMcpServer } from '../../../../lib/claude-client/interfaces/ClaudeMcpServer.main.ts';
-import { OneOffClaude, type OneOffProblem } from '../../../../lib/oneOffClaude.main.ts';
-
-// What came of asking (see McpStatusCheck.run): the servers claude named, each as it
-// reported it, once it had finished connecting (settled), or as they were when it ended or ran
-// out of time; or, when it named none by then, why (see OneOffProblem).
-export type McpStatusAnswer = { kind: 'answered'; servers: ClaudeMcpServer[]; settled: boolean } | OneOffProblem;
+import { OneOffClaude } from '../../../../lib/oneOffClaude.main.ts';
+import type { McpStatusAnswer } from './McpStatusAnswer.main.ts';
 
 export class McpStatusCheck {
   // How often claude is asked again while it's still connecting to a server.
@@ -29,8 +25,8 @@ export class McpStatusCheck {
   // McpStatusAnswer), timing out after ms milliseconds.
   static async run(cli: ClaudeCli, ms: number): Promise<McpStatusAnswer> {
     const { answer, problem } = await OneOffClaude.ask(cli, McpStatusCheck.ask, ms);
-    if (!answer) return problem ?? { kind: 'answered', servers: [], settled: true };
-    return { kind: 'answered', servers: answer, settled: !problem };
+    if (!answer) return problem ? { servers: [], settled: false, problem } : { servers: [], settled: true };
+    return { servers: answer, settled: !problem };
   }
 
   // The servers claude has, once it has finished connecting to them, or as it last named them
@@ -38,11 +34,12 @@ export class McpStatusCheck {
   private static async ask(claude: ClaudeClient) {
     await claude.initializationResult();
     const startedAt = Date.now();
-    let named: ClaudeMcpServer[] | undefined;
+    // What claude named each time it was asked, the last of which is its answer.
+    const named: ClaudeMcpServer[][] = [];
     for (;;) {
       const servers = await claude.mcpServerStatus();
-      if (!servers) return named;
-      named = servers;
+      if (!servers) return named.at(-1);
+      named.push(servers);
       const early = servers.length === 0 && Date.now() - startedAt < McpStatusCheck.QUIET_MS;
       if (!early && !servers.some(({ status }) => status === 'pending')) return servers;
       await sleep(McpStatusCheck.POLL_MS);

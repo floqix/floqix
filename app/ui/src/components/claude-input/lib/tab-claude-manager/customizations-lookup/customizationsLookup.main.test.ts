@@ -7,11 +7,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { MockClaudeCli } from '../../../../../lib/claude-cli/mock-claude-cli/mockClaudeCli.main.ts';
+import type { ProjectFiles } from '../../../../../lib/claude-cli/mock-claude-cli/interfaces/ProjectFiles.main.ts';
 import { CustomizationsLookup } from './customizationsLookup.main.ts';
 
 // A mock claude started to say what it has in a project's folder that holds files, by their
 // paths, which is there until the test t ends.
-function claudeIn(t: TestContext, files: Record<string, string>) {
+function claudeIn(t: TestContext, files: ProjectFiles) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-customizations-'));
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   for (const [file, text] of Object.entries(files)) {

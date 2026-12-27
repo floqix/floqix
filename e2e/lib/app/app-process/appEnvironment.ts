@@ -34,6 +34,7 @@ export class AppEnvironment {
       E2E_LATEST_RELEASE: options.release ? JSON.stringify(options.release) : undefined,
       E2E_RELEASES: options.releases ? JSON.stringify(options.releases) : undefined,
       E2E_HOST_SERVER: options.hostServer ? JSON.stringify(options.hostServer) : undefined,
+      E2E_FRAMES_PER_SECOND: options.framesPerSecond ? String(options.framesPerSecond) : undefined,
     };
   }
 

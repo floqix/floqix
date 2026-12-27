@@ -1,4 +1,4 @@
-import { Activity, Profiler, useState, type CSSProperties, type ReactNode } from 'react';
+import { Activity, Profiler, useState, type ReactNode } from 'react';
 import { ClaudeInput } from '@/components/claude-input/ClaudeInput';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { CrashPanel, ErrorBoundary } from '@/components/common/error-boundary/ErrorBoundary';
@@ -6,14 +6,19 @@ import { HostsPage } from '@/components/hosts-page/HostsPage';
 import { PerformanceMonitor } from '@/components/performance-monitor/PerformanceMonitor';
 import { NewTaskPage } from '@/components/NewTaskPage';
 import { ProjectsPage } from '@/components/projects-page/ProjectsPage';
-import { DEFAULT_WIDTH as SIDEBAR_WIDTH, type Page } from '@/components/sidebar/Sidebar';
-import { SettingsPage, type SettingsTab } from '@/components/settings-page/SettingsPage';
+import { DEFAULT_WIDTH as SIDEBAR_WIDTH } from '@/components/sidebar/Sidebar';
+import type { Sessions } from '@/components/sidebar/services/sessions/sessions';
+import type { SettingsTab } from '@/lib/settings-tabs/settingsTab';
+import { SettingsPage } from '@/components/settings-page/SettingsPage';
 import { SkillsPage } from '@/components/skills-page/SkillsPage';
 import { TaskPage } from '@/components/task-page/TaskPage';
 import { TasksPage } from '@/components/tasks-page/TasksPage';
-import type { Chat, Host, HostAddress, PermissionRequest, Project, ProjectFolderSettings, SavedSessions, Tab, Task, TaskDraft, TaskImage } from '@/lib/bridge';
-import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
+import type { Chat, Host, HostAddress, PermissionRequest, Project, ProjectFolderSettings, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
+import type { CentreHomeStyle } from '@/lib/interfaces/CentreHomeStyle';
+import type { TaskContents } from '@/lib/interfaces/TaskContents';
 import { TaskFields } from '@/lib/taskFields';
+import type { PanelPage } from '@/lib/panel-pages/panelPage';
+import { PanelPages } from '@/lib/panel-pages/panelPages';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { SessionStore } from '@/services/session-store/sessionStore';
 
@@ -21,7 +26,7 @@ import { SessionStore } from '@/services/session-store/sessionStore';
 // open: half-way between the sidebar's edge there and the panel's right edge, 8px in
 // from the window's (its mr-2). What the panel shows stays centred there in the window,
 // whatever the panels beside it do (see centre-column, in src/styles/centreColumn.css).
-const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
+const CENTRE_HOME: CentreHomeStyle = {
   '--centre-home': `calc((${SIDEBAR_WIDTH}px + 100vw - 8px) / 2)`,
 };
 
@@ -66,15 +71,15 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 // window, centred on CENTRE_HOME, as the panels beside it change.
 interface CentrePanelProps {
   tabs: Tab[];
-  openTabId: number | null;
-  page: Page;
+  openTabId?: number;
+  page: PanelPage;
   settingsTab: SettingsTab;
   tasks: Task[];
-  openTask: Task | undefined;
+  openTask?: Task;
   taskDraft: TaskDraft;
   projects: Project[];
   hosts: Host[];
-  sessionOf: (task: Task) => Tab | undefined;
+  sessionOf: Sessions['sessionOf'];
   onNewTask: () => void;
   onChangeTaskDraft: (changes: Partial<TaskDraft>) => void;
   onDiscardTaskDraft: () => void;
@@ -82,12 +87,12 @@ interface CentrePanelProps {
   onCreateAndStartTask: () => void;
   onCreateTaskNamed: (name: string) => void;
   onOpenTask: (id: number) => void;
-  onChangeTasks: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
+  onChangeTasks: (ids: number[], changes: Partial<TaskContents>) => void;
   onMoveTask: (id: number, overId: number) => void;
   onDeleteTasks: (ids: number[]) => void;
   onOpenTasks: () => void;
   onOpenTab: (id: number) => void;
-  openHostId: number | null;
+  openHostId?: number;
   onOpenHost: (id: number) => void;
   onOpenHosts: () => void;
   onReconnectHost: (id: number, host: HostAddress) => void;
@@ -95,17 +100,17 @@ interface CentrePanelProps {
   onAddTab: (projectId: number) => void;
   onRenameProject: (id: number, name: string) => void;
   onDeleteProject: (id: number) => void;
-  restored: SavedSessions['chats'] | undefined;
-  folderOf: (tab: Tab) => string | undefined;
-  projectOf: (tab: Tab) => Project | undefined;
-  hostOf: (tab: Tab) => Host | undefined;
-  positionInLineOf: (tab: Tab) => PositionInLine | undefined;
+  restored?: SavedSessions['chats'];
+  folderOf: Sessions['folderOf'];
+  projectOf: Sessions['projectOf'];
+  hostOf: Sessions['hostOf'];
+  positionInLineOf: Sessions['positionInLineOf'];
   onTabRunOrWait: (id: number, answered: boolean) => boolean;
   onTabLeaveLine: (id: number) => void;
   onTabStoppedWaiting: (id: number) => void;
   onSaveProjectSettings: (id: number, settings: ProjectFolderSettings) => void;
-  taskPromptOf: (tab: Tab) => string | undefined;
-  taskImagesOf: (tab: Tab) => TaskImage[] | undefined;
+  taskPromptOf: Sessions['taskPromptOf'];
+  taskImagesOf: Sessions['taskImagesOf'];
   onTabTaskPromptSent: (id: number) => void;
   onTabMessage: (id: number, text: string) => void;
   onRenameTab: (id: number, name: string) => void;
@@ -181,12 +186,12 @@ export function CentrePanel({
   // Where each chat saves its conversation (see SessionStore).
   const sessionStore = SessionStore.useSessionStore();
   // Whether the Tasks page, or a page it opens in its place, has been open yet.
-  const onTasks = page === 'tasks' || page === 'task' || page === 'new-task';
+  const onTasks = page.onTasks();
   const [tasksOpened, setTasksOpened] = useState(onTasks);
   if (onTasks && !tasksOpened) setTasksOpened(true);
   // Whether the Projects page has.
-  const [projectsOpened, setProjectsOpened] = useState(page === 'projects');
-  if (page === 'projects' && !projectsOpened) setProjectsOpened(true);
+  const [projectsOpened, setProjectsOpened] = useState(page === PanelPages.PROJECTS);
+  if (page === PanelPages.PROJECTS && !projectsOpened) setProjectsOpened(true);
 
   return (
     <main style={CENTRE_HOME} className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[12px] bg-background">
@@ -233,28 +238,28 @@ export function CentrePanel({
             </ErrorBoundary>
           );
         })}
-        {page === 'skills' && (
+        {page === PanelPages.SKILLS && (
           <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
             <Profiler id="skills" onRender={recordRender}>
               <SkillsPage hosts={hosts} projects={projects} />
             </Profiler>
           </ErrorBoundary>
         )}
-        {page === 'performance' && (
+        {page === PanelPages.PERFORMANCE && (
           <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
             <Profiler id="performance" onRender={recordRender}>
               <PerformanceMonitor tabs={tabs} />
             </Profiler>
           </ErrorBoundary>
         )}
-        {page === 'settings' && (
+        {page === PanelPages.SETTINGS && (
           <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
             <Profiler id="settings" onRender={recordRender}>
               <SettingsPage tab={settingsTab} onOpenTab={onOpenSettings} />
             </Profiler>
           </ErrorBoundary>
         )}
-        {page === 'hosts' && (
+        {page === PanelPages.HOSTS && (
           <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
             <Profiler id="hosts" onRender={recordRender}>
               <HostsPage
@@ -274,7 +279,7 @@ export function CentrePanel({
             chat or another page shows in its place, so coming back finds it as you left it,
             sorted, grouped, filtered, searched and scrolled. */}
         {tasksOpened && (
-          <Activity mode={page === 'tasks' ? 'visible' : 'hidden'}>
+          <Activity mode={page === PanelPages.TASKS ? 'visible' : 'hidden'}>
             <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
               <Profiler id="tasks" onRender={recordRender}>
                 <TasksPage
@@ -296,7 +301,7 @@ export function CentrePanel({
         )}
         {/* The Projects page is kept in the same way. */}
         {projectsOpened && (
-          <Activity mode={page === 'projects' ? 'visible' : 'hidden'}>
+          <Activity mode={page === PanelPages.PROJECTS ? 'visible' : 'hidden'}>
             <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
               <Profiler id="projects" onRender={recordRender}>
                 <ProjectsPage
@@ -312,7 +317,7 @@ export function CentrePanel({
             </ErrorBoundary>
           </Activity>
         )}
-        {page === 'new-task' && (
+        {page === PanelPages.NEW_TASK && (
           <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
             <Profiler id="new-task" onRender={recordRender}>
               <NewTaskPage
@@ -328,7 +333,7 @@ export function CentrePanel({
           </ErrorBoundary>
         )}
         {/* Made afresh for each task, as it keeps what you type (see TaskText). */}
-        {page === 'task' && openTask && (
+        {page === PanelPages.TASK && openTask && (
           <ErrorBoundary key={openTask.id} fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
             <Profiler id="task" onRender={recordRender}>
               <TaskPage

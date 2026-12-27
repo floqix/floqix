@@ -6,7 +6,8 @@
 //   InstallStage).
 // - 'installing': Claude Code's installer is running there, at stage (see InstallStage).
 // - 'signed-out': it isn't signed in, with why the last attempt to sign it in failed
-//   (problem).
+//   (problem); or claude there couldn't say whether it is (unanswered), with why (problem),
+//   which counts as signed out.
 // - 'opening': claude's sign-in is starting there, and its page is about to open.
 // - 'browser': its page is open in your browser, which comes back to the app by itself.
 // - 'code': its page is open in your browser, and shows a code for you to give the app,
@@ -21,5 +22,6 @@ export interface SignInState {
   problem?: string;
   failedAt?: string;
   stage?: string;
+  unanswered?: boolean;
   account?: string;
 }

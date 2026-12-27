@@ -31,8 +31,69 @@ import type { AppOptions } from './lib/interfaces/AppOptions.ts';
 import { RampImage } from './lib/rampImage.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
+import type { FilesByPath } from './lib/interfaces/FilesByPath.ts';
 
 const TIMEOUT = 300_000;
+
+// The permission prompt, in the text box's place.
+const PERMISSION_PROMPT = { selector: '[aria-label="Permission prompt"]:not(aside *)' };
+
+// The centre panel beside the sidebar, with the chat or the page in its place.
+const CENTRE_PANEL = { selector: 'main' };
+
+// The sidebar, all of it.
+const SIDEBAR = { selector: 'nav[aria-label="Sidebar"]' };
+
+// The Tasks page as a whole: its header, its toolbar and its table.
+const WHOLE_TASKS_PAGE = { selector: 'div:has(> div > .centre-column > header)' };
+
+// The Tasks page's header: its title, the line under it, the search and New task.
+const TASKS_HEADER = { selector: 'header:has(h1)' };
+
+// Group by, over the table.
+const GROUP_BY = { selector: 'button', name: 'Group by' };
+
+// The menu open on the page, such as a cell's, the ⋮'s or Show's.
+const MENU = { selector: '[role="menu"]' };
+
+// The dialog or card open over the page, such as one that asks before deleting, a pill's card or an image shown large.
+const DIALOG = { selector: '[role="dialog"]' };
+
+// The button in T-1's Status cell that opens its menu of statuses.
+const STATUS_T1 = { selector: 'button', pattern: /^Status of T-1:/ };
+
+// The table's column headers.
+const COLUMN_HEADERS = { selector: 'thead' };
+
+// The Tasks page's table.
+const TABLE = { selector: 'table' };
+
+// The tooltip that shows over what the pointer is on.
+const TOOLTIP = { selector: '[data-radix-popper-content-wrapper]' };
+
+// What a task is written in, on its page and on New task's: the bar with Tasks, its name, project, description and foot.
+const TASK_EDITOR = { selector: 'div[tabindex="-1"]:has(input[aria-label="Name"])' };
+
+// The line over a task's name that says Claude created or changed it, and in which session.
+const BY_CLAUDE = { selector: 'p', pattern: /by Claude in/ };
+
+// Saved, at the top right of a task's page.
+const SAVED = { selector: '[role="status"]', name: 'Saved' };
+
+// The list of the skills a task's description names, under it.
+const NAMED_SKILLS = { selector: 'div', pattern: /^Named skills/ };
+
+// A task's Project, with what that project gives Claude under it.
+const PROJECT_FIELD = { selector: 'div', pattern: /^Project\b/ };
+
+// The names of the skills, MCP servers and plugins a task's project gives Claude, a row to each kind.
+const CUSTOMIZATION_ROWS = { selector: 'div:has(> [role="group"])' };
+
+// A task's description, with what it says while empty.
+const DESCRIPTION_AREA = { selector: 'div:has(> [role="textbox"][aria-label="Description"])' };
+
+// The page New task opens, with its Cancel, Create and start and Create task.
+const NEW_TASK_PAGE = { selector: 'form:has(input[aria-label="Name"])' };
 
 // The sidebar's Tasks row, and the Tasks page it opens.
 const TASKS_ROW = { selector: 'nav button', name: 'Tasks' };
@@ -129,7 +190,7 @@ function daysBefore(days: number) {
 // The folders of an app with a project, Garden, holding Session 1, which is open, and the
 // other sessions given (sessions), and the tasks given (tasks). The project's folder holds
 // files beside its notes, each by its path in it.
-function garden(t: TestContext, tasks: object[] = [], sessions: object[] = [], files: Record<string, string> = {}) {
+function garden(t: TestContext, tasks: object[] = [], sessions: object[] = [], files: FilesByPath = {}) {
   const folders = AppFolders.make(t);
   const folder = folders.repository('garden', { 'notes.txt': 'The community garden opened in April.\n', ...files });
   folders.sessions({
@@ -338,17 +399,18 @@ async function selectTask(app: App, name: string, id: string) {
   await app.click({ selector: '[role="checkbox"]', name: `Select ${id}` });
 }
 
-test('Tasks stays right over Skills when there are more sessions than fit in the sidebar', { timeout: TIMEOUT }, async (t) => {
+test('Tasks, with Hosts under it, stays right over Skills when there are more sessions than fit in the sidebar', { timeout: TIMEOUT }, async (t) => {
   // Given
   const sessions = Array.from({ length: 30 }, (_, index) => ({ id: index + 2, title: `Session ${index + 2}`, projectId: 1 }));
 
   // When
   const app = await garden(t, [], sessions).startApp();
-  const tasks = await app.find(TASKS_ROW);
+  await app.find(TASKS_ROW);
+  const hosts = await app.find({ selector: 'nav button', name: 'Hosts' });
   const skills = await app.find({ selector: 'nav button', name: 'Skills' });
 
   // Then
-  const gap = skills.top - (tasks.top + tasks.height);
+  const gap = skills.top - (hosts.top + hosts.height);
   assert.equal(gap, 8);
 });
 
@@ -363,7 +425,7 @@ test('Tasks opens a page with a row to each task, its project, status and priori
   await app.find(taskRow("Fix the shed's door"));
 
   // Then
-  Screenshots.check({ 'tasks-page': await app.screenshot() });
+  Screenshots.check({ 'tasks-page': await app.screenshot({ crops: [{ component: 'tasks-page', name: 'full-width', of: [WHOLE_TASKS_PAGE] }, { component: 'tasks-page', name: 'tasks-header', of: [TASKS_HEADER] }, { component: 'tasks-page', name: 'create-task-row', of: [{ selector: 'tr', pattern: /Add a task by name/ }] }, { component: 'tasks-page', name: 'priority-icon-high-medium-low', of: [{ selector: 'td', name: 'High' }, { selector: 'td', name: 'Medium' }, { selector: 'td', name: 'Low' }] }, { component: 'tasks-page/components/column-headers', name: 'default', of: [COLUMN_HEADERS] }, { component: 'tasks-page/components/task-row', name: 'no-status', of: [taskRow('Water the new beds')] }, { component: 'tasks-page/components/task-row/components/field-cells', name: 'with-words', of: [{ selector: 'td', name: 'Garden', within: taskRow('Water the new beds') }, { selector: 'td', name: 'High', within: taskRow('Water the new beds') }] }, { component: 'tasks-page/components/task-row/components/field-cells', name: 'status-cell-start', of: [{ selector: 'td:has(button[aria-label="Start T-1"])' }] }, { component: 'tasks-page/components/task-row/components/field-cells', name: 'status-cell-in-progress', of: [{ selector: 'td:has(button[aria-label="Status of T-2: In progress"])' }] }] }) });
 });
 
 test('in the narrowest window, a long name goes onto a second line beside its project, its status and its session', { timeout: TIMEOUT }, async (t) => {
@@ -378,7 +440,7 @@ test('in the narrowest window, a long name goes onto a second line beside its pr
   await app.resize(App.NARROWEST, 600);
 
   // Then
-  Screenshots.check({ 'tasks-page-narrow': await app.screenshot() });
+  Screenshots.check({ 'tasks-page-narrow': await app.screenshot({ crops: [{ component: 'tasks-page', name: 'narrowest', of: [WHOLE_TASKS_PAGE] }, { component: 'tasks-page/components/task-row', name: 'narrowest-long-name', of: [taskRow('Ask the council')] }] }) });
 });
 
 test('dragging the edge between two column headers resizes the columns on both sides of it', { timeout: TIMEOUT }, async (t) => {
@@ -390,7 +452,7 @@ test('dragging the edge between two column headers resizes the columns on both s
   await app.drag(RESIZE_HANDLE, RESIZE_BY);
 
   // Then
-  Screenshots.check({ 'tasks-columns-resized': await app.screenshot() });
+  Screenshots.check({ 'tasks-columns-resized': await app.screenshot({ crops: [{ component: 'tasks-page/components/column-headers', name: 'resized', of: [TABLE] }] }) });
 });
 
 test('double-clicking the edge puts them back to their default widths', { timeout: TIMEOUT }, async (t) => {
@@ -466,7 +528,7 @@ test("a row can't be dragged while a column sorts the tasks, as the page says", 
   await app.drag(taskName('Water the new beds'), TO_THE_TOP);
 
   // Then
-  Screenshots.check({ 'tasks-sorted': await app.screenshot() });
+  Screenshots.check({ 'tasks-sorted': await app.screenshot({ crops: [{ component: 'tasks-page', name: 'sorted-by-name', of: [WHOLE_TASKS_PAGE] }, { component: 'tasks-page/components/column-headers', name: 'sorted-by-name', of: [COLUMN_HEADERS] }, { component: 'tasks-page/components/task-row/components/field-cells', name: 'icons-only', of: [{ selector: 'td', name: 'Garden', within: taskRow('Water the new beds') }, { selector: 'td:has(button[aria-label^="Priority of T-1"])' }] }] }) });
 });
 
 test('a third click on a column header puts the tasks back in your own order', { timeout: TIMEOUT }, async (t) => {
@@ -495,7 +557,7 @@ test("a task's status opens a menu of statuses in its cell", { timeout: TIMEOUT 
   await app.find({ selector: '[role="menuitemradio"]', name: 'In progress' });
 
   // Then
-  Screenshots.check({ 'tasks-status-menu': await app.screenshot() });
+  Screenshots.check({ 'tasks-status-menu': await app.screenshot({ crops: [{ component: 'tasks-page', name: 'status-menu-open', of: [STATUS_T1, MENU] }, { component: 'tasks-page', name: 'status-icon-every-status', of: [MENU] }] }) });
 });
 
 test("picking a status in a task's menu changes it", { timeout: TIMEOUT }, async (t) => {
@@ -521,7 +583,7 @@ test("a task's ⋮ opens a menu that edits it, marks it as done or deletes it", 
   await app.find(menuItem('Edit'));
 
   // Then
-  Screenshots.check({ 'tasks-row-menu': await app.screenshot() });
+  Screenshots.check({ 'tasks-row-menu': await app.screenshot({ crops: [{ component: 'tasks-page/components/task-row', name: 'task-menu-open', of: [ROW_MENU, MENU] }] }) });
 });
 
 test("Mark as done in a task's menu takes it out of the table, which hides Done at first", { timeout: TIMEOUT }, async (t) => {
@@ -551,7 +613,7 @@ test('checking Done in Show brings the tasks that are done back, and leaves the 
   await app.find({ selector: 'button', name: 'Status of T-1: Done' });
 
   // Then
-  Screenshots.check({ 'tasks-done-shown': await app.screenshot() });
+  Screenshots.check({ 'tasks-done-shown': await app.screenshot({ crops: [{ component: 'tasks-page', name: 'status-filter-menu-open', of: [{ selector: 'button', pattern: /^Show statuses:/ }, MENU] }] }) });
 });
 
 test('with every task hidden by its status, the table says so and offers to show them all', { timeout: TIMEOUT }, async (t) => {
@@ -568,7 +630,7 @@ test('with every task hidden by its status, the table says so and offers to show
   await app.find({ name: 'Show all statuses' });
 
   // Then
-  Screenshots.check({ 'tasks-all-hidden': await app.screenshot() });
+  Screenshots.check({ 'tasks-all-hidden': await app.screenshot({ crops: [{ component: 'tasks-page', name: 'all-hidden-by-status', of: [WHOLE_TASKS_PAGE] }, { component: 'tasks-page', name: 'status-filter-menu-some-shown', of: [{ selector: 'button', pattern: /^Show statuses:/ }] }, { component: 'tasks-page', name: 'no-tasks-row-hidden-by-status', of: [{ selector: 'tr', pattern: /^No tasks at the statuses shown/ }] }] }) });
 });
 
 test("Delete task in a task's menu asks before it deletes the task", { timeout: TIMEOUT }, async (t) => {
@@ -581,7 +643,7 @@ test("Delete task in a task's menu asks before it deletes the task", { timeout: 
   await app.find({ name: 'Are you sure you want to delete this task?' });
 
   // Then
-  Screenshots.check({ 'tasks-row-delete-asks': await app.screenshot() });
+  Screenshots.check({ 'tasks-row-delete-asks': await app.screenshot({ crops: [{ component: 'tasks-page/components/task-row', name: 'task-menu-delete-asks', of: [DIALOG] }] }) });
 });
 
 test('Group by Status puts the rows under their statuses', { timeout: TIMEOUT }, async (t) => {
@@ -595,7 +657,7 @@ test('Group by Status puts the rows under their statuses', { timeout: TIMEOUT },
   await app.find({ selector: 'td', pattern: /^In progress/ });
 
   // Then
-  Screenshots.check({ 'tasks-grouped': await app.screenshot() });
+  Screenshots.check({ 'tasks-grouped': await app.screenshot({ crops: [{ component: 'tasks-page', name: 'grouped-by-status', of: [WHOLE_TASKS_PAGE] }, { component: 'tasks-page', name: 'group-heading-row', of: [{ selector: 'tr', pattern: /^In progress\s*1$/ }] }, { component: 'tasks-page', name: 'field-menu-toolbar', of: [GROUP_BY] }] }) });
 });
 
 test('selecting rows brings up a bar, whose Priority changes them all', { timeout: TIMEOUT }, async (t) => {
@@ -611,7 +673,7 @@ test('selecting rows brings up a bar, whose Priority changes them all', { timeou
   await app.waitUntilGone({ selector: '[role="menu"]' });
 
   // Then
-  Screenshots.check({ 'tasks-selected': await app.screenshot() });
+  Screenshots.check({ 'tasks-selected': await app.screenshot({ crops: [{ component: 'tasks-page', name: 'rows-selected', of: [WHOLE_TASKS_PAGE] }, { component: 'tasks-page', name: 'selection-bar', of: [SELECTION_BAR] }, { component: 'tasks-page/components/column-headers', name: 'some-selected', of: [COLUMN_HEADERS] }, { component: 'tasks-page/components/task-row', name: 'selected', of: [taskRow('Water the new beds')] }, { component: 'common', name: 'checkbox-checked', of: [{ selector: '[role="checkbox"]', name: 'Select T-1' }] }, { component: 'common', name: 'checkbox-indeterminate', of: [{ selector: '[role="checkbox"]', name: 'Select every task shown' }] }] }) });
 });
 
 test("a click on the empty space in a task's row opens its page, as its name does", { timeout: TIMEOUT }, async (t) => {
@@ -684,7 +746,7 @@ test("the bar's Delete asks before it deletes the tasks selected", { timeout: TI
   await app.find({ name: 'Are you sure you want to delete these 2 tasks?' });
 
   // Then
-  Screenshots.check({ 'tasks-delete-asks': await app.screenshot() });
+  Screenshots.check({ 'tasks-delete-asks': await app.screenshot({ crops: [{ component: 'tasks-page', name: 'selection-bar-delete-asks', of: [SELECTION_BAR, DIALOG] }] }) });
 });
 
 test('Delete in the dialog deletes the tasks selected', { timeout: TIMEOUT }, async (t) => {
@@ -735,7 +797,7 @@ test("a name typed into the table's last row is still there when you come back t
   await app.find(ROW_NAME);
 
   // Then
-  Screenshots.check({ 'tasks-name-kept': await app.screenshot() });
+  Screenshots.check({ 'tasks-name-kept': await app.screenshot({ crops: [{ component: 'tasks-page', name: 'adding-by-name', of: [WHOLE_TASKS_PAGE] }, { component: 'tasks-page', name: 'create-task-row-typing', of: [{ selector: 'tr', pattern: /Create task$/ }] }] }) });
 });
 
 test('New task opens a page to write a task on, with the cursor in its name', { timeout: TIMEOUT }, async (t) => {
@@ -750,7 +812,7 @@ test('New task opens a page to write a task on, with the cursor in its name', { 
   await app.find({ pattern: SKILLS_READ });
 
   // Then
-  Screenshots.check({ 'tasks-new': await app.screenshot() });
+  Screenshots.check({ 'tasks-new': await app.screenshot({ crops: [{ component: 'task-editor/components/project-field', name: 'no-project', of: [PROJECT_FIELD] }, { component: 'task-editor/components/project-field', name: 'project-select-no-project', of: [{ selector: 'button', name: 'No project' }] }, { component: 'task-editor/components/description-editor', name: 'empty', of: [DESCRIPTION_AREA] }, { component: '', name: 'new-task-page-empty', of: [NEW_TASK_PAGE] }] }) });
 });
 
 test('Create task creates the task you wrote, which has a row on the Tasks page', { timeout: TIMEOUT }, async (t) => {
@@ -798,7 +860,7 @@ test('Create task asks for a name when the task has none', { timeout: TIMEOUT },
   await app.waitForFocus(NAME);
 
   // Then
-  Screenshots.check({ 'tasks-no-name': await app.screenshot() });
+  Screenshots.check({ 'tasks-no-name': await app.screenshot({ crops: [{ component: 'task-editor', name: 'name-missing', of: [TASK_EDITOR] }, { component: '', name: 'new-task-page-name-missing', of: [NEW_TASK_PAGE] }] }) });
 });
 
 test("what you've written of a new task is still there when you come back from a session", { timeout: TIMEOUT }, async (t) => {
@@ -815,7 +877,7 @@ test("what you've written of a new task is still there when you come back from a
   await app.find({ pattern: SKILLS_READ });
 
   // Then
-  Screenshots.check({ 'tasks-draft': await app.screenshot() });
+  Screenshots.check({ 'tasks-draft': await app.screenshot({ crops: [{ component: '', name: 'new-task-page-written', of: [NEW_TASK_PAGE] }] }) });
 });
 
 test("what you've written of a new task is still there when the app starts again", { timeout: TIMEOUT }, async (t) => {
@@ -900,7 +962,7 @@ test("a task's name opens its page, as it was saved, with Tasks over it", { time
   await app.find({ pattern: SKILLS_READ });
 
   // Then
-  Screenshots.check({ 'tasks-opened': await app.screenshot() });
+  Screenshots.check({ 'tasks-opened': await app.screenshot({ crops: [{ component: 'task-page', name: 'not-started', of: [TASK_EDITOR] }, { component: 'task-editor', name: 'skill-list-unreadable', of: [NAMED_SKILLS] }, { component: 'task-editor', name: 'add-images-button', of: [{ selector: 'button', name: 'Add images' }] }, { component: 'task-editor/components/project-field', name: 'unreadable', of: [PROJECT_FIELD] }, { component: 'task-editor/components/project-field', name: 'customizations-line-unreadable', of: [{ pattern: /^Couldn't read its skills, MCP servers and plugins/ }] }, { component: 'task-editor/components/description-editor', name: 'with-text', of: [DESCRIPTION_AREA] }] }) });
 });
 
 test("Edit in a task's menu opens its page, to type on at the end of its description, which it says is saved", { timeout: TIMEOUT }, async (t) => {
@@ -916,7 +978,7 @@ test("Edit in a task's menu opens its page, to type on at the end of its descrip
   await app.find({ pattern: SKILLS_READ });
 
   // Then
-  Screenshots.check({ 'tasks-edited': await app.screenshot() });
+  Screenshots.check({ 'tasks-edited': await app.screenshot({ crops: [{ component: 'task-page', name: 'saved', of: [TASK_EDITOR] }, { component: 'task-page', name: 'saved-note', of: [SAVED] }] }) });
 });
 
 test("a name changed on a task's page shows in its row", { timeout: TIMEOUT }, async (t) => {
@@ -1002,7 +1064,7 @@ test('a task set to To do is picked up by Claude in a session of its own, which 
   await app.find({ name: 'Projects, 1 unread' });
 
   // Then
-  Screenshots.check({ 'tasks-picked-up': await app.screenshot() });
+  Screenshots.check({ 'tasks-picked-up': await app.screenshot({ crops: [{ component: 'tasks-page', name: 'claude-picked-up', of: [WHOLE_TASKS_PAGE] }, { component: 'tasks-page/components/task-row', name: 'picked-up', of: [taskRow('Water the new beds')] }] }) });
 });
 
 test("deleting a task's session leaves the task's status as it was, and its row says the session was deleted", { timeout: TIMEOUT }, async (t) => {
@@ -1015,7 +1077,7 @@ test("deleting a task's session leaves the task's status as it was, and its row 
   await deleteCompostSession(app);
 
   // Then
-  Screenshots.check({ 'tasks-session-deleted': await app.screenshot() });
+  Screenshots.check({ 'tasks-session-deleted': await app.screenshot({ crops: [{ component: 'tasks-page/components/task-row', name: 'session-deleted', of: [taskRow('Find a compost supplier')] }, { component: '', name: 'centre-panel-tasks', of: [CENTRE_PANEL] }, { component: '', name: 'deleted-session-note-cell', of: [{ selector: 'td span:has(> svg)', pattern: /Deleted$/ }] }, { component: 'sidebar', name: 'tasks-open', of: [SIDEBAR] }, { component: 'sidebar', name: 'tasks-row-selected', of: [TASKS_ROW] }] }) });
 });
 
 test("a task's page says that its session was deleted, where Open session was", { timeout: TIMEOUT }, async (t) => {
@@ -1030,7 +1092,7 @@ test("a task's page says that its session was deleted, where Open session was", 
   await app.find({ pattern: SKILLS_READ });
 
   // Then
-  Screenshots.check({ 'task-page-session-deleted': await app.screenshot() });
+  Screenshots.check({ 'task-page-session-deleted': await app.screenshot({ crops: [{ component: 'task-page', name: 'session-deleted', of: [TASK_EDITOR] }, { component: '', name: 'deleted-session-note-page', of: [{ selector: 'span:has(> svg)', name: 'Session deleted' }] }] }) });
 });
 
 test('picking To do again has Claude start on a task at To do whose session was deleted', { timeout: TIMEOUT }, async (t) => {
@@ -1096,7 +1158,7 @@ test("Start on a task's page has Claude pick the task up, and turns into Open se
   await app.find({ name: 'Projects, 1 unread' });
 
   // Then
-  Screenshots.check({ 'tasks-started-on-page': await app.screenshot() });
+  Screenshots.check({ 'tasks-started-on-page': await app.screenshot({ crops: [{ component: 'task-page', name: 'started-open-session', of: [TASK_EDITOR] }, { component: 'task-editor', name: 'skill-list-none-named', of: [NAMED_SKILLS] }, { component: 'task-editor/components/project-field', name: 'nothing-of-its-own', of: [PROJECT_FIELD] }] }) });
 });
 
 test("Open session on a task's page opens the session Claude picked it up in", { timeout: TIMEOUT }, async (t) => {
@@ -1126,7 +1188,7 @@ test("picking a new task's project names the skills, MCP servers and plugins it 
   await app.find(GARDEN_COUNTS);
 
   // Then
-  Screenshots.check({ 'tasks-project-customizations': await app.screenshot() });
+  Screenshots.check({ 'tasks-project-customizations': await app.screenshot({ crops: [{ component: 'task-editor/components/project-field', name: 'customizations-listed', of: [PROJECT_FIELD] }, { component: 'task-editor/components/project-field', name: 'customizations-line-counts', of: [GARDEN_COUNTS] }, { component: 'task-editor/components/project-field/components/customization-rows', name: 'three-kinds', of: [CUSTOMIZATION_ROWS] }, { component: 'task-editor/components/project-field/components/customization-rows', name: 'pill-row-skills', of: [{ selector: '[role="group"]', pattern: /^Skills/ }] }, { component: '', name: 'new-task-page-project-customizations', of: [NEW_TASK_PAGE] }] }) });
 });
 
 test("clicking one of a project's skills says what it does", { timeout: TIMEOUT }, async (t) => {
@@ -1138,7 +1200,7 @@ test("clicking one of a project's skills says what it does", { timeout: TIMEOUT 
   await app.find(ADD_SKILL);
 
   // Then
-  Screenshots.check({ 'tasks-skill-card': await app.screenshot() });
+  Screenshots.check({ 'tasks-skill-card': await app.screenshot({ crops: [{ component: 'task-editor', name: 'skill-card-open', of: [TASK_EDITOR] }, { component: 'task-editor/components/project-field/components/customization-rows', name: 'skill-pill-card', of: [pill('/water-beds'), DIALOG] }] }) });
 });
 
 test("a skill's card adds it to the description, where the cursor is", { timeout: TIMEOUT }, async (t) => {
@@ -1153,7 +1215,7 @@ test("a skill's card adds it to the description, where the cursor is", { timeout
   await app.find({ name: 'Saved' });
 
   // Then
-  Screenshots.check({ 'tasks-skill-added': await app.screenshot() });
+  Screenshots.check({ 'tasks-skill-added': await app.screenshot({ crops: [{ component: 'task-editor', name: 'skill-in-description', of: [TASK_EDITOR] }, { component: 'task-editor/components/description-editor', name: 'skill-chip', of: [DESCRIPTION_AREA] }] }) });
 });
 
 test("clicking one of a project's MCP servers says what it runs, and a plugin, where it's from and what it brings", { timeout: TIMEOUT }, async (t) => {
@@ -1163,11 +1225,11 @@ test("clicking one of a project's MCP servers says what it runs, and a plugin, w
   // When
   await app.click(pill('garden:weather'));
   await app.find({ name: 'garden-weather --town "Elm Street"' });
-  const server = await app.screenshot();
+  const server = await app.screenshot({ crops: [{ component: 'task-editor/components/project-field/components/customization-rows', name: 'mcp-server-pill-card', of: [pill('garden:weather'), DIALOG] }] });
   await app.press('Escape');
   await app.click(pill('garden'));
   await app.find({ pattern: /^From the community marketplace/ });
-  const plugin = await app.screenshot();
+  const plugin = await app.screenshot({ crops: [{ component: 'task-editor/components/project-field/components/customization-rows', name: 'plugin-pill-card', of: [pill('garden'), DIALOG] }] });
 
   // Then
   Screenshots.check({ 'tasks-mcp-server-card': server, 'tasks-plugin-card': plugin });
@@ -1191,7 +1253,7 @@ test('the names you fold away under a project stay folded when the app starts ag
   await again.find(GARDEN_COUNTS);
 
   // Then
-  Screenshots.check({ 'tasks-customizations-folded': await again.screenshot() });
+  Screenshots.check({ 'tasks-customizations-folded': await again.screenshot({ crops: [{ component: 'task-editor', name: 'customizations-folded', of: [TASK_EDITOR] }, { component: 'task-editor/components/project-field', name: 'folded', of: [PROJECT_FIELD] }] }) });
 });
 
 test('a project with more than nine skills shows the rest once you ask for them', { timeout: TIMEOUT }, async (t) => {
@@ -1209,7 +1271,7 @@ test('a project with more than nine skills shows the rest once you ask for them'
   await app.find(pill('/write-newsletter'));
 
   // Then
-  Screenshots.check({ 'tasks-many-customizations': await app.screenshot() });
+  Screenshots.check({ 'tasks-many-customizations': await app.screenshot({ crops: [{ component: 'task-editor', name: 'many-customizations', of: [TASK_EDITOR] }, { component: 'task-editor/components/project-field', name: 'many-shown', of: [PROJECT_FIELD] }, { component: 'task-editor/components/project-field/components/customization-rows', name: 'many-shown', of: [CUSTOMIZATION_ROWS] }, { component: 'task-editor/components/project-field/components/customization-rows', name: 'customization-pill-long-name', of: [{ selector: '[role="group"] button', pattern: /^soil-moisture-sensors/ }] }] }) });
 });
 
 test("the page of a task that Claude has started on doesn't name what its project gives Claude", { timeout: TIMEOUT }, async (t) => {
@@ -1223,7 +1285,7 @@ test("the page of a task that Claude has started on doesn't name what its projec
   await app.find({ pattern: SKILLS_READ });
 
   // Then
-  Screenshots.check({ 'task-page-started': await app.screenshot() });
+  Screenshots.check({ 'task-page-started': await app.screenshot({ crops: [{ component: 'task-page', name: 'started-no-customizations', of: [TASK_EDITOR] }] }) });
 });
 
 test('a task that Claude creates in a chat is on the Tasks page, and its page says which session it came from', { timeout: TIMEOUT }, async (t) => {
@@ -1234,7 +1296,7 @@ test('a task that Claude creates in a chat is on the Tasks page, and its page sa
   await openCreatedTask(app);
 
   // Then
-  Screenshots.check({ 'task-page-created-by-claude': await app.screenshot() });
+  Screenshots.check({ 'task-page-created-by-claude': await app.screenshot({ crops: [{ component: 'task-page', name: 'created-by-claude', of: [TASK_EDITOR] }, { component: 'task-page', name: 'by-claude-note-created', of: [BY_CLAUDE] }] }) });
 });
 
 test("the session that a task's page says it came from opens as you click its title", { timeout: TIMEOUT }, async (t) => {
@@ -1260,7 +1322,7 @@ test('once that session is deleted, the page still says its title, with nothing 
   await openCreatedTask(app);
 
   // Then
-  Screenshots.check({ 'task-page-creator-deleted': await app.screenshot() });
+  Screenshots.check({ 'task-page-creator-deleted': await app.screenshot({ crops: [{ component: 'task-page', name: 'creator-session-deleted', of: [TASK_EDITOR] }, { component: 'task-page', name: 'by-claude-note-session-deleted', of: [BY_CLAUDE] }] }) });
 });
 
 test("what Claude changes of a task in a chat shows on the task's page while it's open, with the session it came from", { timeout: TIMEOUT }, async (t) => {
@@ -1276,7 +1338,7 @@ test("what Claude changes of a task in a chat shows on the task's page while it'
   await app.find({ pattern: SKILLS_READ });
 
   // Then
-  Screenshots.check({ 'task-page-changed-by-claude': await app.screenshot() });
+  Screenshots.check({ 'task-page-changed-by-claude': await app.screenshot({ crops: [{ component: 'task-page', name: 'changed-by-claude', of: [TASK_EDITOR] }, { component: 'task-page', name: 'by-claude-note-changed', of: [BY_CLAUDE] }] }) });
 });
 
 test('Claude asks before it deletes tasks, with a list of them', { timeout: TIMEOUT }, async (t) => {
@@ -1287,7 +1349,7 @@ test('Claude asks before it deletes tasks, with a list of them', { timeout: TIME
   await askToDelete(app);
 
   // Then
-  Screenshots.check({ 'tasks-claude-delete-asks': await app.screenshot({ mask: [THINKING_ROW] }) });
+  Screenshots.check({ 'tasks-claude-delete-asks': await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: 'claude-input/components/text-box/components/permission-prompt', name: 'delete-tasks', of: [PERMISSION_PROMPT] }] }) });
 });
 
 test('Allow once there deletes them', { timeout: TIMEOUT }, async (t) => {
@@ -1315,7 +1377,7 @@ test("an image pasted into a new task's description shows over it", { timeout: T
   await app.find(imageTile('beds.png'));
 
   // Then
-  Screenshots.check({ 'tasks-image-pasted': await app.screenshot() });
+  Screenshots.check({ 'tasks-image-pasted': await app.screenshot({ crops: [{ component: 'task-editor/components/task-image-tile', name: 'tile', of: [{ selector: 'li:has(button[aria-label="Open beds.png"])' }] }, { component: '', name: 'new-task-page-image-pasted', of: [NEW_TASK_PAGE] }] }) });
 });
 
 test("images are picked with the + and dropped on a task's page, which says what it couldn't add", { timeout: TIMEOUT }, async (t) => {
@@ -1337,7 +1399,7 @@ test("images are picked with the + and dropped on a task's page, which says what
   await app.find(imageTile('shed.png'));
 
   // Then
-  Screenshots.check({ 'tasks-images-added': await app.screenshot() });
+  Screenshots.check({ 'tasks-images-added': await app.screenshot({ crops: [{ component: 'task-editor', name: 'images-with-problem', of: [TASK_EDITOR] }] }) });
 });
 
 test("clicking a task's image shows it large", { timeout: TIMEOUT }, async (t) => {
@@ -1351,7 +1413,7 @@ test("clicking a task's image shows it large", { timeout: TIMEOUT }, async (t) =
   await app.find({ selector: '[role="dialog"] img' });
 
   // Then
-  Screenshots.check({ 'tasks-image-large': await app.screenshot() });
+  Screenshots.check({ 'tasks-image-large': await app.screenshot({ crops: [{ component: 'task-editor/components/task-image-tile', name: 'image-dialog-open', of: [DIALOG] }] }) });
 });
 
 test("a task's images go to Claude with the message that starts it", { timeout: TIMEOUT }, async (t) => {
@@ -1425,5 +1487,5 @@ test('pointing at Open says what its icon means, and how long ago you last sent 
   await app.find({ name: 'Last message 3h ago' });
 
   // Then
-  Screenshots.check({ 'tasks-session-tooltip': await app.screenshot({ pointing: true }) });
+  Screenshots.check({ 'tasks-session-tooltip': await app.screenshot({ pointing: true, crops: [{ component: 'tasks-page/components/task-row', name: 'hovered', of: [taskRow("Fix the shed's door")] }, { component: 'tasks-page/components/task-row/components/open-session-button', name: 'pointed-at', of: [openInRow('T-3'), TOOLTIP] }, { component: 'tasks-page/components/task-row/components/open-session-button', name: 'session-summary-unread', of: [TOOLTIP] }] }) });
 });

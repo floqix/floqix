@@ -17,6 +17,8 @@
 //   when that's unset, none; the latest host server is E2E_HOST_SERVER, as floqix.com says
 //   it, in JSON, or when that's unset, none; anything else isn't there.
 // - The system clipboard: what the app copies is kept here rather than on yours.
+// - How fast the page draws: at most E2E_FRAMES_PER_SECOND frames a second, or when that's
+//   unset, as many as it does otherwise.
 //
 // It's CommonJS, as --require loads it, and runs before Electron has set up its electron
 // module, which Electron does before the next tick, so before the app's window opens.
@@ -24,7 +26,7 @@
 // The parts of Electron's API used here, as the tests don't install Electron's types.
 type Debugger = { attach(): void; isAttached(): boolean; sendCommand(method: string, params?: object): Promise<unknown> };
 type Session = { registerPreloadScript(script: { type: 'frame'; filePath: string }): string };
-type WebContents = { getType(): string; debugger: Debugger; session: Session };
+type WebContents = { getType(): string; debugger: Debugger; session: Session; setFrameRate(framesPerSecond: number): void };
 type ElectronApp = {
   on(event: 'web-contents-created', listener: (event: unknown, contents: WebContents) => void): void;
   whenReady(): Promise<void>;
@@ -69,11 +71,12 @@ function pinClock(offset: number) {
 // when the main process is too busy to run it, a second at a time on GitHub's Windows
 // runners. A timer that should come every TICK keeps count: the clock goes on as it did
 // for up to TICK and HELD_UP past the timer's last turn, then waits for it, and when the
-// timer comes late by more than that, the rest is left out. So the mock claude's turns,
-// whose lines come on timers, take as long by the clock as they're scripted to, and "Worked
-// for" says the same in every run, however late their timers come. The clock never goes
-// back, as nothing reads it while the JavaScript is held up. performance.now(), which the
-// app measures how busy it is with, still counts it all.
+// timer comes late by more than that, the rest is left out. The mock claude prints each line
+// of a turn at its time by this clock (see PrintingTurn in app/ui/src/lib/claude-cli/
+// mock-claude-cli/), so a turn takes as long by it as it's scripted to, and "Worked for" says
+// the same in every run, whenever the JavaScript is held up in it, and for however long. The
+// clock never goes back, as nothing reads it while the JavaScript is held up.
+// performance.now(), which the app measures how busy it is with, still counts it all.
 function leaveOutStalls() {
   const TICK = 20;
   const HELD_UP = 50;
@@ -154,6 +157,14 @@ function pinPageClockAndPlace(app: ElectronApp, offset: number) {
   });
 }
 
+// Has the window's page draw at most framesPerSecond frames a second. Electron takes that only
+// of a page that's offscreen, as it is in an app run hidden.
+function drawSlowly(app: ElectronApp, framesPerSecond: number) {
+  app.on('web-contents-created', (_event, contents) => {
+    if (contents.getType() === 'offscreen') contents.setFrameRate(framesPerSecond);
+  });
+}
+
 // Only in the app's main process: NODE_OPTIONS reaches every Node the app starts, too.
 if ('type' in process && process.type === 'browser') {
   const offset = clockOffset();
@@ -171,5 +182,6 @@ if ('type' in process && process.type === 'browser') {
     ]);
     mockInternet(app, protocol, answers);
     pinPageClockAndPlace(app, offset);
+    if (process.env.E2E_FRAMES_PER_SECOND) drawSlowly(app, Number(process.env.E2E_FRAMES_PER_SECOND));
   });
 }

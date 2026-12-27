@@ -1,4 +1,4 @@
-import type { HealthCheckResult } from './HealthCheckResult.ts';
+import type { HealthCheckResult } from '../../../../host/src/interfaces/HealthCheckResult.ts';
 
 // How a host is, the local machine too: whether a session would work there, which is more than
 // whether the app can reach it (see HostHealthMonitor in hostHealthMonitor.main.ts).

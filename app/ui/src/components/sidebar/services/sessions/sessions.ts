@@ -112,22 +112,26 @@
 // Sessions.useSessions. As it keeps them, rather than the main page, the page starting
 // over while the app runs, as when a change to its code is hot-reloaded under npm run
 // dev, finds them as they were.
-import { createContext, useContext } from 'react';
+import { useContext } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import type { Chat, Host, HostAddress, NewHost, NewProject, PermissionRequest, ProjectAccess, ProjectFolderSettings, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
+import type { TaskContents } from '@/lib/interfaces/TaskContents';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import { SessionStore } from '@/services/session-store/sessionStore';
-import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
-import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { LocalMachine } from '@/lib/localMachine';
+import type { PanelPage } from '@/lib/panel-pages/panelPage';
+import { PanelPages } from '@/lib/panel-pages/panelPages';
+import { ServiceContext } from '@/lib/serviceContext';
 import { TaskFields } from '@/lib/taskFields';
-import type { SettingsTab } from '@/components/settings-page/SettingsPage';
+import type { SettingsTab } from '@/lib/settings-tabs/settingsTab';
+import { SettingsPageTabs } from '@/lib/settings-tabs/settingsPageTabs';
 import { ConcurrencyLimit } from './concurrencyLimit';
 import { DeletedSessions } from './deletedSessions';
 import { ForkWorktrees } from './forkWorktrees';
 import { HostList } from './hostList';
 import { ItemFactory } from './itemFactory';
 import { ItemName } from './itemName';
+import type { SessionsNow } from './interfaces/SessionsNow';
 import { KeptPage } from './keptPage';
 import { Notifications } from './notifications';
 import { OpeningSessions } from './openingSessions';
@@ -135,30 +139,16 @@ import { ProjectAccessList } from './projectAccessList';
 import { ProjectList } from './projectList';
 import { TabList } from './tabList';
 import { TaskOrder } from './taskOrder';
-import { TaskProgress, type TaskEvent } from './taskProgress';
+import type { TaskEvent } from './task-progress/taskEvent';
+import { TaskProgress } from './task-progress/taskProgress';
 import { TaskPrompt } from './taskPrompt';
 import { TaskStarts } from './taskStarts';
 import { TaskTabs } from './taskTabs';
-import type { Page } from '../../Sidebar';
-
-// The sessions as they are at one moment: the tabs, the projects, the hosts, the tasks and
-// the one you're writing (taskDraft), which projects' sessions you've let read those in
-// another (projectAccess), the ID of the tab selected (selectedId), what the panel shows
-// (page), the tab the Settings page shows (settingsTab), the task whose page the panel shows
-// while page is 'task' (openTaskId), and the host whose page it shows while page is 'hosts'
-// (openHostId), or null for the table of them all. Each change makes a new one, with a new
-// list for each list that changed, so React tells one from the next.
-type SessionsNow = Pick<OpenTabs, 'tabs' | 'selectedId' | 'projects' | 'hosts' | 'tasks' | 'taskDraft' | 'projectAccess'> & {
-  page: Page;
-  settingsTab: SettingsTab;
-  openTaskId: number | null;
-  openHostId: number | null;
-};
 
 export class Sessions {
-  // Hands the one Sessions down from renderer.tsx to the main page. It holds null
+  // Hands the one Sessions down from renderer.tsx to the main page. It holds nothing
   // outside it, where there's none.
-  static readonly Context = createContext<Sessions | null>(null);
+  static readonly Context = ServiceContext.create<Sessions>();
 
   // Where the sessions are saved as they change.
   private readonly store: SessionStore;
@@ -177,7 +167,7 @@ export class Sessions {
     this.items = new ItemFactory(opening);
     const page = KeptPage.page(opening.tasks, keptTaskId);
     this.now = {
-      tabs: page === 'chat' ? TabList.withRead(opening.tabs, opening.selectedId) : opening.tabs,
+      tabs: page === PanelPages.CHAT ? TabList.withRead(opening.tabs, opening.selectedId) : opening.tabs,
       selectedId: opening.selectedId,
       projects: opening.projects,
       hosts: opening.hosts,
@@ -186,7 +176,7 @@ export class Sessions {
       projectAccess: opening.projectAccess,
       page,
       settingsTab: KeptPage.settingsTab(),
-      openTaskId: page === 'task' ? keptTaskId : null,
+      ...(page === PanelPages.TASK && { openTaskId: keptTaskId }),
       openHostId: KeptPage.hostId(),
     };
     this.save();
@@ -261,7 +251,7 @@ export class Sessions {
     return this.now.page;
   }
 
-  // The task whose page the panel shows, by its ID, or null while it shows a chat or
+  // The task whose page the panel shows, by its ID, or undefined while it shows a chat or
   // another page.
   get openTaskId() {
     return Sessions.openTaskIdOf(this.now);
@@ -275,7 +265,7 @@ export class Sessions {
   }
 
   // The host whose page the panel shows, by its ID, or the local machine's own (see
-  // LocalMachine), or null while it shows the Hosts page's table, a chat or another page.
+  // LocalMachine), or undefined while it shows the Hosts page's table, a chat or another page.
   get openHostId() {
     return Sessions.openHostIdOf(this.now);
   }
@@ -297,7 +287,7 @@ export class Sessions {
     this.change({
       tabs: [...this.now.tabs, tab],
       selectedId: tab.id,
-      page: 'chat',
+      page: PanelPages.CHAT,
       projects: ProjectList.withOpen(this.now.projects, projectId),
     });
   };
@@ -326,7 +316,7 @@ export class Sessions {
 
   // Where a tab's session is in its project's line while it waits its turn to run (see
   // ConcurrencyLimit), or undefined while it doesn't.
-  readonly positionInLineOf = (tab: Tab): PositionInLine | undefined => {
+  readonly positionInLineOf = (tab: Tab) => {
     return this.concurrencyLimitOf(tab).positionOf(tab);
   };
 
@@ -379,7 +369,7 @@ export class Sessions {
     this.change({
       tabs: TabList.withTabUnder(this.now.tabs, id, tab),
       selectedId: tab.id,
-      page: 'chat',
+      page: PanelPages.CHAT,
       projects: ProjectList.withOpen(this.now.projects, source.projectId),
     });
     return {};
@@ -392,7 +382,7 @@ export class Sessions {
     const projectId = this.now.tabs.find((tab) => tab.id === id)?.projectId;
     this.change({
       selectedId: id,
-      page: 'chat',
+      page: PanelPages.CHAT,
       tabs: TabList.withRead(this.now.tabs, id),
       projects: ProjectList.withOpen(this.now.projects, projectId),
     });
@@ -402,14 +392,14 @@ export class Sessions {
   // on its table, the Skills page, the Performance page or the Settings page, which opens on
   // its Updates tab, from the sidebar; the Tasks page or the Hosts page again, from a page it
   // opened in its own place; or the page New task opens, with what you've written there so far.
-  readonly openPage = (next: Exclude<Page, 'chat' | 'task'>) => {
-    this.change(next === 'settings' ? { page: next, settingsTab: 'updates' } : { page: next, openHostId: null });
+  readonly openPage = (next: PanelPage) => {
+    this.change(next === PanelPages.SETTINGS ? { page: next, settingsTab: SettingsPageTabs.UPDATES } : { page: next, openHostId: undefined });
   };
 
   // The host you open from the Hosts page, by its ID, or the local machine by its own, whose page
   // opens in its table's place.
   readonly openHost = (id: number) => {
-    this.change({ page: 'hosts', openHostId: id });
+    this.change({ page: PanelPages.HOSTS, openHostId: id });
   };
 
   // What you write or pick on the page New task opens.
@@ -421,20 +411,20 @@ export class Sessions {
   // one but for its project, and goes back to the Tasks page.
   readonly createTask = () => {
     const task = this.items.newTask(this.now.taskDraft);
-    this.change({ tasks: [...this.now.tasks, task], taskDraft: this.nextTaskDraft(), page: 'tasks' });
+    this.change({ tasks: [...this.now.tasks, task], taskDraft: this.nextTaskDraft(), page: PanelPages.TASKS });
   };
 
   // Creates the task you wrote on the page New task opens, at To do, for Claude to start on
   // it at once, and goes back to the Tasks page.
   readonly createAndStartTask = () => {
     const task: Task = { ...this.items.newTask(this.now.taskDraft), status: 'todo' };
-    this.change({ tasks: [...this.now.tasks, task], tabs: TaskTabs.withStarted(this.now.tabs, [task], this.items), taskDraft: this.nextTaskDraft(), page: 'tasks' });
+    this.change({ tasks: [...this.now.tasks, task], tabs: TaskTabs.withStarted(this.now.tabs, [task], this.items), taskDraft: this.nextTaskDraft(), page: PanelPages.TASKS });
   };
 
   // Discards what you wrote on the page New task opens, but for the project you picked, and
   // goes back to the Tasks page.
   readonly discardTaskDraft = () => {
-    this.change({ taskDraft: this.nextTaskDraft(), page: 'tasks' });
+    this.change({ taskDraft: this.nextTaskDraft(), page: PanelPages.TASKS });
   };
 
   // Creates a task named name, typed into the Tasks page, which stays open.
@@ -445,14 +435,14 @@ export class Sessions {
   // The task you open from the Tasks page, whose page opens in its place.
   readonly selectTask = (id: number) => {
     if (!this.now.tasks.some((task) => task.id === id)) return;
-    this.change({ page: 'task', openTaskId: id });
+    this.change({ page: PanelPages.TASK, openTaskId: id });
   };
 
   // What you type or pick for the tasks with the IDs ids, in their rows, in the bar for
   // the rows selected, or on a task's page, which changes each of them alike. Those that
   // Claude starts on then (see TaskStarts) have a tab each, for Claude to pick them up in
   // it.
-  readonly changeTasks = (ids: number[], changes: Partial<Omit<Task, 'id'>>) => {
+  readonly changeTasks = (ids: number[], changes: Partial<TaskContents>) => {
     const before = this.now.tasks;
     const tasks = before.map((task) => (ids.includes(task.id) ? { ...task, ...changes } : task));
     const started = TaskStarts.of(before, tasks, ids, changes);
@@ -468,7 +458,7 @@ export class Sessions {
   // The task of the tab whose ID is id is picked up, as the tab's chat has just asked Claude
   // to work on it (see taskPromptOf).
   readonly updatePickedUp = (id: number) => {
-    this.change({ tasks: this.tasksAfter('picked-up', id) });
+    this.change({ tasks: this.tasksAfter(TaskProgress.PICKED_UP, id) });
   };
 
   // Whether the session of the tab with the ID id may run now, with a message, or with your
@@ -487,7 +477,7 @@ export class Sessions {
     const changed = answered ? { ...tab, asking: false, waiting } : { ...tab, working: false, waiting };
     this.change({
       tabs: tabs.map((each) => (each === tab ? changed : each)),
-      ...(answered ? { tasks: this.tasksAfter('working', id) } : {}),
+      ...(answered ? { tasks: this.tasksAfter(TaskProgress.WORKING, id) } : {}),
     });
     return mayRun;
   };
@@ -503,7 +493,7 @@ export class Sessions {
   // You've stopped the session of the tab with the ID id while it waited its turn to pick
   // its task up, which leaves the task without a status, as nothing picks it up now.
   readonly updateStoppedWaiting = (id: number) => {
-    this.change({ tasks: this.tasksAfter('stopped-waiting', id) });
+    this.change({ tasks: this.tasksAfter(TaskProgress.STOPPED_WAITING, id) });
   };
 
   // The tasks with the IDs ids go. Deleting the one whose page is open goes back to the
@@ -511,13 +501,13 @@ export class Sessions {
   readonly deleteTasks = (ids: number[]) => {
     const tasks = this.now.tasks.filter((task) => !ids.includes(task.id));
     const openTaskId = this.openTaskId;
-    this.change(openTaskId !== null && ids.includes(openTaskId) ? { tasks, page: 'tasks' } : { tasks });
+    this.change(openTaskId !== undefined && ids.includes(openTaskId) ? { tasks, page: PanelPages.TASKS } : { tasks });
   };
 
   // Opens the Settings page on one of its tabs (tab), as the usage-limit indicator opens
   // its Usage tab, or as you pick one of its tabs.
   readonly openSettings = (tab: SettingsTab) => {
-    this.change({ page: 'settings', settingsTab: tab });
+    this.change({ page: PanelPages.SETTINGS, settingsTab: tab });
   };
 
   // The tabs in the order you dragged them into (ids). A tab that isn't in it, such as
@@ -548,7 +538,7 @@ export class Sessions {
     const title = ItemName.from(text);
     this.change({
       tabs: title ? tabs.map((tab) => (tab.id === id && !tab.renamed ? { ...tab, title } : tab)) : tabs,
-      tasks: this.tasksAfter('message', id),
+      tasks: this.tasksAfter(TaskProgress.MESSAGE_SENT, id),
     });
   };
 
@@ -561,7 +551,7 @@ export class Sessions {
     this.store.deleteChat(id);
     const { tabs, selectedId } = this.now;
     const gone = tabs.find((tab) => tab.id === id);
-    if (gone) ForkWorktrees.removeOf([gone], tabs, this.hostIdOf);
+    if (gone) this.removeWorktreesOf([gone], tabs);
     const tasks = DeletedSessions.marked(this.now.tasks, gone ? [gone] : []);
     const rest = tabs.filter((tab) => tab.id !== id);
     if (rest.length === 0) {
@@ -587,7 +577,7 @@ export class Sessions {
       projects: [...this.now.projects, project],
       tabs: [...this.now.tabs, tab],
       selectedId: tab.id,
-      page: 'chat',
+      page: PanelPages.CHAT,
     });
   };
 
@@ -654,10 +644,9 @@ export class Sessions {
   readonly deleteProject = (id: number) => {
     // The chats go first, as a claude still at work in a worktree can keep it from going.
     const changes = this.deleteProjects([id]);
-    ForkWorktrees.removeOf(
+    this.removeWorktreesOf(
       this.now.tabs.filter((tab) => tab.projectId === id),
       this.now.tabs,
-      this.hostIdOf,
     );
     this.change(changes);
   };
@@ -683,7 +672,7 @@ export class Sessions {
     if (!tabs.some((tab) => tab.id === id && Boolean(tab.asking) !== asking)) return;
     this.change({
       tabs: tabs.map((tab) => (tab.id === id ? { ...tab, asking } : tab)),
-      tasks: this.tasksAfter(asking ? 'asking' : 'working', id),
+      tasks: this.tasksAfter(asking ? TaskProgress.ASKING : TaskProgress.WORKING, id),
     });
   };
 
@@ -704,7 +693,7 @@ export class Sessions {
           ? { ...tab, working, waiting, lastMessageAt: at }
           : { ...tab, working, waiting, answeredAt: at, unseen: id !== openTabId };
       }),
-      tasks: this.tasksAfter(working ? 'working' : failed ? 'failed' : 'done', id),
+      tasks: this.tasksAfter(working ? TaskProgress.WORKING : failed ? TaskProgress.FAILED : TaskProgress.DONE, id),
     });
   };
 
@@ -734,7 +723,7 @@ export class Sessions {
     const before = this.now;
     const now = { ...before, ...changes };
     const openTabId = Sessions.openTabIdOf(now);
-    if (openTabId !== null && openTabId !== Sessions.openTabIdOf(before)) now.tabs = TabList.withRead(now.tabs, openTabId);
+    if (openTabId !== undefined && openTabId !== Sessions.openTabIdOf(before)) now.tabs = TabList.withRead(now.tabs, openTabId);
     const openTaskId = Sessions.openTaskIdOf(now);
     const openHostId = Sessions.openHostIdOf(now);
     const toSave =
@@ -774,6 +763,12 @@ export class Sessions {
     return new ConcurrencyLimit(tabs, project?.maxConcurrentSessions);
   }
 
+  // Removes the worktrees of the forks among gone, the tabs being deleted, of tabs, each on
+  // the machine it runs on, but those another tab still works in (see ForkWorktrees).
+  private removeWorktreesOf(gone: Tab[], tabs: Tab[]) {
+    for (const tab of ForkWorktrees.unusedOf(gone, tabs)) ForkWorktrees.removeOf(tab, this.hostIdOf(tab));
+  }
+
   // The tasks, once event has happened in the tab whose ID is id (see TaskProgress).
   private tasksAfter(event: TaskEvent, id: number) {
     const { tabs, tasks } = this.now;
@@ -808,18 +803,18 @@ export class Sessions {
 
   // The tab whose chat you're in, in now (see openTabId).
   private static openTabIdOf(now: SessionsNow) {
-    return now.page === 'chat' ? now.selectedId : null;
+    return now.page === PanelPages.CHAT ? now.selectedId : undefined;
   }
 
   // The task whose page is open, in now (see openTaskId).
   private static openTaskIdOf(now: SessionsNow) {
-    return now.page === 'task' ? now.openTaskId : null;
+    return now.page === PanelPages.TASK ? now.openTaskId : undefined;
   }
 
-  // The host whose page is open in now, or null, as once you've removed it, which goes back to
+  // The host whose page is open in now, or undefined, as once you've removed it, which goes back to
   // the table (see openHostId).
   private static openHostIdOf({ page, openHostId, hosts }: SessionsNow) {
     const isThere = openHostId === LocalMachine.ID || hosts.some((host) => host.id === openHostId);
-    return page === 'hosts' && isThere ? openHostId : null;
+    return page === PanelPages.HOSTS && isThere ? openHostId : undefined;
   }
 }
