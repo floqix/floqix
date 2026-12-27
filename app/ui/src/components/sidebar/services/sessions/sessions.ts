@@ -114,7 +114,7 @@
 // dev, finds them as they were.
 import { createContext, useContext } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
-import type { Chat, Host, PermissionRequest, Project, ProjectAccess, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
+import type { Chat, Host, HostAddress, NewHost, NewProject, PermissionRequest, ProjectAccess, ProjectSettings, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import { SessionStore } from '@/services/session-store/sessionStore';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
@@ -578,7 +578,7 @@ export class Sessions {
   // with the limit on its concurrent sessions, if it has one, on the local machine,
   // or on the host with the ID hostId, open, with one new tab in it, selected, as the
   // user asked, so its chat is there to type into right away.
-  readonly addProject = (given: Pick<Project, 'name' | 'path' | 'hostId' | 'maxConcurrentSessions'>) => {
+  readonly addProject = (given: NewProject) => {
     const project = this.items.newProject(given);
     const tab = this.items.newTab(project.id);
     this.change({
@@ -594,7 +594,7 @@ export class Sessions {
   // project to pick it. One the app has already stays the one it was, with its projects, and
   // takes how the app reaches it now: a container, such as the local machine's when Add a
   // container starts it again, or a Linux host, as when Add a host sets it up again.
-  readonly addHost = (given: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>): Host => {
+  readonly addHost = (given: NewHost): Host => {
     const { hosts } = this.now;
     const known = HostList.known(hosts, given);
     const host = this.items.hostFrom(given, known);
@@ -604,7 +604,7 @@ export class Sessions {
 
   // The host with the ID id, once Reconnect has found it, as given ({ address, reach, linux }):
   // the app reaches it that way from now on, and it keeps its projects.
-  readonly reconnectHost = (id: number, given: Pick<Host, 'address' | 'reach' | 'linux'>) => {
+  readonly reconnectHost = (id: number, given: HostAddress) => {
     this.change({ hosts: this.now.hosts.map((host) => (host.id === id ? HostList.reconnected(host, given) : host)) });
   };
 
@@ -627,7 +627,7 @@ export class Sessions {
   // its sessions that may run at the same time (maxConcurrentSessions), or undefined for any
   // number. It applies at once: those in line run while there's room for them, and none that
   // runs is stopped (see ConcurrencyLimit).
-  readonly saveProjectSettings = (id: number, { name, maxConcurrentSessions }: Pick<Project, 'name' | 'maxConcurrentSessions'>) => {
+  readonly saveProjectSettings = (id: number, { name, maxConcurrentSessions }: ProjectSettings) => {
     const title = ItemName.from(name);
     this.change({
       projects: this.now.projects.map((project) =>

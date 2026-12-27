@@ -1,6 +1,6 @@
 import { useRef, type RefObject } from 'react';
 import { Dialog } from '@/components/common/dialog/Dialog';
-import type { Project } from '@/lib/bridge';
+import type { ProjectFolderSettings, ProjectSettings } from '@/lib/bridge';
 import { ProjectSettingsForm } from './components/project-settings-form/ProjectSettingsForm';
 
 // A project's settings (project, on the host named host, if it's on one), in a dialog over
@@ -13,17 +13,17 @@ import { ProjectSettingsForm } from './components/project-settings-form/ProjectS
 interface ProjectSettingsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  project: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>;
+  project: ProjectFolderSettings;
   host?: string;
   forLimit?: boolean;
   returnFocusTo?: RefObject<HTMLElement | null>;
-  onSave: (settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
+  onSave: (settings: ProjectSettings) => void;
 }
 
 export function ProjectSettingsDialog({ open, onOpenChange, project, host, forLimit = false, returnFocusTo, onSave }: ProjectSettingsDialogProps) {
   const numberRef = useRef<HTMLInputElement>(null);
 
-  function handleSave(settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) {
+  function handleSave(settings: ProjectSettings) {
     onSave(settings);
     onOpenChange(false);
   }

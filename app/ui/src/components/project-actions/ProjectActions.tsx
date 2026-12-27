@@ -3,7 +3,7 @@ import { Plus } from '@mynaui/icons-react';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import { IconButton } from '@/components/common/IconButton';
 import { ProjectSettingsDialog } from '@/components/project-settings-dialog/ProjectSettingsDialog';
-import type { Project } from '@/lib/bridge';
+import type { ProjectFolderSettings, ProjectSettings } from '@/lib/bridge';
 import { ProjectActionsMenu } from './components/ProjectActionsMenu';
 
 // What you can do to a project (project, on the host named host, if it's on one) at the end
@@ -19,14 +19,14 @@ import { ProjectActionsMenu } from './components/ProjectActionsMenu';
 // Its look: two quiet 24px buttons (IconButton), 2px apart. In a table's row (inTable), the
 // menu opens under the ⋮ rather than beside it.
 interface ProjectActionsProps {
-  project: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>;
+  project: ProjectFolderSettings;
   host?: string;
   hasWorktrees: boolean;
   inTable?: boolean;
   returnFocusTo?: RefObject<HTMLElement | null>;
   onNewSession: () => void;
   onRename: () => void;
-  onSaveSettings: (settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
+  onSaveSettings: (settings: ProjectSettings) => void;
   onDelete: () => void;
 }
 
@@ -58,7 +58,7 @@ export function ProjectActions({
     setSettingsOpen(true);
   }
 
-  function handleSaveSettings(settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) {
+  function handleSaveSettings(settings: ProjectSettings) {
     onSaveSettings(settings);
   }
 
