@@ -106,14 +106,16 @@ export class App {
     return { png, problems, narrowest };
   }
 
-  // Waits until target shows on the page, and says where it is.
-  async find(target: Target) {
-    return this.waitFor(`${PageElements.describe(target)} to show`, 100, () => this.elements.locate(target));
+  // Waits until target shows on the page, for up to limit ms, or as long as any wait, and says
+  // where it is.
+  async find(target: Target, { limit }: { limit?: number } = {}) {
+    return this.waitFor(`${PageElements.describe(target)} to show`, 100, () => this.elements.locate(target), limit);
   }
 
-  // Waits until nothing target points at shows on the page.
-  async waitUntilGone(target: Target) {
-    await this.waitFor(`${PageElements.describe(target)} to go`, 100, async () => (await this.elements.locate(target)) === null);
+  // Waits until nothing target points at shows on the page, for up to limit ms, or as long as
+  // any wait.
+  async waitUntilGone(target: Target, { limit }: { limit?: number } = {}) {
+    await this.waitFor(`${PageElements.describe(target)} to go`, 100, async () => (await this.elements.locate(target)) === null, limit);
   }
 
   // Waits until count of what target points at show on the page.
@@ -309,11 +311,11 @@ export class App {
     return this.waitFor(`${PageElements.describe(target)} to show, in reach`, 100, this.elements.inReach(target));
   }
 
-  // Waits as Wait.until does, checking every interval ms, and when it fails, does so as
-  // failure says.
-  private async waitFor<T>(what: string, interval: number, check: Check<T>) {
+  // Waits as Wait.until does, checking every interval ms, for up to limit ms, or as long as
+  // any wait, and when it fails, does so as failure says.
+  private async waitFor<T>(what: string, interval: number, check: Check<T>, limit?: number) {
     try {
-      return await Wait.until(what, check, { interval, app: this.process });
+      return await Wait.until(what, check, { interval, app: this.process, limit });
     } catch (error) {
       throw await this.failure(error);
     }
