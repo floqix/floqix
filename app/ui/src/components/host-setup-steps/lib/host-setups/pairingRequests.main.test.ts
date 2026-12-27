@@ -63,6 +63,6 @@ test("takes nothing that isn't a pairing request, as what the page sends can't b
   // Then
   assert.deepEqual(
     requests,
-    sent.map(() => null),
+    sent.map(() => undefined),
   );
 });

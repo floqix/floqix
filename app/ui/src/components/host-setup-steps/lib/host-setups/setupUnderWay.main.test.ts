@@ -14,7 +14,7 @@ import { SetupUnderWay } from './setupUnderWay.main.ts';
 // that keeps what it asks, stopped once the test t ends.
 async function waitingSetup(t: TestContext, clock: SetupTestClock, page: EventEmitter, name = 'first') {
   const docker = new ScriptedDocker();
-  docker.looks = [new Error('Docker is not running.')];
+  docker.looks = [ScriptedDocker.failing(new Error('Docker is not running.'))];
   SetupUnderWay.start(name, new LocalSetup(docker, () => {}), page);
   t.after(() => SetupUnderWay.stop(name));
   await clock.pass(100);
