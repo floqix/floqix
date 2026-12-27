@@ -53,13 +53,13 @@ export class HostHealthMonitor {
   // checkNow).
   private checkWanted = false;
   // The check it was last asked to run at once, while that's under way.
-  private check: Promise<void> | undefined;
+  private check?: Promise<void>;
   // How many times in a row it was asked and nothing came from it.
   private silences = 0;
   // Asks it again, or notices that it hasn't answered.
-  private timer: NodeJS.Timeout | undefined;
+  private timer?: NodeJS.Timeout;
   // What onHealth was last told, as JSON.
-  private told: string | undefined;
+  private told?: string;
   private stopped = false;
 
   // Watches the host of client, just made, and keeps in refused whether Claude's sign-in is
