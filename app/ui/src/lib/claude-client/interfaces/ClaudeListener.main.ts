@@ -21,27 +21,27 @@ export interface ClaudeListener {
   // All that claude had printed before the app last quit has been read again.
   caughtUp(): void;
   // claude has started a turn, on the model it names, in the permission mode it says.
-  turnStarted(model: string | undefined, permissionMode: string | undefined): void;
-  turnStartedEarlier(model: string | undefined): void;
-  permissionModeChanged(permissionMode: string | undefined): void;
+  turnStarted(model?: string, permissionMode?: string): void;
+  turnStartedEarlier(model?: string): void;
+  permissionModeChanged(permissionMode?: string): void;
   // The commands and subagents claude runs in the background have changed.
   backgroundTasksChanged(): void;
-  titleChanged(title: string | undefined): void;
+  titleChanged(title?: string): void;
   commandsChanged(commands: unknown): void;
   // claude has said how much of your plan is used.
-  usageReported(info: RateLimitInfo | undefined): void;
-  usageReportedEarlier(info: RateLimitInfo | undefined): void;
+  usageReported(info?: RateLimitInfo): void;
+  usageReportedEarlier(info?: RateLimitInfo): void;
   // claude asks to use a tool (ask), in its request with the ID id, and waits for the answer (see
   // ClaudeClient.answerPermission).
   permissionAsked(id: string, ask: ToolPermissionAsk): void;
   permissionAskedEarlier(id: string, ask: ToolPermissionAsk): void;
   // claude no longer needs the answer to its request with the ID id.
-  requestCancelled(id: string | undefined): void;
+  requestCancelled(id?: string): void;
   // claude sends the MCP server that the app runs under the name server a message, and gets
   // back what the server answers.
   mcpMessage(server: string | undefined, message: JsonRpcMessage): object;
   // claude has taken in the message with the ID id.
-  messageTaken(id: string | undefined): void;
+  messageTaken(id?: string): void;
   // Claude has written a message.
   claudeWrote(): void;
   // Nothing has come from the API for a request of claude's, and claude is to send it again.
