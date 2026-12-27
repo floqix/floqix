@@ -101,7 +101,7 @@ test('with only the local machine, the summary says what adding a host is for', 
 
 test('a host with an update has the version it is to', () => {
   // Given
-  const versions = { versionOf: () => '1.6.3', updateOf: (id: number) => (id === CONTAINER.id ? '1.6.7' : undefined) };
+  const versions = { said: new Map([CONTAINER, SSH_HOST].map(({ id }) => [id, { version: '1.6.3', updatesItself: false }])), updateOf: (id: number) => (id === CONTAINER.id ? '1.6.7' : undefined) };
 
   // When
   const updates = HostListings.of({ hosts: [CONTAINER, SSH_HOST], projects: PROJECTS, tabs: TABS }, () => 'healthy', versions).map((each) => each.update);
@@ -112,7 +112,7 @@ test('a host with an update has the version it is to', () => {
 
 test('the summary counts the hosts with an update', () => {
   // Given
-  const versions = { versionOf: () => '1.6.3', updateOf: () => '1.6.7' };
+  const versions = { said: new Map([CONTAINER, SSH_HOST].map(({ id }) => [id, { version: '1.6.3', updatesItself: false }])), updateOf: () => '1.6.7' };
   const listings = HostListings.of({ hosts: [CONTAINER, SSH_HOST], projects: PROJECTS, tabs: [] }, () => 'healthy', versions);
 
   // When

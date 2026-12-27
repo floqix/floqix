@@ -2,12 +2,11 @@
 // runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { HostHealthStatus, HostStatus } from '../bridge.ts';
 import { AvailabilityStatus } from './availabilityStatus.ts';
 
 test('a host the app is connected to is as it says it is', () => {
   // Given
-  const healths: HostHealthStatus[] = ['healthy', 'unhealthy'];
+  const healths = ['healthy', 'unhealthy'];
 
   // When
   const statuses = healths.map((health) => AvailabilityStatus.of('connected', true, health));
@@ -18,7 +17,7 @@ test('a host the app is connected to is as it says it is', () => {
 
 test("a host the app isn't connected to is offline, or connecting, whatever it said before", () => {
   // Given
-  const connections: HostStatus[] = ['offline', 'connecting'];
+  const connections = ['offline', 'connecting'];
 
   // When
   const statuses = connections.map((connection) => AvailabilityStatus.of(connection, true, 'healthy'));
@@ -30,7 +29,7 @@ test("a host the app isn't connected to is offline, or connecting, whatever it s
 test("a host the app has just connected to is checking, until it has said how it is", () => {
   // Given
   // What the app knew of it may be from before it connected.
-  const healths: (HostHealthStatus | undefined)[] = [undefined, 'connecting', 'offline'];
+  const healths = [undefined, 'connecting', 'offline'];
 
   // When
   const statuses = healths.map((health) => AvailabilityStatus.of('connected', true, health));
@@ -63,7 +62,7 @@ test("a host that says it's healthy is, though Claude's sign-in there was last f
 
 test('the local machine is as it says it is, and checking until it has said so', () => {
   // Given
-  const healths: (HostHealthStatus | undefined)[] = ['healthy', 'unhealthy', 'offline', 'connecting', undefined];
+  const healths = ['healthy', 'unhealthy', 'offline', 'connecting', undefined];
 
   // When
   const statuses = healths.map((health) => AvailabilityStatus.ofLocalMachine(health));

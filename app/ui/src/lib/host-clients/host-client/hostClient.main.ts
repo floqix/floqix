@@ -18,7 +18,7 @@ import type { BusEventList } from '../../../../../host/src/interfaces/BusEventLi
 import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
 import type { ProjectSkill } from '../../../../../host/src/interfaces/ProjectSkill.ts';
 import type { TextFile } from '../../../../../host/src/interfaces/TextFile.ts';
-import type { HostStatus, HostUpdateResult, InstallStage, MadeWorktree, PreviewPage } from '../../bridge.ts';
+import type { HostUpdateResult, MadeWorktree, PreviewPage } from '../../bridge.ts';
 import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
 import { HostServerConnection } from '../../hostServerConnection.main.ts';
 import { HostUpdateWords } from '../../hostUpdateWords.ts';
@@ -59,7 +59,7 @@ export class HostClient implements HostConnectionStatus {
   }
 
   // Whether the app can reach the host now, or is trying to because you asked.
-  status(): HostStatus {
+  status(): string {
     return this.connection.status();
   }
 
@@ -77,7 +77,7 @@ export class HostClient implements HostConnectionStatus {
   }
 
   // Calls listener with the status each time it changes.
-  onStatus(listener: (status: HostStatus) => void) {
+  onStatus(listener: (status: string) => void) {
     this.connection.onStatus(listener);
   }
 
@@ -210,7 +210,7 @@ export class HostClient implements HostConnectionStatus {
 
   // Starts Claude Code's installer there, as soon as the app can reach the host. onStage is
   // told each stage it goes on to.
-  installClaudeCode(onStage?: (stage: InstallStage) => void) {
+  installClaudeCode(onStage?: (stage: string) => void) {
     return new ClaudeInstaller(this.connection, onStage);
   }
 

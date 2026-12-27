@@ -11,7 +11,7 @@
 // already, it first tries to connect to as it did before, which takes no command, and it only
 // pairs with one that proves another host key. It ends once it's paired, or once something
 // keeps it from ever being.
-import type { HostKind, RemoteSetupState } from '../../../../../lib/bridge.ts';
+import type { RemoteSetupState } from '../../../../../lib/bridge.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
 import { HostSetup } from '../hostSetup.main.ts';
 import { CodeExpiredOutcome } from './connect-outcome/codeExpiredOutcome.main.ts';
@@ -34,7 +34,7 @@ export class RemoteSetup extends HostSetup<RemoteSetupState> {
   // server, in ms: longer than it takes to start.
   private static readonly STARTING_MS = 15_000;
 
-  private readonly kind: HostKind;
+  private readonly kind: string;
   private readonly host: SetupHost;
   // Since when the connection has dropped each time, left out when it hasn't.
   private droppingSince?: number;
@@ -48,7 +48,7 @@ export class RemoteSetup extends HostSetup<RemoteSetupState> {
 
   // A wait for the host server on host, a host of the kind given, which tells what it finds
   // there.
-  constructor(kind: HostKind, host: SetupHost, tell: (state: RemoteSetupState) => void) {
+  constructor(kind: string, host: SetupHost, tell: (state: RemoteSetupState) => void) {
     super(tell);
     this.kind = kind;
     this.host = host;

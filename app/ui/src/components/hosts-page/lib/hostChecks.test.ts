@@ -25,7 +25,7 @@ const CONTAINER: HostListing = {
   kind: ContainerKind.KIND,
   where: 'Container',
   status: 'healthy',
-  version: '1.6.7',
+  said: { version: '1.6.7', updatesItself: false },
   projects: [],
   sessions: [],
 };
