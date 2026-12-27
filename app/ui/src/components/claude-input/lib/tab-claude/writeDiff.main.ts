@@ -14,7 +14,7 @@ export class WriteDiff {
   // change, or for a file it created, every line as added. A result that comes without
   // them, as a subagent's does, has the change its call asked for (call, see
   // callPatchLines).
-  static of(result: ToolUseResult | undefined, input: Record<string, unknown>, call?: Record<string, unknown>): { file: FileChange } {
+  static of(input: Record<string, unknown>, result?: ToolUseResult, call?: Record<string, unknown>): { file: FileChange } {
     const hunks = Array.isArray(result?.structuredPatch) ? result.structuredPatch : [];
     let lines: string[];
     if (hunks.length > 0) {

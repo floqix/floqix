@@ -13,6 +13,6 @@ export class WriteToolResultHandler extends ToolResultHandler {
   handle(given: ToolResultInput) {
     const { step, text, details, call } = given;
     if (step.status === 'failed') return new ToolResultOutput({ error: text.slice(0, StepPayloads.MAX_PAYLOAD) });
-    return new ToolResultOutput(WriteDiff.of(details, step.input, call));
+    return new ToolResultOutput(WriteDiff.of(step.input, details, call));
   }
 }
