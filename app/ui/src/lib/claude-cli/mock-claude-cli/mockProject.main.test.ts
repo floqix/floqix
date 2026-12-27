@@ -5,10 +5,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import type { FileTexts } from '../../interfaces/FileTexts.main.ts';
 import { MockProject } from './mockProject.main.ts';
 
 // The project in a folder of its own that holds files, by their paths, until the test t ends.
-function projectWith(t: TestContext, files: Record<string, string>) {
+function projectWith(t: TestContext, files: FileTexts) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-mock-project-'));
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   for (const [file, text] of Object.entries(files)) {

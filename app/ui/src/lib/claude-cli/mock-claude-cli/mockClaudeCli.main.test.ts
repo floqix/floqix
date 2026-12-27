@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { MockAccount } from '../../mockAccount.main.ts';
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
+import type { PrintedLine } from './interfaces/PrintedLine.main.ts';
 import type { MockScript } from './interfaces/MockScript.main.ts';
 import { MockClaudeCli } from './mockClaudeCli.main.ts';
 import { RecordedTurns } from './recordedTurns.main.ts';
@@ -33,7 +34,7 @@ function controlLine(id: string, request: object) {
 }
 
 // A line it printed without the IDs it gives each line of the session.
-function withoutIds({ uuid, session_id, ...rest }: Record<string, unknown>) {
+function withoutIds({ uuid, session_id, ...rest }: PrintedLine) {
   return rest;
 }
 
@@ -430,7 +431,7 @@ function saying(text: string, at: number): MockMessage[] {
 }
 
 // The replies it printed, in order: the results of the turns that weren't stopped.
-function replies(printed: Record<string, unknown>[]) {
+function replies(printed: PrintedLine[]) {
   return printed.filter((line) => line.type === 'result' && line.is_error === false).map((line) => line.result);
 }
 
@@ -664,6 +665,6 @@ test("what a command in the background printed is given as claude gives it, when
   await settle();
 
   // Then
-  const answers = cli.printed.map((line) => (line.response as Record<string, unknown>).response);
+  const answers = cli.printed.map((line) => (line.response as PrintedLine).response);
   assert.deepEqual(answers, [{ output: 'Listening on port 3000\n', total_bytes: 23, truncated: false }, {}]);
 });

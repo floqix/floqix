@@ -3,7 +3,8 @@ import type { ToolUseResult } from './ToolUseResult.main.ts';
 import type { RateLimitInfo } from './RateLimitInfo.main.ts';
 import type { ControlResponse } from './ControlResponse.main.ts';
 import type { TurnUsage } from './TurnUsage.main.ts';
-import type { ModelUsage } from './ModelUsage.main.ts';
+import type { ModelUsages } from './ModelUsages.main.ts';
+import type { ToolInput } from '../../interfaces/ToolInput.ts';
 import type { TaskUsage } from './TaskUsage.main.ts';
 
 // A block of a message's content: what Claude wrote, a summary of its thinking or a tool
@@ -11,7 +12,7 @@ import type { TaskUsage } from './TaskUsage.main.ts';
 export type ContentBlock =
   | { type: 'text'; text?: string }
   | { type: 'thinking'; thinking?: string }
-  | { type: 'tool_use'; id: string; name: string; input?: Record<string, unknown> }
+  | { type: 'tool_use'; id: string; name: string; input?: ToolInput }
   | { type: 'tool_result'; tool_use_id: string; content?: string | ContentBlock[]; is_error?: boolean }
   | { type: 'image' };
 
@@ -91,5 +92,5 @@ export interface StreamMessage {
   errors?: unknown[];
   session_id?: string;
   usage?: TurnUsage & TaskUsage;
-  modelUsage?: Record<string, ModelUsage>;
+  modelUsage?: ModelUsages;
 }
