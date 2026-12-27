@@ -85,7 +85,7 @@ export class PermissionOffers {
 
   // A rule claude offers, as its settings and its --allowedTools flag write it, such as
   // Bash(npm test:*); undefined for one without a tool.
-  static ruleText(rule: { toolName?: string; ruleContent?: string } | undefined) {
+  static ruleText(rule?: { toolName?: string; ruleContent?: string }) {
     if (!rule?.toolName) return undefined;
     return rule.ruleContent ? `${rule.toolName}(${rule.ruleContent})` : rule.toolName;
   }
@@ -120,7 +120,7 @@ export class PermissionOffers {
   // Where a change to claude's permissions applies, by its destination: for the session,
   // or from now on in this project, in everyone's copy of it, or in every project. Unknown
   // for a place claude hasn't named before.
-  private static scopeOf(destination: string | undefined) {
+  private static scopeOf(destination?: string) {
     if (destination === 'session' || destination === 'cliArg') return { always: false, where: 'this session' };
     if (destination === 'localSettings') return { always: true, where: 'in this project' };
     if (destination === 'projectSettings') return { always: true, where: 'in this project, for everyone' };
