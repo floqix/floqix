@@ -4,22 +4,16 @@ import { SidePanelCorner } from '@/components/claude-input/components/chat-side-
 import { IconButton } from '@/components/common/IconButton';
 import type { Host, PreviewArtifact, PreviewPage } from '@/lib/bridge';
 import { HostStatuses } from '@/services/hostStatuses';
-import { HostUpdateWords } from '@/lib/hostUpdateWords';
 import { PreviewFiles } from '../lib/previewFiles';
+import { PreviewPageProblems } from '../lib/preview-page-problems/previewPageProblems';
 import { PreviewPageReader } from '../lib/previewPageReader';
 import { PreviewFrame } from './PreviewFrame';
 
 // What the view says in place of a page it can't show (page), of the file it reads
 // (shown, as the view names it), on host when the chat works on one.
 function unshownNote(shown: string, page?: PreviewPage, host?: Host) {
-  if (page?.unavailable === 'not-found') return `Can't find ${shown}: Claude may have moved or deleted it.`;
-  if (page?.unavailable === 'too-big') return `${shown} is over 20 MB, too big to show here.${host ? '' : ' Open it in your browser instead.'}`;
-  if (page?.unavailable === 'not-a-page') return `${shown} isn't a page: its name doesn't end in .html or .htm.`;
-  if (page?.unavailable === 'offline' && host) return `Can't show ${shown} while ${host.name} is offline. It shows here once ${host.name} connects.`;
-  if (page?.unavailable === 'outdated' && host) {
-    return `Can't show pages on ${host.name} yet, as its host server is from an older version of Floqix. ${HostUpdateWords.steps(host)}`;
-  }
-  return undefined;
+  if (!page?.unavailable) return undefined;
+  return PreviewPageProblems.of(page.unavailable).viewNote(shown, host);
 }
 
 // A preview Claude made in the chat (preview, as it reported it, with when it did),

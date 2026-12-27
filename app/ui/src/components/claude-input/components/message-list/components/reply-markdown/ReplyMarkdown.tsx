@@ -45,7 +45,7 @@ export const ReplyMarkdown = memo(function ReplyMarkdown({ text, cwd, tone = 're
     const href = ReplyFileLinks.clicked(event);
     if (href === undefined) return;
     event.preventDefault();
-    window.files.open(href, cwd ?? null);
+    window.files.open(href, cwd);
   }
 
   return (

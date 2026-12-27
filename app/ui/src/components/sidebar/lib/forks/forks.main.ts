@@ -12,11 +12,11 @@ export class Forks {
   // Answers the page from the moment main.ts imports this file.
   static {
     // A worktree for a fork of the session that works in folder: its project's, or a
-    // fork's own, or null for a session in no project, which works where the app started.
+    // fork's own, or left out for a session in no project, which works where the app started.
     // The folder is on the host whose ID is hostId, or without one, on the local machine.
     // Or no worktree, when the folder isn't in a git repository, or why it couldn't be made.
     Bridge.handle('forks:make-worktree', async (_event, folder, hostId) => {
-      if (folder !== null && (typeof folder !== 'string' || !path.isAbsolute(folder))) {
+      if (folder !== undefined && (typeof folder !== 'string' || !path.isAbsolute(folder))) {
         return { error: "The app couldn't tell which folder the session is in." };
       }
       const source = folder ?? process.cwd();

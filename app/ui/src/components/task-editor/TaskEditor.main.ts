@@ -25,7 +25,11 @@ Bridge.handle('files:save-task-image', async (_event, bytes) => {
   }
 });
 
-Bridge.handle('files:read-task-image', (_event, file) => images().read(file));
+// The bytes of a task's image, by its path, or none (see TaskImageBytes).
+Bridge.handle('files:read-task-image', async (_event, file) => {
+  const bytes = await images().read(file);
+  return bytes ? { bytes } : {};
+});
 
 // What Claude would have in a session on the task, working in folder, on the host with the ID
 // hostId, or null for the local machine (see TabClaudeManager.customizationsForTask), or null when

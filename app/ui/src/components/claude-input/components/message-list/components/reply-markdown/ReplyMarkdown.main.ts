@@ -7,15 +7,15 @@ import { Desktop } from '../../../../../../lib/desktop.main.ts';
 import { FileLinks } from '../../../../lib/fileLinks.main.ts';
 
 // Opens what link points to (see FileLinks.linkedFile), from folder, the folder Claude
-// works in, or for a chat in no project (null), the folder the app started in, where
-// claude works then: a folder in the system's file manager, and a file in the app the
-// system opens it with. A file that opening could run, such as a program or a script
-// (see FileLinks.showsInFolder), or one the system has no app for, is shown in its
-// folder instead.
+// works in, or for a chat in no project, where it's left out, the folder the app started
+// in, where claude works then: a folder in the system's file manager, and a file in the app
+// the system opens it with. A file that opening could run, such as a program or a script
+// (see FileLinks.showsInFolder), or one the system has no app for, is shown in its folder
+// instead.
 Bridge.handle('files:open', async (_event, link, folder) => {
   // The page sends these as Requests says (see bridge.main.ts), but a path from it is
   // checked before it's used.
-  if (typeof link !== 'string' || (folder !== null && typeof folder !== 'string')) return;
+  if (typeof link !== 'string' || (folder !== undefined && typeof folder !== 'string')) return;
   const target = await FileLinks.linkedFile(link, folder ?? process.cwd());
   if (!target) {
     console.log(`Nothing to open at ${link}`);

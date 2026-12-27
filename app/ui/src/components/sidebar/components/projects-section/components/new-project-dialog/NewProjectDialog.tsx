@@ -270,7 +270,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
   }
 
   async function handleBrowse() {
-    const chosen = await window.projects.chooseFolder(folder);
+    const { folder: chosen } = await window.projects.chooseFolder(folder);
     if (!chosen) return;
     setFolder(chosen);
     setProblems(({ folder: _, ...rest }) => rest);
@@ -290,7 +290,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
       setChecking(true);
       const found = host ? await window.projects.checkHostFolder(folder, host.id, host.name) : await window.projects.checkFolder(folder);
       setChecking(false);
-      if (found.error !== undefined) next.folder = found.error;
+      if (found.path === undefined) next.folder = found.error;
       else path = found.path;
     }
     const wrong = !limit.canSave();
