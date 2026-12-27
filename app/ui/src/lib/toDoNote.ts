@@ -9,7 +9,7 @@ export class ToDoNote {
   // Sessions has Claude pick it up: in that session, unless you've put the task in another
   // project since, and otherwise in a new one.
   static of(task: Task, session?: Tab) {
-    if (session?.projectId !== task.projectId) return 'Claude starts on it in a new session';
+    if (!session || session.projectId !== task.projectId) return 'Claude starts on it in a new session';
     return session.lastMessageAt === undefined ? 'Claude starts on it in its session' : 'Claude picks it up again in its session';
   }
 
