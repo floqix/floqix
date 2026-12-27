@@ -7,7 +7,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { JsonFile } from '../../jsonFile.main.ts';
-import { SkillFile } from '../../skill-folders/skillFile.main.ts';
 import { SkillFolders } from '../../skill-folders/skillFolders.main.ts';
 
 export class MockProject {
@@ -25,9 +24,11 @@ export class MockProject {
   skills() {
     const skills = path.join(this.folder, '.claude', 'skills');
     return MockProject.namesIn(skills).flatMap((name) => {
-      const text = MockProject.textOf(path.join(skills, name, SkillFolders.SKILL_FILE));
+      const folder = path.join(skills, name);
+      const text = MockProject.textOf(path.join(folder, SkillFolders.SKILL_FILE));
       if (text === undefined) return [];
-      const description = `${SkillFile.parse(text).description ?? ''}${MockProject.DESCRIPTION_ENDING}`;
+      const skill = SkillFolders.toSkill({ folder, text, files: [] }, name, { scope: 'project', place: '' });
+      const description = `${skill.description}${MockProject.DESCRIPTION_ENDING}`;
       return [{ name, description, argumentHint: '', source: 'project', descriptionEnding: MockProject.DESCRIPTION_ENDING }];
     });
   }

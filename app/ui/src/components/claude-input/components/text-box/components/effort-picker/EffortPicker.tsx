@@ -1,7 +1,7 @@
 import { ChartNoAxesColumnIncreasing } from '@mynaui/icons-react';
 import { DropdownMenu } from 'radix-ui';
 import { Check } from 'lucide-react';
-import { LastPick } from '@/components/claude-input/lib/lastPick';
+import { NextMessagePicks } from '@/components/claude-input/lib/next-message-picks/nextMessagePicks';
 import { EffortLevels } from './lib/effortLevels';
 import { PickerStyles } from '../../lib/pickerStyles';
 import { ClaudeModels } from '../../services/claudeModels';
@@ -17,7 +17,7 @@ const PINNED_NOTE =
 // on, effort being the level picked, or null to leave it to Claude Code's settings, for
 // the model picked (model, or null for the one those settings give). Picking a level
 // hands it to onChange, and the text box keeps it; the pick is also saved, for the next
-// chat to start with (see LastPick). A model with no effort levels has no picker, and one
+// chat to start with (see NextMessagePicks). A model with no effort levels has no picker, and one
 // that claude doesn't describe, as before it has said what it offers, offers every level.
 //
 // The button shows three rising bars, then the level the chat works at, such as "High",
@@ -50,7 +50,7 @@ export function EffortPicker({ model, effort, onChange }: EffortPickerProps) {
 
   // Radix hands back the value of the level picked, one of the model's.
   function handleValueChange(value: string) {
-    LastPick.rememberEffort(value);
+    NextMessagePicks.rememberEffort(value);
     onChange(value);
   }
 

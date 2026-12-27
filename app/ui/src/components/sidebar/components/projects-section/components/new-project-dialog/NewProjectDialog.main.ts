@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Bridge } from '../../../../../../lib/bridge/bridge.main.ts';
-import { FolderPicker } from '../../../../../../lib/folderPicker.main.ts';
+import { Desktop } from '../../../../../../lib/desktop.main.ts';
 import { HostClients } from '../../../../../../lib/host-clients/hostClients.main.ts';
 import { HostFolder } from './lib/hostFolder.main.ts';
 
@@ -13,7 +13,7 @@ import { HostFolder } from './lib/hostFolder.main.ts';
 // (start) when there is one, and resolves with the folder picked, or null.
 Bridge.handle('projects:choose-folder', (event, start) => {
   const typed = typeof start === 'string' ? start.trim() : '';
-  return FolderPicker.pick(event.sender, "Choose the project's folder", path.isAbsolute(typed) ? typed : undefined);
+  return Desktop.pickFolder(event.sender, "Choose the project's folder", path.isAbsolute(typed) ? typed : undefined);
 });
 
 // Whether text names a folder that's there: { path }, its absolute path, or { error }, what

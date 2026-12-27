@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { TakenBackMessage } from '@/components/claude-input/lib/interfaces/TakenBackMessage';
-import { NextMessagePicks } from '@/components/claude-input/lib/nextMessagePicks';
+import { NextMessagePicks } from '@/components/claude-input/lib/next-message-picks/nextMessagePicks';
 import type { ModelPick, PermissionMode } from '@/lib/bridge';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 import type { AttachedFile } from '@/lib/interfaces/AttachedFile';
 import type { Draft } from '@/lib/interfaces/Draft';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
@@ -29,9 +30,9 @@ type Writing = { text: string; files: AttachedFile[] };
 //
 // One TextBoxContents is made by useTextBoxContents for the text box that calls it.
 export class TextBoxContents {
-  // What's in the box, and what to tell when it changes.
+  // What's in the box, and what has the box drawn again when that changes.
   private now: Draft;
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
   // What you were writing when an edit began, put back when it ends; and the ID of the
   // queued message the box holds.
   private draftBeforeEdit: Writing | null = null;
@@ -63,7 +64,7 @@ export class TextBoxContents {
     const made = useRef<TextBoxContents | null>(null);
     made.current ??= new TextBoxContents(sessionStore.kept(tabId, 'draft'), takenBack?.id ?? null);
     const contents = made.current;
-    const now = useSyncExternalStore(contents.subscribe, contents.current);
+    const now = ChangeNotifier.useValue(contents.changes, () => contents.now);
     const editingId = editing?.id ?? null;
 
     // An edit beginning or ending swaps what the box holds, and so does a message that comes
@@ -194,17 +195,8 @@ export class TextBoxContents {
     return { ...this.now, ...this.draftBeforeEdit };
   }
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly current = () => this.now;
-
   private change(now: Draft) {
     this.now = now;
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 }

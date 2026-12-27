@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { EdgeDrag } from '@/components/common/lib/edgeDrag';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 import type { PanelSizing } from './PanelSizing';
 
 // The widths set in this run, by the key each sizing's width is remembered under (see
@@ -17,11 +18,11 @@ export class PanelWidth {
   private readonly panel: RefObject<HTMLDivElement | null>;
   private sizing: PanelSizing;
   private room: number | null = null;
-  // The widths set and whether the edge is being dragged, the drag under way, and what to
-  // tell when either changes.
+  // The widths set and whether the edge is being dragged, the drag under way, and what has
+  // the panel drawn again when either changes.
   private drawn: Drawn = { widths: new Map(), resizing: false };
   private drag: EdgeDrag | null = null;
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
 
   private constructor(panel: RefObject<HTMLDivElement | null>, sizing: PanelSizing) {
     this.panel = panel;
@@ -35,7 +36,7 @@ export class PanelWidth {
     const made = useRef<PanelWidth | null>(null);
     made.current ??= new PanelWidth(panel, sizing);
     const width = made.current;
-    useSyncExternalStore(width.subscribe, width.snapshot);
+    ChangeNotifier.useChanges(width.changes);
     width.drawWith(sizing, PanelWidth.useRoom(panel, sizing.roomBeside !== undefined || sizing.covering));
     return width;
   }
@@ -146,21 +147,12 @@ export class PanelWidth {
     return Math.round(Math.min(widest, Math.max(this.sizing.minWidth, value)));
   }
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly snapshot = () => this.drawn;
-
   // Draws the panel again when what it draws has changed: as a state set to what it
   // already holds doesn't.
   private change(what: Partial<Drawn>) {
     const next = { ...this.drawn, ...what };
     if (next.widths === this.drawn.widths && next.resizing === this.drawn.resizing) return;
     this.drawn = next;
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 }

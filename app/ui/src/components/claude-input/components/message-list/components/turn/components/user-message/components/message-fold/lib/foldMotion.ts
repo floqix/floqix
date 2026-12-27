@@ -2,8 +2,9 @@
 // THIRD_PARTY_NOTICES.md. Modified from the original: its opening and closing in a class
 // of their own.
 
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 
 // Where a fold is: whether it's open, and while it opens or closes (moving), the height
 // it's heading for, if it's known.
@@ -18,9 +19,9 @@ export class FoldMotion {
   // (MessageFold.css).
   private static readonly FALLBACK_MS = 300;
 
-  // Where the fold is, and what to tell when that changes.
+  // Where the fold is, and what has the fold drawn again when that changes.
   private now: FoldState = { open: false, moving: false, heading: undefined };
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
   private fallbackTimer: number | undefined;
 
   // The motion of the fold that calls it, made once for it, which draws the fold again
@@ -29,7 +30,7 @@ export class FoldMotion {
     const made = useRef<FoldMotion | null>(null);
     made.current ??= new FoldMotion();
     const motion = made.current;
-    useSyncExternalStore(motion.subscribe, motion.state);
+    ChangeNotifier.useChanges(motion.changes);
     useEffect(() => () => motion.stopTimer(), [motion]);
     return motion;
   }
@@ -86,21 +87,12 @@ export class FoldMotion {
     clearTimeout(this.fallbackTimer);
   }
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly state = () => this.now;
-
   // Moves the fold to where it is now (next), and tells the fold to draw again, unless
   // nothing it draws has changed.
   private change(next: FoldState) {
     const { open, moving, heading } = this.now;
     if (next.open === open && next.moving === moving && next.heading === heading) return;
     this.now = next;
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 }

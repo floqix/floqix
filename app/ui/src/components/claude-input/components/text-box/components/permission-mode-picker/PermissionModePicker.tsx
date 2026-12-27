@@ -1,6 +1,6 @@
 import { ChevronDown } from '@mynaui/icons-react';
 import { DropdownMenu } from 'radix-ui';
-import { LastPermissionMode } from '@/components/claude-input/lib/lastPermissionMode';
+import { NextMessagePicks } from '@/components/claude-input/lib/next-message-picks/nextMessagePicks';
 import type { PermissionMode } from '@/lib/bridge';
 import { ACCEPT_EDITS_MODE, AcceptEditsOption } from './components/AcceptEditsOption';
 import { AUTO_MODE, AutoOption } from './components/AutoOption';
@@ -15,7 +15,7 @@ const PERMISSION_MODES: PermissionModeOption[] = [AUTO_MODE, MANUAL_MODE, ACCEPT
 
 // The permission mode picker beside the send button: which mode Claude works in for
 // the next message. Picking a mode hands it to onChange, and the text box keeps it;
-// the pick is also saved, for the next chat to start in (see LastPermissionMode).
+// the pick is also saved, for the next chat to start in (see NextMessagePicks).
 // Each mode's row in the menu is a component of its own in components/, which also
 // says how this button shows that mode.
 //
@@ -50,7 +50,7 @@ export function PermissionModePicker({ mode, onChange }: PermissionModePickerPro
   function handleValueChange(value: string) {
     const picked = PERMISSION_MODES.find((option) => option.value === value);
     if (!picked) return;
-    LastPermissionMode.remember(picked.value);
+    NextMessagePicks.rememberPermissionMode(picked.value);
     onChange(picked.value);
   }
 

@@ -263,7 +263,7 @@ test("every column shown has another after its edge but the last, and one that's
 
 test('the widths saved are the ones chosen', () => {
   // Given
-  const saved = '{"project":150,"priority":70}';
+  const saved = { project: 150, priority: 70 };
 
   // When
   const chosen = ColumnLayout.chosenIn(saved);
@@ -274,7 +274,7 @@ test('the widths saved are the ones chosen', () => {
 
 test("only what can be a column's width is taken from what's saved", () => {
   // Given
-  const saved = '{"id":"60","name":300,"project":150,"status":12,"priority":90.5,"session":null,"created":84}';
+  const saved = { id: '60', name: 300, project: 150, status: 12, priority: 90.5, session: null, created: 84 };
 
   // When
   const chosen = ColumnLayout.chosenIn(saved);
@@ -285,7 +285,7 @@ test("only what can be a column's width is taken from what's saved", () => {
 
 test("a width saved past its column's widest is taken as its widest", () => {
   // Given
-  const saved = '{"status":300,"session":120}';
+  const saved = { status: 300, session: 120 };
 
   // When
   const chosen = ColumnLayout.chosenIn(saved);
@@ -296,11 +296,11 @@ test("a width saved past its column's widest is taken as its widest", () => {
 
 test("what's saved that holds no widths chooses none", () => {
   // Given
-  const saved = [null, 'null', '[]', '7', 'wide'];
+  const saved = [undefined, [], 7, 'wide'];
 
   // When
   const chosen = saved.map((each) => ColumnLayout.chosenIn(each));
 
   // Then
-  assert.deepEqual(chosen, [{}, {}, {}, {}, {}]);
+  assert.deepEqual(chosen, [{}, {}, {}, {}]);
 });

@@ -1,7 +1,8 @@
 // Its imports come by their path rather than through @/, and with their extension, so the
 // test beside this file, which Node runs, can load it.
-import { useRef, useSyncExternalStore } from 'react';
+import { useRef } from 'react';
 import type { CommitPage, CommitRequest } from '../../../../../../../lib/bridge.ts';
+import { ChangeNotifier } from '../../../../../../../lib/changeNotifier.ts';
 
 // Where the commits in a chat's side panel are on the web (see CommitPage), as the main
 // process finds each with git: one for the panel's list, made by useCommitPageFinder,
@@ -24,7 +25,7 @@ export class CommitPageFinder {
   private readonly found = new Map<string, { page: CommitPage; at: number }>();
   private readonly asking = new Map<string, Promise<CommitPage | undefined>>();
   private foundLast: CommitPage | undefined;
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
 
   constructor(ask: (request: CommitRequest) => Promise<CommitPage>) {
     this.ask = ask;
@@ -41,12 +42,12 @@ export class CommitPageFinder {
   // Where finder last found the commit whose hash is sha (see pageOf), for the component
   // that calls it, drawn again each time something new is found of the commit.
   static useCommitPage(finder: CommitPageFinder, sha: string) {
-    return useSyncExternalStore(finder.subscribe, () => finder.pageOf(sha));
+    return ChangeNotifier.useValue(finder.changes, () => finder.pageOf(sha));
   }
 
   // The same, but until the commit is found, a guess at where it is (see likelyPageOf).
   static useLikelyCommitPage(finder: CommitPageFinder, sha: string) {
-    return useSyncExternalStore(finder.subscribe, () => finder.likelyPageOf(sha));
+    return ChangeNotifier.useValue(finder.changes, () => finder.likelyPageOf(sha));
   }
 
   // Where the commit whose hash is sha was last found, or undefined before the first
@@ -85,13 +86,6 @@ export class CommitPageFinder {
     this.asking.set(sha, answer);
   }
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
   // Whether what was found of the commit whose hash is sha still holds: for good once
   // it's pushed, as its page stays, and until then for as long as an answer stays fresh.
   private holds(sha: string) {
@@ -105,7 +99,7 @@ export class CommitPageFinder {
   private take(sha: string, page: CommitPage) {
     this.found.set(sha, { page, at: Date.now() });
     this.foundLast = page;
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
     return page;
   }
 }

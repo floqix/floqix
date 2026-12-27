@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import type { Task } from '@/lib/bridge';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 
 // The parts of a task you type on its page.
 type TypedParts = Pick<Task, 'name' | 'description'>;
@@ -34,7 +35,7 @@ export class TaskText {
   private leftName: string;
   private readonly keepsName: boolean;
   private readonly onSave: (changes: Partial<TypedParts>) => void;
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
 
   private constructor(task: TypedParts, onSave: (changes: Partial<TypedParts>) => void, keepsName: boolean) {
     this.typed = { name: task.name, description: task.description };
@@ -49,7 +50,7 @@ export class TaskText {
   // as the page closes or the window reloads.
   static useTaskText(task: TypedParts, onSave: (changes: Partial<TypedParts>) => void, { keepsName = false } = {}) {
     const [text] = useState(() => new TaskText(task, onSave, keepsName));
-    useSyncExternalStore(text.subscribe, text.getTyped);
+    ChangeNotifier.useChanges(text.changes);
     const { name, description } = task;
 
     useLayoutEffect(() => text.takeIn({ name, description }), [text, name, description]);
@@ -80,7 +81,7 @@ export class TaskText {
     this.unsaved = { ...this.unsaved, ...changes };
     window.clearTimeout(this.timer);
     this.timer = window.setTimeout(this.save, TaskText.SAVE_AFTER_MS);
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 
   // Hands on at once what's been typed since it was last handed on, if anything.
@@ -113,15 +114,6 @@ export class TaskText {
     if (!name && !description) return;
     if (name) this.leftName = kept.name;
     this.typed = { name: name ? kept.name : this.typed.name, description: description ? kept.description : this.typed.description };
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
-
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly getTyped = () => this.typed;
 }

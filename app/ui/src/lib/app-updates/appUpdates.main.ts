@@ -22,7 +22,7 @@
 // package.json's 0.1.0, it finds the latest release newer. Either looks when asked.
 // Started with --app-version=<version>, such as 1.3.0, it takes itself to run that
 // version, to try going back from it to an earlier one, as no release is older than 0.1.0.
-import { app, BrowserWindow } from 'electron';
+import { app } from 'electron';
 import type { AppRelease, AppUpdate, UpdateStatus } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import { GitHubReleases } from './gitHubReleases.main.ts';
@@ -99,8 +99,7 @@ export class AppUpdates {
 
   // Tells every window what the app knows about its updates now.
   private static tellWindows() {
-    const status = AppUpdates.status();
-    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'updates:status', status);
+    Bridge.sendToAll('updates:status', AppUpdates.status());
   }
 
   // Looks once, or waits for the look under way, and tells every window what it knows

@@ -3,7 +3,7 @@
 // starts for a question or two that no session's claude answers, such as which models claude
 // offers (see OneOffClaude). A chat's runs through the host server instead (see HostClaudeCli).
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
-import { ClaudeCommand } from '../claudeCommand.main.ts';
+import { ClaudeCommand } from '../claude-command/claudeCommand.main.ts';
 import { ClaudeCli } from './claudeCli.main.ts';
 
 export class ChildProcessClaudeCli extends ClaudeCli {

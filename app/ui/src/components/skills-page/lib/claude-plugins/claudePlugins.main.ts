@@ -5,17 +5,9 @@
 // --mock-claude and the tests. What each claude answers is read here, the same for both
 // (see InstalledPlugins and PluginChanges).
 import type { Plugin, PluginCheck, PluginChange, PluginContents, PluginScope } from '../../../../lib/bridge.ts';
+import type { ClaudeCommandOutcome } from '../../../../lib/claude-command/claudeCommandRun.main.ts';
 import { InstalledPlugins } from './installedPlugins.main.ts';
 import { PluginChanges } from './pluginChanges.main.ts';
-
-// What came of running claude plugin with some arguments: it ended, with its exit code,
-// what it printed on stdout, and the end of all it said, on stdout and stderr (said); it
-// couldn't start (failed, with the error, whose code is ENOENT when claude isn't
-// installed); or it didn't end in time (late).
-export type ClaudePluginOutcome =
-  | { kind: 'ended'; code: number | null; stdout: string; said: string }
-  | { kind: 'failed'; error: NodeJS.ErrnoException }
-  | { kind: 'late' };
 
 // The scopes whose settings claude plugin can change, as its --scope takes them.
 export type ChangeableScope = Exclude<PluginScope, 'managed'>;
@@ -54,15 +46,15 @@ export abstract class ClaudePlugins {
   }
 
   // What claude plugin list --json comes to.
-  protected abstract list(): Promise<ClaudePluginOutcome>;
+  protected abstract list(): Promise<ClaudeCommandOutcome>;
 
   // What claude plugin enable or disable (enabled) comes to, for the plugin with the ID id,
   // in scope's settings.
-  protected abstract enable(id: string, scope: ChangeableScope, enabled: boolean): Promise<ClaudePluginOutcome>;
+  protected abstract enable(id: string, scope: ChangeableScope, enabled: boolean): Promise<ClaudeCommandOutcome>;
 
   // What claude plugin uninstall comes to, for the plugin with the ID id, from scope's
   // settings.
-  protected abstract remove(id: string, scope: ChangeableScope): Promise<ClaudePluginOutcome>;
+  protected abstract remove(id: string, scope: ChangeableScope): Promise<ClaudeCommandOutcome>;
 
   // What the plugin with the ID id, installed in the folder installPath (none for one
   // built into Claude Code), gives Claude, with the MCP servers Claude Code named for it

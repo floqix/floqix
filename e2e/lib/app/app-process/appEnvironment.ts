@@ -47,8 +47,9 @@ export class AppEnvironment {
   }
 
   // PATH, as a test gives it (given), or else without the folders that hold claude. The app
-  // runs claude when it finds it (see app/ui/src/lib/claudeCommand.main.ts), to show the model
-  // claude works with in the text box, which differs from one machine to the next.
+  // runs claude when it finds it (see app/ui/src/lib/claude-command/claudeCommand.main.ts),
+  // to show the model claude works with in the text box, which differs from one machine to
+  // the next.
   private static path(given: string | undefined) {
     // On Windows the variable is usually spelled Path, and setting PATH too would make two.
     const name = Object.keys(process.env).find((each) => each.toUpperCase() === 'PATH') ?? 'PATH';

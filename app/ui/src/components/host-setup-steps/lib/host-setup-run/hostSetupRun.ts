@@ -1,7 +1,8 @@
 // Its imports come by their path rather than through @/, and with their extension, so the
 // test beside this file, which Node runs, can load it.
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef } from 'react';
 import type { Host, HostKind, HostsBridge } from '../../../../lib/bridge.ts';
+import { ChangeNotifier } from '../../../../lib/changeNotifier.ts';
 import { HostLine } from '../../../../lib/hostLine.ts';
 import { PairingCode } from '../../../../lib/pairingCode.ts';
 import type { HostSetupView } from '../HostSetupView.ts';
@@ -42,9 +43,9 @@ export class HostSetupRun {
   private readonly others: Host[];
   // Whether the app has looked for the host, and couldn't connect to it by itself.
   private couldntConnect = false;
-  // The host as it is now, and what to tell when that changes.
+  // The host as it is now, and what has the steps drawn again when that changes.
   private now: HostSetupView;
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
   // The name the setup under way was started with, which the main process says each of its
   // states with, so that those of one before it are passed over; or '' while there's none.
   private name = '';
@@ -69,7 +70,7 @@ export class HostSetupRun {
     const made = useRef<HostSetupRun | null>(null);
     made.current ??= new HostSetupRun(bridge, kind, known, others);
     const run = made.current;
-    useSyncExternalStore(run.subscribe, run.host);
+    ChangeNotifier.useChanges(run.changes);
     useEffect(() => run.begin(), [run]);
     return run;
   }
@@ -95,7 +96,9 @@ export class HostSetupRun {
   }
 
   // The host, and where setting it up has got to.
-  readonly host = () => this.now;
+  host() {
+    return this.now;
+  }
 
   // Whether the app needs its command run on a remote host: a new one always does, and one
   // the app has already does from when the app couldn't connect to it by itself.
@@ -208,15 +211,8 @@ export class HostSetupRun {
     this.name = '';
   }
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
   private change(changes: Partial<HostSetupView>) {
     this.now = { ...this.now, ...changes };
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 }

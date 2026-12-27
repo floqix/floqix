@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { DropdownMenu } from 'radix-ui';
 import { Check } from 'lucide-react';
-import { LastPick } from '@/components/claude-input/lib/lastPick';
+import { NextMessagePicks } from '@/components/claude-input/lib/next-message-picks/nextMessagePicks';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { MenuStyles } from '@/components/common/lib/menuStyles';
 import { PickerStyles } from '../../lib/pickerStyles';
@@ -16,7 +16,7 @@ const DEFAULT = 'default';
 // The model picker after the context meter: which model Claude works with from the next
 // message on, model being the one picked, or null to leave it to Claude Code's settings.
 // Picking one hands it to onChange, and the text box keeps it; the pick is also saved,
-// for the next chat to start with (see LastPick).
+// for the next chat to start with (see NextMessagePicks).
 //
 // The button says the model the chat works with, such as "Opus 5.5" (see
 // ClaudeModels.runs), and opens the model menu, drawn as the permission mode menu is (see
@@ -43,7 +43,7 @@ export function ModelPicker({ model, onChange }: ModelPickerProps) {
   // Radix hands back the value of the row picked: Default's, or a model's.
   function handleValueChange(value: string) {
     const picked = value === DEFAULT ? null : value;
-    LastPick.rememberModel(picked);
+    NextMessagePicks.rememberModel(picked);
     onChange(picked);
   }
 

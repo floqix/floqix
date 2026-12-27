@@ -1,4 +1,5 @@
 import type { PlanUsage } from '@/lib/bridge';
+import { JsonStorage } from '@/lib/jsonStorage';
 
 // The newest reading of how much of your Claude plan is used, as AccountUsage keeps it
 // between runs of the app, in the page's localStorage.
@@ -8,17 +9,13 @@ export class SavedPlanUsage {
   // The reading kept from an earlier run of the app, if there is one in the shape it was
   // kept in, as what's in storage comes from outside this run.
   static read(): PlanUsage | undefined {
-    try {
-      const kept: unknown = JSON.parse(localStorage.getItem(SavedPlanUsage.KEY) ?? 'null');
-      return SavedPlanUsage.isReading(kept) ? kept : undefined;
-    } catch {
-      return undefined;
-    }
+    const kept = JsonStorage.read(localStorage, SavedPlanUsage.KEY);
+    return SavedPlanUsage.isReading(kept) ? kept : undefined;
   }
 
   // Keeps usage, in place of the reading kept before.
   static write(usage: PlanUsage) {
-    localStorage.setItem(SavedPlanUsage.KEY, JSON.stringify(usage));
+    JsonStorage.write(localStorage, SavedPlanUsage.KEY, usage);
   }
 
   // Whether something read from storage (value) is a reading: { limits, readAt }, each

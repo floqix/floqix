@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { TestClaudeProcess } from '../../../../../../lib/claude-client/testClaudeProcess.main.ts';
-import { ClaudeCommand } from '../../../../../../lib/claudeCommand.main.ts';
+import { ClaudeCommand } from '../../../../../../lib/claude-command/claudeCommand.main.ts';
 import { ClaudeMcpRemove } from './claudeMcpRemove.main.ts';
 
 const TIMEOUT = 60_000;
@@ -28,14 +28,9 @@ function ownClaudeSettings(t: TestContext) {
 }
 
 // Adds a server named name to claude's user settings, as claude mcp add does, once it has.
-function addServer(name: string, cwd: string) {
-  return new Promise<void>((resolve, reject) => {
-    const child = ClaudeCommand.spawn(['mcp', 'add', '--scope', 'user', name, '--', 'node', 'tools/notes.js'], { cwd });
-    child.stdout.resume();
-    child.stderr.resume();
-    child.on('error', reject);
-    child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`claude mcp add exited with code ${String(code)}`))));
-  });
+async function addServer(name: string, cwd: string) {
+  const outcome = await ClaudeCommand.run(['mcp', 'add', '--scope', 'user', name, '--', 'node', 'tools/notes.js'], TIMEOUT, cwd);
+  if (outcome.kind !== 'ended' || outcome.code !== 0) throw new Error(`claude mcp add didn't work: ${JSON.stringify(outcome)}`);
 }
 
 test('claude is asked to remove the server from the settings by its name, after --, so a name starting with a dash is a name', () => {

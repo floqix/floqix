@@ -2,9 +2,10 @@
 // Electron: where skills' folders are, and reading one, for the Skills page (see
 // SkillsPage.main.ts in src/components/skills-page/) and a chat's session.
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import type { ProjectSkill } from '../../../../host/src/interfaces/ProjectSkill.ts';
 import type { Skill, SkillScope } from '../bridge.ts';
+import { ClaudeConfigFolder } from '../claudeConfigFolder.main.ts';
 import { SkillFile } from './skillFile.main.ts';
 
 export class SkillFolders {
@@ -12,12 +13,9 @@ export class SkillFolders {
   static readonly SKILL_FILE = 'SKILL.md';
 
   // Your personal skills' folder, whose skills Claude Code loads in every session: skills
-  // in its own folder, which is ~/.claude unless CLAUDE_CONFIG_DIR names another. The app
-  // runs in the environment it was started in and passes it on to claude, so this is the
-  // folder claude uses too.
-  static personalSkillsFolder(env: NodeJS.ProcessEnv = process.env, home = os.homedir()) {
-    const config = env.CLAUDE_CONFIG_DIR?.trim() || path.join(home, '.claude');
-    return path.join(config, 'skills');
+  // in its own folder.
+  static personalSkillsFolder() {
+    return path.join(ClaudeConfigFolder.path(), 'skills');
   }
 
   // Where the skill in folder is, given your personal skills' folder (personal): in it; in
@@ -44,7 +42,7 @@ export class SkillFolders {
   // .claude/skills, or a skill folder of the same name is, as in a fork's worktree, whose
   // .claude/skills is a copy of its project's ('project'). Undefined otherwise. Only the
   // session folder's own .claude/skills counts, not those of the folders above it.
-  static alwaysOnIn(folder: string, sessionFolder: string, personal: string): 'personal' | 'project' | undefined {
+  static alwaysOnIn(folder: string, sessionFolder: string, personal = SkillFolders.personalSkillsFolder()): 'personal' | 'project' | undefined {
     if (SkillFolders.isInside(folder, personal)) return 'personal';
     const own = path.join(sessionFolder, '.claude', 'skills');
     if (SkillFolders.isInside(folder, own) || fs.existsSync(path.join(own, path.basename(folder), SkillFolders.SKILL_FILE))) return 'project';
@@ -55,7 +53,7 @@ export class SkillFolders {
   // its SKILL.md says, and its supporting files, the other files and folders in it, but
   // for hidden ones, whose names start with a dot. When the folder or its SKILL.md is
   // gone, it's marked missing, named for its folder.
-  static async readSkill(folder: string, personal: string): Promise<Skill> {
+  static async readSkill(folder: string, personal = SkillFolders.personalSkillsFolder()): Promise<Skill> {
     const where = SkillFolders.whereIs(folder, personal);
     const fallback = path.basename(folder) || folder;
     try {
@@ -63,22 +61,29 @@ export class SkillFolders {
         fs.promises.readFile(path.join(folder, SkillFolders.SKILL_FILE), 'utf8'),
         fs.promises.readdir(folder, { withFileTypes: true }),
       ]);
-      const file = SkillFile.parse(text);
       const files = entries
         .filter((entry) => entry.name !== SkillFolders.SKILL_FILE && !entry.name.startsWith('.'))
         .map((entry) => (entry.isDirectory() ? `${entry.name}/` : entry.name))
         .sort((a, b) => a.localeCompare(b));
-      return {
-        path: folder,
-        name: file.name?.trim() || fallback,
-        description: file.description?.trim() ?? '',
-        instructions: file.instructions,
-        files,
-        ...where,
-      };
+      return SkillFolders.toSkill({ folder, text, files }, fallback, where);
     } catch {
       return { path: folder, name: fallback, description: '', instructions: '', files: [], ...where, missing: true };
     }
+  }
+
+  // A skill as its folder holds it (read), such as one read on a project's host, given where
+  // it is (where): its name and description are what its SKILL.md says, or folderName when
+  // that gives no name.
+  static toSkill({ folder, text, files }: ProjectSkill, folderName: string, where: { scope: SkillScope; place: string }): Skill {
+    const file = SkillFile.parse(text);
+    return {
+      path: folder,
+      name: file.name?.trim() || folderName,
+      description: file.description?.trim() ?? '',
+      instructions: file.instructions,
+      files,
+      ...where,
+    };
   }
 
   // Whether folder is parent or inside it, as the system compares paths.

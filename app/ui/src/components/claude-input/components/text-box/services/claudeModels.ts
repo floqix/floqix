@@ -1,16 +1,16 @@
 // The models claude offers, and the model and effort level Claude Code's settings give,
 // for the pickers under every chat's text box (see ModelPicker and EffortPicker). claude
-// is asked once, as the first picker shows (see ModelSettings in
-// src/components/claude-input/lib/modelSettings.main.ts), as it takes a few seconds to start,
-// and each run of a chat that has picked neither says the settings again, so a change made
-// to them shows from the next message on.
+// is asked once, as the first picker shows (see ModelSettings in modelSettings.main.ts), as
+// it takes a few seconds to start, and each run of a chat that has picked neither says the
+// settings again, so a change made to them shows from the next message on.
 //
 // One ClaudeModels keeps them for the whole page, as the settings are the user's, a
 // service that components are handed rather than import: renderer.tsx makes it as the
 // page loads and provides it (ClaudeModels.Context), and a picker gets it with
 // ClaudeModels.useClaudeModels.
-import { createContext, useContext, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 import type { ClaudeSettings, ModelChoice } from '@/lib/bridge';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 
 export class ClaudeModels {
   // Hands the one ClaudeModels down from renderer.tsx to every part of the page. It holds
@@ -26,16 +26,15 @@ export class ClaudeModels {
   private choices: ModelChoice[] = [];
   // Whether claude has been asked yet (see ask).
   private asked = false;
-  private readonly listeners = new Set<() => void>();
-  // Goes up with each change, for React to tell one state from the next.
-  private version = 0;
+  private readonly changes = new ChangeNotifier();
 
   // The ClaudeModels that renderer.tsx made, for a picker, which draws again each time
   // what claude says changes. The first to ask has claude asked.
   static useClaudeModels(): ClaudeModels {
     const models = useContext(ClaudeModels.Context);
     if (!models) throw new Error('useClaudeModels found no ClaudeModels.Context above it (see renderer.tsx).');
-    useSyncExternalStore(models.subscribe, models.getVersion);
+    ChangeNotifier.useChanges(models.changes);
+    useEffect(() => models.ask(), [models]);
     return models;
   }
 
@@ -94,27 +93,12 @@ export class ClaudeModels {
       if (!options) return;
       this.claudeSettings ??= options.settings;
       this.choices = options.choices;
-      this.changed();
+      this.changes.notify();
     });
   }
 
   private readonly takeSettings = (settings: ClaudeSettings) => {
     this.claudeSettings = settings;
-    this.changed();
+    this.changes.notify();
   };
-
-  private readonly subscribe = (listener: () => void) => {
-    this.ask();
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly getVersion = () => this.version;
-
-  private changed() {
-    this.version++;
-    for (const listener of this.listeners) listener();
-  }
 }

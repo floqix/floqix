@@ -2,19 +2,16 @@
 // Electron: your own Claude Code settings file, which Claude Code reads in every session on
 // the local machine: where it is, reading it, and writing it back whole.
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { ClaudeConfigFolder } from '../../../../../../lib/claudeConfigFolder.main.ts';
 
 // Claude Code's settings, as read from their file: an object, whose keys are kept.
 export type ClaudeSettings = Record<string, unknown>;
 
 export class ClaudeSettingsFile {
-  // Its path, given the environment (env) and your home folder (home): settings.json in
-  // Claude Code's own folder, which is ~/.claude unless CLAUDE_CONFIG_DIR names another, as
-  // for your personal skills (see SkillFolders).
-  static path(env: NodeJS.ProcessEnv = process.env, home = os.homedir()) {
-    const config = env.CLAUDE_CONFIG_DIR?.trim() || path.join(home, '.claude');
-    return path.join(config, 'settings.json');
+  // Its path: settings.json in Claude Code's own folder.
+  static path() {
+    return path.join(ClaudeConfigFolder.path(), 'settings.json');
   }
 
   // The settings in file, or none when there's no file, or nothing in it. Throws when the

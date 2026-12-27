@@ -1,11 +1,12 @@
 // Its imports come by their path rather than through @/, and with their extension, so the
 // test beside this file, which Node runs, can load it.
 import type { ChatMessage, ErrorMessage, ForkPoint, SentFile, UserMessage } from '../../../lib/bridge.ts';
+import { JoinedMessages } from './joinedMessages.ts';
 
 // What you sent last, when Claude couldn't start on it as it isn't signed in on the chat's
 // host, for the chat to send again once it is (see sendAgain in ClaudeInput.tsx, and
 // SignInCard): one message, or those you sent and steered in while Claude started, which go
-// as one, their texts one after another with a blank line between, and all their files.
+// as one (see JoinedMessages).
 export class MessageToResend {
   readonly text: string;
   readonly files: SentFile[];
@@ -22,8 +23,9 @@ export class MessageToResend {
   private constructor(before: ChatMessage[], sent: UserMessage[], answer: ErrorMessage) {
     this.before = before;
     this.sent = sent;
-    this.text = sent.map((message) => message.text).filter((text) => text !== '').join('\n\n');
-    this.files = sent.flatMap((message) => message.files ?? []);
+    const { text, files } = JoinedMessages.of(sent);
+    this.text = text;
+    this.files = files;
     this.restored = answer.restored === true;
     const last = before.at(-1);
     this.resumeAt = last ? last.forkPoint : null;
