@@ -19,13 +19,13 @@ export class ChangeNotes {
 
   // Why a call of Claude's (input) changes no line of the file, whose text is text, or which isn't
   // there yet (text undefined).
-  static unchanged(input: Record<string, unknown>, text: string | undefined) {
+  static unchanged(input: Record<string, unknown>, text?: string) {
     if (text === undefined) return 'The new file is empty.';
     if (input.notebook_path !== undefined) return "The cell's text stays as it is.";
     return typeof input.content === 'string' && input.content !== text ? "Only the file's line endings change." : 'The file already has exactly this text, so nothing changes.';
   }
 
-  private static reason(input: Record<string, unknown>, name: string, why: Uncompared, host: Host | undefined) {
+  private static reason(input: Record<string, unknown>, name: string, why: Uncompared, host?: Host) {
     if (why === 'too-big') return `${name} is too big to compare`;
     if (why === 'not-text') return `${name} isn't a text file now`;
     if (why === 'unmatched') return `${name} doesn't have the ${input.notebook_path === undefined ? 'text that Claude replaces' : 'cell that Claude changes'}`;
