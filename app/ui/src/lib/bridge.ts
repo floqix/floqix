@@ -267,132 +267,25 @@ export type FolderCheck = { path: string; error?: undefined } | { error: string;
 // another.
 export type HostProblem = { what: string; fix: string };
 
-// The kinds of host, as the host server names them (HostKind in app/host/src/protocol.ts): the
-// app's container, and an SSH host, where Claude runs directly, as one of its users.
-export type HostKind = 'container' | 'ssh-host';
+// A host that the app pairs with (see RemoteSetup in remoteSetup.main.ts): its kind, as the host
+// server names it (see HostKind): 'container', the app's container, or 'ssh-host', an SSH host,
+// where Claude runs directly, as one of its users; the address and port of the SSH server that
+// the app's command starts there, as they were given; the one-time pairing code in that command;
+// and for a host the app has already, which it reconnects to, the line that said how to reach it
+// until now (reach, see HostLine).
+export type PairingRequest = { kind: string; address: string; port: number; code: string; reach?: string };
 
-// A host that the app pairs with (see RemoteSetup in remoteSetup.main.ts): its kind; the
-// address and port of the SSH server that the app's command starts there, as they were given;
-// the one-time pairing code in that command; and for a host the app has already, which it
-// reconnects to, the line that said how to reach it until now (reach, see HostLine).
-export type PairingRequest = { kind: HostKind; address: string; port: number; code: string; reach?: string };
-
-// Where getting the container running on the local machine has got to (see LocalSetup in
-// localSetup.main.ts):
-// - 'docker': the app is looking for Docker, and goes on while it isn't there, with why it
-//   isn't (problem), once it has looked.
-// - 'download': Docker is downloading the container's image: how much of it has come
-//   (received), and how big it is (size), once Docker has said, in bytes.
-// - 'extract': all of the image has come, and Docker is extracting it.
-// - 'start': the container is starting.
-// - 'connected': it's running and has answered the app, which reaches it by the line reach
-//   (see HostLine).
-// - 'failed': something keeps it from going on (problem) at a step (at).
-// From 'extract' on, size is how big the image it downloaded is, and left out when it
-// downloaded none, as when the container was there already.
-export type LocalSetupState =
-  | { step: 'docker'; problem?: HostProblem }
-  | { step: 'download'; received: number; size?: number }
-  | { step: 'extract'; size?: number }
-  | { step: 'start'; size?: number }
-  | { step: 'connected'; reach: string; size?: number }
-  | { step: 'failed'; at: 'download' | 'start'; problem: HostProblem; size?: number };
-
-// Where waiting for a remote host's host server has got to, which the app's command starts, in
-// a container or on an SSH host (see RemoteSetup in remoteSetup.main.ts):
-// - 'look': the app is looking for it at the address and port, with what it found there
-//   last (found): nothing yet, as it's still looking ('looking'); no answer ('no-answer');
-//   that the hostname doesn't resolve ('unresolved'); the host, with nothing listening on
-//   the port ('port-closed'); something on the port that hasn't authorized the app's key, as
-//   nothing has until the command has run there ('unauthorized'); or the host server, whose
-//   code from the command has expired, so the command has to run again ('code-expired').
-// - 'pair': something accepts connections there, and the app is checking that it's what the
-//   command started.
-// - 'connected': it is, and the app reaches it by the line reach (see HostLine). Claude runs
-//   there as user, which a container from before it said so leaves out.
-// - 'failed': something keeps the app from ever connecting (problem).
-export type RemoteSetupState =
-  | { step: 'look'; found: 'looking' | 'no-answer' | 'unresolved' | 'port-closed' | 'unauthorized' | 'code-expired' }
-  | { step: 'pair' }
-  | { step: 'connected'; reach: string; user?: string }
-  | { step: 'failed'; problem: HostProblem };
-
-// Whether the app can reach a host (see HostClient in hostClient.main.ts):
-// connected while it can; connecting while it tries because you asked, as with Retry; and
-// offline otherwise.
-export type HostStatus = 'connected' | 'connecting' | 'offline';
-
+export type { LocalSetupState } from './interfaces/LocalSetupState.ts';
+export type { RemoteSetupState } from './interfaces/RemoteSetupState.ts';
 export type { HostHealth } from './interfaces/HostHealth.ts';
-
-// The status in how a host is (see HostHealth):
-// - 'healthy': every health check passed there when they last ran, and Claude hasn't been
-//   refused in a chat there since.
-// - 'unhealthy': the app can reach it, but a session wouldn't work there: a health check
-//   fails, or Claude was refused.
-// - 'connecting': the app tries to reach it because you asked, or has just reached it, and the
-//   health checks there haven't run yet.
-// - 'offline': the app can't reach it, or it no longer answers.
-// - 'unknown': the app can reach it, which is all it knows, as its host server is from before
-//   the health checks. Updating the container or the SSH host puts that right.
-export type HostHealthStatus = 'healthy' | 'unhealthy' | 'connecting' | 'offline' | 'unknown';
-
-// What one health check found on a host, as its host server says it (HealthCheckResult in
-// app/host/src/protocol.ts): that all is well, or what's wrong (problem), and why, in words. Of a
-// disk and the memory, how much is left and how much there is, in bytes. A newer host server may
-// run a check, or find a problem, that isn't here.
-export type HealthCheckResult = { why?: string } & (
-  | { check: 'claude-code'; problem?: 'not-installed' | 'not-working' }
-  | { check: 'sign-in'; problem?: 'signed-out' }
-  | { check: 'api'; hostname: string; problem?: 'no-connection' }
-  | { check: 'disk'; folder?: string; free?: number; total?: number; problem?: 'low-space' | 'low-inodes' | 'not-working' }
-  | { check: 'memory'; available: number; total: number; problem?: 'low-memory' }
-  | { check: 'process'; problem?: 'not-exiting' | 'not-working' }
-);
-
-// The version of a host's host server, as it said as the app last connected to it (see
-// HostServerConnection.version): such as 1.6.7, the same for a container and an SSH host;
-// empty for one built by hand, which has none; or null for one from before hosts said.
-export type HostVersion = string | null;
-
-// What came of having a host's host server update itself: the version it has installed, which
-// it then restarts as, or why it couldn't, in a sentence (error).
-export type HostUpdateResult = { version: string; error?: undefined } | { error: string; version?: undefined };
-
-// Where Claude Code's installer on a host has got to, as what it prints says (see
-// ClaudeInstaller in claudeInstaller.main.ts): downloading Anthropic's installer
-// ('installer'); downloading Claude Code and verifying its checksum ('claude-code'); and
-// setting up the claude command, with claude install ('set-up').
-export type InstallStage = 'installer' | 'claude-code' | 'set-up';
-
-// Where signing Claude in on a host has got to, with Claude Code installed there first, as a
-// new container comes without it (see ClaudeSignIn in claudeSignIn.main.ts):
-// - 'checking': claude there is being asked whether it's signed in.
-// - 'not-installed': there's no claude there to ask, as Claude Code isn't installed, with why
-//   the last attempt to install it failed (problem), and the stage it failed at (failedAt).
-// - 'installing': Claude Code's installer is running there, at stage (see InstallStage).
-// - 'signed-out': it isn't signed in, with why the last attempt to sign it in failed
-//   (problem).
-// - 'opening': claude's sign-in is starting there, and its page is about to open.
-// - 'browser': its page is open in your browser, which comes back to the app by itself.
-// - 'code': its page is open in your browser, and shows a code for you to give the app,
-//   with what claude says is wrong with the last one you gave (problem).
-// - 'finishing': the browser has come back, or claude has the code, and it's signing in.
-// - 'signed-in': it's signed in, with the account's email address, when claude names one
-//   (account), which it doesn't for a token or an API key.
-export type SignInState =
-  | { step: 'checking' }
-  | { step: 'not-installed'; problem?: string; failedAt?: InstallStage }
-  | { step: 'installing'; stage: InstallStage }
-  | { step: 'signed-out'; problem?: string }
-  | { step: 'opening' }
-  | { step: 'browser' }
-  | { step: 'code'; problem?: string }
-  | { step: 'finishing' }
-  | { step: 'signed-in'; account?: string };
-
-// How you sign Claude in on a host: on a page that redirects your browser back to the app
-// (browser), or one that shows a code you give the app (code).
-export type SignInWay = 'browser' | 'code';
+export type { HealthCheckResult } from './interfaces/HealthCheckResult.ts';
+export type { ApiCheckResult } from './interfaces/ApiCheckResult.ts';
+export type { DiskCheckResult } from './interfaces/DiskCheckResult.ts';
+export type { MemoryCheckResult } from './interfaces/MemoryCheckResult.ts';
+export type { HostServerVersion } from './interfaces/HostServerVersion.ts';
+export type { LatestHostServer } from './interfaces/LatestHostServer.ts';
+export type { HostUpdateResult } from './interfaces/HostUpdateResult.ts';
+export type { SignInState } from './interfaces/SignInState.ts';
 
 // The app's own SSH public key, for what you run on a host to authorize it there (see
 // Ssh.publicKey), or what kept it from being made.

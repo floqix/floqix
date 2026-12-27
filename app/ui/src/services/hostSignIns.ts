@@ -13,7 +13,7 @@
 // (HostSignIns.Context), and a component that signs Claude in gets it with
 // HostSignIns.useHostSignIns.
 import { createContext, useContext, useEffect, useLayoutEffect, useRef } from 'react';
-import type { SignInState, SignInWay } from '@/lib/bridge';
+import type { SignInState } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 
 export class HostSignIns {
@@ -78,7 +78,7 @@ export class HostSignIns {
 
   // Where signing Claude in on the host whose ID is id has got to, or undefined when
   // nothing has asked yet (see check).
-  stateOf(id: number): SignInState | undefined {
+  stateOf(id: number) {
     return this.states.get(id);
   }
 
@@ -114,7 +114,7 @@ export class HostSignIns {
   // Opens claude's page in your browser, to sign it in on the host whose ID is id: the one
   // that sends the browser back by itself, or the one that shows a code (way). Asked again,
   // it opens the page again.
-  signIn(id: number, way: SignInWay) {
+  signIn(id: number, way: string) {
     void window.hosts.signIn(id, way);
   }
 

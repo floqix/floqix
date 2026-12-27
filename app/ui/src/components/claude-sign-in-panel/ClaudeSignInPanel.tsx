@@ -47,7 +47,7 @@ export function ClaudeSignInPanel({
 }: ClaudeSignInPanelProps) {
   const signIns = HostSignIns.useHostSignIns();
   const goOnRef = useRef<HTMLButtonElement>(null);
-  const lastStep = useRef<SignInState['step']>(undefined);
+  const lastStep = useRef<string>(undefined);
   const state = hostId === undefined ? undefined : (signIns.stateOf(hostId) ?? { step: 'checking' });
   const step = state?.step;
   // Whether Claude's page is open in your browser, so it's there that you go on.
@@ -127,7 +127,7 @@ export function ClaudeSignInPanel({
 // you've started it and while there's no host to sign in on. While the page shows a code,
 // the line has what opens that page again (onOpenAgain).
 interface SignInLineProps {
-  state: SignInState | undefined;
+  state?: SignInState;
   about: string;
   onOpenAgain: () => void;
 }

@@ -1,4 +1,4 @@
-import type { HostHealth, HostStatus, HostVersion, LocalSetupState, RemoteSetupState, RunEvent, SignInState } from '../bridge.ts';
+import type { HostHealth, HostServerVersion, LatestHostServer, LocalSetupState, RemoteSetupState, RunEvent, SignInState } from '../bridge.ts';
 import type { ClaudeSettings } from './ClaudeSettings.ts';
 import type { ProjectAccess } from './ProjectAccess.ts';
 import type { SlashCommand } from './SlashCommand.ts';
@@ -21,9 +21,9 @@ export interface Events {
   'speech:model-status': [status: SpeechModelStatus];
   'hosts:local-setup': [setup: string, state: LocalSetupState];
   'hosts:remote-setup': [setup: string, state: RemoteSetupState];
-  'hosts:status': [id: number, status: HostStatus];
+  'hosts:status': [id: number, status: string];
   'hosts:health': [id: number, health: HostHealth];
-  'hosts:version': [id: number, version: HostVersion, updatesItself: boolean];
-  'hosts:latest-version': [version: string | null];
+  'hosts:version': [id: number, version: HostServerVersion];
+  'hosts:latest-version': [latest: LatestHostServer];
   'hosts:sign-in': [id: number, state: SignInState];
 }

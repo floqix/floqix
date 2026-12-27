@@ -19,7 +19,7 @@
 // (signInWorks), or its sign-in there is found to work, as once you've signed in again (see
 // ClaudeSignIn). The app remembers it when it's opened again too (see RefusedSignIns).
 import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
-import type { HostHealth, HostHealthStatus } from '../../bridge.ts';
+import type { HostHealth } from '../../bridge.ts';
 import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
 import type { RefusedSignIns } from '../../refusedSignIns.main.ts';
 
@@ -114,7 +114,7 @@ export class HostHealthMonitor {
     clearTimeout(this.timer);
   }
 
-  private status(): HostHealthStatus {
+  private status() {
     const status = this.client.status();
     if (status !== 'connected') return status;
     if (this.isSilent()) return 'offline';

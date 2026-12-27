@@ -3,12 +3,12 @@ import { DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import { HostSetupSteps } from '@/components/host-setup-steps/HostSetupSteps';
 import { HostSetupRun } from '@/components/host-setup-steps/lib/host-setup-run/hostSetupRun';
 import { WaitingWords } from '@/components/host-setup-steps/lib/waitingWords';
-import type { Host, HostKind } from '@/lib/bridge';
+import type { Host } from '@/lib/bridge';
 import { HostSignIns } from '@/services/hostSignIns';
 
 // Add a container and Add a host, the step of the New project dialog that adds the app's
 // container on a host, called a container, or an SSH host, where Claude runs directly, as kind
-// says. As the user asked, the two follow one model, so they're one page: the numbered steps
+// says ('container' or 'ssh-host', see HostKind). As the user asked, the two follow one model, so they're one page: the numbered steps
 // that set it up (HostSetupSteps), which stop as the step goes. addressRef is the address, for
 // the dialog to focus.
 //
@@ -22,7 +22,7 @@ import { HostSignIns } from '@/services/hostSignIns';
 // there's nothing to go back from; and then Sign in later goes on without signing Claude in,
 // which a chat there asks for when it needs it.
 interface AddHostStepProps {
-  kind: HostKind;
+  kind: string;
   addressRef?: Ref<HTMLInputElement>;
   onBack: () => void;
   onAdd: (host: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) => Host;

@@ -29,7 +29,7 @@
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
-import type { Host, HostStatus, HostVersion } from '../bridge.ts';
+import type { Host, HostServerVersion } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import { HostClient } from './host-client/hostClient.main.ts';
 import { HostConnection } from './host-client/host-connection/hostConnection.main.ts';
@@ -78,12 +78,12 @@ export class HostClients {
   // each host from the moment the page reads its hosts.
   static {
     Bridge.handle('hosts:statuses', () =>
-      [...HostClients.hosts].map(([id, { connection }]): [number, HostStatus] => [id, connection.status()]),
+      [...HostClients.hosts].map(([id, { connection }]): [number, string] => [id, connection.status()]),
     );
     Bridge.handle('hosts:versions', () =>
-      [...HostClients.hosts].flatMap(([id, { connection }]): [number, HostVersion, boolean][] => {
+      [...HostClients.hosts].flatMap(([id, { connection }]): [number, HostServerVersion][] => {
         const version = connection.version();
-        return version === undefined ? [] : [[id, version, connection.updatesItself()]];
+        return version === undefined ? [] : [[id, version]];
       }),
     );
     Bridge.handle('hosts:connect', (_event, id) => {
@@ -147,7 +147,7 @@ export class HostClients {
     const made = HostClients.newHost(host, () => HostClients.open(host));
     const { connection } = made;
     connection.onStatus((status) => {
-      if (status === 'connected') Bridge.sendToAll('hosts:version', host.id, connection.version() ?? null, connection.updatesItself());
+      if (status === 'connected') Bridge.sendToAll('hosts:version', host.id, connection.version() ?? { updatesItself: false });
       Bridge.sendToAll('hosts:status', host.id, status);
     });
     connection.connect();

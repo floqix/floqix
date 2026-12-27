@@ -56,7 +56,7 @@ export function HostPage({ listing, checks, onReconnect, onUpdate, onNewProject,
   const healths = HostHealths.useHostHealths();
   const signIns = HostSignIns.useHostSignIns();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const { id, host, kind, name, where, status, version, update } = listing;
+  const { id, host, kind, name, where, status, said, update } = listing;
   const health = healths.healthOf(id);
   const unsaid = HostChecks.unsaidBy(health);
   const askingClaude = status !== 'offline' && signIns.stateOf(id)?.step === 'checking';
@@ -116,7 +116,7 @@ export function HostPage({ listing, checks, onReconnect, onUpdate, onNewProject,
           <HostFacts listing={listing} onUpdate={handleUpdate} />
           <CardSection
             title="Health"
-            description={unsaid && <OutdatedNote unsaid={unsaid} version={version} update={update} onUpdate={handleUpdate} />}
+            description={unsaid && <OutdatedNote unsaid={unsaid} version={said?.version} update={update} onUpdate={handleUpdate} />}
             action={!(host && HostStatuses.neverSetUp(host)) && <CheckedLine at={health?.checkedAt} checking={checking} onCheckAgain={handleCheckAgain} />}
           >
             {GROUPS.map((group) => (

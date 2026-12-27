@@ -2,7 +2,7 @@
 // runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { HealthCheckResult, HostHealth } from '../../../lib/bridge.ts';
+import type { ApiCheckResult, DiskCheckResult, HealthCheckResult, HostHealth, MemoryCheckResult } from '../../../lib/bridge.ts';
 import { HostChecks } from './hostChecks.ts';
 import type { HostCheck } from './interfaces/HostCheck.ts';
 import type { HostListing } from './interfaces/HostListing.ts';
@@ -18,7 +18,7 @@ const CONTAINER: HostListing = {
   kind: 'container',
   where: 'Container',
   status: 'healthy',
-  version: '1.6.7',
+  said: { version: '1.6.7', updatesItself: false },
   projects: [],
   sessions: [],
 };
@@ -32,14 +32,10 @@ const SSH_HOST: HostListing = {
 const LOCAL_MACHINE: HostListing = { id: 0, name: 'Local machine', kind: 'local', where: 'Where Floqix runs', status: 'healthy', projects: [], sessions: [] };
 
 // What a host server's checks find where nothing is wrong.
-const PASSED: HealthCheckResult[] = [
-  { check: 'process' },
-  { check: 'disk', folder: '/home/claude', free: 38 * GB, total: 64 * GB },
-  { check: 'memory', available: 9.5 * GB, total: 16 * GB },
-  { check: 'claude-code' },
-  { check: 'sign-in' },
-  { check: 'api', hostname: 'api.anthropic.com' },
-];
+const DISK: DiskCheckResult = { check: 'disk', folder: '/home/claude', free: 38 * GB, total: 64 * GB };
+const MEMORY: MemoryCheckResult = { check: 'memory', available: 9.5 * GB, total: 16 * GB };
+const API: ApiCheckResult = { check: 'api', hostname: 'api.anthropic.com' };
+const PASSED: HealthCheckResult[] = [{ check: 'process' }, DISK, MEMORY, { check: 'claude-code' }, { check: 'sign-in' }, API];
 const HEALTHY: HostHealth = { status: 'healthy', failed: [], results: PASSED, checkedAt: 1, checking: false, signInRefused: false };
 const OFFLINE: HostHealth = { status: 'offline', failed: [], checking: false, signInRefused: false, whyOffline: 'ssh: connect to host build-box port 2222: Connection timed out' };
 const SIGNED_IN = { step: 'signed-in', account: ACCOUNT } as const;
@@ -270,7 +266,8 @@ test("where Claude doesn't connect to Anthropic directly, the page says that's w
 
 test('a host with no way to the Claude API says why, and names what to look for in between', () => {
   // Given
-  const health = unhealthy([{ check: 'api', hostname: 'api.anthropic.com', problem: 'no-connection', why: "couldn't connect to api.anthropic.com: ENOTFOUND" }]);
+  const result: ApiCheckResult = { check: 'api', hostname: 'api.anthropic.com', problem: 'no-connection', why: "couldn't connect to api.anthropic.com: ENOTFOUND" };
+  const health = unhealthy([result]);
 
   // When
   const api = HostChecks.of(CONTAINER, health, SIGNED_IN).find((check) => check.name === 'Claude API');
@@ -288,7 +285,8 @@ test('a host with no way to the Claude API says why, and names what to look for 
 
 test('a disk that is almost full says how much is left on it, and how much Claude needs', () => {
   // Given
-  const health = unhealthy([{ check: 'disk', folder: '/home/claude', free: 400 * MB, total: 64 * GB, problem: 'low-space', why: 'under 1024 MB is free in /home/claude' }]);
+  const result: DiskCheckResult = { check: 'disk', folder: '/home/claude', free: 400 * MB, total: 64 * GB, problem: 'low-space', why: 'under 1024 MB is free in /home/claude' };
+  const health = unhealthy([result]);
 
   // When
   const disk = HostChecks.of(CONTAINER, health, SIGNED_IN).find((check) => check.name === 'Disk');
@@ -307,7 +305,8 @@ test('a disk that is almost full says how much is left on it, and how much Claud
 
 test("a disk that can't be written to is why its check failed, in the words of the host server", () => {
   // Given
-  const health = unhealthy([{ check: 'disk', folder: '/home/claude', problem: 'not-working', why: "couldn't write a file in /home/claude: EROFS" }]);
+  const result: DiskCheckResult = { check: 'disk', folder: '/home/claude', problem: 'not-working', why: "couldn't write a file in /home/claude: EROFS" };
+  const health = unhealthy([result]);
 
   // When
   const checks = HostChecks.of(CONTAINER, health, SIGNED_IN);
@@ -318,7 +317,8 @@ test("a disk that can't be written to is why its check failed, in the words of t
 
 test('only a container can be given more memory', () => {
   // Given
-  const health = unhealthy([{ check: 'memory', available: 180 * MB, total: 16 * GB, problem: 'low-memory', why: 'under 256 MB of memory is left' }]);
+  const result: MemoryCheckResult = { check: 'memory', available: 180 * MB, total: 16 * GB, problem: 'low-memory', why: 'under 256 MB of memory is left' };
+  const health = unhealthy([result]);
 
   // When
   const helps = [CONTAINER, SSH_HOST].map((listing) => HostChecks.of(listing, health, SIGNED_IN).find((check) => check.name === 'Memory')?.help);

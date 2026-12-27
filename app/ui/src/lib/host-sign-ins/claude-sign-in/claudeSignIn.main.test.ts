@@ -69,7 +69,7 @@ async function signInOn(t: TestContext, options: Partial<MockHost> = {}, refused
 }
 
 // Waits until the sign-in has got to step.
-function reaches(signIn: ClaudeSignIn, step: SignInState['step']) {
+function reaches(signIn: ClaudeSignIn, step: string) {
   return Testing.waitFor(() => signIn.state().step === step);
 }
 

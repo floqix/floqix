@@ -5,8 +5,8 @@
 // what docker, ssh, or the host server printed, or a program that the local machine doesn't
 // have. docker prints the same on every system, but for how it says that Docker isn't running,
 // as each has it listen in a way of its own.
-import type { HostKind, HostProblem } from '../../../../lib/bridge.ts';
-import { HostKindWords } from '../../../../lib/hostKindWords.ts';
+import type { HostProblem } from '../../../../lib/bridge.ts';
+import { HostKinds } from '../../../../lib/host-kind/hostKinds.ts';
 
 export class SetupProblems {
   // How docker says that Docker isn't running, on each system and across its versions.
@@ -85,19 +85,19 @@ export class SetupProblems {
 
   // Why the app stopped waiting for what the command starts on a host of the kind given, which
   // it otherwise does for as long as it takes.
-  static ofWaiting(kind: HostKind, error: unknown): HostProblem {
-    return { what: `The app stopped looking for the ${HostKindWords.of(kind).noun}.`, fix: SetupProblems.lastLine(SetupProblems.saidIn(error)) };
+  static ofWaiting(kind: string, error: unknown): HostProblem {
+    return { what: `The app stopped looking for the ${HostKinds.of(kind).noun}.`, fix: SetupProblems.lastLine(SetupProblems.saidIn(error)) };
   }
 
   // That what the app reached at where, an address or the local machine, on a host of the kind
   // given, needs a newer app.
-  static newer(kind: HostKind, where: string): HostProblem {
-    return { what: `The ${HostKindWords.of(kind).noun} on ${where} is from a newer version of Floqix.`, fix: 'Update Floqix, then try again.' };
+  static newer(kind: string, where: string): HostProblem {
+    return { what: `The ${HostKinds.of(kind).noun} on ${where} is from a newer version of Floqix.`, fix: 'Update Floqix, then try again.' };
   }
 
   // That the app reached the other kind of host at address and port than the one it's setting
   // up (kind).
-  static wrongKind(kind: HostKind, address: string, port: number): HostProblem {
+  static wrongKind(kind: string, address: string, port: number): HostProblem {
     if (kind === 'ssh-host') {
       return { what: `${address} on port ${port} is a container, not an SSH host.`, fix: 'Enter another port, and run the command again, or add this as a container instead.' };
     }

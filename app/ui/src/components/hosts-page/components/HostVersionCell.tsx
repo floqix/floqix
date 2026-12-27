@@ -1,7 +1,7 @@
 import type { HostListing } from '../lib/interfaces/HostListing';
 
 // A host's Version, in the Hosts page's table and at the top of the host's own page, as the
-// user picked from a design review: the version of its host server (listing's version), grey
+// user picked from a design review: the version of its host server (listing's said), grey
 // when it's the latest, and under one that isn't, a link that opens its update (onUpdate).
 // Where there's no version to show, a dash says why: the local machine runs the app's own host
 // server, a host that hasn't connected yet hasn't said, and one built by hand has none. One
@@ -12,19 +12,20 @@ interface HostVersionCellProps {
 }
 
 export function HostVersionCell({ listing, onUpdate }: HostVersionCellProps) {
-  const { kind, version, update, name } = listing;
+  const { kind, said, update, name } = listing;
 
   function handleUpdate() {
     onUpdate();
   }
 
   if (kind === 'local') return <NoVersion words="The local machine runs the app's own host server" />;
-  if (version === undefined) return <NoVersion words="Known once the app connects to it" />;
+  if (said === undefined) return <NoVersion words="Known once the app connects to it" />;
+  const { version } = said;
   if (version === '') return <NoVersion words="Its host server was built by hand, without a version" />;
   if (!update) return <span className="text-small text-muted-foreground tabular-nums">{version}</span>;
   return (
     <span className="flex min-w-0 flex-col items-start">
-      {version === null ? <NoVersion words="From before host servers had versions" /> : <span className="text-small text-foreground tabular-nums">{version}</span>}
+      {version === undefined ? <NoVersion words="From before host servers had versions" /> : <span className="text-small text-foreground tabular-nums">{version}</span>}
       <button
         type="button"
         aria-label={`Update ${name} to ${update}`}

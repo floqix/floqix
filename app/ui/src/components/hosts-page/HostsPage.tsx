@@ -76,7 +76,7 @@ export function HostsPage({ hosts, projects, tabs, openHostId, onOpenHost, onOpe
   const listings = HostListings.of(
     { hosts, projects, tabs },
     statusOf,
-    { versionOf: (id) => versions.versionOf(id), updateOf: (id) => versions.updateOf(id) },
+    { said: versions.said(), updateOf: (id) => versions.updateOf(id) },
   );
   const shown = HostListings.matching(listings, query);
   const open = listings.find((each) => each.id === openHostId);
@@ -237,7 +237,7 @@ export function HostsPage({ hosts, projects, tabs, openHostId, onOpenHost, onOpe
           onOpenChange={handleReconnectOpenChange}
         />
       )}
-      {updating && outdated?.host && latest !== null && (
+      {updating && outdated?.host && latest !== undefined && (
         <UpdateHostDialog
           key={outdated.id}
           listing={{ ...outdated, host: outdated.host }}

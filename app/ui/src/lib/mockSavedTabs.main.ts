@@ -3,7 +3,7 @@
 // sessions, kept in memory, the first on no task (ON_NO_TASK) and the second on T-12
 // (ON_TASK), which is the only task until a test adds others.
 import { AllSessions } from './allSessions.main.ts';
-import type { Host, HostStatus, Project, ProjectAccess, SavedTab, SavedTabs, SavedTask, Task } from './bridge.ts';
+import type { Host, Project, ProjectAccess, SavedTab, SavedTabs, SavedTask, Task } from './bridge.ts';
 import type { ConversationNow } from './interfaces/ConversationNow.main.ts';
 import { SavedProjectAccess } from './savedProjectAccess.main.ts';
 import { SavedTasks } from './savedTasks.main.ts';
@@ -61,7 +61,7 @@ export class MockSavedTabs {
 
   // Adds a host after the others, with the app's connection to it: its status, and when it
   // dropped (offlineSince), if it did. The app keeps none to a host for the status 'none'.
-  addHost(host: Host, status: HostStatus | 'none' = 'connected', offlineSince?: number) {
+  addHost(host: Host, status = 'connected', offlineSince?: number) {
     this.saved = { ...this.saved, hosts: [...(this.saved.hosts ?? []), host] };
     if (status !== 'none') this.connections.set(host.id, { status: () => status, offlineSince: () => offlineSince });
   }

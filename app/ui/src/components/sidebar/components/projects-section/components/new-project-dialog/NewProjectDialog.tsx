@@ -4,7 +4,7 @@ import { Dialog, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import { FormStyles } from '@/components/common/lib/formStyles';
 import { ProjectAdvancedSection } from '@/components/project-advanced-section/ProjectAdvancedSection';
 import { LimitDraft } from '@/components/project-advanced-section/lib/limitDraft';
-import type { Host, HostKind, Project } from '@/lib/bridge';
+import type { Host, Project } from '@/lib/bridge';
 import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
 import { AddHostStep } from './components/AddHostStep';
 import { HostKindList } from './components/host-kind-list/HostKindList';
@@ -39,10 +39,10 @@ const STEP_FADING_IN = 'flex min-h-0 flex-col animate-in fade-in-0 duration-150 
 // Where the dialog is: where the project's sessions run (machine), which kind of host to
 // add for them (kind), adding a host of that kind (container or ssh-host), or the project's
 // name and, on the local machine or an SSH host, its folder (project).
-type Step = 'machine' | 'kind' | HostKind | 'project';
+type Step = 'machine' | 'kind' | 'container' | 'ssh-host' | 'project';
 
 // The kinds of host it can add.
-const HOST_KINDS: readonly HostKind[] = ['container', 'ssh-host'];
+const HOST_KINDS: readonly Step[] = ['container', 'ssh-host'];
 
 // The dialog the Projects heading's + opens, while open is set, to add a project, in steps,
 // as the user picked in design reviews. It starts with where the project's sessions run

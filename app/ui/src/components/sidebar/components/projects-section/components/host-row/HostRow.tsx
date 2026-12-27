@@ -1,12 +1,12 @@
 import { useRef, useState, type Ref } from 'react';
 import { Box, DangerTriangle, Folder, Servers } from '@mynaui/icons-react';
 import { RemoveHostDialog } from '@/components/RemoveHostDialog';
-import type { Host, HostStatus } from '@/lib/bridge';
+import type { Host } from '@/lib/bridge';
 import { HostStatuses } from '@/services/hostStatuses';
 import { HostMenu } from './components/HostMenu';
 
 // The row of a host in the Projects section, over its projects. While the app can't reach
-// the host (status), the row says so: the host's name, and at its end Retry while it's
+// the host (status, see HostStatuses), the row says so: the host's name, and at its end Retry while it's
 // offline, or Connecting while it tries, when the row takes no clicks. A click on it
 // tries again (onRetry). Pointing at it says what being offline means. The host's
 // projects stay under it as the app last had them. Once the app has reached the host,
@@ -35,7 +35,7 @@ import { HostMenu } from './components/HostMenu';
 interface HostRowProps {
   ref?: Ref<HTMLButtonElement>;
   host: Host;
-  status: HostStatus;
+  status: string;
   hasProjects: boolean;
   justAdded?: boolean;
   onRetry: () => void;

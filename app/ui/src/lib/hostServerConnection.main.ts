@@ -6,8 +6,8 @@
 // (app/host/src/protocol.ts), a line of JSON each way: it sends the app's requests and
 // resolves each with its answer (request), and hands on the events of the processes the
 // connection follows as they come (onEvent). open says hello first, as the server takes
-// nothing else before it, and keeps the version the server answers with (version), and
-// whether it can update itself (updatesItself).
+// nothing else before it, and keeps the version the server answers with, and whether it can
+// update itself (said, updatesItself).
 //
 // The connection ends when the command does, as when the network drops or the container
 // stops, or when it's closed (close): a request still waiting for its answer then rejects
@@ -17,8 +17,8 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
 import type { EventMessage } from '../../../host/src/interfaces/EventMessage.ts';
 import type { Requests } from '../../../host/src/interfaces/Requests.ts';
-import { Protocol, type HostKind, type Method, type ProcessEvent, type Response } from '../../../host/src/protocol.ts';
-import type { HostVersion } from './bridge.ts';
+import { Protocol, type Method, type ProcessEvent, type Response } from '../../../host/src/protocol.ts';
+import type { HostServerVersion } from './bridge.ts';
 import { JsonLines } from './jsonLines.main.ts';
 
 // What joins the app to a host server: docker exec or ssh running host-server connect
@@ -62,8 +62,7 @@ export class HostServerConnection {
   private endedBecause: string | undefined;
   // The version the server answered hello with, or null for one from before servers said,
   // and whether it said that it can update itself.
-  private serverVersion: HostVersion = null;
-  private serverUpdatesItself = false;
+  private serverSaid: HostServerVersion = { updatesItself: false };
 
   private constructor(command: ConnectCommand) {
     this.command = command;
@@ -87,13 +86,14 @@ export class HostServerConnection {
   // with what went wrong: the command ending first, as when the host can't be reached or
   // its container isn't running, the server running on another kind of host than kind (see
   // WrongHostKind) or speaking another version of the protocol, or no answer within HELLO_MS.
-  static async open(command: ConnectCommand, kind: HostKind): Promise<HostServerConnection> {
+  // kind is one of the server's names for them (Protocol.HOST_KINDS).
+  static async open(command: ConnectCommand, kind: string): Promise<HostServerConnection> {
     const connection = new HostServerConnection(command);
     const late = setTimeout(() => connection.endWith("The host server didn't answer."), HostServerConnection.HELLO_MS);
     try {
-      const { version, updatesItself } = await connection.request('hello', { protocol: Protocol.VERSION, kind });
-      connection.serverVersion = version ?? null;
-      connection.serverUpdatesItself = updatesItself ?? false;
+      const known = Protocol.HOST_KINDS.find((each) => each === kind);
+      const { version, updatesItself } = await connection.request('hello', { protocol: Protocol.VERSION, ...(known !== undefined && { kind: known }) });
+      connection.serverSaid = { ...(version !== undefined && { version }), updatesItself: updatesItself ?? false };
       return connection;
     } catch (error) {
       connection.close();
@@ -117,16 +117,16 @@ export class HostServerConnection {
     return answer.promise as Promise<Requests[M]['result']>;
   }
 
-  // The version of the host server, as it said in hello: such as 1.6.7, empty for one built
-  // by hand, or null for one from before servers said.
-  version() {
-    return this.serverVersion;
-  }
-
   // Whether the host server can update itself (see update in Requests), as it said in hello,
   // which one from before servers could doesn't.
   updatesItself() {
-    return this.serverUpdatesItself;
+    return this.serverSaid.updatesItself;
+  }
+
+  // The version of the host server, as it said in hello (see HostServerVersion), and whether it
+  // can update itself.
+  said() {
+    return this.serverSaid;
   }
 
   // Whether error, which a request was rejected with, says that the host server doesn't

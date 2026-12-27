@@ -1,9 +1,19 @@
-import type { HealthCheckResult, HostHealthStatus } from '../bridge.ts';
+import type { HealthCheckResult } from './HealthCheckResult.ts';
 
 // How a host is, the local machine too: whether a session would work there, which is more than
 // whether the app can reach it (see HostHealthMonitor in hostHealthMonitor.main.ts).
 export interface HostHealth {
-  status: HostHealthStatus;
+  // Its status:
+  // - 'healthy': every health check passed there when they last ran, and Claude hasn't been
+  //   refused in a chat there since.
+  // - 'unhealthy': the app can reach it, but a session wouldn't work there: a health check
+  //   fails, or Claude was refused.
+  // - 'connecting': the app tries to reach it because you asked, or has just reached it, and
+  //   the health checks there haven't run yet.
+  // - 'offline': the app can't reach it, or it no longer answers.
+  // - 'unknown': the app can reach it, which is all it knows, as its host server is from
+  //   before the health checks. Updating the container or the SSH host puts that right.
+  status: string;
   // The health checks that fail there, by name (see HealthCheckName in
   // app/host/src/protocol.ts), for what helps put the host right: none unless it's unhealthy.
   // A newer host server may name one that this app doesn't know.

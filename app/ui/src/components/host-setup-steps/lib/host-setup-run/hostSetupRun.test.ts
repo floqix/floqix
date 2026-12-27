@@ -3,7 +3,7 @@
 // for. npm test runs them.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import type { Host, HostKind } from '../../../../lib/bridge.ts';
+import type { Host } from '../../../../lib/bridge.ts';
 import { HostSetupRun } from './hostSetupRun.ts';
 import { RecordingSetupBridge } from './recordingSetupBridge.ts';
 
@@ -18,7 +18,7 @@ const SSH_HOST: Host = { id: 2, name: 'build-box', address: 'build-box', reach: 
 
 // A run under way for the test t, that adds a host of the kind given, or reconnects to known,
 // beside the app's others, and the main process it asks, with the clock moved by hand.
-function startRun(t: TestContext, kind: HostKind = 'container', known?: Host, others?: Host[]) {
+function startRun(t: TestContext, kind = 'container', known?: Host, others?: Host[]) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const bridge = new RecordingSetupBridge();
   const run = new HostSetupRun(bridge, kind, known, others);

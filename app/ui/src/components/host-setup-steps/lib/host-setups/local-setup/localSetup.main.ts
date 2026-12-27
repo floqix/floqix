@@ -19,13 +19,13 @@ import { DownloadProgress } from './downloadProgress.main.ts';
 // What a setup asks of the local machine's Docker, or of a mock of it (see MockDocker).
 export type SetupDocker = Pick<Docker, 'find' | 'pull' | 'create' | 'remove' | 'start'> & { connect(): Promise<ConnectCommand> };
 
-// What kept a setup from going on, as the state it ends in (state).
+// What kept a setup from going on, as the state it ends in (state), at the step 'failed'.
 class SetupFailure extends Error {
   readonly state: LocalSetupState;
 
-  constructor(state: Omit<Extract<LocalSetupState, { step: 'failed' }>, 'step'>) {
-    super(state.problem.what);
-    this.state = { step: 'failed', ...state };
+  constructor(state: LocalSetupState) {
+    super(state.problem?.what);
+    this.state = state;
   }
 }
 
@@ -93,8 +93,8 @@ export class LocalSetup extends HostSetup<LocalSetupState> {
     try {
       await this.docker.create(this.signal());
     } catch (error) {
-      if (undownloaded) throw new SetupFailure({ at: 'download', problem: undownloaded });
-      throw new SetupFailure({ at: 'start', problem: SetupProblems.ofStart(error), ...this.downloaded });
+      if (undownloaded) throw new SetupFailure({ step: 'failed', at: 'download', problem: undownloaded });
+      throw new SetupFailure({ step: 'failed', at: 'start', problem: SetupProblems.ofStart(error), ...this.downloaded });
     }
   }
 
@@ -102,14 +102,14 @@ export class LocalSetup extends HostSetup<LocalSetupState> {
   // creates it again from that image, with the volumes it had.
   private async recreateContainer() {
     const undownloaded = await this.download();
-    if (undownloaded) throw new SetupFailure({ at: 'download', problem: undownloaded });
+    if (undownloaded) throw new SetupFailure({ step: 'failed', at: 'download', problem: undownloaded });
     this.signal().throwIfAborted();
     this.say({ step: 'start', ...this.downloaded });
     try {
       await this.docker.remove(this.signal());
       await this.docker.create(this.signal());
     } catch (error) {
-      throw new SetupFailure({ at: 'start', problem: SetupProblems.ofStart(error), ...this.downloaded });
+      throw new SetupFailure({ step: 'failed', at: 'start', problem: SetupProblems.ofStart(error), ...this.downloaded });
     }
   }
 
@@ -145,7 +145,7 @@ export class LocalSetup extends HostSetup<LocalSetupState> {
     try {
       await this.docker.start(this.signal());
     } catch (error) {
-      throw new SetupFailure({ at: 'start', problem: SetupProblems.ofStart(error) });
+      throw new SetupFailure({ step: 'failed', at: 'start', problem: SetupProblems.ofStart(error) });
     }
   }
 
@@ -162,7 +162,7 @@ export class LocalSetup extends HostSetup<LocalSetupState> {
       } catch (error) {
         const late = Date.now() - began >= LocalSetup.ANSWER_MS;
         if (late || SetupProblems.isAnotherVersion(error)) {
-          throw new SetupFailure({ at: 'start', problem: SetupProblems.ofConnection(error), ...this.downloaded });
+          throw new SetupFailure({ step: 'failed', at: 'start', problem: SetupProblems.ofConnection(error), ...this.downloaded });
         }
       }
       await this.wait(LocalSetup.RETRY_MS);

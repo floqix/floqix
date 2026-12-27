@@ -4,9 +4,9 @@ import { RadioGroup } from 'radix-ui';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { CopiedCheck } from '@/components/common/lib/copiedCheck';
 import { ContainerCommand, type CommandSystem } from '@/lib/containerCommand';
-import { HostKindWords } from '@/lib/hostKindWords';
+import { HostKinds } from '@/lib/host-kind/hostKinds';
 import { SshHostCommand } from '@/lib/sshHostCommand';
-import type { AppKeyResult, HostKind } from '@/lib/bridge';
+import type { AppKeyResult } from '@/lib/bridge';
 
 // Where to get Docker Desktop, for a Mac or a PC that doesn't have it.
 const DOCKER_DESKTOP = 'https://www.docker.com/products/docker-desktop/';
@@ -21,13 +21,13 @@ const CHIP =
 
 // The command to run on a remote host, which starts the app's host server there, in a container
 // (see ContainerCommand) or on an SSH host itself (see SshHostCommand), by which kind of host
-// it is (kind), with its SSH server on port, and authorizes the app's key on it. It's drawn as
-// a reply's code block draws code: a white box with a 1px edge and 8px corners, headed by a
-// grey band with the systems the command can be for (SystemChips), or the one an SSH host
-// runs, Linux, in 12px grey, and Copy. The command, in 12px mono, shows whole, never folded, as
-// the user asked, so you can see all you're about to run. What you select in it copies as one
-// line, as Copy does. Under the box, in 12px grey, is what it needs there, and how much it
-// downloads.
+// it is (kind, 'container' or 'ssh-host', see HostKind), with its SSH server on port, and
+// authorizes the app's key on it. It's drawn as a reply's code block draws code: a white box
+// with a 1px edge and 8px corners, headed by a grey band with the systems the command can be
+// for (SystemChips), or the one an SSH host runs, Linux, in 12px grey, and Copy. The command, in
+// 12px mono, shows whole, never folded, as the user asked, so you can see all you're about to
+// run. What you select in it copies as one line, as Copy does. Under the box, in 12px grey, is
+// what it needs there, and how much it downloads.
 //
 // The command holds the app's own public key (appKey) and the one-time pairing code
 // (code), so it shows once the main process has the key, which takes a moment the first
@@ -35,7 +35,7 @@ const CHIP =
 // to onCopy. A change of system or port makes it another command, which hasn't been copied
 // yet.
 interface CommandBoxProps {
-  kind: HostKind;
+  kind: string;
   appKey: AppKeyResult | undefined;
   code: string;
   port: number;
@@ -84,7 +84,7 @@ export function CommandBox({ kind, appKey, code, port, onCopy }: CommandBoxProps
             running there.
           </>
         )}{' '}
-        The first time, it downloads {HostKindWords.of(kind).download}.
+        The first time, it downloads {HostKinds.of(kind).download}.
       </p>
     </div>
   );

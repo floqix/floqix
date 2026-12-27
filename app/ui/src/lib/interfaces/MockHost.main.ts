@@ -1,4 +1,3 @@
-import type { HealthCheckResult } from '../../../../host/src/protocol.ts';
 import type { MockAccount } from '../mockAccount.main.ts';
 
 // A mock of a host, as its host server knows it (see MockHostServer): Claude's sign-in there
@@ -8,9 +7,11 @@ import type { MockAccount } from '../mockAccount.main.ts';
 // when a test picks it, rather than claude as it opens the page (port); the page it opens in
 // a browser, unless it's claude's own (page); how long it takes to answer a request, in ms
 // (paceMs); whether claude there can't reach Anthropic, as the host has no internet access
-// (noInternet); what's wrong with the machine itself, as its health checks name it (problem);
+// (noInternet); what's wrong with the machine itself, as its health checks name it (problem:
+// 'low-space', 'low-memory' or 'not-exiting');
 // how much its host server says of those checks, unless it's all of it: nothing, as one from
-// before them, or only which fail, as one from before it said what each found (healthReport);
+// before them ('none'), or only which fail, as one from before it said what each found
+// ('only-failed') (healthReport);
 // whether it's the local machine, where memory isn't checked (local); whether its host server
 // is from before it could hand on the pages claude opens, read those Claude makes, give a fork
 // its worktree, install Claude Code, list a project's skills, say what's at a new project's
@@ -26,8 +27,8 @@ export interface MockHost {
   page?: string;
   paceMs?: number;
   noInternet?: boolean;
-  problem?: Extract<HealthCheckResult['problem'], 'low-space' | 'low-memory' | 'not-exiting'>;
-  healthReport?: 'none' | 'only-failed';
+  problem?: string;
+  healthReport?: string;
   local?: boolean;
   old?: boolean;
   version?: string;
