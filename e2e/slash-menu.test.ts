@@ -3,6 +3,7 @@
 // a skill that comes with Floqix, a skill, a plugin's skill and an MCP server's prompt (see
 // app/ui/src/components/claude-input/components/text-box/components/slash-menu/ and the
 // text box's notes).
+import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
@@ -15,6 +16,9 @@ const SLASH_MENU = { selector: 'div:has(> [role="listbox"][aria-label="Slash com
 
 // The text box, with all it holds and its row of tools.
 const TEXT_BOX = { selector: 'form:has([aria-label="Prompt"])' };
+
+// The message you sent, in the conversation.
+const USER_MESSAGE = { selector: '[data-turn-start]' };
 
 test('a slash in the text box lists the slash commands, with what each takes and does', { timeout: TIMEOUT }, async (t) => {
   // Given
@@ -76,4 +80,36 @@ test('Enter runs the command picked, as a message', { timeout: TIMEOUT }, async 
 
   // Then
   Screenshots.check({ 'slash-menu-ran': await app.screenshot() });
+});
+
+test('Enter runs /compact without waiting for what it can take after its name', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [new Turn().reply('The conversation is compacted.').lines] });
+  await app.click({ name: 'Prompt' });
+  await app.type('/comp');
+  await app.find({ selector: '[role="option"][aria-selected="true"]', pattern: /^\/compact/ });
+
+  // When
+  await app.press('Enter');
+  await app.find({ name: 'The conversation is compacted.' });
+
+  // Then
+  assert.deepEqual(await app.texts({ name: '/compact', within: USER_MESSAGE }), ['/compact']);
+});
+
+test('Enter sends a message with a slash typed in front of it as it is, not as the first command in the list', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [new Turn().reply('The new beds are watered.').lines] });
+  await app.click({ name: 'Prompt' });
+  await app.type('water the new beds');
+  // Back to the start of the message.
+  for (const _ of 'water the new beds') await app.press('ArrowLeft');
+  await app.type('/');
+
+  // When
+  await app.press('Enter');
+  await app.find({ name: 'The new beds are watered.' });
+
+  // Then
+  assert.deepEqual(await app.texts({ name: '/water the new beds', within: USER_MESSAGE }), ['/water the new beds']);
 });
