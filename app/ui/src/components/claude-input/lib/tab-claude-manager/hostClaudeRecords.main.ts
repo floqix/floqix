@@ -46,7 +46,14 @@ export class HostClaudeRecords {
     return { ...record, pick: SavedModelPick.of(record.pick), waiting };
   }
 
+  // What the file holds of record: the same, with null for what each pick in it leaves to
+  // Claude Code's settings (see SavedModelPick.withNulls).
+  private static withPickNulls(record: HostClaudeRecord) {
+    const waiting = record.waiting.map((message) => ({ ...message, pick: SavedModelPick.withNulls(message.pick) }));
+    return { ...record, pick: SavedModelPick.withNulls(record.pick), waiting };
+  }
+
   private write() {
-    JsonFile.write(this.file, this.all());
+    JsonFile.write(this.file, this.all().map(HostClaudeRecords.withPickNulls));
   }
 }
