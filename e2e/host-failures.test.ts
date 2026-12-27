@@ -143,19 +143,12 @@ function cropsOf(name: string) {
 // latest.
 type HostOptions = AppOptions & { held?: OutsideEvent[]; hostVersion?: string };
 
-// An app started with mocks of hosts, with Containers and hosts turned on in Settings' In
-// development tab, and what happens outside it.
+// An app started with mocks of hosts, and what happens outside it.
 async function hostsOn(t: TestContext, { held = [], hostVersion, ...options }: HostOptions = {}) {
   const folders = AppFolders.make(t);
   const events = new HeldEvents(folders, held);
   const args = hostVersion ? [...events.args, `--mock-host-version=${hostVersion}`] : events.args;
   const app = await folders.startApp({ args, ...options });
-  await app.click({ selector: 'button', name: 'Settings' });
-  await app.click({ selector: 'button', name: 'In development' });
-  await app.click({ selector: '[role="switch"]', name: 'Containers and hosts' });
-  await app.find({ selector: '[role="switch"][aria-checked="true"]', name: 'Containers and hosts' });
-  await app.click({ selector: '[data-tab-row]', pattern: /^Session 1/ });
-  await app.waitUntilGone({ selector: 'button', name: 'In development' });
   return { app, events };
 }
 

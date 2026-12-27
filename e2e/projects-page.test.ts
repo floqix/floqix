@@ -299,7 +299,7 @@ test("New project, on the page, opens the same dialog as the sidebar's +", { tim
 
   // When
   await app.click({ selector: 'button', name: 'New project', within: PAGE });
-  await app.find({ name: 'Create project' });
+  await app.find({ name: 'Local machine' });
 
   // Then
   Screenshots.check({ 'projects-page-new-project': await app.screenshot() });
