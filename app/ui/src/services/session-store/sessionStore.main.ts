@@ -49,7 +49,7 @@ export class SessionStore {
     // up to the one numbered lastTaken.
     Bridge.handle('sessions:save-tabs', (_event, tabs, lastTaken) => {
       const saved = SessionStore.pendingChanges.madeIn(tabs, lastTaken);
-      JsonFile.write(SessionStore.tabsFile(), saved);
+      SessionStore.writeTabs(saved);
       for (const listener of SessionStore.tabsListeners) listener(saved);
     });
     Bridge.handle('sessions:save-chat', (_event, id, chat) => {
@@ -149,8 +149,14 @@ export class SessionStore {
   // then on (see PendingChanges).
   private static change(make: (saved: SavedTabs) => SavedTabs) {
     const saved = SessionStore.savedTabs();
-    if (saved) JsonFile.write(SessionStore.tabsFile(), make(saved));
+    if (saved) SessionStore.writeTabs(make(saved));
     return SessionStore.pendingChanges.add(make);
+  }
+
+  // Saves the tabs, the projects, the hosts and the tasks (saved), in the form that the
+  // versions Go back installs can read too (see NoProjectNulls).
+  private static writeTabs(saved: SavedTabs) {
+    JsonFile.write(SessionStore.tabsFile(), NoProjectNulls.putBack(saved));
   }
 
   // The page's sessions, kept in the app's data folder so they're there again when the app
