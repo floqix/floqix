@@ -5,11 +5,11 @@ import type { Task } from '@/lib/bridge';
 import { TaskFields } from '@/lib/taskFields';
 
 // A task's priority, picked from a menu (FieldMenu) of Urgent, High, Medium, Low and No
-// priority, each with its icon (PriorityIcon): priority is the one picked, or undefined
+// priority, each with its icon (PriorityIcon): priority is the one picked, or left out
 // for none, as for several tasks at once, and children the button that opens it.
 interface PriorityMenuProps {
   label: string;
-  priority: Task['priority'] | undefined;
+  priority?: Task['priority'];
   onChange: (priority: Task['priority']) => void;
   children: ReactNode;
 }

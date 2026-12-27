@@ -80,10 +80,10 @@ export function SelectionBar({ count, startable, toDoNote, projects, onStart, on
           Start
         </button>
       )}
-      <StatusMenu label="Set the status of the selected tasks" status={undefined} toDoNote={toDoNote} look="cell" onChange={handleStatusChange}>
+      <StatusMenu label="Set the status of the selected tasks" toDoNote={toDoNote} onChange={handleStatusChange}>
         Status
       </StatusMenu>
-      <PriorityMenu label="Set the priority of the selected tasks" priority={undefined} onChange={handlePriorityChange}>
+      <PriorityMenu label="Set the priority of the selected tasks" onChange={handlePriorityChange}>
         Priority
       </PriorityMenu>
       <ProjectMenu label="Move the selected tasks to a project" projects={projects} projectId={undefined} onChange={handleProjectChange}>

@@ -9,7 +9,7 @@ import { SessionWords } from '@/lib/sessionWords';
 // time). Both move on by themselves as the time passes (see TimeAgo).
 interface SessionSummaryProps {
   session: Tab;
-  inLine: string | undefined;
+  inLine?: string;
   at: number;
 }
 
