@@ -10,7 +10,7 @@ export class ToolResultInput {
   readonly details: ToolUseResult | undefined;
   readonly call: Record<string, unknown> | undefined;
 
-  constructor(step: ToolStep, text: string, details: ToolUseResult | undefined, call: Record<string, unknown> | undefined) {
+  constructor(step: ToolStep, text: string, details?: ToolUseResult, call?: Record<string, unknown>) {
     this.step = step;
     this.text = text;
     this.details = details;
