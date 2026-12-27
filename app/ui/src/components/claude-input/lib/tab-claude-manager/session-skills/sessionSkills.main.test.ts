@@ -371,11 +371,6 @@ function names(list: unknown) {
 async function chatClaude(t: TestContext) {
   // Deleted once claude has exited, as Windows won't delete a folder claude still watches.
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'session skills '));
-  let claude: TestClaudeProcess | undefined;
-  t.after(async () => {
-    await claude?.stop();
-    fs.rmSync(root, { recursive: true, force: true });
-  });
   // Named so as to be no skill of yours.
   const first = `app-test-skill-${crypto.randomBytes(4).toString('hex')}`;
   const second = `app-test-skill-${crypto.randomBytes(4).toString('hex')}`;
@@ -389,7 +384,11 @@ async function chatClaude(t: TestContext) {
   SessionSkills.sync(chat, [one]);
 
   const args = ['--add-dir', attachments, SessionSkills.prepare(chat), ...SessionSkills.settingsArgs(SessionSkills.linked(chat))];
-  claude = new TestClaudeProcess(args, work);
+  const claude = new TestClaudeProcess(args, work);
+  t.after(async () => {
+    await claude.stop();
+    fs.rmSync(root, { recursive: true, force: true });
+  });
   return { claude, chat, one, two, first, second };
 }
 
@@ -404,8 +403,8 @@ async function readyChatClaude(t: TestContext) {
 // What Claude may read, which your own settings may add to.
 async function readableBy({ client }: TestClaudeProcess) {
   // claude's own settings, which the tests only read.
-  const effective = (await client.settings())?.effective as { permissions?: { additionalDirectories?: string[] } } | undefined;
-  return effective?.permissions?.additionalDirectories ?? [];
+  const effective = ((await client.settings())?.effective ?? {}) as { permissions?: { additionalDirectories?: string[] } };
+  return effective.permissions?.additionalDirectories ?? [];
 }
 
 // Has claude take the links in chat as they are now, and resolves with the names of the skills

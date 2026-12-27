@@ -2,7 +2,7 @@
 // Electron: the model and effort level claude works with, and the models it offers, for the
 // pickers under the text box (see ModelPicker and EffortPicker). The class is named
 // ModelSettings, as ClaudeSettings is the type of what it gives (see src/lib/bridge.ts).
-import type { ClaudeSettings, ModelOptionsAnswer } from '../../../../lib/bridge.ts';
+import type { ModelOptionsAnswer } from '../../../../lib/bridge.ts';
 import { ChildProcessClaudeCli } from '../../../../lib/claude-cli/childProcessClaudeCli.main.ts';
 import { ClaudeClient } from '../../../../lib/claude-client/claudeClient.main.ts';
 import type { SettingsReportingClaude } from '../interfaces/SettingsReportingClaude.main.ts';
@@ -12,7 +12,7 @@ import { ModelReplies } from './modelReplies.main.ts';
 export class ModelSettings {
   // The model and effort level that claude works with now, as it says when asked, or
   // undefined when it doesn't name a model.
-  static async inUse(claude: SettingsReportingClaude): Promise<ClaudeSettings | undefined> {
+  static async inUse(claude: SettingsReportingClaude) {
     return ModelReplies.settingsOf(await claude.settings());
   }
 

@@ -9,7 +9,7 @@ export class LatestAsk {
   // Where each new ask's id comes from.
   private readonly ids = new IdSource();
   // The latest ask's id, or none before the first.
-  private latest: number | undefined;
+  private latest?: number;
 
   // One for the component that calls it, made once for it.
   static useLatestAsk() {

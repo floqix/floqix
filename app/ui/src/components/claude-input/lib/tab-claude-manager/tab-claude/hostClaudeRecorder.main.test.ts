@@ -59,7 +59,7 @@ function setUp(t: TestContext) {
 test('a claude at work has its record written a moment after it changes', (t) => {
   // Given
   const records = setUp(t);
-  const recorder = new HostClaudeRecorder(1, new IdleClaudeCli(true), () => records, () => RECORD);
+  const recorder = new HostClaudeRecorder(1, new IdleClaudeCli(true), () => records, () => [RECORD]);
 
   // When
   recorder.recordSoon();
@@ -73,7 +73,7 @@ test('a claude with nothing to do any more has its record forgotten', (t) => {
   // Given
   const records = setUp(t);
   records.keep(RECORD);
-  const recorder = new HostClaudeRecorder(1, new IdleClaudeCli(true), () => records, () => undefined);
+  const recorder = new HostClaudeRecorder(1, new IdleClaudeCli(true), () => records, () => []);
 
   // When
   recorder.recordNow();
@@ -85,7 +85,7 @@ test('a claude with nothing to do any more has its record forgotten', (t) => {
 test("a claude that has ended leaves the record of the tab's next one alone", (t) => {
   // Given
   const records = setUp(t);
-  const recorder = new HostClaudeRecorder(1, new IdleClaudeCli(true), () => records, () => undefined);
+  const recorder = new HostClaudeRecorder(1, new IdleClaudeCli(true), () => records, () => []);
   recorder.recordSoon();
   recorder.end();
   records.keep(RECORD);
@@ -102,7 +102,7 @@ test("a claude that has ended leaves the record of the tab's next one alone", (t
 test("a claude that can't outlive the app gets no record", (t) => {
   // Given
   const records = setUp(t);
-  const recorder = new HostClaudeRecorder(1, new IdleClaudeCli(false), () => records, () => RECORD);
+  const recorder = new HostClaudeRecorder(1, new IdleClaudeCli(false), () => records, () => [RECORD]);
 
   // When
   recorder.recordNow();

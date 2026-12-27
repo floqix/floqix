@@ -26,7 +26,7 @@ export class NextBatch {
   // The messages at the front of queue that go next. None while there are none, or while
   // you're editing the first (the message with the ID editingId), which holds the queue until
   // you've saved or cancelled the edit.
-  static of(queue: QueuedMessage[], editingId: string | null): NextBatch | undefined {
+  static of(queue: QueuedMessage[], editingId?: string) {
     const [first, ...after] = queue;
     if (!first || first.id === editingId) return undefined;
     if (!NextBatch.goesWithOthers(first)) return new NextBatch(first, []);

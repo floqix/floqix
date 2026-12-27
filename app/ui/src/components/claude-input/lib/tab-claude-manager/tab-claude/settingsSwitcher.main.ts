@@ -13,7 +13,7 @@ export class SettingsSwitcher {
   private static readonly NO_BYPASS_AS_ROOT = "Claude Code doesn't allow Bypass Permissions as root, which it runs as on this host. Pick another permission mode, then send the message again.";
 
   private readonly claude: SwitchableClaude;
-  private readonly host: RootReportingHost | undefined;
+  private readonly host?: RootReportingHost;
   // The permission mode as claude names it (see claudeMode), as it last said.
   private currentMode: string;
   // The model and effort level, as picked for the chat's messages, each left out while it's

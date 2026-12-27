@@ -2,7 +2,7 @@
 import { ToolTitleInput } from '../toolTitleInput.ts';
 
 export class WebFetchToolTitleInput extends ToolTitleInput {
-  readonly url: string | undefined;
+  readonly url?: string;
 
   constructor(given: ToolTitleInput) {
     super(given.step);

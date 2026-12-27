@@ -14,7 +14,7 @@ export class AgentTree {
     const byCall = new Map(nodes.map((node) => [node.subagent.call.id, node]));
     const roots: AgentNode[] = [];
     for (const node of nodes) {
-      const parent = node.subagent.parent === null ? undefined : byCall.get(node.subagent.parent);
+      const parent = node.subagent.parent === undefined ? undefined : byCall.get(node.subagent.parent);
       if (parent && parent !== node) parent.children.push(node);
       else roots.push(node);
     }
@@ -23,8 +23,7 @@ export class AgentTree {
 
   // Which group a subagent comes in: those at work, then those that failed, then the rest.
   private static group(subagent: Subagent) {
-    if (subagent.state === 'working') return 0;
-    return subagent.state === 'failed' ? 1 : 2;
+    return subagent.state.pick({ working: 0, failed: 1, finished: 2, stopped: 2 });
   }
 
   // The extension's order: those at work first, the first started first, and then those

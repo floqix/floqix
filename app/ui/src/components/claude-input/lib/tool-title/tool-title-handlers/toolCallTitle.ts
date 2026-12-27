@@ -3,8 +3,8 @@
 // call, as ToolTitle is the class that gives it (see toolTitle.ts).
 export class ToolCallTitle {
   readonly name: string;
-  readonly detail: string | undefined;
-  readonly note: string | undefined;
+  readonly detail?: string;
+  readonly note?: string;
 
   constructor(name: string, detail?: string, note?: string) {
     this.name = name;

@@ -25,7 +25,7 @@ export class SessionToResume {
   // The SessionToResume of the chat that calls it, made once, from the conversation it
   // opens with (opening).
   static useSessionToResume(opening?: Chat): SessionToResume {
-    const session = useRef<SessionToResume | null>(null);
+    const session = useRef<SessionToResume>(null);
     session.current ??= new SessionToResume(opening);
     return session.current;
   }
@@ -62,9 +62,9 @@ export class SessionToResume {
   // The conversation has been rolled back (see rollBack in ClaudeInput.tsx): its next
   // message goes on from claude's session as it was at resumeAt, the end of the answer
   // before the turn rolled back, in a session of its own, or starts a new conversation
-  // when there's none (null).
-  rolledBack(resumeAt: ForkPoint | null) {
+  // when there's none (left out).
+  rolledBack(resumeAt?: ForkPoint) {
     this.sessionId = undefined;
-    this.forkFrom = resumeAt ?? undefined;
+    this.forkFrom = resumeAt;
   }
 }

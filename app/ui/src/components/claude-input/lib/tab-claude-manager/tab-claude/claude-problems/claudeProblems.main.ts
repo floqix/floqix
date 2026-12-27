@@ -10,7 +10,7 @@ import { SignedOutNotice } from './signedOutNotice.main.ts';
 
 export class ClaudeProblems {
   // The host claude runs on, or undefined for one on the local machine.
-  private readonly host: HostClient | undefined;
+  private readonly host?: HostClient;
 
   constructor(host?: HostClient) {
     this.host = host;

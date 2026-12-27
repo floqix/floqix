@@ -2,8 +2,8 @@
 import { SubagentTaskInput } from '../subagentTaskInput.main.ts';
 
 export class StartedSubagentTaskInput extends SubagentTaskInput {
-  readonly taskId: string | undefined;
-  readonly type: string | undefined;
+  readonly taskId?: string;
+  readonly type?: string;
   readonly background: boolean;
 
   constructor(given: SubagentTaskInput) {

@@ -2,7 +2,7 @@
 import { ToolTitleInput } from '../toolTitleInput.ts';
 
 export class AgentToolTitleInput extends ToolTitleInput {
-  readonly description: string | undefined;
+  readonly description?: string;
 
   constructor(given: ToolTitleInput) {
     super(given.step);

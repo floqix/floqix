@@ -3,7 +3,7 @@ import { StepPayloads } from '../../../../stepPayloads.main.ts';
 import { ToolCallInput } from '../toolCallInput.main.ts';
 
 export class AgentToolCallInput extends ToolCallInput {
-  readonly description: string | undefined;
+  readonly description?: string;
   readonly prompt: string;
 
   constructor(given: ToolCallInput) {
