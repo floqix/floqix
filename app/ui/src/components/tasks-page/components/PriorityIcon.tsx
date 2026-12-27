@@ -13,14 +13,14 @@ interface PriorityIconProps {
 // Each priority's icon, by the text the priority is saved as. The icons are React's, so
 // they're here, in the page, rather than in the priority's class, which the main process
 // runs too.
-const ICONS: Record<string, ReactNode> = {
-  urgent: <DangerSquare size={14} aria-hidden="true" className="shrink-0 text-destructive" />,
-  high: <ArrowUp size={14} aria-hidden="true" className="shrink-0 text-caution" />,
-  medium: <Minus size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />,
-  low: <ArrowDown size={14} aria-hidden="true" className="shrink-0 text-passive" />,
-  none: <Minus size={14} aria-hidden="true" className="shrink-0 text-passive" />,
-};
+const ICONS = new Map<string, ReactNode>([
+  ['urgent', <DangerSquare size={14} aria-hidden="true" className="shrink-0 text-destructive" />],
+  ['high', <ArrowUp size={14} aria-hidden="true" className="shrink-0 text-caution" />],
+  ['medium', <Minus size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />],
+  ['low', <ArrowDown size={14} aria-hidden="true" className="shrink-0 text-passive" />],
+  ['none', <Minus size={14} aria-hidden="true" className="shrink-0 text-passive" />],
+]);
 
 export function PriorityIcon({ priority }: PriorityIconProps) {
-  return ICONS[priority.text];
+  return ICONS.get(priority.text);
 }

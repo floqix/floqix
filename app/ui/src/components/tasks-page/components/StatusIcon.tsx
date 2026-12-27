@@ -14,16 +14,16 @@ interface StatusIconProps {
 
 // Each status's icon, by the text the status is saved as. The icons are React's, so they're
 // here, in the page, rather than in the status's class, which the main process runs too.
-const ICONS: Record<string, ReactNode> = {
-  none: <CircleDashed size={14} aria-hidden="true" className="shrink-0 text-passive" />,
-  todo: <Circle size={14} aria-hidden="true" className="shrink-0 text-passive" />,
-  doing: <CircleHalfCircle size={14} aria-hidden="true" className="shrink-0 text-working" />,
-  blocked: <Ban size={14} aria-hidden="true" className="shrink-0 text-destructive" />,
-  input: <QuestionCircle size={14} aria-hidden="true" className="shrink-0 text-needs-input" />,
-  review: <Eye size={14} aria-hidden="true" className="shrink-0 text-needs-input" />,
-  done: <CheckCircle size={14} aria-hidden="true" className="shrink-0 text-success" />,
-};
+const ICONS = new Map<string, ReactNode>([
+  ['none', <CircleDashed size={14} aria-hidden="true" className="shrink-0 text-passive" />],
+  ['todo', <Circle size={14} aria-hidden="true" className="shrink-0 text-passive" />],
+  ['doing', <CircleHalfCircle size={14} aria-hidden="true" className="shrink-0 text-working" />],
+  ['blocked', <Ban size={14} aria-hidden="true" className="shrink-0 text-destructive" />],
+  ['input', <QuestionCircle size={14} aria-hidden="true" className="shrink-0 text-needs-input" />],
+  ['review', <Eye size={14} aria-hidden="true" className="shrink-0 text-needs-input" />],
+  ['done', <CheckCircle size={14} aria-hidden="true" className="shrink-0 text-success" />],
+]);
 
 export function StatusIcon({ status }: StatusIconProps) {
-  return ICONS[status.text];
+  return ICONS.get(status.text);
 }

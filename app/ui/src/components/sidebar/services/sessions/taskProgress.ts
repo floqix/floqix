@@ -30,22 +30,28 @@ export class TaskProgress {
   // It leaves any other as it is: a task leaves To do only as Claude picks it up, or as you
   // stop the session that would have; and none but Claude or you move one off No status or
   // Done.
-  private static readonly MOVES: Record<TaskEvent, [from: TaskStatus, to: TaskStatus][]> = {
-    'picked-up': [[new ToDoStatus(), new InProgressStatus()]],
-    'stopped-waiting': [[new ToDoStatus(), new NoStatus()]],
-    message: [
-      [new BlockedStatus(), new InProgressStatus()],
-      [new UserInputStatus(), new InProgressStatus()],
-      [new ReviewStatus(), new InProgressStatus()],
+  private static readonly MOVES = new Map<TaskEvent, [from: TaskStatus, to: TaskStatus][]>([
+    ['picked-up', [[new ToDoStatus(), new InProgressStatus()]]],
+    ['stopped-waiting', [[new ToDoStatus(), new NoStatus()]]],
+    [
+      'message',
+      [
+        [new BlockedStatus(), new InProgressStatus()],
+        [new UserInputStatus(), new InProgressStatus()],
+        [new ReviewStatus(), new InProgressStatus()],
+      ],
     ],
-    working: [[new UserInputStatus(), new InProgressStatus()]],
-    asking: [[new InProgressStatus(), new UserInputStatus()]],
-    done: [[new InProgressStatus(), new UserInputStatus()]],
-    failed: [
-      [new InProgressStatus(), new BlockedStatus()],
-      [new UserInputStatus(), new BlockedStatus()],
+    ['working', [[new UserInputStatus(), new InProgressStatus()]]],
+    ['asking', [[new InProgressStatus(), new UserInputStatus()]]],
+    ['done', [[new InProgressStatus(), new UserInputStatus()]]],
+    [
+      'failed',
+      [
+        [new InProgressStatus(), new BlockedStatus()],
+        [new UserInputStatus(), new BlockedStatus()],
+      ],
     ],
-  };
+  ]);
 
   // The tasks (tasks), once event has happened in each of the sessions in tabs, with those
   // the sessions work on moved to the status that leaves them at. When none moves, they're
@@ -53,7 +59,7 @@ export class TaskProgress {
   static after(event: TaskEvent, tabs: Tab[], tasks: Task[]): Task[] {
     const workedOn = new Set(tabs.map((tab) => tab.taskId));
     const moved = tasks.map((task) => {
-      const move = workedOn.has(task.id) ? TaskProgress.MOVES[event].find(([from]) => from.text === task.status) : undefined;
+      const move = workedOn.has(task.id) ? TaskProgress.MOVES.get(event)?.find(([from]) => from.text === task.status) : undefined;
       return move ? { ...task, status: move[1].text } : task;
     });
     return moved.some((task, index) => task !== tasks[index]) ? moved : tasks;
