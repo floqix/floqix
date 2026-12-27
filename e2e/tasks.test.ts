@@ -334,17 +334,18 @@ async function selectTask(app: App, name: string, id: string) {
   await app.click({ selector: '[role="checkbox"]', name: `Select ${id}` });
 }
 
-test('Tasks stays right over Skills when there are more sessions than fit in the sidebar', { timeout: TIMEOUT }, async (t) => {
+test('Tasks, with Hosts under it, stays right over Skills when there are more sessions than fit in the sidebar', { timeout: TIMEOUT }, async (t) => {
   // Given
   const sessions = Array.from({ length: 30 }, (_, index) => ({ id: index + 2, title: `Session ${index + 2}`, projectId: 1 }));
 
   // When
   const app = await garden(t, [], sessions).startApp();
-  const tasks = await app.find(TASKS_ROW);
+  await app.find(TASKS_ROW);
+  const hosts = await app.find({ selector: 'nav button', name: 'Hosts' });
   const skills = await app.find({ selector: 'nav button', name: 'Skills' });
 
   // Then
-  const gap = skills.top - (tasks.top + tasks.height);
+  const gap = skills.top - (hosts.top + hosts.height);
   assert.equal(gap, 8);
 });
 
