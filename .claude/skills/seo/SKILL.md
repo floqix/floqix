@@ -51,7 +51,7 @@ To check a phrase, search it in Google and in an assistant, and see what comes b
 Technical work, which is done once and then checked:
 
 - **robots.txt** at `site/robots.txt`. Allow everything, and name the sitemap: `User-agent: *`, `Allow: /`, `Sitemap: https://floqix.com/sitemap.xml`. Leave out per-bot blocks unless the user asks for them.
-- **sitemap.xml** at `site/sitemap.xml`, listing each page by its absolute canonical URL. The site has one page today, so the sitemap is one entry. Google says a sitemap is optional for a site this small, but Bing and the AI crawlers use them, and a sitemap costs nothing.
+- **sitemap.xml**, which the release notes' script writes as the site is published (see "Release notes" in `site/CLAUDE.md`), listing each page by its absolute canonical URL: the home page and the release notes today. IndexNow submits the pages it lists. Google says a sitemap is optional for a site this small, but Bing and the AI crawlers use them, and a sitemap costs nothing.
 - **IndexNow**: each deploy submits the pages it changed, once they're published, which tells Bing, Yandex and the others that take part about them in minutes rather than days (see "IndexNow" in `site/CLAUDE.md`). Google doesn't take part. Submit only pages that changed: IndexNow asks for nothing else, and each URL counts toward the site's crawl quota.
 - **Canonical URL**: `<link rel="canonical" href="https://floqix.com/">`. GitHub Pages also serves the site at floqix.github.io/floqix/ and www.floqix.com, which redirect, but the canonical tag settles it. Like `social.png`, it has to be absolute (see "Files" in `site/CLAUDE.md`).
 - **Structured data** as JSON-LD in `<head>`:
