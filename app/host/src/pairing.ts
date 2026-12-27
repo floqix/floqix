@@ -37,7 +37,7 @@ export class Pairing {
   }
 
   // text as a code, or null when it isn't one.
-  static codeOf(text: string | undefined) {
+  static codeOf(text?: string) {
     const code = text?.trim();
     return code && Pairing.CODE.test(code) ? code : null;
   }
