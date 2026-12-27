@@ -40,12 +40,12 @@ Bridge.handle('speech:cancel-download', () => speechRecognizer.cancelDownload())
 
 // What you say, transcribed (see SpeechRecognizer).
 Bridge.handle('speech:prepare', () => speechRecognizer.prepare());
-Bridge.handle('speech:transcribe', (_event, samples) => speechRecognizer.transcribe(samples));
+Bridge.handle('speech:transcribe', async (_event, samples) => speechRecognizer.transcribe(samples));
 
 // The slash commands the chat of the tab with the ID tabId has, for its menu (see
 // TabClaudeManager.commandsOf), working in folder, on the host with the ID hostId, or null for
 // the local machine. A host the app doesn't know has none.
-Bridge.handle('claude:slash-commands', (_event, tabId, hostId, folder) => {
+Bridge.handle('claude:slash-commands', async (_event, tabId, hostId, folder) => {
   const host = hostId === null ? undefined : HostClients.of(hostId);
   if (hostId !== null && !host) return [];
   return TabClaudeManager.commandsOf(tabId, folder, host);

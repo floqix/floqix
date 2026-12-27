@@ -18,9 +18,9 @@ const TIMEOUT = 300_000;
 // dots beat, a band of light sweeps its words, and its timer counts.
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
-// The project's folder in its settings, an absolute path, which differs from one run to the
-// next.
-const FOLDER = { selector: '[role="dialog"] p', name: /garden$/ };
+// The project's Folder field in its settings, found by its example, as it holds an absolute
+// path, which differs from one run to the next.
+const FOLDER = { selector: '[role="dialog"] input', name: /my-project$/ };
 
 // A turn in which Claude runs the tests, which take a minute, and one that's over in twelve
 // seconds, so that another session is in line by then even where the app is slow, as on
