@@ -11,7 +11,8 @@ import { TextField } from './textField.ts';
 // already. Both have the same numbered steps (see HostSetupSteps in the app), which a test
 // tells apart by their numbers.
 export class HostSetupDialog extends HostDialog {
-  // The steps, but for the first, which asks for the address.
+  // The steps, by their numbers.
+  static readonly ENTER_ADDRESS = 1;
   static readonly CONNECT = 2;
   static readonly INSTALL = 3;
   static readonly SIGN_IN = 4;
