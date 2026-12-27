@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Subagents } from '@/components/claude-input/lib/subagents';
 import type { Step, ToolStep } from '@/lib/bridge';
+import { StepKinds } from '@/lib/stepKinds';
 import { StepLabels } from './step-labels/stepLabels';
 
 // The tool call the live row names in place of its own place in the conversation (see
@@ -77,6 +78,6 @@ export class LiveStep {
   // nor a call that asks you questions, which the conversation asks where it is (see
   // QuestionStep).
   private static isNamed(step: Step): step is ToolStep {
-    return step.type === 'tool' && !step.parent && !Subagents.isAgentCall(step) && step.kind !== 'question';
+    return StepKinds.isTool(step) && !step.parent && !Subagents.isAgentCall(step) && step.kind !== 'question';
   }
 }

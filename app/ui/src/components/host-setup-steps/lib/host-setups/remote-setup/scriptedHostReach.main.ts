@@ -4,7 +4,7 @@ import { HostReach } from '../../../../../lib/host-reach/hostReach.main.ts';
 import type { ConnectCommand } from '../../../../../lib/hostServerConnection.main.ts';
 
 export class ScriptedHostReach extends HostReach {
-  asked: string | undefined;
+  asked?: string;
   private readonly start: () => Promise<ConnectCommand>;
 
   // start starts what joins the app to the host, or rejects with what kept it from starting.

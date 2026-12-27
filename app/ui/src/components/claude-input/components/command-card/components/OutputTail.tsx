@@ -27,7 +27,7 @@ interface OutputTailProps {
 export function OutputTail({ tabId, taskId, running, command }: OutputTailProps) {
   const read = TaskOutputReader.useTaskOutput(tabId, running, taskId);
   const outputRef = useRef<HTMLPreElement | null>(null);
-  const text = useMemo(() => (read && read.error === undefined ? TaskOutputText.of(read.output, read.truncated) : ''), [read]);
+  const text = useMemo(() => (read?.output !== undefined ? TaskOutputText.of(read.output, read.truncated === true) : ''), [read]);
   const keepAtEnd = KeepAtEnd.useKeepAtEnd(outputRef, text);
 
   function handleScroll() {
@@ -58,7 +58,7 @@ export function OutputTail({ tabId, taskId, running, command }: OutputTailProps)
           <p className={`px-3 py-2 text-small text-chat-muted ${command ? 'border-t border-divider' : ''}`}>{note ?? 'Reading the output…'}</p>
         )}
       </div>
-      {read && read.error === undefined && read.truncated && (
+      {read?.truncated && read.totalBytes !== undefined && (
         <p className="text-small text-muted-foreground">Showing the end of {(read.totalBytes / 1024).toFixed(1)} KB of output.</p>
       )}
     </div>

@@ -1,4 +1,4 @@
-import type { Answer, PermissionRequest, ReportedArtifact, RunEvent, Step, ToolStep } from '@/lib/bridge';
+import type { Answer, PermissionRequest, ReportedArtifact, RunRunEvent, Step, ToolStep } from '@/lib/bridge';
 
 // What a chat does with what comes of its runs (see RunEvents): ClaudeInput's own
 // functions.
@@ -8,7 +8,7 @@ export interface ChatRun {
   showStep: (step: Step) => void;
   askFor: (permissions: PermissionRequest[]) => void;
   take: (runId: string, answer: Answer) => void;
-  takeUp: (run: Extract<RunEvent, { type: 'run' }>) => void;
+  takeUp: (run: RunRunEvent) => void;
   updateBackgroundCall: (call: ToolStep) => void;
   setClaudeBusy: (busy: boolean) => void;
   // All the main process had of the chat's runs has come.

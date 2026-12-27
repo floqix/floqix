@@ -11,7 +11,7 @@
 // text box offers (commandsOf), and of a session on a task that has none yet (customizationsForTask).
 import path from 'node:path';
 import { app } from 'electron';
-import type { TaskCustomizations } from '../../../../lib/bridge.ts';
+import type { ArtifactRunEvent, BusyRunEvent, TaskCustomizations } from '../../../../lib/bridge.ts';
 import { AllSessions } from '../../../../lib/allSessions.main.ts';
 import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
@@ -100,8 +100,12 @@ export class TabClaudeManager {
   static replay(page: ChatPage) {
     const claude = TabClaudeManager.of(page.tabId);
     claude?.replayTo(page);
-    for (const artifact of ReportedArtifacts.of(page.tabId)) page.tell({ type: 'artifact', artifact });
-    page.tell({ type: 'busy', busy: claude?.busy() ?? false });
+    for (const artifact of ReportedArtifacts.of(page.tabId)) {
+      const reported: ArtifactRunEvent = { type: 'artifact', artifact };
+      page.tell(reported);
+    }
+    const busy: BusyRunEvent = { type: 'busy', busy: claude?.busy() ?? false };
+    page.tell(busy);
   }
 
   // Has the chat of the tab with the ID tabId have the skills in folders, as the page saved

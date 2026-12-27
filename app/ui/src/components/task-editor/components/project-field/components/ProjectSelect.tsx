@@ -6,7 +6,7 @@ import type { Project } from '@/lib/bridge';
 
 // The project a task is for, picked from a dropdown: No project (projectId left out), which
 // leaves the task for a session under Sessions, or one of the projects (projects), whose
-// number goes to onChange. A task whose project has gone shows No project. id names the
+// number goes to onChange, which No project calls with none. A task whose project has gone shows No project. id names the
 // button for the field's label.
 //
 // Its look, as New project's Machine had it before New project asked first where a

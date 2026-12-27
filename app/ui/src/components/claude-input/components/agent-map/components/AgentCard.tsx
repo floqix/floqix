@@ -10,7 +10,8 @@ import type { Subagent } from '@/components/claude-input/lib/interfaces/Subagent
 import { ToolTitle } from '@/components/claude-input/lib/tool-title/toolTitle';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { DIALOG_BUTTONS, Dialog } from '@/components/common/dialog/Dialog';
-import type { Step, TextStep, ThinkingStep, ToolStep } from '@/lib/bridge';
+import type { Step, ToolStep, WrittenStep } from '@/lib/bridge';
+import { StepKinds } from '@/lib/stepKinds';
 
 // The tools the extension leaves out of a subagent's calls: ToolSearch, which only loads
 // the tools Claude asks for.
@@ -18,7 +19,7 @@ const HIDDEN_TOOLS = new Set(['ToolSearch']);
 
 // The subagent's tool calls, as the card lists them.
 function toolCalls(steps: Step[]) {
-  return steps.filter((step): step is ToolStep => step.type === 'tool' && !HIDDEN_TOOLS.has(step.tool));
+  return steps.filter((step): step is ToolStep => StepKinds.isTool(step) && !HIDDEN_TOOLS.has(step.tool));
 }
 
 // A subagent (subagent, see Subagent) and what it's done, in a dialog over the map,
@@ -45,7 +46,7 @@ interface AgentCardProps {
   parent: Subagent | undefined;
   now: number;
   runId: string | null;
-  renderText: (step: TextStep | ThinkingStep) => ReactNode;
+  renderText: (step: WrittenStep) => ReactNode;
   returnFocusTo: RefObject<HTMLElement | null>;
   onBack: () => void;
   onClose: () => void;

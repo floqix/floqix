@@ -23,7 +23,7 @@ test('it finds a project by its name, in capitals or not, and by its name and ma
   const found = names.map((name) => finder().find(name)?.id);
 
   // Then
-  assert.deepEqual(found, [1, 1, 1, 3, null]);
+  assert.deepEqual(found, [1, 1, 1, 3, undefined]);
 });
 
 test('for a name that none has, Claude is told which there are', () => {

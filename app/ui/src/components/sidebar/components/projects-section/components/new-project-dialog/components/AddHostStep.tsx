@@ -3,7 +3,7 @@ import { DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import { HostSetupSteps } from '@/components/host-setup-steps/HostSetupSteps';
 import { HostSetupRun } from '@/components/host-setup-steps/lib/host-setup-run/hostSetupRun';
 import { WaitingWords } from '@/components/host-setup-steps/lib/waitingWords';
-import type { Host, HostKind } from '@/lib/bridge';
+import type { Host, HostAddress, HostKind, NewHost } from '@/lib/bridge';
 import { HostSignIns } from '@/services/hostSignIns';
 
 // Add a container and Add a host, the step of the New project dialog that adds the app's
@@ -25,7 +25,7 @@ interface AddHostStepProps {
   kind: HostKind;
   addressRef?: Ref<HTMLInputElement>;
   onBack: () => void;
-  onAdd: (host: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) => Host;
+  onAdd: (host: NewHost) => Host;
   onContinue: () => void;
 }
 
@@ -42,7 +42,7 @@ export function AddHostStep({ kind, addressRef, onBack, onAdd, onContinue }: Add
     if (signedIn) continueRef.current?.focus();
   }, [signedIn]);
 
-  function handleReached(reached: Pick<Host, 'address' | 'reach' | 'linux'>) {
+  function handleReached(reached: HostAddress) {
     const { id } = onAdd({ name: reached.address, ...reached });
     setHostId(id);
     return id;

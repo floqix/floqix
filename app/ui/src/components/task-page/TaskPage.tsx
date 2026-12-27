@@ -61,7 +61,7 @@ export function TaskPage({ task, session, author, projects, onChange, onOpenSess
   }
 
   function handleProjectChange(projectId?: number) {
-    handleChange({ projectId: projectId ?? null });
+    handleChange({ projectId });
   }
 
   // What's typed is handed on first, and images on their way are waited for, so Claude is
@@ -88,7 +88,7 @@ export function TaskPage({ task, session, author, projects, onChange, onOpenSess
       text={text}
       images={images}
       projects={projects}
-      projectId={task.projectId ?? undefined}
+      projectId={task.projectId}
       startsInDescription={Boolean(task.name)}
       started={started}
       note={

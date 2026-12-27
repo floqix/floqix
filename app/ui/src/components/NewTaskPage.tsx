@@ -34,7 +34,7 @@ export function NewTaskPage({ draft, projects, onChange, onCreate, onCreateAndSt
   const images = TaskImages.useTaskImages((added) => onChange({ images: added }), draft.images);
 
   function handleProjectChange(projectId?: number) {
-    onChange({ projectId: projectId ?? null });
+    onChange({ projectId });
   }
 
   // Ctrl+Enter or Cmd+Enter comes here before it gets to what has the focus: the project's
@@ -76,7 +76,7 @@ export function NewTaskPage({ draft, projects, onChange, onCreate, onCreateAndSt
         text={text}
         images={images}
         projects={projects}
-        projectId={draft.projectId ?? undefined}
+        projectId={draft.projectId}
         startsInDescription={Boolean(draft.description)}
         foot={
           <>
