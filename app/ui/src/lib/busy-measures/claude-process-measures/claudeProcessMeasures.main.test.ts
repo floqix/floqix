@@ -30,7 +30,7 @@ test("the first reading measures nothing yet, as there's nothing to measure from
   const readings = measures.measure([listed(10, 1, 5)], 1_000, [10], CORES);
 
   // Then
-  assert.equal(readings, null);
+  assert.equal(readings, undefined);
 });
 
 test("a claude is as busy as it and what runs under it were since the last reading, as a share of the whole system, and holds what they hold", () => {
@@ -110,5 +110,5 @@ test('once forgotten, the next reading starts measuring again', () => {
   const readings = measures.measure([listed(10, 1, 2)], 3_000, [10], CORES);
 
   // Then
-  assert.equal(readings, null);
+  assert.equal(readings, undefined);
 });
