@@ -17,14 +17,14 @@ export class SessionToResume {
   // null.
   private forkFrom: ForkPoint | null;
 
-  constructor(opening: Chat | undefined) {
+  constructor(opening?: Chat) {
     this.sessionId = opening?.sessionId ?? null;
     this.forkFrom = opening?.forkFrom ?? null;
   }
 
   // The SessionToResume of the chat that calls it, made once, from the conversation it
   // opens with (opening).
-  static useSessionToResume(opening: Chat | undefined): SessionToResume {
+  static useSessionToResume(opening?: Chat): SessionToResume {
     const session = useRef<SessionToResume | null>(null);
     session.current ??= new SessionToResume(opening);
     return session.current;
