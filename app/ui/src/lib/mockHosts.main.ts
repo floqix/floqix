@@ -21,7 +21,7 @@ import type { ConnectCommand } from './hostServerConnection.main.ts';
 import type { MockHost } from './interfaces/MockHost.main.ts';
 import { MockAccount } from './mockAccount.main.ts';
 import { MockHostServer } from './mock-host-server/mockHostServer.main.ts';
-import { MockEvents, type MockEvent } from './mockEvents.main.ts';
+import { MockEvents } from './mockEvents.main.ts';
 import { VersionNumbers } from './versionNumbers.ts';
 
 export class MockHosts {
@@ -44,11 +44,11 @@ export class MockHosts {
 
   // What happens as each stage of Claude Code's installer is done, and how long the stage
   // takes, in ms, a good deal less than the real one's, which downloads Claude Code.
-  private static readonly INSTALL: Record<InstallStage, { event: MockEvent; ms: number }> = {
+  private static readonly INSTALL = {
     installer: { event: 'installer-downloaded', ms: 600 },
     'claude-code': { event: 'claude-code-downloaded', ms: 2600 },
     'set-up': { event: 'claude-code-set-up', ms: 800 },
-  };
+  } as const;
 
   // How long a host server takes to install its latest version, and then until it restarts,
   // in ms.

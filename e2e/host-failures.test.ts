@@ -12,7 +12,7 @@ import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { HeldEvents, type OutsideEvent } from './lib/heldEvents.ts';
 import type { AppOptions } from './lib/interfaces/AppOptions.ts';
-import type { Screenshot } from './lib/interfaces/Screenshot.ts';
+import type { NamedScreenshots } from './lib/interfaces/NamedScreenshots.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 
@@ -192,7 +192,7 @@ async function openHostPage(app: App, name: string) {
 // Goes through steps, in app, each of which fails at first: takes its screenshot, named for the
 // step after place, then has what failed there happen, and tries it again.
 async function failAtEach(app: App, events: HeldEvents, steps: FailingStep[], place: string) {
-  const screenshots: Record<string, Screenshot> = {};
+  const screenshots: NamedScreenshots = {};
   for (const { event, says, shows } of steps) {
     await app.find(says);
     screenshots[`${place}-${shows}`] = await app.screenshot();

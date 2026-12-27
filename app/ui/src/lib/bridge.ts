@@ -384,8 +384,7 @@ export type SignInState =
   | { step: 'checking' }
   | { step: 'not-installed'; problem?: string; failedAt?: InstallStage }
   | { step: 'installing'; stage: InstallStage }
-  | { step: 'signed-out'; problem?: string; unanswered?: undefined }
-  | { step: 'signed-out'; problem: string; unanswered: true }
+  | { step: 'signed-out'; problem?: string; unanswered?: boolean }
   | { step: 'opening' }
   | { step: 'browser' }
   | { step: 'code'; problem?: string }

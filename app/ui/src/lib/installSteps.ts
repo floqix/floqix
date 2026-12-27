@@ -61,7 +61,7 @@ export class InstallSteps {
     if (state === undefined) return { ...step, state: 'pending', title: 'Look for Claude Code' };
     if (state.step === 'installing' || state.step === 'not-installed' || ran) return { ...step, state: 'done', title: 'Looked for Claude Code', detail: 'Not installed yet' };
     if (state.step === 'checking') return { ...step, state: 'running', title: 'Looking for Claude Code' };
-    if (state.step === 'signed-out' && state.unanswered) return { ...step, state: 'failed', title: InstallSteps.failedTitle(state.problem) };
+    if (state.step === 'signed-out' && state.unanswered && state.problem) return { ...step, state: 'failed', title: InstallSteps.failedTitle(state.problem) };
     return { ...step, state: 'found', title: 'Claude Code is already installed' };
   }
 

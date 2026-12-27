@@ -33,10 +33,10 @@ export class MockRemoteHost {
   // The hosts that never pair, by the name that each has in its hostname, with what an attempt
   // comes to: one where another SSH server has the port, which refuses the app's key, and one
   // where the command ran too long ago.
-  private static readonly UNPAIRED: Record<string, RemotePairing> = {
-    'port-in-use': { kind: 'refused' },
-    'code-expired': { kind: 'code-expired' },
-  };
+  private static readonly UNPAIRED = new Map<string, RemotePairing>([
+    ['port-in-use', { kind: 'refused' }],
+    ['code-expired', { kind: 'code-expired' }],
+  ]);
 
   private readonly request: PairingRequest;
   // When the app started to look for it, as Date.now() had it.
@@ -66,8 +66,7 @@ export class MockRemoteHost {
     await sleep(MockRemoteHost.PAIR_MS, undefined, { signal });
     const { kind, address, port } = this.request;
     if (MockHosts.fails(address)) return { kind: 'failed', problem: SetupProblems.newer(kind, address) };
-    const unpaired = Object.keys(MockRemoteHost.UNPAIRED).find((name) => address.includes(name));
-    if (unpaired !== undefined) return MockRemoteHost.UNPAIRED[unpaired];
+    for (const [name, pairing] of MockRemoteHost.UNPAIRED) if (address.includes(name)) return pairing;
     const reach = HostLine.lineOf({ kind: 'ssh', user: Ssh.USER, addresses: [{ host: address, port }], hostKey: MockRemoteHost.KEY });
     MockHosts.reached(reach);
     return { kind: 'paired', reach, user: MockRemoteHost.USER };
