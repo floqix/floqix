@@ -33,8 +33,8 @@ export function NewTaskPage({ draft, projects, onChange, onCreate, onCreateAndSt
   const text = TaskText.useTaskText(draft, onChange);
   const images = TaskImages.useTaskImages((added) => onChange({ images: added }), draft.images);
 
-  function handleProjectChange(projectId: number | null) {
-    onChange({ projectId });
+  function handleProjectChange(projectId?: number) {
+    onChange({ projectId: projectId ?? null });
   }
 
   // Ctrl+Enter or Cmd+Enter comes here before it gets to what has the focus: the project's
@@ -76,8 +76,8 @@ export function NewTaskPage({ draft, projects, onChange, onCreate, onCreateAndSt
         text={text}
         images={images}
         projects={projects}
-        projectId={draft.projectId}
-        cursorIn={draft.description ? 'description' : 'name'}
+        projectId={draft.projectId ?? undefined}
+        startsInDescription={Boolean(draft.description)}
         foot={
           <>
             <button type="button" onClick={handleCancel} className={PageButtons.SECONDARY_SM}>

@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { Project } from '@/lib/bridge';
 import type { CustomizationStore } from '../../lib/customizationStore';
+import { LoadingCustomizations } from '../../lib/loadingCustomizations';
 import type { SkillReference } from '../../lib/interfaces/SkillReference';
 import { CustomizationRows } from './components/customization-rows/CustomizationRows';
 import { CustomizationsLine } from './components/CustomizationsLine';
@@ -8,7 +9,7 @@ import { ProjectSelect } from './components/ProjectSelect';
 import { CustomizationsFold } from './lib/customizationsFold';
 
 // The project a task is for, under its name: Project, then the one of projects picked, whose
-// ID is projectId, or none for null, from a dropdown (ProjectSelect), through onChange. Where
+// ID is projectId, or none when it's left out, from a dropdown (ProjectSelect), through onChange. Where
 // showsCustomizations, it also says which skills, MCP servers and plugins the project gives
 // Claude, on top of what Claude has everywhere (customizations), as the user picked from a
 // design review: how many beside it (CustomizationsLine), and their names under it
@@ -21,11 +22,11 @@ import { CustomizationsFold } from './lib/customizationsFold';
 // button, or under it where there's no room beside it.
 interface ProjectFieldProps {
   projects: Project[];
-  projectId: number | null;
+  projectId?: number;
   customizations: CustomizationStore;
   showsCustomizations: boolean;
   references: SkillReference[];
-  onChange: (projectId: number | null) => void;
+  onChange: (projectId?: number) => void;
   onShowSkill: (name: string) => void;
 }
 
@@ -33,7 +34,7 @@ export function ProjectField({ projects, projectId, customizations, showsCustomi
   const id = useId();
   const fold = CustomizationsFold.useCustomizationsFold();
   const shown = showsCustomizations && projects.some((project) => project.id === projectId);
-  const ofProject = customizations.ofProject();
+  const ofProject = customizations.state();
   const ofLastProject = customizations.ofLastProject();
 
   return (
@@ -52,7 +53,7 @@ export function ProjectField({ projects, projectId, customizations, showsCustomi
           key={projectId}
           customizations={ofLastProject}
           references={references}
-          hidden={ofProject === 'loading'}
+          hidden={ofProject instanceof LoadingCustomizations}
           onShowSkill={onShowSkill}
         />
       )}

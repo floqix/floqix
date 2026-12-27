@@ -6,7 +6,7 @@ import { useState } from 'react';
 // Each page has one, made by useDescriptionCursor, which the description hands its field
 // once it has written what the task holds in it (see DescriptionEditor).
 export class DescriptionCursor {
-  private field: HTMLElement | null = null;
+  private field?: HTMLElement;
   private readonly startsHere: boolean;
 
   private constructor(startsHere: boolean) {
@@ -21,7 +21,7 @@ export class DescriptionCursor {
   }
 
   // The description's field, once it holds what the task does.
-  readonly ref = (field: HTMLElement | null) => {
+  readonly ref = (field: HTMLElement) => {
     this.field = field;
     if (this.startsHere) this.toEnd();
   };
