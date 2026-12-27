@@ -55,6 +55,6 @@ test('a container is set up with one command, and Claude works in it', { timeout
 
   // Then
   const ready = "If this host has a firewall, allow inbound TCP connections on port 2222. On AWS or another cloud, that's in its security group.";
-  const expected = { command: { exitCode: 0, said: ready }, browserSays: SignedInPageRequestHandler.TEXT, claudeWorksIn: '-workspace' };
+  const expected = { command: { exitCode: 0, said: ready }, browserSays: SignedInPageRequestHandler.TEXT, claudeWorksIn: '-home-claude' };
   assert.deepEqual({ command, browserSays, claudeWorksIn }, expected);
 });

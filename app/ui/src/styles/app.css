@@ -14,7 +14,7 @@
    theme value, such as a size from the type scale, only when the one build uses it. */
 @import "../components/claude-input/components/agent-map/AgentMap.css";
 @import "../components/claude-input/components/agent-step/components/timeline-step/TimelineStep.css";
-@import "../components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css";
+@import "../components/reply-markdown/ReplyMarkdown.css";
 @import "../components/claude-input/components/message-list/components/turn-steps/components/step-run/StepRun.css";
 @import "../components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/components/command-body/CommandBody.css";
 @import "../components/claude-input/components/message-list/components/thinking-row/ThinkingRow.css";
