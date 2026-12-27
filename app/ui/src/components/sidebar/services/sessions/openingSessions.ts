@@ -4,7 +4,7 @@ import type { Host, Project, ProjectAccess, SavedSessions, SavedTab, SavedTask, 
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import { RestoredChats } from '@/lib/restoredChats';
 import { ProjectAccessList } from './projectAccessList';
-import { TaskProgress } from './taskProgress';
+import { TaskProgress } from './task-progress/taskProgress';
 
 export class OpeningSessions {
   // The app's first start opens one tab, so there's a chat to type into right away.
@@ -69,7 +69,7 @@ export class OpeningSessions {
         }),
       );
     const cutShort = tabs.filter((tab) => saved?.chats?.[tab.id]?.cutShort);
-    const tasks = TaskProgress.after('failed', cutShort, savedTasks);
+    const tasks = TaskProgress.after(TaskProgress.FAILED, cutShort, savedTasks);
     const draft = OpeningSessions.isTaskDraft(saved?.taskDraft) ? saved.taskDraft : OpeningSessions.EMPTY_DRAFT;
     const taskDraft = { ...draft, projectId: projectIdOf(draft) };
     const nextId = Math.max(saved?.nextId ?? 0, ...tabs.map((tab) => tab.id + 1));

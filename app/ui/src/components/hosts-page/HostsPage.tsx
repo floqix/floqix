@@ -48,7 +48,7 @@ interface HostsPageProps {
   hosts: Host[];
   projects: Project[];
   tabs: Tab[];
-  openHostId: number | null;
+  openHostId?: number;
   onOpenHost: (id: number) => void;
   onOpenHosts: () => void;
   onReconnectHost: (id: number, host: HostAddress) => void;
