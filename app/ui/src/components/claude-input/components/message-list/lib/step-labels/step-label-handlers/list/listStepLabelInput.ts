@@ -2,7 +2,7 @@
 import { StepLabelInput } from '../stepLabelInput.ts';
 
 export class ListStepLabelInput extends StepLabelInput {
-  readonly folder: string | undefined;
+  readonly folder?: string;
 
   constructor(given: StepLabelInput) {
     super(given.step);

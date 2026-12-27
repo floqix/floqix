@@ -1,5 +1,6 @@
 // A stretch of text Claude wrote, or a summary of its thinking.
 import type { TextOrThinking } from '@/components/claude-input/components/message-list/lib/turn-items/turnItems';
+import { TextTurnItem } from '../../textTurnItem';
 import { TurnItemHandler } from '../turnItemHandler';
 import type { TurnItemInput } from '../turnItemInput';
 import { TurnItemOutput } from '../turnItemOutput';
@@ -10,7 +11,6 @@ export class TextTurnItemHandler extends TurnItemHandler<TextOrThinking> {
   }
 
   handle(given: TurnItemInput<TextOrThinking>) {
-    const { step } = given;
-    return new TurnItemOutput({ kind: step.type, key: step.id, step });
+    return new TurnItemOutput(new TextTurnItem(given.step));
   }
 }

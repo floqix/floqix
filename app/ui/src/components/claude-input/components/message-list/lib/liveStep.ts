@@ -34,7 +34,7 @@ export class LiveStep {
   // conversation as it works (see AgentStep). Nor is a call that asks you questions.
   static useLiveStep(steps: Step[], live: boolean) {
     const [, setNow] = useState(0);
-    const row = useRef<LiveStep | null>(null);
+    const row = useRef<LiveStep>(null);
     row.current ??= new LiveStep();
     const step = row.current.named(live ? steps : [], Date.now());
 

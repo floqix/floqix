@@ -29,7 +29,7 @@ export class StepLabels {
   // A tool call's name for one of Claude Code's own tools (see StepLabel). Undefined for a
   // tool this doesn't know, such as one an MCP server gives Claude: its row names it by its
   // name (see toolName).
-  static stepLabel(step: ToolStep): StepLabel | undefined {
+  static stepLabel(step: ToolStep) {
     return StepLabelHandlers.handle(new StepLabelInput(step));
   }
 

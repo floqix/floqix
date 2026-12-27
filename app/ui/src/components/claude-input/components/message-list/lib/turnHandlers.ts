@@ -23,7 +23,7 @@ export class TurnHandlers {
     onOpenCommand?: (id: string) => void,
     onSendAgain?: (account?: string) => void,
   ) {
-    const handlers = useRef<TurnHandlers | null>(null);
+    const handlers = useRef<TurnHandlers>(null);
     handlers.current ??= new TurnHandlers();
     // After each render, so a press asks through what the list was given last.
     useLayoutEffect(() => {
