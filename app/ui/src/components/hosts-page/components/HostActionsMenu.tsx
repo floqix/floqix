@@ -8,6 +8,8 @@ import { MenuStyles } from '@/components/common/lib/menuStyles';
 import { RemoveHostDialog } from '@/components/RemoveHostDialog';
 import { HostStatuses } from '@/services/hostStatuses';
 import type { HostListing } from '../lib/interfaces/HostListing';
+import { LocalMachineKind } from '../lib/listing-kind/localMachineKind';
+import { SshHostKind } from '../lib/listing-kind/sshHostKind';
 
 // The ⋮ at the end of a host's row on the Hosts page, and at the top of the host's own page
 // (listing), and its menu: New project, which starts one there (onNewProject), but on a host
@@ -66,11 +68,11 @@ export function HostActionsMenu({ listing, onNewProject, onRemove }: HostActions
                 <span className="min-w-0 truncate">New project</span>
               </DropdownMenu.Item>
             )}
-            {kind !== 'local' && canRunProjects && <DropdownMenu.Separator className={MenuStyles.SEPARATOR} />}
-            {kind !== 'local' && (
+            {!(kind instanceof LocalMachineKind) && canRunProjects && <DropdownMenu.Separator className={MenuStyles.SEPARATOR} />}
+            {!(kind instanceof LocalMachineKind) && (
               <DropdownMenu.Item onSelect={handleRemoveRequest} className={`${MenuStyles.ROW} ${MenuStyles.ROW_RED}`}>
                 <Trash size={15} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />
-                <span className="min-w-0 truncate">Remove {kind === 'ssh' ? 'host' : 'container'}</span>
+                <span className="min-w-0 truncate">Remove {kind instanceof SshHostKind ? 'host' : 'container'}</span>
               </DropdownMenu.Item>
             )}
           </DropdownMenu.Content>

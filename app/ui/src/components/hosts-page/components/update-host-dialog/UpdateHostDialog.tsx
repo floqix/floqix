@@ -1,4 +1,4 @@
-import { useState, type RefObject } from 'react';
+import { useState, type createRef } from 'react';
 import { Dialog, DialogClose, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import { StepLine } from '@/components/StepLine';
 import type { Host, LocalSetupState } from '@/lib/bridge';
@@ -11,7 +11,8 @@ import { InPlaceUpdate } from './components/InPlaceUpdate';
 import { LocalUpdate } from './components/LocalUpdate';
 import { WhatItStops } from './components/WhatItStops';
 import { HostServerUpdate } from './lib/hostServerUpdate';
-import type { InPlaceUpdateState } from './lib/inPlaceUpdateSteps';
+import type { InPlaceUpdateState } from './lib/in-place-update-state/inPlaceUpdateState';
+import { RestartingHostServer } from './lib/in-place-update-state/restartingHostServer';
 import { LocalContainerUpdate } from './lib/localContainerUpdate';
 import { RestartWait } from './lib/restartWait';
 
@@ -29,7 +30,7 @@ import { RestartWait } from './lib/restartWait';
 interface UpdateHostDialogProps {
   listing: HostListing & { host: Host };
   latest: string;
-  returnFocusTo: RefObject<HTMLElement | null>;
+  returnFocusTo: ReturnType<typeof createRef<HTMLElement>>;
   onOpenChange: (open: boolean) => void;
 }
 
@@ -37,13 +38,13 @@ export function UpdateHostDialog({ listing, latest, returnFocusTo, onOpenChange 
   const { host, name, version } = listing;
   const connected = HostStatuses.useHostStatuses().statusOf(host.id) === 'connected';
   const updatesItself = HostVersions.useHostVersions().updatesItself(host.id);
-  const [localSetup, setLocalSetup] = useState<LocalSetupState | undefined>(undefined);
-  const [inPlace, setInPlace] = useState<InPlaceUpdateState | undefined>(undefined);
+  const [localSetup, setLocalSetup] = useState<LocalSetupState>();
+  const [inPlace, setInPlace] = useState<InPlaceUpdateState>();
   const local = host.reach !== undefined && HostLine.isLocalMachine(host.reach);
   const upToDate = connected && version !== undefined && !listing.update;
   // Back as the version it installed, a host is done updating, even when a newer one has come
   // out meanwhile, which it then has an update to.
-  const restarted = inPlace?.step === 'restart' && connected && version === inPlace.version;
+  const restarted = inPlace instanceof RestartingHostServer && connected && version === inPlace.version;
   const updating = restarted ? undefined : inPlace;
   const started = localSetup !== undefined || updating !== undefined;
   const withCommand = !local && !updating && !(connected && updatesItself);

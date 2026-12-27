@@ -254,7 +254,7 @@ test('the address of another host of the app is refused, as the two would end ea
   t.mock.timers.tick(TYPED_MS);
 
   // Then
-  const problem = { field: 'address', text: 'The app already has gpu-01 at this address and port.' };
+  const problem = { onPort: false, text: 'The app already has gpu-01 at this address and port.' };
   assert.deepEqual({ started: bridge.started, problem: run.host().problem }, { started: [], problem });
 });
 
@@ -268,6 +268,6 @@ test('a port that only root can listen on is refused for an SSH host, where the 
   t.mock.timers.tick(TYPED_MS);
 
   // Then
-  const problem = { field: 'port', text: 'The port must be a number from 1024 to 65535, as only root can listen on a lower one.' };
+  const problem = { onPort: true, text: 'The port must be a number from 1024 to 65535, as only root can listen on a lower one.' };
   assert.deepEqual({ started: bridge.started, problem: run.host().problem }, { started: [], problem });
 });
