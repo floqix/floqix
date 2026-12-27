@@ -54,12 +54,16 @@ async function serving(t: TestContext, where: { socket: string; data: string }, 
   return server;
 }
 
-// Runs host-server connect at where, as the app does: it sends REQUESTS, and then lets go,
-// ending its input.
-function connect(where: { socket: string; data: string }) {
+// Runs host-server connect at where, as the app does: it sends requests, lets go, ending its
+// input, once what the server has answered has last in it, and resolves with the command once it
+// has ended. Letting go any sooner could lose the answers on Windows (see "Working on the
+// server" in CLAUDE.md, beside src/).
+async function connect(where: { socket: string; data: string }, requests: object[] = REQUESTS, last = '"id":2') {
   const app = new HostServerCommand(['connect'], where);
-  for (const request of REQUESTS) app.child.stdin.write(`${JSON.stringify(request)}\n`);
+  for (const request of requests) app.child.stdin.write(`${JSON.stringify(request)}\n`);
+  await Testing.waitFor(() => app.output().includes(last));
   app.child.stdin.end();
+  await app.ended();
   return app;
 }
 
@@ -80,8 +84,7 @@ test('host-server connect joins the app to the server, which answers it', async 
   await serving(t, where);
 
   // When
-  const app = connect(where);
-  await app.ended();
+  const app = await connect(where);
   const answers = app.output().trim().split('\n').map((line) => JSON.parse(line));
 
   // Then
@@ -98,10 +101,10 @@ test('host-server connect ends, with code 0, once the app lets go', async (t) =>
   await serving(t, where);
 
   // When
-  const code = await connect(where).ended();
+  const app = await connect(where);
 
   // Then
-  assert.equal(code, 0);
+  assert.equal(app.child.exitCode, 0);
 });
 
 test('host-server won’t serve where a server runs already', async (t) => {
@@ -109,7 +112,7 @@ test('host-server won’t serve where a server runs already', async (t) => {
   const where = place();
   await serving(t, where);
   // An app that came and went, after which the server goes on serving.
-  await connect(where).ended();
+  await connect(where);
 
   // When
   const code = await new HostServerCommand([], where).ended();
@@ -123,7 +126,7 @@ test('host-server says so when a server runs already where it would serve', asyn
   const where = place();
   await serving(t, where);
   // An app that came and went, after which the server goes on serving.
-  await connect(where).ended();
+  await connect(where);
 
   // When
   const another = new HostServerCommand([], where);
@@ -186,11 +189,10 @@ test('the server on an SSH host rejects an app that expects the container', asyn
   // Given
   const where = place();
   await serving(t, where, { HOST_SERVER_KIND: 'ssh-host' });
+  const hello = { id: 1, method: 'hello', params: { protocol: Protocol.VERSION, kind: 'container' } };
 
   // When
-  const app = new HostServerCommand(['connect'], where);
-  app.child.stdin.end(`${JSON.stringify({ id: 1, method: 'hello', params: { protocol: Protocol.VERSION, kind: 'container' } })}\n`);
-  await app.ended();
+  const app = await connect(where, [hello], '"id":1');
 
   // Then
   assert.deepEqual(JSON.parse(app.output()), { id: 1, error: { message: "This is an SSH host, not Floqix's container." } });
@@ -363,7 +365,7 @@ test('host-server says nothing of an update where there’s no Claude Code yet',
   // When
   const server = await serving(t, where, { HOST_SERVER_UPDATE_CLAUDE: '1', PATH: empty });
   // An app that came and went, by when the server has found that there's no claude.
-  await connect(where).ended();
+  await connect(where);
 
   // Then
   assert.doesNotMatch(server.errors(), /claude/);
