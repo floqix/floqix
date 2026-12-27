@@ -1,7 +1,7 @@
-import { useId, type ChangeEvent, type RefObject } from 'react';
+import { useId, type ChangeEvent, type createRef } from 'react';
 import { DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import { FormStyles } from '@/components/common/lib/formStyles';
-import type { Host } from '@/lib/bridge';
+import type { FolderHost } from '@/lib/bridge';
 
 // An example of a folder's absolute path on this system, to show in the empty field.
 const FOLDER_EXAMPLE = window.appWindow?.platform === 'win32' ? 'C:\\Users\\you\\code\\my-project' : '/Users/you/code/my-project';
@@ -19,9 +19,9 @@ const HOST_FOLDER_EXAMPLE = '/home/you/code/my-project';
 // (problem), in red. inputRef is for the field, which the dialog may focus.
 interface ProjectFolderFieldProps {
   folder: string;
-  host?: Pick<Host, 'name' | 'linux'>;
+  host?: FolderHost;
   problem?: string;
-  inputRef: RefObject<HTMLInputElement | null>;
+  inputRef: ReturnType<typeof createRef<HTMLInputElement>>;
   onChange: (folder: string) => void;
   onBrowse?: (folder: string) => void;
 }

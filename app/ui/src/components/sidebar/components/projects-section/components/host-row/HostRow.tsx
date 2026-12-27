@@ -1,4 +1,4 @@
-import { useRef, useState, type Ref } from 'react';
+import { useRef, useState, type Ref, type RefCallback } from 'react';
 import { Box, DangerTriangle, Folder, Servers } from '@mynaui/icons-react';
 import { RemoveHostDialog } from '@/components/RemoveHostDialog';
 import type { Host, HostStatus } from '@/lib/bridge';
@@ -46,18 +46,18 @@ interface HostRowProps {
 
 export function HostRow({ ref, host, status, hasProjects, justAdded = false, onRetry, onNewProject, onRemove, onGlowEnd }: HostRowProps) {
   const [confirmingRemove, setConfirmingRemove] = useState(false);
-  const rowRef = useRef<HTMLButtonElement | null>(null);
+  const rowRef = useRef<HTMLButtonElement>(null);
   const notSetUp = HostStatuses.neverSetUp(host);
   const offline = status === 'offline';
   const reached = status === 'connected';
 
   // The button is both this row's own, for the dialog that asks before removing the host
   // to hand focus back to, and ref's.
-  function setButton(button: HTMLButtonElement | null) {
+  const setButton: RefCallback<HTMLButtonElement> = (button) => {
     rowRef.current = button;
     if (typeof ref === 'function') ref(button);
     else if (ref) ref.current = button;
-  }
+  };
 
   function handleClick() {
     if (reached) onNewProject();
@@ -81,15 +81,17 @@ export function HostRow({ ref, host, status, hasProjects, justAdded = false, onR
   // pointing at it explains it.
   let state = 'Connecting';
   let label = `${host.name}, connecting`;
-  let title: string | undefined;
+  const title = notSetUp
+    ? `${host.name} hasn't been set up. Add it again from New project, at the same address.`
+    : offline
+      ? `The app can't reach ${host.name}${host.name === host.address ? '' : ` at ${host.address}`}. Showing its projects as the app last had them.`
+      : undefined;
   if (notSetUp) {
     state = 'Not set up';
     label = `${host.name}, not set up`;
-    title = `${host.name} hasn't been set up. Add it again from New project, at the same address.`;
   } else if (offline) {
     state = 'Retry';
     label = `Retry ${host.name}`;
-    title = `The app can't reach ${host.name}${host.name === host.address ? '' : ` at ${host.address}`}. Showing its projects as the app last had them.`;
   } else if (reached) {
     state = 'New project';
     label = `New project on ${host.name}`;
@@ -125,7 +127,7 @@ export function HostRow({ ref, host, status, hasProjects, justAdded = false, onR
           <span className="ml-auto shrink-0 text-small">{state}</span>
         </button>
         <span className="absolute inset-y-0 right-1 flex items-center">
-          <HostMenu name={host.name} kind={host.linux ? 'host' : 'container'} onRemove={handleRemoveRequest} />
+          <HostMenu name={host.name} sshHost={host.linux !== undefined} onRemove={handleRemoveRequest} />
         </span>
       </div>
       <RemoveHostDialog

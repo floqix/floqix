@@ -36,7 +36,7 @@ const CHIP =
 // yet.
 interface CommandBoxProps {
   kind: HostKind;
-  appKey: AppKeyResult | undefined;
+  appKey?: AppKeyResult;
   code: string;
   port: number;
   onCopy: () => void;
@@ -45,7 +45,7 @@ interface CommandBoxProps {
 export function CommandBox({ kind, appKey, code, port, onCopy }: CommandBoxProps) {
   const [system, setSystem] = useState<CommandSystem>('linux');
   // The command as it was copied last.
-  const [copied, setCopied] = useState<string | undefined>(undefined);
+  const [copied, setCopied] = useState<string>();
   const command = appKey?.key === undefined ? undefined : commandFor(appKey.key);
 
   function commandFor(key: string) {
@@ -123,7 +123,7 @@ function SystemChips({ value, onChange }: SystemChipsProps) {
 // button says Copied, after a check, for a moment. While there's no command yet, it's
 // disabled.
 interface CopyCommandButtonProps {
-  command: string | undefined;
+  command?: string;
   copied: boolean;
   onCopy: (command: string) => void;
 }
