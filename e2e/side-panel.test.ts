@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
+import { RightButton } from './lib/app/mouse-buttons/rightButton.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
@@ -285,7 +286,7 @@ test("a right-click on a commit's line opens its menu, which says why the commit
   const app = await committed(t);
 
   // When
-  await app.click({ name: COMMIT_TITLE, within: SIDE_PANEL }, { button: 'right' });
+  await app.click({ name: COMMIT_TITLE, within: SIDE_PANEL }, { button: new RightButton() });
   await app.find({ name: 'No remote to open it on' });
 
   // Then

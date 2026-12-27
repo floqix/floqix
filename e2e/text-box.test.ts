@@ -38,7 +38,7 @@ const FILLING_THE_ROW = new Turn()
 async function withFiles(t: TestContext) {
   const folders = AppFolders.make(t);
   const files = {
-    plan: folders.write(['files', 'bed-plan.png'], RampImage.png('up')),
+    plan: folders.writeBytes(['files', 'bed-plan.png'], RampImage.up()),
     rota: folders.write(['files', 'rota.md'], '# Hose rota\n\nSaturdays: beds 1 to 12.\n'),
     beds: folders.write(['files', 'beds.csv'], 'bed,household\n1,Okafor\n2,Lindqvist\n'),
   };
@@ -78,7 +78,7 @@ test('an image pasted into the text box is attached to the message', { timeout: 
   const { app } = await withFiles(t);
 
   // When
-  await app.pasteImage({ name: 'Prompt' }, 'screenshot.png', RampImage.png('down'));
+  await app.pasteImage({ name: 'Prompt' }, 'screenshot.png', RampImage.down());
   await app.find({ selector: 'img' });
 
   // Then

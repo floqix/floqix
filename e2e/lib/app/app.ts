@@ -7,6 +7,7 @@ import type { AppOptions } from '../interfaces/AppOptions.ts';
 import type { Modifiers } from './interfaces/Modifiers.ts';
 import type { Screenshot } from '../interfaces/Screenshot.ts';
 import { Keyboard } from './keyboard.ts';
+import type { MouseButton } from './mouse-buttons/mouseButton.ts';
 import { Mouse } from './mouse.ts';
 import type { Target } from './interfaces/Target.ts';
 import { PageElements } from './pageElements.ts';
@@ -151,9 +152,9 @@ export class App {
   // ---- Using it ---------------------------------------------------------------------------
 
   // Clicks what target points at, in its middle, once a hand could (see
-  // PageElements.inReach): with the right button, for button 'right', and twice, for
-  // count 2.
-  async click(target: Target, options: { button?: 'left' | 'right'; count?: 1 | 2; modifiers?: Modifiers } = {}) {
+  // PageElements.inReach): with button, the left one unless it says another, once, or
+  // twice for count 2.
+  async click(target: Target, options: { button?: MouseButton; count?: number; modifiers?: Modifiers } = {}) {
     const { x, y } = await this.reach(target);
     await this.mouse.click(x, y, options);
   }

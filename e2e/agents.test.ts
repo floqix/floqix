@@ -29,7 +29,7 @@ function agents(ending: boolean) {
     .system('task_progress', { task_id: 'task-1', tool_use_id: 'agent-1', description: 'Counting the beds', usage: { total_tokens: 18_400, tool_uses: 2 } })
     .wait(1_100)
     .system('task_updated', { task_id: 'task-1', patch: { status: 'completed' } })
-    .result('agent-1', [{ type: 'text', text: 'There are 24 raised beds.' }], { details: { totalTokens: 18_400, totalToolUseCount: 2 } })
+    .resultBlocks('agent-1', [{ type: 'text', text: 'There are 24 raised beds.' }], { details: { totalTokens: 18_400, totalToolUseCount: 2 } })
     .call('agent-2', 'Agent', { description: 'Check the hose rota', prompt: 'Check that the hose rota covers every weekend in May.', run_in_background: true })
     .system('task_started', { task_id: 'task-2', tool_use_id: 'agent-2', is_backgrounded: true, description: 'Check the hose rota' })
     .result('agent-2', 'Async agent launched successfully.')
@@ -80,7 +80,7 @@ const EVERY_STEP = new Turn()
   .result('a1-search', 'Three timers run on batteries: https://example.com/shop/watering/timers/battery/two-taps', { parent: 'agent-1' })
   .call('a1-event', 'mcp__garden_calendar__create_event', { title: 'Water bed 7' }, 'agent-1')
   .result('a1-event', 'Error: the calendar "Elm Street garden" is shared with you to read only, so nothing can be added to it.', { isError: true, parent: 'agent-1' })
-  .result('agent-1', [{ type: 'text', text: 'Bed 7 is on the rota.' }], { details: { totalTokens: 21_300, totalToolUseCount: 7 } })
+  .resultBlocks('agent-1', [{ type: 'text', text: 'Bed 7 is on the rota.' }], { details: { totalTokens: 21_300, totalToolUseCount: 7 } })
   .reply('Bed 7 was missing from the rota, and is on it now.').lines;
 
 // An app in which Claude has answered with its subagents' work (see AGENTS), and its

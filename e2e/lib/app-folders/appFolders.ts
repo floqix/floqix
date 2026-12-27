@@ -25,7 +25,7 @@ export class AppFolders {
   readonly start: string;
   readonly temp: string;
   private readonly apps: App[] = [];
-  private openedEventStore: LocalEventStore | undefined;
+  private openedEventStore?: LocalEventStore;
 
   private constructor(test: string, root: string) {
     this.test = test;
@@ -61,12 +61,17 @@ export class AppFolders {
     return folder;
   }
 
-  // Writes contents, text or bytes, into the file at parts, from the root of these
-  // folders, making the folders it's in, and resolves with its path.
-  write(parts: string[], contents: string | Buffer) {
+  // Writes text into the file at parts, from the root of these folders, making the folders
+  // it's in, and resolves with its path.
+  write(parts: string[], text: string) {
+    return this.writeBytes(parts, Buffer.from(text));
+  }
+
+  // The same, for bytes.
+  writeBytes(parts: string[], bytes: Buffer) {
     const file = path.join(this.root, ...parts);
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, contents);
+    fs.writeFileSync(file, bytes);
     return file;
   }
 

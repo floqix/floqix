@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
+import { RightButton } from './lib/app/mouse-buttons/rightButton.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
@@ -106,7 +107,7 @@ test('Escape sends the queued messages as you come back to the session from anot
 test('Escape as you rename a session only ends the edit, and Claude works on', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await working(t);
-  await app.click(SESSION_ROW, { button: 'right' });
+  await app.click(SESSION_ROW, { button: new RightButton() });
   await app.click({ selector: '[role="menuitem"]', pattern: /^Rename/ });
   await app.find({ selector: 'input' });
 

@@ -98,7 +98,7 @@ async function skillsPageWithProject(t: TestContext) {
 // state (see app/ui/src/components/skills-page/lib/claude-mcp/mockClaudeMcp.main.ts), with the
 // Skills page open on its MCP servers tab, once the tab lists them.
 async function mcpServersTab(t: TestContext) {
-  const app = await AppFolders.make(t).startApp({ claude: true });
+  const app = await AppFolders.make(t).startApp({ summingClaude: true });
   await app.click({ selector: 'button', name: 'Skills' });
   await app.click({ selector: '[role="tab"]', pattern: /^MCP servers/ });
   await app.find({ selector: 'button', pattern: /^notes-db/ });
@@ -109,7 +109,7 @@ async function mcpServersTab(t: TestContext) {
 // app/ui/src/components/skills-page/lib/claude-plugins/mockClaudePlugins.main.ts), with the
 // Skills page open on its Plugins tab, once the tab lists them.
 async function pluginsTab(t: TestContext) {
-  const app = await AppFolders.make(t).startApp({ claude: true });
+  const app = await AppFolders.make(t).startApp({ summingClaude: true });
   await app.click({ selector: 'button', name: 'Skills' });
   await app.click({ selector: '[role="tab"]', name: 'Plugins' });
   await app.find({ selector: 'button', pattern: /^release-notes/ });
@@ -369,7 +369,7 @@ test("the MCP servers tab says it can't ask Claude Code for its servers where it
 
 test('the MCP servers tab lists the servers Claude Code has, each with its tools or what stops it, and marks the tab', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await AppFolders.make(t).startApp({ claude: true });
+  const app = await AppFolders.make(t).startApp({ summingClaude: true });
   await app.click({ selector: 'button', name: 'Skills' });
 
   // When
@@ -453,7 +453,7 @@ test("the Plugins tab says it can't ask Claude Code for its plugins where it isn
 
 test('the Plugins tab lists the plugins installed in Claude Code, each enabled or disabled, with the built-in ones folded away', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await AppFolders.make(t).startApp({ claude: true });
+  const app = await AppFolders.make(t).startApp({ summingClaude: true });
   await app.click({ selector: 'button', name: 'Skills' });
 
   // When

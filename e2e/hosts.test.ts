@@ -31,8 +31,15 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
-import { HeldEvents, type OutsideEvent } from './lib/heldEvents.ts';
+import { HeldEvents } from './lib/heldEvents.ts';
 import type { AppOptions } from './lib/interfaces/AppOptions.ts';
+import { CommandRan } from './lib/outside-events/commandRan.ts';
+import { DockerRunning } from './lib/outside-events/dockerRunning.ts';
+import { Downloaded } from './lib/outside-events/downloaded.ts';
+import { Installed } from './lib/outside-events/installed.ts';
+import type { OutsideEvent } from './lib/outside-events/outsideEvent.ts';
+import { SignedIn } from './lib/outside-events/signedIn.ts';
+import { Updated } from './lib/outside-events/updated.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 
@@ -215,7 +222,7 @@ async function signedInSession(t: TestContext, options: HostOptions = {}) {
 // isn't signed in, which the chat asks for, and what happens outside it, with you signing
 // in held back.
 async function signedOutChat(t: TestContext) {
-  const { app, events } = await localContainer(t, { claude: [TURN], held: ['signed-in'] });
+  const { app, events } = await localContainer(t, { claude: [TURN], held: [new SignedIn()] });
   await app.click({ selector: 'button', name: 'Sign in later' });
   await createSite(app);
   await app.send('How does the site build?');
@@ -340,7 +347,7 @@ async function linuxHostPage(t: TestContext, address: string) {
 // An app on the Hosts page, with a container on the local machine where Claude is signed out,
 // and a project, Site, in it, and what happens outside it, with you signing in held back.
 async function signedOutContainer(t: TestContext) {
-  const { app, events } = await localContainer(t, { claude: [TURN], held: ['signed-in'] });
+  const { app, events } = await localContainer(t, { claude: [TURN], held: [new SignedIn()] });
   await app.click({ selector: 'button', name: 'Sign in later' });
   await createSite(app);
   await openHosts(app);
@@ -350,7 +357,7 @@ async function signedOutContainer(t: TestContext) {
 // An app with a container on the local machine where Claude Code couldn't be installed, and a
 // project, Site, in it; and what happens outside it, with the install held back.
 async function containerWithoutClaude(t: TestContext) {
-  const { app, events } = await addingContainer(t, { claude: [TURN], held: ['installed'] });
+  const { app, events } = await addingContainer(t, { claude: [TURN], held: [new Installed()] });
   events.failInstall(INSTALL_PROBLEM);
   await enterAddress(app, 'localhost');
   await app.find(TRY_AGAIN);
@@ -532,7 +539,7 @@ test('Update to, on the Hosts page, offers to update a container on a remote hos
 
 test('an SSH host that updates itself goes through its steps, and is then up to date', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app, events } = await hostsOn(t, { claude: [TURN], hostVersion: UPDATES_ITSELF, held: ['updated'] });
+  const { app, events } = await hostsOn(t, { claude: [TURN], hostVersion: UPDATES_ITSELF, held: [new Updated()] });
   await setUpLinuxHost(app);
   await skipSignIn(app);
   await openHosts(app);
@@ -542,7 +549,7 @@ test('an SSH host that updates itself goes through its steps, and is then up to 
   await app.click(UPDATE_BUTTON);
   await app.find({ name: 'Installing version 1.6.7' });
   const installing = await app.screenshot();
-  events.happen('updated');
+  events.happen(new Updated());
   await app.find({ name: 'build-box is up to date' });
 
   // Then
@@ -551,7 +558,7 @@ test('an SSH host that updates itself goes through its steps, and is then up to 
 
 test("a container on a remote host that couldn't update itself says why, with the command that updates it instead", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app, events } = await remoteAddress(t, { claude: [TURN], hostVersion: UPDATES_ITSELF, held: ['updated'] });
+  const { app, events } = await remoteAddress(t, { claude: [TURN], hostVersion: UPDATES_ITSELF, held: [new Updated()] });
   await skipSignIn(app);
   await openHosts(app);
   events.failUpdate(UPDATE_PROBLEM);
@@ -600,7 +607,7 @@ test("a container is healthy again on the Hosts page, once you've signed Claude 
   await app.find({ selector: 'button', name: 'Open the page again' });
 
   // When
-  events.happen('signed-in');
+  events.happen(new SignedIn());
   await app.find(DONE_BUTTON);
   const signedIn = await app.screenshot();
   await app.click(DONE_BUTTON);
@@ -616,7 +623,7 @@ test('Reconnect installs Claude Code by itself in a container without it, and go
   // Given
   const { app, events } = await containerWithoutClaude(t);
   await openHosts(app);
-  events.happen('installed');
+  events.happen(new Installed());
 
   // When
   await app.click(RECONNECT_LOCALHOST);
@@ -640,7 +647,7 @@ test('Reconnect gets the container on the local machine running again by itself,
 
 test("Reconnect shows the command that sets an SSH host up again, once the app couldn't connect to it by itself", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await hostsPageWith(t, LINUX_HOST_NOT_SET_UP_SESSIONS, ['command-ran']);
+  const { app } = await hostsPageWith(t, LINUX_HOST_NOT_SET_UP_SESSIONS, [new CommandRan()]);
 
   // When
   await app.click(RECONNECT_BUILD_BOX);
@@ -652,7 +659,7 @@ test("Reconnect shows the command that sets an SSH host up again, once the app c
 
 test('a container that has moved keeps its projects, once Reconnect has been given its new address', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app, events } = await hostsPageWith(t, OFFLINE_HOST_SESSIONS, ['command-ran']);
+  const { app, events } = await hostsPageWith(t, OFFLINE_HOST_SESSIONS, [new CommandRan()]);
   await app.click(RECONNECT_BUILD_BOX);
   await app.find({ ...COMMAND, pattern: /docker run/ });
 
@@ -660,7 +667,7 @@ test('a container that has moved keeps its projects, once Reconnect has been giv
   // The field's text is shorter than the field, so a click in its middle goes to its end.
   await app.click(ADDRESS_FIELD);
   await app.type('-2');
-  events.happen('command-ran');
+  events.happen(new CommandRan());
   await app.click(SIGN_IN_BUTTON);
   await app.click(DONE_BUTTON);
   await app.find({ selector: 'td button', name: 'build-box-2' });
@@ -769,7 +776,7 @@ test("Container, in Add a container or host, goes straight on to the host's addr
 
 test("on the local machine, Add a container says when Docker isn't running, and what to do about it", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await addingContainer(t, { held: ['docker-running'] });
+  const { app } = await addingContainer(t, { held: [new DockerRunning()] });
 
   // When
   await enterAddress(app, 'localhost');
@@ -781,7 +788,7 @@ test("on the local machine, Add a container says when Docker isn't running, and 
 
 test("on the local machine, Add a container downloads the container's image by itself, saying how much of it has come", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await addingContainer(t, { held: ['downloaded'] });
+  const { app } = await addingContainer(t, { held: [new Downloaded()] });
 
   // When
   await enterAddress(app, 'localhost');
@@ -793,7 +800,7 @@ test("on the local machine, Add a container downloads the container's image by i
 
 test('Add a container installs Claude Code in the container by itself, as it comes without it', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await addingContainer(t, { held: ['installed'] });
+  const { app } = await addingContainer(t, { held: [new Installed()] });
 
   // When
   await enterAddress(app, 'localhost');
@@ -805,7 +812,7 @@ test('Add a container installs Claude Code in the container by itself, as it com
 
 test("Add a container says why Claude Code couldn't be installed in the container, with a button that tries again", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app, events } = await addingContainer(t, { held: ['installed'] });
+  const { app, events } = await addingContainer(t, { held: [new Installed()] });
   events.failInstall(INSTALL_PROBLEM);
 
   // When
@@ -830,7 +837,7 @@ test('Add a container goes on to signing Claude in by itself, once Claude Code i
 
 test("Sign in with your browser opens Claude's page, and waits for you to sign in there", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await localContainer(t, { held: ['signed-in'] });
+  const { app } = await localContainer(t, { held: [new SignedIn()] });
 
   // When
   await app.click(SIGN_IN_BUTTON);
@@ -842,12 +849,12 @@ test("Sign in with your browser opens Claude's page, and waits for you to sign i
 
 test("Add a container ticks its last step off by itself, once you've signed in on Claude's page", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app, events } = await localContainer(t, { held: ['signed-in'] });
+  const { app, events } = await localContainer(t, { held: [new SignedIn()] });
   await app.click(SIGN_IN_BUTTON);
   await app.find({ selector: 'button', name: 'Open the page again' });
 
   // When
-  events.happen('signed-in');
+  events.happen(new SignedIn());
   await app.find({ name: 'Claude is signed in as you@example.com.' });
 
   // Then
@@ -925,7 +932,7 @@ test("a container's row opens New project in it, with the way back to where the 
 
 test('Add a container looks for a remote host as soon as it has its address, and waits for the container there', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await addingContainer(t, { held: ['command-ran'] });
+  const { app } = await addingContainer(t, { held: [new CommandRan()] });
 
   // When
   await enterAddress(app, 'build-box');
@@ -937,11 +944,11 @@ test('Add a container looks for a remote host as soon as it has its address, and
 
 test('Add a container connects to the container on a remote host by itself, once the command has run there', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app, events } = await remoteAddress(t, { held: ['command-ran'] });
+  const { app, events } = await remoteAddress(t, { held: [new CommandRan()] });
   await app.find({ name: 'Found' });
 
   // When
-  events.happen('command-ran');
+  events.happen(new CommandRan());
   await app.find(SIGN_IN_BUTTON);
 
   // Then
@@ -976,7 +983,7 @@ test('SSH host, in Add a container or host, goes on to Add a host once Container
 
 test('Add a host looks for the Linux host as soon as it has its address, and waits for the command to run there', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await hostsOn(t, { held: ['command-ran'] });
+  const { app } = await hostsOn(t, { held: [new CommandRan()] });
 
   // When
   await enterLinuxHost(app, 'build-box');
@@ -988,12 +995,12 @@ test('Add a host looks for the Linux host as soon as it has its address, and wai
 
 test('Add a host connects to the Linux host by itself, once the command has run there, installs Claude Code and goes on to signing Claude in', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app, events } = await hostsOn(t, { held: ['command-ran'] });
+  const { app, events } = await hostsOn(t, { held: [new CommandRan()] });
   await enterLinuxHost(app, 'build-box');
   await app.find({ name: 'Found' });
 
   // When
-  events.happen('command-ran');
+  events.happen(new CommandRan());
   await app.find(SIGN_IN_BUTTON);
 
   // Then
@@ -1169,7 +1176,7 @@ test("a message in a chat in a container where Claude is signed in gets Claude's
 
 test('a message in a chat in a container without Claude Code ends in a card that shows it being installed there', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await addingContainer(t, { claude: [TURN], held: ['installed'] });
+  const { app } = await addingContainer(t, { claude: [TURN], held: [new Installed()] });
   await enterAddress(app, 'localhost');
   await app.click({ selector: 'button', name: 'Sign in later' });
   await createSite(app);
@@ -1184,7 +1191,7 @@ test('a message in a chat in a container without Claude Code ends in a card that
 
 test("Install Claude Code, in a chat's card, installs it in the container and goes on to signing Claude in", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app, events } = await addingContainer(t, { claude: [TURN], held: ['installed'] });
+  const { app, events } = await addingContainer(t, { claude: [TURN], held: [new Installed()] });
   events.failInstall(INSTALL_PROBLEM);
   await enterAddress(app, 'localhost');
   await app.find(TRY_AGAIN);
@@ -1192,7 +1199,7 @@ test("Install Claude Code, in a chat's card, installs it in the container and go
   await createSite(app);
   await app.send('How does the site build?');
   await app.find({ name: 'Install Claude Code on localhost' });
-  events.happen('installed');
+  events.happen(new Installed());
 
   // When
   await app.click(INSTALL_BUTTON);
@@ -1243,7 +1250,7 @@ test("Skills in the + menu of a session in a container is disabled, as it's only
 
 test("a message in a chat in a container where Claude isn't signed in ends in a card that signs it in there", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await localContainer(t, { claude: [TURN], held: ['signed-in'] });
+  const { app } = await localContainer(t, { claude: [TURN], held: [new SignedIn()] });
   await app.click({ selector: 'button', name: 'Sign in later' });
   await createSite(app);
 
@@ -1263,7 +1270,7 @@ test("the message goes again by itself, once you've signed Claude in from the ch
   await app.find({ selector: 'button', name: 'Open the page again' });
 
   // When
-  events.happen('signed-in');
+  events.happen(new SignedIn());
   await app.find({ name: REPLY });
 
   // Then

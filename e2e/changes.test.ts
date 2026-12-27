@@ -61,7 +61,7 @@ const ROTA = [
 
 // The text of rota.md without the lines that start with mark: as it is, without what Claude
 // adds, or as Claude writes it, without what Claude deletes.
-function rotaWithout(mark: '+' | '-') {
+function rotaWithout(mark: string) {
   return ROTA.filter((line) => !line.startsWith(mark))
     .map((line) => `${line.slice(1)}\n`)
     .join('');

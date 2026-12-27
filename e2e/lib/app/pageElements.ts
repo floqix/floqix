@@ -20,10 +20,12 @@ export class PageElements {
     const shows = (element: Element) => {
       const box = element.getBoundingClientRect();
       if (box.width === 0 || box.height === 0) return false;
-      for (let node: Element | null = element; node; node = node.parentElement) {
+      const hides = (node: Element) => {
         const style = getComputedStyle(node);
-        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
-      }
+        return style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0';
+      };
+      if (hides(element)) return false;
+      for (let node = element.parentElement; node; node = node.parentElement) if (hides(node)) return false;
       return true;
     };
     // The names element goes by: its text as it shows, and its aria-label, title,

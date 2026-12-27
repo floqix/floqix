@@ -69,7 +69,7 @@ async function longMessage(t: TestContext) {
 
 test("a message gets Claude's reply, under how long Claude worked, and the session takes its name", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await AppFolders.make(t).startApp({ claude: true });
+  const app = await AppFolders.make(t).startApp({ summingClaude: true });
 
   // When
   await app.send('Sum up notes.txt');
@@ -82,7 +82,7 @@ test("a message gets Claude's reply, under how long Claude worked, and the sessi
 
 test('the steps Claude took open under how long it worked, each onto what it did', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await AppFolders.make(t).startApp({ claude: true });
+  const app = await AppFolders.make(t).startApp({ summingClaude: true });
   await app.send('Sum up notes.txt');
   await app.find({ pattern: /^The Elm Street community garden/ });
 

@@ -211,7 +211,7 @@ test("a message in a project whose folder has gone says so, as claude can't star
   // Given
   const folders = AppFolders.make(t);
   folders.sessions({ tabs: [{ id: 1, title: 'Session 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Gone', path: '/no-such-folder', open: true }], nextProjectId: 2 });
-  const app = await folders.startApp({ claude: true });
+  const app = await folders.startApp({ summingClaude: true });
 
   // When
   await app.send('Sum up notes.txt');

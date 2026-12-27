@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
+import { RightButton } from './lib/app/mouse-buttons/rightButton.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
@@ -69,7 +70,7 @@ test("a session's right-click menu offers Rename and Delete session", { timeout:
   const app = await sessions(t, ['Session 2']);
 
   // When
-  await app.click(sessionRow('Session 1'), { button: 'right' });
+  await app.click(sessionRow('Session 1'), { button: new RightButton() });
   await app.find({ selector: '[role="menuitem"]', name: 'Delete session' });
 
   // Then
@@ -79,7 +80,7 @@ test("a session's right-click menu offers Rename and Delete session", { timeout:
 test("Rename turns a session's title into a field, which keeps a new name on Enter", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await sessions(t, ['Session 2']);
-  await app.click(sessionRow('Session 1'), { button: 'right' });
+  await app.click(sessionRow('Session 1'), { button: new RightButton() });
   await app.click({ selector: '[role="menuitem"]', name: 'Rename Session 1' });
   await app.find({ selector: 'input' });
   await app.type('Watering rota');

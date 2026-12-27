@@ -208,7 +208,7 @@ function pill(name: string) {
 // The page of T-1, a task for Garden that Claude hasn't started on, in an app whose mock
 // claude says that Garden has the skills, MCP servers and plugin above.
 async function wateringTask(t: TestContext): Promise<App> {
-  const app = await garden(t, GARDEN_TASKS, [], GARDEN_CUSTOMIZATIONS).startApp({ claude: true });
+  const app = await garden(t, GARDEN_TASKS, [], GARDEN_CUSTOMIZATIONS).startApp({ summingClaude: true });
   await app.click(TASKS_ROW);
   await app.click(taskName('Water the new beds'));
   await app.waitForFocus(DESCRIPTION);
@@ -1114,7 +1114,7 @@ test("Open session on a task's page opens the session Claude picked it up in", {
 
 test("picking a new task's project names the skills, MCP servers and plugins it gives Claude", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await garden(t, [], [], GARDEN_CUSTOMIZATIONS).startApp({ claude: true });
+  const app = await garden(t, [], [], GARDEN_CUSTOMIZATIONS).startApp({ summingClaude: true });
 
   // When
   await writeTask(app);
@@ -1171,7 +1171,7 @@ test("clicking one of a project's MCP servers says what it runs, and a plugin, w
 test('the names you fold away under a project stay folded when the app starts again', { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = garden(t, GARDEN_TASKS, [], GARDEN_CUSTOMIZATIONS);
-  const first = await folders.startApp({ claude: true });
+  const first = await folders.startApp({ summingClaude: true });
   await first.click(TASKS_ROW);
   await first.click(taskName('Water the new beds'));
   await first.click(GARDEN_COUNTS);
@@ -1179,7 +1179,7 @@ test('the names you fold away under a project stay folded when the app starts ag
   await first.close();
 
   // When
-  const again = await folders.startApp({ claude: true });
+  const again = await folders.startApp({ summingClaude: true });
   await again.click(TASKS_ROW);
   await again.click(taskName('Water the new beds'));
   await again.waitForFocus(DESCRIPTION);
@@ -1194,7 +1194,7 @@ test('a project with more than nine skills shows the rest once you ask for them'
   const names = ['book-a-visit', 'check-the-greenhouse-heating', 'compost-rota', 'draw-a-planting-plan', 'find-volunteers', 'label-seedlings', 'order-seeds', 'plan-the-open-day', 'rotate-crops', 'sharpen-tools', 'water-beds', 'write-newsletter'];
   const server = 'soil-moisture-sensors-in-the-greenhouse-and-the-beds-by-the-shed-and-the-gate';
   const files = names.reduce((all, name) => ({ ...all, ...skillFile(name, 'What it does.') }), { '.mcp.json': JSON.stringify({ mcpServers: { [server]: { command: 'sensors' } } }) });
-  const app = await garden(t, GARDEN_TASKS, [], files).startApp({ claude: true });
+  const app = await garden(t, GARDEN_TASKS, [], files).startApp({ summingClaude: true });
   await app.click(TASKS_ROW);
   await app.click(taskName('Water the new beds'));
   await app.waitForFocus(DESCRIPTION);
@@ -1209,7 +1209,7 @@ test('a project with more than nine skills shows the rest once you ask for them'
 
 test("the page of a task that Claude has started on doesn't name what its project gives Claude", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await garden(t, GARDEN_TASKS, [], GARDEN_CUSTOMIZATIONS).startApp({ claude: true });
+  const app = await garden(t, GARDEN_TASKS, [], GARDEN_CUSTOMIZATIONS).startApp({ summingClaude: true });
   await app.click(TASKS_ROW);
 
   // When
@@ -1306,7 +1306,7 @@ test("an image pasted into a new task's description shows over it", { timeout: T
   await writeTask(app);
 
   // When
-  await app.pasteImage(DESCRIPTION, 'beds.png', RampImage.png('up'));
+  await app.pasteImage(DESCRIPTION, 'beds.png', RampImage.up());
   await app.find(imageTile('beds.png'));
   await app.find({ pattern: SKILLS_READ });
 
@@ -1317,8 +1317,8 @@ test("an image pasted into a new task's description shows over it", { timeout: T
 test("images are picked with the + and dropped on a task's page, which says what it couldn't add", { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = garden(t, GARDEN_TASKS);
-  const plan = folders.write(['files', 'bed-plan.png'], RampImage.png('up'));
-  const shed = folders.write(['files', 'shed.png'], RampImage.png('down'));
+  const plan = folders.writeBytes(['files', 'bed-plan.png'], RampImage.up());
+  const shed = folders.writeBytes(['files', 'shed.png'], RampImage.down());
   const rota = folders.write(['files', 'rota.md'], '# Hose rota');
   const app = await folders.startApp();
   await app.click(TASKS_ROW);
@@ -1340,7 +1340,7 @@ test("clicking a task's image shows it large", { timeout: TIMEOUT }, async (t) =
   // Given
   const app = await garden(t).startApp();
   await writeTask(app);
-  await app.pasteImage(DESCRIPTION, 'beds.png', RampImage.png('up'));
+  await app.pasteImage(DESCRIPTION, 'beds.png', RampImage.up());
 
   // When
   await app.click(imageTile('beds.png'));
@@ -1355,7 +1355,7 @@ test("a task's images go to Claude with the message that starts it", { timeout: 
   // Given
   const app = await garden(t).startApp({ claude: [WATERING] });
   await writeTask(app);
-  await app.pasteImage(DESCRIPTION, 'beds.png', RampImage.png('up'));
+  await app.pasteImage(DESCRIPTION, 'beds.png', RampImage.up());
 
   // When
   await app.click({ selector: 'button', name: 'Create and start' });
