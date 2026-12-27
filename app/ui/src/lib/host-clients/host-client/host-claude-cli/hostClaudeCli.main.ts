@@ -312,10 +312,9 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     const server = this.server;
     if (!server || !this.started || server.isClosed()) return;
     for (const each of this.inputs.takeUnsent()) {
-      const sent =
-        'end' in each
-          ? server.request('end', { process: this.name, input: each.input })
-          : server.request('write', { process: this.name, input: each.input, data: each.data, message: each.message });
+      const sent = HostInputs.isWrite(each)
+        ? server.request('write', { process: this.name, input: each.input, data: each.data, message: each.message })
+        : server.request('end', { process: this.name, input: each.input });
       sent.then(
         () => this.inputs.confirm(each.input),
         () => {

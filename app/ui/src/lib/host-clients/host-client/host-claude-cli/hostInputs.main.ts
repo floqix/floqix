@@ -5,10 +5,9 @@
 // confirmed it. A connection can drop before the answer to an input comes, so each time
 // the app connects again, it sends every input the host hasn't confirmed again, which the
 // host server writes once.
-
-// An input: text written to claude (data), with whether it's a message to Claude (message), or
-// the end of what's written (end), with its sequence number.
-export type HostInput = { input: number; data: string; message?: true } | { input: number; end: true };
+import type { EndHostInput } from './interfaces/EndHostInput.main.ts';
+import type { HostInput } from './interfaces/HostInput.main.ts';
+import type { WriteHostInput } from './interfaces/WriteHostInput.main.ts';
 
 export class HostInputs {
   // The inputs the host hasn't confirmed, the first written first.
@@ -35,15 +34,22 @@ export class HostInputs {
     return [...this.unconfirmed];
   }
 
+  // Whether input is text written to claude, rather than the end of what's written.
+  static isWrite(input: HostInput): input is WriteHostInput {
+    return !('end' in input);
+  }
+
   // Adds text written to claude (data), as a message to Claude or not (message), after the
   // inputs before it.
   addData(data: string, message = false) {
-    this.unconfirmed.push({ input: this.nextNumber++, data, ...(message ? { message } : {}) });
+    const written: WriteHostInput = { input: this.nextNumber++, data, ...(message ? { message } : {}) };
+    this.unconfirmed.push(written);
   }
 
   // Adds the end of what's written to claude, after the inputs before it.
   addEnd() {
-    this.unconfirmed.push({ input: this.nextNumber++, end: true });
+    const end: EndHostInput = { input: this.nextNumber++, end: true };
+    this.unconfirmed.push(end);
   }
 
   // The inputs the host hasn't confirmed that haven't been sent on the connection the app
