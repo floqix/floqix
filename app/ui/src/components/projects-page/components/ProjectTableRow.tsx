@@ -25,7 +25,7 @@ interface ProjectTableRowProps {
   hostStatus?: HostStatus;
   onNewSession: () => void;
   onRename: (name: string) => void;
-  onSaveSettings: (settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
+  onSaveSettings: (settings: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>) => void;
   onDelete: () => void;
 }
 
@@ -50,7 +50,7 @@ export function ProjectTableRow({ listing, showsHost, hostStatus, onNewSession, 
     setRenaming(false);
   }
 
-  function handleSaveSettings(settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) {
+  function handleSaveSettings(settings: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>) {
     onSaveSettings(settings);
   }
 
@@ -92,7 +92,7 @@ export function ProjectTableRow({ listing, showsHost, hostStatus, onNewSession, 
           <span className="flex justify-end">
             <ProjectActions
               project={project}
-              host={host?.name}
+              host={host}
               hasWorktrees={hasWorktrees}
               inTable
               onNewSession={handleNewSession}

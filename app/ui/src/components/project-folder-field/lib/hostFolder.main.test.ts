@@ -1,13 +1,13 @@
-// Tests for how New project takes the folder of a project on a Linux host
+// Tests for how a project's Folder field takes the folder of a project on a host
 // (hostFolder.main.ts): its absolute path there, typed in, which the host server says is
 // there or not. A mock host server answers, which says what's at a path as the real one does
 // (see CheckFolderMockRequestHandler, and the host server's own tests of checkFolder), on
 // any system the tests run on.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { TestHostClient } from '../../../../../../../lib/host-clients/host-client/testHostClient.main.ts';
-import { MockAccount } from '../../../../../../../lib/mockAccount.main.ts';
-import { MockHostServer } from '../../../../../../../lib/mock-host-server/mockHostServer.main.ts';
+import { TestHostClient } from '../../../lib/host-clients/host-client/testHostClient.main.ts';
+import { MockAccount } from '../../../lib/mockAccount.main.ts';
+import { MockHostServer } from '../../../lib/mock-host-server/mockHostServer.main.ts';
 import { HostFolder } from './hostFolder.main.ts';
 
 // The app's client of a mock host whose host server is from before it could say what's at a

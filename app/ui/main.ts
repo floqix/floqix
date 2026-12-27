@@ -33,7 +33,7 @@ import './src/components/claude-input/components/chat-side-panel/components/arti
 import './src/components/claude-input/components/chat-side-panel/components/chat-performance/ChatPerformance.main.ts';
 import './src/components/common/copy-button/CopyButton.main.ts';
 import './src/components/performance-monitor/PerformanceMonitor.main.ts';
-import './src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.main.ts';
+import './src/components/project-folder-field/ProjectFolderField.main.ts';
 import './src/components/host-setup-steps/HostSetupSteps.main.ts';
 import './src/components/hosts-page/components/update-host-dialog/UpdateHostDialog.main.ts';
 import './src/components/skills-page/SkillsPage.main.ts';

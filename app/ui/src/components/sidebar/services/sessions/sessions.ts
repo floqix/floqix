@@ -295,10 +295,11 @@ export class Sessions {
     return this.now.projects.find((project) => project.id === tab.projectId);
   };
 
-  // The folder a tab's chat works in: a fork's own, or its project's, or undefined for a
-  // tab in no project, whose chat works where the app started.
+  // The folder a tab's chat works in: a fork's own, or the one its project had when the tab
+  // was made, or its project's, or undefined for a tab in no project, whose chat works where
+  // the app started.
   readonly folderOf = (tab: Tab) => {
-    return tab.folder ?? this.projectOf(tab)?.path;
+    return tab.folder ?? tab.projectFolder ?? this.projectOf(tab)?.path;
   };
 
   // The host a tab's chat runs on, as its project is on it, or undefined for the local
@@ -344,7 +345,8 @@ export class Sessions {
   // its own, made first, with the files of that folder as they are now (see Worktrees.make
   // in app/host/src/worktrees/worktrees.ts), so the fork and the tab never change each other's
   // files; and its Claude is told the folders the conversation worked in before
-  // (formerFolders). Otherwise the fork works in the tab's folder too. Its chat starts from
+  // (formerFolders). Otherwise the fork works in the tab's folder too, the one it kept from
+  // before its project's folder changed included. Its chat starts from
   // chat, which is saved for it first. Resolves with what kept the fork from opening
   // ({ error }), such as a host that's offline, or with {}.
   readonly forkTab = async (id: number, chat: Chat): Promise<ForkResult> => {
@@ -358,9 +360,9 @@ export class Sessions {
       if (made.folder !== undefined) ForkWorktrees.remove(made.folder, hostId);
       return {};
     }
-    const { folder, formerFolders } =
-      made.folder === undefined ? source : { folder: made.folder, formerFolders: [...(source.formerFolders ?? []), made.from] };
-    const tab: Tab = { ...this.items.newTab(source.projectId), title: ItemName.from(`Fork of ${source.title}`), folder, formerFolders };
+    const { folder, formerFolders, projectFolder } =
+      made.folder === undefined ? source : { folder: made.folder, formerFolders: [...(source.formerFolders ?? []), made.from], projectFolder: undefined };
+    const tab: Tab = { ...this.items.newTab(source.projectId), title: ItemName.from(`Fork of ${source.title}`), folder, formerFolders, projectFolder };
     this.store.saveChat(tab.id, chat);
     this.change({
       tabs: TabList.withTabUnder(this.now.tabs, id, tab),
@@ -605,16 +607,21 @@ export class Sessions {
     });
   };
 
-  // What you save in the settings of the project with the ID id: its name, and the most of
-  // its sessions that may run at the same time (maxConcurrentSessions), or undefined for any
-  // number. It applies at once: those in line run while there's room for them, and none that
-  // runs is stopped (see ConcurrencyLimit).
-  readonly saveProjectSettings = (id: number, { name, maxConcurrentSessions }: Pick<Project, 'name' | 'maxConcurrentSessions'>) => {
+  // What you save in the settings of the project with the ID id: its name, the folder its
+  // sessions start in (path), and the most of its sessions that may run at the same time
+  // (maxConcurrentSessions), or undefined for any number. The limit applies at once: those in
+  // line run while there's room for them, and none that runs is stopped (see
+  // ConcurrencyLimit). A new folder is for the sessions made from now on, as the user asked:
+  // those it has keep working in the folder they had, as their conversations are there.
+  readonly saveProjectSettings = (id: number, { name, path, maxConcurrentSessions }: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>) => {
     const title = ItemName.from(name);
+    const before = this.now.projects.find((project) => project.id === id);
+    if (!before) return;
     this.change({
       projects: this.now.projects.map((project) =>
-        project.id === id ? { ...project, name: title || project.name, maxConcurrentSessions } : project,
+        project === before ? { ...project, name: title || project.name, path, maxConcurrentSessions } : project,
       ),
+      tabs: path === before.path ? this.now.tabs : TabList.withProjectFolderKept(this.now.tabs, id, before.path),
     });
   };
 
