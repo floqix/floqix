@@ -26,8 +26,8 @@ export class ListReader<T> {
     return item;
   }
 
-  // The next item, without reading past it, or undefined when none is left.
-  peek(): T | undefined {
+  // The next item, without reading past it, or nothing when none is left.
+  peek() {
     return this.hasNext() ? this.items[this.at] : undefined;
   }
 
