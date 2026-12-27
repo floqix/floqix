@@ -78,7 +78,7 @@ test('a task goes to the project Claude names, in capitals or not, or to none', 
   });
 
   // Then
-  assert.deepEqual(projects, [2, null]);
+  assert.deepEqual(projects, [2, undefined]);
 });
 
 test('in a session that works on a task, Claude changes that one without its ID', () => {

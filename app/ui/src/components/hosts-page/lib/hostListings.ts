@@ -31,7 +31,7 @@ export class HostListings {
       where: 'Where Floqix runs',
       status: statusOf(LocalMachine.ID),
       projects: localProjects,
-      sessions: tabs.filter((tab) => tab.projectId == null || localProjects.some((project) => project.id === tab.projectId)),
+      sessions: tabs.filter((tab) => tab.projectId === undefined || localProjects.some((project) => project.id === tab.projectId)),
     };
     return [
       local,

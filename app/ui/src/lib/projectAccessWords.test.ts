@@ -17,13 +17,13 @@ const PROJECTS: Project[] = [
 ];
 
 // The words for the sessions in the project whose ID is readerId reading those in projectId's.
-function words(readerId: number | null, projectId: number | null) {
+function words(readerId?: number, projectId?: number) {
   return new ProjectAccessWords({ readerId, projectId }, PROJECTS, HOSTS);
 }
 
 test('the question names both projects, and the host of the one that would be read', () => {
   // Given
-  const each = [words(1, 2), words(2, 1), words(null, 3), words(3, null)];
+  const each = [words(1, 2), words(2, 1), words(undefined, 3), words(3)];
 
   // When
   const questions = each.map((access) => access.question());
@@ -39,7 +39,7 @@ test('the question names both projects, and the host of the one that would be re
 
 test('once allowed, it says the same as a statement', () => {
   // Given
-  const each = [words(1, 2), words(null, 1)];
+  const each = [words(1, 2), words(undefined, 1)];
 
   // When
   const allowed = each.map((access) => access.allowed());
@@ -50,7 +50,7 @@ test('once allowed, it says the same as a statement', () => {
 
 test('where the sessions that read run says where what they read goes, on a host', () => {
   // Given
-  const each = [words(1, 2), words(2, 1), words(3, 1), words(null, 1)];
+  const each = [words(1, 2), words(2, 1), words(3, 1), words(undefined, 1)];
 
   // When
   const where = each.map((access) => access.whereItGoes());
