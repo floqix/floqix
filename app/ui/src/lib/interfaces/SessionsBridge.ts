@@ -3,6 +3,7 @@ import type { SavedTabs } from './SavedTabs.ts';
 import type { Chat } from './Chat.ts';
 import type { ProjectAccess } from './ProjectAccess.ts';
 import type { Task } from './Task.ts';
+import type { TaskContents } from './TaskContents.ts';
 
 // The sessions, kept in the app's data folder so they're there again after the app
 // restarts (see sessionStore.main.ts). Claude's tools change what's saved too, and the page is
@@ -20,7 +21,7 @@ export interface SessionsBridge {
   deleteChat(id: number): Promise<void>;
   // Calls listener each time Claude changes a task, with the task's ID and what it changed of
   // it, such as its status. It returns a function that stops the calls.
-  onTaskChanged(listener: (taskId: number, changes: Partial<Omit<Task, 'id'>>, number: number) => void): () => void;
+  onTaskChanged(listener: (taskId: number, changes: Partial<TaskContents>, number: number) => void): () => void;
   // Calls listener each time Claude creates a task, with the task. It returns a function that
   // stops the calls.
   onTaskCreated(listener: (task: Task, number: number) => void): () => void;

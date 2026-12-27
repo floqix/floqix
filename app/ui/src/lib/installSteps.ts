@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { InstallStage, SignInState } from './bridge.ts';
+import type { InstallStagesWords } from './interfaces/InstallStagesWords.ts';
 import type { SetupStep } from './interfaces/SetupStep.ts';
 
 // The steps of installing Claude Code on a container or an SSH host, as Add a container, Add a
@@ -14,7 +15,7 @@ export class InstallSteps {
 
   // Each stage's line before it starts, while it runs and once it's done, and the command it
   // runs, where it runs one of its own.
-  private static readonly WORDS: Record<InstallStage, { pending: string; running: string; done: string; command?: string }> = {
+  private static readonly WORDS: InstallStagesWords = {
     installer: {
       pending: "Download Anthropic's installer",
       running: "Downloading Anthropic's installer",
