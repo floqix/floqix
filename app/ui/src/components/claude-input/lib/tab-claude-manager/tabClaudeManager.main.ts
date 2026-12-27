@@ -11,7 +11,7 @@
 // text box offers (commandsOf), and of a session on a task that has none yet (customizationsForTask).
 import path from 'node:path';
 import { app } from 'electron';
-import type { ArtifactRunEvent, BusyRunEvent } from '../../../../lib/bridge.ts';
+import type { ArtifactRunEvent, BusyRunEvent, SlashCommandsLookup } from '../../../../lib/bridge.ts';
 import { AllSessions } from '../../../../lib/allSessions.main.ts';
 import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
@@ -148,12 +148,12 @@ export class TabClaudeManager {
 
   // The slash commands the chat of the tab with the ID tabId has, for the text box's menu,
   // working in the folder cwd, on host when the session is on one: those its claude last said
-  // it has, or until it has, those a claude started only to say would have (see
-  // SlashCommandLookup).
-  static commandsOf(tabId: number, cwd?: string, host?: HostClient) {
+  // it has, or until it has, those a claude started only to say would have, left out when it
+  // couldn't say (see SlashCommandLookup).
+  static async commandsOf(tabId: number, cwd?: string, host?: HostClient): Promise<SlashCommandsLookup> {
     const known = TabClaudeManager.of(tabId)?.commands();
-    if (known) return Promise.resolve(known);
-    return SlashCommandLookup.list(`commands${tabId}`, TabClaudeManager.skillsFolderOf(tabId), cwd, host).then((commands) => commands ?? []);
+    const commands = known ?? (await SlashCommandLookup.list(`commands${tabId}`, TabClaudeManager.skillsFolderOf(tabId), cwd, host));
+    return commands ? { commands } : {};
   }
 
   // What Claude would have in a session that works on a task, for the task's page (see
