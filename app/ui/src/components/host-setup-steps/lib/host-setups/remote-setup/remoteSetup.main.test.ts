@@ -10,6 +10,16 @@ import { SetupTestClock } from '../setupTestClock.main.ts';
 import { ToldStates } from '../toldStates.main.ts';
 import { RemoteSetup } from './remoteSetup.main.ts';
 import { ScriptedHost } from './scriptedHost.main.ts';
+import { ClosedPort } from './port-answer/closedPort.main.ts';
+import { NoAnswer } from './port-answer/noAnswer.main.ts';
+import { OpenPort } from './port-answer/openPort.main.ts';
+import { UnresolvedHostname } from './port-answer/unresolvedHostname.main.ts';
+import { DroppedOutcome } from './connect-outcome/droppedOutcome.main.ts';
+import { RefusedOutcome } from './connect-outcome/refusedOutcome.main.ts';
+import { CodeExpiredOutcome } from './connect-outcome/codeExpiredOutcome.main.ts';
+import { UnknownHostOutcome } from './connect-outcome/unknownHostOutcome.main.ts';
+import { FailedOutcome } from './connect-outcome/failedOutcome.main.ts';
+import { PairedOutcome } from './connect-outcome/pairedOutcome.main.ts';
 
 const REACH = 'claude@my-pc:2222 ssh-ed25519 AAAA';
 
@@ -25,7 +35,7 @@ function setupWith(t: TestContext, host: ScriptedHost) {
 test('connects by itself once the container is up, saying what it finds until then', async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.looks = ['no-answer', 'port-closed', 'port-closed', 'open'];
+  host.looks = [new NoAnswer(), new ClosedPort(), new ClosedPort(), new OpenPort()];
   const { clock, setup, told } = setupWith(t, host);
 
   // When
@@ -46,7 +56,7 @@ test('connects by itself once the container is up, saying what it finds until th
 test("says when it couldn't resolve the hostname, and goes on looking", async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.looks = ['unresolved'];
+  host.looks = [new UnresolvedHostname()];
   const { clock, setup, told } = setupWith(t, host);
   void setup.run();
 
@@ -54,13 +64,13 @@ test("says when it couldn't resolve the hostname, and goes on looking", async (t
   await clock.pass(5000);
 
   // Then
-  assert.deepEqual({ last: told.last(), looks: host.asked.length }, { last: { step: 'look', found: 'unresolved' }, looks: 4 });
+  assert.deepEqual({ last: told.last(), looks: host.lookedAt.length }, { last: { step: 'look', found: 'unresolved' }, looks: 4 });
 });
 
 test('goes on looking for as long as it takes', async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.looks = [...Array.from({ length: 2400 }, () => 'no-answer' as const), 'open'];
+  host.looks = [...Array.from({ length: 2400 }, () => new NoAnswer()), new OpenPort()];
   const { clock, setup, told } = setupWith(t, host);
 
   // When
@@ -75,7 +85,7 @@ test('goes on looking for as long as it takes', async (t) => {
 test('takes a connection that drops for a container still starting, and tries again', async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.pairings = [{ kind: 'dropped' }, { kind: 'dropped' }, { kind: 'paired', reach: REACH, user: 'claude' }];
+  host.pairings = [new DroppedOutcome(), new DroppedOutcome(), new PairedOutcome(REACH, 'claude')];
   const { clock, setup, told } = setupWith(t, host);
 
   // When
@@ -90,7 +100,7 @@ test('takes a connection that drops for a container still starting, and tries ag
 test("says that something else is there once the connection has dropped for longer than the container takes to start", async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.pairings = [{ kind: 'dropped' }];
+  host.pairings = [new DroppedOutcome()];
   const { clock, setup, told } = setupWith(t, host);
   void setup.run();
 
@@ -104,7 +114,7 @@ test("says that something else is there once the connection has dropped for long
 test("says that what's there hasn't authorized the app's key, and pairs once the command has run there", async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.pairings = [{ kind: 'refused' }, { kind: 'refused' }, { kind: 'paired', reach: REACH, user: 'claude' }];
+  host.pairings = [new RefusedOutcome(), new RefusedOutcome(), new PairedOutcome(REACH, 'claude')];
   const { clock, setup, told } = setupWith(t, host);
 
   // When
@@ -124,7 +134,7 @@ test("says that what's there hasn't authorized the app's key, and pairs once the
 test('waits longer between attempts where it was refused, as an SSH server stops accepting connections from an address that fails often', async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.pairings = [{ kind: 'refused' }];
+  host.pairings = [new RefusedOutcome()];
   const { clock, setup } = setupWith(t, host);
   void setup.run();
 
@@ -141,7 +151,7 @@ test('waits longer between attempts where it was refused, as an SSH server stops
 test("goes on saying that the command's code has expired, which the container says only once", async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.pairings = [{ kind: 'code-expired' }, { kind: 'refused' }];
+  host.pairings = [new CodeExpiredOutcome(), new RefusedOutcome()];
   const { clock, setup, told } = setupWith(t, host);
   void setup.run();
 
@@ -155,8 +165,8 @@ test("goes on saying that the command's code has expired, which the container sa
 test('forgets why it was refused once the container is gone, as when the command recreates it', async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.looks = ['open', 'port-closed', 'open'];
-  host.pairings = [{ kind: 'code-expired' }, { kind: 'dropped' }, { kind: 'paired', reach: REACH, user: 'claude' }];
+  host.looks = [new OpenPort(), new ClosedPort(), new OpenPort()];
+  host.pairings = [new CodeExpiredOutcome(), new DroppedOutcome(), new PairedOutcome(REACH, 'claude')];
   const { clock, setup, told } = setupWith(t, host);
 
   // When
@@ -178,8 +188,8 @@ test('forgets why it was refused once the container is gone, as when the command
 test('connects to a host that still knows the app without pairing with it, once it answers', async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.looks = ['no-answer', 'open'];
-  host.reconnections = [{ kind: 'dropped' }, { kind: 'paired', reach: REACH }];
+  host.looks = [new NoAnswer(), new OpenPort()];
+  host.reconnections = [new DroppedOutcome(), new PairedOutcome(REACH)];
   const { clock, setup, told } = setupWith(t, host);
 
   // When
@@ -194,13 +204,13 @@ test('connects to a host that still knows the app without pairing with it, once 
     { step: 'pair' },
     { step: 'connected', reach: REACH, user: undefined },
   ];
-  assert.deepEqual({ told: told.all, pairings: host.times('pair') }, { told: states, pairings: 0 });
+  assert.deepEqual({ told: told.all, pairings: host.pairedAt.length }, { told: states, pairings: 0 });
 });
 
 test("doesn't pair where the app's key is refused, as each log in that fails has an SSH server refuse the app for longer", async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.reconnections = [{ kind: 'refused' }, { kind: 'refused' }, { kind: 'paired', reach: REACH }];
+  host.reconnections = [new RefusedOutcome(), new RefusedOutcome(), new PairedOutcome(REACH)];
   const { clock, setup, told } = setupWith(t, host);
 
   // When
@@ -210,13 +220,13 @@ test("doesn't pair where the app's key is refused, as each log in that fails has
 
   // Then
   const expected = { steps: ['look', 'pair', 'look', 'connected'], reconnections: 3, pairings: 0 };
-  assert.deepEqual({ steps: told.steps(), reconnections: host.times('reconnect'), pairings: host.times('pair') }, expected);
+  assert.deepEqual({ steps: told.steps(), reconnections: host.reconnectedAt.length, pairings: host.pairedAt.length }, expected);
 });
 
 test('pairs with a host that proves another key than the one the app has, which it tries once', async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.pairings = [{ kind: 'refused' }, { kind: 'refused' }, { kind: 'paired', reach: REACH, user: 'claude' }];
+  host.pairings = [new RefusedOutcome(), new RefusedOutcome(), new PairedOutcome(REACH, 'claude')];
   const { clock, setup, told } = setupWith(t, host);
 
   // When
@@ -226,15 +236,15 @@ test('pairs with a host that proves another key than the one the app has, which 
 
   // Then
   const expected = { last: 'connected', reconnections: 1, pairings: 3 };
-  assert.deepEqual({ last: told.last()?.step, reconnections: host.times('reconnect'), pairings: host.times('pair') }, expected);
+  assert.deepEqual({ last: told.last()?.step, reconnections: host.reconnectedAt.length, pairings: host.pairedAt.length }, expected);
 });
 
 test('tries the key the app has again once something else answers there', async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.looks = ['open', 'port-closed', 'open'];
-  host.reconnections = [{ kind: 'unknown' }, { kind: 'paired', reach: REACH }];
-  host.pairings = [{ kind: 'refused' }];
+  host.looks = [new OpenPort(), new ClosedPort(), new OpenPort()];
+  host.reconnections = [new UnknownHostOutcome(), new PairedOutcome(REACH)];
+  host.pairings = [new RefusedOutcome()];
   const { clock, setup, told } = setupWith(t, host);
 
   // When
@@ -243,14 +253,14 @@ test('tries the key the app has again once something else answers there', async 
   await running;
 
   // Then
-  assert.deepEqual({ last: told.last()?.step, pairings: host.times('pair') }, { last: 'connected', pairings: 1 });
+  assert.deepEqual({ last: told.last()?.step, pairings: host.pairedAt.length }, { last: 'connected', pairings: 1 });
 });
 
 test('ends with what went wrong when trying again would change nothing', async (t) => {
   // Given
   const host = new ScriptedHost();
   const problem = { what: 'The container on my-pc is from a newer version of Floqix.', fix: 'Update Floqix, then try again.' };
-  host.pairings = [{ kind: 'failed', problem }];
+  host.pairings = [new FailedOutcome(problem)];
   const { setup, told } = setupWith(t, host);
 
   // When
@@ -263,11 +273,11 @@ test('ends with what went wrong when trying again would change nothing', async (
 test('stops looking, and tells nothing more, once it is stopped', async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.looks = ['no-answer'];
+  host.looks = [new NoAnswer()];
   const { clock, setup, told } = setupWith(t, host);
   const running = setup.run();
   await clock.pass(2000);
-  const before = { looks: host.asked.length, told: told.all.length };
+  const before = { looks: host.lookedAt.length, told: told.all.length };
 
   // When
   setup.stop();
@@ -275,5 +285,5 @@ test('stops looking, and tells nothing more, once it is stopped', async (t) => {
   await running;
 
   // Then
-  assert.deepEqual({ looks: host.asked.length, told: told.all.length }, before);
+  assert.deepEqual({ looks: host.lookedAt.length, told: told.all.length }, before);
 });

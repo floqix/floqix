@@ -2,7 +2,7 @@ import { useEffect, type Ref } from 'react';
 import { ClaudeSignInPanel } from '@/components/claude-sign-in-panel/ClaudeSignInPanel';
 import { LocalSetupSteps } from '@/components/local-setup-steps/LocalSetupSteps';
 import { SetupStepSummary } from '@/components/setup-step-summary/SetupStepSummary';
-import type { Host } from '@/lib/bridge';
+import type { HostAddress } from '@/lib/bridge';
 import { InstallSteps } from '@/lib/installSteps';
 import { HostSignIns } from '@/services/hostSignIns';
 import { AddressFields } from './components/AddressFields';
@@ -40,7 +40,7 @@ interface HostSetupStepsProps {
   run: HostSetupRun;
   hostId: number | undefined;
   addressRef?: Ref<HTMLInputElement>;
-  onReached: (host: Pick<Host, 'address' | 'reach' | 'linux'>) => number;
+  onReached: (host: HostAddress) => number;
 }
 
 export function HostSetupSteps({ run, hostId, addressRef, onReached }: HostSetupStepsProps) {

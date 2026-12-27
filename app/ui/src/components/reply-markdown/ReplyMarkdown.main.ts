@@ -2,9 +2,9 @@
 // link in one of Claude's replies points to, for the reply beside this file
 // (ReplyMarkdown.tsx), which asks through window.files (see preload.ts). main.ts opens
 // web and mail links.
-import { Bridge } from '../../../../../../lib/bridge/bridge.main.ts';
-import { Desktop } from '../../../../../../lib/desktop.main.ts';
-import { FileLinks } from '../../../../lib/fileLinks.main.ts';
+import { Bridge } from '../../lib/bridge/bridge.main.ts';
+import { Desktop } from '../../lib/desktop.main.ts';
+import { FileLinks } from '../../lib/fileLinks.main.ts';
 
 // Opens what link points to (see FileLinks.linkedFile), from folder, the folder Claude
 // works in, or for a chat in no project (null), the folder the app started in, where

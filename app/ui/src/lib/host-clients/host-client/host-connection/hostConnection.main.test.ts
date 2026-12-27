@@ -248,6 +248,30 @@ test('says once it has connected, to what waits for that', async (t) => {
   assert.equal(status, 'connected');
 });
 
+test('a wait for a while for the connection ends once it has connected', async (t) => {
+  // Given
+  const { connection } = await hostConnection(t);
+  const waiting = connection.untilConnectedWithin(60_000).then(() => connection.status());
+
+  // When
+  connection.connect();
+  const status = await waiting;
+
+  // Then
+  assert.equal(status, 'connected');
+});
+
+test('a wait for a while for the connection ends without one once the while is over', async (t) => {
+  // Given
+  const { connection } = await hostConnection(t);
+
+  // When
+  await connection.untilConnectedWithin(10);
+
+  // Then
+  assert.equal(connection.status(), 'offline');
+});
+
 test("moving to the host's new address keeps the app's processes there running", async (t) => {
   // Given
   const { server, connection, told } = await hostConnection(t);

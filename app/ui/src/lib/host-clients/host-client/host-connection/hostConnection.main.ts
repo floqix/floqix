@@ -173,6 +173,24 @@ export class HostConnection {
     });
   }
 
+  // Resolves once the app has a connection to the host, now or as the next one is made, or
+  // once ms have gone by without one, whichever comes first.
+  untilConnectedWithin(ms: number) {
+    return new Promise<void>((resolve) => {
+      if (this.server) return resolve();
+      const done = () => {
+        clearTimeout(timer);
+        this.statusListeners.delete(listener);
+        resolve();
+      };
+      const listener = (status: string) => {
+        if (status === 'connected') done();
+      };
+      const timer = setTimeout(done, ms);
+      this.statusListeners.add(listener);
+    });
+  }
+
   // Sends the host server a request (see HostServerConnection.request), and resolves with
   // its answer, or rejects with why it has none, such as that the host is offline, while
   // the app has no connection to it.
