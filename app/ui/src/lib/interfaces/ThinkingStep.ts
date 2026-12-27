@@ -1,7 +1,6 @@
+import type { WrittenStep } from './WrittenStep.ts';
+
 // The summary of Claude's thinking, when claude sends one.
-export interface ThinkingStep {
-  id: string;
+export interface ThinkingStep extends WrittenStep {
   type: 'thinking';
-  text: string;
-  parent?: string;
 }
