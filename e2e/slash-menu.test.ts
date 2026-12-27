@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
+import { InstalledClaude } from './lib/installedClaude.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 
@@ -112,4 +113,24 @@ test('Enter sends a message with a slash typed in front of it as it is, not as t
 
   // Then
   assert.deepEqual(await app.texts({ name: '/water the new beds', within: USER_MESSAGE }), ['/water the new beds']);
+});
+
+test('coming back to the text box reads the slash commands again when claude couldn’t say them', { timeout: TIMEOUT, skip: !InstalledClaude.CAN_INSTALL }, async (t) => {
+  // Given: a claude that fails as the text box first asks for the commands, and then works.
+  const folders = AppFolders.make(t);
+  InstalledClaude.installFailing(folders);
+  const app = await folders.startApp();
+  await app.click({ name: 'Prompt' });
+  await app.type('/comp');
+  await app.waitUntilGone({ name: 'Loading commands…' });
+  InstalledClaude.install(folders, [new Turn().reply('Done.').lines]);
+
+  // When: Tab leaves the text box, and a click comes back to it.
+  await app.press('Tab');
+  await app.click({ name: 'Prompt' });
+  await app.find({ selector: '[role="option"]' });
+  const [picked] = await app.texts({ selector: '[role="option"][aria-selected="true"]' });
+
+  // Then
+  assert.match(picked, /^\/compact/);
 });
