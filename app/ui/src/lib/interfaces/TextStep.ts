@@ -1,7 +1,6 @@
+import type { WrittenStep } from './WrittenStep.ts';
+
 // What Claude wrote between its tool calls.
-export interface TextStep {
-  id: string;
+export interface TextStep extends WrittenStep {
   type: 'text';
-  text: string;
-  parent?: string;
 }

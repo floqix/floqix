@@ -1,7 +1,7 @@
 // Tests for which change the side panel's Changes tab shows (latestChange.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { PermissionRequest } from '../../../../lib/bridge.ts';
+import type { PermissionAnswer, PermissionRequest } from '../../../../lib/bridge.ts';
 import type { AskedChange } from '../../../../lib/interfaces/AskedChange.ts';
 import type { ProposedChange } from '../../../../lib/interfaces/ProposedChange.ts';
 import { GivenAnswers } from '../givenAnswers.ts';
@@ -25,7 +25,8 @@ function notes(state: AskedChange['state']): AskedChange {
 
 // Your answer to NOTES, on its way to claude, and held until it's the session's turn to run.
 const ON_ITS_WAY = new GivenAnswers().sending([NOTES.id]);
-const HELD = new GivenAnswers().holding({ answer: { runId: 'run-1', requestId: NOTES.id, decision: 'allow' } });
+const ALLOWED: PermissionAnswer = { runId: 'run-1', requestId: NOTES.id, decision: 'allow' };
+const HELD = new GivenAnswers().holding({ answer: ALLOWED });
 
 test('the change that the permission prompt asks about waits for your answer', () => {
   // Given
