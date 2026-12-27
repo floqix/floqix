@@ -88,12 +88,12 @@ export class Turn {
     return this.appTool(id, request, 'report_artifact', artifact, 'Done: it is listed in the side panel beside the chat.');
   }
 
-  // A subagent in the background reporting what it made (artifact), as report has it, once the
-  // app has answered what the subagent asked, in the request with the ID asked, whatever else
-  // the turn waits on then. claude prints no more of its call than the request to the app,
-  // with the ID request.
+  // A subagent in the background reporting what it made (artifact), as report has it, as soon as
+  // the app has answered what the subagent asked in the step before, in the request with the ID
+  // asked, whatever else the turn waits on then. claude prints no more of its call than the
+  // request to the app, with the ID request.
   reportAfter(asked: string, request: string, artifact: object) {
-    this.lines.push({ at: this.at, line: this.appToolRequest(request, 'report_artifact', artifact), after: asked });
+    this.lines.push({ at: this.at - Turn.STEP, line: this.appToolRequest(request, 'report_artifact', artifact), after: asked });
     return this;
   }
 
