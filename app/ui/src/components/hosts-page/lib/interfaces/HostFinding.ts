@@ -5,7 +5,7 @@ import type { SetupStepState } from '../../../../lib/setupStepStyles.ts';
 // or it's being checked, or put right, now (running), and never done or needs, which only
 // setting a host up has.
 export interface HostFinding {
-  state: Exclude<Exclude<SetupStepState, 'done'>, 'needs'>;
+  state: SetupStepState;
   // The same in words, with what was found, such as how much of the disk is free.
   result: string;
   // How much is free of what it measures, and how much there is, in bytes.
