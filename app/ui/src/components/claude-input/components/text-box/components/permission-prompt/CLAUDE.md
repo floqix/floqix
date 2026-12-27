@@ -25,7 +25,8 @@ For a change to a file, the card shows only what would change in it, line by lin
 
 - `change.png`: a file that Claude writes again, with what changes in it (`e2e/screenshots/changes-prompt-win32.png`).
 - `diff-open.png`: the same one while its diff is open beside the chat (`e2e/screenshots/changes-beside-win32.png`).
-- `uncompared-change.png`: an edit whose text isn't in the file (`e2e/screenshots/changes-uncompared-win32.png`).
+- `uncompared-edit.png`: an edit whose text isn't in the file, so what changes can't be shown (`e2e/screenshots/changes-uncompared-win32.png`).
+- `uncompared-file.png`: a file that isn't text, with all that Claude would write to it (`e2e/screenshots/changes-whole-file-win32.png`).
 - `more-waiting.png`: with two more requests behind it (`e2e/screenshots/changes-several-win32.png`).
 - `menu-open.png`: the menu of more ways to allow an edit, open (`e2e/screenshots/permissions-more-win32.png`).
 - `command.png`: a command (`e2e/screenshots/permissions-command-win32.png`).
