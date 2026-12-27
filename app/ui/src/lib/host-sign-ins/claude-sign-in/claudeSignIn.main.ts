@@ -226,7 +226,7 @@ export class ClaudeSignIn {
   }
 
   // claude's sign-in has ended there, signed in, or with problem.
-  private async ended(login: ClaudeLogin, problem: string | undefined) {
+  private async ended(login: ClaudeLogin, problem?: string) {
     if (this.login !== login) return;
     this.letGo();
     if (problem !== undefined) {
