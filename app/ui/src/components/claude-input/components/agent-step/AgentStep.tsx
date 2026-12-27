@@ -5,7 +5,8 @@
 import { memo, type ReactNode } from 'react';
 import { AgentDot } from '@/components/claude-input/components/AgentDot';
 import { Subagents } from '@/components/claude-input/lib/subagents';
-import type { Step, TextStep, ThinkingStep, ToolStep } from '@/lib/bridge';
+import type { Step, ToolStep, WrittenStep } from '@/lib/bridge';
+import { StepKinds } from '@/lib/stepKinds';
 import { TimelineStep } from './components/timeline-step/TimelineStep';
 import { TimelineEnd } from './lib/timelineEnd';
 
@@ -35,7 +36,7 @@ interface AgentStepProps {
   step: ToolStep;
   steps: Step[];
   live?: boolean;
-  renderText: (step: TextStep | ThinkingStep) => ReactNode;
+  renderText: (step: WrittenStep) => ReactNode;
 }
 
 // Whether a subagent is given what it was before: the same call and steps, each
@@ -51,7 +52,7 @@ function sameAgent(before: AgentStepProps, after: AgentStepProps) {
 }
 
 export const AgentStep = memo(function AgentStep({ step, steps, live = false, renderText }: AgentStepProps) {
-  const shown = steps.filter((each) => !(each.type === 'tool' && HIDDEN_TOOLS.has(each.tool)));
+  const shown = steps.filter((each) => !(StepKinds.isTool(each) && HIDDEN_TOOLS.has(each.tool)));
   return (
     <div className="flex min-w-0 max-w-full flex-col">
       <TimelineStep

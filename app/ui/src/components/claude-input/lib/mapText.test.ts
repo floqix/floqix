@@ -2,7 +2,7 @@
 // follow the Claude Code extension for VS Code's. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { AgentDetails, Step } from '../../../lib/bridge.ts';
+import type { AgentDetails, Step, TextStep, ToolStep } from '../../../lib/bridge.ts';
 import type { AgentState } from './subagents.ts';
 import type { Subagent } from './interfaces/Subagent.ts';
 import { MapText } from './mapText.ts';
@@ -126,11 +126,10 @@ test('why a subagent failed is what its call answered, once it has failed', () =
 
 test("a finished subagent's report is the last thing it said", () => {
   // Given
-  const steps: Step[] = [
-    { id: 'a', type: 'text', text: 'Looking.' },
-    { id: 'b', type: 'tool', tool: 'Read', kind: 'tool', status: 'done', input: {} },
-    { id: 'c', type: 'text', text: 'Found it.' },
-  ];
+  const looking: TextStep = { id: 'a', type: 'text', text: 'Looking.' };
+  const read: ToolStep = { id: 'b', type: 'tool', tool: 'Read', kind: 'tool', status: 'done', input: {} };
+  const found: TextStep = { id: 'c', type: 'text', text: 'Found it.' };
+  const steps: Step[] = [looking, read, found];
   const subagents = [{ ...subagent('finished'), steps }, { ...subagent('working'), steps }];
 
   // When
