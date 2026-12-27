@@ -30,7 +30,7 @@ function eventStoringServer(t: TestContext, folder = Testing.tempFolder()) {
 
 // The app's client of the host whose ID is id, once the app has connected to server there.
 async function clientOf(t: TestContext, id: number, server: ConnectCommand) {
-  const client = new TestHostClient(() => server, { id, name: `host ${id}`, address: `host-${id}` });
+  const client = new TestHostClient(async () => server, { id, name: `host ${id}`, address: `host-${id}` });
   t.after(() => client.close());
   await client.connected();
   return client;

@@ -13,7 +13,7 @@ import { HostFolder } from './hostFolder.main.ts';
 // The app's client of a mock host whose host server is from before it could say what's at a
 // path when old is set, once the app has connected to it.
 async function connected(t: TestContext, old = false) {
-  const client = new TestHostClient(() => new MockHostServer({ account: new MockAccount(), old }), TestHostClient.SSH_HOST);
+  const client = new TestHostClient(async () => new MockHostServer({ account: new MockAccount(), old }), TestHostClient.SSH_HOST);
   t.after(() => client.close());
   await client.connected();
   return client;
