@@ -1241,7 +1241,7 @@ export function ClaudeInput({
             open={limitOpen && active}
             onOpenChange={setLimitOpen}
             project={project}
-            host={host?.name}
+            host={host}
             forLimit
             onSave={(settings) => onSaveProjectSettings?.(settings)}
           />

@@ -2,7 +2,9 @@ import { useId, useRef, useState, type ChangeEvent, type FormEvent, type RefObje
 import { flushSync } from 'react-dom';
 import { DIALOG_BUTTONS, DialogClose } from '@/components/common/dialog/Dialog';
 import { FormStyles } from '@/components/common/lib/formStyles';
-import type { ProjectFolderSettings, ProjectSettings } from '@/lib/bridge';
+import type { FolderHost, ProjectSettings } from '@/lib/bridge';
+import { ProjectFolderField } from '@/components/project-folder-field/ProjectFolderField';
+import { ProjectFolders } from '@/components/project-folder-field/lib/projectFolders';
 import { ProjectAdvancedSection } from '@/components/project-advanced-section/ProjectAdvancedSection';
 import { LimitDraft } from '@/components/project-advanced-section/lib/limitDraft';
 
@@ -11,17 +13,19 @@ import { LimitDraft } from '@/components/project-advanced-section/lib/limitDraft
 const MAX_NAME = 100;
 
 // A project's settings in its dialog (project; see ProjectSettingsDialog), laid out as New
-// project is: its name; the folder it works in, on the host it's on, if it's on one (host),
-// which can't change; and Advanced (ProjectAdvancedSection), as New project has it,
+// project is: its name; the folder its sessions start in, on the host it's on, if it's on one
+// (host), as New project takes it (ProjectFolderField); and Advanced (ProjectAdvancedSection), as New project has it,
 // collapsed unless it starts expanded (startsOnLimit), with the limit on its concurrent
 // sessions. numberRef is for the limit's number field, which the dialog may focus.
 //
-// Save, or Enter in a field, hands the name and the limit to onSave. While either can't be
-// saved, it says how to fix it instead, in red, with the cursor in the first of them and
-// Advanced expanded for the limit. Cancel closes the dialog.
+// Save, or Enter in a field, hands the name, the folder and the limit to onSave. A folder
+// that has changed is checked first, as New project checks it, as Claude can't start in one
+// that isn't there; one that hasn't isn't, so the rest can change while the host is
+// offline. While any of them can't be saved, it says how to fix it instead, in red, with the
+// cursor in the first of them and Advanced expanded for the limit. Cancel closes the dialog.
 interface ProjectSettingsFormProps {
-  project: ProjectFolderSettings;
-  host?: string;
+  project: ProjectSettings;
+  host?: FolderHost;
   startsOnLimit: boolean;
   numberRef: RefObject<HTMLInputElement | null>;
   onSave: (settings: ProjectSettings) => void;
@@ -29,17 +33,26 @@ interface ProjectSettingsFormProps {
 
 export function ProjectSettingsForm({ project, host, startsOnLimit, numberRef, onSave }: ProjectSettingsFormProps) {
   const [name, setName] = useState(project.name);
+  const [folder, setFolder] = useState(project.path);
   const [limit, setLimit] = useState(() => LimitDraft.of(project.maxConcurrentSessions));
   const [advancedOpen, setAdvancedOpen] = useState(startsOnLimit);
   // What Save found it couldn't save, until it changes.
   const [nameMissing, setNameMissing] = useState(false);
+  const [folderProblem, setFolderProblem] = useState<string | undefined>(undefined);
+  const [checking, setChecking] = useState(false);
   const [limitWrong, setLimitWrong] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
+  const folderRef = useRef<HTMLInputElement>(null);
   const nameId = useId();
 
   function handleNameChange(event: ChangeEvent<HTMLInputElement>) {
     setName(event.target.value);
     setNameMissing(false);
+  }
+
+  function handleFolderChange(next: string) {
+    setFolder(next);
+    setFolderProblem(undefined);
   }
 
   function handleAdvancedToggle() {
@@ -51,21 +64,34 @@ export function ProjectSettingsForm({ project, host, startsOnLimit, numberRef, o
     setLimitWrong(false);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (checking) return;
     const missing = name.trim() === '';
     const wrong = !limit.canSave();
-    if (!missing && !wrong) {
-      onSave({ name: name.trim(), maxConcurrentSessions: limit.limit() });
+    let path = project.path;
+    let problem: string | undefined;
+    if (folder.trim() !== project.path) {
+      setChecking(true);
+      const found = await ProjectFolders.check(folder, host);
+      setChecking(false);
+      problem = found.error;
+      path = found.path ?? path;
+    }
+    if (!missing && !problem && !wrong) {
+      onSave({ name: name.trim(), path, maxConcurrentSessions: limit.limit() });
       return;
     }
     // Drawn at once, so the number field is there to focus.
     flushSync(() => {
       setNameMissing(missing);
+      setFolderProblem(problem);
       setLimitWrong(wrong);
       if (wrong) setAdvancedOpen(true);
     });
-    const field = missing ? nameRef.current : numberRef.current;
+    let field = numberRef.current;
+    if (missing) field = nameRef.current;
+    else if (problem) field = folderRef.current;
     field?.focus();
     field?.select();
   }
@@ -96,10 +122,7 @@ export function ProjectSettingsForm({ project, host, startsOnLimit, numberRef, o
             </p>
           )}
         </div>
-        <div className="flex flex-col gap-1">
-          <p className={FormStyles.LABEL}>Folder</p>
-          <p className="text-label break-words text-muted-foreground">{host ? `${project.path} on ${host}` : project.path}</p>
-        </div>
+        <ProjectFolderField folder={folder} host={host} problem={folderProblem} inputRef={folderRef} onChange={handleFolderChange} />
         <ProjectAdvancedSection
           open={advancedOpen}
           limit={limit}
@@ -115,7 +138,7 @@ export function ProjectSettingsForm({ project, host, startsOnLimit, numberRef, o
             Cancel
           </button>
         </DialogClose>
-        <button type="submit" className={DIALOG_BUTTONS.primary}>
+        <button type="submit" disabled={checking} className={DIALOG_BUTTONS.primary}>
           Save
         </button>
       </div>

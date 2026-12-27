@@ -138,7 +138,7 @@ export function ProjectsSection({
         key={project.id}
         name={project.name}
         path={project.path}
-        host={host?.name}
+        host={host}
         maxConcurrentSessions={project.maxConcurrentSessions}
         open={project.open}
         unread={projectTabs.filter((tab) => tab.unseen || tab.asking).length}

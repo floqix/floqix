@@ -1,3 +1,4 @@
+import type { FolderHost } from './FolderHost.ts';
 import type { NewHost } from './NewHost.ts';
 
 // A host, a machine that a project's sessions can run on (see Sessions): its name, and its
@@ -11,6 +12,4 @@ import type { NewHost } from './NewHost.ts';
 // has linux too: the user Claude runs as, and the port of the app's SSH server there, or for
 // one added before the app had one there, of the host's own. One added before the app could
 // set one up has linux alone, until it's added again.
-export interface Host extends NewHost {
-  id: number;
-}
+export interface Host extends NewHost, FolderHost {}

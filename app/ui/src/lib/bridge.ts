@@ -47,12 +47,13 @@ import type { ProcessCheckResult } from './interfaces/ProcessCheckResult.ts';
 
 export type { Project } from './interfaces/Project.ts';
 export type { NewProject } from './interfaces/NewProject.ts';
-export type { ProjectFolderSettings } from './interfaces/ProjectFolderSettings.ts';
 export type { ProjectSettings } from './interfaces/ProjectSettings.ts';
 export type { ProjectAccess } from './interfaces/ProjectAccess.ts';
 export type { Host } from './interfaces/Host.ts';
 export type { NewHost } from './interfaces/NewHost.ts';
 export type { ReachedHost } from './interfaces/ReachedHost.ts';
+export type { NamedHost } from './interfaces/NamedHost.ts';
+export type { FolderHost } from './interfaces/FolderHost.ts';
 export type { HostAccess } from './interfaces/HostAccess.ts';
 export type { Tab } from './interfaces/Tab.ts';
 export type { Task } from './interfaces/Task.ts';
@@ -75,7 +76,9 @@ export type { SavedTask } from './interfaces/SavedTask.ts';
 export type { ProjectLabel } from './interfaces/ProjectLabel.ts';
 
 export type { SavedTabs } from './interfaces/SavedTabs.ts';
+export type { SavedChats } from './interfaces/SavedChats.ts';
 export type { SavedSessions } from './interfaces/SavedSessions.ts';
+export type { LoadedSessions } from './interfaces/LoadedSessions.ts';
 
 // ---- A chat's conversation ------------------------------------------------------------
 
@@ -542,10 +545,12 @@ export type { PerformanceReading } from './interfaces/PerformanceReading.ts';
 export type { BusEventsReading } from './interfaces/BusEventsReading.ts';
 export type { BusEventListing } from './interfaces/BusEventListing.ts';
 export type { BusEventSummary } from './interfaces/BusEventSummary.ts';
+export type { BusEventsUpdate } from './interfaces/BusEventsUpdate.ts';
 
 // ---- A session's CPU and memory usage (see ChatPerformance.main.ts) --------------------
 
 export type { SessionResourceUsage } from './interfaces/SessionResourceUsage.ts';
+export type { SessionUsageReading } from './interfaces/SessionUsageReading.ts';
 
 // ---- Another version of the app (see appUpdates.main.ts) -------------------------------
 

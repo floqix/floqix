@@ -34,8 +34,11 @@ import type { FolderCheckingHost } from '../../interfaces/FolderCheckingHost.mai
 import type { ProjectSkillsHost } from '../../interfaces/ProjectSkillsHost.main.ts';
 
 export class HostClient implements HostConnectionState, RootReportingHost, FolderCheckingHost, ProjectSkillsHost {
-  // The folder the projects in the app's container work in, which every container has.
+  // A folder that every container has, kept in a volume of its own.
   private static readonly WORKSPACE = '/workspace';
+  // How long checkFolder waits for a connection to the host, in milliseconds, before it takes
+  // the host as offline.
+  private static readonly FOLDER_CHECK_WAIT_MS = 10_000;
 
   private readonly connection: HostConnection;
 
@@ -129,8 +132,11 @@ export class HostClient implements HostConnectionState, RootReportingHost, Folde
   }
 
   // What's at folder there, an absolute path, or 'unknown' when the host server is from before
-  // it could say. Rejects while the app can't reach the host.
+  // it could say. A host just added may still be connecting, as the app connects to it anew
+  // once it's set up, so it waits for that a while (FOLDER_CHECK_WAIT_MS). Rejects while the
+  // app can't reach the host after that.
   async checkFolder(folder: string): Promise<FolderFound | 'unknown'> {
+    await this.connection.untilConnectedWithin(HostClient.FOLDER_CHECK_WAIT_MS);
     try {
       return (await this.connection.request('checkFolder', { folder })).found;
     } catch (error) {
@@ -225,7 +231,7 @@ export class HostClient implements HostConnectionState, RootReportingHost, Folde
   }
 
   // The folder that a claude there works in when it's in no project, such as one that signs
-  // Claude in: where the app was started on the local machine, the projects' own in a
+  // Claude in: where the app was started on the local machine, /workspace in a
   // container, or, as undefined, the home folder on an SSH host.
   private ownFolder() {
     if (this.isLocal()) return process.cwd();

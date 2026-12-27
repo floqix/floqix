@@ -93,7 +93,7 @@ export function ProjectTableRow({ listing, showsHost, hostStatus, onNewSession, 
           <span className="flex justify-end">
             <ProjectActions
               project={project}
-              host={host?.name}
+              host={host}
               hasWorktrees={hasWorktrees}
               inTable
               onNewSession={handleNewSession}
