@@ -6,14 +6,14 @@ import { IdSource } from '@/lib/idSource';
 // What the page knows of the plugins: all installed, as claude last said them, or undefined
 // until it has; why claude couldn't say, when it couldn't; and whether it's being asked
 // now.
-type Lists = { plugins: Plugin[] | undefined; problem: string | undefined; checking: boolean };
+type Lists = { plugins?: Plugin[]; problem?: string; checking: boolean };
 
 // The Skills page's plugins, installed in Claude Code, which claude says as the page opens
 // and again after each change (see SkillsPage.main.ts): yours, from a marketplace, and those
 // built into Claude Code. It enables, disables and uninstalls one. One PluginLists keeps
 // them for the page, made for it by usePluginLists.
 export class PluginLists {
-  private lists: Lists = { plugins: undefined, problem: undefined, checking: true };
+  private lists: Lists = { checking: true };
   private readonly changes = new ChangeNotifier();
   // Numbers each check, so that only the latest one's answer is taken (see check).
   private readonly checks = new IdSource();
@@ -24,7 +24,7 @@ export class PluginLists {
   // The lists of the page that calls it, made once for it, read as it opens, which draws
   // the page again each time they change.
   static usePluginLists() {
-    const made = useRef<PluginLists | null>(null);
+    const made = useRef<PluginLists>(null);
     made.current ??= new PluginLists();
     const lists = made.current;
     ChangeNotifier.useChanges(lists.changes);

@@ -13,7 +13,7 @@ import { ProjectLabel } from './ProjectLabel';
 // or open.
 interface SkillRowProps {
   skill: Skill;
-  project?: { project: Project; host: Host | undefined };
+  project?: { project: Project; host?: Host };
   selected: boolean;
   onSelect: () => void;
 }

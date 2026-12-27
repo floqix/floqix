@@ -1,11 +1,10 @@
 import { HostLine } from '../../../lib/hostLine.ts';
 import { HostKindWords } from '../../../lib/hostKindWords.ts';
 import type { HostSetupView } from './HostSetupView.ts';
-
-// What the app has found of the host, as its address says at its end: nothing
-// yet, as it's still looking; that it's reachable; no answer; or a hostname that doesn't
-// resolve.
-export type HostLookup = 'looking' | 'found' | 'no-answer' | 'unresolved';
+import { HostFound } from './host-lookup/hostFound.ts';
+import { HostnameUnresolved } from './host-lookup/hostnameUnresolved.ts';
+import { NoAnswerYet } from './host-lookup/noAnswerYet.ts';
+import { StillLooking } from './host-lookup/stillLooking.ts';
 
 // What the steps that set a host up say of it, from what the app has found there (see
 // HostSetupView): what it's called, and whether it's reachable; and while the app waits for
@@ -19,15 +18,18 @@ export class WaitingWords {
     return HostLine.hostOf(host.address) ?? 'the host';
   }
 
-  // What the app has found of the host itself, or undefined while it hasn't looked, or no
-  // longer does. The local machine is always there. On a remote host, a port that accepts a
-  // connection, or refuses one, means that the host is reachable, whatever listens on it.
-  static lookup({ localSetup, remoteSetup }: HostSetupView): HostLookup | undefined {
-    if (localSetup) return 'found';
+  // What the app has found of the host itself (see HostLookup), or nothing while it hasn't
+  // looked, or no longer does. The local machine is always there. On a remote host, a port
+  // that accepts a connection, or refuses one, means that the host is reachable, whatever
+  // listens on it.
+  static lookup({ localSetup, remoteSetup }: HostSetupView) {
+    if (localSetup) return new HostFound();
     if (!remoteSetup || remoteSetup.step === 'failed') return undefined;
-    if (remoteSetup.step !== 'look') return 'found';
-    if (remoteSetup.found === 'looking' || remoteSetup.found === 'no-answer' || remoteSetup.found === 'unresolved') return remoteSetup.found;
-    return 'found';
+    if (remoteSetup.step !== 'look') return new HostFound();
+    if (remoteSetup.found === 'looking') return new StillLooking();
+    if (remoteSetup.found === 'no-answer') return new NoAnswerYet();
+    if (remoteSetup.found === 'unresolved') return new HostnameUnresolved();
+    return new HostFound();
   }
 
   // What the app waits for, or what's in the way.

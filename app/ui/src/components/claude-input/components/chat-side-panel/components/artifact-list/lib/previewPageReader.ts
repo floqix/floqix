@@ -5,7 +5,7 @@ import { HostStatuses } from '@/services/hostStatuses';
 
 // The page as it was last read, or undefined until it has been, and how many times it has
 // been read.
-type Reading = { page: PreviewPage | undefined; count: number };
+type Reading = { page?: PreviewPage; count: number };
 
 // The page of a preview Claude made, as the main process reads it from its file (see
 // PreviewPage), for the preview's card or view in the chat's side panel: one for each,
@@ -17,8 +17,8 @@ type Reading = { page: PreviewPage | undefined; count: number };
 export class PreviewPageReader {
   // What was read last, and the reading asked for last, whose answer alone is taken, as
   // an earlier one may come after it.
-  private reading: Reading = { page: undefined, count: 0 };
-  private asking: Promise<PreviewPage> | undefined;
+  private reading: Reading = { count: 0 };
+  private asking?: Promise<PreviewPage>;
   private readonly changes = new ChangeNotifier();
 
   // The reader of the card or view that calls it, made once for it, which reads the page
@@ -27,7 +27,7 @@ export class PreviewPageReader {
   // the host, a page read before stays as it is, and one that couldn't be read is read
   // once the host connects.
   static usePreviewPageReader(file: string, changedAt: number, shown: boolean, host?: Host) {
-    const made = useRef<PreviewPageReader | null>(null);
+    const made = useRef<PreviewPageReader>(null);
     made.current ??= new PreviewPageReader();
     const reader = made.current;
     ChangeNotifier.useChanges(reader.changes);
@@ -74,7 +74,7 @@ export class PreviewPageReader {
   // Lets go of the page, and of one that's still to come.
   private release() {
     this.asking = undefined;
-    if (this.reading.page) this.set({ page: undefined, count: this.reading.count });
+    if (this.reading.page) this.set({ count: this.reading.count });
   }
 
   // Takes in a reading of the page (page), and draws the card or view again.

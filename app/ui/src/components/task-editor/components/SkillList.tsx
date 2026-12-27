@@ -1,5 +1,8 @@
 import { BookOpen, DangerTriangle } from '@mynaui/icons-react';
 import type { CustomizationStore } from '../lib/customizationStore';
+import { LoadingCustomizations } from '../lib/loadingCustomizations';
+import { ReadCustomizations } from '../lib/readCustomizations';
+import { UnreadableCustomizations } from '../lib/unreadableCustomizations';
 import type { SkillReference } from '../lib/interfaces/SkillReference';
 
 // The skills a task's description names, under it, as the user picked from a design
@@ -23,14 +26,14 @@ interface SkillListProps {
 const PILL = 'flex h-6 max-w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-full border px-2 text-small outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 export function SkillList({ customizations, references, whereLabel, onReveal }: SkillListProps) {
-  const list = customizations.skills();
+  const list = customizations.state();
   const named = references.filter((reference, index) => references.findIndex((each) => each.name.toLowerCase() === reference.name.toLowerCase()) === index);
 
   return (
     <div className="flex flex-wrap items-center gap-1.5 border-t border-divider pt-2">
       <span className="mr-1 text-small font-medium text-muted-foreground">Named skills</span>
-      {list === 'loading' && <span className="text-small text-passive">Loading skills…</span>}
-      {list === 'unreadable' && (
+      {list instanceof LoadingCustomizations && <span className="text-small text-passive">Loading skills…</span>}
+      {list instanceof UnreadableCustomizations && (
         <span className="text-small text-passive">
           Couldn't read the skills Claude has {whereLabel}.{' '}
           <button type="button" onClick={customizations.retry} className="cursor-pointer text-link underline decoration-link-underline underline-offset-2 hover:text-link-hover">
@@ -38,17 +41,17 @@ export function SkillList({ customizations, references, whereLabel, onReveal }: 
           </button>
         </span>
       )}
-      {Array.isArray(list) && named.length === 0 && <span className="text-small text-passive">None named yet. Type / in the description to name one.</span>}
-      {Array.isArray(list) &&
+      {list instanceof ReadCustomizations && named.length === 0 && <span className="text-small text-passive">None named yet. Type / in the description to name one.</span>}
+      {list instanceof ReadCustomizations &&
         named.map((reference) => (
           <button
             key={reference.name}
             type="button"
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onReveal(reference.name)}
-            className={`${PILL} ${reference.status === 'skill' ? 'border-border bg-card text-foreground' : 'border-dashed border-border-strong bg-transparent text-muted-foreground'}`}
+            className={`${PILL} ${reference.skill ? 'border-border bg-card text-foreground' : 'border-dashed border-border-strong bg-transparent text-muted-foreground'}`}
           >
-            {reference.status === 'skill' ? (
+            {reference.skill ? (
               <BookOpen size={12} aria-hidden="true" className="shrink-0 text-muted-foreground" />
             ) : (
               <DangerTriangle size={12} aria-label={`No skill named /${reference.name} ${whereLabel}`} className="shrink-0 text-caution" />

@@ -54,7 +54,7 @@ export function WhatsNewDialog({ open, onOpenChange, release, running }: WhatsNe
             Later
           </button>
         </DialogClose>
-        <UpdateButton release={release} label="Update" size="regular" emphasis="primary" onChosen={handleUpdate} />
+        <UpdateButton release={release} label="Update" onChosen={handleUpdate} />
       </div>
     </Dialog>
   );

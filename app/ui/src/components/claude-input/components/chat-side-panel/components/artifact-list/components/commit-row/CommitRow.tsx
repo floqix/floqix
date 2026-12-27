@@ -1,3 +1,4 @@
+import type { RefCallback } from 'react';
 import { ChevronRight } from '@mynaui/icons-react';
 import { EllipsisVertical } from 'lucide-react';
 import { ContextMenu, DropdownMenu } from 'radix-ui';
@@ -40,7 +41,7 @@ interface CommitRowProps {
   host?: string;
   finder: CommitPageFinder;
   arrived: boolean;
-  lineRef: (line: HTMLButtonElement | null) => void;
+  lineRef: RefCallback<HTMLButtonElement>;
   onOpen: () => void;
 }
 

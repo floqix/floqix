@@ -38,7 +38,7 @@ import { WaitingWords } from './lib/waitingWords';
 // hidden (KeptScroll).
 interface HostSetupStepsProps {
   run: HostSetupRun;
-  hostId: number | undefined;
+  hostId?: number;
   addressRef?: Ref<HTMLInputElement>;
   onReached: (host: HostAddress) => number;
 }
@@ -68,7 +68,7 @@ export function HostSetupSteps({ run, hostId, addressRef, onReached }: HostSetup
   return (
     <div ref={stepsRef} className="min-h-0 overflow-y-auto px-5 pt-1 pb-2 outline-none [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
       <ol className="flex flex-col">
-        <NumberedStep number={1} title="Enter the host's address" done={lookup === 'found'}>
+        <NumberedStep number={1} title="Enter the host's address" done={lookup?.isFound() === true}>
           <AddressFields
             ref={addressRef}
             address={host.address}

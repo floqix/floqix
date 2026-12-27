@@ -19,12 +19,12 @@ export class CommitPageFinder {
   // Asks the main process where a commit is.
   private readonly ask: (request: CommitRequest) => Promise<CommitPage>;
 
-  // What was last found of each commit, by its hash, and when, as a Date.now() time; the
-  // answer to come for each being asked about now, undefined if asking fails; and what was
-  // found last, of whichever commit.
+  // What was last found of each commit, by its hash, and when, as a Date.now() time; what
+  // settles, for each being asked about now, once the answer has come or asking has
+  // failed; and what was found last, of whichever commit.
   private readonly found = new Map<string, { page: CommitPage; at: number }>();
-  private readonly asking = new Map<string, Promise<CommitPage | undefined>>();
-  private foundLast: CommitPage | undefined;
+  private readonly asking = new Map<string, Promise<void>>();
+  private foundLast?: CommitPage;
   private readonly changes = new ChangeNotifier();
 
   constructor(ask: (request: CommitRequest) => Promise<CommitPage>) {
@@ -34,7 +34,7 @@ export class CommitPageFinder {
   // The finder of the list that calls it, made once for it, which asks the main process
   // through ask.
   static useCommitPageFinder(ask: (request: CommitRequest) => Promise<CommitPage>) {
-    const made = useRef<CommitPageFinder | null>(null);
+    const made = useRef<CommitPageFinder>(null);
     made.current ??= new CommitPageFinder(ask);
     return made.current;
   }
@@ -68,7 +68,10 @@ export class CommitPageFinder {
   // Where the commit whose hash is sha is, once it's known: as it was last found, or as
   // the answer on its way says; or undefined when neither is there.
   async onceFound(sha: string) {
-    return this.pageOf(sha) ?? (await this.asking.get(sha));
+    const found = this.pageOf(sha);
+    if (found) return found;
+    await this.asking.get(sha);
+    return this.pageOf(sha);
   }
 
   // Asks where the commit (request) is, unless it's being asked about already or what was
@@ -80,7 +83,7 @@ export class CommitPageFinder {
     const answer = this.ask(request)
       .then(
         (page) => this.take(sha, page),
-        () => undefined,
+        () => {},
       )
       .finally(() => this.asking.delete(sha));
     this.asking.set(sha, answer);
@@ -94,12 +97,11 @@ export class CommitPageFinder {
     return found.page.url !== undefined || Date.now() - found.at < CommitPageFinder.FRESH_MS;
   }
 
-  // Takes in where the main process found the commit whose hash is sha (page), draws what
-  // shows it again, and gives it back.
+  // Takes in where the main process found the commit whose hash is sha (page), and draws
+  // what shows it again.
   private take(sha: string, page: CommitPage) {
     this.found.set(sha, { page, at: Date.now() });
     this.foundLast = page;
     this.changes.notify();
-    return page;
   }
 }

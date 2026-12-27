@@ -63,7 +63,7 @@ export function ReleaseNotesDialog({ open, onOpenChange, release, mine, older, i
               Go back
             </button>
           ) : (
-            <UpdateButton release={release} label={older ? 'Go back' : 'Update'} size="regular" emphasis="primary" onChosen={handleUpdate} />
+            <UpdateButton release={release} label={older ? 'Go back' : 'Update'} onChosen={handleUpdate} />
           ))}
       </div>
     </Dialog>

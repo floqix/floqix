@@ -3,12 +3,12 @@
 // run, so each test has tabs of its own.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Artifact } from '../../../../lib/bridge.ts';
+import type { CommitArtifact, PullRequestArtifact } from '../../../../lib/bridge.ts';
 import { ReportedArtifacts } from './reportedArtifacts.main.ts';
 
 // A commit Claude made, and the pull request it opened from the commit's branch.
-const COMMIT: Artifact = { kind: 'commit', sha: '3f2a9c1', title: 'Fix the redirect', branch: 'fix-sign-in-redirect' };
-const PULL_REQUEST: Artifact = {
+const COMMIT: CommitArtifact = { kind: 'commit', sha: '3f2a9c1', title: 'Fix the redirect', branch: 'fix-sign-in-redirect' };
+const PULL_REQUEST: PullRequestArtifact = {
   kind: 'pull_request',
   url: 'https://github.com/owner/repo/pull/128',
   number: 128,

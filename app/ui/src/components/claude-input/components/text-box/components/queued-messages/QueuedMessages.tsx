@@ -18,7 +18,7 @@ import { QueueSteering } from './lib/queueSteering';
 // message's Delete.
 //
 // Steering a message into the turn Claude is working on happens here. While Claude works
-// on a run (runId, null while it doesn't), Steer on a row, except the one being edited,
+// on a run (runId, left out while it doesn't), Steer on a row, except the one being edited,
 // sends its message into the run (see QueueSteering), and so does Ctrl/Cmd+Enter in the
 // empty text box for the next message: TextBox gives each of those presses a new ID, in
 // steerNextRequest.
@@ -37,9 +37,9 @@ import { QueueSteering } from './lib/queueSteering';
 // keeping the newest in view as they come.
 interface QueuedMessagesProps {
   messages: QueuedMessage[];
-  editingId: string | null;
+  editingId?: string;
   dictating: boolean;
-  runId: string | null;
+  runId?: string;
   steerNextRequest: number;
   onSteered: (message: QueuedMessage & { at: number }) => void;
   onEdit: (id: string) => void;
@@ -63,16 +63,16 @@ export function QueuedMessages({
   const sensors = QueueReorder.useSensors();
   const count = messages.length;
   const ids = messages.map((message) => message.id);
-  const canSteer = runId !== null;
+  const canSteer = runId !== undefined;
   // The open list keeps the newest in view as they come (see QueueScroll).
   const listRef = QueueScroll.useNewestInView(count, open);
   // Which messages are on their way into Claude's turn, and why one couldn't go (see
   // QueueSteering).
-  const steering = QueueSteering.useQueueSteering(messages, runId, steerNextRequest, onSteered);
+  const steering = QueueSteering.useQueueSteering(messages, steerNextRequest, onSteered, runId);
 
   function handleSteer(id: string) {
     const message = messages.find((queued) => queued.id === id);
-    if (message) void steering.steer(message, runId, onSteered);
+    if (message) void steering.steer(message, onSteered, runId);
   }
 
   function handleToggle() {

@@ -1,6 +1,7 @@
-import { useRef, useState, type RefObject } from 'react';
+import { createRef, useRef, useState } from 'react';
 import { Tabs } from 'radix-ui';
 import type { SidePanelState } from '@/components/claude-input/lib/kept-side-panel/sidePanelState';
+import { Edges } from '@/components/common/lib/edge/edges';
 import { ResizablePanel } from '@/components/common/resizable-panel/ResizablePanel';
 import type { Host, PermissionRequest, ReportedArtifact } from '@/lib/bridge';
 import { FocusUnderPanel } from '@/lib/focusUnderPanel';
@@ -73,13 +74,13 @@ interface ChatSidePanelProps {
   tabId: number;
   panel: SidePanelState;
   active: boolean;
-  change: AskedChange | undefined;
-  request: PermissionRequest | undefined;
+  change?: AskedChange;
+  request?: PermissionRequest;
   answering: boolean;
-  answerError: string | undefined;
-  diffRef: RefObject<HTMLDivElement | null>;
+  answerError?: string;
+  diffRef: ReturnType<typeof createRef<HTMLDivElement>>;
   artifacts: ReportedArtifact[];
-  cwd: string | undefined;
+  cwd?: string;
   host?: Host;
   onToggle: () => void;
   onTabChange: (tab: ChatUiState['sidePanelTab']) => void;
@@ -128,7 +129,7 @@ export function ChatSidePanel({
 
   return (
     <>
-      <ResizablePanel edge="left" open={open} covering={covering} {...sizing()}>
+      <ResizablePanel edge={Edges.LEFT} open={open} covering={covering} {...sizing()}>
         <aside
           ref={panelRef}
           tabIndex={covering ? -1 : undefined}
