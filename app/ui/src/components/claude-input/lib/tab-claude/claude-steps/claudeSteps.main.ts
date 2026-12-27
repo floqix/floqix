@@ -302,7 +302,7 @@ export class ClaudeSteps {
     Object.assign(step, changes);
     if (taskId !== undefined) this.tasks.set(taskId, step.id);
     this.writes.delete(step.id);
-    if (step.agent) step.agent = SubagentDetails.atEnd(step, details, this.background.has(step.id));
+    if (step.agent) step.agent = SubagentDetails.atEnd(step, this.background.has(step.id), details);
     return { ...step };
   }
 

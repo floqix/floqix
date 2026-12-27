@@ -25,7 +25,7 @@ export class SubagentDetails {
   // with what claude reports beside it (details): its tokens and tool calls in all, and,
   // for a subagent that worked in the foreground, its end, as the call's. A subagent in
   // the background works on after its call, which only started it.
-  static atEnd(call: ToolStep, details: ToolUseResult | undefined, background: boolean): AgentDetails | undefined {
+  static atEnd(call: ToolStep, background: boolean, details?: ToolUseResult): AgentDetails | undefined {
     if (!call.agent) return undefined;
     const agent = { ...call.agent };
     if (typeof details?.totalTokens === 'number') agent.tokens = details.totalTokens;
