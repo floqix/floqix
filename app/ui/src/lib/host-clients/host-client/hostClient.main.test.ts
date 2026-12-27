@@ -8,6 +8,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { ProcessEventLostEvent } from '../../../../../host/src/bus-events/processEventLostEvent.ts';
 import type { HostServerUpdate } from '../../../../../host/src/host-server-update/hostServerUpdate.ts';
 import { MockHostServerUpdate } from '../../../../../host/src/host-server-update/mockHostServerUpdate.ts';
 import { Testing } from '../../../../../host/src/testing.ts';
@@ -17,6 +18,7 @@ import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
 import type { ConnectCommand } from '../../hostServerConnection.main.ts';
 import { JsonLines } from '../../jsonLines.main.ts';
 import { MockAccount } from '../../mockAccount.main.ts';
+import { MockBusEvents } from '../../mock-host-server/mock-request-handlers/bus-events/mockBusEvents.main.ts';
 import { MockHostServer } from '../../mock-host-server/mockHostServer.main.ts';
 import { TestHostServer } from '../../testHostServer.main.ts';
 import { TestHostClient } from './testHostClient.main.ts';
@@ -141,6 +143,66 @@ test("a project's skills are read on its host", async (t) => {
 
   // Then
   assert.deepEqual(skills, [{ folder: skill, text: 'Pull the weeds.\n', files: [] }]);
+});
+
+test("a host's events are those that its event bus has received, the newest first", async (t) => {
+  // Given
+  const { server, client } = await connectedContainer(t);
+  server.eventBus.publish(new ProcessEventLostEvent('chat'));
+  server.eventBus.publish(new ProcessEventLostEvent('fork'));
+
+  // When
+  const list = await client.busEvents(100);
+
+  // Then
+  assert.deepEqual(list?.events.map(({ metadata }) => metadata.process), ['fork', 'chat']);
+});
+
+test('a host lists no events when the app has seen its newest already', async (t) => {
+  // Given
+  const { client } = await connectedContainer(t);
+  const seen = (await client.busEvents(100))?.revision;
+
+  // When
+  const list = await client.busEvents(100, seen);
+
+  // Then
+  assert.equal(list, undefined);
+});
+
+test('a host whose host server is from before it stored events lists none', async (t) => {
+  // Given
+  const client = await outdated(t);
+
+  // When
+  const list = await client.busEvents(100);
+
+  // Then
+  assert.equal(list, undefined);
+});
+
+test("a host the app can't reach can't list its events", async (t) => {
+  // Given
+  const { client } = await container(t);
+
+  // When
+  const listing = client.busEvents(100);
+
+  // Then
+  await assert.rejects(listing, /^Error: build-box is offline\.$/);
+});
+
+test('the local machine lists its events once its host server has started', async (t) => {
+  // Given
+  const client = clientOf(t, () => new MockHostServer({ account: new MockAccount() }), TestHostClient.LOCAL_MACHINE);
+  const listing = client.busEvents(100);
+
+  // When
+  client.connect();
+  const list = await listing;
+
+  // Then
+  assert.deepEqual(list, MockBusEvents.list(100));
 });
 
 test("a session forks on a host into a worktree of the session's repository there", { skip: !HAS_GIT }, async (t) => {

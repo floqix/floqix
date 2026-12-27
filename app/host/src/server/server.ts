@@ -2,6 +2,7 @@
 // the app to. It listens there, and hands each connection that comes in to a Connection.
 import fs from 'node:fs';
 import net from 'node:net';
+import type { BusEventStore } from '../busEventStore.ts';
 import { Connection } from './connection/connection.ts';
 import type { HostServerUpdate } from '../host-server-update/hostServerUpdate.ts';
 import type { HostHealth } from '../hostHealth.ts';
@@ -25,9 +26,9 @@ export class Server {
   // Listens for connections at socketPath, a Unix socket's path (a named pipe's in the
   // tests on Windows), and serves processes to each, and the pairing codes the app's
   // commands left (pairing), when there are any to prove, as one that runs on kind, at version,
-  // and checks its host's health (health) and updates itself (update), if it does. A socket
-  // file left by a server that was killed would keep it from listening, so it goes first,
-  // unless a server answers there.
+  // and checks its host's health (health), updates itself (update) and stores the events that
+  // its event bus receives (busEvents), if it does. A socket file left by a server that was
+  // killed would keep it from listening, so it goes first, unless a server answers there.
   static async listen(
     socketPath: string,
     processes: Processes,
@@ -37,10 +38,11 @@ export class Server {
     version = '',
     health?: HostHealth,
     update?: HostServerUpdate,
+    busEvents?: BusEventStore,
   ) {
     if (await Server.answers(socketPath)) throw new Error(`A host server is running at ${socketPath} already.`);
     Server.removeOldSocketFile(socketPath);
-    const server = net.createServer((socket) => new Connection(socket, socket, processes, log, pairing, kind, version, health, update));
+    const server = net.createServer((socket) => new Connection(socket, socket, processes, log, pairing, kind, version, health, update, busEvents));
     await Server.startListening(server, socketPath);
     return server;
   }

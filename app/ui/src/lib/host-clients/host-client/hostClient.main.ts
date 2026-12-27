@@ -1,8 +1,8 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the app's client of one host, the local machine too, with a method for each thing
 // the app asks of it: the page of a preview Claude made there, a worktree for a fork, a
-// project's skills, claude itself, for a chat to work with, and the update of its host server.
-// HostClients has the client of each host the app knows.
+// project's skills, what its event bus has received, claude itself, for a chat to work with, and
+// the update of its host server. HostClients has the client of each host the app knows.
 //
 // How any of this gets there and back is behind it, in this folder, so what asks knows
 // nothing of it: the connection to the host server there, which the app keeps, and makes
@@ -13,6 +13,7 @@
 // reach it now (status), so each answer takes a while, or is why there's none. And its host
 // server may be from before it could do what's asked, which each method here says what comes
 // of.
+import type { BusEventList } from '../../../../../host/src/interfaces/BusEventList.ts';
 import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
 import type { ProjectSkill } from '../../../../../host/src/interfaces/ProjectSkill.ts';
 import type { FolderFound } from '../../../../../host/src/projectFolder.ts';
@@ -152,6 +153,21 @@ export class HostClient {
   async healthReport({ now = false } = {}): Promise<HealthReport | undefined> {
     const { report } = await this.connection.request('health', { ...(now ? { now } : {}), ...(this.isLocal() ? { claude: ClaudeCommand.forHostServer() } : {}) });
     return report;
+  }
+
+  // The newest events that the event bus there has received, up to limit of them, or undefined
+  // when there's no newer list than the one whose revision is seen, nor any at all where the host
+  // server is from before it stored them. The local machine's is asked once it has started, as the
+  // app starts it itself. Rejects when any other can't be asked, as while the app can't reach the
+  // host, and when it can't say.
+  async busEvents(limit: number, seen?: string): Promise<BusEventList | undefined> {
+    if (this.isLocal()) await this.connection.untilConnected();
+    try {
+      return (await this.connection.request('busEvents', { limit, seen })).list;
+    } catch (error) {
+      if (HostServerConnection.lacksMethod(error)) return undefined;
+      throw error;
+    }
   }
 
   // Starts claude there with args, as soon as the app can reach the host, in the folder cwd,

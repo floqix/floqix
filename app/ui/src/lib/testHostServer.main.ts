@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import type net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BusEventStore } from '../../../host/src/busEventStore.ts';
 import { MockClaudeCli } from '../../../host/src/claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../../../host/src/claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
 import { EventBus } from '../../../host/src/event-bus/eventBus.ts';
@@ -29,9 +30,10 @@ export class TestHostServer {
   static readonly HOST_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHostKeyOfTheContainersOwnSshServerForTests';
 
   // The server's processes, which a test can start and list as the server does, and its event
-  // bus, which a test can subscribe to.
+  // bus, which a test can subscribe to and publish on, with the store of what it has received.
   readonly processes: Processes;
   readonly eventBus: EventBus;
+  private readonly busEvents: BusEventStore;
   // A folder of the test's own, which claude can start in.
   readonly folder: string;
   // The pairing codes kept for apps, as the command that sets a host up leaves them.
@@ -41,10 +43,11 @@ export class TestHostServer {
   // The connect commands started, for the test to drop their connections.
   private readonly commands: ChildProcessWithoutNullStreams[] = [];
 
-  private constructor(folder: string, processes: Processes, eventBus: EventBus, pairing: Pairing, socketPath: string, server: net.Server) {
+  private constructor(folder: string, processes: Processes, eventBus: EventBus, busEvents: BusEventStore, pairing: Pairing, socketPath: string, server: net.Server) {
     this.folder = folder;
     this.processes = processes;
     this.eventBus = eventBus;
+    this.busEvents = busEvents;
     this.pairing = pairing;
     this.socketPath = socketPath;
     this.server = server;
@@ -55,13 +58,14 @@ export class TestHostServer {
   static async start(claudeInstaller = new MockClaudeInstaller(), update?: HostServerUpdate) {
     const folder = Testing.tempFolder();
     const dataDir = path.join(folder, 'data');
-    const eventBus = new EventBus();
+    const busEvents = new BusEventStore(dataDir);
+    const eventBus = new EventBus(undefined, busEvents);
     const processes = new Processes({ dataDir, claude: new MockClaudeCli(), claudeInstaller, eventBus });
     new MessageDispatcher(processes, eventBus);
     const pairing = TestHostServer.pairingIn(dataDir);
     const socketPath = Testing.socketPath();
-    const server = await Server.listen(socketPath, processes, undefined, pairing, undefined, undefined, undefined, update);
-    return new TestHostServer(folder, processes, eventBus, pairing, socketPath, server);
+    const server = await Server.listen(socketPath, processes, undefined, pairing, undefined, undefined, undefined, update, busEvents);
+    return new TestHostServer(folder, processes, eventBus, busEvents, pairing, socketPath, server);
   }
 
   // host-server connect, started, joined to the server: what docker exec or ssh runs on a
@@ -97,6 +101,7 @@ export class TestHostServer {
     await this.dropConnections();
     this.server.close();
     await this.processes.shutdown(1000);
-    fs.rmSync(this.folder, { recursive: true, force: true });
+    this.busEvents.close();
+    fs.rmSync(this.folder, { recursive: true, force: true, maxRetries: 10 });
   }
 }

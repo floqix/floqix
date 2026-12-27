@@ -308,7 +308,10 @@
      font-medium, figures in tabular-nums), components/TypingSection.tsx (the
      legends under its bars, and the figures beside their headings),
      components/ProcessesSection.tsx (the app's CPU and memory in all, beside its
-     heading) and components/cpu-section/components/cpu-graph/CpuGraph.tsx (a graph's name,
+     heading), components/events-section/EventsSection.tsx (its table, set as
+     MonitorTable's are), components/events-section/components/EventCount.tsx (how many
+     events there are, muted) and
+     components/cpu-section/components/cpu-graph/CpuGraph.tsx (a graph's name,
      in font-medium), and on the Skills page, in src/components/skills-page/:
      pageButtons.ts (its buttons, such as Add skills) and
      components/add-skills-dialog/AddSkillsDialog.tsx (where a skill a search found is, what it's
@@ -402,6 +405,7 @@
        way
      - what a tool was called with
      - the command an MCP server runs, on its card
+     - an event's metadata, as JSON
      In this repo:
      src/components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/components/ToolBody.tsx
      (what a tool was called with),
@@ -413,9 +417,11 @@
      src/components/claude-input/components/message-list/components/question-step/components/question-card/components/choice-list/ChoiceList.tsx
      (an option's preview, beside the options of a question Claude asks you),
      src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
-     (a diff in a reply) and
+     (a diff in a reply),
      src/components/task-editor/components/project-field/components/customization-rows/components/McpServerPill.tsx
-     (what an MCP server that a task's project gives Claude runs, or its URL). */
+     (what an MCP server that a task's project gives Claude runs, or its URL) and
+     src/components/performance-monitor/components/event-panel/components/MetadataBox.tsx
+     (the metadata of an event of the event bus). */
   --text-small-code: 12px;
   --text-small-code--line-height: 1.55;
 
@@ -463,7 +469,10 @@
      page, in muted grey, in src/components/performance-monitor/:
      PerformanceMonitor.tsx (the line under its title),
      components/MonitorRow.tsx (the line under a row's label),
-     components/MonitorTable.tsx (what an empty table says) and
+     components/MonitorTable.tsx (what an empty table says),
+     components/events-section/EventsSection.tsx (what it says without events),
+     components/event-panel/EventPanel.tsx (when an event was received and removed,
+     in near-black) and
      components/TypingSection.tsx (what most of a slow key's time went on), and
      on the Skills page, in src/components/skills-page/: SkillsPage.tsx (the line
      under its title, and what it says with no skills, or none that match),

@@ -4,10 +4,11 @@ import { promisify } from 'node:util';
 import { ServerEnvironment } from '../../serverEnvironment.ts';
 
 export class UpdateProgram {
-  // Runs program with args, giving it input, and resolves with what it wrote to stdout, or
-  // rejects with how it failed (see reasonOf).
-  static async run(program: string, args: string[], input = '') {
-    const running = promisify(execFile)(program, args, { env: ServerEnvironment.forPrograms() });
+  // Runs program with args, giving it input, with the environment variables given on top of this
+  // server's own, and resolves with what it wrote to stdout, or rejects with how it failed (see
+  // reasonOf).
+  static async run(program: string, args: string[], input = '', variables: NodeJS.ProcessEnv = {}) {
+    const running = promisify(execFile)(program, args, { env: { ...ServerEnvironment.forPrograms(), ...variables } });
     // One that ends before it has read its input fails on its own account.
     running.child.stdin?.on('error', () => {});
     running.child.stdin?.end(input);

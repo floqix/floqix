@@ -19,4 +19,10 @@ export class MessageSteeredEvent extends BusEvent {
     this.messageId = messageId;
     this.content = content;
   }
+
+  // Without joined, which isn't data.
+  override metadata() {
+    const { runId, messageId, content } = this;
+    return { runId, messageId, content };
+  }
 }

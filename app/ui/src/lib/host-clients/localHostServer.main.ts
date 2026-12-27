@@ -24,9 +24,11 @@ export class LocalHostServer implements ConnectCommand {
   }
 
   // Starts it from its file, main, on the program this one runs on: the app's own Electron, as
-  // plain Node, so there's nothing else to install. Rejects with why it couldn't start.
-  static async start(main: string) {
-    const child = spawn(process.execPath, [main, 'stdio'], { env: LocalHostServer.environment(), windowsHide: true });
+  // plain Node, so there's nothing else to install. It keeps in dataFolder what outlasts it (see
+  // StdioCommandHandler in app/host/src/command-handlers/stdio/). Rejects with why it couldn't
+  // start.
+  static async start(main: string, dataFolder: string) {
+    const child = spawn(process.execPath, [main, 'stdio'], { env: LocalHostServer.environment(dataFolder), windowsHide: true });
     await once(child, 'spawn');
     return new LocalHostServer(child);
   }
@@ -40,9 +42,9 @@ export class LocalHostServer implements ConnectCommand {
 
   // The app's environment, without NODE_OPTIONS, which wherever the app was started from may
   // set for another program, such as a debugger's. Each claude gets its own with the request
-  // that starts it (see ClaudeCommand.forHostServer).
-  private static environment() {
+  // that starts it (see ClaudeCommand.forHostServer). With it goes what's the host server's own.
+  private static environment(dataFolder: string) {
     const own = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== 'NODE_OPTIONS'));
-    return { ...own, ELECTRON_RUN_AS_NODE: '1', HOST_SERVER_KIND: 'local-machine' };
+    return { ...own, ELECTRON_RUN_AS_NODE: '1', HOST_SERVER_KIND: 'local-machine', HOST_SERVER_DATA: dataFolder };
   }
 }

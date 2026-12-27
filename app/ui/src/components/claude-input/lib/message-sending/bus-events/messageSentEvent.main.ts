@@ -11,4 +11,10 @@ export class MessageSentEvent extends BusEvent {
     super();
     this.message = message;
   }
+
+  // The message with the name of its host in place of the app's client of it, which isn't data.
+  override metadata() {
+    const { host, ...message } = this.message;
+    return { message: { ...message, host: host?.host.name } };
+  }
 }

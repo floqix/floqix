@@ -183,6 +183,15 @@ async function main() {
     await app.close();
   });
 
+  await CheckStep.run('lists the events that its event bus received, the message and each state of its session', async () => {
+    const app = await container.connect();
+    const { list } = await app.request('busEvents', { limit: 100 });
+    // Those of the same claude, the last first.
+    const events = list?.events.filter(({ metadata }) => metadata.process === 'chat').map(({ type, metadata }) => metadata.state ?? type);
+    assert.deepEqual(events, ['exited', 'idle', 'running', 'MessageReceivedEvent']);
+    await app.close();
+  });
+
   await CheckStep.run('starts claude with the plugin the app gives it, and deletes the plugin with the process', async () => {
     const app = await container.connect();
     await app.request('start', { process: 'plugin', args: APP_ARGS, cwd: '/workspace', plugin: PLUGIN });
@@ -320,6 +329,8 @@ async function main() {
     const { processes } = await app.request('list', {});
     assert.deepEqual(processes.map((each) => each.process).sort(), ['chat', 'once', 'waiting']);
     assert.ok(processes.every((each) => !each.running && each.exit), JSON.stringify(processes));
+    const { list } = await app.request('busEvents', { limit: 100 });
+    assert.ok(list?.events.some(({ type }) => type === 'MessageReceivedEvent'), JSON.stringify(list));
     await app.close();
   });
 
