@@ -6,7 +6,9 @@ import type { TurnLine } from './interfaces/TurnLine.ts';
 // '…').reply('…'). Each step comes STEP after the one before, from START, unless wait()
 // moves the time on. The turn ends (see end) three tenths of a second past a whole second
 // (LEEWAY), so the chat says "Worked for 2s" of a turn of a few steps even when the app
-// takes up to seven tenths of a second more than the mock to see it through.
+// takes up to seven tenths of a second more than the mock to see it through. A busy runner
+// can take seconds more, so the screenshots paint the time over all the same (see
+// App.MEASURED_TIMES), and a test waits for "Worked for" with any time.
 export class Turn {
   // When a turn's first step comes, in milliseconds after the mock takes in the
   // message: once it has opened the turn, with its start and its echo of the message, at

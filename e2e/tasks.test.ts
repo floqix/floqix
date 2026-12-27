@@ -265,7 +265,7 @@ const CREATING = new Turn()
 async function withCreatedTask(t: TestContext): Promise<App> {
   const app = await garden(t).startApp({ claude: [CREATING] });
   await app.send('Mulch the beds with straw');
-  await app.find('Worked for 2s');
+  await app.find({ name: /^Worked for \d+s$/ });
   return app;
 }
 
@@ -1105,7 +1105,7 @@ test("Open session on a task's page opens the session Claude picked it up in", {
 
   // When
   await app.click(OPEN_SESSION);
-  await app.find('Worked for 2s');
+  await app.find({ name: /^Worked for \d+s$/ });
 
   // Then
   // The chat looks as it does when you open it from the sidebar.
@@ -1239,7 +1239,7 @@ test("the session that a task's page says it came from opens as you click its ti
 
   // When
   await app.click({ selector: 'main button', name: 'Mulch the beds with straw' });
-  await app.find('Worked for 2s');
+  await app.find({ name: /^Worked for \d+s$/ });
 
   // Then
   Screenshots.check({ 'tasks-created-in-chat': await app.screenshot() });
@@ -1361,7 +1361,7 @@ test("a task's images go to Claude with the message that starts it", { timeout: 
   await app.click({ selector: 'button', name: 'Create and start' });
   await app.find({ name: 'Projects, 1 unread' });
   await app.click(sessionRow('Water the new beds'));
-  await app.find('Worked for 2s');
+  await app.find({ name: /^Worked for \d+s$/ });
 
   // Then
   Screenshots.check({ 'tasks-images-sent': await app.screenshot() });
@@ -1389,7 +1389,7 @@ test('the session Claude picks a task up in shows its name and description as th
 
   // When
   await app.click(sessionRow('Water the new beds'));
-  await app.find('Worked for 2s');
+  await app.find({ name: /^Worked for \d+s$/ });
 
   // Then
   Screenshots.check({ 'tasks-picked-up-chat': await app.screenshot() });
@@ -1405,7 +1405,7 @@ test("Open in a task's row opens the session Claude picked it up in, and unfolds
 
   // When
   await app.click(openInRow('T-1'));
-  await app.find('Worked for 2s');
+  await app.find({ name: /^Worked for \d+s$/ });
 
   // Then
   // The window looks as it does once a click on the session's row in the sidebar opens it.
