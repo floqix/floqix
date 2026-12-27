@@ -12,7 +12,7 @@ const THINKING = new ThinkingTone();
 // conversation and in the chat's map of its subagents (see AgentMap).
 interface StepTextProps {
   step: WrittenStep;
-  cwd: string | undefined;
+  cwd?: string;
 }
 
 export function StepText({ step, cwd }: StepTextProps) {

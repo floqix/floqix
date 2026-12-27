@@ -14,9 +14,6 @@
 // from here.
 
 import type { Bridges } from './interfaces/Bridges.ts';
-import type { CommitArtifact } from './interfaces/CommitArtifact.ts';
-import type { PullRequestArtifact } from './interfaces/PullRequestArtifact.ts';
-import type { PreviewArtifact } from './interfaces/PreviewArtifact.ts';
 
 // ---- Sessions: the tabs and projects -------------------------------------------------
 
@@ -117,50 +114,18 @@ export type { ArtifactRunEvent } from './interfaces/ArtifactRunEvent.ts';
 
 // ---- What Claude made in a chat (see ReportArtifactTool in app-mcp-server/) ------------
 
+export type { Artifact } from './interfaces/Artifact.ts';
 export type { CommitArtifact } from './interfaces/CommitArtifact.ts';
 export type { PullRequestArtifact } from './interfaces/PullRequestArtifact.ts';
 export type { PreviewArtifact } from './interfaces/PreviewArtifact.ts';
-
-// Something Claude made in a chat, an artifact, which it reports for the chat's side panel
-// to show: a commit, a pull request, or a preview, a page it made for you to look at.
-// Each is told apart from the rest by its hash, its URL or its file, so a second
-// report of the same one updates it.
-export type Artifact = CommitArtifact | PullRequestArtifact | PreviewArtifact;
-
-// An artifact as the chat keeps it (see ChatArtifacts in claude-input/lib/): what Claude
-// reported of it, and when it first did (reportedAt, a Date.now() time), which is when
-// Claude made it; and for a preview it has reported again since, when it last did
-// (editedAt), as that's when its page last changed. A preview saved before the app kept
-// both has only the last, as its reportedAt.
-export type ReportedArtifact = Artifact & { reportedAt: number; editedAt?: number };
+export type { ReportedArtifact } from './interfaces/ReportedArtifact.ts';
 
 export type { CommitRequest } from './interfaces/CommitRequest.ts';
 export type { PreviewRequest } from './interfaces/PreviewRequest.ts';
 
-// Where a commit Claude made is on the web, as git in its repository says (see Commits in
-// artifact-list's lib/commits/): once a remote-tracking branch contains it, the URL of the
-// commit's page on that remote's site (url), and whether the site is GitHub (onGitHub); or
-// why there's none (unavailable): no remote-tracking branch contains it yet (not-pushed),
-// the repository has no remote on the web (no-remote), or git couldn't find the commit
-// (not-found).
-export type CommitPage =
-  | { url: string; onGitHub: boolean; unavailable?: undefined }
-  | { unavailable: 'not-pushed' | 'no-remote' | 'not-found'; url?: undefined; onGitHub?: undefined };
-
-// A commit Claude made, as git in its repository keeps its message (see Commits in
-// artifact-list's lib/commits/): its whole message, its title on the first line, then its
-// body; or why it can't be read (unavailable): git couldn't find the commit (not-found).
-export type CommitMessageResult = { message: string; unavailable?: undefined } | { unavailable: 'not-found'; message?: undefined };
-
-// A page Claude made for you to look at, a preview, as its file holds it now (see Previews
-// in artifact-list's lib/previews/, and HostClient.previewPage for one on a host): the
-// page's HTML (html); or why it can't be shown (unavailable): there's no such file
-// (not-found), the file isn't a page, one whose name ends in .html or .htm (not-a-page),
-// it's bigger than the panel shows (too-big), the app can't reach the host it's on
-// (offline), or that host's server is from before it could read pages (outdated).
-export type PreviewPage =
-  | { html: string; unavailable?: undefined }
-  | { unavailable: 'not-found' | 'not-a-page' | 'too-big' | 'offline' | 'outdated'; html?: undefined };
+export type { CommitPage } from './interfaces/CommitPage.ts';
+export type { CommitMessageResult } from './interfaces/CommitMessageResult.ts';
+export type { PreviewPage } from './interfaces/PreviewPage.ts';
 
 export type { AskRequest } from './interfaces/AskRequest.ts';
 export type { SteerRequest } from './interfaces/SteerRequest.ts';
@@ -171,9 +136,8 @@ export type { ChatRollback } from './interfaces/ChatRollback.ts';
 export type { RollbackRequest } from './interfaces/RollbackRequest.ts';
 export type { RollbackPreview } from './interfaces/RollbackPreview.ts';
 
-// Whether text names a folder that's there: its absolute path, or what to say in the
-// dialog.
-export type FolderCheck = { path: string; error?: undefined } | { error: string; path?: undefined };
+export type { FolderCheck } from './interfaces/FolderCheck.ts';
+export type { FolderChoice } from './interfaces/FolderChoice.ts';
 
 // What keeps setting a host up from going on (see SetupProblems in
 // setupProblems.main.ts): what went wrong, in a sentence, and what to do about it, in
@@ -200,9 +164,7 @@ export type { LatestHostServer } from './interfaces/LatestHostServer.ts';
 export type { HostUpdateResult } from './interfaces/HostUpdateResult.ts';
 export type { SignInState } from './interfaces/SignInState.ts';
 
-// The app's own SSH public key, for what you run on a host to authorize it there (see
-// Ssh.publicKey), or what kept it from being made.
-export type AppKeyResult = { key: string; error?: undefined } | { error: string; key?: undefined };
+export type { AppKeyResult } from './interfaces/AppKeyResult.ts';
 
 export type { Skill } from './interfaces/Skill.ts';
 export type { FoundSkill } from './interfaces/FoundSkill.ts';
@@ -236,26 +198,15 @@ export type { PluginCheck } from './interfaces/PluginCheck.ts';
 // why it couldn't be, in a sentence.
 export type PluginChange = { problem?: string };
 
-// The git worktree made for a fork (see Worktrees in app/host/src/worktrees/worktrees.ts): the
-// folder the fork works in, its copy of the folder it was forked from (from); none of them,
-// when that folder isn't in a git repository, and the fork works in it too; or what kept
-// the worktree from being made (error).
-export type MadeWorktree =
-  | { folder: string; from: string; error?: undefined }
-  | { folder?: undefined; from?: undefined; error?: undefined }
-  | { error: string; folder?: undefined; from?: undefined };
-
-// An image pasted into the text box, saved to disk: where it was saved and its file's
-// name, or what went wrong.
-export type SavedPaste = { path: string; name: string; error?: undefined } | { error: string; path?: undefined; name?: undefined };
+export type { MadeWorktree } from './interfaces/MadeWorktree.ts';
+export type { SavedPaste } from './interfaces/SavedPaste.ts';
+export type { TaskImageBytes } from './interfaces/TaskImageBytes.ts';
 
 // ---- Dictating a prompt instead of typing it (see TextBox.main.ts) ---------------------
 
 export type { SpeechModelStatus } from './interfaces/SpeechModelStatus.ts';
 
-// What was said in some speech, or '' when nobody spoke in it, or what kept it from being
-// transcribed.
-export type Transcription = { text: string; error?: undefined } | { error: string; text?: undefined };
+export type { Transcription } from './interfaces/Transcription.ts';
 
 // ---- How fast the app is (see PerformanceMonitor.main.ts) -----------------------------
 

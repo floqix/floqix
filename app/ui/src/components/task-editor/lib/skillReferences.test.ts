@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SlashCommand } from '../../../lib/bridge.ts';
+import type { SkillReference } from './interfaces/SkillReference.ts';
 import { SkillReferences } from './skillReferences.ts';
 
 const SKILLS: SlashCommand[] = [
@@ -13,7 +14,13 @@ const SKILLS: SlashCommand[] = [
 
 // Each reference found in text, as its name and what it is.
 function found(text: string) {
-  return SkillReferences.in(text, SKILLS).map((reference) => `${reference.name} ${reference.status}`);
+  return SkillReferences.in(text, SKILLS).map((reference) => `${reference.name} ${kindOf(reference)}`);
+}
+
+// What a reference is: a skill, a typo of one, or unknown.
+function kindOf(reference: SkillReference) {
+  if (reference.skill) return 'skill';
+  return reference.suggestion ? 'typo' : 'unknown';
 }
 
 test('a skill the project has is found at the start of the text, after a space, a line break or a bracket', () => {
@@ -57,7 +64,7 @@ test("a name within two letters of a skill's is a typo of it", () => {
   const [reference] = SkillReferences.in(text, SKILLS);
 
   // Then
-  assert.deepEqual([reference.status, reference.suggestion?.name], ['typo', 'code-review']);
+  assert.deepEqual([kindOf(reference), reference.suggestion?.name], ['typo', 'code-review']);
 });
 
 test("a name written as a skill's, that the project has no skill for, is unknown", () => {

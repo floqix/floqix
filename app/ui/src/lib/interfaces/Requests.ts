@@ -11,7 +11,7 @@ import type { ModelOptionsAnswer } from './ModelOptionsAnswer.ts';
 import type { LoadedSessions } from './LoadedSessions.ts';
 import type { SavedTabs } from './SavedTabs.ts';
 import type { Chat } from './Chat.ts';
-import type { AppKeyResult, CommitMessageResult, CommitPage, FolderCheck, HostHealth, HostServerVersion, HostUpdateResult, LatestHostServer, MadeWorktree, McpCheck, McpServerChange, PairingRequest, PluginCheck, PluginChange, PreviewPage, RollbackPreview, SavedPaste, SignInState, TaskOutput, Transcription } from '../bridge.ts';
+import type { AppKeyResult, CommitMessageResult, CommitPage, FolderCheck, FolderChoice, HostHealth, HostServerVersion, HostUpdateResult, LatestHostServer, MadeWorktree, McpCheck, McpServerChange, PairingRequest, PluginCheck, PluginChange, PreviewPage, RollbackPreview, SavedPaste, SignInState, TaskImageBytes, TaskOutput, Transcription } from '../bridge.ts';
 import type { CommitRequest } from './CommitRequest.ts';
 import type { PreviewRequest } from './PreviewRequest.ts';
 import type { McpServer } from './McpServer.ts';
@@ -51,7 +51,7 @@ export interface Requests {
   'sessions:save-chat': (id: number, chat: Chat) => void;
   'sessions:delete-chat': (id: number) => void;
   'notifications:show': (tabId: number, title: string, body: string) => void;
-  'projects:choose-folder': (start: string) => string | null;
+  'projects:choose-folder': (start: string) => FolderChoice;
   'projects:check-folder': (text: string) => FolderCheck;
   'projects:check-host-folder': (text: string, hostId: number, hostName: string) => FolderCheck;
   'hosts:app-key': () => AppKeyResult;
@@ -74,7 +74,7 @@ export interface Requests {
   'skills:load': () => Skill[];
   'skills:load-system-skills': () => Skill[];
   'skills:save': (paths: string[]) => void;
-  'skills:choose-folder': () => string | null;
+  'skills:choose-folder': () => FolderChoice;
   'skills:search': (folder: string) => SkillSearch;
   'skills:show-in-folder': (path: string) => void;
   'skills:for-session': (onHost: boolean, folder?: string) => SessionSkill[];
@@ -88,7 +88,7 @@ export interface Requests {
   'skills:check-plugins': () => PluginCheck;
   'skills:set-plugin-enabled': (plugin: Plugin, enabled: boolean) => PluginChange;
   'skills:uninstall-plugin': (plugin: Plugin) => PluginChange;
-  'forks:make-worktree': (folder: string | null, hostId?: number) => MadeWorktree;
+  'forks:make-worktree': (folder?: string, hostId?: number) => MadeWorktree;
   'forks:remove-worktree': (folder: string, hostId?: number) => void;
   'artifacts:commit-page': (request: CommitRequest) => CommitPage;
   'artifacts:commit-message': (request: CommitRequest) => CommitMessageResult;
@@ -97,8 +97,8 @@ export interface Requests {
   'clipboard:write-text': (text: string) => void;
   'files:save-pasted': (type: string, bytes: Uint8Array) => SavedPaste;
   'files:save-task-image': (bytes: Uint8Array) => SavedPaste;
-  'files:read-task-image': (file: string) => Uint8Array | undefined;
-  'files:open': (link: string, folder: string | null) => void;
+  'files:read-task-image': (file: string) => TaskImageBytes;
+  'files:open': (link: string, folder?: string) => void;
   'speech:model-status': () => SpeechModelStatus;
   'speech:download-model': () => void;
   'speech:cancel-download': () => void;

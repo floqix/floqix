@@ -1,9 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import type { Task } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
-
-// The parts of a task you type on its page.
-type TypedParts = Pick<Task, 'name' | 'description'>;
+import type { TypedTaskParts } from './interfaces/TypedTaskParts';
 
 // A task's name and description as you type them on its page, which the page draws, and
 // which are handed on to be kept (onSave) once you stop typing for a moment, as you
@@ -25,19 +22,19 @@ export class TaskText {
   // How long typing stops before what's typed is handed on, in ms.
   private static readonly SAVE_AFTER_MS = 400;
 
-  private typed: TypedParts;
+  private typed: TypedTaskParts;
   // The task's own, as it was last kept.
-  private kept: TypedParts;
+  private kept: TypedTaskParts;
   // What's been typed since it was last handed on.
-  private unsaved: Partial<TypedParts> = {};
-  private timer: number | undefined;
+  private unsaved: Partial<TypedTaskParts> = {};
+  private timer?: number;
   // The name as you last left the field, or as the page opened.
   private leftName: string;
   private readonly keepsName: boolean;
-  private readonly onSave: (changes: Partial<TypedParts>) => void;
+  private readonly onSave: (changes: Partial<TypedTaskParts>) => void;
   private readonly changes = new ChangeNotifier();
 
-  private constructor(task: TypedParts, onSave: (changes: Partial<TypedParts>) => void, keepsName: boolean) {
+  private constructor(task: TypedTaskParts, onSave: (changes: Partial<TypedTaskParts>) => void, keepsName: boolean) {
     this.typed = { name: task.name, description: task.description };
     this.kept = this.typed;
     this.leftName = task.name;
@@ -48,7 +45,7 @@ export class TaskText {
   // The text of the page that calls it, made once for it from the task (task), which
   // draws the page again as you type or as Claude changes the task, and hands what's left on
   // as the page closes or the window reloads.
-  static useTaskText(task: TypedParts, onSave: (changes: Partial<TypedParts>) => void, { keepsName = false } = {}) {
+  static useTaskText(task: TypedTaskParts, onSave: (changes: Partial<TypedTaskParts>) => void, { keepsName = false } = {}) {
     const [text] = useState(() => new TaskText(task, onSave, keepsName));
     ChangeNotifier.useChanges(text.changes);
     const { name, description } = task;
@@ -76,7 +73,7 @@ export class TaskText {
 
   // What you typed into the name or the description, handed on once you stop typing for
   // a moment.
-  type(changes: Partial<TypedParts>) {
+  type(changes: Partial<TypedTaskParts>) {
     this.typed = { ...this.typed, ...changes };
     this.unsaved = { ...this.unsaved, ...changes };
     window.clearTimeout(this.timer);
@@ -106,8 +103,8 @@ export class TaskText {
   // Shows the task's name and description as they're kept now (kept) where Claude has
   // changed them. What you've typed and not handed on yet stays, and is then kept in place
   // of Claude's.
-  private takeIn(kept: TypedParts) {
-    const changed = (part: keyof TypedParts) => kept[part] !== this.kept[part] && kept[part] !== this.typed[part] && this.unsaved[part] === undefined;
+  private takeIn(kept: TypedTaskParts) {
+    const changed = (part: keyof TypedTaskParts) => kept[part] !== this.kept[part] && kept[part] !== this.typed[part] && this.unsaved[part] === undefined;
     const name = changed('name');
     const description = changed('description');
     this.kept = kept;
