@@ -1,12 +1,11 @@
 // Nothing to answer, after which the claude, or the installer, ends.
-import type { MockHostClaude } from '../../mockHostClaude.main.ts';
-import type { MockClaudeInstaller } from '../../mockClaudeInstaller.main.ts';
+import type { MockHostProcess } from '../../interfaces/MockHostProcess.main.ts';
 import { MockRequestOutput } from '../mockRequestOutput.main.ts';
 
 export class KillMockRequestOutput extends MockRequestOutput {
-  private readonly running: MockHostClaude | MockClaudeInstaller | undefined;
+  private readonly running?: MockHostProcess;
 
-  constructor(running?: MockHostClaude | MockClaudeInstaller) {
+  constructor(running?: MockHostProcess) {
     super();
     this.running = running;
   }
