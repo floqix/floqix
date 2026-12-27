@@ -18,8 +18,8 @@ export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'projects' |
 // (TasksRow), which opens the Tasks page through onOpenPage('tasks'), and is selected
 // while it or a page it opened is open. The All projects row (AllProjectsRow), over it,
 // opens the Projects page in the same way, and the Hosts row (HostsRow), under it, the
-// Hosts page. Those two show only while the feature in development that each belongs to is
-// turned on, the Projects page, and Containers and hosts (see FeaturesInDevelopment).
+// Hosts page. All projects shows only while Projects page, a feature in development, is
+// turned on (see FeaturesInDevelopment).
 // Sessions (SessionsSection) holds the sessions in no project, and its + asks for a new one
 // through onAddTab(null).
 // Projects (ProjectsSection) holds the projects (projects), each with its sessions under
