@@ -103,12 +103,16 @@ const COMMAND = { command: 'npm run print-rota', description: 'Print the rota fo
 const ASK_COMMAND = { tool_name: 'Bash', input: COMMAND, tool_use_id: 'bash-1' };
 
 // An app, width by height, started in a folder with rota.md and notes.txt, whose Claude, for
-// the message sent, waits for your answer to what it asks in turn.
-async function asking(t: TestContext, { width = 800, height = 600, turn = WRITING, files = {} }: { width?: number; height?: number; turn?: TurnLine[]; files?: Record<string, string> } = {}) {
+// the message sent, waits for your answer to what it asks in turn. It draws framesPerSecond
+// frames a second, when that's given (see AppOptions).
+async function asking(
+  t: TestContext,
+  { width = 800, height = 600, turn = WRITING, files = {}, framesPerSecond }: { width?: number; height?: number; turn?: TurnLine[]; files?: Record<string, string>; framesPerSecond?: number } = {},
+) {
   const folders = AppFolders.make(t);
   const all = { 'rota.md': rotaWithout('+'), 'notes.txt': 'The rain barrels are full.\nThe herb bed is watered on Sundays.\n', ...files };
   for (const [file, text] of Object.entries(all)) folders.write(['start', ...file.split('/')], text);
-  const app = await folders.startApp({ claude: [turn] });
+  const app = await folders.startApp({ claude: [turn], framesPerSecond });
   await app.resize(width, height);
   await app.send('Water the beds on three days a week');
   await app.find({ name: 'Allow once' });
@@ -241,7 +245,8 @@ test('the next change comes in its place, and a commit reported meanwhile only m
     .result('edit-1', 'The file notes.txt has been updated.')
     .result('write-1', 'The file rota.md has been updated.', WRITTEN)
     .reply(REPLY).lines;
-  const app = await opened(t, { width: BESIDE, turn });
+  // Slow to draw, so the report comes before the chat has rendered with the next change.
+  const app = await opened(t, { width: BESIDE, turn, framesPerSecond: 4 });
 
   // When
   await app.click({ name: 'Allow once' });

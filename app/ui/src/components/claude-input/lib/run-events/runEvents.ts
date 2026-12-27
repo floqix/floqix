@@ -9,7 +9,8 @@ import { RunEventHandlers } from './run-event-handlers/runEventHandlers';
 // anything already on its way.
 export class RunEvents {
   // Has chat do its part with each run event of the tab with the ID tabId, as the chat's
-  // latest render gives it, so it sees the chat as it is now.
+  // latest render gives it. One can come before the chat has rendered with the one before it
+  // (see "ClaudeInput" in CLAUDE.md), so chat keeps what one needs of another in a ref.
   static useRunEvents(tabId: number, chat: ChatRun) {
     const latest = useRef<RunEventHandlers>(undefined);
     useLayoutEffect(() => {
