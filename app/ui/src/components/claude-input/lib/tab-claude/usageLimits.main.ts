@@ -20,14 +20,14 @@ export class UsageLimits {
   private at = 0;
 
   // claude has just reported info.
-  reported(info: RateLimitInfo | undefined) {
+  reported(info?: RateLimitInfo) {
     this.info = info;
     this.at = Date.now();
   }
 
   // claude reported info before the app last quit, at a time the app gives once it has read
   // again all of what claude printed then (see setReportedAt).
-  reportedEarlier(info: RateLimitInfo | undefined) {
+  reportedEarlier(info?: RateLimitInfo) {
     this.info = info;
   }
 
