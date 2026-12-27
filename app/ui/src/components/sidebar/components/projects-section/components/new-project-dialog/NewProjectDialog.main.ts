@@ -35,5 +35,5 @@ Bridge.handle('projects:check-folder', async (_event, text) => {
 Bridge.handle('projects:check-host-folder', (_event, text, hostId, hostName) => {
   const typed = typeof text === 'string' ? text : '';
   const name = typeof hostName === 'string' ? hostName : 'the host';
-  return HostFolder.check(typeof hostId === 'number' ? HostClients.of(hostId) : undefined, typed, name);
+  return HostFolder.check(typed, name, typeof hostId === 'number' ? HostClients.of(hostId) : undefined);
 });
