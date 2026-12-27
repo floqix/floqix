@@ -26,8 +26,10 @@ import { ClaudeInstaller } from './claudeInstaller.main.ts';
 import { HostClaudeCli } from './host-claude-cli/hostClaudeCli.main.ts';
 import type { HostClaudeProgress } from './host-claude-cli/HostClaudeProgress.main.ts';
 import type { HostConnection } from './host-connection/hostConnection.main.ts';
+import type { FileTexts } from '../../../../../host/src/interfaces/FileTexts.ts';
+import type { HostConnectionStatus } from '../../interfaces/HostConnectionStatus.main.ts';
 
-export class HostClient {
+export class HostClient implements HostConnectionStatus {
   // A folder that every container has, kept in a volume of its own.
   private static readonly WORKSPACE = '/workspace';
   // How long checkFolder waits for a connection to the host, in milliseconds, before it takes
@@ -195,7 +197,7 @@ export class HostClient {
   // what it's for in the name of its process, such as tab3 for the chat of tab 3, in letters
   // and digits. With links, the app is handed each page it opens in a browser, and with
   // plugin, it has the app's own plugin, whose files these are (see AppPlugin).
-  startClaude(purpose: string, args: string[], { cwd = this.ownFolder(), links, plugin }: { cwd?: string; links?: boolean; plugin?: Record<string, string> } = {}) {
+  startClaude(purpose: string, args: string[], { cwd = this.ownFolder(), links, plugin }: { cwd?: string; links?: boolean; plugin?: FileTexts } = {}) {
     const claude = this.isLocal() ? ClaudeCommand.forHostServer() : undefined;
     return new HostClaudeCli(this.connection, this.connection.newProcessName(purpose), args, cwd, { links, plugin, claude });
   }

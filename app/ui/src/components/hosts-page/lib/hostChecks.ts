@@ -7,7 +7,7 @@
 // each does say. One from before the health checks says nothing of them, and one from before it
 // said what each found says only which of them fail. Of both, Claude Code and Claude's sign-in
 // are as the app found them itself.
-import type { HealthCheckResult, HostHealth, SignInState } from '../../../lib/bridge.ts';
+import type { ApiCheckResult, DiskCheckResult, HealthCheckResult, HostHealth, MemoryCheckResult, SignInState } from '../../../lib/bridge.ts';
 import { FigureFormat } from '../../../lib/figureFormat.ts';
 import { HostLine } from '../../../lib/hostLine.ts';
 import { ClaudeGroup } from './check-group/claudeGroup.ts';
@@ -32,7 +32,7 @@ export class HostChecks {
   private static readonly CHECKING: HostFinding = { state: 'running', result: 'Checking' };
 
   // The checks whose results this app has a line for.
-  private static readonly KNOWN: string[] = ['claude-code', 'sign-in', 'api', 'disk', 'memory', 'process'] satisfies HealthCheckResult['check'][];
+  private static readonly KNOWN = ['claude-code', 'sign-in', 'api', 'disk', 'memory', 'process'];
 
   private readonly listing: HostListing;
   private readonly health?: HostHealth;
@@ -154,7 +154,7 @@ export class HostChecks {
   // another provider.
   private claudeApi(): HostFinding {
     if (!this.isReached()) return HostChecks.NOT_CHECKED;
-    const result = this.resultOf('api');
+    const result = this.resultOf<ApiCheckResult>('api');
     if (result?.problem) {
       const its = this.isLocal() ? 'your' : 'its';
       return { ...HostChecks.failedAs(result), help: `Check ${its} internet connection, and any firewall or proxy between it and ${result.hostname}.` };
@@ -168,7 +168,7 @@ export class HostChecks {
   }
 
   private disk(): HostFinding {
-    const result = this.resultOf('disk');
+    const result = this.resultOf<DiskCheckResult>('disk');
     if (!result) return this.verdictOn('disk');
     const { folder, free, total, problem } = result;
     const room = free !== undefined && total !== undefined ? { free, total } : undefined;
@@ -184,7 +184,7 @@ export class HostChecks {
   }
 
   private memory(): HostFinding {
-    const result = this.resultOf('memory');
+    const result = this.resultOf<MemoryCheckResult>('memory');
     if (!result) return this.verdictOn('memory');
     const { available, total, problem } = result;
     const howFull = { result: `${FigureFormat.bytes(available)} available of ${FigureFormat.bytes(total)}`, room: { free: available, total } };
@@ -208,9 +208,10 @@ export class HostChecks {
     return failed.map((result) => ({ name: HostChecks.sentence(result.check), group: MachineGroup.GROUP, ...HostChecks.failedAs(result) }));
   }
 
-  // What the check found on the host that its host server calls check, once it has said.
-  private resultOf<Check extends HealthCheckResult['check']>(check: Check) {
-    return this.health?.results?.find((result): result is Extract<HealthCheckResult, { check: Check }> => result.check === check);
+  // What the check found on the host that its host server calls check, once it has said, with
+  // what that check says more (Result, such as DiskCheckResult), as the host server says it.
+  private resultOf<Result extends HealthCheckResult = HealthCheckResult>(check: string) {
+    return this.health?.results?.find((result): result is Result => result.check === check);
   }
 
   // Whether the check of a host server fails that it calls name, where that's all it says of it,

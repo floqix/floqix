@@ -54,6 +54,7 @@ import type {
   PermissionAnswer,
   PermissionRequest,
   Project,
+  ProjectFolderSettings,
   QuestionsAnswer,
   ReportedArtifact,
   RunRunEvent,
@@ -67,8 +68,8 @@ import { HostStatuses } from '@/services/hostStatuses';
 import { IdSource } from '@/lib/idSource';
 import type { HeldAnswer } from '@/lib/interfaces/HeldAnswer';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
-import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import type { MessageToQueue } from '@/lib/interfaces/MessageToQueue';
+import type { WrittenMessage } from '@/lib/interfaces/WrittenMessage';
 import { KeysPressedOutside } from '@/lib/keysPressedOutside';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { RestoredChats } from '@/lib/restoredChats';
@@ -236,7 +237,7 @@ interface ClaudeInputProps {
   onRunOrWait?: (answered: boolean) => boolean;
   onLeaveLine?: () => void;
   onStoppedWaiting?: () => void;
-  onSaveProjectSettings?: (settings: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>) => void;
+  onSaveProjectSettings?: (settings: ProjectFolderSettings) => void;
   taskPrompt?: string;
   taskImages?: SentFile[];
   onTaskPromptSent?: () => void;
@@ -872,7 +873,7 @@ export function ClaudeInput({
   }
 
   // Puts messages you sent (messages) back in the text box, as one (see TextBox).
-  function giveBack(messages: Pick<QueuedMessage, 'text' | 'files'>[]) {
+  function giveBack(messages: WrittenMessage[]) {
     if (messages.length > 0) setTakenBack({ id: takenBackIds.newId(), ...JoinedMessages.of(messages) });
   }
 
@@ -1113,7 +1114,9 @@ export function ClaudeInput({
           {host && hostStatus !== 'connected' && (
             <HostOfflineBanner host={host} status={hostStatus} saved={started} onRetry={() => hostStatuses.retry(host.id)} />
           )}
-          <div ref={rowRef} className="relative flex min-h-0 flex-1 overflow-hidden">
+          {/* Clip, not hidden: a hidden row could still be scrolled to the side panel as it
+              slides (see ResizablePanel). */}
+          <div ref={rowRef} className="relative flex min-h-0 flex-1 overflow-clip">
             <div ref={ColumnArea.ref} inert={sidePanelCovers} className="flex min-h-0 min-w-0 flex-1 flex-col pr-11 pl-4">
               {/* The conversation starts 44px down, under the side panel's button in the
                   top right corner, and a bar that keeps your last message in view. */}

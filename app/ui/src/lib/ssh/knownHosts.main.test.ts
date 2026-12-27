@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { HostLine, type HostTarget } from '../hostLine.ts';
+import { HostLine } from '../hostLine.ts';
+import type { SshTarget } from '../interfaces/SshTarget.ts';
 import { KnownHosts } from './knownHosts.main.ts';
 
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X';
@@ -12,7 +13,7 @@ const OTHER = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB5Zp0bW3dq1T8yH2nG4kV7rX9mQ6
 
 // The host over SSH that line, as the app keeps it (see HostLine), says to reach. The tests
 // give it only such lines, so it throws on any other, rather than hand on what isn't one.
-function target(line: string): Extract<HostTarget, { kind: 'ssh' }> {
+function target(line: string): SshTarget {
   const read = HostLine.read(line);
   if (!('kind' in read) || read.kind !== 'ssh') throw new Error(`${line} isn't a host's line to reach over SSH.`);
   return read;

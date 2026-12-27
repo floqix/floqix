@@ -6,12 +6,8 @@
 // What went wrong doesn't decide it, as it's often something else: but for a refused sign-in,
 // which the host's own checks can't find out. Claude's sign-in there (see ClaudeSignIn) is told
 // of that too, for the Hosts page, which shows how it stands.
-import type { HostHealthMonitor } from '../../../../../lib/host-healths/host-health-monitor/hostHealthMonitor.main.ts';
-import type { ClaudeSignIn } from '../../../../../lib/host-sign-ins/claude-sign-in/claudeSignIn.main.ts';
-
-// What the signals go to: what watches the host, and Claude's sign-in there.
-export type SignalledMonitor = Pick<HostHealthMonitor, 'checkNow' | 'signInRefused' | 'signInWorks'>;
-export type SignalledSignIn = Pick<ClaudeSignIn, 'signedOut' | 'works'>;
+import type { SignalledMonitor } from './interfaces/SignalledMonitor.main.ts';
+import type { SignalledSignIn } from './interfaces/SignalledSignIn.main.ts';
 
 export class HostHealthSignals {
   // The errors that say that the account, or the credentials, that claude uses on the host

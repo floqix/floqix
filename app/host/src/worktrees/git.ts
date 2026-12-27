@@ -2,13 +2,14 @@
 // worktree and of the repository the worktree belongs to.
 import { spawn } from 'node:child_process';
 import path from 'node:path';
+import type { Environment } from '../interfaces/Environment.ts';
 import { GitError } from './gitError.ts';
 
 export class Git {
   // Runs git with args in the folder cwd, with env added to its environment, and resolves
   // with what it printed, trimmed, or rejects with a GitError, whose message is the first
   // line git gave as the reason, short enough for the Fork button's tooltip.
-  static run(cwd: string, args: string[], env: Record<string, string> = {}) {
+  static run(cwd: string, args: string[], env: Environment = {}) {
     return new Promise<string>((resolve, reject) => {
       const child = spawn('git', args, { cwd, env: { ...Git.environment(), ...env }, windowsHide: true });
       let output = '';

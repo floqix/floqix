@@ -3,6 +3,7 @@
 // It needs nothing from Electron, so its test runs in Node.
 import type { AppRelease, AppUpdate } from '../../bridge.ts';
 import { VersionNumbers } from '../../versionNumbers.ts';
+import type { GitHubRelease } from './GitHubRelease.main.ts';
 import { ReleaseNotes } from './releaseNotes.main.ts';
 
 export class ReleaseCheck {
@@ -29,10 +30,7 @@ export class ReleaseCheck {
   // each field is checked before it's used.
   static release(release: unknown): AppRelease | null {
     if (typeof release !== 'object' || release === null) return null;
-    const { tag_name: tag, html_url: url, published_at: publishedAt, body, draft, prerelease, assets } = release as Record<
-      string,
-      unknown
-    >;
+    const { tag_name: tag, html_url: url, published_at: publishedAt, body, draft, prerelease, assets } = release as GitHubRelease;
     if (typeof tag !== 'string' || typeof url !== 'string' || draft === true || prerelease === true) return null;
     if (!url.startsWith('https://github.com/')) return null;
     const version = VersionNumbers.plain(tag);
@@ -53,7 +51,7 @@ export class ReleaseCheck {
     if (!Array.isArray(assets)) return false;
     return assets.some((asset: unknown) => {
       // It's JSON from GitHub, so the asset is read as an object whose name is checked.
-      const name = typeof asset === 'object' && asset !== null ? (asset as Record<string, unknown>).name : undefined;
+      const name = typeof asset === 'object' && asset !== null ? (asset as GitHubRelease).name : undefined;
       return typeof name === 'string' && ReleaseCheck.UPDATE_FILE.test(name);
     });
   }

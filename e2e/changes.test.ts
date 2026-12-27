@@ -10,6 +10,7 @@ import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 import type { TurnLine } from './lib/interfaces/TurnLine.ts';
+import type { FilesByPath } from './lib/interfaces/FilesByPath.ts';
 
 const TIMEOUT = 300_000;
 
@@ -104,7 +105,7 @@ const ASK_COMMAND = { tool_name: 'Bash', input: COMMAND, tool_use_id: 'bash-1' }
 
 // An app, width by height, started in a folder with rota.md and notes.txt, whose Claude, for
 // the message sent, waits for your answer to what it asks in turn.
-async function asking(t: TestContext, { width = 800, height = 600, turn = WRITING, files = {} }: { width?: number; height?: number; turn?: TurnLine[]; files?: Record<string, string> } = {}) {
+async function asking(t: TestContext, { width = 800, height = 600, turn = WRITING, files = {} }: { width?: number; height?: number; turn?: TurnLine[]; files?: FilesByPath } = {}) {
   const folders = AppFolders.make(t);
   const all = { 'rota.md': rotaWithout('+'), 'notes.txt': 'The rain barrels are full.\nThe herb bed is watered on Sundays.\n', ...files };
   for (const [file, text] of Object.entries(all)) folders.write(['start', ...file.split('/')], text);
@@ -284,6 +285,22 @@ test('your answer there gives the chat back', { timeout: TIMEOUT }, async (t) =>
 test('Escape there gives the chat back without an answer', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await opened(t);
+
+  // When
+  await app.press('Escape');
+  await app.waitForFocus({ name: 'Open diff' });
+
+  // Then
+  Screenshots.check({ 'changes-narrow-closed': await app.screenshot({ mask: [THINKING_ROW] }) });
+});
+
+test('Escape there gives the chat back in its place, even as the diff still slides in', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await asking(t);
+  await app.click({ name: 'Open diff' });
+  // Tab gives the focus to a button of the diff's, still out of view at the right, which the
+  // page would scroll to if it could.
+  await app.press('Tab');
 
   // When
   await app.press('Escape');

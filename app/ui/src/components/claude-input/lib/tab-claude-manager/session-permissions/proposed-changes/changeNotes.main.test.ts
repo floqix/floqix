@@ -2,7 +2,8 @@
 // runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ChangeNotes, type Uncompared } from './changeNotes.main.ts';
+import { ChangeNotes } from './changeNotes.main.ts';
+import type { ToolInput } from '../../../../../../lib/interfaces/ToolInput.ts';
 
 const WRITE = { file_path: '/workspace/CLAUDE.md', content: 'one\n' };
 const EDIT = { file_path: '/workspace/CLAUDE.md', old_string: 'one', new_string: 'two' };
@@ -12,7 +13,7 @@ const SSH_HOST = { id: 1, name: 'build-box', address: 'build-box', reach: 'dana@
 
 test('a file that Claude writes whole says why it could not be compared', () => {
   // Given
-  const reasons: Uncompared[] = ['unreadable', 'too-big', 'not-text'];
+  const reasons = ['unreadable', 'too-big', 'not-text'];
 
   // When
   const notes = reasons.map((why) => ChangeNotes.uncompared(WRITE, 'CLAUDE.md', why));
@@ -82,7 +83,7 @@ test('a host whose host server is too old says where to update it, for an SSH ho
 
 test('a change of no lines says what comes of it', () => {
   // Given
-  const calls: [Record<string, unknown>, string | undefined][] = [
+  const calls: [ToolInput, string | undefined][] = [
     [WRITE, 'one\n'],
     [WRITE, 'one\r\n'],
     [{ ...WRITE, content: '' }, undefined],

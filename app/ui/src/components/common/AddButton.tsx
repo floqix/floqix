@@ -1,17 +1,21 @@
-import type { ComponentProps } from 'react';
+import type { MouseEventHandler, Ref } from 'react';
 import { Plus } from '@mynaui/icons-react';
 
 // A round + button, such as the one at the start of the row under the text box, which
 // opens its add menu (see AddMenu). label names it for screen readers ("Add" unless
-// given). It takes a ref and any other prop a button takes, so a menu can open from it:
-// Radix's DropdownMenu.Trigger, with asChild, gives it its handlers and its menu's state
-// (data-state), which keeps the fill at 7% while the menu is open.
+// given). It takes a ref, a title and onClick, and hands its button any other prop it's
+// given, so a menu can open from it: Radix's DropdownMenu.Trigger, with asChild, gives it
+// its handlers and its menu's state (data-state), which keeps the fill at 7% while the menu
+// is open.
 //
 // Its look is a quiet round 28px icon button: Myna's 14px plus in the
 // chat's grey (64% of near-black). Pointing at it, or keyboard focus, shows a 4% fill
 // that starts 4px inside the button and grows to its edge over 150ms, and goes at once
 // when the pointer leaves; pressing deepens it to 7%. There is no focus ring.
-interface AddButtonProps extends Omit<ComponentProps<'button'>, 'className' | 'style'> {
+interface AddButtonProps {
+  ref?: Ref<HTMLButtonElement>;
+  title?: string;
+  onClick?: MouseEventHandler<HTMLButtonElement>;
   label?: string;
 }
 
