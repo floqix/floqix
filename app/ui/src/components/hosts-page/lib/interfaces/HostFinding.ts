@@ -1,9 +1,9 @@
-import type { SetupStepState } from '../../../../lib/setupStepStyles.ts';
+import type { SetupStepState } from '../../../../lib/setup-step-state/setupStepState.ts';
 
 // What came of one of the things that are checked of a host (see HostCheck), as a step of
 // setting a host up has it (state): it passed (found), it failed, it wasn't checked (pending),
-// or it's being checked, or put right, now (running), and never done or needs, which only
-// setting a host up has.
+// or it's being checked, or put right, now (running), and never done or needs input, which
+// only setting a host up has (see SetupStepStates).
 export interface HostFinding {
   state: SetupStepState;
   // The same in words, with what was found, such as how much of the disk is free.

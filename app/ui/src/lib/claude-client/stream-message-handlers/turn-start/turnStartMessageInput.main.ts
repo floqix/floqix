@@ -2,8 +2,8 @@
 import { StreamMessageInput } from '../streamMessageInput.main.ts';
 
 export class TurnStartMessageInput extends StreamMessageInput {
-  readonly model: string | undefined;
-  readonly permissionMode: string | undefined;
+  readonly model?: string;
+  readonly permissionMode?: string;
 
   constructor(given: StreamMessageInput) {
     super(given.message);

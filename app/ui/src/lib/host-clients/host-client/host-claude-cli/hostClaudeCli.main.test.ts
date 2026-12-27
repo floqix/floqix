@@ -33,8 +33,9 @@ class ClaudeRecording {
   readonly links: string[] = [];
   readonly errors: string[] = [];
   // How many lines had come when it had caught up with the app that ran before.
-  caughtUpAt: number | undefined;
-  ended: [code: number | null, signal: NodeJS.Signals | null] | undefined;
+  caughtUpAt?: number;
+  // Its exit code and the signal that ended it, once it has ended.
+  ended?: unknown[];
   private readonly printed = new JsonLines<unknown>();
 
   constructor(claude: ClaudeCli) {
@@ -44,8 +45,8 @@ class ClaudeRecording {
     claude.on('caughtUp', () => {
       this.caughtUpAt = this.lines.length;
     });
-    claude.on('close', (code, signal) => {
-      this.ended = [code, signal];
+    claude.on('close', (...end) => {
+      this.ended = end;
     });
   }
 

@@ -333,7 +333,7 @@
      reached, the red, with 20% of near-black; and in the red, the line of a step of a
      container's or a host's setup that failed, and of a check that failed on a host's page.
      In this repo: src/components/claude-input/components/text-box/components/usage-limit-indicator/UsageLimitIndicator.css,
-     src/lib/setupStepStyles.ts and
+     src/lib/setup-step-state/failedStepState.ts and
      src/components/hosts-page/components/host-page/components/CheckLine.tsx. */
   --color-caution-heading: color-mix(in srgb, var(--color-caution) 80%, var(--color-foreground));
   --color-destructive-heading: color-mix(in srgb, var(--color-destructive) 80%, var(--color-foreground));
@@ -372,7 +372,7 @@
      up that waits on you, with its words, and the icons of a task that needs your input or your review.
      In this repo: src/components/status-indicator/StatusIndicator.tsx,
      src/components/tasks-page/components/StatusIcon.tsx,
-     src/components/StepStatusIcon.tsx and src/lib/setupStepStyles.ts. */
+     src/components/StepStatusIcon.tsx and src/lib/setup-step-state/needsInputStepState.ts. */
   --color-needs-input: color-mix(in srgb, var(--color-caution) 80%, var(--color-foreground));
 
   /* The dot of a tab with nothing new, the grey at 60%, of a subagent that finished or
@@ -386,7 +386,9 @@
      src/components/claude-input/components/CommandIndicator.tsx,
      src/components/claude-input/components/text-box/components/AgentsPill.tsx,
      src/components/claude-input/components/text-box/components/CommandsPill.tsx,
-     src/lib/host-availability/availabilityWords.ts and
+     src/lib/availability/connectedAvailability.ts,
+     src/lib/availability/checkingAvailability.ts,
+     src/lib/availability/connectingAvailability.ts and
      src/components/performance-monitor/components/events-section/components/EventStatus.tsx. */
   --color-status-quiet: color-mix(in oklch, var(--color-muted-foreground) 60%, transparent);
 
@@ -436,13 +438,13 @@
 
   /* A graph of how busy the whole system is: its line, the orange at 80%, and the
      area under it, the orange at 15%.
-     In this repo: CpuGraph.tsx (see meter-track). */
+     In this repo: src/components/performance-monitor/components/cpu-section/lib/graph-tone/systemGraphTone.ts. */
   --color-graph-system: color-mix(in oklab, var(--color-warning) 80%, transparent);
   --color-graph-system-fill: color-mix(in oklab, var(--color-warning) 15%, transparent);
 
   /* The area under a graph of the app itself, primary at 10%, under a line in
      primary.
-     In this repo: CpuGraph.tsx (see meter-track). */
+     In this repo: src/components/performance-monitor/components/cpu-section/lib/graph-tone/appGraphTone.ts. */
   --color-graph-app-fill: color-mix(in oklch, var(--color-primary) 10%, transparent);
 
   /* ---- Accent, links and code ---- */

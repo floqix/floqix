@@ -52,7 +52,7 @@ function refusedSignIns(t: TestContext) {
 // Claude's sign-in was refused before.
 async function watched(t: TestContext, host: Host, open: () => ConnectCommand, refused = refusedSignIns(t)) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
-  const client = new TestHostClient(open, host);
+  const client = new TestHostClient(async () => open(), host);
   const told: HostHealth[] = [];
   const monitor = new HostHealthMonitor(client, refused, (health) => told.push(health));
   t.after(() => monitor.stop());

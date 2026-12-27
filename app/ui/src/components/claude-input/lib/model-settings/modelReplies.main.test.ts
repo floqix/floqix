@@ -3,6 +3,7 @@
 // gave them in December 2026. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { SettingsReply } from '../../../../lib/claude-client/interfaces/SettingsReply.main.ts';
 import { ModelReplies } from './modelReplies.main.ts';
 
 // Models as claude lists them in its answer to initialize: the aliases first, then older
@@ -75,7 +76,8 @@ test('what claude applies is read by the names claude gives the model and the ef
 
 test('a model without effort levels is applied without one', () => {
   // Given
-  const reply = { applied: { model: 'claude-haiku-4-5-20251001', effort: null } };
+  // As claude prints it, with null for the effort level, which a SettingsReply reads as missing.
+  const reply: SettingsReply = JSON.parse('{"applied":{"model":"claude-haiku-4-5-20251001","effort":null}}');
 
   // When
   const applied = ModelReplies.appliedOf(reply);

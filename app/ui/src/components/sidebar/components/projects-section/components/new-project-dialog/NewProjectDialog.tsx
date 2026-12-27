@@ -63,11 +63,13 @@ const STEP_FADING_IN = 'flex min-h-0 flex-col animate-in fade-in-0 duration-150 
 // the project runs. Once Add a container or Add a host has added one, that step has nothing
 // to go back to, so its arrow goes, and Escape closes the dialog; the project's step after
 // it still goes back to it. Cancel, the ✕, and Escape or a click outside on the first step
-// close it through onOpenChange(false), and setting up what hasn't been added stops with it. The keyboard goes to the first row or field of each
-// step as it shows. Once it has handed over a project, which starts with a session of its
-// own (see Sessions), focus goes to that session's text box as it closes, as the user
-// asked, rather than back to the + that opened it; when it closes without one after it has
-// added a host, focus goes to focusOnHostAdded, that host's row in the sidebar.
+// close it through onOpenChange(false), and setting up what hasn't been added stops with it.
+// Closing it, or going back a step, while it checks the folder creates nothing. The keyboard
+// goes to the first row or field of each step as it shows. Once it has handed over a
+// project, which starts with a session of its own (see Sessions), focus goes to that
+// session's text box as it closes, as the user asked, rather than back to the + that opened
+// it; when it closes without one after it has added a host, focus goes to focusOnHostAdded,
+// that host's row in the sidebar.
 //
 // It is the app's dialog (Dialog), 560px wide, titled New project, or for the steps that
 // add a host, Add a container or host, then Add a container or Add a host. The fields are
@@ -253,12 +255,15 @@ export function NewProjectDialog({ open, hosts, initialHostId, toAddHost = false
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (checking) return;
+    const form = event.currentTarget;
     const trimmed = name.trim();
     const next: Problems = {};
     if (!trimmed) next.name = 'Give the project a name.';
     setChecking(true);
     const found = await ProjectFolders.check(folder, host);
     setChecking(false);
+    // The dialog has closed, or gone back a step, meanwhile.
+    if (!form.isConnected) return;
     if (found.error !== undefined) next.folder = found.error;
     const path = found.path ?? '';
     const wrong = !limit.canSave();

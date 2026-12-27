@@ -24,7 +24,7 @@ test('the chat asks you once for all the tasks of a call, each on a line by its 
   const tool = new DeleteTasksTool(threeTasks().savedTasks());
 
   // When
-  const permission = tool.asks({ ids: ['T-12', 'T-14'] });
+  const { permission } = tool.asks({ ids: ['T-12', 'T-14'] });
 
   // Then
   const { question, reason, subject, allowLabel } = permission ?? {};
@@ -42,7 +42,7 @@ test('it asks about one task as one', () => {
   const tool = new DeleteTasksTool(threeTasks().savedTasks());
 
   // When
-  const permission = tool.asks({ ids: ['t-13', 'T-13'] });
+  const { permission } = tool.asks({ ids: ['t-13', 'T-13'] });
 
   // Then
   assert.deepEqual([permission?.question, permission?.subject], ['Do you want to delete this task?', 'T-13: Mulch the beds']);
@@ -51,7 +51,7 @@ test('it asks about one task as one', () => {
 test('your Allow deletes the tasks, and leaves the others', () => {
   // Given
   const sessions = threeTasks();
-  const permission = new DeleteTasksTool(sessions.savedTasks()).asks({ ids: ['T-12', 'T-14'] });
+  const { permission } = new DeleteTasksTool(sessions.savedTasks()).asks({ ids: ['T-12', 'T-14'] });
 
   // When
   permission?.allowed();
@@ -64,7 +64,7 @@ test('Claude is told which tasks are gone once you have allowed it, and the same
   // Given
   const tool = new DeleteTasksTool(threeTasks().savedTasks());
   const input = { ids: ['T-12', 'T-14'] };
-  tool.asks(input)?.allowed();
+  tool.asks(input).permission?.allowed();
 
   // When
   const answers = [tool.call(input), tool.call(input), tool.call({ ids: ['T-14'] })];
@@ -77,10 +77,10 @@ test('Claude is told which tasks are gone once you have allowed it, and the same
 test('you are asked only about the tasks that are still there, and not at all when none is', () => {
   // Given
   const tool = new DeleteTasksTool(threeTasks().savedTasks());
-  tool.asks({ ids: ['T-12'] })?.allowed();
+  tool.asks({ ids: ['T-12'] }).permission?.allowed();
 
   // When
-  const subjects = [['T-12', 'T-13'], ['T-12']].map((ids) => tool.asks({ ids })?.subject);
+  const subjects = [['T-12', 'T-13'], ['T-12']].map((ids) => tool.asks({ ids }).permission?.subject);
 
   // Then
   assert.deepEqual(subjects, ['T-13: Mulch the beds', undefined]);
@@ -106,7 +106,7 @@ test("you aren't asked when Claude asks wrongly, and it's told why", () => {
   const inputs = [{}, { ids: [] }, { ids: ['T-12', 'T-98', 'T-99'] }, { ids: Array.from({ length: 51 }, (_, index) => `T-${index + 1}`) }];
 
   // When
-  const answers = inputs.map((input) => ({ asks: tool.asks(input), ...tool.call(input) }));
+  const answers = inputs.map((input) => ({ asks: tool.asks(input).permission, ...tool.call(input) }));
 
   // Then
   const none = 'Give the IDs of the tasks to delete, such as T-12. list_tasks lists them all.';

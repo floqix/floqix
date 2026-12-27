@@ -14,10 +14,10 @@ export class TaskUpdate {
   static readonly PRIORITIES = TaskPriorities.ALL.map(({ label }) => label);
 
   // Each field that Claude gave, or undefined for one that stays as it is.
-  private readonly name: TaskName | undefined;
-  private readonly description: string | undefined;
-  private readonly priority: string | undefined;
-  private readonly project: string | undefined;
+  private readonly name?: TaskName;
+  private readonly description?: string;
+  private readonly priority?: string;
+  private readonly project?: string;
   private readonly projects: ProjectFinder;
 
   // The update that input asks for, the tool's arguments as Claude wrote them, which names a

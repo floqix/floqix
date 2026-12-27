@@ -60,7 +60,7 @@ export class MockHostServer {
   // it's for does after it. The requests after it don't wait for that.
   private async answer(request: MockRequest) {
     const output = this.handlers.handle(request);
-    const answer = output.answer instanceof Promise ? await output.answer : output.answer;
+    const answer = output.later ? await output.later : output.answer;
     this.send({ id: request.id, ...answer });
     output.afterReply();
   }

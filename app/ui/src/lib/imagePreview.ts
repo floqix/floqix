@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { ImageUrl } from './interfaces/ImageUrl';
 import type { SentFile } from './interfaces/SentFile';
 
 // The URL an image is shown from. An image attached in a chat has one of its own while the
@@ -7,27 +8,29 @@ import type { SentFile } from './interfaces/SentFile';
 // shows on the task's page, and in the chat that starts on the task, whenever either opens.
 export class ImagePreview {
   // The URL that shows image (its path, and its preview when it has one), for the component
-  // that calls it: undefined while it's being read, and null when there's nothing to show,
-  // as for an image from a chat of an earlier run of the app, which isn't kept.
-  static useImagePreview({ path, preview }: SentFile): string | null | undefined {
-    const [url, setUrl] = useState<string | null>();
+  // that calls it, which has none while it's being read, or when there's nothing to show it
+  // from, which it says too (see ImageUrl). A URL made from what was read lasts until the
+  // component leaves, or the image changes.
+  static useImagePreview({ path, preview }: SentFile): ImageUrl {
+    const [read, setRead] = useState<ImageUrl>({ missing: false });
 
     useEffect(() => {
       if (preview) return;
-      let made: string | undefined;
-      let left = false;
+      const left = new AbortController();
       void ImagePreview.read(path).then((bytes) => {
-        if (left) return;
-        made = bytes && URL.createObjectURL(new Blob([bytes]));
-        setUrl(made ?? null);
+        if (left.signal.aborted) return;
+        if (!bytes) {
+          setRead({ missing: true });
+          return;
+        }
+        const url = URL.createObjectURL(new Blob([bytes]));
+        left.signal.addEventListener('abort', () => URL.revokeObjectURL(url));
+        setRead({ url, missing: false });
       });
-      return () => {
-        left = true;
-        if (made) URL.revokeObjectURL(made);
-      };
+      return () => left.abort();
     }, [path, preview]);
 
-    return preview ?? url;
+    return preview === undefined ? read : { url: preview, missing: false };
   }
 
   private static async read(path: string) {

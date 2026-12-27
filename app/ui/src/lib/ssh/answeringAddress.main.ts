@@ -16,24 +16,24 @@ export class AnsweringAddress {
   // ssh's own, which fails when nothing answers: finding out first would take another, and a
   // firewall may limit how many one machine makes.
   static async of(addresses: Address[]) {
-    const at = addresses.length === 1 ? addresses[0] : await AnsweringAddress.first(addresses);
+    const at = addresses.length === 1 ? addresses[0] : (await AnsweringAddress.first(addresses)).address;
     if (!at) throw new Error(`Nothing answered at ${addresses.map((each) => each.host).join(' or ')}.`);
     return at;
   }
 
-  // The first of addresses that takes a connection on its port, all tried at once, or
-  // undefined once none has within ANSWER_MS, or each has turned the app away.
-  private static first(addresses: Address[]): Promise<Address | undefined> {
-    const answered = Promise.withResolvers<Address | undefined>();
+  // The first of addresses that takes a connection on its port, all tried at once, or none
+  // once none has within ANSWER_MS, or each has turned the app away.
+  private static first(addresses: Address[]) {
+    const answered = Promise.withResolvers<{ address?: Address }>();
     const sockets = addresses.map((address) => {
       const socket = net.connect(address);
-      socket.once('connect', () => answered.resolve(address));
+      socket.once('connect', () => answered.resolve({ address }));
       socket.once('error', () => {
-        if (sockets.every((each) => each.destroyed)) answered.resolve(undefined);
+        if (sockets.every((each) => each.destroyed)) answered.resolve({});
       });
       return socket;
     });
-    const late = setTimeout(() => answered.resolve(undefined), AnsweringAddress.ANSWER_MS);
+    const late = setTimeout(() => answered.resolve({}), AnsweringAddress.ANSWER_MS);
     return answered.promise.finally(() => {
       clearTimeout(late);
       for (const socket of sockets) socket.destroy();

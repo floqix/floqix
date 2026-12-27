@@ -12,7 +12,7 @@ import { ProcessTree } from './processTree.main.ts';
 export class ClaudeProcessMeasures {
   // The last reading: when it was taken (a Date.now() time), and the CPU time each process
   // had used by then, in seconds, by its key (see SystemProcess).
-  private last: { at: number; cpuSeconds: Map<string, number> } | undefined;
+  private last?: { at: number; cpuSeconds: Map<string, number> };
 
   // Each claude (claudes, their process IDs) with what runs under it, as of a reading of
   // the system's processes (processes, taken at at, a Date.now() time), on a system with

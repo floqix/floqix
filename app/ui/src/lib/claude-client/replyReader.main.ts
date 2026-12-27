@@ -3,9 +3,9 @@
 // use.
 import type { TaskOutput } from '../bridge.ts';
 import type { ClaudeMcpServer } from './interfaces/ClaudeMcpServer.main.ts';
-import type { Rewind } from './claudeClient.main.ts';
 import type { ControlResponse } from './interfaces/ControlResponse.main.ts';
 import type { McpStatusReply } from './interfaces/McpStatusReply.main.ts';
+import type { Rewind } from './interfaces/Rewind.main.ts';
 
 export class ReplyReader {
   // Why claude couldn't do what it was asked, when it doesn't say.

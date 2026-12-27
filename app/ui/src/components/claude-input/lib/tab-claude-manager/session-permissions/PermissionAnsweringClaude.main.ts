@@ -1,4 +1,4 @@
-import type { PermissionResult } from '../../../../../lib/claude-client/claudeClient.main.ts';
+import type { PermissionResult } from '../../../../../lib/claude-client/interfaces/PermissionResult.main.ts';
 
 // A claude that takes your answers to its requests to use a tool (see ClaudeClient): what
 // a chat's permission requests (see SessionPermissions) need of it, which a test can give

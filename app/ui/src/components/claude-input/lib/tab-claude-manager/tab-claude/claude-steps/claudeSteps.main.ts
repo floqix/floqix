@@ -31,9 +31,11 @@
 import type { BackgroundCommand, Step, TextStep, ThinkingStep, ToolStep } from '../../../../../../lib/bridge.ts';
 import { StepKinds } from '../../../../../../lib/stepKinds.ts';
 import type { KeptCallTimes } from '../../../interfaces/KeptCallTimes.main.ts';
-import type { ContentBlock, StreamMessage } from '../../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
+import type { ContentBlock } from '../../../../../../lib/claude-client/interfaces/ContentBlock.main.ts';
+import type { StreamMessage } from '../../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
 import type { ToolResultBlock } from '../../../../../../lib/claude-client/interfaces/ToolResultBlock.main.ts';
 import type { ToolUseResult } from '../../../../../../lib/claude-client/interfaces/ToolUseResult.main.ts';
+import { ContentBlocks } from '../../../contentBlocks.main.ts';
 import { CommandOutput } from '../commandOutput.main.ts';
 import { StepPayloads } from '../../stepPayloads.main.ts';
 import { SubagentTaskHandlers } from './subagent-task-handlers/subagentTaskHandlers.main.ts';
@@ -104,8 +106,8 @@ export class ClaudeSteps {
     if (message.type === 'assistant') return this.readAssistant(message, parent);
     // A subagent's prompt comes as a message of its own, with no results in it: its
     // call's input has it already.
-    if (message.type !== 'user' || message.isReplay || !Array.isArray(message.message?.content)) return [];
-    return this.readResults(message.message.content, message.tool_use_result);
+    if (message.type !== 'user' || message.isReplay) return [];
+    return this.readResults(ContentBlocks.of(message.message?.content), message.tool_use_result);
   }
 
   take(reply?: string) {
@@ -254,9 +256,8 @@ export class ClaudeSteps {
   // come: what each write was called with (see writes), and which agent calls Claude asked
   // to run their subagent in the background (see background).
   private noteCalls(message: StreamMessage) {
-    const content = message.message?.content;
-    for (const block of Array.isArray(content) ? content : []) {
-      if (block.type !== 'tool_use') continue;
+    for (const block of ContentBlocks.of(message.message?.content)) {
+      if (!ContentBlocks.isToolUse(block)) continue;
       if (ToolKinds.of(block.name) === 'write') this.writes.set(block.id, block.input ?? {});
       if (ToolKinds.of(block.name) === 'agent' && block.input?.run_in_background === true) this.background.add(block.id);
     }
@@ -278,7 +279,7 @@ export class ClaudeSteps {
   // result beside it (reported, its tool_use_result), which is only clear when the message
   // holds one result. A subagent's results come without them.
   private readResults(content: ContentBlock[], reported?: ToolUseResult): Step[] {
-    const results = content.filter((block) => block.type === 'tool_result');
+    const results = content.filter(ContentBlocks.isToolResult);
     const details = results.length === 1 ? reported : undefined;
     return results.flatMap((block) => {
       const step = this.calls.get(block.tool_use_id);
@@ -388,20 +389,18 @@ export class ClaudeSteps {
   // started the subagent). Each message line has an ID of its own (uuid), so a block's
   // place in it names the block.
   private static assistantSteps(message: StreamMessage, parent?: string): Step[] {
-    const content = message.message?.content;
-    if (!Array.isArray(content)) return [];
     const from = parent ? { parent } : {};
-    return content.flatMap((block, index): Step[] => {
+    return ContentBlocks.of(message.message?.content).flatMap((block, index): Step[] => {
       const id = `${message.uuid}:${index}`;
-      if (block.type === 'text' && block.text?.trim()) {
+      if (ContentBlocks.isText(block) && block.text?.trim()) {
         const text: TextStep = { id, type: 'text', text: block.text, ...from };
         return [text];
       }
-      if (block.type === 'thinking' && block.thinking?.trim()) {
+      if (ContentBlocks.isThinking(block) && block.thinking?.trim()) {
         const thinking: ThinkingStep = { id, type: 'thinking', text: block.thinking, ...from };
         return [thinking];
       }
-      if (block.type !== 'tool_use') return [];
+      if (!ContentBlocks.isToolUse(block)) return [];
       const kind = ToolKinds.of(block.name);
       const step: ToolStep = { id: block.id, type: 'tool', tool: block.name, kind, status: 'running', input: ToolCallHandlers.handle(kind, block.input).input, ...from };
       if (kind === 'agent') step.agent = SubagentDetails.atStart(block.input);

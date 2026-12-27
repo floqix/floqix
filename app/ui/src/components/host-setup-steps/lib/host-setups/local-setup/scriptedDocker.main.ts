@@ -1,6 +1,7 @@
 // A mock of the local machine's Docker, for the tests of LocalSetup, which answers each
 // thing asked of it as the test says, and keeps what it was asked, in order.
-import type { ContainerState } from '../../../../../lib/docker/docker.main.ts';
+import type { ContainerState } from '../../../../../lib/container-state/containerState.main.ts';
+import { ContainerStates } from '../../../../../lib/container-state/containerStates.main.ts';
 import type { PullLine } from '../../../../../lib/interfaces/PullLine.main.ts';
 import { MockAccount } from '../../../../../lib/mockAccount.main.ts';
 import { MockHostServer } from '../../../../../lib/mock-host-server/mockHostServer.main.ts';
@@ -12,7 +13,7 @@ export class ScriptedDocker implements SetupDocker {
   // what keeps Docker from saying (see failing); and each time the app connects, whether the
   // container answers, or, thrown, what keeps the app from connecting. The last answer stands
   // for every one after it.
-  looks: (() => ContainerState)[] = [() => 'running'];
+  looks: (() => ContainerState)[] = [() => ContainerStates.RUNNING];
   connects: (() => void)[] = [() => {}];
   // What it says of the download, and then when it ends, once it's let to, and what it fails
   // with then, if anything.

@@ -10,10 +10,10 @@ export class PublishedHostVersion {
   // published (published), or null when it says none, or one that speaks another protocol,
   // as updating a host to that would leave the app unable to use it until the app is
   // updated too.
-  static usable(published: unknown, protocol: number): string | null {
+  static usable(published: unknown, protocol: number) {
     if (!published || typeof published !== 'object' || !('version' in published) || !('protocol' in published)) return null;
     const { version } = published;
     if (typeof version !== 'string' || published.protocol !== protocol) return null;
-    return VersionNumbers.plain(version);
+    return VersionNumbers.plain(version) ?? null;
   }
 }

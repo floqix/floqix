@@ -36,6 +36,7 @@ import { RecordingBar } from './components/recording-bar/RecordingBar';
 import { SendButton } from './components/SendButton';
 import { SlashMenu } from './components/slash-menu/SlashMenu';
 import { UsageLimitIndicator } from './components/usage-limit-indicator/UsageLimitIndicator';
+import { ArgumentHint } from './lib/argumentHint';
 import { MessageFiles } from './lib/messageFiles';
 import { PermissionPromptFocus } from './lib/permissionPromptFocus';
 import { RecentSend } from './lib/recentSend';
@@ -276,7 +277,7 @@ export function TextBox({
   const [steerNextRequest, setSteerNextRequest] = useState(0);
   // Whether the box sent a message too lately for Ctrl/Cmd+Enter to steer the next one.
   const recentSend = RecentSend.useRecentSend();
-  const slashCommands = SlashCommandList.useSlashCommandList(tabId, skills, folder, host?.id);
+  const slashCommands = SlashCommandList.useSlashCommandList(tabId, skills, unavailable === undefined, folder, host?.id);
   const slashMenu = SlashMenuState.useSlashMenuState();
   const slashListId = useId();
   // What you dictate, which goes in the box once you finish.
@@ -386,8 +387,8 @@ export function TextBox({
 
   // Puts the slash command picked in the menu (command) in place of what's typed of it,
   // with a space after it for what it takes, as Tab does, and as Enter does for one that
-  // needs something after its name (its hint starts with <) when nothing's there yet. For
-  // any other, Enter (runs) sends the message with it, as Claude Code runs it, when it
+  // needs something after its name (see ArgumentHint) when nothing's there yet. For any
+  // other, Enter (runs) sends the message with it, as Claude Code runs it, when it
   // starts the message and no queued message is being edited. It's typed into the box, so
   // Ctrl+Z takes it back.
   function complete(command: SlashCommand, runs: boolean) {
@@ -396,7 +397,7 @@ export function TextBox({
     if (!token || !box) return;
     const name = `/${command.name}`;
     const rest = draft.slice(token.end);
-    const needsMore = command.argumentHint.startsWith('<') && rest.trim() === '';
+    const needsMore = ArgumentHint.needsMore(command.argumentHint) && rest.trim() === '';
     if (runs && token.first && !editing && !needsMore) {
       send(`${name}${rest}`.trim());
       return;

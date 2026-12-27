@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import { FieldMenu } from '@/components/tasks-page/components/FieldMenu';
 import { StatusIcon } from '@/components/tasks-page/components/StatusIcon';
+import { FieldMenuLooks } from '@/components/tasks-page/lib/field-menu-look/fieldMenuLooks';
 import { TaskStatuses } from '@/lib/task-status/taskStatuses';
 
 // A task's status, picked from a menu (FieldMenu) of No status, To do, In progress,
@@ -26,7 +27,7 @@ export function StatusMenu({ ref, label, status, toDoNote, split = false, onChan
       ref={ref}
       label={label}
       value={status}
-      look={split ? 'split' : 'cell'}
+      look={split ? FieldMenuLooks.SPLIT : FieldMenuLooks.CELL}
       options={TaskStatuses.ALL.map((each) => ({
         value: each.text,
         label: each.label,

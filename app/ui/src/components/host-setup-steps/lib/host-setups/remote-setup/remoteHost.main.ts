@@ -10,6 +10,7 @@
 // failed.
 import type { PairingRequest } from '../../../../../lib/bridge.ts';
 import { RealHostReach } from '../../../../../lib/host-reach/realHostReach.main.ts';
+import { SshTarget } from '../../../../../lib/host-target/sshTarget.ts';
 import { HostLine } from '../../../../../lib/hostLine.ts';
 import { Ssh, type FirstLogin } from '../../../../../lib/ssh/ssh.main.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
@@ -48,8 +49,8 @@ export class RemoteHost implements SetupHost {
   async reconnect(signal: AbortSignal): Promise<ConnectOutcome> {
     const { address, port, reach = '' } = this.request;
     const known = HostLine.read(reach);
-    if ('problem' in known || known.kind === 'local') return new UnknownHostOutcome();
-    const here = HostLine.lineOf({ ...known, addresses: [{ host: address, port }] });
+    if (!(known instanceof SshTarget)) return new UnknownHostOutcome();
+    const here = HostLine.lineOf(new SshTarget(known.user, [{ host: address, port }], known.hostKey));
     const outcome = await new ReconnectAttempt(new RealHostReach(), this.folder, this.request).run(here, signal);
     if (!(outcome instanceof ConnectedOutcome)) return outcome;
     return new PairedOutcome(HostLine.isAt(reach, address, port) ? reach : here);
@@ -83,7 +84,7 @@ export class RemoteHost implements SetupHost {
   // Claude runs as user, or says what kept the app from saving the key.
   private async trust(hostKey: string, user?: string): Promise<ConnectOutcome> {
     const { address, port } = this.request;
-    const target = { kind: 'ssh' as const, user: Ssh.USER, addresses: [{ host: address, port }], hostKey };
+    const target = new SshTarget(Ssh.USER, [{ host: address, port }], hostKey);
     try {
       await this.ssh.trust(target);
     } catch (error) {

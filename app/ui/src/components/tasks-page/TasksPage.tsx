@@ -16,6 +16,7 @@ import { SelectionBar } from './components/SelectionBar';
 import { StatusFilterMenu } from './components/StatusFilterMenu';
 import { TaskRow } from './components/task-row/TaskRow';
 import { TasksHeader } from './components/TasksHeader';
+import { FieldMenuLooks } from './lib/field-menu-look/fieldMenuLooks';
 import { StatusFilter } from './lib/statusFilter';
 import type { TaskSort } from './lib/interfaces/TaskSort';
 import { HeadedTaskGroup } from './lib/headedTaskGroup';
@@ -192,7 +193,7 @@ export function TasksPage({
             <FieldMenu<TaskGrouping>
               label="Group by"
               value={grouping}
-              look="toolbar"
+              look={FieldMenuLooks.TOOLBAR}
               options={TaskGroupings.ALL.map((each) => ({ value: each, label: each.label }))}
               onChange={setGrouping}
             >

@@ -27,7 +27,7 @@ const HAS_GIT = !spawnSync('git', ['--version']).error;
 
 // The app's client of host, whose host server open joins it to, closed once the test t is
 // done. It's offline until it connects.
-function clientOf(t: TestContext, open: () => ConnectCommand | Promise<ConnectCommand>, host?: Host) {
+function clientOf(t: TestContext, open: () => Promise<ConnectCommand>, host?: Host) {
   const client = new TestHostClient(open, host);
   t.after(() => client.close());
   return client;
@@ -61,7 +61,7 @@ function repositoryIn(server: TestHostServer) {
 // The app's client of host, once it has connected to the host server there, one from before it
 // could do what a client asks.
 async function outdated(t: TestContext, host?: Host) {
-  const client = clientOf(t, () => new MockHostServer({ account: new MockAccount(), old: true }), host);
+  const client = clientOf(t, async () => new MockHostServer({ account: new MockAccount(), old: true }), host);
   await client.connected();
   return client;
 }
@@ -75,7 +75,7 @@ async function startAsked(t: TestContext, host: Host) {
   server.stdin.on('data', (chunk: string) => {
     for (const { method, params } of lines.read(chunk)) if (method === 'start') starts.push(params);
   });
-  const client = clientOf(t, () => server, host);
+  const client = clientOf(t, async () => server, host);
   await client.connected();
   client.startClaude('authstatus', ['auth', 'status']);
   await Testing.waitFor(() => starts.length > 0);
@@ -228,7 +228,7 @@ test("a host the app can't reach can't list its events", async (t) => {
 
 test('the local machine lists its events once its host server has started', async (t) => {
   // Given
-  const client = clientOf(t, () => new MockHostServer({ account: new MockAccount() }), TestHostClient.LOCAL_MACHINE);
+  const client = clientOf(t, async () => new MockHostServer({ account: new MockAccount() }), TestHostClient.LOCAL_MACHINE);
   const listing = client.busEvents(100);
 
   // When

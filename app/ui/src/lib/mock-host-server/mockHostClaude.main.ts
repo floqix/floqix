@@ -6,8 +6,9 @@ import type { PageResponse } from '../../../../host/src/interfaces/PageResponse.
 import type { ProcessEvent } from '../../../../host/src/interfaces/ProcessEvent.ts';
 import type { ProcessEventBody } from '../../../../host/src/interfaces/ProcessEventBody.ts';
 import type { MockHost } from '../interfaces/MockHost.main.ts';
+import type { MockHostProcess } from './interfaces/MockHostProcess.main.ts';
 
-export abstract class MockHostClaude {
+export abstract class MockHostClaude implements MockHostProcess {
   protected readonly host: MockHost;
   private readonly name: string;
   private readonly onEvent: (event: ProcessEvent) => void;
