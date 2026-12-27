@@ -17,8 +17,6 @@ const TIMEOUT = 300_000;
 // dots beat, a band of light sweeps its words, and its timer counts.
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
-// How long Claude worked, once it has, which takes in how long the test took to answer.
-const WORKED_TIME = { name: /^\d+s$/, within: { name: /^Worked for \d+s$/ } };
 
 // The edit Claude asks to make, and what claude reports of it once made.
 const EDIT = { file_path: 'notes.txt', old_string: 'one bed left untended since June.', new_string: 'every bed tended since the rota began.' };
@@ -125,7 +123,7 @@ test('Allow once lets the edit go ahead, and Claude goes on', { timeout: TIMEOUT
   await app.find('I noted that every bed is tended now.');
 
   // Then
-  Screenshots.check({ 'permissions-allowed': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'permissions-allowed': await app.screenshot() });
 });
 
 test('Deny says no to the edit, and stops Claude', { timeout: TIMEOUT }, async (t) => {
@@ -138,7 +136,7 @@ test('Deny says no to the edit, and stops Claude', { timeout: TIMEOUT }, async (
   await app.find('You stopped Claude');
 
   // Then
-  Screenshots.check({ 'permissions-denied': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'permissions-denied': await app.screenshot() });
 });
 
 test('Escape on the card denies, as Deny does', { timeout: TIMEOUT }, async (t) => {
@@ -150,7 +148,7 @@ test('Escape on the card denies, as Deny does', { timeout: TIMEOUT }, async (t) 
   await app.find('You stopped Claude');
 
   // Then
-  Screenshots.check({ 'permissions-denied': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'permissions-denied': await app.screenshot() });
 });
 
 test('the chevron beside Allow once offers to allow the edit for the session or from now on', { timeout: TIMEOUT }, async (t) => {
@@ -185,7 +183,7 @@ test('edits to a file allowed for the session go ahead without asking again', { 
   await app.find('I noted that every bed is tended, and the slugs are gone.');
 
   // Then
-  Screenshots.check({ 'permissions-session': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'permissions-session': await app.screenshot() });
 });
 
 test('allowing every edit for the session switches the chat to Accept Edits', { timeout: TIMEOUT }, async (t) => {
@@ -201,7 +199,7 @@ test('allowing every edit for the session switches the chat to Accept Edits', { 
   await app.find('I noted that every bed is tended now.');
 
   // Then
-  Screenshots.check({ 'permissions-accept-edits': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'permissions-accept-edits': await app.screenshot() });
 });
 
 test('Claude asks before it runs a command, showing the command', { timeout: TIMEOUT }, async (t) => {
