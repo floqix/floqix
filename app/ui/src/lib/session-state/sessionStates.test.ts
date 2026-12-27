@@ -18,7 +18,7 @@ test('what a session needs of you comes first, then what Claude is doing in it, 
   const states = sessions.map(SessionStates.of);
 
   // Then
-  assert.deepEqual(states, ['asking', 'waiting', 'working', 'failed', 'unread', 'read']);
+  assert.deepEqual(states, [SessionStates.ASKING, SessionStates.WAITING, SessionStates.WORKING, SessionStates.FAILED, SessionStates.UNREAD, SessionStates.READ]);
 });
 
 test("a session that stopped on an error is still failed once you've opened it", () => {
@@ -29,5 +29,5 @@ test("a session that stopped on an error is still failed once you've opened it",
   const state = SessionStates.of(session);
 
   // Then
-  assert.equal(state, 'failed');
+  assert.equal(state, SessionStates.FAILED);
 });
