@@ -13,6 +13,7 @@ import { ContainerStates } from '../../../../../lib/container-state/containerSta
 import { HostLine } from '../../../../../lib/hostLine.ts';
 import type { PullLine } from '../../../../../lib/interfaces/PullLine.main.ts';
 import { MockEvents } from '../../../../../lib/mockEvents.main.ts';
+import { OutsideEvents } from '../../../../../lib/outside-event/outsideEvents.main.ts';
 import { MockHosts } from '../../../../../lib/mockHosts.main.ts';
 
 export class MockDocker {
@@ -39,7 +40,7 @@ export class MockDocker {
 
   async find(signal: AbortSignal): Promise<ContainerState> {
     await sleep(MockDocker.LOOK_MS, undefined, { signal });
-    if (!MockEvents.hasHappened('docker-running', Date.now(), 0)) throw new Error('error during connect: Docker is a mock, which a test has yet to start.');
+    if (!MockEvents.hasHappened(OutsideEvents.DOCKER_RUNNING, Date.now(), 0)) throw new Error('error during connect: Docker is a mock, which a test has yet to start.');
     return MockHosts.has(HostLine.LOCAL_MACHINE) ? ContainerStates.RUNNING : ContainerStates.MISSING;
   }
 
@@ -50,7 +51,7 @@ export class MockDocker {
     do {
       MockDocker.say(onLine, MockEvents.HELD ? MockDocker.HELD_SHARE : (Date.now() - began) / MockDocker.DOWNLOAD_MS);
       await sleep(MockDocker.SAY_MS, undefined, { signal });
-    } while (!MockEvents.hasHappened('downloaded', began, MockDocker.DOWNLOAD_MS));
+    } while (!MockEvents.hasHappened(OutsideEvents.DOWNLOADED, began, MockDocker.DOWNLOAD_MS));
     for (const { id } of MockDocker.LAYERS) onLine({ id, status: 'Download complete' });
     await sleep(MockDocker.EXTRACT_MS, undefined, { signal });
     this.hasImage = true;
@@ -59,7 +60,7 @@ export class MockDocker {
   async create(signal: AbortSignal) {
     if (!this.hasImage) throw new Error(`Error response from daemon: No such image: ${ContainerImage.NAME}:${ContainerImage.TAG}`);
     await sleep(MockDocker.START_MS, undefined, { signal });
-    await MockEvents.happens('started', 0);
+    await MockEvents.happens(OutsideEvents.STARTED, 0);
     // A container created again, to update it, runs the latest version; a new one runs the
     // version the mock hosts start on, so that updating it can be tried.
     if (MockHosts.has(HostLine.LOCAL_MACHINE)) MockHosts.updated(HostLine.LOCAL_MACHINE);

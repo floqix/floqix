@@ -13,6 +13,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { PairingRequest } from '../../../../../lib/bridge.ts';
 import { HostLine } from '../../../../../lib/hostLine.ts';
 import { MockEvents } from '../../../../../lib/mockEvents.main.ts';
+import { OutsideEvents } from '../../../../../lib/outside-event/outsideEvents.main.ts';
 import { MockHosts } from '../../../../../lib/mockHosts.main.ts';
 import { Ssh } from '../../../../../lib/ssh/ssh.main.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
@@ -62,7 +63,7 @@ export class MockRemoteHost implements SetupHost {
     if (this.request.address.endsWith('.invalid')) return new UnresolvedHostname();
     if (this.request.address.startsWith('192.0.2.')) return new NoAnswer();
     if (this.knownLine() !== undefined) return new OpenPort();
-    return MockEvents.hasHappened('command-ran', this.began, MockRemoteHost.COMMAND_MS) ? new OpenPort() : new ClosedPort();
+    return MockEvents.hasHappened(OutsideEvents.COMMAND_RAN, this.began, MockRemoteHost.COMMAND_MS) ? new OpenPort() : new ClosedPort();
   }
 
   async reconnect(signal: AbortSignal): Promise<ConnectOutcome> {
