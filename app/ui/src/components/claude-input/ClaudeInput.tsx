@@ -589,9 +589,9 @@ export function ClaudeInput({
   // app, what you sent goes again by itself, as the card says, even while the tab is
   // hidden. In a chat that has reopened since you sent it, it would come out of nowhere, so
   // it goes once you ask instead (see SignInCard).
-  HostSignIns.useOnSignedIn(host?.id, (account) => {
+  HostSignIns.useOnSignedIn((account) => {
     if (messageToResend?.restored === false) sendAgain(account);
-  });
+  }, host?.id);
 
   // An answer from the run with the ID id (see Conversation), which goes into the
   // conversation once, however many times it comes. The run ends with its last (final).

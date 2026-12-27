@@ -53,7 +53,7 @@ export class HostSignIns {
   // been signed in on the host whose ID is id, for a component that goes on then, such as a
   // chat on it, with the account's email address when claude names one. A check that finds
   // it signed in already doesn't count.
-  static useOnSignedIn(id: number | undefined, onSignedIn: (account?: string) => void) {
+  static useOnSignedIn(onSignedIn: (account?: string) => void, id?: number) {
     const signIns = HostSignIns.useProvided();
     const latest = useRef(onSignedIn);
     useLayoutEffect(() => {
