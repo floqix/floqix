@@ -20,7 +20,7 @@ function answering(text: string) {
 // A session's row in the sidebar, by its title, which the time since its last message,
 // such as "now", follows once it has one.
 function sessionRow(title: string) {
-  return { selector: '[data-tab-row]', name: new RegExp(`^${title}( |$)`) };
+  return { selector: '[data-tab-row]', pattern: new RegExp(`^${title}( |$)`) };
 }
 
 // An app with the sessions titled more open beside its first, Session 1, such as Session
@@ -28,7 +28,7 @@ function sessionRow(title: string) {
 async function sessions(t: TestContext, more: string[] = []) {
   const app = await AppFolders.make(t).startApp({ claude: [answering('The beds are watered.')] });
   for (const title of more) {
-    await app.click('New session');
+    await app.click({ name: 'New session' });
     await app.find(sessionRow(title));
   }
   return app;
@@ -39,16 +39,16 @@ async function sessions(t: TestContext, more: string[] = []) {
 // it there, partway up, when you came back.
 async function sendAndSettle(app: App, text: string) {
   await app.send(text);
-  await app.waitUntilStill('Prompt');
+  await app.waitUntilStill({ name: 'Prompt' });
 }
 
 // An app in which Claude answered Session 1's message while you were in Session 2.
 async function answeredElsewhere(t: TestContext) {
   const app = await AppFolders.make(t).startApp({ claude: [answering('The beds are watered.')] });
   await sendAndSettle(app, 'Water the beds');
-  await app.click('New session');
+  await app.click({ name: 'New session' });
   await app.find(sessionRow('Session 2'));
-  await app.find({ name: /^Sessions, 1 unread$/ });
+  await app.find({ pattern: /^Sessions, 1 unread$/ });
   return app;
 }
 
@@ -57,7 +57,7 @@ test("the Sessions heading's + opens a new session, ready for a message", { time
   const app = await AppFolders.make(t).startApp();
 
   // When
-  await app.click('New session');
+  await app.click({ name: 'New session' });
   await app.find(sessionRow('Session 2'));
 
   // Then
@@ -99,7 +99,7 @@ test("a session's trash asks first before it deletes the session", { timeout: TI
 
   // When
   await app.click({ name: 'Delete session', within: sessionRow('Session 1') });
-  await app.find('Are you sure you want to delete this session?');
+  await app.find({ name: 'Are you sure you want to delete this session?' });
 
   // Then
   Screenshots.check({ 'sessions-delete-asks': await app.screenshot() });
@@ -125,8 +125,8 @@ test("a session Claude answers in while you're in another is marked unread, and 
   await sendAndSettle(app, 'Water the beds');
 
   // When
-  await app.click('New session');
-  await app.find({ name: /^Sessions, 1 unread$/ });
+  await app.click({ name: 'New session' });
+  await app.find({ pattern: /^Sessions, 1 unread$/ });
 
   // Then
   Screenshots.check({ 'sessions-unread': await app.screenshot() });
@@ -152,7 +152,7 @@ test('opening an unread session marks it read', { timeout: TIMEOUT }, async (t) 
 
   // When
   await app.click(sessionRow('Water the beds'));
-  await app.find({ name: /^Sessions$/ });
+  await app.find({ pattern: /^Sessions$/ });
 
   // Then
   Screenshots.check({ 'sessions-read': await app.screenshot() });
@@ -162,13 +162,13 @@ test("the button over a read session's indicator marks it unread again", { timeo
   // Given
   const app = await answeredElsewhere(t);
   await app.click(sessionRow('Water the beds'));
-  await app.click('New session');
+  await app.click({ name: 'New session' });
   await app.find(sessionRow('Session 3'));
   await app.hover(sessionRow('Water the beds'));
 
   // When
   await app.click({ name: 'Mark as unread', within: sessionRow('Water the beds') });
-  await app.find({ name: /^Sessions, 1 unread$/ });
+  await app.find({ pattern: /^Sessions, 1 unread$/ });
 
   // Then
   Screenshots.check({ 'sessions-marked-unread': await app.screenshot() });
@@ -190,7 +190,7 @@ test("the Sessions heading's chevron folds its list away", { timeout: TIMEOUT },
   const app = await sessions(t, ['Session 2']);
 
   // When
-  await app.click({ name: /^Sessions$/ });
+  await app.click({ pattern: /^Sessions$/ });
   await app.waitUntilGone(sessionRow('Session 1'));
 
   // Then
@@ -204,15 +204,15 @@ test('the sessions and their conversations come back when the app starts again',
   await sendAndSettle(first, 'Water the beds');
   // Claude's text shows as it writes it, and the answer is the chat's, to be saved, once
   // its turn ends, as "Worked for" says.
-  await first.find({ name: /^Worked for \d+s$/ });
-  await first.click('New session');
+  await first.find({ pattern: /^Worked for \d+s$/ });
+  await first.click({ name: 'New session' });
   await first.find(sessionRow('Session 2'));
   await first.click(sessionRow('Water the beds'));
   await first.close();
 
   // When
   const again = await folders.startApp();
-  await again.find('The beds are watered.');
+  await again.find({ name: 'The beds are watered.' });
 
   // Then
   Screenshots.check({ 'sessions-restored': await again.screenshot() });
@@ -224,14 +224,14 @@ test('a session the app closed on while Claude worked comes back marked failed, 
   const testing = new Turn().call('bash-1', 'Bash', { command: 'npm test', description: 'Run the tests' }).wait(60_000).result('bash-1', 'All 12 tests passed.').reply('All 12 tests pass.').lines;
   const first = await folders.startApp({ claude: [testing] });
   await sendAndSettle(first, 'Check the build');
-  await first.find(/^Run the tests/);
+  await first.find({ pattern: /^Run the tests/ });
   await first.send('Then build it');
-  await first.waitUntilStill('Then build it');
+  await first.waitUntilStill({ name: 'Then build it' });
   await first.close();
 
   // When
   const again = await folders.startApp();
-  await again.find(/The messages you'd queued will go once Claude has answered your next message\.$/);
+  await again.find({ pattern: /The messages you'd queued will go once Claude has answered your next message\.$/ });
 
   // Then
   Screenshots.check({ 'sessions-cut-off': await again.screenshot() });
@@ -240,7 +240,7 @@ test('a session the app closed on while Claude worked comes back marked failed, 
 test("what's in the text box comes through a reload of the page", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await sessions(t);
-  await app.click('Prompt');
+  await app.click({ name: 'Prompt' });
   await app.type('Now the herb bed');
 
   // When

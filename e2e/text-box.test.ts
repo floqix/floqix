@@ -52,10 +52,10 @@ test("files picked with the + menu's Files show as tiles above the text", { time
 
   // When
   await app.chooseFiles([files.plan, files.rota], async () => {
-    await app.click('Add files or skills');
-    await app.click('Files');
+    await app.click({ name: 'Add files or skills' });
+    await app.click({ name: 'Files' });
   });
-  await app.find({ name: /rota\.md/ });
+  await app.find({ pattern: /rota\.md/ });
 
   // Then
   Screenshots.check({ 'text-box-picked': await app.screenshot() });
@@ -66,8 +66,8 @@ test('a file dropped on the text box is attached to the message', { timeout: TIM
   const { app, files } = await withFiles(t);
 
   // When
-  await app.dropFiles('Prompt', [files.beds]);
-  await app.find({ name: /beds\.csv/ });
+  await app.dropFiles({ name: 'Prompt' }, [files.beds]);
+  await app.find({ pattern: /beds\.csv/ });
 
   // Then
   Screenshots.check({ 'text-box-dropped': await app.screenshot() });
@@ -78,7 +78,7 @@ test('an image pasted into the text box is attached to the message', { timeout: 
   const { app } = await withFiles(t);
 
   // When
-  await app.pasteImage('Prompt', 'screenshot.png', RampImage.png('down'));
+  await app.pasteImage({ name: 'Prompt' }, 'screenshot.png', RampImage.png('down'));
   await app.find({ selector: 'img' });
 
   // Then
@@ -88,14 +88,14 @@ test('an image pasted into the text box is attached to the message', { timeout: 
 test('the files attached go with the message, above it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app, files } = await withFiles(t);
-  await app.dropFiles('Prompt', [files.plan, files.rota, files.beds]);
-  await app.find({ name: /beds\.csv/ });
-  await app.click('Prompt');
+  await app.dropFiles({ name: 'Prompt' }, [files.plan, files.rota, files.beds]);
+  await app.find({ pattern: /beds\.csv/ });
+  await app.click({ name: 'Prompt' });
   await app.type('Here are the plan, the rota and the beds');
 
   // When
   await app.press('Enter');
-  await app.find('I have the plans, the rota and the list of beds.');
+  await app.find({ name: 'I have the plans, the rota and the list of beds.' });
 
   // Then
   Screenshots.check({ 'text-box-sent-files': await app.screenshot() });
@@ -104,12 +104,12 @@ test('the files attached go with the message, above it', { timeout: TIMEOUT }, a
 test("a file's ✕ takes it off the message", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app, files } = await withFiles(t);
-  await app.dropFiles('Prompt', [files.rota, files.beds]);
-  await app.find({ name: /beds\.csv/ });
+  await app.dropFiles({ name: 'Prompt' }, [files.rota, files.beds]);
+  await app.find({ pattern: /beds\.csv/ });
 
   // When
-  await app.click('Remove rota.md');
-  await app.waitUntilGone({ name: /rota\.md/ });
+  await app.click({ name: 'Remove rota.md' });
+  await app.waitUntilGone({ pattern: /rota\.md/ });
 
   // Then
   Screenshots.check({ 'text-box-removed': await app.screenshot() });
@@ -127,13 +127,13 @@ async function withMicrophone(t: TestContext, claude?: TurnLine[][], words = 'an
 async function editingQueued(t: TestContext) {
   const app = await withMicrophone(t, [RUNNING_TESTS]);
   await app.send('Check the build');
-  await app.find(/^Run the tests/);
+  await app.find({ pattern: /^Run the tests/ });
   await app.send('Then build it');
-  await app.waitUntilStill('Then build it');
+  await app.waitUntilStill({ name: 'Then build it' });
   await app.send('And update the docs');
-  await app.waitUntilStill('And update the docs');
+  await app.waitUntilStill({ name: 'And update the docs' });
   await app.click({ name: 'Edit queued message', nth: 0 });
-  await app.find('Editing queued message');
+  await app.find({ name: 'Editing queued message' });
   return app;
 }
 
@@ -142,8 +142,8 @@ test('the microphone first offers to download the speech model', { timeout: TIME
   const app = await AppFolders.make(t).startApp();
 
   // When
-  await app.click('Dictate your prompt');
-  await app.find('Download');
+  await app.click({ name: 'Dictate your prompt' });
+  await app.find({ name: 'Download' });
 
   // Then
   Screenshots.check({ 'text-box-speech-model': await app.screenshot() });
@@ -152,11 +152,11 @@ test('the microphone first offers to download the speech model', { timeout: TIME
 test("a speech model that can't be downloaded says so, and can be tried again", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp();
-  await app.click('Dictate your prompt');
+  await app.click({ name: 'Dictate your prompt' });
 
   // When
-  await app.click('Download');
-  await app.find('Try again');
+  await app.click({ name: 'Download' });
+  await app.find({ name: 'Try again' });
 
   // Then
   Screenshots.check({ 'text-box-speech-model-failed': await app.screenshot() });
@@ -167,8 +167,8 @@ test('while you dictate, a bar with the waveform of your voice takes the place o
   const app = await withMicrophone(t);
 
   // When
-  await app.click('Dictate your prompt');
-  await app.find('0:01');
+  await app.click({ name: 'Dictate your prompt' });
+  await app.find({ name: '0:01' });
 
   // Then
   Screenshots.check({ 'text-box-dictating': await app.screenshot({ mask: [RECORDING] }) });
@@ -177,16 +177,16 @@ test('while you dictate, a bar with the waveform of your voice takes the place o
 test("the bar's ✓ inserts what you said at the cursor", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await withMicrophone(t);
-  await app.click('Prompt');
+  await app.click({ name: 'Prompt' });
   await app.type('Water the beds today');
   // Back to before " today".
   for (const _ of ' today') await app.press('ArrowLeft');
-  await app.click('Dictate your prompt');
-  await app.find('0:01');
+  await app.click({ name: 'Dictate your prompt' });
+  await app.find({ name: '0:01' });
 
   // When
-  await app.click('Finish dictation');
-  await app.waitUntilGone('Dictation');
+  await app.click({ name: 'Finish dictation' });
+  await app.waitUntilGone({ name: 'Dictation' });
 
   // Then
   Screenshots.check({ 'text-box-dictated': await app.screenshot() });
@@ -195,12 +195,12 @@ test("the bar's ✓ inserts what you said at the cursor", { timeout: TIMEOUT }, 
 test('a dictation in which nothing was said says so, and what to check', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await withMicrophone(t, undefined, '');
-  await app.click('Dictate your prompt');
-  await app.find('0:01');
+  await app.click({ name: 'Dictate your prompt' });
+  await app.find({ name: '0:01' });
 
   // When
-  await app.click('Finish dictation');
-  await app.find(/^No speech detected/);
+  await app.click({ name: 'Finish dictation' });
+  await app.find({ pattern: /^No speech detected/ });
 
   // Then
   Screenshots.check({ 'text-box-no-speech': await app.screenshot() });
@@ -211,8 +211,8 @@ test('while you dictate, no edit of a queued message can begin or end', { timeou
   const app = await editingQueued(t);
 
   // When
-  await app.click('Dictate your prompt');
-  await app.find('0:01');
+  await app.click({ name: 'Dictate your prompt' });
+  await app.find({ name: '0:01' });
 
   // Then
   Screenshots.check({ 'text-box-dictating-edit': await app.screenshot({ mask: [RECORDING, THINKING_ROW] }) });
@@ -222,14 +222,14 @@ test('Escape cancels dictation, wherever you are in the chat, and leaves Claude 
   // Given
   const app = await withMicrophone(t, [RUNNING_TESTS]);
   await app.send('Check the build');
-  await app.find(/^Run the tests/);
-  await app.click('Dictate your prompt');
-  await app.find('0:01');
+  await app.find({ pattern: /^Run the tests/ });
+  await app.click({ name: 'Dictate your prompt' });
+  await app.find({ name: '0:01' });
   await app.click({ name: 'Check the build', within: { name: 'Conversation' } });
 
   // When
   await app.press('Escape');
-  await app.waitUntilGone('Dictation');
+  await app.waitUntilGone({ name: 'Dictation' });
 
   // Then
   Screenshots.check({ 'text-box-dictation-cancelled': await app.screenshot({ mask: [THINKING_ROW] }) });
@@ -238,12 +238,12 @@ test('Escape cancels dictation, wherever you are in the chat, and leaves Claude 
 test('Escape held down cancels dictation, but neither ends an edit nor stops Claude', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await editingQueued(t);
-  await app.click('Dictate your prompt');
-  await app.find('0:01');
+  await app.click({ name: 'Dictate your prompt' });
+  await app.find({ name: '0:01' });
 
   // When
   await app.hold('Escape');
-  await app.waitUntilGone('Dictation');
+  await app.waitUntilGone({ name: 'Dictation' });
 
   // Then
   Screenshots.check({ 'text-box-escape-held': await app.screenshot({ mask: [THINKING_ROW] }) });
@@ -254,8 +254,8 @@ test("the permission mode picker lists Claude Code's permission modes", { timeou
   const { app } = await withFiles(t);
 
   // When
-  await app.click('Permission mode: Manual');
-  await app.find(/^Bypass Permissions/);
+  await app.click({ name: 'Permission mode: Manual' });
+  await app.find({ pattern: /^Bypass Permissions/ });
 
   // Then
   Screenshots.check({ 'text-box-modes': await app.screenshot() });
@@ -264,11 +264,11 @@ test("the permission mode picker lists Claude Code's permission modes", { timeou
 test('picking a permission mode has the chat work in it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await withFiles(t);
-  await app.click('Permission mode: Manual');
+  await app.click({ name: 'Permission mode: Manual' });
 
   // When
-  await app.click({ selector: '[role="menuitemradio"], [role="menuitem"]', name: /^Accept Edits/ });
-  await app.find('Permission mode: Accept Edits');
+  await app.click({ selector: '[role="menuitemradio"], [role="menuitem"]', pattern: /^Accept Edits/ });
+  await app.find({ name: 'Permission mode: Accept Edits' });
 
   // Then
   Screenshots.check({ 'text-box-mode-picked': await app.screenshot() });
@@ -277,14 +277,14 @@ test('picking a permission mode has the chat work in it', { timeout: TIMEOUT }, 
 test('a new chat starts in the permission mode last picked', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await withFiles(t);
-  await app.click('Permission mode: Manual');
-  await app.click({ selector: '[role="menuitemradio"], [role="menuitem"]', name: /^Accept Edits/ });
+  await app.click({ name: 'Permission mode: Manual' });
+  await app.click({ selector: '[role="menuitemradio"], [role="menuitem"]', pattern: /^Accept Edits/ });
   await app.send('Tidy the notes');
 
   // When
   // Before Claude has answered, so the session it answers in is marked unread in every run.
-  await app.click('New session');
-  await app.find({ name: /^Sessions, 1 unread$/ });
+  await app.click({ name: 'New session' });
+  await app.find({ pattern: /^Sessions, 1 unread$/ });
 
   // Then
   Screenshots.check({ 'text-box-mode-kept': await app.screenshot() });
@@ -295,11 +295,11 @@ test('the effort picker lists the effort levels, each with what it is for', { ti
   const app = await AppFolders.make(t).startApp({ claude: [new Turn().thinking().reply('The notes are tidy.').lines] });
   // The picker shows from the first answer on, once claude has said which level it works at.
   await app.send('Tidy the notes');
-  await app.find('The notes are tidy.');
+  await app.find({ name: 'The notes are tidy.' });
 
   // When
-  await app.click('Effort: Max');
-  await app.find({ selector: '[role="menuitemradio"]', name: /^Max/ });
+  await app.click({ name: 'Effort: Max' });
+  await app.find({ selector: '[role="menuitemradio"]', pattern: /^Max/ });
 
   // Then
   Screenshots.check({ 'text-box-efforts': await app.screenshot() });
@@ -309,10 +309,10 @@ test('in the narrowest window, the row under the text box leaves out words, then
   // Given
   const app = await AppFolders.make(t).startApp({ claude: [FILLING_THE_ROW] });
   await app.send('Check the rota, and start the dev server');
-  await app.find(/^A subagent is checking the rota/);
-  await app.click('Permission mode: Manual');
-  await app.click({ selector: '[role="menuitemradio"], [role="menuitem"]', name: /^Accept Edits/ });
-  await app.find('Permission mode: Accept Edits');
+  await app.find({ pattern: /^A subagent is checking the rota/ });
+  await app.click({ name: 'Permission mode: Manual' });
+  await app.click({ selector: '[role="menuitemradio"], [role="menuitem"]', pattern: /^Accept Edits/ });
+  await app.find({ name: 'Permission mode: Accept Edits' });
 
   // When
   await app.resize(App.NARROWEST, 600);

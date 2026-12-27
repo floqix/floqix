@@ -1,5 +1,5 @@
 import type { App } from '../../lib/app/app.ts';
-import type { Locator } from '../../lib/app/interfaces/Locator.ts';
+import type { Target } from '../../lib/app/interfaces/Target.ts';
 import type { Browser } from './browser.ts';
 import { HostDialog } from './hostDialog.ts';
 import { SignInPanel } from './signInPanel.ts';
@@ -18,8 +18,8 @@ export class HostSetupDialog extends HostDialog {
 
   // What picks the kind of host to add, by what the kind is called.
   private static readonly TILES = {
-    'SSH host': { selector: 'button', name: /^SSH host A Linux host/ },
-    container: { selector: 'button', name: /^Container The app's container/ },
+    'SSH host': { selector: 'button', pattern: /^SSH host A Linux host/ },
+    container: { selector: 'button', pattern: /^Container The app's container/ },
   };
   private static readonly ADDRESS = { selector: 'input', name: 'Hostname or IP address' };
   private static readonly PORT = { selector: 'input[inputmode="numeric"]' };
@@ -37,8 +37,8 @@ export class HostSetupDialog extends HostDialog {
 
   // Opens New project's in app, on adding a host of the kind given.
   static async add(app: App, kind: TestHost['kind']) {
-    await app.click('New project');
-    await app.click({ selector: 'button', name: /^Add a container or host/ });
+    await app.click({ name: 'New project' });
+    await app.click({ selector: 'button', pattern: /^Add a container or host/ });
     await app.click(HostSetupDialog.TILES[kind]);
     await app.find(HostSetupDialog.ADDRESS);
     return new HostSetupDialog(app);
@@ -47,7 +47,7 @@ export class HostSetupDialog extends HostDialog {
   // Opens Reconnect's, on the Hosts page of app, for the host called name there, once it's
   // offline.
   static async reconnect(app: App, name: string) {
-    await app.click({ selector: 'nav button', name: /^Hosts/ });
+    await app.click({ selector: 'nav button', pattern: /^Hosts/ });
     await app.click({ selector: 'td button', name: `Reconnect ${name}` });
     await app.find(HostSetupDialog.ADDRESS);
     return new HostSetupDialog(app);
@@ -66,7 +66,7 @@ export class HostSetupDialog extends HostDialog {
   // Waits until the dialog says something that pattern finds in place of the command, as when
   // something keeps the app from having one to give, and gives what it says.
   async saysWithoutCommand(pattern: RegExp) {
-    const { text } = await this.app.find({ selector: 'p', name: pattern, within: HostSetupDialog.step(HostSetupDialog.CONNECT) });
+    const { text } = await this.app.find({ selector: 'p', pattern: pattern, within: HostSetupDialog.step(HostSetupDialog.CONNECT) });
     return text;
   }
 
@@ -75,7 +75,7 @@ export class HostSetupDialog extends HostDialog {
   // what to check.
   async says(step: number, pattern: RegExp) {
     const within = HostSetupDialog.step(step);
-    const status = { selector: '[role="status"]', name: pattern, within };
+    const status = { selector: '[role="status"]', pattern: pattern, within };
     await this.app.find(status, { limit: HostSetupDialog.LONGEST_MS });
     const parts = [...(await this.app.texts(status)), ...(await this.app.texts({ selector: 'ul li', within }))];
     return parts.join(' ');
@@ -97,7 +97,7 @@ export class HostSetupDialog extends HostDialog {
   // Goes on from New project's to a project on the host, and creates it, called name, in
   // folder there, or in a container, which has one folder for them all, without one.
   async createProject(name: string, folder?: string) {
-    await this.app.click({ selector: '[role="dialog"] button:enabled', name: /^New project on / });
+    await this.app.click({ selector: '[role="dialog"] button:enabled', pattern: /^New project on / });
     await new TextField(this.app, { selector: 'input', name: 'My project' }).fill(name);
     if (folder !== undefined) await new TextField(this.app, { selector: 'input', name: '/home/you/code/my-project' }).fill(folder);
     await this.app.click({ selector: 'button', name: 'Create project' });
@@ -105,7 +105,7 @@ export class HostSetupDialog extends HostDialog {
   }
 
   // What points at the step whose number is step, once its heading starts with state.
-  private static step(step: number, state = '(Done, step|Step)'): Locator {
-    return { selector: 'li', name: new RegExp(`${state} ${step}: `) };
+  private static step(step: number, state = '(Done, step|Step)'): Target {
+    return { selector: 'li', pattern: new RegExp(`${state} ${step}: `) };
   }
 }

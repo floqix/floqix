@@ -25,7 +25,7 @@ const LAST = {
   Responsiveness: { selector: 'table', name: 'The code that ran longest in long animation frames' },
   Processes: { selector: 'table', name: 'IPC messages between the page and the main process' },
   Setup: { selector: 'section h2', name: 'Page' },
-  Events: { selector: 'section p', name: /^No events yet/ },
+  Events: { selector: 'section p', pattern: /^No events yet/ },
 };
 
 // The page's tabs, which a screenshot leaves out, as they're marked by what the page measured.
@@ -58,7 +58,7 @@ function addEvents(folders: AppFolders) {
 async function openEvents(app: App) {
   await app.click({ selector: 'button', name: 'Performance' });
   await app.click({ selector: '[role="tab"]', name: 'Events' });
-  await app.find({ selector: 'table button', name: /^ProcessEventLostEvent/ });
+  await app.find({ selector: 'table button', pattern: /^ProcessEventLostEvent/ });
 }
 
 test("the sidebar's Performance row opens the Performance page, with its sections under four tabs", { timeout: TIMEOUT }, async (t) => {
@@ -71,12 +71,12 @@ test("the sidebar's Performance row opens the Performance page, with its section
   const responsiveness = await app.texts({ selector: 'section h2' });
   // A tab's name ends with what its indicator means while it has one, such as Processes,
   // worth a look.
-  await app.click({ selector: '[role="tab"]', name: /^Processes/ });
+  await app.click({ selector: '[role="tab"]', pattern: /^Processes/ });
   // The tab's last section, which shows once the main process has given its first reading.
   await app.find({ selector: 'section h2', name: 'Main process' });
   // CPU's heading says how many cores the machine has, such as CPU · 4 cores.
   const processes = (await app.texts({ selector: 'section h2' })).map((title) => title.replace(/ · \d+ cores?$/, ''));
-  await app.click({ selector: '[role="tab"]', name: /^Setup/ });
+  await app.click({ selector: '[role="tab"]', pattern: /^Setup/ });
   await app.find({ selector: 'section h2', name: 'Setup' });
   const setup = await app.texts({ selector: 'section h2' });
   await app.click({ selector: '[role="tab"]', name: 'Events' });
@@ -97,14 +97,14 @@ test("each of the Performance page's tabs is laid out right, in the narrowest wi
   // Given
   const app = await AppFolders.make(t).startApp();
   await app.until('the page to take its time over each key', SLOW_KEYS);
-  await app.click('Prompt');
+  await app.click({ name: 'Prompt' });
   for (const letter of 'beds') await app.press(letter);
   await app.click({ selector: 'button', name: 'Performance' });
 
   // When
   const problems: Record<string, (string[] | undefined)[]> = {};
   for (const [tab, last] of Object.entries(LAST)) {
-    await app.click({ selector: '[role="tab"]', name: new RegExp(`^${tab}`) });
+    await app.click({ selector: '[role="tab"]', pattern: new RegExp(`^${tab}`) });
     await app.find(last);
     // Its figures change all the time, and are painted over, so that the page holds still.
     const screenshot = await app.screenshot({ mask: [{ selector: 'main' }] });
@@ -128,7 +128,7 @@ test('the Events tab lists every event that the event bus received, the one stil
   // there by one that was killed, so it counts as removed.
   const event = new SessionStateChangedEvent('floqix-e2e-tab2', '5a0c7be1-3d42-4f8e-9b16-d27c40e8f3a5', 'running', undefined);
   folders.eventStore().add(event, { receivedAt: App.NOW - 5_000 });
-  await app.find('On the bus');
+  await app.find({ name: 'On the bus' });
 
   // Then
   Screenshots.check({ 'performance-events': await app.screenshot({ mask: [TABS] }) });
@@ -143,8 +143,8 @@ test('a click on an event opens its metadata beside the table, or over it in the
   await openEvents(app);
 
   // When
-  await app.click({ selector: 'table button', name: /09:13:05\.402$/ });
-  await app.find('Metadata');
+  await app.click({ selector: 'table button', pattern: /09:13:05\.402$/ });
+  await app.find({ name: 'Metadata' });
   const beside = await app.screenshot({ mask: [TABS] });
   await app.resize(App.NARROWEST, 600);
   const over = await app.screenshot();
@@ -160,9 +160,9 @@ test('the Events tab has a message that you send, which the app puts on an event
   // When
   await app.send('How are the beds?');
   await app.click({ selector: 'button', name: 'Performance' });
-  await app.click({ selector: '[role="tab"]', name: /^Events/ });
-  await app.click({ selector: 'table button', name: /^MessageSentEvent/ });
-  await app.find('Metadata');
+  await app.click({ selector: '[role="tab"]', pattern: /^Events/ });
+  await app.click({ selector: 'table button', pattern: /^MessageSentEvent/ });
+  await app.find({ name: 'Metadata' });
   const [metadata = ''] = await app.texts({ selector: 'pre' });
 
   // Then
@@ -176,8 +176,8 @@ test('opening a session from the Performance page goes back to its chat', { time
   await app.find({ selector: 'section h2', name: 'Typing' });
 
   // When
-  await app.click({ selector: '[data-tab-row]', name: /^Session 1/ });
-  await app.find('Prompt');
+  await app.click({ selector: '[data-tab-row]', pattern: /^Session 1/ });
+  await app.find({ name: 'Prompt' });
 
   // Then
   Screenshots.check({ 'performance-back-to-chat': await app.screenshot() });

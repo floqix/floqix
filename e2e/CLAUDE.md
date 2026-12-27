@@ -51,7 +51,7 @@ The tests start the app that's built in `app/ui/`, so first, in `app/ui/`, run `
 
 ## Writing a test
 
-A test makes its folders and starts the app in them (`AppFolders.make(t).startApp(options)`, with `AppOptions` in `lib/interfaces/`), uses it through `App` (`lib/app/app.ts`), as a user would, and ends with `Screenshots.check`, in given, when and then (see "Tests" in the `coding-style` skill): what it does in When, with a wait for what comes of it, such as `app.find('Worked for 2s')`, and the screenshot in Then.
+A test makes its folders and starts the app in them (`AppFolders.make(t).startApp(options)`, with `AppOptions` in `lib/interfaces/`), uses it through `App` (`lib/app/app.ts`), as a user would, and ends with `Screenshots.check`, in given, when and then (see "Tests" in the `coding-style` skill): what it does in When, with a wait for what comes of it, such as `app.find({ name: 'Worked for 2s' })`, which takes a `Target` (`lib/app/interfaces/Target.ts`): a name, a pattern, a selector, or what it's within, and the screenshot in Then.
 
 - Script claude's turns with `Turn` (`lib/turn.ts`), such as `new Turn().call('read-1', 'Read', { file_path: 'notes.txt' }).result('read-1', '…').reply('…').lines`: each step comes a set time after the one before, so the chat's times, such as "Worked for 2s", are the same in every run.
 - Wait for what the test does before its screenshot, rather than for a time: a screenshot waits only for the page to stop changing, which it also does between two steps of a turn.

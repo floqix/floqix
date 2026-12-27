@@ -20,7 +20,7 @@ const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
 // The project's folder in its settings, an absolute path, which differs from one run to the
 // next.
-const FOLDER = { selector: '[role="dialog"] p', name: /garden$/ };
+const FOLDER = { selector: '[role="dialog"] p', pattern: /garden$/ };
 
 // A turn in which Claude runs the tests, which take a minute, and one that's over in twelve
 // seconds, so that another session is in line by then even where the app is slow, as on
@@ -40,7 +40,7 @@ const ASKING = new Turn()
 // A session's row in the sidebar, by its title, which the time since its last message,
 // such as "now", follows once it has one.
 function sessionRow(title: string) {
-  return { selector: '[data-tab-row]', name: new RegExp(`^${title}( |$)`) };
+  return { selector: '[data-tab-row]', pattern: new RegExp(`^${title}( |$)`) };
 }
 
 // Folders with a project, Garden, that runs at most one session at a time, and three
@@ -58,7 +58,7 @@ function garden(t: TestContext) {
 // leave it there, partway up, when you came back.
 async function sendAndSettle(app: App, text: string) {
   await app.send(text);
-  await app.waitUntilStill('Prompt');
+  await app.waitUntilStill({ name: 'Prompt' });
 }
 
 // Garden's app, whose claudes answer with turn, once Watering rota runs, and Harvest supper,
@@ -69,7 +69,7 @@ async function waiting(t: TestContext, turn: TurnLine[] = WORKING) {
   await sendAndSettle(app, 'Water the beds');
   await app.click(sessionRow('Harvest supper'));
   await sendAndSettle(app, 'Plan the supper');
-  await app.find('Next in line');
+  await app.find({ name: 'Next in line' });
   return { app, folders };
 }
 
@@ -81,7 +81,7 @@ test('a session you send a message in waits its turn while its project runs as m
 
   // When
   await sendAndSettle(app, 'Plan the supper');
-  await app.find('Next in line');
+  await app.find({ name: 'Next in line' });
 
   // Then
   Screenshots.check({ 'limit-waiting': await app.screenshot() });
@@ -92,11 +92,11 @@ test("pointing at a waiting session's hourglass says where it is in line, and wh
   const { app } = await waiting(t);
   await app.click(sessionRow('Herb bed'));
   await sendAndSettle(app, 'Plant the herbs');
-  await app.find('2nd in line');
+  await app.find({ name: '2nd in line' });
 
   // When
   await app.hover({ selector: 'svg.lucide-hourglass', within: sessionRow('Herb bed') });
-  await app.find(/^2nd in line · max 1 concurrent session/);
+  await app.find({ pattern: /^2nd in line · max 1 concurrent session/ });
 
   // Then
   Screenshots.check({ 'limit-tooltip': await app.screenshot({ pointing: true }) });
@@ -107,7 +107,7 @@ test('a waiting session goes by itself once the one that runs is done', { timeou
   const { app } = await waiting(t, ANSWERING);
 
   // When
-  await app.find('The beds are watered.');
+  await app.find({ name: 'The beds are watered.' });
 
   // Then
   Screenshots.check({ 'limit-gone': await app.screenshot() });
@@ -118,8 +118,8 @@ test('Start now runs a waiting session at once, past the limit', { timeout: TIME
   const { app } = await waiting(t);
 
   // When
-  await app.click('Start now');
-  await app.find(/^Run the tests/);
+  await app.click({ name: 'Start now' });
+  await app.find({ pattern: /^Run the tests/ });
 
   // Then
   Screenshots.check({ 'limit-started': await app.screenshot({ mask: [THINKING_ROW] }) });
@@ -130,8 +130,8 @@ test("Change limit, where a session waits, opens the project's settings on the l
   const { app } = await waiting(t);
 
   // When
-  await app.click('Change limit');
-  await app.waitForFocus('Max concurrent sessions');
+  await app.click({ name: 'Change limit' });
+  await app.waitForFocus({ name: 'Max concurrent sessions' });
 
   // Then
   Screenshots.check({ 'limit-change': await app.screenshot({ mask: [FOLDER] }) });
@@ -140,13 +140,13 @@ test("Change limit, where a session waits, opens the project's settings on the l
 test('raising the limit starts the session that waits', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await waiting(t);
-  await app.click('Change limit');
-  await app.waitForFocus('Max concurrent sessions');
+  await app.click({ name: 'Change limit' });
+  await app.waitForFocus({ name: 'Max concurrent sessions' });
   await app.type('2');
 
   // When
   await app.press('Enter');
-  await app.find(/^Run the tests/);
+  await app.find({ pattern: /^Run the tests/ });
 
   // Then
   Screenshots.check({ 'limit-started': await app.screenshot({ mask: [THINKING_ROW] }) });
@@ -156,11 +156,11 @@ test('Stop puts what waits back in the text box, with the message queued after i
   // Given
   const { app } = await waiting(t);
   await app.send('And ask who cooks');
-  await app.waitUntilStill('And ask who cooks');
+  await app.waitUntilStill({ name: 'And ask who cooks' });
 
   // When
-  await app.click('Stop waiting');
-  await app.waitUntilGone('Next in line');
+  await app.click({ name: 'Stop waiting' });
+  await app.waitUntilGone({ name: 'Next in line' });
 
   // Then
   Screenshots.check({ 'limit-taken-back': await app.screenshot() });
@@ -171,16 +171,16 @@ test('your answer to what Claude asks waits its turn too, while another session 
   // Watering rota waits on you, which makes room for Harvest supper, which you allow.
   const app = await garden(t).startApp({ claude: [ASKING] });
   await sendAndSettle(app, 'Water the beds');
-  await app.find('Allow once');
+  await app.find({ name: 'Allow once' });
   await app.click(sessionRow('Harvest supper'));
   await sendAndSettle(app, 'Plan the supper');
-  await app.click('Allow once');
-  await app.waitUntilGone('Allow once');
+  await app.click({ name: 'Allow once' });
+  await app.waitUntilGone({ name: 'Allow once' });
   await app.click(sessionRow('Watering rota'));
 
   // When
-  await app.click('Allow once');
-  await app.find('Next in line with your answer');
+  await app.click({ name: 'Allow once' });
+  await app.find({ name: 'Next in line with your answer' });
 
   // Then
   Screenshots.check({ 'limit-answer-waits': await app.screenshot() });
@@ -193,7 +193,7 @@ test('a session that waited as the app closed goes once it opens again, as nothi
 
   // When
   const again = await folders.startApp({ claude: [WORKING] });
-  await again.find(/^Run the tests/);
+  await again.find({ pattern: /^Run the tests/ });
 
   // Then
   Screenshots.check({ 'limit-reopened': await again.screenshot({ mask: [THINKING_ROW] }) });

@@ -8,7 +8,8 @@ import type { Modifiers } from './interfaces/Modifiers.ts';
 import type { Screenshot } from '../interfaces/Screenshot.ts';
 import { Keyboard } from './keyboard.ts';
 import { Mouse } from './mouse.ts';
-import { PageElements, type Target } from './pageElements.ts';
+import type { Target } from './interfaces/Target.ts';
+import { PageElements } from './pageElements.ts';
 import { PageLayout } from './page-layout/pageLayout.ts';
 import { PageScreenshots } from './pageScreenshots.ts';
 import { Screenshots } from '../screenshots/screenshots.ts';
@@ -115,7 +116,7 @@ export class App {
   // Waits until nothing target points at shows on the page, for up to limit ms, or as long as
   // any wait.
   async waitUntilGone(target: Target, { limit }: { limit?: number } = {}) {
-    await this.waitFor(`${PageElements.describe(target)} to go`, 100, async () => (await this.elements.locate(target)) === null, limit);
+    await this.waitFor(`${PageElements.describe(target)} to go`, 100, async () => (await this.elements.locate(target)) === undefined, limit);
   }
 
   // Waits until count of what target points at show on the page.
@@ -219,9 +220,9 @@ export class App {
   // does. The box holds the text before Enter goes, or the test fails there, saying so,
   // rather than later, at what comes of a message that never went.
   async send(text: string) {
-    await this.click('Prompt');
+    await this.click({ name: 'Prompt' });
     await this.type(text);
-    await this.waitFor(`the text box to hold "${text}"`, 100, async () => (await this.elements.locate('Prompt'))?.value?.includes(text));
+    await this.waitFor(`the text box to hold "${text}"`, 100, async () => (await this.elements.locate({ name: 'Prompt' }))?.value?.includes(text));
     await this.press('Enter');
   }
 

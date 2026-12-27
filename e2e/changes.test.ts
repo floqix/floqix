@@ -22,13 +22,13 @@ const BESIDE = 1100;
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
 // How long Claude worked, once it has, which takes in how long the test took to answer.
-const WORKED_TIME = { name: /^\d+s$/, within: { name: /^Worked for \d+s$/ } };
+const WORKED_TIME = { pattern: /^\d+s$/, within: { pattern: /^Worked for \d+s$/ } };
 
 // The side panel, for what the permission prompt in the chat has too.
 const SIDE_PANEL = { selector: 'aside[aria-label="Side panel"]' };
 
 // The row of the session Claude works in, which its first message names.
-const SESSION_ROW = { selector: '[data-tab-row]', name: /^Water the beds/ };
+const SESSION_ROW = { selector: '[data-tab-row]', pattern: /^Water the beds/ };
 
 // rota.md, line by line, with what Claude changes in it marked as a diff marks it: a word in a
 // long line, two lines that become one, and at its end, far from the rest, a line added.
@@ -114,14 +114,14 @@ async function asking(t: TestContext, { width = 800, height = 600, turn = WRITIN
   const app = await folders.startApp({ claude: [turn] });
   await app.resize(width, height);
   await app.send('Water the beds on three days a week');
-  await app.find('Allow once');
+  await app.find({ name: 'Allow once' });
   return app;
 }
 
 // The same, once Open diff has opened the change in the side panel.
 async function opened(t: TestContext, options: Parameters<typeof asking>[1] = {}) {
   const app = await asking(t, options);
-  await app.click('Open diff');
+  await app.click({ name: 'Open diff' });
   await app.find({ name: 'Waiting for your answer', within: SIDE_PANEL });
   return app;
 }
@@ -131,7 +131,7 @@ test('Claude asks before it writes a file again, showing only what would change 
   const app = await asking(t);
 
   // When
-  await app.find('Do you want to make this edit to rota.md?');
+  await app.find({ name: 'Do you want to make this edit to rota.md?' });
 
   // Then
   Screenshots.check({ 'changes-prompt': await app.screenshot({ mask: [THINKING_ROW] }) });
@@ -144,7 +144,7 @@ test("a change to text that isn't in the file says so, and shows what Claude rep
   const app = await asking(t, { turn });
 
   // When
-  await app.find(/^notes\.txt doesn't have the text that Claude replaces/);
+  await app.find({ pattern: /^notes\.txt doesn't have the text that Claude replaces/ });
 
   // Then
   Screenshots.check({ 'changes-uncompared': await app.screenshot({ mask: [THINKING_ROW] }) });
@@ -155,7 +155,7 @@ test("a file that isn't text can't be compared, so the prompt shows Claude's who
   const app = await asking(t, { files: NOT_TEXT });
 
   // When
-  await app.find(/^rota\.md isn't a text file now/);
+  await app.find({ pattern: /^rota\.md isn't a text file now/ });
 
   // Then
   Screenshots.check({ 'changes-whole-file': await app.screenshot({ mask: [THINKING_ROW] }) });
@@ -175,7 +175,7 @@ test('with more requests waiting, the prompt says how many beside Open diff', { 
   const app = await asking(t, { turn });
 
   // When
-  await app.find('2 more waiting');
+  await app.find({ name: '2 more waiting' });
 
   // Then
   Screenshots.check({ 'changes-several': await app.screenshot({ mask: [THINKING_ROW] }) });
@@ -186,8 +186,8 @@ test('Open diff opens all of the change in the side panel, beside the chat', { t
   const app = await asking(t, { width: BESIDE });
 
   // When
-  await app.click('Open diff');
-  await app.find('Close diff');
+  await app.click({ name: 'Open diff' });
+  await app.find({ name: 'Close diff' });
 
   // Then
   Screenshots.check({ 'changes-beside': await app.screenshot({ mask: [THINKING_ROW] }) });
@@ -200,8 +200,8 @@ test("once you've answered, the change stays there with your answer", { timeout:
   const app = await opened(t, { width: BESIDE, height: 760 });
 
   // When
-  await app.click('Allow once');
-  await app.find(REPLY);
+  await app.click({ name: 'Allow once' });
+  await app.find({ name: REPLY });
 
   // Then
   Screenshots.check({ 'changes-allowed': await app.screenshot({ mask: [WORKED_TIME] }) });
@@ -213,7 +213,7 @@ test('Escape in the diff denies the change, as on the prompt', { timeout: TIMEOU
 
   // When
   await app.press('Escape');
-  await app.find('You stopped Claude');
+  await app.find({ name: 'You stopped Claude' });
 
   // Then
   Screenshots.check({ 'changes-denied': await app.screenshot({ mask: [WORKED_TIME] }) });
@@ -228,7 +228,7 @@ test("once you've stopped Claude without answering, the change stays there as St
   // When
   await app.press('Escape');
   await app.find({ name: 'Stopped', within: SIDE_PANEL });
-  await app.find('You stopped Claude');
+  await app.find({ name: 'You stopped Claude' });
 
   // Then
   Screenshots.check({ 'changes-stopped': await app.screenshot({ mask: [WORKED_TIME] }) });
@@ -247,9 +247,9 @@ test('the next change comes in its place, and a commit reported meanwhile only m
   const app = await opened(t, { width: BESIDE, turn });
 
   // When
-  await app.click('Allow once');
+  await app.click({ name: 'Allow once' });
   await app.find({ name: 'rota.md', within: SIDE_PANEL });
-  await app.find('Artifacts, with something new');
+  await app.find({ name: 'Artifacts, with something new' });
 
   // Then
   Screenshots.check({ 'changes-next': await app.screenshot({ mask: [THINKING_ROW] }) });
@@ -265,7 +265,7 @@ test("in a window too narrow for both, the diff takes the chat's place, with the
   const app = await asking(t, { width: App.NARROWEST, turn, files: { [file]: rows('lettuce') } });
 
   // When
-  await app.click('Open diff');
+  await app.click({ name: 'Open diff' });
   await app.find({ name: 'Allow once', within: SIDE_PANEL });
 
   // Then
@@ -278,7 +278,7 @@ test('your answer there gives the chat back', { timeout: TIMEOUT }, async (t) =>
 
   // When
   await app.click({ name: 'Allow once', within: SIDE_PANEL });
-  await app.find(REPLY);
+  await app.find({ name: REPLY });
 
   // Then
   Screenshots.check({ 'changes-narrow-allowed': await app.screenshot({ mask: [WORKED_TIME] }) });
@@ -290,7 +290,7 @@ test('Escape there gives the chat back without an answer', { timeout: TIMEOUT },
 
   // When
   await app.press('Escape');
-  await app.waitForFocus('Open diff');
+  await app.waitForFocus({ name: 'Open diff' });
 
   // Then
   Screenshots.check({ 'changes-narrow-closed': await app.screenshot({ mask: [THINKING_ROW] }) });
