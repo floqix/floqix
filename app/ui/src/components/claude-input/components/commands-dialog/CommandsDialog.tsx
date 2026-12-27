@@ -23,17 +23,17 @@ interface CommandsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   commands: BackgroundCommandCall[];
-  startedBy: (command: BackgroundCommandCall) => string | undefined;
+  startedBy: (command: BackgroundCommandCall) => string;
   tabId: number;
 }
 
 export function CommandsDialog({ open, onOpenChange, commands, startedBy, tabId }: CommandsDialogProps) {
   // The command whose card is open, which stays while the card closes, so it fades out
   // whole, and whether it's open.
-  const [cardId, setCardId] = useState<string | null>(null);
+  const [cardId, setCardId] = useState<string>();
   const [cardOpen, setCardOpen] = useState(false);
   // The row whose card is open, for focus to go back to when it closes.
-  const openedFrom = useRef<HTMLButtonElement | null>(null);
+  const openedFrom = useRef<HTMLButtonElement>(null);
   const now = Clock.useNow(Clock.SECOND, open && commands.some((command) => command.background.state === 'running'));
   const sorted = BackgroundCommands.inListOrder(commands);
   const card = commands.find((command) => command.id === cardId);
@@ -93,7 +93,7 @@ export function CommandsDialog({ open, onOpenChange, commands, startedBy, tabId 
 // it; keyboard focus shows a 2px grey outline 2px out.
 interface CommandRowProps {
   command: BackgroundCommandCall;
-  startedBy: string | undefined;
+  startedBy: string;
   now: number;
   onSelect: (row: HTMLButtonElement) => void;
 }
