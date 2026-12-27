@@ -2,21 +2,21 @@
 // runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ReportedArtifact } from '../../../lib/bridge.ts';
+import type { CommitArtifact, PreviewArtifact, PullRequestArtifact, ReportedArtifact } from '../../../lib/bridge.ts';
 import { ChatArtifacts } from './chatArtifacts.ts';
 
 // A commit Claude reported, and the pull request it opened after it, at its URL.
 const PULL_REQUEST_URL = 'https://github.com/owner/repo/pull/128';
-const FIX: ReportedArtifact = { kind: 'commit', sha: '3f2a9c1', title: 'Fix the redirect', reportedAt: 1_000 };
-const PULL_REQUEST: ReportedArtifact = { kind: 'pull_request', url: PULL_REQUEST_URL, number: 128, reportedAt: 2_000 };
+const FIX: CommitArtifact & ReportedArtifact = { kind: 'commit', sha: '3f2a9c1', title: 'Fix the redirect', reportedAt: 1_000 };
+const PULL_REQUEST: PullRequestArtifact & ReportedArtifact = { kind: 'pull_request', url: PULL_REQUEST_URL, number: 128, reportedAt: 2_000 };
 
 // A page Claude wrote for you to look at, in its file, which it previewed after both.
 const PAGE = '/home/me/project/mockups/pricing.html';
-const PREVIEW: ReportedArtifact = { kind: 'preview', file: PAGE, title: 'Pricing page', reportedAt: 3_000 };
+const PREVIEW: PreviewArtifact & ReportedArtifact = { kind: 'preview', file: PAGE, title: 'Pricing page', reportedAt: 3_000 };
 
 test('a commit reported for the first time goes at the end', () => {
   // Given
-  const second: ReportedArtifact = { kind: 'commit', sha: 'b71e04d', reportedAt: 3_000 };
+  const second: CommitArtifact & ReportedArtifact = { kind: 'commit', sha: 'b71e04d', reportedAt: 3_000 };
 
   // When
   const artifacts = ChatArtifacts.withReport([FIX, PULL_REQUEST], second);
@@ -27,7 +27,7 @@ test('a commit reported for the first time goes at the end', () => {
 
 test("a second report of a commit takes the first's place, with what it adds, keeping when it was first reported", () => {
   // Given
-  const again: ReportedArtifact = { kind: 'commit', sha: '3f2a9c1', branch: 'fix-sign-in-redirect', reportedAt: 5_000 };
+  const again: CommitArtifact & ReportedArtifact = { kind: 'commit', sha: '3f2a9c1', branch: 'fix-sign-in-redirect', reportedAt: 5_000 };
 
   // When
   const artifacts = ChatArtifacts.withReport([FIX, PULL_REQUEST], again);
@@ -39,7 +39,7 @@ test("a second report of a commit takes the first's place, with what it adds, ke
 
 test('a commit reported by its abbreviated hash and then by its full one is one commit, with the full hash', () => {
   // Given
-  const full: ReportedArtifact = { kind: 'commit', sha: '3f2a9c1e5b7d4a6f8c0e2b4d6f8a0c2e4b6d8f0a', reportedAt: 5_000 };
+  const full: CommitArtifact & ReportedArtifact = { kind: 'commit', sha: '3f2a9c1e5b7d4a6f8c0e2b4d6f8a0c2e4b6d8f0a', reportedAt: 5_000 };
 
   // When
   const artifacts = ChatArtifacts.withReport([FIX], full);
@@ -50,7 +50,7 @@ test('a commit reported by its abbreviated hash and then by its full one is one 
 
 test('the same hash in another repository is another commit', () => {
   // Given
-  const elsewhere: ReportedArtifact = { kind: 'commit', sha: '3f2a9c1', folder: '/workspace/other', reportedAt: 5_000 };
+  const elsewhere: CommitArtifact & ReportedArtifact = { kind: 'commit', sha: '3f2a9c1', folder: '/workspace/other', reportedAt: 5_000 };
 
   // When
   const artifacts = ChatArtifacts.withReport([FIX], elsewhere);
@@ -61,7 +61,7 @@ test('the same hash in another repository is another commit', () => {
 
 test("a pull request reported again by its URL takes the first's place", () => {
   // Given
-  const draft: ReportedArtifact = { kind: 'pull_request', url: PULL_REQUEST_URL, draft: true, reportedAt: 6_000 };
+  const draft: PullRequestArtifact & ReportedArtifact = { kind: 'pull_request', url: PULL_REQUEST_URL, draft: true, reportedAt: 6_000 };
 
   // When
   const artifacts = ChatArtifacts.withReport([FIX, PULL_REQUEST], draft);
@@ -72,7 +72,7 @@ test("a pull request reported again by its URL takes the first's place", () => {
 
 test("a preview reported again by its file takes the first's place, with what it adds, when it was first reported and when it was edited", () => {
   // Given
-  const changed: ReportedArtifact = { kind: 'preview', file: PAGE, title: 'Pricing page, three layouts', reportedAt: 8_000 };
+  const changed: PreviewArtifact & ReportedArtifact = { kind: 'preview', file: PAGE, title: 'Pricing page, three layouts', reportedAt: 8_000 };
 
   // When
   const artifacts = ChatArtifacts.withReport([FIX, PREVIEW, PULL_REQUEST], changed);
@@ -106,7 +106,7 @@ test('a preview whose one report comes again has not been edited', () => {
 
 test('a preview of another file is another preview, at the end', () => {
   // Given
-  const other: ReportedArtifact = { kind: 'preview', file: '/home/me/project/mockups/checkout.html', reportedAt: 8_000 };
+  const other: PreviewArtifact & ReportedArtifact = { kind: 'preview', file: '/home/me/project/mockups/checkout.html', reportedAt: 8_000 };
 
   // When
   const artifacts = ChatArtifacts.withReport([FIX, PREVIEW], other);
@@ -117,7 +117,7 @@ test('a preview of another file is another preview, at the end', () => {
 
 test('commits and pull requests are news to a chat that lacks them, and not once it has them, however they are reported again', () => {
   // Given
-  const reports: ReportedArtifact[] = [
+  const reports = [
     { kind: 'commit', sha: '3f2a9c1e5b7d', reportedAt: 5_000 },
     { ...PULL_REQUEST, draft: true, reportedAt: 6_000 },
     { kind: 'commit', sha: 'b71e04d', reportedAt: 7_000 },
@@ -133,7 +133,7 @@ test('commits and pull requests are news to a chat that lacks them, and not once
 
 test('a preview is news to a chat that lacks its file, and again each time Claude reports it after its last report', () => {
   // Given
-  const reports: ReportedArtifact[] = [
+  const reports = [
     { kind: 'preview', file: '/home/me/project/mockups/checkout.html', reportedAt: 9_000 },
     { ...PREVIEW, title: 'Pricing page, three layouts', reportedAt: 9_000 },
   ];
@@ -159,7 +159,7 @@ test("a preview's reports that come again, as when the page reloads, are no news
 
 test('every report of an artifact has the same key, a commit by its abbreviated hash, a pull request by its URL and a preview by its file', () => {
   // Given
-  const reports: ReportedArtifact[] = [
+  const reports = [
     FIX,
     { ...FIX, sha: '3f2a9c1e5b7d', reportedAt: 9_000 },
     PULL_REQUEST,

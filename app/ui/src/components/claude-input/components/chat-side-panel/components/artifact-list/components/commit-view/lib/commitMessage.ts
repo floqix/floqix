@@ -1,7 +1,7 @@
-// A part of a commit's body, as CommitMessage.blocks reads it: a paragraph, its lines
-// joined into one text; a list, each item's lines joined; or the trailers git keeps at
-// its end, such as Co-Authored-By, each on its own line.
-export type BodyBlock = { kind: 'paragraph'; text: string } | { kind: 'list'; items: string[] } | { kind: 'trailers'; lines: string[] };
+import type { BodyBlock } from './bodyBlock.ts';
+import { ListBlock } from './listBlock.ts';
+import { ParagraphBlock } from './paragraphBlock.ts';
+import { TrailersBlock } from './trailersBlock.ts';
 
 // A commit's message, as git keeps it: its title, the first line, then a blank line and
 // its body. git's convention wraps a body at 72 characters, which a panel narrower than
@@ -9,9 +9,6 @@ export type BodyBlock = { kind: 'paragraph'; text: string } | { kind: 'list'; it
 // of each paragraph and list item, to wrap to the panel as any text does, as the user
 // picked from a design review.
 export class CommitMessage {
-  // A line that starts an item of a list: a dash, a star or a bullet, or a number with a
-  // full stop or a bracket, then a space.
-  private static readonly LIST_ITEM = /^\s*(?:[-*•]|\d+[.)])\s+/;
 
   // A trailer, such as "Co-Authored-By: Claude <noreply@anthropic.com>": a word, or words
   // joined by dashes, then a colon and a space.
@@ -41,21 +38,12 @@ export class CommitMessage {
   // every line is one; otherwise its lists and paragraphs, a line that starts an item
   // starting a list, and an indented line after it going on with that item.
   private static blocksOf(lines: string[]): BodyBlock[] {
-    if (lines.every((line) => CommitMessage.TRAILER.test(line))) return [{ kind: 'trailers', lines }];
+    if (lines.every((line) => CommitMessage.TRAILER.test(line))) return [new TrailersBlock(lines)];
     const blocks: BodyBlock[] = [];
     for (const line of lines) {
       const last = blocks.at(-1);
-      if (CommitMessage.LIST_ITEM.test(line)) {
-        const item = line.replace(CommitMessage.LIST_ITEM, '').trim();
-        if (last?.kind === 'list') last.items.push(item);
-        else blocks.push({ kind: 'list', items: [item] });
-      } else if (last?.kind === 'list' && /^\s/.test(line)) {
-        last.items[last.items.length - 1] += ` ${line.trim()}`;
-      } else if (last?.kind === 'paragraph') {
-        last.text += ` ${line.trim()}`;
-      } else {
-        blocks.push({ kind: 'paragraph', text: line.trim() });
-      }
+      if (last?.takes(line)) last.add(line);
+      else blocks.push(ListBlock.startsItem(line) ? ListBlock.startingWith(line) : ParagraphBlock.startingWith(line));
     }
     return blocks;
   }

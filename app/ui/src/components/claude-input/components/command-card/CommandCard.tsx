@@ -1,4 +1,4 @@
-import { useState, type RefObject } from 'react';
+import { useState, type createRef } from 'react';
 import { MapText } from '@/components/claude-input/lib/mapText';
 import { CopiedNote } from '@/components/claude-input/components/command-card/lib/copiedNote';
 import { CommandIndicator } from '@/components/claude-input/components/CommandIndicator';
@@ -12,7 +12,7 @@ import { OutputTail } from './components/OutputTail';
 // CommandIndicator) and the description Claude gave it; under the title, in the grey, its
 // state and how long it has run, counting up each second while it runs, such as "Running
 // · 1m 12s" or "Exited 1 · 13s", and who started it, "Started by the main agent" or by
-// the subagent that did (startedBy). Under them, the end of what it has printed,
+// the subagent that did (startedBy, '' when Claude did). Under them, the end of what it has printed,
 // following as it prints (see OutputTail), from the tab's claude (tabId); and at the
 // bottom, side by side and as wide as each other, "Copy command", in the dialog's grey,
 // and while it runs, "Stop command", in its red, which asks claude to stop it, as "Stop
@@ -26,10 +26,10 @@ import { OutputTail } from './components/OutputTail';
 interface CommandCardProps {
   open: boolean;
   command: BackgroundCommandCall;
-  startedBy: string | undefined;
+  startedBy: string;
   tabId: number;
   back?: boolean;
-  returnFocusTo?: RefObject<HTMLElement | null>;
+  returnFocusTo?: ReturnType<typeof createRef<HTMLElement>>;
   onBack: () => void;
   onClose: () => void;
 }
@@ -63,7 +63,7 @@ export function CommandCard({ open, command, startedBy, tabId, back = false, ret
             {BackgroundCommands.stateText(background)}
             {ran === undefined ? '' : ` · ${MapText.duration(ran)}`}
           </span>
-          <span className="block">Started by {startedBy ?? 'the main agent'}</span>
+          <span className="block">Started by {startedBy || 'the main agent'}</span>
         </>
       }
     >

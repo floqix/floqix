@@ -40,7 +40,7 @@ export class TaskImageFiles {
 
   // The bytes of the image at file, or undefined when it's gone, or when file, which comes
   // from the page, isn't one of the images kept here, as nothing else is read.
-  async read(file: unknown): Promise<Uint8Array | undefined> {
+  async read(file: unknown) {
     if (typeof file !== 'string' || !TaskImageFiles.IMAGE.test(path.relative(this.folder, file))) return undefined;
     try {
       return await fs.readFile(file);
