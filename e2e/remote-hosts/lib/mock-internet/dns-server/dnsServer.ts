@@ -2,11 +2,11 @@ import dgram from 'node:dgram';
 import dns from 'node:dns';
 import { once } from 'node:events';
 import net from 'node:net';
+import type { DnsAnswer } from './dns-answers/dnsAnswer.ts';
 import { DnsQuery } from './dnsQuery.ts';
 
-// Where a name is, for a host that asks (see DnsServer): its address, null when there's no
-// such name, or undefined to leave it to the real DNS.
-export type Lookup = (name: string) => string | null | undefined;
+// How a host that asks where a name is gets its answer (see DnsServer).
+export type Lookup = (name: string) => DnsAnswer;
 
 // The DNS server that a test's hosts ask for every name (see MockInternet): it answers as
 // lookup says, and passes on what that leaves to the real DNS to the runner's own server.
@@ -43,9 +43,11 @@ export class DnsServer {
   }
 
   private receive(query: DnsQuery, from: dgram.RemoteInfo) {
-    const address = this.lookup(query.name);
-    if (address === undefined) this.passOn(query, from);
-    else this.socket.send(address === null ? query.answerUnknown() : query.answerWith(address), from.port, from.address);
+    this.lookup(query.name).give(
+      query,
+      (message) => this.socket.send(message, from.port, from.address),
+      () => this.passOn(query, from),
+    );
   }
 
   // Asks the runner's own server, and hands its answer to who asked, if one comes in time.

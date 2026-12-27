@@ -9,7 +9,7 @@ import { TimeAgo } from '@/lib/timeAgo';
 // page has it for an MCP server. While it's being checked (checking), the button says so instead,
 // after a spinner, and keeps the focus. In very little room, only the button is left.
 interface CheckedLineProps {
-  at: number | undefined;
+  at?: number;
   checking: boolean;
   onCheckAgain: () => void;
 }

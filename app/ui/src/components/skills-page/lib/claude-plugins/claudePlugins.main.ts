@@ -4,18 +4,15 @@
 // that's installed do it, and MockClaudePlugins does it on plugins of its own, for
 // --mock-claude and the tests. What each claude answers is read here, the same for both
 // (see InstalledPlugins and PluginChanges).
-import type { Plugin, PluginCheck, PluginChange, PluginContents, PluginScope } from '../../../../lib/bridge.ts';
+import type { Plugin, PluginCheck, PluginChange, PluginContents } from '../../../../lib/bridge.ts';
 import type { ClaudeCommandOutcome } from '../../../../lib/claude-command/claudeCommandRun.main.ts';
 import { InstalledPlugins } from './installedPlugins.main.ts';
 import { PluginChanges } from './pluginChanges.main.ts';
 
-// The scopes whose settings claude plugin can change, as its --scope takes them.
-export type ChangeableScope = Exclude<PluginScope, 'managed'>;
-
 export abstract class ClaudePlugins {
   // The check of the plugins under way, which a page that asks meanwhile shares, rather
   // than having Claude Code asked again.
-  private underWay: Promise<PluginCheck> | undefined;
+  private underWay?: Promise<PluginCheck>;
 
   // Which plugins are installed, and whether each is enabled, as the page lists them (see
   // InstalledPlugins).
@@ -49,21 +46,22 @@ export abstract class ClaudePlugins {
   protected abstract list(): Promise<ClaudeCommandOutcome>;
 
   // What claude plugin enable or disable (enabled) comes to, for the plugin with the ID id,
-  // in scope's settings.
-  protected abstract enable(id: string, scope: ChangeableScope, enabled: boolean): Promise<ClaudeCommandOutcome>;
+  // in scope's settings: one claude plugin can change, as its --scope takes it, user,
+  // project or local (see Plugin's scope).
+  protected abstract enable(id: string, scope: string, enabled: boolean): Promise<ClaudeCommandOutcome>;
 
   // What claude plugin uninstall comes to, for the plugin with the ID id, from scope's
   // settings.
-  protected abstract remove(id: string, scope: ChangeableScope): Promise<ClaudeCommandOutcome>;
+  protected abstract remove(id: string, scope: string): Promise<ClaudeCommandOutcome>;
 
   // What the plugin with the ID id, installed in the folder installPath (none for one
   // built into Claude Code), gives Claude, with the MCP servers Claude Code named for it
   // (named).
   protected abstract contents(id: string, named: string[], installPath?: string): PluginContents;
 
-  // The scope whose settings claude plugin changes for plugin, or undefined when your
-  // organization keeps it as it is.
-  private static changeableScope(plugin: Plugin): ChangeableScope | undefined {
+  // The scope whose settings claude plugin changes for plugin, user, project or local (see
+  // Plugin's scope), or undefined when your organization keeps it as it is.
+  private static changeableScope(plugin: Plugin) {
     if (plugin.locked || plugin.scope === 'managed') return undefined;
     return plugin.scope;
   }

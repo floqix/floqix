@@ -3,16 +3,24 @@
 // tests run it in Node, which finds our files by their paths, with .ts.
 import type { Host, Project, Tab } from '../../../lib/bridge.ts';
 import type { ProjectListing } from './ProjectListing.ts';
-
-// A column of the table, each of which sorts it.
-export type ProjectColumn = 'name' | 'host' | 'folder' | 'active';
+import { LastActiveColumn } from './project-column/lastActiveColumn.ts';
+import type { ProjectColumn } from './project-column/projectColumn.ts';
+import { ProjectFolderColumn } from './project-column/projectFolderColumn.ts';
+import { ProjectHostColumn } from './project-column/projectHostColumn.ts';
+import { ProjectNameColumn } from './project-column/projectNameColumn.ts';
 
 // How the table is sorted: by a column, one way or the other.
 export type ProjectSort = { column: ProjectColumn; ascending: boolean };
 
 export class ProjectListings {
+  private static readonly LAST_ACTIVE = new LastActiveColumn();
+
+  // The table's columns, in order, each made once, so that the page tells which one it's
+  // sorted by by which it is.
+  static readonly COLUMNS: ProjectColumn[] = [new ProjectNameColumn(), new ProjectHostColumn(), new ProjectFolderColumn(), ProjectListings.LAST_ACTIVE];
+
   // How the page opens: with the projects you were last in at the top.
-  static readonly LATEST_FIRST: ProjectSort = { column: 'active', ascending: false };
+  static readonly LATEST_FIRST: ProjectSort = { column: ProjectListings.LAST_ACTIVE, ascending: false };
 
   // A row to each project, in the order they were added.
   static of({ projects, hosts, tabs }: { projects: Project[]; hosts: Host[]; tabs: Tab[] }): ProjectListing[] {
@@ -45,21 +53,7 @@ export class ProjectListings {
   // The same, sorted as sort says, with those you were last in first among any alike there.
   static sorted(listings: ProjectListing[], { column, ascending }: ProjectSort) {
     const sign = ascending ? 1 : -1;
-    return [...listings].sort((a, b) => sign * ProjectListings.compare(a, b, column) || ProjectListings.compare(b, a, 'active'));
+    return [...listings].sort((a, b) => sign * column.compare(a, b) || ProjectListings.LAST_ACTIVE.compare(b, a));
   }
 
-  // Which of two rows comes first by a column, as sort() takes it. The local machine's come
-  // before the hosts', as in the sidebar.
-  private static compare(a: ProjectListing, b: ProjectListing, column: ProjectColumn) {
-    switch (column) {
-      case 'name':
-        return a.project.name.localeCompare(b.project.name);
-      case 'host':
-        return (a.host?.name ?? '').localeCompare(b.host?.name ?? '');
-      case 'folder':
-        return a.project.path.localeCompare(b.project.path);
-      case 'active':
-        return (a.lastActiveAt ?? 0) - (b.lastActiveAt ?? 0);
-    }
-  }
 }

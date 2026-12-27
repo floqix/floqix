@@ -30,7 +30,7 @@ export class StalledDownload extends Fault {
 
   async answer(ask: () => Promise<Answer>) {
     const whole = await ask();
-    return new Answer(whole.status, whole.headers, Readable.from(this.inTwoParts(whole.stream())));
+    return Answer.streaming(whole.status, whole.headers, Readable.from(this.inTwoParts(whole.stream())));
   }
 
   private async *inTwoParts(body: Readable) {

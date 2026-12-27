@@ -5,9 +5,9 @@ import type { MadeWorktree } from '../bridge.ts';
 // is hostId, or on the local machine when that's undefined.
 export interface ForksBridge {
   // Makes a worktree for a fork of the session that works in folder, or where the app
-  // started when it's null, with that folder's files as they are now, or none when the
+  // started when it's left out, with that folder's files as they are now, or none when the
   // folder isn't in a git repository (see MadeWorktree).
-  makeWorktree(folder: string | null, hostId?: number): Promise<MadeWorktree>;
+  makeWorktree(folder?: string, hostId?: number): Promise<MadeWorktree>;
   // Removes the worktree of the fork that works in folder, with any changes in it, once
   // its session is deleted, or once the app reaches its host again. Any other folder is
   // left alone.

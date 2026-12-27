@@ -5,5 +5,5 @@ import type { ContextReading } from '../../../../../../lib/bridge.ts';
 export interface MapSession {
   title: string;
   working: boolean;
-  context: ContextReading | undefined;
+  context?: ContextReading;
 }

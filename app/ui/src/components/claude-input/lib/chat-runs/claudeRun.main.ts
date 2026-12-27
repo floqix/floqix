@@ -6,7 +6,7 @@
 //
 // What you do with a run goes to the claude that works on it, once claude has its message (see
 // workedOnBy). A stop before that holds: the message then never goes to claude (see isStopping).
-import type { Answer, AnswerContent, AnswerRunEvent, PermissionDecision, PermissionRequest, PermissionsRunEvent, RunRunEvent, Step, StepRunEvent } from '../../../../lib/bridge.ts';
+import type { Answer, AnswerContent, AnswerRunEvent, PermissionRequest, PermissionsRunEvent, RunRunEvent, Step, StepRunEvent } from '../../../../lib/bridge.ts';
 import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
 import type { QuestionsReply } from '../askedQuestions.main.ts';
 import type { ChatPage } from '../chat-page/chatPage.main.ts';
@@ -113,7 +113,7 @@ export class ClaudeRun {
 
   // Gives claude your answer (decision) to its permission request with the ID requestId, and
   // says whether claude still waited on it.
-  answerPermission(requestId: string, decision: PermissionDecision) {
+  answerPermission(requestId: string, decision: string) {
     return this.claude?.answerPermission(requestId, decision) ?? false;
   }
 

@@ -2,6 +2,7 @@
 // (artifactReport.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { ArtifactKinds } from '../../artifactKinds.ts';
 import { ArtifactReport } from './artifactReport.main.ts';
 
 // What Claude is told of a preview without a page's file as an absolute path.
@@ -83,7 +84,7 @@ test("a pull request's number is read from GitLab's, Bitbucket's and Azure DevOp
   // When
   const numbers = urls.map((url) => {
     const artifact = ArtifactReport.read({ kind: 'pull_request', url });
-    return typeof artifact === 'object' && artifact.kind === 'pull_request' ? artifact.number : 'not a pull request';
+    return typeof artifact === 'object' && ArtifactKinds.isPullRequest(artifact) ? artifact.number : 'not a pull request';
   });
 
   // Then
@@ -108,7 +109,7 @@ test("a folder is kept when it's an absolute path, as Linux, macOS or Windows wr
   // When
   const kept = folders.map((folder) => {
     const artifact = ArtifactReport.read({ kind: 'commit', sha: 'abcdef0', folder });
-    return typeof artifact === 'object' && artifact.kind === 'commit' ? artifact.folder : undefined;
+    return typeof artifact === 'object' && ArtifactKinds.isCommit(artifact) ? artifact.folder : undefined;
   });
 
   // Then
@@ -141,7 +142,7 @@ test("a preview's file is kept when it's an absolute path to a page, as Linux, m
   // When
   const kept = files.map((file) => {
     const artifact = ArtifactReport.read({ kind: 'preview', file });
-    return typeof artifact === 'object' && artifact.kind === 'preview' ? artifact.file : undefined;
+    return typeof artifact === 'object' && ArtifactKinds.isPreview(artifact) ? artifact.file : undefined;
   });
 
   // Then

@@ -4,7 +4,7 @@
 // RealClaudeMcp), so a plugin a project's own settings install doesn't show.
 import type { PluginContents } from '../../../../lib/bridge.ts';
 import { ClaudeCommand } from '../../../../lib/claude-command/claudeCommand.main.ts';
-import { type ChangeableScope, ClaudePlugins } from './claudePlugins.main.ts';
+import { ClaudePlugins } from './claudePlugins.main.ts';
 import { PluginFolder } from './pluginFolder.main.ts';
 
 export class RealClaudePlugins extends ClaudePlugins {
@@ -21,11 +21,11 @@ export class RealClaudePlugins extends ClaudePlugins {
     return ['list', '--json'];
   }
 
-  static enableArgs(id: string, scope: ChangeableScope, enabled: boolean) {
+  static enableArgs(id: string, scope: string, enabled: boolean) {
     return [enabled ? 'enable' : 'disable', '--scope', scope, '--', id];
   }
 
-  static uninstallArgs(id: string, scope: ChangeableScope) {
+  static uninstallArgs(id: string, scope: string) {
     return ['uninstall', '--scope', scope, '--', id];
   }
 
@@ -33,11 +33,11 @@ export class RealClaudePlugins extends ClaudePlugins {
     return RealClaudePlugins.run(RealClaudePlugins.listArgs(), RealClaudePlugins.LIST_MS);
   }
 
-  protected enable(id: string, scope: ChangeableScope, enabled: boolean) {
+  protected enable(id: string, scope: string, enabled: boolean) {
     return RealClaudePlugins.run(RealClaudePlugins.enableArgs(id, scope, enabled), RealClaudePlugins.CHANGE_MS);
   }
 
-  protected remove(id: string, scope: ChangeableScope) {
+  protected remove(id: string, scope: string) {
     return RealClaudePlugins.run(RealClaudePlugins.uninstallArgs(id, scope), RealClaudePlugins.CHANGE_MS);
   }
 

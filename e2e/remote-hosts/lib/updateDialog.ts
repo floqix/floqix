@@ -11,7 +11,7 @@ export class UpdateDialog extends HostDialog {
   // Opens it, on the Hosts page of app, for the host called name there, once the app has found
   // that version is out.
   static async open(app: App, name: string, version: string) {
-    await app.click({ selector: 'nav button', name: /^Hosts/ });
+    await app.click({ selector: 'nav button', pattern: /^Hosts/ });
     await app.click({ selector: 'td button', name: `Update ${name} to ${version}` });
     return new UpdateDialog(app);
   }
@@ -25,7 +25,7 @@ export class UpdateDialog extends HostDialog {
   // then, as a screen reader reads it, where a comma that's there for one alone has a space
   // before it.
   async says(pattern: RegExp) {
-    const status = { selector: '[role="dialog"] [role="status"]', name: pattern };
+    const status = { selector: '[role="dialog"] [role="status"]', pattern: pattern };
     await this.app.find(status, { limit: UpdateDialog.LONGEST_MS });
     const [text] = await this.app.texts(status);
     return text;

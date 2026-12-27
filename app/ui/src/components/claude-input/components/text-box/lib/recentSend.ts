@@ -12,7 +12,7 @@ export class RecentSend {
 
   // The RecentSend of the text box that calls it, made once for it.
   static useRecentSend(): RecentSend {
-    const recent = useRef<RecentSend | null>(null);
+    const recent = useRef<RecentSend>(null);
     recent.current ??= new RecentSend();
     return recent.current;
   }

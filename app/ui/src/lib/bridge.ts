@@ -14,11 +14,6 @@
 // from here.
 
 import type { Bridges } from './interfaces/Bridges.ts';
-import type { CommitArtifact } from './interfaces/CommitArtifact.ts';
-import type { PullRequestArtifact } from './interfaces/PullRequestArtifact.ts';
-import type { PreviewArtifact } from './interfaces/PreviewArtifact.ts';
-import type { McpServer } from './interfaces/McpServer.ts';
-import type { Plugin } from './interfaces/Plugin.ts';
 
 // ---- Sessions: the tabs and projects -------------------------------------------------
 
@@ -30,6 +25,8 @@ export type { ProjectAccess } from './interfaces/ProjectAccess.ts';
 export type { Host } from './interfaces/Host.ts';
 export type { HostAddress } from './interfaces/HostAddress.ts';
 export type { NewHost } from './interfaces/NewHost.ts';
+export type { FolderHost } from './interfaces/FolderHost.ts';
+export type { ProjectHost } from './interfaces/ProjectHost.ts';
 export type { Tab } from './interfaces/Tab.ts';
 export type { Task } from './interfaces/Task.ts';
 export type { TaskAuthor } from './interfaces/TaskAuthor.ts';
@@ -46,10 +43,6 @@ export type { SavedSessions } from './interfaces/SavedSessions.ts';
 export type { LoadedSessions } from './interfaces/LoadedSessions.ts';
 
 // ---- A chat's conversation ------------------------------------------------------------
-
-// The permission modes a message can be sent in, as claude's --permission-mode flag names
-// them (see PermissionModePicker).
-export type PermissionMode = 'auto' | 'manual' | 'acceptEdits' | 'dontAsk' | 'bypassPermissions';
 
 export type { SentFile } from './interfaces/SentFile.ts';
 export type { ForkPoint } from './interfaces/ForkPoint.ts';
@@ -84,6 +77,8 @@ export type { ClaudeSettings } from './interfaces/ClaudeSettings.ts';
 export type { ModelChoice } from './interfaces/ModelChoice.ts';
 export type { ModelOptions } from './interfaces/ModelOptions.ts';
 export type { ModelPick } from './interfaces/ModelPick.ts';
+export type { MessagePicks } from './interfaces/MessagePicks.ts';
+export type { ModelOptionsAnswer } from './interfaces/ModelOptionsAnswer.ts';
 
 export type { AnswerDetails } from './interfaces/AnswerDetails.ts';
 export type { AnswerContent } from './interfaces/AnswerContent.ts';
@@ -93,12 +88,6 @@ export type { Answer } from './interfaces/Answer.ts';
 
 export type { PermissionRequest } from './interfaces/PermissionRequest.ts';
 export type { ProposedChange } from './interfaces/ProposedChange.ts';
-
-// Your answer to a permission request: allow it this once ('allow'), allow it and the
-// same again for the rest of the session ('allow-session', see sessionAllowLabel),
-// allow it and what it offers to allow from now on ('allow-always', see
-// alwaysAllowLabel), or deny it, which stops Claude, as No does in Claude Code.
-export type PermissionDecision = 'allow' | 'allow-session' | 'allow-always' | 'deny';
 
 export type { RequestAnswer } from './interfaces/RequestAnswer.ts';
 export type { PermissionAnswer } from './interfaces/PermissionAnswer.ts';
@@ -127,67 +116,30 @@ export type { ArtifactRunEvent } from './interfaces/ArtifactRunEvent.ts';
 
 // ---- What Claude made in a chat (see ReportArtifactTool in app-mcp-server/) ------------
 
+export type { Artifact } from './interfaces/Artifact.ts';
 export type { CommitArtifact } from './interfaces/CommitArtifact.ts';
 export type { PullRequestArtifact } from './interfaces/PullRequestArtifact.ts';
 export type { PreviewArtifact } from './interfaces/PreviewArtifact.ts';
-
-// Something Claude made in a chat, an artifact, which it reports for the chat's side panel
-// to show: a commit, a pull request, or a preview, a page it made for you to look at.
-// Each is told apart from the rest by its hash, its URL or its file, so a second
-// report of the same one updates it.
-export type Artifact = CommitArtifact | PullRequestArtifact | PreviewArtifact;
-
-// An artifact as the chat keeps it (see ChatArtifacts in claude-input/lib/): what Claude
-// reported of it, and when it first did (reportedAt, a Date.now() time), which is when
-// Claude made it; and for a preview it has reported again since, when it last did
-// (editedAt), as that's when its page last changed. A preview saved before the app kept
-// both has only the last, as its reportedAt.
-export type ReportedArtifact = Artifact & { reportedAt: number; editedAt?: number };
+export type { ReportedArtifact } from './interfaces/ReportedArtifact.ts';
 
 export type { CommitRequest } from './interfaces/CommitRequest.ts';
 export type { PreviewRequest } from './interfaces/PreviewRequest.ts';
 
-// Where a commit Claude made is on the web, as git in its repository says (see Commits in
-// artifact-list's lib/commits/): once a remote-tracking branch contains it, the URL of the
-// commit's page on that remote's site (url), and whether the site is GitHub (onGitHub); or
-// why there's none (unavailable): no remote-tracking branch contains it yet (not-pushed),
-// the repository has no remote on the web (no-remote), or git couldn't find the commit
-// (not-found).
-export type CommitPage =
-  | { url: string; onGitHub: boolean; unavailable?: undefined }
-  | { unavailable: 'not-pushed' | 'no-remote' | 'not-found'; url?: undefined; onGitHub?: undefined };
-
-// A commit Claude made, as git in its repository keeps its message (see Commits in
-// artifact-list's lib/commits/): its whole message, its title on the first line, then its
-// body; or why it can't be read (unavailable): git couldn't find the commit (not-found).
-export type CommitMessageResult = { message: string; unavailable?: undefined } | { unavailable: 'not-found'; message?: undefined };
-
-// A page Claude made for you to look at, a preview, as its file holds it now (see Previews
-// in artifact-list's lib/previews/, and HostClient.previewPage for one on a host): the
-// page's HTML (html); or why it can't be shown (unavailable): there's no such file
-// (not-found), the file isn't a page, one whose name ends in .html or .htm (not-a-page),
-// it's bigger than the panel shows (too-big), the app can't reach the host it's on
-// (offline), or that host's server is from before it could read pages (outdated).
-export type PreviewPage =
-  | { html: string; unavailable?: undefined }
-  | { unavailable: 'not-found' | 'not-a-page' | 'too-big' | 'offline' | 'outdated'; html?: undefined };
+export type { CommitPage } from './interfaces/CommitPage.ts';
+export type { CommitMessageResult } from './interfaces/CommitMessageResult.ts';
+export type { PreviewPage } from './interfaces/PreviewPage.ts';
 
 export type { AskRequest } from './interfaces/AskRequest.ts';
 export type { SteerRequest } from './interfaces/SteerRequest.ts';
 export type { SendResult } from './interfaces/SendResult.ts';
 export type { FileCheckpoint } from './interfaces/FileCheckpoint.ts';
+export type { RollbackTarget } from './interfaces/RollbackTarget.ts';
+export type { ChatRollback } from './interfaces/ChatRollback.ts';
 export type { RollbackRequest } from './interfaces/RollbackRequest.ts';
+export type { RollbackPreview } from './interfaces/RollbackPreview.ts';
 
-// What a rollback would do to the files Claude changed (see FileCheckpoint): the files it
-// would restore, each by its path from the session's folder, or by its absolute path when
-// it's anywhere else (files, empty when none has changed since); or why none can be
-// restored (unavailable), in words that follow "Files can't be restored: ", when only the
-// conversation would be rolled back.
-export type RollbackPreview = { files: string[]; unavailable?: undefined } | { unavailable: string; files?: undefined };
-
-// Whether text names a folder that's there: its absolute path, or what to say in the
-// dialog.
-export type FolderCheck = { path: string; error?: undefined } | { error: string; path?: undefined };
+export type { FolderCheck } from './interfaces/FolderCheck.ts';
+export type { FolderChoice } from './interfaces/FolderChoice.ts';
 
 // What keeps setting a host up from going on (see SetupProblems in
 // setupProblems.main.ts): what went wrong, in a sentence, and what to do about it, in
@@ -321,16 +273,7 @@ export type SignInState =
 // (browser), or one that shows a code you give the app (code).
 export type SignInWay = 'browser' | 'code';
 
-// The app's own SSH public key, for what you run on a host to authorize it there (see
-// Ssh.publicKey), or what kept it from being made.
-export type AppKeyResult = { key: string; error?: undefined } | { error: string; key?: undefined };
-
-// Where a skill's folder is, which says where Claude loads it (see skillFolders.main.ts):
-// your personal skills, which Claude loads in every session; a project's .claude/skills,
-// which it loads in sessions in that project; any other folder, which it doesn't load
-// skills from; or the app's own plugin, whose skills, its system skills, come with the
-// app and are in every session (see AppPlugin in appPlugin.main.ts).
-export type SkillScope = 'personal' | 'project' | 'other' | 'system';
+export type { AppKeyResult } from './interfaces/AppKeyResult.ts';
 
 export type { Skill } from './interfaces/Skill.ts';
 export type { FoundSkill } from './interfaces/FoundSkill.ts';
@@ -346,36 +289,9 @@ export type { TaskCustomizationsLookup } from './interfaces/TaskCustomizationsLo
 
 // ---- MCP servers, on the Skills page (see skills-page/lib/claude-mcp/) ----------
 
-// Whether Claude Code connects to an MCP server, as claude last said: connected; waiting
-// for you to sign in; failed; still connecting when the app stopped waiting for it; or
-// disabled in Claude Code's settings. Or, for one removed on the Skills page that Claude
-// Code's settings now block, such as a claude.ai connector, removed (see McpServerRemoval
-// in skills-page/lib/claude-mcp/real-claude-mcp/mcp-server-removal/).
-export type McpServerStatus = 'connected' | 'needs-sign-in' | 'failed' | 'connecting' | 'disabled' | 'removed';
-
-// Which of Claude Code's settings an MCP server of yours is in, as claude mcp remove takes
-// it (its --scope): your own, for every folder (user); yours for one folder (local); or
-// that folder's .mcp.json (project).
-export type McpConfigScope = 'user' | 'local' | 'project';
-
-// Where an MCP server comes from, which says where Claude has it: Claude Code's user,
-// local or project scope (see McpConfigScope); your claude.ai account, as a connector; a
-// plugin; your organization's managed settings; somewhere else; or the app itself, whose
-// servers, its system MCP servers, come with the app and are in every session (see
-// SystemMcpServers in skills-page/lib/systemMcpServers.main.ts).
-export type McpServerScope = 'user' | 'local' | 'project' | 'claude.ai' | 'plugin' | 'managed' | 'other' | 'system';
-
-// How Claude Code reaches an MCP server: a program it starts on the local machine
-// (stdio), a URL on the web (web), a connector on your claude.ai account
-// (claude.ai), or the app itself, which answers claude's messages for it (app).
-export type McpTransport = 'stdio' | 'web' | 'claude.ai' | 'app';
-
 export type { McpServer } from './interfaces/McpServer.ts';
 export type { McpTool } from './interfaces/McpTool.ts';
-
-// What asking claude for its MCP servers found: the servers, or why it couldn't say, in
-// a sentence, such as that Claude Code isn't installed.
-export type McpCheck = { servers: McpServer[]; problem?: undefined } | { problem: string; servers?: undefined };
+export type { McpCheck } from './interfaces/McpCheck.ts';
 
 // What came of removing an MCP server, or of putting a removed one back: nothing, once
 // it's done, or why it couldn't be, in a sentence.
@@ -383,44 +299,23 @@ export type McpServerChange = { problem?: string };
 
 // ---- Plugins, on the Skills page (see skills-page/lib/claude-plugins/) ------------
 
-// Which of Claude Code's settings install a plugin, as claude plugin enable, disable and
-// uninstall take it (their --scope): your own, for every folder (user); a folder's own,
-// shared with its repository (project), or yours for that folder alone (local), the folder
-// being your home folder, where the page asks claude; or your organization's managed
-// settings (managed), which Floqix can't change.
-export type PluginScope = 'user' | 'project' | 'local' | 'managed';
-
 export type { Plugin } from './interfaces/Plugin.ts';
 export type { PluginContents } from './interfaces/PluginContents.ts';
-
-// What asking claude for its plugins found: the plugins, or why it couldn't say, in a
-// sentence, such as that Claude Code isn't installed.
-export type PluginCheck = { plugins: Plugin[]; problem?: undefined } | { problem: string; plugins?: undefined };
+export type { PluginCheck } from './interfaces/PluginCheck.ts';
 
 // What came of enabling, disabling or uninstalling a plugin: nothing, once it's done, or
 // why it couldn't be, in a sentence.
 export type PluginChange = { problem?: string };
 
-// The git worktree made for a fork (see Worktrees in app/host/src/worktrees/worktrees.ts): the
-// folder the fork works in, its copy of the folder it was forked from (from); none of them,
-// when that folder isn't in a git repository, and the fork works in it too; or what kept
-// the worktree from being made (error).
-export type MadeWorktree =
-  | { folder: string; from: string; error?: undefined }
-  | { folder?: undefined; from?: undefined; error?: undefined }
-  | { error: string; folder?: undefined; from?: undefined };
-
-// An image pasted into the text box, saved to disk: where it was saved and its file's
-// name, or what went wrong.
-export type SavedPaste = { path: string; name: string; error?: undefined } | { error: string; path?: undefined; name?: undefined };
+export type { MadeWorktree } from './interfaces/MadeWorktree.ts';
+export type { SavedPaste } from './interfaces/SavedPaste.ts';
+export type { TaskImageBytes } from './interfaces/TaskImageBytes.ts';
 
 // ---- Dictating a prompt instead of typing it (see TextBox.main.ts) ---------------------
 
 export type { SpeechModelStatus } from './interfaces/SpeechModelStatus.ts';
 
-// What was said in some speech, or '' when nobody spoke in it, or what kept it from being
-// transcribed.
-export type Transcription = { text: string; error?: undefined } | { error: string; text?: undefined };
+export type { Transcription } from './interfaces/Transcription.ts';
 
 // ---- How fast the app is (see PerformanceMonitor.main.ts) -----------------------------
 

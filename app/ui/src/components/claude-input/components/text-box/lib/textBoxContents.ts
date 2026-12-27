@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { SwitchedMode } from '@/components/claude-input/lib/interfaces/SwitchedMode';
 import type { TakenBackMessage } from '@/components/claude-input/lib/interfaces/TakenBackMessage';
 import { NextMessagePicks } from '@/components/claude-input/lib/next-message-picks/nextMessagePicks';
-import type { ModelPick, PermissionMode } from '@/lib/bridge';
+import type { ModelPick } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import type { AttachedFile } from '@/lib/interfaces/AttachedFile';
 import type { Draft } from '@/lib/interfaces/Draft';
@@ -39,42 +39,42 @@ export class TextBoxContents {
   private readonly changes = new ChangeNotifier();
   // What you were writing when an edit began, put back when it ends; and the ID of the
   // queued message the box holds.
-  private draftBeforeEdit: Writing | null = null;
-  private shownEdit: string | null = null;
-  // The ID of the last message that came back into the box, or null before the first, and
+  private draftBeforeEdit?: Writing;
+  private shownEdit?: string;
+  // The ID of the last message that came back into the box, left out before the first, and
   // that of the last mode it took.
-  private takenBackId: number | null;
-  private switchedModeId: string | null;
+  private takenBackId?: number;
+  private switchedModeId?: string;
 
   // A box with what its chat kept (kept), or empty, in the mode, and with the model and
   // effort level, last picked. What came back into it before is in there already
   // (takenBackId), and so is the mode it took last (switchedModeId).
-  constructor(takenBackId: number | null, switchedModeId: string | null, kept?: Draft) {
+  constructor(kept?: Draft, takenBackId?: number, switchedModeId?: string) {
     this.now = { text: kept?.text ?? '', files: kept?.files ?? [], ...NextMessagePicks.of(kept) };
     this.takenBackId = takenBackId;
     this.switchedModeId = switchedModeId;
   }
 
   // What's in the box of the chat of the tab with the ID tabId, made once for the text
-  // box that calls it, which draws the box again each time it changes. editing is the
-  // queued message you're editing, or null, takenBack the last message that comes back into
-  // the box, or null, switchedMode the last mode for it to take, or null, and onSwap is
-  // called once an edit beginning or ending, or a message coming back, has swapped what the
-  // box holds.
+  // box that calls it, which draws the box again each time it changes. onSwap is called
+  // once an edit beginning or ending, or a message coming back, has swapped what the box
+  // holds. editing is the queued message you're editing, if any, takenBack the last message
+  // that comes back into the box, if any, and switchedMode the last mode for it to take, if
+  // any.
   static useTextBoxContents(
     tabId: number,
-    editing: QueuedMessage | null,
-    takenBack: TakenBackMessage | null,
-    switchedMode: SwitchedMode | null,
     onSwap: () => void,
+    editing?: QueuedMessage,
+    takenBack?: TakenBackMessage,
+    switchedMode?: SwitchedMode,
   ): TextBoxContents {
     // Where the box keeps what's in it.
     const sessionStore = SessionStore.useSessionStore();
-    const made = useRef<TextBoxContents | null>(null);
-    made.current ??= new TextBoxContents(takenBack?.id ?? null, switchedMode?.id ?? null, sessionStore.kept(tabId, 'draft'));
+    const made = useRef<TextBoxContents>(null);
+    made.current ??= new TextBoxContents(sessionStore.kept(tabId, 'draft'), takenBack?.id, switchedMode?.id);
     const contents = made.current;
     const now = ChangeNotifier.useValue(contents.changes, () => contents.now);
-    const editingId = editing?.id ?? null;
+    const editingId = editing?.id;
 
     // An edit beginning or ending swaps what the box holds, and so does a message that comes
     // back. Only a change of either does: the box runs this again each time its tab is
@@ -109,11 +109,11 @@ export class TextBoxContents {
   }
 
   // The permission mode picked for the next message.
-  permissionMode(): PermissionMode {
+  permissionMode(): string {
     return this.now.permissionMode;
   }
 
-  // The model and effort level picked for the next message, each null while left to
+  // The model and effort level picked for the next message, each left out while left to
   // Claude Code's settings.
   pick(): ModelPick {
     return this.now.pick;
@@ -150,13 +150,13 @@ export class TextBoxContents {
   };
 
   // Sets the permission mode for the next message, as picked.
-  readonly setPermissionMode = (mode: PermissionMode) => {
+  readonly setPermissionMode = (mode: string) => {
     if (mode !== this.now.permissionMode) this.change({ ...this.now, permissionMode: mode });
   };
 
-  // Sets the model for the next message, as picked, or null to leave it to Claude Code's
+  // Sets the model for the next message, as picked, or left out to leave it to Claude Code's
   // settings.
-  readonly setModel = (model: string | null) => {
+  readonly setModel = (model?: string) => {
     if (model !== this.now.pick.model) this.change({ ...this.now, pick: { ...this.now.pick, model } });
   };
 
@@ -166,11 +166,11 @@ export class TextBoxContents {
   };
 
   // Swaps what the box holds as an edit begins or ends, when the queued message you're
-  // editing (editing, or null for none) isn't the one it holds: the message's text and
-  // files in, with what you were writing set aside, or once the edit ends, what you set
-  // aside back. Says whether the edit changed.
-  private swapFor(editing: QueuedMessage | null): boolean {
-    const editingId = editing?.id ?? null;
+  // editing (editing, if any) isn't the one it holds: the message's text and files in,
+  // with what you were writing set aside, or once the edit ends, what you set aside back.
+  // Says whether the edit changed.
+  private swapFor(editing?: QueuedMessage): boolean {
+    const editingId = editing?.id;
     if (editingId === this.shownEdit) return false;
     this.shownEdit = editingId;
     if (editing?.id) {
@@ -178,17 +178,17 @@ export class TextBoxContents {
       this.change({ ...this.now, text: editing.text, files: MessageFiles.forEditing(editing.files) });
     } else if (this.draftBeforeEdit) {
       const before = this.draftBeforeEdit;
-      this.draftBeforeEdit = null;
+      this.draftBeforeEdit = undefined;
       this.change({ ...this.now, ...before });
     }
     return true;
   }
 
-  // Takes back a message you sent (message, or null for none), once: its text goes before
+  // Takes back a message you sent (message, if any), once: its text goes before
   // what you've written since, with a blank line between, and its files before those
   // attached, each file once. During an edit, they go with what you set aside for it. Says
   // whether a message came back.
-  private takeBack(message: TakenBackMessage | null): boolean {
+  private takeBack(message?: TakenBackMessage): boolean {
     if (!message || message.id === this.takenBackId) return false;
     this.takenBackId = message.id;
     const since = this.draftBeforeEdit ?? this.now;
@@ -202,9 +202,9 @@ export class TextBoxContents {
     return true;
   }
 
-  // Takes the mode that allowing something for the session switched Claude to (switched, or
-  // null for none), once.
-  private takeMode(switched: SwitchedMode | null) {
+  // Takes the mode that allowing something for the session switched Claude to (switched, if
+  // any), once.
+  private takeMode(switched?: SwitchedMode) {
     if (!switched || switched.id === this.switchedModeId) return;
     this.switchedModeId = switched.id;
     this.setPermissionMode(switched.mode);

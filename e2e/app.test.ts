@@ -37,7 +37,7 @@ test('a chat that crashes says so in its place, with the error, and the sidebar 
   const app = await openedWith(t, 'Plant the beds', [{ role: 'user', text: null, at: 0 }]);
 
   // When
-  await app.find('The app hit an unexpected error.');
+  await app.find({ name: 'The app hit an unexpected error.' });
 
   // Then
   Screenshots.check({ 'app-chat-crashed': await app.screenshot() });
@@ -48,7 +48,7 @@ test('a sidebar that crashes says so in its place, with the error, and the chat 
   const app = await openedWith(t, { text: 'Plant the beds' }, []);
 
   // When
-  await app.find('The app hit an unexpected error.');
+  await app.find({ name: 'The app hit an unexpected error.' });
 
   // Then
   Screenshots.check({ 'app-sidebar-crashed': await app.screenshot() });

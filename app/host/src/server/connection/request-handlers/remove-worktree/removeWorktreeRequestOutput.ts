@@ -3,10 +3,10 @@ import type { Requests } from '../../../../interfaces/Requests.ts';
 import { RequestOutput } from '../requestOutput.ts';
 
 export class RemoveWorktreeRequestOutput extends RequestOutput {
-  readonly result: Promise<Requests['removeWorktree']['result']>;
+  readonly later: Promise<Requests['removeWorktree']['result']>;
 
-  constructor(result: Promise<Requests['removeWorktree']['result']>) {
+  constructor(later: Promise<Requests['removeWorktree']['result']>) {
     super();
-    this.result = result;
+    this.later = later;
   }
 }

@@ -8,10 +8,11 @@ export class SavedSkills {
   // The skills' folders as the list was last saved, or none when it never was or can't be
   // read.
   static folders(): string[] {
-    // The file holds what skills:save wrote, which is all that writes it; each entry is
-    // still checked.
-    const saved = JsonFile.read(SavedSkills.file()) as { skills?: unknown } | undefined;
-    return Array.isArray(saved?.skills) ? saved.skills.filter(SavedSkills.isFolder) : [];
+    // The file holds what skills:save wrote, which is all that writes it; it and each entry
+    // are still checked.
+    const saved = JsonFile.read(SavedSkills.file());
+    if (typeof saved !== 'object' || saved === null || !('skills' in saved) || !Array.isArray(saved.skills)) return [];
+    return saved.skills.filter(SavedSkills.isFolder);
   }
 
   // Keeps the folders the page sent (folders) as the list. It's written whole, so the app

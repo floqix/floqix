@@ -4,12 +4,12 @@
 // MockClaudeMcp does it on servers of its own, for --mock-claude and the tests.
 import type { McpCheck, McpServer, McpServerChange } from '../../../../lib/bridge.ts';
 import { McpServers } from './mcpServers.main.ts';
-import type { McpStatusAnswer } from './mcpStatusCheck.main.ts';
+import type { McpStatusAnswer } from './McpStatusAnswer.main.ts';
 
 export abstract class ClaudeMcp {
   // The check of the MCP servers under way, which a page that asks meanwhile shares, rather
   // than having Claude Code asked again.
-  private underWay: Promise<McpCheck> | undefined;
+  private underWay?: Promise<McpCheck>;
 
   // Which MCP servers Claude has in every session, and how each is, as the page lists them
   // (see McpServers).

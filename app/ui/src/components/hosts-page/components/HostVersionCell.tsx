@@ -1,4 +1,5 @@
 import type { HostListing } from '../lib/interfaces/HostListing';
+import { LocalMachineKind } from '../lib/listing-kind/localMachineKind';
 
 // A host's Version, in the Hosts page's table and at the top of the host's own page, as the
 // user picked from a design review: the version of its host server (listing's version), grey
@@ -18,7 +19,7 @@ export function HostVersionCell({ listing, onUpdate }: HostVersionCellProps) {
     onUpdate();
   }
 
-  if (kind === 'local') return <NoVersion words="The local machine runs the app's own host server" />;
+  if (kind instanceof LocalMachineKind) return <NoVersion words="The local machine runs the app's own host server" />;
   if (version === undefined) return <NoVersion words="Known once the app connects to it" />;
   if (version === '') return <NoVersion words="Its host server was built by hand, without a version" />;
   if (!update) return <span className="text-small text-muted-foreground tabular-nums">{version}</span>;

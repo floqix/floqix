@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type RefObject } from 'react';
+import { useLayoutEffect, useState, type createRef } from 'react';
 import type { Placement } from './Placement';
 
 // Where the add menu's panel goes (see Placement): on the text box the + is in, 6px above
@@ -10,7 +10,7 @@ export class MenuPlacement {
   // Where the panel goes for the + (trigger), measured as the menu opens (open), before the
   // window paints, and again as the text box changes size under it, as it does with the
   // window. It's undefined until the menu has opened.
-  static useMenuPlacement(trigger: RefObject<HTMLElement | null>, open: boolean): Placement | undefined {
+  static useMenuPlacement(trigger: ReturnType<typeof createRef<HTMLElement>>, open: boolean) {
     const [placement, setPlacement] = useState<Placement>();
 
     useLayoutEffect(() => {

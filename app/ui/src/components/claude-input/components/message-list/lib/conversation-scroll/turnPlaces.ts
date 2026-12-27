@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react';
+import { useRef, type createRef } from 'react';
 import type { TurnPlace } from './interfaces/TurnPlace';
 
 // Where the messages you sent are in the conversation's list, in order. Each starts a
@@ -9,24 +9,24 @@ import type { TurnPlace } from './interfaces/TurnPlace';
 // changes. One TurnPlaces finds them in one list, made by useTurnPlaces for the component
 // that calls it.
 export class TurnPlaces {
-  private readonly getList: () => HTMLElement | null;
-  private readonly getContent: () => HTMLElement | null;
+  private readonly listRef: ReturnType<typeof createRef<HTMLElement>>;
+  private readonly contentRef: ReturnType<typeof createRef<HTMLElement>>;
   private places: TurnPlace[] = [];
   // The size of the conversation the places were found at (see sizeOf).
   private foundAt = '';
 
-  private constructor(getList: () => HTMLElement | null, getContent: () => HTMLElement | null) {
-    this.getList = getList;
-    this.getContent = getContent;
+  private constructor(listRef: ReturnType<typeof createRef<HTMLElement>>, contentRef: ReturnType<typeof createRef<HTMLElement>>) {
+    this.listRef = listRef;
+    this.contentRef = contentRef;
   }
 
   // The places in a list, for the component that calls it, made once for it. listRef is
   // the scrolling element and contentRef the element inside it that holds the messages.
-  static useTurnPlaces(listRef: RefObject<HTMLElement | null>, contentRef: RefObject<HTMLElement | null>) {
-    const turns = useRef<TurnPlaces | null>(null);
+  static useTurnPlaces(listRef: ReturnType<typeof createRef<HTMLElement>>, contentRef: ReturnType<typeof createRef<HTMLElement>>) {
+    const turns = useRef<TurnPlaces>(null);
     turns.current ??= new TurnPlaces(
-      () => listRef.current,
-      () => contentRef.current,
+      listRef,
+      contentRef,
     );
     return turns.current;
   }
@@ -34,8 +34,8 @@ export class TurnPlaces {
   // Each message's place, found again only when the conversation has changed: its height,
   // its width or how many elements it holds.
   all() {
-    const list = this.getList();
-    const content = this.getContent();
+    const list = this.listRef.current;
+    const content = this.contentRef.current;
     if (!list || !content) return [];
     const size = TurnPlaces.sizeOf(list, content);
     if (size !== this.foundAt) {

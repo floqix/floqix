@@ -2,7 +2,7 @@
 import { StepLabelInput } from '../stepLabelInput.ts';
 
 export class AgentStepLabelInput extends StepLabelInput {
-  readonly description: string | undefined;
+  readonly description?: string;
 
   constructor(given: StepLabelInput) {
     super(given.step);

@@ -1,20 +1,20 @@
 import type { LocalSetupState, PairingRequest, RemoteSetupState } from '../../../../lib/bridge.ts';
-import type { SetupBridge } from './hostSetupRun.ts';
+import type { SetupBridge } from './SetupBridge.ts';
 
 // The main process, as hostSetupRun.test.ts has a HostSetupRun ask it for setups:
 // it runs none, but records what it's asked for, and tells the run where a setup has got to
 // when the test says so.
 export class RecordingSetupBridge implements SetupBridge {
-  // The setups it was asked to start, in order: of the container on the local machine, or of
-  // the host that a request names.
-  readonly started: ('local' | PairingRequest)[] = [];
+  // The setups it was asked to start, in order: 'local' for the container on the local
+  // machine, or the request that names a remote host.
+  readonly started: unknown[] = [];
   // The setups it was asked to stop, each by its index in started.
   readonly stopped: number[] = [];
 
   // The name each setup was started with, in the same order, and what follows them.
   private readonly names: string[] = [];
-  private onLocal: ((name: string, state: LocalSetupState) => void) | undefined;
-  private onRemote: ((name: string, state: RemoteSetupState) => void) | undefined;
+  private onLocal?: (name: string, state: LocalSetupState) => void;
+  private onRemote?: (name: string, state: RemoteSetupState) => void;
 
   async startLocalSetup(name: string) {
     this.names.push(name);

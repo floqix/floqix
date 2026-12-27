@@ -10,7 +10,8 @@ import { ClaudeClient } from '../../../../lib/claude-client/claudeClient.main.ts
 import type { ClaudeMcpServer } from '../../../../lib/claude-client/interfaces/ClaudeMcpServer.main.ts';
 import { RecordingClaudeCli } from '../../../../lib/claude-client/recordingClaudeCli.main.ts';
 import { TestClaudeProcess } from '../../../../lib/claude-client/testClaudeProcess.main.ts';
-import { McpStatusCheck, type McpStatusAnswer } from './mcpStatusCheck.main.ts';
+import type { McpStatusAnswer } from './McpStatusAnswer.main.ts';
+import { McpStatusCheck } from './mcpStatusCheck.main.ts';
 
 // How long a test waits for claude: it connects to a server on the local machine in a
 // second or two.
@@ -56,7 +57,7 @@ class ReportingClaudeCli extends RecordingClaudeCli<{ request: { subtype: string
 // named none.
 function reported(answer: McpStatusAnswer) {
   // What claude reported of each server, which the tests only read.
-  return answer.kind === 'answered' ? (answer.servers as { name?: string; status?: string; tools?: { name?: string }[] }[]) : [];
+  return answer.servers as { name?: string; status?: string; tools?: { name?: string }[] }[];
 }
 
 test('claude is asked again until it names a server and is done connecting to each', async () => {
@@ -67,7 +68,7 @@ test('claude is asked again until it names a server and is done connecting to ea
   const answer = await McpStatusCheck.run(cli, CHECK_MS);
 
   // Then
-  assert.deepEqual(answer, { kind: 'answered', servers: [{ name: 'notes', status: 'connected' }], settled: true });
+  assert.deepEqual(answer, { servers: [{ name: 'notes', status: 'connected' }], settled: true });
 });
 
 test('a server that never answers is still connecting once claude has had its time', async () => {
@@ -78,7 +79,7 @@ test('a server that never answers is still connecting once claude has had its ti
   const answer = await McpStatusCheck.run(cli, 1000);
 
   // Then
-  assert.deepEqual(answer, { kind: 'answered', servers: [{ name: 'faraway', status: 'pending' }], settled: false });
+  assert.deepEqual(answer, { servers: [{ name: 'faraway', status: 'pending' }], settled: false });
 });
 
 test('a claude that never names its servers is late', async () => {
@@ -89,7 +90,7 @@ test('a claude that never names its servers is late', async () => {
   const answer = await McpStatusCheck.run(cli, 100);
 
   // Then
-  assert.deepEqual(answer, { kind: 'late' });
+  assert.deepEqual(answer, { servers: [], settled: false, problem: { kind: 'late' } });
 });
 
 test('claude names a server once it has connected to it, with its tools', { timeout: 90_000 }, async (t) => {
@@ -106,8 +107,8 @@ test('claude names a server once it has connected to it, with its tools', { time
   // Then
   const tiny = reported(answer).find((server) => server.name === 'tiny');
   assert.deepEqual(
-    { kind: answer.kind, settled: answer.kind === 'answered' && answer.settled, status: tiny?.status, tools: tiny?.tools?.map((tool) => tool.name) },
-    { kind: 'answered', settled: true, status: 'connected', tools: ['say_hello'] },
+    { problem: answer.problem, settled: answer.settled, status: tiny?.status, tools: tiny?.tools?.map((tool) => tool.name) },
+    { problem: undefined, settled: true, status: 'connected', tools: ['say_hello'] },
   );
 });
 
