@@ -1,12 +1,12 @@
 // Tests for the processes the Performance page lists (processRows.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ClaudeProcessReading, PerformanceReading, ProcessReading } from '../../../lib/bridge.ts';
+import type { PerformanceReading, ProcessReading } from '../../../lib/bridge.ts';
 import { ProcessRows } from './processRows.ts';
 
 // A reading of the app's own processes (processes) and the claude processes it started
 // (claude), where the page's process has the ID 7.
-function reading(processes: ProcessReading[], claude: ClaudeProcessReading[] | null): PerformanceReading {
+function reading(processes: ProcessReading[], claude: PerformanceReading['claude']): PerformanceReading {
   return {
     at: 0,
     processes,

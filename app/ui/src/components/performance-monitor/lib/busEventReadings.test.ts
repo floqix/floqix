@@ -91,7 +91,7 @@ test('lists the newest 100 events once hosts that answered later have more than 
 
 test('asks for 100 events more than it lists, and says which reading it has', async (t) => {
   // Given
-  const asked: [number, string | undefined][] = [];
+  const asked: [number, string?][] = [];
   const readings = new BusEventReadings(async (limit, seen) => {
     asked.push([limit, seen]);
     return reading(250, limit);
