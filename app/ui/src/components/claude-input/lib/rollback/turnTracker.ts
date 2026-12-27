@@ -10,7 +10,7 @@ export class TurnTracker {
   // Where the turn under way starts in the conversation.
   private start = 0;
   // The answer before it, or none before the first.
-  private before: ChatMessage | undefined;
+  private before?: ChatMessage;
 
   // Ends the turn under way with answer, at index in the conversation, and starts the
   // next one after it. Gives where the turn started (start), and the answer before it

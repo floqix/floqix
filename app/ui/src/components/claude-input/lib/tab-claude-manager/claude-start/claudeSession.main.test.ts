@@ -14,11 +14,10 @@ const ENTRY = 'c94e60c8-1b51-48ed-8439-9e077be688b6';
 
 test("a chat's prompt continues its own session", () => {
   // Given
-  const sessionId = SESSION;
-  const forkFrom = null;
+  const resumed = { sessionId: SESSION };
 
   // When
-  const args = ClaudeSession.args(sessionId, forkFrom);
+  const args = ClaudeSession.args(resumed);
 
   // Then
   assert.deepEqual(args, ['--resume', SESSION]);
@@ -26,11 +25,10 @@ test("a chat's prompt continues its own session", () => {
 
 test('a fork with no session of its own yet starts one from the session it forks, cut at the reply', () => {
   // Given
-  const sessionId = null;
-  const forkFrom = { sessionId: FORKED, at: ENTRY };
+  const resumed = { forkFrom: { sessionId: FORKED, at: ENTRY } };
 
   // When
-  const args = ClaudeSession.args(sessionId, forkFrom);
+  const args = ClaudeSession.args(resumed);
 
   // Then
   assert.deepEqual(args, ['--resume', FORKED, '--fork-session', '--resume-session-at', ENTRY]);
@@ -38,11 +36,10 @@ test('a fork with no session of its own yet starts one from the session it forks
 
 test('a fork that has a session of its own goes on in it', () => {
   // Given
-  const sessionId = SESSION;
-  const forkFrom = { sessionId: FORKED, at: ENTRY };
+  const resumed = { sessionId: SESSION, forkFrom: { sessionId: FORKED, at: ENTRY } };
 
   // When
-  const args = ClaudeSession.args(sessionId, forkFrom);
+  const args = ClaudeSession.args(resumed);
 
   // Then
   assert.deepEqual(args, ['--resume', SESSION]);
@@ -50,11 +47,10 @@ test('a fork that has a session of its own goes on in it', () => {
 
 test('a new chat starts a new session', () => {
   // Given
-  const sessionId = null;
-  const forkFrom = null;
+  const resumed = {};
 
   // When
-  const args = ClaudeSession.args(sessionId, forkFrom);
+  const args = ClaudeSession.args(resumed);
 
   // Then
   assert.deepEqual(args, []);
@@ -63,10 +59,10 @@ test('a new chat starts a new session', () => {
 // How claude ends, started as the app starts a fork of the session with the ID sessionId, and
 // asked nothing: the result it ends its turn with, if it does, and its exit code.
 async function endOfFork(sessionId: string) {
-  let result: StreamMessage | undefined;
-  const claude = new TestClaudeProcess(ClaudeSession.args(null, { sessionId, at: crypto.randomUUID() }), undefined, { turnEnded: (message) => (result = message) });
+  const results: StreamMessage[] = [];
+  const claude = new TestClaudeProcess(ClaudeSession.args({ forkFrom: { sessionId, at: crypto.randomUUID() } }), undefined, { turnEnded: (message) => results.push(message) });
   const code = await claude.end();
-  return { result, code };
+  return { result: results.at(-1), code };
 }
 
 // claude's --resume-session-at isn't in its --help, so a claude that stopped taking it

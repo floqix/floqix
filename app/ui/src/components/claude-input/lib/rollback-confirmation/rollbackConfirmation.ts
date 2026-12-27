@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ChatRollback, Host, RollbackPreview } from '@/lib/bridge';
 import { BridgeRequest } from '../bridgeRequest';
-import type { AskedRollback } from './AskedRollback';
+import type { AskedRollback } from './interfaces/AskedRollback';
 import { LatestAsk } from './latestAsk';
 
 // The confirmation of a chat's rollback (see RollbackDialog, which shows it), from when you
@@ -9,9 +9,9 @@ import { LatestAsk } from './latestAsk';
 // process says it would do to the files, and having the main process do its part. What the
 // chat itself drops is the chat's to do (see rollBack in ClaudeInput.tsx).
 export class RollbackConfirmation {
-  // The rollback you've asked for, or null while there's none, as of this render.
-  private readonly asked: AskedRollback | null;
-  private readonly setAsked: (next: AskedRollback | null | ((now: AskedRollback | null) => AskedRollback | null)) => void;
+  // The rollback you've asked for, while there's one, as of this render.
+  private readonly asked?: AskedRollback;
+  private readonly setAsked: ReturnType<typeof useState<AskedRollback>>[1];
   // Which ask for one is the latest, so what the main process says of an earlier one that
   // you closed goes nowhere.
   private readonly asks: LatestAsk;
@@ -24,12 +24,12 @@ export class RollbackConfirmation {
 
   // The confirmation of the chat that calls it, as it is in this render.
   static useRollbackConfirmation() {
-    const [asked, setAsked] = useState<AskedRollback | null>(null);
+    const [asked, setAsked] = useState<AskedRollback>();
     return new RollbackConfirmation(asked, setAsked, LatestAsk.useLatestAsk());
   }
 
   isOpen() {
-    return this.asked !== null;
+    return this.asked !== undefined;
   }
 
   // What the rollback would do to the files, once the main process has said.
@@ -74,7 +74,7 @@ export class RollbackConfirmation {
 
   // Closes, as you cancel it, unless the rollback is under way.
   cancel() {
-    this.setAsked((now) => (now?.busy ? now : null));
+    this.setAsked((now) => (now?.busy ? now : undefined));
   }
 
   // Says why the rollback can't happen (error).
@@ -96,6 +96,6 @@ export class RollbackConfirmation {
 
   // Closes, once the rollback is done.
   finish() {
-    this.setAsked(null);
+    this.setAsked(undefined);
   }
 }

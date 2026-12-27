@@ -1,7 +1,6 @@
 // Runs in the main process (see the top of main.ts): where each answer in a run of a chat
 // can be forked, for TabClaude (tabClaude.main.ts). It needs nothing of Electron's, so the
 // tests beside it can load it.
-import type { ForkPoint } from '../../../../../lib/bridge.ts';
 import type { StreamMessage } from '../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
 
 // Follows where each answer in a run can be forked (see ForkPoint), from what claude
@@ -21,8 +20,8 @@ import type { StreamMessage } from '../../../../../lib/claude-client/interfaces/
 // One ForkPoints follows one run of claude.
 export class ForkPoints {
   // The last entry Claude wrote for the answer under way, and the last entry of all.
-  private written: string | undefined;
-  private last: string | undefined;
+  private written?: string;
+  private last?: string;
 
   read(message: StreamMessage) {
     if (message.parent_tool_use_id || !message.uuid) return;
@@ -30,7 +29,7 @@ export class ForkPoints {
     if (message.type === 'assistant' || message.type === 'user') this.last = message.uuid;
   }
 
-  take(sessionId?: string, unfinished = false): ForkPoint | undefined {
+  take(sessionId?: string, unfinished = false) {
     const at = unfinished ? this.last : this.written;
     this.written = undefined;
     this.last = undefined;

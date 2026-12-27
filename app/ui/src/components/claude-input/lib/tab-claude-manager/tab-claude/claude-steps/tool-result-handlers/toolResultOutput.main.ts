@@ -4,7 +4,7 @@ import type { ToolStep } from '../../../../../../../lib/bridge.ts';
 
 export class ToolResultOutput {
   readonly changes: Partial<ToolStep>;
-  readonly taskId: string | undefined;
+  readonly taskId?: string;
 
   constructor(changes: Partial<ToolStep>, taskId?: string) {
     this.changes = changes;

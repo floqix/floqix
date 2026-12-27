@@ -10,7 +10,7 @@ import { SettingsSwitcher } from './settingsSwitcher.main.ts';
 class SwitchedClaude {
   readonly asked: unknown[] = [];
   private readonly effective: SettingsReply['effective'];
-  private readonly problem: string | undefined;
+  private readonly problem?: string;
 
   constructor({ effective, problem }: { effective?: SettingsReply['effective']; problem?: string } = {}) {
     this.effective = effective;

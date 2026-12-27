@@ -1,4 +1,4 @@
-import type { SkillsReply } from '../../../../../lib/claude-client/interfaces/SkillsReply.main.ts';
+import type { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
 
 // A claude that can have its settings changed as it runs and load its skills again (see
 // ClaudeClient): what having it take a chat's skills as they are now needs of it (see
@@ -6,9 +6,9 @@ import type { SkillsReply } from '../../../../../lib/claude-client/interfaces/Sk
 export interface SkillReloadingClaude {
   // Changes settings while claude runs, as its --settings flag gives them, and resolves
   // with why it couldn't, if it couldn't.
-  applyFlagSettings(settings: object): Promise<string | undefined>;
+  applyFlagSettings(settings: object): ReturnType<ClaudeClient['applyFlagSettings']>;
 
   // Has claude load its skills again, and resolves with those that loaded, or with
   // undefined when it couldn't.
-  reloadSkills(): Promise<SkillsReply | undefined>;
+  reloadSkills(): ReturnType<ClaudeClient['reloadSkills']>;
 }
