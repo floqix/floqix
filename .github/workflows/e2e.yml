@@ -143,6 +143,16 @@ jobs:
     # As the other tests have. A part takes up to 11.
     timeout-minutes: 30
     steps:
+      # Electron's sandbox needs the first, as above. With the second, the mock internet, which
+      # runs in the tests' own process, can listen on the ports of DNS and HTTPS without root.
+      # The third keeps the runner's own programs off the ports that Linux picks from on a host,
+      # 32768 to 60999. As claude signs in there, it gets one of those for its page to come back
+      # on, and the app has to listen on the same one here, or it asks for a code instead. The
+      # hosts have networks of their own, which this leaves as they are. It goes before the
+      # rest, as a port can stay taken for a minute after its connection has closed.
+      - name: Let Electron's sandbox start, and the tests and the app listen on the ports they need
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 net.ipv4.ip_unprivileged_port_start=0 net.ipv4.ip_local_port_range='22000 31999'
+
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
@@ -162,11 +172,6 @@ jobs:
       - name: Prepare the hosts
         working-directory: e2e
         run: node remote-hosts/prepare/prepare.ts
-
-      # Electron's sandbox needs the first, as above. With the second, the mock internet, which
-      # runs in the tests' own process, can listen on the ports of DNS and HTTPS without root.
-      - name: Let Electron's sandbox start, and the tests listen on any port
-        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 net.ipv4.ip_unprivileged_port_start=0
 
       # One file at a time, as the tests in each run side by side already. The daily run has
       # the hosts get the latest version of Claude Code, to find out what that breaks, and any

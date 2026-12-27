@@ -49,7 +49,7 @@ As the user asked, containers and SSH hosts share all of it: each test runs for 
 - Go on until it works again. When holds the whole story: what goes wrong, what the app says of it, what you then do about it, and the step being done. Then compares all that was said in one assertion.
 - They compare it word for word, so a change to what the app, its command or the host server says changes these tests too.
 - Wait for what the app says, never for a time. Once a host has been offline, or the app has opened again, wait for `chat.online()` before you send a message, as the text box keeps it until then.
-- The tests in a file run side by side, and share only the runner. So one that takes something of the runner's, such as a port, takes one that no other test does, as `claude-sign-in.test.ts` does.
+- The tests in a file run side by side, and share only the runner. So one that takes something of the runner's, such as a port, takes one that no other test does, as `claude-sign-in.test.ts` does. Take a port below 22000: the runner's own programs pick theirs from there to 31999, as `e2e.yml` has them do, which leaves those from 32768 up to claude's sign-in on a host, as the app has to listen on the same port here as claude does there.
 - Run a new test ten times or so on a scratch branch before it merges, as every pull request waits for these, and one that fails now and then holds them all up.
 
 ## Claude Code's version
