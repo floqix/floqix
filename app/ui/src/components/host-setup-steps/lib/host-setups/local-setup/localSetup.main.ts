@@ -8,16 +8,14 @@
 // from going on. To update the container (recreate), it downloads the latest image first,
 // and only then removes the container and creates it again from that image, keeping its
 // volumes, so a download that fails leaves the container as it was.
-import type { HostProblem, LocalSetupState } from '../../../../../lib/bridge.ts';
-import type { ContainerState, Docker } from '../../../../../lib/docker/docker.main.ts';
+import type { LocalSetupState } from '../../../../../lib/bridge.ts';
+import type { ContainerState } from '../../../../../lib/docker/docker.main.ts';
 import { HostLine } from '../../../../../lib/hostLine.ts';
-import { HostServerConnection, type ConnectCommand } from '../../../../../lib/hostServerConnection.main.ts';
+import { HostServerConnection } from '../../../../../lib/hostServerConnection.main.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
 import { HostSetup } from '../hostSetup.main.ts';
 import { DownloadProgress } from './downloadProgress.main.ts';
-
-// What a setup asks of the local machine's Docker, or of a mock of it (see MockDocker).
-export type SetupDocker = Pick<Docker, 'find' | 'pull' | 'create' | 'remove' | 'start'> & { connect(): Promise<ConnectCommand> };
+import type { SetupDocker } from './SetupDocker.main.ts';
 
 // What kept a setup from going on, as the state it ends in (state).
 class SetupFailure extends Error {
@@ -114,8 +112,8 @@ export class LocalSetup extends HostSetup<LocalSetupState> {
   }
 
   // Downloads the container's image, saying how much of it has come, and resolves with
-  // what kept it from coming, or null once it has.
-  private async download(): Promise<HostProblem | null> {
+  // what kept it from coming, or with nothing once it has.
+  private async download() {
     const progress = new DownloadProgress();
     const began = Date.now();
     this.say({ step: 'download', received: 0 });
@@ -125,7 +123,7 @@ export class LocalSetup extends HostSetup<LocalSetupState> {
     try {
       await this.docker.pull((line) => progress.read(line), this.signal());
       this.downloaded = LocalSetup.sizeOf(progress);
-      return null;
+      return undefined;
     } catch (error) {
       return SetupProblems.ofDownload(error);
     } finally {

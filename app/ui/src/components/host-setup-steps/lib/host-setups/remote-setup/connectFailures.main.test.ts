@@ -3,6 +3,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PairingRequest } from '../../../../../lib/bridge.ts';
+import { DroppedOutcome } from './connect-outcome/droppedOutcome.main.ts';
+import { FailedOutcome } from './connect-outcome/failedOutcome.main.ts';
+import { RefusedOutcome } from './connect-outcome/refusedOutcome.main.ts';
 import { ConnectFailures } from './connectFailures.main.ts';
 
 const REQUEST: PairingRequest = { kind: 'container', address: 'my-pc', port: 2222, code: '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5' };
@@ -17,10 +20,10 @@ test("tells a host the command puts right, whose key or version isn't the app's 
   ];
 
   // When
-  const failures = said.map((each) => ConnectFailures.of(new Error(each), REQUEST).kind);
+  const failures = said.map((each) => ConnectFailures.of(new Error(each), REQUEST));
 
   // Then
-  assert.deepEqual(failures, ['refused', 'refused', 'dropped', 'dropped']);
+  assert.deepEqual(failures, [new RefusedOutcome(), new RefusedOutcome(), new DroppedOutcome(), new DroppedOutcome()]);
 });
 
 test('fails where only a newer app, or another address, helps', () => {
@@ -30,7 +33,7 @@ test('fails where only a newer app, or another address, helps', () => {
   // When
   const problems = said.map((each) => {
     const failure = ConnectFailures.of(new Error(each), REQUEST);
-    return failure.kind === 'failed' ? failure.problem.what : failure.kind;
+    return failure instanceof FailedOutcome ? failure.problem.what : failure;
   });
 
   // Then

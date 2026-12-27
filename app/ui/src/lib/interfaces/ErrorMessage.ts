@@ -1,5 +1,4 @@
-import type { Step } from '../bridge.ts';
-import type { ForkPoint } from './ForkPoint.ts';
+import type { ChatMessage } from './ChatMessage.ts';
 
 // What went wrong in place of a reply, with how long Claude worked first and the steps it
 // took, when it was an answer; or a note from the app, such as that it closed before
@@ -8,18 +7,9 @@ import type { ForkPoint } from './ForkPoint.ts';
 // (forkPoint), which a rollback of the turn after it goes back to (see
 // Rollback.points). One with signIn says that Claude isn't signed in on the chat's host, or
 // that Claude Code isn't installed there, which the chat offers to see to while it's the
-// last message (see SignInCard).
-export interface ErrorMessage {
+// last message (see SignInCard). It has no at, files, runId or steerId.
+export interface ErrorMessage extends ChatMessage {
   role: 'error';
   text: string;
   signIn?: true;
-  workedMs?: number;
-  answerId?: string;
-  steps?: Step[];
-  forkPoint?: ForkPoint;
-  restored?: boolean;
-  at?: undefined;
-  files?: undefined;
-  runId?: undefined;
-  steerId?: undefined;
 }
