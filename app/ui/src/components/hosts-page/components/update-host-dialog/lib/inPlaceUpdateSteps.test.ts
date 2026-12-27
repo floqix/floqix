@@ -2,13 +2,16 @@
 // (inPlaceUpdateSteps.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { InstallFailed } from './in-place-update-state/installFailed.ts';
+import { InstallingVersion } from './in-place-update-state/installingVersion.ts';
+import { RestartingHostServer } from './in-place-update-state/restartingHostServer.ts';
 import { InPlaceUpdateSteps } from './inPlaceUpdateSteps.ts';
 
 const BUILD_BOX = { name: 'build-box', latest: '1.6.7', overdue: false };
 
 test('both steps show from the start, with the latest version being installed', () => {
   // Given
-  const state = { step: 'install' } as const;
+  const state = new InstallingVersion();
 
   // When
   const steps = InPlaceUpdateSteps.of(state, BUILD_BOX);
@@ -22,7 +25,7 @@ test('both steps show from the start, with the latest version being installed', 
 
 test('the host server restarts once a version is installed, which can be newer than the one the app knew', () => {
   // Given
-  const state = { step: 'restart', version: '1.6.8' } as const;
+  const state = new RestartingHostServer('1.6.8');
 
   // When
   const steps = InPlaceUpdateSteps.of(state, BUILD_BOX);
@@ -36,7 +39,7 @@ test('the host server restarts once a version is installed, which can be newer t
 
 test("a host that takes longer to come back than a restart does says that it hasn't answered", () => {
   // Given
-  const state = { step: 'restart', version: '1.6.7' } as const;
+  const state = new RestartingHostServer('1.6.7');
 
   // When
   const [, restart] = InPlaceUpdateSteps.of(state, { ...BUILD_BOX, overdue: true });
@@ -50,7 +53,7 @@ test("a version that couldn't be installed says why, with the restart still to c
   const problem = "Couldn't download the latest version of the host server: curl: (6) Could not resolve host: floqix.com";
 
   // When
-  const steps = InPlaceUpdateSteps.of({ step: 'failed', problem }, BUILD_BOX);
+  const steps = InPlaceUpdateSteps.of(new InstallFailed(problem), BUILD_BOX);
 
   // Then
   assert.deepEqual(steps, [

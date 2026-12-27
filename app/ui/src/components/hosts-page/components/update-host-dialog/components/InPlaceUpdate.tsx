@@ -1,6 +1,7 @@
 import { SetupStepSummary } from '@/components/setup-step-summary/SetupStepSummary';
 import type { Host } from '@/lib/bridge';
-import { InPlaceUpdateSteps, type InPlaceUpdateState } from '../lib/inPlaceUpdateSteps';
+import type { InPlaceUpdateState } from '../lib/in-place-update-state/inPlaceUpdateState';
+import { InPlaceUpdateSteps } from '../lib/inPlaceUpdateSteps';
 import { RestartWait } from '../lib/restartWait';
 import { UpdateCommand } from './UpdateCommand';
 
@@ -20,7 +21,7 @@ interface InPlaceUpdateProps {
 export function InPlaceUpdate({ host, latest, state, onRetry }: InPlaceUpdateProps) {
   const overdue = RestartWait.useOverdue(state);
   const { name } = host;
-  const failed = state.step === 'failed';
+  const failed = state.isFailed();
 
   return (
     <>
