@@ -1,6 +1,6 @@
 // The list of tabs, as the sidebar has them, with a change made to it: a tab read, added or
 // moved, and the tab to go to once one is deleted.
-import type { Tab } from '@/lib/bridge';
+import type { Tab } from '../../../../lib/bridge.ts';
 
 export class TabList {
   // The tabs, with the one whose ID is id marked read (see the top of sessions.ts). When
@@ -15,6 +15,16 @@ export class TabList {
   // The tabs, with tab put right under the one whose ID is id.
   static withTabUnder(tabs: Tab[], id: number, tab: Tab) {
     return tabs.toSpliced(tabs.findIndex((each) => each.id === id) + 1, 0, tab);
+  }
+
+  // The tabs, as the folder of the project whose ID is projectId changes from folder: each of
+  // its tabs that works in the project's folder keeps working in folder (projectFolder). A
+  // fork with a worktree of its own (folder), and a tab that kept a folder from an earlier
+  // change, keep theirs.
+  static withProjectFolderKept(tabs: Tab[], projectId: number, folder: string) {
+    return tabs.map((tab) =>
+      tab.projectId === projectId && tab.folder === undefined && tab.projectFolder === undefined ? { ...tab, projectFolder: folder } : tab,
+    );
   }
 
   // The tabs in the order of ids, and after them, in the order they were, any that aren't
