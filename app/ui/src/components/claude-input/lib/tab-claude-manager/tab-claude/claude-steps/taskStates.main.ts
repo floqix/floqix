@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts): the state of what Claude runs as a
 // task, a subagent or a command in the background, as the chat shows it, from what claude
 // says of the task.
-import type { AgentDetails, BackgroundCommand } from '../../../../../../lib/bridge.ts';
+import type { AgentDetails } from '../../../../../../lib/bridge.ts';
 
 export class TaskStates {
   // A subagent's state, from how claude says its task ended, or is: 'completed',
@@ -25,7 +25,7 @@ export class TaskStates {
   // A command's state, from how claude says its task ended, or is (status: 'completed',
   // 'failed', 'killed' or 'stopped', and 'running' while it runs), and its exit code,
   // when claude has said it: one that completed with a code other than 0 failed.
-  static ofCommand(status?: string, exitCode?: number): BackgroundCommand['state'] | undefined {
+  static ofCommand(status?: string, exitCode?: number) {
     switch (status) {
       case 'running':
         return 'running';

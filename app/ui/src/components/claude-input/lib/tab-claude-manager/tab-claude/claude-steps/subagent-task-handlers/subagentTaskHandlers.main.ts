@@ -6,7 +6,6 @@ import { ProgressSubagentTaskHandler } from './progress/progressSubagentTaskHand
 import { StartedSubagentTaskHandler } from './started/startedSubagentTaskHandler.main.ts';
 import type { SubagentTaskHandler } from './subagentTaskHandler.main.ts';
 import type { SubagentTaskInput } from './subagentTaskInput.main.ts';
-import type { SubagentTaskOutput } from './subagentTaskOutput.main.ts';
 import { UpdatedSubagentTaskHandler } from './updated/updatedSubagentTaskHandler.main.ts';
 
 export class SubagentTaskHandlers {
@@ -18,7 +17,7 @@ export class SubagentTaskHandlers {
   ];
 
   // What given changes, or undefined when it's a message the app doesn't know.
-  static handle(given: SubagentTaskInput): SubagentTaskOutput | undefined {
+  static handle(given: SubagentTaskInput) {
     for (const handler of SubagentTaskHandlers.HANDLERS) {
       if (handler.isMatch(given)) return handler.handle(given);
     }

@@ -14,11 +14,13 @@ import { FileVersions } from './file-versions/fileVersions.main.ts';
 import { SessionFiles } from './sessionFiles.main.ts';
 import { TextComparison } from './textComparison.main.ts';
 import { TruncatedPatch } from './truncatedPatch.main.ts';
+import type { UncomparedReason } from './uncompared-reason/uncomparedReason.main.ts';
+import { UncomparedReasons } from './uncompared-reason/uncomparedReasons.main.ts';
 import type { ToolInput } from '../../../../../../lib/interfaces/ToolInput.ts';
 
 export class ProposedChanges {
   private readonly files: SessionFiles;
-  private readonly host: HostClient | undefined;
+  private readonly host?: HostClient;
 
   // The changes of a session that works in folder, on host, or without one on the local machine.
   constructor(folder: string, host?: HostClient) {
@@ -36,20 +38,19 @@ export class ProposedChanges {
       return await this.compared(input, file, path);
     } catch (error) {
       console.error("Couldn't compare a change of Claude's with its file:", error);
-      return this.uncompared(input, path, 'unreadable');
+      return this.uncompared(input, path, UncomparedReasons.UNREAD);
     }
   }
 
   // The change that a call of Claude's (input) makes to file, which the chat calls path, compared
   // with what the file holds now, where it can be.
   private async compared(input: ToolInput, file: unknown, path: string): Promise<ProposedChange> {
-    if (typeof file !== 'string') return this.uncompared(input, path, 'unreadable');
+    if (typeof file !== 'string') return this.uncompared(input, path, UncomparedReasons.UNREAD);
     const { text, unavailable } = await this.files.read(file);
     const isNew = unavailable === 'not-found';
-    // A file without its text has why not (see TextFile).
-    if (text === undefined && !isNew) return this.uncompared(input, path, unavailable ?? 'unreadable');
+    if (text === undefined && !isNew) return this.uncompared(input, path, UncomparedReasons.of(unavailable));
     const versions = FileVersions.of(input, text ?? '');
-    if (!versions) return this.uncompared(input, path, unavailable ?? 'unmatched');
+    if (!versions) return this.uncompared(input, path, unavailable === undefined ? UncomparedReasons.UNMATCHED : UncomparedReasons.of(unavailable));
 
     const comparison = new TextComparison(versions);
     const change: ProposedChange = {
@@ -66,7 +67,7 @@ export class ProposedChanges {
   // The change as Claude's call has it (input), which couldn't be compared with the file because of
   // why: the whole of what it writes, as unchanged lines, as nothing says which of them are, or
   // what an edit replaces and with what.
-  private uncompared(input: ToolInput, path: string, why: string): ProposedChange {
+  private uncompared(input: ToolInput, path: string, why: UncomparedReason): ProposedChange {
     const lines = WriteDiff.callPatchLines(input);
     const isWhole = typeof input.content === 'string' || typeof input.new_source === 'string';
     return {

@@ -55,11 +55,12 @@ export class MessageSending {
   // host server checks as it starts claude. claude there can't read files on the local
   // machine, so only images go with its messages (see Attachments.hostMessageContent).
   private static async send(run: ClaudeRun, request: AskRequest) {
-    const { runId, prompt, sessionId, permissionMode, files = [] } = request;
+    const { runId, prompt, permissionMode, files = [] } = request;
     // What a page may leave out (see AskRequestCheck): a session that isn't in a project has no
     // folder, and its claude starts where the app did.
     const cwd = request.cwd ?? undefined;
-    const forkFrom = request.forkFrom ?? null;
+    const sessionId = request.sessionId ?? undefined;
+    const forkFrom = request.forkFrom ?? undefined;
     const pick = request.pick ?? ModelPicks.NONE;
     const host = request.hostId == null ? undefined : HostClients.of(request.hostId);
     const fail = (error: string) => run.end({ error });
@@ -83,7 +84,7 @@ export class MessageSending {
       // What messageContent and mkdir reject with is always an Error.
       return fail((error as Error).message);
     }
-    AppEventBus.bus.publish(new MessageSentEvent({ runId, content, permissionMode, pick, sessionId: sessionId ?? null, forkFrom, cwd, host }));
+    AppEventBus.bus.publish(new MessageSentEvent({ runId, content, permissionMode, pick, sessionId, forkFrom, cwd, host }));
   }
 
   // Steers a message, with any files attached to it, into a run while claude works on it (see

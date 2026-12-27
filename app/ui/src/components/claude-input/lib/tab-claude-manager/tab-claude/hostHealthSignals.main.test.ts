@@ -242,7 +242,7 @@ test('a claude that has exited by itself has the host checked', () => {
 
 test("nothing fails where the app doesn't watch the host", () => {
   // Given
-  const signals = new HostHealthSignals(() => undefined, () => undefined);
+  const signals = new HostHealthSignals(() => HostHealthSignals.UNWATCHED, () => HostHealthSignals.NO_SIGN_IN);
 
   // When
   const fail = () => signals.turnEnded(true);

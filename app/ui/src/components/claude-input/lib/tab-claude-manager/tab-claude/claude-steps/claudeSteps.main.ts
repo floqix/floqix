@@ -266,7 +266,7 @@ export class ClaudeSteps {
   // model that wrote the subagent's message (model) is new to it, or else undefined. The
   // model a subagent works with is the one that writes its messages, rather than a
   // placeholder such as <synthetic> for a message no model wrote.
-  private agentModel(parent?: string, model?: string): ToolStep | undefined {
+  private agentModel(parent?: string, model?: string) {
     const agent = parent === undefined ? undefined : this.calls.get(parent);
     if (!agent?.agent || typeof model !== 'string' || model.startsWith('<') || agent.agent.model === ModelName.of(model)) return undefined;
     agent.agent = { ...agent.agent, model: ModelName.of(model) };

@@ -7,12 +7,10 @@ import type { createRef } from 'react';
 import { AgentDot } from '@/components/claude-input/components/AgentDot';
 import type { MapSession } from '@/components/claude-input/components/agent-map/lib/interfaces/MapSession';
 import { MapText } from '@/components/claude-input/lib/mapText';
-import { Subagents, type AgentState } from '@/components/claude-input/lib/subagents';
+import { AgentStates } from '@/components/claude-input/lib/agent-state/agentStates';
 import type { Subagent } from '@/components/claude-input/lib/interfaces/Subagent';
 import { Dialog } from '@/components/common/dialog/Dialog';
 
-// The states the card counts, in the extension's order.
-const STATES: AgentState[] = ['working', 'finished', 'failed', 'stopped'];
 
 // The conversation (session) in a dialog over the map, titled with its dot and title,
 // with whether Claude is working on it and how full its context window is under them in
@@ -31,7 +29,8 @@ interface SessionCardProps {
 
 export function SessionCard({ open, session, subagents, returnFocusTo, onBack, onClose }: SessionCardProps) {
   const count = subagents.length;
-  const counts = STATES.map((state) => ({ state, count: subagents.filter((subagent) => subagent.state === state).length }));
+  // How many are in each state, in the extension's order.
+  const counts = AgentStates.ALL.map((state) => ({ state, count: subagents.filter((subagent) => subagent.state === state).length }));
 
   function handleOpenChange(next: boolean) {
     if (!next) onBack();
@@ -46,7 +45,7 @@ export function SessionCard({ open, session, subagents, returnFocusTo, onBack, o
       returnFocusTo={returnFocusTo}
       title={
         <span className="flex min-w-0 items-center gap-2">
-          <AgentDot state={session.working ? 'working' : 'finished'} />
+          <AgentDot state={session.working ? AgentStates.WORKING : AgentStates.FINISHED} />
           <span className="truncate">{session.title}</span>
         </span>
       }
@@ -58,8 +57,8 @@ export function SessionCard({ open, session, subagents, returnFocusTo, onBack, o
         </p>
         {counts.map(({ state, count: inState }) =>
           inState > 0 ? (
-            <p key={state} className="text-small text-muted-foreground">
-              {inState} {Subagents.STATE_LABELS[state].toLowerCase()}
+            <p key={state.label} className="text-small text-muted-foreground">
+              {inState} {state.label.toLowerCase()}
             </p>
           ) : null,
         )}

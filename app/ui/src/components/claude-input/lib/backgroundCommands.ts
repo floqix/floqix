@@ -5,6 +5,7 @@
 import type { BackgroundCommand, ChatMessage, Step, ToolStep } from '../../../lib/bridge.ts';
 import { StepKinds } from '../../../lib/stepKinds.ts';
 import type { CommandsSummary } from './interfaces/CommandsSummary.ts';
+import { SummaryStates } from './summary-state/summaryStates.ts';
 
 // A command's step that ran in the background (see BackgroundCommand).
 export type BackgroundCommandCall = ToolStep & { background: BackgroundCommand };
@@ -25,9 +26,9 @@ export class BackgroundCommands {
   }
 
   // The commands a conversation (messages, each answer with the steps taken on the way)
-  // and the turn Claude is on (live: its steps so far, or null when it's on none) have
+  // and the turn Claude is on (live: its steps so far, left out when it's on none) have
   // run in the background, the first started first, a subagent's too.
-  static ofChat(messages: ChatMessage[], live: Step[] | null): BackgroundCommandCall[] {
+  static ofChat(messages: ChatMessage[], live?: Step[]): BackgroundCommandCall[] {
     const steps = messages.flatMap((message) => (message.role === 'user' ? [] : (message.steps ?? [])));
     return [...steps, ...(live ?? [])].filter(BackgroundCommands.isBackgroundCommandCall);
   }
@@ -35,11 +36,12 @@ export class BackgroundCommands {
   // How many of a chat's commands (see ofChat) run, and their state as a whole, as the
   // agents pill sums up the subagents (see Subagents.summary): undefined while the chat has
   // run none in the background. One that was stopped didn't fail.
-  static summary(commands: BackgroundCommandCall[]): CommandsSummary | undefined {
+  static summary(commands: BackgroundCommandCall[]) {
     if (commands.length === 0) return undefined;
     const running = commands.filter((command) => command.background.state === 'running').length;
     const failed = commands.some((command) => command.background.state === 'failed');
-    return { running, state: running > 0 ? 'running' : failed ? 'failed' : 'idle' };
+    const summary: CommandsSummary = { running, state: SummaryStates.of(running, failed) };
+    return summary;
   }
 
   // A chat's commands (see ofChat) in the order a list of them shows them, as the dialog

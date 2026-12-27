@@ -5,7 +5,7 @@ import { BridgeRequest } from '@/components/claude-input/lib/bridgeRequest';
 export class SpeechSegment {
   private readonly samples: Float32Array;
   // Its transcription, once it's asked for.
-  private asked: Promise<string | undefined> | undefined;
+  private asked?: ReturnType<SpeechSegment['transcribe']>;
   private wordless = false;
 
   constructor(samples: Float32Array) {

@@ -3,8 +3,8 @@ import { ToolTitleInput } from '../toolTitleInput.ts';
 
 export class CommandToolTitleInput extends ToolTitleInput {
   readonly tool: string;
-  readonly description: string | undefined;
-  readonly firstLine: string | undefined;
+  readonly description?: string;
+  readonly firstLine?: string;
 
   constructor(given: ToolTitleInput) {
     super(given.step);

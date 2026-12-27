@@ -3,7 +3,7 @@
 import { ToolResultInput } from '../toolResultInput.main.ts';
 
 export class CommandToolResultInput extends ToolResultInput {
-  readonly taskId: string | undefined;
+  readonly taskId?: string;
 
   constructor(given: ToolResultInput) {
     super(given.step, given.text, given.details, given.call);

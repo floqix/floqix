@@ -1,6 +1,5 @@
 // Runs in the main process (see the top of main.ts): what a call of Claude's that writes a file
 // would make of the text the file holds now, worked out as claude does it, before it has.
-import type { TextVersions } from '../TextVersions.main.ts';
 import { EditedText } from './edited-text/editedText.main.ts';
 import { NotebookCell } from './notebookCell.main.ts';
 import type { ToolInput } from '../../../../../../../lib/interfaces/ToolInput.ts';
@@ -13,7 +12,7 @@ export class FileVersions {
   //
   // Each line break is a line feed alone in both, as claude reads them, so a file whose lines end
   // as Windows' do differs only where its text does.
-  static of(input: ToolInput, text: string): TextVersions | undefined {
+  static of(input: ToolInput, text: string) {
     const before = FileVersions.withLineFeeds(text);
     if (typeof input.content === 'string') return { before, after: FileVersions.withLineFeeds(input.content) };
     if (input.notebook_path !== undefined) return NotebookCell.versions(input, before);

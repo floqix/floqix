@@ -27,7 +27,7 @@ export class SpeechRecording {
   private readonly segmenter = new SpeechSegmenter();
   private readonly segments: SpeechSegment[] = [];
   private readonly heardLevels: number[] = [];
-  private microphone: Microphone | undefined;
+  private microphone?: Microphone;
   private stopped = false;
 
   constructor(onHeard: () => void, onOver: () => void) {

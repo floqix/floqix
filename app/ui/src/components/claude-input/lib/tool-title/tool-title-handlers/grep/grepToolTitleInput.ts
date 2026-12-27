@@ -4,9 +4,9 @@ import { ToolTitleInput } from '../toolTitleInput.ts';
 
 export class GrepToolTitleInput extends ToolTitleInput {
   readonly pattern: unknown;
-  readonly path: string | undefined;
-  readonly glob: string | undefined;
-  readonly type: string | undefined;
+  readonly path?: string;
+  readonly glob?: string;
+  readonly type?: string;
 
   constructor(given: ToolTitleInput) {
     super(given.step);
