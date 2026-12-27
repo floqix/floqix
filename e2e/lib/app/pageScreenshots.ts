@@ -1,9 +1,9 @@
 import type { DevTools } from './dev-tools/devTools.ts';
-import type { PageElements, Target } from './pageElements.ts';
+import type { Target } from './interfaces/Target.ts';
+import type { PageElements } from './pageElements.ts';
 import { Png } from '../png/png.ts';
 import { Screenshots } from '../screenshots/screenshots.ts';
 import { Stillness } from './stillness.ts';
-import type { Check } from './wait.ts';
 
 // Screenshots of the app's page, PNGs at one pixel to each of the page's, whatever the
 // screen's scaling: as it shows now, or for a test to check, once it has stopped changing,
@@ -55,12 +55,12 @@ export class PageScreenshots {
   // painted over, and the scrollbars left out, when withoutScrollbars asks, and finds the
   // screenshot once the page has stopped changing: the last few have looked alike, as
   // Screenshots compares them.
-  stillScreenshot(mask: Target[], withoutScrollbars: boolean): Check<Buffer> {
+  stillScreenshot(mask: Target[], withoutScrollbars: boolean) {
     const stillness = new Stillness(PageScreenshots.STILL_LOOKS, Screenshots.same);
     return async () => {
       const screenshot = await this.stilled(mask, withoutScrollbars);
       stillness.see(screenshot);
-      return stillness.isStill() && screenshot;
+      return stillness.isStill() ? screenshot : undefined;
     };
   }
 

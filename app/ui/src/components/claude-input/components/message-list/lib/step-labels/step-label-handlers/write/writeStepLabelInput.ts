@@ -3,7 +3,7 @@
 import { StepLabelInput } from '../stepLabelInput.ts';
 
 export class WriteStepLabelInput extends StepLabelInput {
-  readonly path: string | undefined;
+  readonly path?: string;
   readonly added: boolean;
   readonly whole: boolean;
 

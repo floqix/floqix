@@ -6,6 +6,13 @@ import type { HealthCheckResult, HostHealth } from '../../../lib/bridge.ts';
 import { HostChecks } from './hostChecks.ts';
 import type { HostCheck } from './interfaces/HostCheck.ts';
 import type { HostListing } from './interfaces/HostListing.ts';
+import { ClaudeGroup } from './check-group/claudeGroup.ts';
+import { MachineGroup } from './check-group/machineGroup.ts';
+import { ContainerKind } from './listing-kind/containerKind.ts';
+import { LocalMachineKind } from './listing-kind/localMachineKind.ts';
+import { SshHostKind } from './listing-kind/sshHostKind.ts';
+import { ChecksUnsaid } from './unsaid-by-host-server/checksUnsaid.ts';
+import { ResultsUnsaid } from './unsaid-by-host-server/resultsUnsaid.ts';
 
 const GB = 1024 ** 3;
 const MB = 1024 ** 2;
@@ -15,7 +22,7 @@ const CONTAINER: HostListing = {
   id: 1,
   host: { id: 1, name: 'build-box', address: 'build-box', reach: `claude@build-box:2222 ${KEY}` },
   name: 'build-box',
-  kind: 'container',
+  kind: ContainerKind.KIND,
   where: 'Container',
   status: 'healthy',
   version: '1.6.7',
@@ -27,9 +34,9 @@ const SSH_HOST: HostListing = {
   id: 2,
   host: { id: 2, name: 'gpu-01', address: '10.0.4.12', reach: `floqix@10.0.4.12:2222 ${KEY}`, linux: { user: 'dev', port: 2222 } },
   name: 'gpu-01',
-  kind: 'ssh',
+  kind: SshHostKind.KIND,
 };
-const LOCAL_MACHINE: HostListing = { id: 0, name: 'Local machine', kind: 'local', where: 'Where Floqix runs', status: 'healthy', projects: [], sessions: [] };
+const LOCAL_MACHINE: HostListing = { id: 0, name: 'Local machine', kind: LocalMachineKind.KIND, where: 'Where Floqix runs', status: 'healthy', projects: [], sessions: [] };
 
 // What a host server's checks find where nothing is wrong.
 const PASSED: HealthCheckResult[] = [
@@ -65,7 +72,7 @@ test('everything that is checked of a container is there, in three groups', () =
   const checks = HostChecks.of(CONTAINER, health, SIGNED_IN);
 
   // Then
-  assert.deepEqual(checks.map(({ group, name, state, result }) => [group, name, state, result]), [
+  assert.deepEqual(checks.map(({ group, name, state, result }) => [group.name(), name, state, result]), [
     ['Floqix', 'Connection', 'found', 'Connected over SSH'],
     ['Floqix', 'Host server', 'found', 'Version 1.6.7, answering'],
     ['Claude', 'Claude Code', 'found', 'Installed'],
@@ -278,7 +285,7 @@ test('a host with no way to the Claude API says why, and names what to look for 
   // Then
   const expected: HostCheck = {
     name: 'Claude API',
-    group: 'Claude',
+    group: ClaudeGroup.GROUP,
     state: 'failed',
     result: "Couldn't connect to api.anthropic.com: ENOTFOUND",
     help: 'Check its internet connection, and any firewall or proxy between it and api.anthropic.com.',
@@ -296,7 +303,7 @@ test('a disk that is almost full says how much is left on it, and how much Claud
   // Then
   const expected: HostCheck = {
     name: 'Disk',
-    group: 'Machine',
+    group: MachineGroup.GROUP,
     state: 'failed',
     result: '400 MB free of 64 GB',
     room: { free: 400 * MB, total: 64 * GB },
@@ -337,23 +344,22 @@ test('a check that a newer host server runs has a line of its own once it fails'
   const last = HostChecks.of(CONTAINER, health, SIGNED_IN).slice(8);
 
   // Then
-  assert.deepEqual(last, [{ name: 'Gpu', group: 'Machine', state: 'failed', result: 'The GPU no longer answers' }]);
+  assert.deepEqual(last, [{ name: 'Gpu', group: MachineGroup.GROUP, state: 'failed', result: 'The GPU no longer answers' }]);
 });
 
 test('a host server says all of its checks, only which fail, or nothing of them, by its age, once it has answered', () => {
   // Given
-  const healths: (HostHealth | undefined)[] = [
+  const healths: HostHealth[] = [
     HEALTHY,
     { ...HEALTHY, results: undefined },
     { status: 'unknown', failed: [], checking: false, signInRefused: false },
     { status: 'connecting', failed: [], checking: true, signInRefused: false },
     OFFLINE,
-    undefined,
   ];
 
   // When
-  const unsaid = healths.map((health) => HostChecks.unsaidBy(health));
+  const unsaid = [...healths.map((health) => HostChecks.unsaidBy(health)), HostChecks.unsaidBy()];
 
   // Then
-  assert.deepEqual(unsaid, [undefined, 'results', 'checks', undefined, undefined, undefined]);
+  assert.deepEqual(unsaid, [undefined, new ResultsUnsaid(), new ChecksUnsaid(), undefined, undefined, undefined]);
 });

@@ -3,7 +3,7 @@
 // Plugin in src/lib/bridge.ts), from what claude plugin list --json printed: each one's
 // ID, name, what it's for, where it comes from, whether it's enabled and what it gives
 // Claude, A to Z by name; or, when claude couldn't say, why not.
-import type { Plugin, PluginCheck, PluginContents, PluginScope } from '../../../../lib/bridge.ts';
+import type { Plugin, PluginCheck, PluginContents } from '../../../../lib/bridge.ts';
 import type { ClaudeCommandOutcome } from '../../../../lib/claude-command/claudeCommandRun.main.ts';
 import type { ClaudePluginEntry } from './interfaces/ClaudePluginEntry.main.ts';
 import { PluginFolder } from './pluginFolder.main.ts';
@@ -20,7 +20,13 @@ export class InstalledPlugins {
   private static readonly UNKNOWN_VERSION = 'unknown';
 
   // Claude Code's scopes, which say which settings install a plugin.
-  private static readonly SCOPES: Record<string, PluginScope> = { user: 'user', project: 'project', local: 'local', managed: 'managed', enterprise: 'managed' };
+  private static readonly SCOPES = new Map([
+    ['user', 'user'],
+    ['project', 'project'],
+    ['local', 'local'],
+    ['managed', 'managed'],
+    ['enterprise', 'managed'],
+  ]);
 
   // What the page calls where a plugin comes from, when it doesn't come from a marketplace
   // of yours.
@@ -63,7 +69,7 @@ export class InstalledPlugins {
     const installPath = InstalledPlugins.text(entry.installPath);
     const manifest = installPath ? PluginFolder.manifest(installPath) : {};
     const builtIn = marketplace === InstalledPlugins.BUILT_IN;
-    const scope = (typeof entry.scope === 'string' && InstalledPlugins.SCOPES[entry.scope]) || 'user';
+    const scope = (typeof entry.scope === 'string' && InstalledPlugins.SCOPES.get(entry.scope)) || 'user';
     const version = InstalledPlugins.text(entry.version);
     const author = InstalledPlugins.authorOf(manifest.author);
     return {
@@ -85,7 +91,7 @@ export class InstalledPlugins {
   // What the page calls where a plugin comes from: Claude Code itself, for one built in;
   // your organization, for one its managed settings install; or else the marketplace's
   // name.
-  private static placeOf(builtIn: boolean, scope: PluginScope, marketplace: string) {
+  private static placeOf(builtIn: boolean, scope: string, marketplace: string) {
     if (builtIn) return InstalledPlugins.BUILT_IN_PLACE;
     if (scope === 'managed') return InstalledPlugins.MANAGED_PLACE;
     return marketplace || 'Claude Code';

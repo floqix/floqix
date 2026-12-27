@@ -9,7 +9,7 @@ import { Testing } from './testing.ts';
 import { TextFiles } from './textFiles.ts';
 
 // The path of a new file that holds contents.
-function fileOf(contents: string | Buffer) {
+function fileOf(contents: Buffer) {
   const file = path.join(Testing.tempFolder(), 'notes.txt');
   fs.writeFileSync(file, contents);
   return file;
@@ -17,7 +17,7 @@ function fileOf(contents: string | Buffer) {
 
 test('a file is read by its absolute path, line endings and all', async () => {
   // Given
-  const file = fileOf('10 €\r\n12 €\n');
+  const file = fileOf(Buffer.from('10 €\r\n12 €\n'));
 
   // When
   const read = await TextFiles.read(file);
@@ -54,7 +54,7 @@ test('a path that starts with ~ is one from the home folder', async (t) => {
 
 test('a byte order mark is left out, and a file in UTF-16 read as such', async () => {
   // Given
-  const files = [fileOf('\uFEFFTended.'), fileOf(Buffer.from('\uFEFFTended.', 'utf16le'))];
+  const files = [fileOf(Buffer.from('\uFEFFTended.')), fileOf(Buffer.from('\uFEFFTended.', 'utf16le'))];
 
   // When
   const read = await Promise.all(files.map((file) => TextFiles.read(file)));
@@ -87,7 +87,7 @@ test("a folder can't be read", async () => {
 
 test('a file over 5 MB is too big', async () => {
   // Given
-  const file = fileOf('');
+  const file = fileOf(Buffer.from(''));
   fs.truncateSync(file, 5 * 1024 * 1024 + 1);
 
   // When

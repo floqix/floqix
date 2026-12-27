@@ -3,7 +3,7 @@ import type { PointerEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Transition } from 'motion/react';
 import { Rollback } from '@/components/claude-input/lib/rollback/rollback';
-import type { ChatMessage, Host, PermissionAnswer, PermissionRequest, QuestionsAnswer, SendResult, Step, WrittenStep } from '@/lib/bridge';
+import type { ChatMessage, Host, PermissionRequest, RequestAnswer, SendResult, Step, WrittenStep } from '@/lib/bridge';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { StepLabels } from './lib/step-labels/stepLabels';
 import { JumpToLatest } from './components/JumpToLatest';
@@ -50,7 +50,7 @@ import { TurnItems } from './lib/turn-items/turnItems';
 const LEAVE: Transition = { duration: 0.12, ease: [0.22, 1, 0.36, 1] }; // ease-out-quint
 
 // workingSince is when the prompt Claude is working on was sent (a Date.now() time), or
-// null while it isn't working on one, and steps the steps it has taken on it so far. cwd
+// missing while it isn't working on one, and steps the steps it has taken on it so far. cwd
 // is the folder Claude works in, the project's, if the chat is in one. A reply, or a
 // turn you stopped, that the conversation can be rolled back to before (see
 // Rollback.points) has a Roll back button, which asks for the rollback through
@@ -79,19 +79,19 @@ const LEAVE: Transition = { duration: 0.12, ease: [0.22, 1, 0.36, 1] }; // ease-
 // started on.
 interface MessageListProps {
   messages: ChatMessage[];
-  workingSince: number | null;
+  workingSince?: number;
   steps?: Step[];
   questions?: PermissionRequest[];
-  runId?: string | null;
+  runId?: string;
   waiting?: PositionInLine;
   projectName?: string;
-  cwd: string | undefined;
+  cwd?: string;
   signInHost?: Host;
-  onAnswer?: (answer: PermissionAnswer | QuestionsAnswer) => Promise<SendResult>;
+  onAnswer?: (answer: RequestAnswer) => Promise<SendResult>;
   onStartNow?: () => void;
   onChangeLimit?: () => void;
   onRollback?: (index: number) => void;
-  onFork?: (index: number) => Promise<ForkResult | undefined>;
+  onFork?: (index: number) => Promise<ForkResult>;
   onOpenCommand?: (id: string) => void;
   onSendAgain?: (account?: string) => void;
 }
@@ -101,7 +101,7 @@ export function MessageList({
   workingSince,
   steps = [],
   questions = [],
-  runId = null,
+  runId,
   waiting,
   projectName = '',
   cwd,
@@ -116,7 +116,7 @@ export function MessageList({
 }: MessageListProps) {
   const reduceMotion = useReducedMotion();
   // Whether Claude works on a reply now, rather than wait for the session's turn to run.
-  const live = workingSince !== null && !waiting;
+  const live = workingSince !== undefined && !waiting;
   // Keeps you at the end of the conversation while you're there, and takes you around it.
   const scroll = ConversationScroll.useConversationScroll(messages, live);
   const offersLatest = ConversationScroll.useOffersLatest(scroll);
@@ -124,7 +124,7 @@ export function MessageList({
   // answer to what Claude asked waits for the session's turn, the step it's about stays that
   // one, though the row says the session waits, so nothing moves as either row takes the
   // other's place.
-  const liveStep = LiveStep.useLiveStep(steps, workingSince !== null);
+  const liveStep = LiveStep.useLiveStep(steps, workingSince !== undefined);
   // Where the latest answer is in messages, whose fork, while Claude isn't working, gets
   // the files as that answer left them.
   const latestAnswer = messages.findLastIndex((message) => message.role !== 'user');
@@ -188,12 +188,12 @@ export function MessageList({
                 message={message}
                 index={index}
                 cwd={cwd}
-                working={workingSince !== null}
+                working={workingSince !== undefined}
                 waiting={waiting !== undefined}
                 latest={index === latestAnswer}
                 endsConversation={index === messages.length - 1}
                 rollbackable={rollbackable.has(index)}
-                reduceMotion={reduceMotion}
+                reduceMotion={reduceMotion ?? undefined}
                 signInHost={index === messages.length - 1 ? signInHost : undefined}
                 renderText={renderText}
                 onRollback={onRollback ? handlers.rollbackAt : undefined}
@@ -202,7 +202,7 @@ export function MessageList({
                 onSendAgain={index === messages.length - 1 && onSendAgain ? handlers.sendAgain : undefined}
               />
             ))}
-            {workingSince !== null && (
+            {workingSince !== undefined && (
               <TurnSteps
                 items={TurnItems.of(steps)}
                 cwd={cwd}
@@ -213,7 +213,7 @@ export function MessageList({
                 asking={asking}
               />
             )}
-            {workingSince !== null &&
+            {workingSince !== undefined &&
               callless.map((request) => <QuestionStep key={request.id} request={request} runId={runId} onAnswer={onAnswer} />)}
             {/* While the session waits its turn to run, in the place of the row below. It goes
                 at once, rather than fade out, so a button of its that had the focus gives it

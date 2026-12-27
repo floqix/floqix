@@ -1,9 +1,11 @@
 // Text claude printed on stdout or stderr, which claude tells the app as a process does.
-import type { ProcessEvent } from '../../../../../../../../host/src/protocol.ts';
+import type { OutputEventBody } from '../../../../../../../../host/src/interfaces/OutputEventBody.ts';
+import type { ProcessEvent } from '../../../../../../../../host/src/interfaces/ProcessEvent.ts';
+import { Protocol } from '../../../../../../../../host/src/protocol.ts';
 import type { ClaudeCli } from '../../../../../claude-cli/claudeCli.main.ts';
 import { ProcessEventHandler } from '../processEventHandler.main.ts';
 
-type OutputEvent = Extract<ProcessEvent, { type: 'stdout' | 'stderr' }>;
+type OutputEvent = ProcessEvent & OutputEventBody;
 
 export class OutputEventHandler extends ProcessEventHandler<OutputEvent> {
   private readonly claude: ClaudeCli;
@@ -14,10 +16,11 @@ export class OutputEventHandler extends ProcessEventHandler<OutputEvent> {
   }
 
   isMatch(given: ProcessEvent): given is OutputEvent {
-    return given.type === 'stdout' || given.type === 'stderr';
+    return Protocol.isOutput(given);
   }
 
   handle(given: OutputEvent) {
-    this.claude.emit(given.type, given.data);
+    if (given.type === 'stdout') this.claude.emit('stdout', given.data);
+    else this.claude.emit('stderr', given.data);
   }
 }

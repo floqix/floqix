@@ -1,4 +1,3 @@
-import type { PluginScope } from '../bridge.ts';
 import type { PluginContents } from './PluginContents.ts';
 
 // A Claude Code plugin installed on the local machine, as the Skills page lists it (see
@@ -10,6 +9,12 @@ import type { PluginContents } from './PluginContents.ts';
 // Claude Code's settings install it (scope), and what the page calls where it comes from
 // (place); whether your organization keeps it as it is (locked), so it can't be enabled,
 // disabled or uninstalled here; and what it gives Claude (contents).
+//
+// scope, as claude plugin enable, disable and uninstall take it (their --scope): your own,
+// for every folder (user); a folder's own, shared with its repository (project), or yours
+// for that folder alone (local), the folder being your home folder, where the page asks
+// claude; or your organization's managed settings (managed), which Floqix can't change.
+// The page reads it as a PluginScope (see skills-page/lib/plugin-scope/).
 export interface Plugin {
   id: string;
   name: string;
@@ -19,7 +24,7 @@ export interface Plugin {
   marketplace: string;
   builtIn: boolean;
   enabled: boolean;
-  scope: PluginScope;
+  scope: string;
   place: string;
   locked: boolean;
   contents: PluginContents;

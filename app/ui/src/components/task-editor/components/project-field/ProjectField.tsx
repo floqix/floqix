@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { Project } from '@/lib/bridge';
 import type { CustomizationStore } from '../../lib/customizationStore';
+import { LoadingCustomizations } from '../../lib/loadingCustomizations';
 import type { SkillReference } from '../../lib/interfaces/SkillReference';
 import { CustomizationRows } from './components/customization-rows/CustomizationRows';
 import { CustomizationsLine } from './components/CustomizationsLine';
@@ -33,7 +34,7 @@ export function ProjectField({ projects, projectId, customizations, showsCustomi
   const id = useId();
   const fold = CustomizationsFold.useCustomizationsFold();
   const shown = showsCustomizations && projects.some((project) => project.id === projectId);
-  const ofProject = customizations.ofProject();
+  const ofProject = customizations.state();
   const ofLastProject = customizations.ofLastProject();
 
   return (
@@ -52,7 +53,7 @@ export function ProjectField({ projects, projectId, customizations, showsCustomi
           key={projectId}
           customizations={ofLastProject}
           references={references}
-          hidden={ofProject === 'loading'}
+          hidden={ofProject instanceof LoadingCustomizations}
           onShowSkill={onShowSkill}
         />
       )}

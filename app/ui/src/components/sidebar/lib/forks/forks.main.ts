@@ -5,6 +5,7 @@
 // the same way wherever it runs.
 import path from 'node:path';
 import { Worktrees } from '../../../../../../host/src/worktrees/worktrees.ts';
+import type { MadeWorktree } from '../../../../lib/bridge.ts';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
 
@@ -21,7 +22,9 @@ export class Forks {
       }
       const source = folder ?? process.cwd();
       try {
-        return await (hostId === undefined ? Worktrees.make(source) : Forks.clientOf(hostId).makeWorktree(source));
+        if (hostId !== undefined) return await Forks.clientOf(hostId).makeWorktree(source);
+        // Worktrees makes a worktree, or none, as MadeWorktree has it.
+        return (await Worktrees.make(source)) as MadeWorktree;
       } catch (error) {
         return { error: error instanceof Error ? error.message : String(error) };
       }

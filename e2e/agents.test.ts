@@ -29,7 +29,7 @@ function agents(ending: boolean) {
     .system('task_progress', { task_id: 'task-1', tool_use_id: 'agent-1', description: 'Counting the beds', usage: { total_tokens: 18_400, tool_uses: 2 } })
     .wait(1_100)
     .system('task_updated', { task_id: 'task-1', patch: { status: 'completed' } })
-    .result('agent-1', [{ type: 'text', text: 'There are 24 raised beds.' }], { details: { totalTokens: 18_400, totalToolUseCount: 2 } })
+    .resultBlocks('agent-1', [{ type: 'text', text: 'There are 24 raised beds.' }], { details: { totalTokens: 18_400, totalToolUseCount: 2 } })
     .call('agent-2', 'Agent', { description: 'Check the hose rota', prompt: 'Check that the hose rota covers every weekend in May.', run_in_background: true })
     .system('task_started', { task_id: 'task-2', tool_use_id: 'agent-2', is_backgrounded: true, description: 'Check the hose rota' })
     .result('agent-2', 'Async agent launched successfully.')
@@ -80,7 +80,7 @@ const EVERY_STEP = new Turn()
   .result('a1-search', 'Three timers run on batteries: https://example.com/shop/watering/timers/battery/two-taps', { parent: 'agent-1' })
   .call('a1-event', 'mcp__garden_calendar__create_event', { title: 'Water bed 7' }, 'agent-1')
   .result('a1-event', 'Error: the calendar "Elm Street garden" is shared with you to read only, so nothing can be added to it.', { isError: true, parent: 'agent-1' })
-  .result('agent-1', [{ type: 'text', text: 'Bed 7 is on the rota.' }], { details: { totalTokens: 21_300, totalToolUseCount: 7 } })
+  .resultBlocks('agent-1', [{ type: 'text', text: 'Bed 7 is on the rota.' }], { details: { totalTokens: 21_300, totalToolUseCount: 7 } })
   .reply('Bed 7 was missing from the rota, and is on it now.').lines;
 
 // An app in which Claude has answered with its subagents' work (see AGENTS), and its
@@ -88,8 +88,8 @@ const EVERY_STEP = new Turn()
 async function agentsDone(t: TestContext) {
   const app = await AppFolders.make(t).startApp({ claude: [AGENTS] });
   await app.send('How many beds are there, and is the rota right?');
-  await app.find(/^There are 24 raised beds\. A subagent/);
-  await app.waitUntilGone(/^Working in the background/);
+  await app.find({ pattern: /^There are 24 raised beds\. A subagent/ });
+  await app.waitUntilGone({ pattern: /^Working in the background/ });
   return app;
 }
 
@@ -99,8 +99,8 @@ test('a subagent shows on a timeline, with its prompt and its calls, and one in 
 
   // When
   await app.send('How many beds are there, and is the rota right?');
-  await app.find(/^There are 24 raised beds\. A subagent/);
-  await app.waitUntilGone(/^Working in the background/);
+  await app.find({ pattern: /^There are 24 raised beds\. A subagent/ });
+  await app.waitUntilGone({ pattern: /^Working in the background/ });
 
   // Then
   Screenshots.check({ 'agents-timeline': await app.screenshot() });
@@ -114,8 +114,8 @@ test('each kind of step a subagent takes shows on its timeline with what came of
 
   // When
   await app.send('Is every bed on the hose rota?');
-  await app.find(/^Bed 7 was missing/);
-  await app.find({ name: /^Worked for \d+s$/ });
+  await app.find({ pattern: /^Bed 7 was missing/ });
+  await app.find({ pattern: /^Worked for \d+s$/ });
 
   // Then
   Screenshots.check({ 'agents-steps': await app.screenshot() });
@@ -127,7 +127,7 @@ test('a subagent at work in the background says what it does, and the agents pil
 
   // When
   await app.send('How many beds are there, and is the rota right?');
-  await app.find('Working in the background: Reading rota.md');
+  await app.find({ name: 'Working in the background: Reading rota.md' });
 
   // Then
   Screenshots.check({ 'agents-working': await app.screenshot() });
@@ -138,8 +138,8 @@ test('the agents pill opens the agent map, with a row for each subagent', { time
   const app = await agentsDone(t);
 
   // When
-  await app.click({ name: /^0 agents · / });
-  await app.find('Agent map');
+  await app.click({ pattern: /^0 agents · / });
+  await app.find({ name: 'Agent map' });
 
   // Then
   Screenshots.check({ 'agents-map': await app.screenshot() });
@@ -148,11 +148,11 @@ test('the agents pill opens the agent map, with a row for each subagent', { time
 test("a subagent's row opens its card over the agent map", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await agentsDone(t);
-  await app.click({ name: /^0 agents · / });
+  await app.click({ pattern: /^0 agents · / });
 
   // When
   await app.click({ name: 'Count the beds', within: { selector: '[role="dialog"]' } });
-  await app.find('Open transcript');
+  await app.find({ name: 'Open transcript' });
 
   // Then
   Screenshots.check({ 'agents-card': await app.screenshot() });
@@ -161,11 +161,11 @@ test("a subagent's row opens its card over the agent map", { timeout: TIMEOUT },
 test("the session's row opens its card over the agent map, with how many subagents are in each state", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await agentsDone(t);
-  await app.click({ name: /^0 agents · / });
+  await app.click({ pattern: /^0 agents · / });
 
   // When
   await app.click({ name: 'How many beds are there, and is the rota right?', within: { selector: '[role="dialog"]' } });
-  await app.find('2 finished');
+  await app.find({ name: '2 finished' });
 
   // Then
   Screenshots.check({ 'agents-session-card': await app.screenshot() });
@@ -174,11 +174,11 @@ test("the session's row opens its card over the agent map, with how many subagen
 test("Open transcript shows a subagent's steps, as the conversation draws them", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await agentsDone(t);
-  await app.click({ name: /^0 agents · / });
+  await app.click({ pattern: /^0 agents · / });
   await app.click({ name: 'Count the beds', within: { selector: '[role="dialog"]' } });
 
   // When
-  await app.click('Open transcript');
+  await app.click({ name: 'Open transcript' });
 
   // Then
   Screenshots.check({ 'agents-transcript': await app.screenshot() });
@@ -187,12 +187,12 @@ test("Open transcript shows a subagent's steps, as the conversation draws them",
 test("the back arrow on a subagent's card goes back to the agent map", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await agentsDone(t);
-  await app.click({ name: /^0 agents · / });
+  await app.click({ pattern: /^0 agents · / });
   await app.click({ name: 'Count the beds', within: { selector: '[role="dialog"]' } });
 
   // When
-  await app.click('Back');
-  await app.waitUntilGone('Open transcript');
+  await app.click({ name: 'Back' });
+  await app.waitUntilGone({ name: 'Open transcript' });
 
   // Then
   Screenshots.check({ 'agents-map': await app.screenshot() });

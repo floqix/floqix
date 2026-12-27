@@ -91,7 +91,7 @@ export class DevTools {
   }
 
   // The WebSocket URL of the first target of the type given that Chromium lists.
-  private static async targetAt(address: string, type: 'page' | 'iframe') {
+  private static async targetAt(address: string, type: string) {
     const response = await fetch(`http://${address}/json/list`);
     // As Chromium says the list is.
     const targets = (await response.json()) as { type: string; webSocketDebuggerUrl: string }[];

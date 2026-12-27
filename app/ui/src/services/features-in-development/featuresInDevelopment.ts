@@ -9,11 +9,12 @@
 // draw again when that changes. Which are switched on is kept in the page's localStorage
 // (SwitchedOnFeatures), so it lasts from one run of the app to the next, in each copy's own
 // data folder.
-import { createContext, useContext } from 'react';
+import { useContext } from 'react';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import type { FeatureInDevelopment } from '@/lib/interfaces/FeatureInDevelopment';
 import { JsonStorage } from '@/lib/jsonStorage';
 import { SwitchedOnFeatures } from './switchedOnFeatures';
+import { ServiceContext } from '@/lib/serviceContext';
 
 export class FeaturesInDevelopment {
   // Containers and hosts, the app's container on the local machine or a remote host, and
@@ -43,8 +44,8 @@ export class FeaturesInDevelopment {
   static readonly ALL: readonly FeatureInDevelopment[] = [FeaturesInDevelopment.HOSTS, FeaturesInDevelopment.PROJECTS];
 
   // Hands the one FeaturesInDevelopment down from renderer.tsx to every part of the page.
-  // It holds null outside it, where there's none.
-  static readonly Context = createContext<FeaturesInDevelopment | null>(null);
+  // It holds nothing outside it, where there's none.
+  static readonly Context = ServiceContext.create<FeaturesInDevelopment>();
 
   // Where localStorage keeps which are switched on.
   private static readonly KEY = 'features-in-development';

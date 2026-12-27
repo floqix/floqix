@@ -2,6 +2,7 @@
 import { BackgroundCommands } from '@/components/claude-input/lib/backgroundCommands';
 import { Subagents } from '@/components/claude-input/lib/subagents';
 import type { ToolStep } from '@/lib/bridge';
+import { RunTurnItem } from '../../runTurnItem';
 import { StepKinds } from '@/lib/stepKinds';
 import { TurnItemHandler } from '../turnItemHandler';
 import type { TurnItemInput } from '../turnItemInput';
@@ -17,7 +18,7 @@ export class RunTurnItemHandler extends TurnItemHandler<ToolStep> {
   handle(given: TurnItemInput<ToolStep>) {
     const { step } = given;
     const previous = given.previous();
-    if (previous?.kind !== 'run') return new TurnItemOutput({ kind: 'run', key: step.id, steps: [step] });
+    if (!(previous instanceof RunTurnItem)) return new TurnItemOutput(new RunTurnItem(step));
     previous.steps.push(step);
     return new TurnItemOutput();
   }
