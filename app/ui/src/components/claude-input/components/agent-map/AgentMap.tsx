@@ -16,9 +16,9 @@ import { AgentCard } from './components/AgentCard';
 import { SessionCard } from './components/SessionCard';
 import { MapText } from '@/components/claude-input/lib/mapText';
 import type { MapSession } from './lib/interfaces/MapSession';
-
-// The card open over the map: the conversation's, or a subagent's, by its call's ID.
-type Card = { kind: 'session' } | { kind: 'agent'; id: string };
+import type { MapCard } from './lib/map-card/mapCard';
+import { SessionMapCard } from './lib/map-card/sessionMapCard';
+import { AgentMapCard } from './lib/map-card/agentMapCard';
 
 // The chat's subagents (see Subagents.ofChat) as a tree, in a dialog titled "Agent map",
 // with how many there are and "click an agent for details" under the title: the
@@ -41,24 +41,24 @@ interface AgentMapProps {
   onOpenChange: (open: boolean) => void;
   subagents: Subagent[];
   session: MapSession;
-  runId: string | null;
+  runId?: string;
   renderText: (step: WrittenStep) => ReactNode;
 }
 
 export function AgentMap({ open, onOpenChange, subagents, session, runId, renderText }: AgentMapProps) {
   // The card shown over the map, which stays while it closes, so it fades out whole, and
   // whether it's open.
-  const [card, setCard] = useState<Card | null>(null);
+  const [card, setCard] = useState<MapCard>();
   const [cardOpen, setCardOpen] = useState(false);
   // The row whose card is open, for focus to go back to when it closes.
-  const openedFrom = useRef<HTMLButtonElement | null>(null);
+  const openedFrom = useRef<HTMLButtonElement>(null);
   const tree = AgentTree.of(subagents);
   const working = session.working || subagents.some((subagent) => subagent.state === 'working');
   // The time now (a Date.now() time), read again each second while the map is open and
   // something works, for the times of subagents at work to count up, as the extension's do.
   const now = Clock.useNow(Clock.SECOND, open && working);
 
-  function openCard(next: Card, row: HTMLButtonElement) {
+  function openCard(next: MapCard, row: HTMLButtonElement) {
     openedFrom.current = row;
     setCard(next);
     setCardOpen(true);
@@ -70,7 +70,7 @@ export function AgentMap({ open, onOpenChange, subagents, session, runId, render
     onOpenChange(next);
   }
 
-  const shown = card?.kind === 'agent' ? subagents.find((subagent) => subagent.call.id === card.id) : undefined;
+  const shown = card instanceof AgentMapCard ? subagents.find((subagent) => subagent.call.id === card.id) : undefined;
   const count = subagents.length;
   return (
     <Dialog
@@ -87,18 +87,18 @@ export function AgentMap({ open, onOpenChange, subagents, session, runId, render
             state={session.working ? 'working' : 'finished'}
             name={session.title}
             figures={MapText.contextText(session.context)}
-            onSelect={(row) => openCard({ kind: 'session' }, row)}
+            onSelect={(row) => openCard(new SessionMapCard(), row)}
           />
           {tree.length > 0 && (
             <div className="agent-map-children">
               {tree.map((node) => (
-                <Branch key={node.subagent.call.id} node={node} now={now} onSelect={(subagent, row) => openCard({ kind: 'agent', id: subagent.call.id }, row)} />
+                <Branch key={node.subagent.call.id} node={node} now={now} onSelect={(subagent, row) => openCard(new AgentMapCard(subagent.call.id), row)} />
               ))}
             </div>
           )}
         </div>
       </div>
-      {card?.kind === 'session' && (
+      {card instanceof SessionMapCard && (
         <SessionCard
           open={cardOpen}
           session={session}

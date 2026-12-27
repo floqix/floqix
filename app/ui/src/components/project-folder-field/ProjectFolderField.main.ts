@@ -10,7 +10,7 @@ import { HostClients } from '../../lib/host-clients/hostClients.main.ts';
 import { HostFolder } from './lib/hostFolder.main.ts';
 
 // Opens the system's folder picker over the window that asked, in the folder typed so far
-// (start) when there is one, and resolves with the folder picked, or null.
+// (start) when there is one, and resolves with the folder picked, if any (see FolderChoice).
 Bridge.handle('projects:choose-folder', (event, start) => {
   const typed = typeof start === 'string' ? start.trim() : '';
   return Desktop.pickFolder(event.sender, "Choose the project's folder", path.isAbsolute(typed) ? typed : undefined);

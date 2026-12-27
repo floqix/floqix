@@ -1,4 +1,4 @@
-import type { McpCheck, McpServerChange, PluginCheck, PluginChange } from '../bridge.ts';
+import type { FolderChoice, McpCheck, McpServerChange, PluginCheck, PluginChange } from '../bridge.ts';
 import type { McpServer } from './McpServer.ts';
 import type { Plugin } from './Plugin.ts';
 import type { SessionSkill } from './SessionSkill.ts';
@@ -18,8 +18,9 @@ export interface SkillsBridge {
   loadSystemSkills(): Promise<Skill[]>;
   // Saves the list: the skills' folders (paths), in the order they were added.
   save(paths: string[]): Promise<void>;
-  // Opens the system's folder picker, and resolves with the folder picked, or null.
-  chooseFolder(): Promise<string | null>;
+  // Opens the system's folder picker, and resolves with the folder picked, if any (see
+  // FolderChoice).
+  chooseFolder(): Promise<FolderChoice>;
   // Searches folder, and the folders in it, for skills (see SkillSearch).
   search(folder: string): Promise<SkillSearch>;
   // Opens the skill's folder (path) in the system's file manager, with its SKILL.md
