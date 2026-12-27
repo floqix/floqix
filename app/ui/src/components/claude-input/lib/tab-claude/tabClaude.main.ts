@@ -333,7 +333,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // working in the folder cwd, on host when the session is on one: those its claude last said
   // it has, or until it has, those a claude started only to say would have (see
   // SlashCommandLookup).
-  static commandsOf(tabId: number, cwd: string | undefined, host: HostClient | undefined) {
+  static commandsOf(tabId: number, cwd?: string, host?: HostClient) {
     const known = TabClaude.claudes.get(tabId)?.slashCommands;
     if (known) return Promise.resolve(known);
     return SlashCommandLookup.list(`commands${tabId}`, cwd, host, TabClaude.skillsFolderOf(tabId)).then((commands) => commands ?? []);
@@ -343,7 +343,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // TaskEditor), working in the folder cwd, on host when the task's project is on one, with no
   // skills installed in the session, as a new one has none (see TaskCustomizations). undefined
   // when claude couldn't say.
-  static customizationsForTask(cwd: string | undefined, host: HostClient | undefined): Promise<TaskCustomizations | undefined> {
+  static customizationsForTask(cwd?: string, host?: HostClient): Promise<TaskCustomizations | undefined> {
     return CustomizationsLookup.read(ClaudeStart.startForLookup('task-skills', cwd, host, TabClaude.taskSkillsFolder()));
   }
 
@@ -802,12 +802,12 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     this.backgroundTasks.read(message);
   }
 
-  turnStartedEarlier(model: string | undefined) {
+  turnStartedEarlier(model?: string) {
     this.model = model;
     this.started = true;
   }
 
-  usageReportedEarlier(info: RateLimitInfo | undefined) {
+  usageReportedEarlier(info?: RateLimitInfo) {
     this.usageLimits.reportedEarlier(info);
   }
 
@@ -917,7 +917,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
 
   // Keeps claude's latest report of how much of your plan is used (info), with when it
   // came, for the answers after it to carry (see answerOf).
-  usageReported(info: RateLimitInfo | undefined) {
+  usageReported(info?: RateLimitInfo) {
     this.usageLimits.reported(info);
   }
 
@@ -960,14 +960,14 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // claude has started a turn, on the model it names (model), in the permission mode it says
   // (permissionMode). Starting a turn, as taking in a message does (see messageTaken), is
   // claude starting on the rest, which no longer stalls (see stall).
-  turnStarted(model: string | undefined, permissionMode: string | undefined) {
+  turnStarted(model?: string, permissionMode?: string) {
     this.model = model;
     this.permissionModeChanged(permissionMode);
     this.started = true;
     clearTimeout(this.stall);
   }
 
-  permissionModeChanged(permissionMode: string | undefined) {
+  permissionModeChanged(permissionMode?: string) {
     if (typeof permissionMode === 'string') this.settings.modeChanged(permissionMode);
   }
 
@@ -977,7 +977,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     if (!this.current) this.rest();
   }
 
-  titleChanged(title: string | undefined) {
+  titleChanged(title?: string) {
     this.title = title;
   }
 
@@ -990,7 +990,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
 
   // claude has taken in the message with the ID id, as its echo of the message says,
   // which is claude starting on the rest (see turnStarted).
-  messageTaken(id: string | undefined) {
+  messageTaken(id?: string) {
     this.untaken.delete(id ?? '');
     clearTimeout(this.stall);
   }
@@ -1084,7 +1084,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
 
   // claude no longer needs the answer to its request with the ID id, so you're no longer
   // asked.
-  requestCancelled(id: string | undefined) {
+  requestCancelled(id?: string) {
     if (this.permissions.cancel(id ?? '')) this.showPermissions();
   }
 
