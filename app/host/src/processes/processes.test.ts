@@ -237,7 +237,7 @@ test('records how claude ended as its last event', async (t) => {
   const exit = Testing.exitOf(listener.events);
 
   // Then
-  const expected = { process: 'first', seq: listener.events.length, type: 'exit', code: 0 };
+  const expected = { process: 'first', seq: listener.events.length, type: 'exit', code: 0, signal: null };
   assert.deepEqual(exit, expected);
 });
 
@@ -629,7 +629,8 @@ test('says the code a process exited with', async (t) => {
   assert.equal(exit?.type === 'exit' && exit.code, 3);
 });
 
-test('says the signal that ended a process', async (t) => {
+// An app up to 1.8.0 names the signal only when the code is null.
+test('says the signal that ended a process, with null for its exit code', async (t) => {
   // Given
   const { processes, listener } = toKill(t);
 
@@ -640,7 +641,8 @@ test('says the signal that ended a process', async (t) => {
   const exit = Testing.exitOf(listener.events);
 
   // Then
-  assert.ok(exit?.type === 'exit' && exit.signal === 'SIGTERM', JSON.stringify(exit));
+  const expected = { process: 'killed', seq: listener.events.length, type: 'exit', code: null, signal: 'SIGTERM' };
+  assert.deepEqual(exit, expected);
 });
 
 test('rejects killing a process that has ended', async (t) => {
@@ -672,7 +674,7 @@ test('says when claude can’t start', async (t) => {
   const message = Protocol.isError(error) ? error.message : undefined;
   const expected = [
     { process: 'missing', seq: 1, type: 'error', message, code: 'ENOENT' },
-    { process: 'missing', seq: 2, type: 'exit' },
+    { process: 'missing', seq: 2, type: 'exit', code: null, signal: null },
   ];
   assert.deepEqual(listener.events, expected);
 });
@@ -793,7 +795,7 @@ test('catches a listener up on a process it lost, to its end', async (t) => {
   // Then
   const expected = [
     { process: 'lost', seq: 1, type: 'stdout', data: 'hi\n' },
-    { process: 'lost', seq: 2, type: 'exit', lost: true },
+    { process: 'lost', seq: 2, type: 'exit', lost: true, code: null, signal: null },
   ];
   assert.deepEqual(catchingUp.events, expected);
 });
