@@ -33,7 +33,7 @@ export class AskedQuestions {
   // The questions in what Claude called AskUserQuestion with (input), as the chat asks
   // them, each option with its preview when it has one; or undefined when it holds none
   // that can be asked: a question needs its text and an option needs its label.
-  static of(input: Record<string, unknown> | undefined): AskedQuestion[] | undefined {
+  static of(input?: Record<string, unknown>): AskedQuestion[] | undefined {
     const questions = Array.isArray(input?.questions) ? input.questions : [];
     const asked = questions.slice(0, AskedQuestions.MAX_QUESTIONS).flatMap((each) => {
       const question = AskedQuestions.questionOf(each);
@@ -44,7 +44,7 @@ export class AskedQuestions {
 
   // What a question's step keeps of what Claude called the tool with (input): the
   // questions without their previews, which only asking them needs.
-  static stepInput(input: Record<string, unknown> | undefined): Record<string, unknown> {
+  static stepInput(input?: Record<string, unknown>): Record<string, unknown> {
     const questions = AskedQuestions.of(input);
     if (!questions) return {};
     return {
@@ -58,7 +58,7 @@ export class AskedQuestions {
   // Your answers as claude reports them beside the call's result (details): what you
   // picked or typed for each question, by its text (answers), and the reply you wrote in
   // place of answering them (reply), when you did.
-  static answered(details: ToolUseResult | undefined): Pick<ToolStep, 'answers' | 'reply'> {
+  static answered(details?: ToolUseResult): Pick<ToolStep, 'answers' | 'reply'> {
     const answered: Pick<ToolStep, 'answers' | 'reply'> = {};
     const answers = details?.answers;
     if (answers && typeof answers === 'object' && !Array.isArray(answers)) {
