@@ -12,7 +12,7 @@ export class ToolSearchStepLabelInput extends StepLabelInput {
     this.names = ToolSearchStepLabelInput.toolsToLoad(given.text('query'));
   }
 
-  private static toolsToLoad(query: string | undefined) {
+  private static toolsToLoad(query?: string) {
     if (!query || !/^select:/i.test(query)) return [];
     return query
       .slice('select:'.length)

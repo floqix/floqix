@@ -25,13 +25,13 @@ export class SlashCommandList {
   // whose session works in folder, on the host with the ID hostId, or null for the local
   // machine, with skills installed (skills), made once for it, which draws the text box
   // again each time the commands change.
-  static useSlashCommandList(tabId: number, folder: string | undefined, hostId: number | null, skills: string[]): SlashCommandList {
+  static useSlashCommandList(tabId: number, hostId: number | null, skills: string[], folder?: string): SlashCommandList {
     const made = useRef<SlashCommandList | null>(null);
     made.current ??= new SlashCommandList();
     const list = made.current;
     ChangeNotifier.useChanges(list.changes);
     const skillsKey = skills.join('\n');
-    useEffect(() => list.readFor(tabId, folder, hostId), [tabId, folder, hostId, skillsKey]);
+    useEffect(() => list.readFor(tabId, hostId, folder), [tabId, folder, hostId, skillsKey]);
     useEffect(() => window.claude.onSlashCommands((changedTab, commands) => changedTab === tabId && list.change(commands)), [tabId]);
     return list;
   }
@@ -50,7 +50,7 @@ export class SlashCommandList {
 
   // Reads the commands for the chat of the tab with the ID tabId, in folder, on the host
   // with the ID hostId, once the text box has asked for them.
-  private readFor(tabId: number, folder: string | undefined, hostId: number | null) {
+  private readFor(tabId: number, hostId: number | null, folder?: string) {
     this.tabId = tabId;
     this.folder = folder;
     this.hostId = hostId;
@@ -61,7 +61,7 @@ export class SlashCommandList {
     const reading = {};
     this.reading = reading;
     window.claude
-      .slashCommands(this.tabId, this.folder, this.hostId)
+      .slashCommands(this.tabId, this.hostId, this.folder)
       .then((commands) => {
         if (this.reading === reading) this.change(commands);
       })

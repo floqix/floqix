@@ -1,7 +1,7 @@
 // Partly adapted from the reference design's grouping of a turn's tool calls into runs,
 // and which of them stay in view once it's done (TurnItems.of and TurnItems.staysInView
 // below); see THIRD_PARTY_NOTICES.md. Modified from the original: written for the steps
-// this app keeps (see src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts); and, as the
+// this app keeps (see src/components/claude-input/lib/tab-claude-manager/tab-claude/claude-steps/claudeSteps.main.ts); and, as the
 // Claude Code extension for VS Code shows them, as the user asked, a file Claude changes
 // kept out of the runs, on its own with its diff, and so is each subagent, with the steps
 // it takes, both staying in view once the turn is done, as does each command Claude runs

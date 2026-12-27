@@ -33,12 +33,12 @@ export class CustomizationStore {
   // The store of the page that calls it, for a task whose project is in folder, or undefined
   // for No project, on the host with the ID hostId, or null for the local machine, made once
   // for it, which draws the page again each time what Claude would have changes.
-  static useCustomizationStore(folder: string | undefined, hostId: number | null): CustomizationStore {
+  static useCustomizationStore(hostId: number | null, folder?: string): CustomizationStore {
     const made = useRef<CustomizationStore | null>(null);
     made.current ??= new CustomizationStore();
     const store = made.current;
     ChangeNotifier.useChanges(store.changes);
-    useEffect(() => store.readFor(folder, hostId), [store, folder, hostId]);
+    useEffect(() => store.readFor(hostId, folder), [store, folder, hostId]);
     return store;
   }
 
@@ -71,7 +71,7 @@ export class CustomizationStore {
     this.read();
   };
 
-  private readFor(folder: string | undefined, hostId: number | null) {
+  private readFor(hostId: number | null, folder?: string) {
     this.folder = folder;
     this.hostId = hostId;
     this.change(CustomizationStore.known.get(this.key()) ?? 'loading');
@@ -83,7 +83,7 @@ export class CustomizationStore {
     const key = this.key();
     this.reading = reading;
     window.skills
-      .forTask(this.folder, this.hostId)
+      .forTask(this.hostId, this.folder)
       .then((customizations) => {
         if (customizations) CustomizationStore.known.set(key, customizations);
         if (this.reading === reading) this.change(CustomizationStore.known.get(key) ?? 'unreadable');

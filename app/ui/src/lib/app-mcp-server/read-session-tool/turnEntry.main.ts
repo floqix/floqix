@@ -34,7 +34,7 @@ export class TurnEntry {
 
   // A call of a tool, in words, with how it ended, unless it did what it was called for (see
   // ToolCallWords).
-  static call(text: string, state: string | undefined) {
+  static call(text: string, state?: string) {
     return new TurnEntry('call', 'tool', text, state === undefined ? {} : { state });
   }
 

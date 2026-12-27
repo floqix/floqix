@@ -36,7 +36,7 @@ export class QueueReorder {
   // it's moved (y, undefined while it isn't), its transition as the others slide aside,
   // and whether it's the row being dragged (dragged). It moves only up and down, and the
   // row being dragged follows the pointer at once.
-  static rowStyle(y: number | undefined, transition: string | undefined, dragged: boolean): CSSProperties {
+  static rowStyle(dragged: boolean, y?: number, transition?: string): CSSProperties {
     return {
       transform: y === undefined ? undefined : `translate3d(0, ${Math.round(y)}px, 0)`,
       transition: dragged ? undefined : transition,

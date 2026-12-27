@@ -1,7 +1,7 @@
 // Adapted from the reference design's words for a run of tool calls; see
 // THIRD_PARTY_NOTICES.md. Modified from the original: written for Claude Code's own tools
 // and the steps this app keeps (see
-// src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts).
+// src/components/claude-input/lib/tab-claude-manager/tab-claude/claude-steps/claudeSteps.main.ts).
 import { StepLabels } from '@/components/claude-input/components/message-list/lib/step-labels/stepLabels';
 import type { ToolStep } from '@/lib/bridge';
 

@@ -26,7 +26,7 @@ export class PortProbe {
   }
 
   // What an error connecting to the host, by its code, says is there.
-  private static answerOf(code: string | undefined): PortAnswer {
+  private static answerOf(code?: string): PortAnswer {
     if (code === 'ECONNREFUSED') return 'port-closed';
     return code === 'ENOTFOUND' || code === 'EAI_AGAIN' ? 'unresolved' : 'no-answer';
   }

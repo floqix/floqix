@@ -6,13 +6,13 @@
 import os from 'node:os';
 import { Bridge } from '../../../../../../lib/bridge/bridge.main.ts';
 import { BusyMeasures } from '../../../../../../lib/busy-measures/busyMeasures.main.ts';
-import { TabClaude } from '../../../../lib/tab-claude/tabClaude.main.ts';
+import { TabClaudeManager } from '../../../../lib/tab-claude-manager/tabClaudeManager.main.ts';
 
 // A session's usage while it has no claude running.
 const NOTHING = { processes: 0, cpu: 0, memory: 0 };
 
 Bridge.handle('performance:read-session', async (_event, tabId) => {
-  const pid = TabClaude.of(tabId)?.pid();
+  const pid = TabClaudeManager.of(tabId)?.pid();
   const claudes = pid === undefined ? [] : [pid];
   await BusyMeasures.keepMeasuring(claudes);
   const measured = await BusyMeasures.claudeProcesses(claudes);

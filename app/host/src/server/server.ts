@@ -42,7 +42,7 @@ export class Server {
   ) {
     if (await Server.answers(socketPath)) throw new Error(`A host server is running at ${socketPath} already.`);
     Server.removeOldSocketFile(socketPath);
-    const server = net.createServer((socket) => new Connection(socket, socket, processes, log, pairing, kind, version, health, update, busEvents));
+    const server = net.createServer((socket) => new Connection(socket, socket, processes, log, { kind, version, pairing, health, update, busEvents }));
     await Server.startListening(server, socketPath);
     return server;
   }

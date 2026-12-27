@@ -6,7 +6,7 @@ import { RequestOutput } from '../requestOutput.ts';
 export class BusEventsRequestOutput extends RequestOutput {
   readonly result: Requests['busEvents']['result'];
 
-  constructor(list: BusEventList | undefined) {
+  constructor(list?: BusEventList) {
     super();
     this.result = list ? { list } : {};
   }

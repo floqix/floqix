@@ -28,11 +28,11 @@ export class PrintingTurn {
     this.lines = lines.map((each) => ({ ...each, printed: false }));
     this.print = print;
     this.onPrinted = onPrinted;
-    this.printRest(undefined, 0);
+    this.printRest(0);
   }
 
   // Whether the turn waits on the app's answer to the request with the ID id.
-  waitsOn(id: string | undefined) {
+  waitsOn(id?: string) {
     return id !== undefined && this.waitingOn.has(id);
   }
 
@@ -47,8 +47,8 @@ export class PrintingTurn {
   // rest of the turn, each line as long after now as it came after the requests.
   answered(id: string) {
     this.waitingOn.delete(id);
-    this.printRest(id, this.askedAt);
-    if (this.waitingOn.size === 0) this.printRest(undefined, this.askedAt);
+    this.printRest(this.askedAt, id);
+    if (this.waitingOn.size === 0) this.printRest(this.askedAt);
   }
 
   // Stops the turn, so no more of it comes.
@@ -69,7 +69,7 @@ export class PrintingTurn {
   // Has each line that comes after the app's answer to the request with the ID after, or
   // with none, each of the turn's own lines, printed at its time, less passed, which has
   // passed already, but for those that have been printed.
-  private printRest(after: string | undefined, passed: number) {
+  private printRest(passed: number, after?: string) {
     const rest = this.lines.filter((each) => !each.printed && each.after === after);
     this.cancelTimers(rest);
     for (const each of rest) each.timer = setTimeout(() => this.printLine(each), Math.max(0, each.at - passed));

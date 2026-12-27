@@ -1,6 +1,6 @@
 // Adapted from the reference design's run of tool calls; see THIRD_PARTY_NOTICES.md.
 // Modified from the original: written for Claude Code's own tools and the steps this app
-// keeps (see src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts),
+// keeps (see src/components/claude-input/lib/tab-claude-manager/tab-claude/claude-steps/claudeSteps.main.ts),
 // with icons from our set, and without the groups of similar calls inside an open run,
 // subagents' steps, or repeated commands drawn as one row.
 

@@ -49,7 +49,7 @@ export class TextBoxContents {
   // A box with what its chat kept (kept), or empty, in the mode, and with the model and
   // effort level, last picked. What came back into it before is in there already
   // (takenBackId), and so is the mode it took last (switchedModeId).
-  constructor(kept: Draft | undefined, takenBackId: number | null, switchedModeId: string | null) {
+  constructor(takenBackId: number | null, switchedModeId: string | null, kept?: Draft) {
     this.now = { text: kept?.text ?? '', files: kept?.files ?? [], ...NextMessagePicks.of(kept) };
     this.takenBackId = takenBackId;
     this.switchedModeId = switchedModeId;
@@ -71,7 +71,7 @@ export class TextBoxContents {
     // Where the box keeps what's in it.
     const sessionStore = SessionStore.useSessionStore();
     const made = useRef<TextBoxContents | null>(null);
-    made.current ??= new TextBoxContents(sessionStore.kept(tabId, 'draft'), takenBack?.id ?? null, switchedMode?.id ?? null);
+    made.current ??= new TextBoxContents(takenBack?.id ?? null, switchedMode?.id ?? null, sessionStore.kept(tabId, 'draft'));
     const contents = made.current;
     const now = ChangeNotifier.useValue(contents.changes, () => contents.now);
     const editingId = editing?.id ?? null;

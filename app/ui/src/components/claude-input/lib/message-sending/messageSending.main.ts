@@ -17,7 +17,7 @@ import type { ChatPage } from '../chat-page/chatPage.main.ts';
 import { ModelPicks } from '../modelPicks.main.ts';
 import { PageInput } from '../pageInput.main.ts';
 import { SessionFolder } from '../sessionFolder.main.ts';
-import { TabClaude } from '../tab-claude/tabClaude.main.ts';
+import { TabClaudeManager } from '../tab-claude-manager/tabClaudeManager.main.ts';
 import { AskRequestCheck } from './askRequestCheck.main.ts';
 import { ForkNote } from './forkNote.main.ts';
 
@@ -50,7 +50,7 @@ export class MessageSending {
   //
   // The message goes on in the session of the chat's last answer (sessionId), in the chat's
   // folder (cwd), or starts one, a fork's own from where it forks (forkFrom; see
-  // TabClaude.ask). A fork's first message also tells its Claude about the folders its
+  // TabClaudeManager.ask). A fork's first message also tells its Claude about the folders its
   // conversation worked in before (formerFolders; see ForkNote). The prompt goes in on stdin,
   // so no shell or quoting is involved.
   //
@@ -78,7 +78,7 @@ export class MessageSending {
       content = await MessageSending.messageContent(prompt, files, host !== undefined);
       // A fork's first message tells its Claude where it works now (see
       // ForkNote).
-      if (forkFrom && !sessionId) content = ForkNote.withNote(content, prompt, ForkNote.of(cwd, request.formerFolders ?? []));
+      if (forkFrom && !sessionId) content = ForkNote.withNote(content, prompt, ForkNote.of(request.formerFolders ?? [], cwd));
       // Made now, so files on a message steered in later can be read in this run too.
       await fs.promises.mkdir(Attachments.FOLDER, { recursive: true });
     } catch (error) {
@@ -98,7 +98,7 @@ export class MessageSending {
     if (!Attachments.filesAreValid(files)) return { error: "The app couldn't tell which files were attached." };
     let content: MessageContent;
     try {
-      content = await MessageSending.messageContent(prompt, files, TabClaude.of(run.page.tabId)?.onHost() ?? false);
+      content = await MessageSending.messageContent(prompt, files, TabClaudeManager.of(run.page.tabId)?.onHost() ?? false);
     } catch (error) {
       // What messageContent rejects with is always an Error.
       return { error: (error as Error).message };
