@@ -2,12 +2,12 @@
 // (conversation.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Answer, AnswerContent, ChatMessage, ForkPoint, Step } from '../../../lib/bridge.ts';
+import type { Answer, AnswerContent, ChatMessage, ForkPoint, ToolStep } from '../../../lib/bridge.ts';
 import { Conversation } from './conversation.ts';
 
 const FORK_POINT: ForkPoint = { sessionId: '5d0c4bb3-6a9e-4c1e-9f57-2f1f6c0a7e21', at: 'end-1' };
 
-const READ: Step = { id: 'read', type: 'tool', tool: 'Read', kind: 'tool', status: 'done', input: { file_path: 'notes.txt' } };
+const READ: ToolStep = { id: 'read', type: 'tool', tool: 'Read', kind: 'tool', status: 'done', input: { file_path: 'notes.txt' } };
 
 // The answer with the ID id, which says content, the run's last unless final says not,
 // after a second's work.

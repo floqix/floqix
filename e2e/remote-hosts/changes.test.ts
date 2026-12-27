@@ -14,7 +14,7 @@ const TIMEOUT = 300_000;
 // Each kind of host, with a file in the folder that Claude works in there.
 const HOSTS = [
   { a: 'an SSH host', kind: SshTestHost, file: '/home/dev/code/site/rota.md' },
-  { a: 'a container', kind: ContainerTestHost, file: '/workspace/rota.md' },
+  { a: 'a container', kind: ContainerTestHost, file: '/home/claude/rota.md' },
 ];
 
 const MESSAGE = 'Water beds 9 to 16 on Sundays';
