@@ -26,7 +26,7 @@ export class IndicatorPopIn {
   // popping in. It looks before the window paints, so an indicator that comes pops in
   // from its first frame.
   static useIndicatorPopIn(state: SessionState) {
-    const made = useRef<IndicatorPopIn | null>(null);
+    const made = useRef<IndicatorPopIn>(null);
     made.current ??= new IndicatorPopIn(state);
     const popIn = made.current;
     ChangeNotifier.useChanges(popIn.changes);
