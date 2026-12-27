@@ -47,10 +47,6 @@ const EFFORT_PICKER = { selector: 'button', pattern: /^Effort: / };
 // The line over each of Claude's answers, a fold when it took steps on the way.
 const WORKED_FOR = { pattern: /^Worked for \d+s$/ };
 
-// How long Claude worked, which, in the mock claude's own turn, is the mock's, and in a
-// turn you stopped, takes in how long the test took to stop it.
-const WORKED_TIME = { pattern: /^\d+s$/, within: WORKED_FOR };
-
 // A turn in which Claude answers text at once.
 function answering(text: string) {
   return new Turn().thinking().reply(text).lines;
@@ -110,7 +106,7 @@ test("a message gets Claude's reply, under how long Claude worked, and the sessi
 
   // Then
   // How long the mock took is its own, five seconds or six.
-  Screenshots.check({ 'chat-reply': await app.screenshot({ mask: [WORKED_TIME], crops: [{ component: 'claude-input', name: 'conversation', of: [CHAT] }, { component: 'claude-input/components/message-list', name: 'reply', of: [CONVERSATION] }, { component: 'claude-input/components/message-list/components/turn/components/reply-actions', name: 'under-a-reply', of: [LAST_COPY, LAST_FORK] }, { component: 'claude-input/components/message-list/components/last-prompt-bar', name: 'one-message', of: [LAST_PROMPT_BAR] }, { component: 'claude-input/components/text-box', name: 'send-button-nothing-to-send', of: [SEND_BUTTON] }, { component: 'claude-input/components/text-box', name: 'mic-button', of: [{ name: 'Dictate your prompt' }] }, { component: 'claude-input/components/text-box/components/model-picker', name: 'closed', of: [MODEL_PICKER] }, { component: 'claude-input/components/text-box/components/effort-picker', name: 'closed-max-warning', of: [EFFORT_PICKER] }, { component: 'common/copy-button', name: 'idle', of: [{ selector: 'button', name: 'Copy message as Markdown' }] }] }) });
+  Screenshots.check({ 'chat-reply': await app.screenshot({ crops: [{ component: 'claude-input', name: 'conversation', of: [CHAT] }, { component: 'claude-input/components/message-list', name: 'reply', of: [CONVERSATION] }, { component: 'claude-input/components/message-list/components/turn/components/reply-actions', name: 'under-a-reply', of: [LAST_COPY, LAST_FORK] }, { component: 'claude-input/components/message-list/components/last-prompt-bar', name: 'one-message', of: [LAST_PROMPT_BAR] }, { component: 'claude-input/components/text-box', name: 'send-button-nothing-to-send', of: [SEND_BUTTON] }, { component: 'claude-input/components/text-box', name: 'mic-button', of: [{ name: 'Dictate your prompt' }] }, { component: 'claude-input/components/text-box/components/model-picker', name: 'closed', of: [MODEL_PICKER] }, { component: 'claude-input/components/text-box/components/effort-picker', name: 'closed-max-warning', of: [EFFORT_PICKER] }, { component: 'common/copy-button', name: 'idle', of: [{ selector: 'button', name: 'Copy message as Markdown' }] }] }) });
 });
 
 test('the steps Claude took open under how long it worked, each onto what it did', { timeout: TIMEOUT }, async (t) => {
@@ -125,7 +121,7 @@ test('the steps Claude took open under how long it worked, each onto what it did
   await app.find({ pattern: /The garden committee meets on the first Saturday/ });
 
   // Then
-  Screenshots.check({ 'chat-steps': await app.screenshot({ mask: [WORKED_TIME], crops: [{ component: 'claude-input/components/message-list', name: 'steps-open', of: [CONVERSATION] }, { component: 'claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row', name: 'tool-open', of: [{ selector: 'div.min-w-0.max-w-full:has(> button[aria-expanded="true"])', pattern: /^Read notes\.txt/ }] }] }) });
+  Screenshots.check({ 'chat-steps': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list', name: 'steps-open', of: [CONVERSATION] }, { component: 'claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row', name: 'tool-open', of: [{ selector: 'div.min-w-0.max-w-full:has(> button[aria-expanded="true"])', pattern: /^Read notes\.txt/ }] }] }) });
 });
 
 test('Escape stops Claude, and the turn says it was interrupted', { timeout: TIMEOUT }, async (t) => {
@@ -137,7 +133,7 @@ test('Escape stops Claude, and the turn says it was interrupted', { timeout: TIM
   await app.find({ name: 'You stopped Claude' });
 
   // Then
-  Screenshots.check({ 'chat-stopped': await app.screenshot({ mask: [WORKED_TIME], crops: [{ component: 'claude-input/components/message-list/components/turn', name: 'turn-stopped', of: [{ name: 'You stopped Claude' }, LAST_ROLL_BACK, LAST_FORK] }, { component: 'claude-input/components/message-list/components/turn/components/reply-actions', name: 'after-a-stop', of: [LAST_ROLL_BACK, LAST_FORK] }] }) });
+  Screenshots.check({ 'chat-stopped': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn', name: 'turn-stopped', of: [{ name: 'You stopped Claude' }, LAST_ROLL_BACK, LAST_FORK] }, { component: 'claude-input/components/message-list/components/turn/components/reply-actions', name: 'after-a-stop', of: [LAST_ROLL_BACK, LAST_FORK] }] }) });
 });
 
 test('Ctrl+C stops Claude as Escape does', { timeout: TIMEOUT }, async (t) => {
@@ -149,7 +145,7 @@ test('Ctrl+C stops Claude as Escape does', { timeout: TIMEOUT }, async (t) => {
   await app.find({ name: 'You stopped Claude' });
 
   // Then
-  Screenshots.check({ 'chat-stopped': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'chat-stopped': await app.screenshot() });
 });
 
 test('a queued message steered into the turn under way is answered right after it', { timeout: TIMEOUT }, async (t) => {

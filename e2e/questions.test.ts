@@ -22,9 +22,6 @@ const CHAT = { selector: '[data-chat]' };
 // dots beat, and its timer counts.
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
-// How long Claude worked, once it has, which takes in how long the test took to answer.
-const WORKED_TIME = { pattern: /^\d+s$/, within: { pattern: /^Worked for \d+s$/ } };
-
 // The questions Claude asks: one with an option it recommends, one whose options have
 // previews, and one where you may pick more than one.
 const QUESTIONS = [
@@ -183,7 +180,7 @@ test('Send answers gives Claude your answers, which stay in the conversation und
   await app.find({ name: 'Vegetable beds, Herb spiral' });
 
   // Then
-  Screenshots.check({ 'questions-answered': await app.screenshot({ mask: [WORKED_TIME], crops: [{ component: 'claude-input/components/message-list/components/question-step', name: 'answered', of: [{ selector: 'button', name: 'Answered 3 questions' }, { selector: 'dl' }] }, { component: 'claude-input/components/message-list/components/question-step/components/answered-questions', name: 'answered-open', of: [{ selector: 'button', name: 'Answered 3 questions' }, { selector: 'dl' }] }] }) });
+  Screenshots.check({ 'questions-answered': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/question-step', name: 'answered', of: [{ selector: 'button', name: 'Answered 3 questions' }, { selector: 'dl' }] }, { component: 'claude-input/components/message-list/components/question-step/components/answered-questions', name: 'answered-open', of: [{ selector: 'button', name: 'Answered 3 questions' }, { selector: 'dl' }] }] }) });
 });
 
 test('a message sent from the text box while Claude asks answers its questions in your own words', { timeout: TIMEOUT }, async (t) => {
@@ -196,7 +193,7 @@ test('a message sent from the text box while Claude asks answers its questions i
   await app.find({ name: "I'll put a list on the noticeboard." });
 
   // Then
-  Screenshots.check({ 'questions-replied': await app.screenshot({ mask: [WORKED_TIME], crops: [{ component: 'claude-input/components/message-list/components/question-step/components/answered-questions', name: 'own-words', of: [{ name: 'Answered in your own words' }, { selector: 'p', name: 'Neither, put a list on the noticeboard.' }] }] }) });
+  Screenshots.check({ 'questions-replied': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/question-step/components/answered-questions', name: 'own-words', of: [{ name: 'Answered in your own words' }, { selector: 'p', name: 'Neither, put a list on the noticeboard.' }] }] }) });
 });
 
 test("Skip tells Claude you'd rather not answer, and stops it", { timeout: TIMEOUT }, async (t) => {
@@ -209,5 +206,5 @@ test("Skip tells Claude you'd rather not answer, and stops it", { timeout: TIMEO
   await app.find({ name: 'You stopped Claude' });
 
   // Then
-  Screenshots.check({ 'questions-skipped': await app.screenshot({ mask: [WORKED_TIME], crops: [{ component: 'claude-input/components/message-list/components/question-step/components/answered-questions', name: 'skipped', of: [{ selector: 'button', pattern: /^Skipped 3 questions/ }] }] }) });
+  Screenshots.check({ 'questions-skipped': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/question-step/components/answered-questions', name: 'skipped', of: [{ selector: 'button', pattern: /^Skipped 3 questions/ }] }] }) });
 });

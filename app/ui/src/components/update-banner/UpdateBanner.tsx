@@ -48,7 +48,6 @@ export function UpdateBanner() {
     <>
       <Banner
         icon={<ArrowUpCircle size={16} aria-hidden="true" />}
-        tone="news"
         actions={
           <>
             <button
@@ -58,7 +57,7 @@ export function UpdateBanner() {
             >
               What's new
             </button>
-            <UpdateButton release={offered} label="Update" size="small" emphasis="primary" />
+            <UpdateButton release={offered} label="Update" small />
           </>
         }
         closeTooltip="Don't show this update again"

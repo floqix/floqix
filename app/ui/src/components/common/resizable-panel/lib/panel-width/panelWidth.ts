@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type createRef, type PointerEvent } from 'react';
 import { EdgeDrag } from '@/components/common/lib/edgeDrag';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import type { PanelSizing } from './PanelSizing';
@@ -15,16 +15,16 @@ type Drawn = { widths: ReadonlyMap<string, number>; resizing: boolean };
 // PanelWidth keeps one panel's, made for it by usePanelWidth.
 export class PanelWidth {
   // The panel's element, and how it's sized and how wide its parent is, as it last drew.
-  private readonly panel: RefObject<HTMLDivElement | null>;
+  private readonly panel: ReturnType<typeof createRef<HTMLDivElement>>;
   private sizing: PanelSizing;
-  private room: number | null = null;
+  private room?: number;
   // The widths set and whether the edge is being dragged, the drag under way, and what has
   // the panel drawn again when either changes.
   private drawn: Drawn = { widths: new Map(), resizing: false };
-  private drag: EdgeDrag | null = null;
+  private drag?: EdgeDrag;
   private readonly changes = new ChangeNotifier();
 
-  private constructor(panel: RefObject<HTMLDivElement | null>, sizing: PanelSizing) {
+  private constructor(panel: ReturnType<typeof createRef<HTMLDivElement>>, sizing: PanelSizing) {
     this.panel = panel;
     this.sizing = sizing;
   }
@@ -32,8 +32,8 @@ export class PanelWidth {
   // The width of the panel drawn in panel, sized as sizing says (see PanelSizing), for
   // the ResizablePanel that calls it, made once for it, which draws the panel again each
   // time the width set changes, or a drag of its edge starts or ends.
-  static usePanelWidth(panel: RefObject<HTMLDivElement | null>, sizing: PanelSizing) {
-    const made = useRef<PanelWidth | null>(null);
+  static usePanelWidth(panel: ReturnType<typeof createRef<HTMLDivElement>>, sizing: PanelSizing) {
+    const made = useRef<PanelWidth>(null);
     made.current ??= new PanelWidth(panel, sizing);
     const width = made.current;
     ChangeNotifier.useChanges(width.changes);
@@ -46,7 +46,7 @@ export class PanelWidth {
   shown() {
     const { roomBeside, covering } = this.sizing;
     const width = this.widthSet();
-    if (this.room === null) return width;
+    if (this.room === undefined) return width;
     if (covering) return this.room;
     return roomBeside === undefined ? width : this.clamp(this.room - roomBeside, width);
   }
@@ -84,7 +84,7 @@ export class PanelWidth {
   endDrag() {
     const ended = this.drag;
     if (!ended) return;
-    this.drag = null;
+    this.drag = undefined;
     const set = ended.end();
     if (set !== undefined) PanelWidth.save(this.sizing.storageKey, set);
     this.change({ resizing: false });
@@ -97,10 +97,10 @@ export class PanelWidth {
     PanelWidth.save(storageKey, defaultWidth);
   }
 
-  // How wide the panel's parent is, or null until it's measured: measured before the window
+  // How wide the panel's parent is, once it's measured: measured before the window
   // paints, and again as it changes, while the panel's width depends on it (needed).
-  private static useRoom(panel: RefObject<HTMLDivElement | null>, needed: boolean) {
-    const [room, setRoom] = useState<number | null>(null);
+  private static useRoom(panel: ReturnType<typeof createRef<HTMLDivElement>>, needed: boolean) {
+    const [room, setRoom] = useState<number>();
     useLayoutEffect(() => {
       const parent = panel.current?.parentElement;
       if (!parent || !needed) return;
@@ -118,7 +118,7 @@ export class PanelWidth {
   }
 
   // How the panel is sized, and how wide its parent is, as it draws now.
-  private drawWith(sizing: PanelSizing, room: number | null) {
+  private drawWith(sizing: PanelSizing, room?: number) {
     this.sizing = sizing;
     this.room = room;
   }

@@ -54,9 +54,6 @@ const BESIDE = 1100;
 // dots beat, a band of light sweeps its words, and its timer counts.
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
-// How long Claude worked, once it has, which takes in how long the test took to answer.
-const WORKED_TIME = { pattern: /^\d+s$/, within: { pattern: /^Worked for \d+s$/ } };
-
 // The side panel, for what the permission prompt in the chat has too.
 const SIDE_PANEL = { selector: 'aside[aria-label="Side panel"]' };
 
@@ -240,7 +237,7 @@ test("once you've answered, the change stays there with your answer", { timeout:
   await app.find({ name: REPLY });
 
   // Then
-  Screenshots.check({ 'changes-allowed': await app.screenshot({ mask: [WORKED_TIME], crops: [{ component: 'claude-input', name: 'diff-long', of: [DIFF] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'allowed', of: [SIDE_PANEL] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'answer-note-allowed', of: [ANSWER_NOTE] }] }) });
+  Screenshots.check({ 'changes-allowed': await app.screenshot({ crops: [{ component: 'claude-input', name: 'diff-long', of: [DIFF] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'allowed', of: [SIDE_PANEL] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'answer-note-allowed', of: [ANSWER_NOTE] }] }) });
 });
 
 test('Escape in the diff denies the change, as on the prompt', { timeout: TIMEOUT }, async (t) => {
@@ -252,7 +249,7 @@ test('Escape in the diff denies the change, as on the prompt', { timeout: TIMEOU
   await app.find({ name: 'You stopped Claude' });
 
   // Then
-  Screenshots.check({ 'changes-denied': await app.screenshot({ mask: [WORKED_TIME], crops: [{ component: 'claude-input/components/message-list/components/turn-steps', name: 'write-step-stopped', of: [{ selector: 'div.flex-col:has(> div > svg + span)', pattern: /^Writing rota\.md/, within: CONVERSATION }] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'denied', of: [SIDE_PANEL] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'answer-note-denied', of: [ANSWER_NOTE] }] }) });
+  Screenshots.check({ 'changes-denied': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn-steps', name: 'write-step-stopped', of: [{ selector: 'div.flex-col:has(> div > svg + span)', pattern: /^Writing rota\.md/, within: CONVERSATION }] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'denied', of: [SIDE_PANEL] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'answer-note-denied', of: [ANSWER_NOTE] }] }) });
 });
 
 test("once you've stopped Claude without answering, the change stays there as Stopped", { timeout: TIMEOUT }, async (t) => {
@@ -267,7 +264,7 @@ test("once you've stopped Claude without answering, the change stays there as St
   await app.find({ name: 'You stopped Claude' });
 
   // Then
-  Screenshots.check({ 'changes-stopped': await app.screenshot({ mask: [WORKED_TIME], crops: [{ component: 'claude-input/components/proposed-diff', name: 'uncompared-file-in-panel', of: [PANEL_DIFF] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'stopped', of: [SIDE_PANEL] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'answer-note-stopped', of: [ANSWER_NOTE] }] }) });
+  Screenshots.check({ 'changes-stopped': await app.screenshot({ crops: [{ component: 'claude-input/components/proposed-diff', name: 'uncompared-file-in-panel', of: [PANEL_DIFF] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'stopped', of: [SIDE_PANEL] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'answer-note-stopped', of: [ANSWER_NOTE] }] }) });
 });
 
 test('the next change comes in its place, and a commit reported meanwhile only marks Artifacts', { timeout: TIMEOUT }, async (t) => {
@@ -317,7 +314,7 @@ test('your answer there gives the chat back', { timeout: TIMEOUT }, async (t) =>
   await app.find({ name: REPLY });
 
   // Then
-  Screenshots.check({ 'changes-narrow-allowed': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'changes-narrow-allowed': await app.screenshot() });
 });
 
 test('Escape there gives the chat back without an answer', { timeout: TIMEOUT }, async (t) => {
