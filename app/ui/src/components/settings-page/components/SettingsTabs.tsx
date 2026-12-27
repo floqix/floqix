@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowUpCircle, ChartPie, CodeCircle, Key } from '@mynaui/icons-react';
-import type { SettingsTab } from '../SettingsPage';
+import type { SettingsTab } from '@/lib/settings-tabs/settingsTab';
+import { SettingsPageTabs } from '@/lib/settings-tabs/settingsPageTabs';
 
 // The Settings page's tabs, listed down its left: Updates, Usage, Project access and In
 // development, the one open (open) selected. A click on a tab opens it through onOpen.
@@ -14,25 +15,25 @@ export function SettingsTabs({ open, onOpen }: SettingsTabsProps) {
   return (
     <nav aria-label="Settings" className="flex flex-col gap-0.5">
       <TabButton
-        tab="updates"
+        tab={SettingsPageTabs.UPDATES}
         label="Updates"
         icon={<ArrowUpCircle size={14} aria-hidden="true" />}
-        open={open === 'updates'}
+        open={open === SettingsPageTabs.UPDATES}
         onOpen={onOpen}
       />
-      <TabButton tab="usage" label="Usage" icon={<ChartPie size={14} aria-hidden="true" />} open={open === 'usage'} onOpen={onOpen} />
+      <TabButton tab={SettingsPageTabs.USAGE} label="Usage" icon={<ChartPie size={14} aria-hidden="true" />} open={open === SettingsPageTabs.USAGE} onOpen={onOpen} />
       <TabButton
-        tab="project-access"
+        tab={SettingsPageTabs.PROJECT_ACCESS}
         label="Project access"
         icon={<Key size={14} aria-hidden="true" />}
-        open={open === 'project-access'}
+        open={open === SettingsPageTabs.PROJECT_ACCESS}
         onOpen={onOpen}
       />
       <TabButton
-        tab="in-development"
+        tab={SettingsPageTabs.IN_DEVELOPMENT}
         label="In development"
         icon={<CodeCircle size={14} aria-hidden="true" />}
-        open={open === 'in-development'}
+        open={open === SettingsPageTabs.IN_DEVELOPMENT}
         onOpen={onOpen}
       />
     </nav>
