@@ -173,7 +173,7 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // Skills are installed in the session from the text box's + menu (see AddMenu), whose
 // Manage skills opens the Skills page (onOpenSkills). The chat keeps which skills are
 // installed, with the conversation, and Claude gets them as it's saved with them (see
-// TabClaude.installSkills). The usage-limit indicator under the text box opens Settings'
+// TabClaudeManager.installSkills). The usage-limit indicator under the text box opens Settings'
 // Usage tab (onOpenUsage; see UsageLimitIndicator).
 //
 // What Claude made in the chat and reported, its artifacts, such as the commits it made
@@ -196,7 +196,7 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // it had been started from that folder. Without one, it starts where the app did.
 //
 // A chat in a project on a host runs there (host): its claude runs on the host, in the
-// project's folder there (see TabClaude in lib/tab-claude/tabClaude.main.ts). While the
+// project's folder there (see TabClaude in lib/tab-claude-manager/tab-claude/tabClaude.main.ts). While the
 // app can't reach the host (see HostStatuses), a banner across the top of the chat says
 // so, with Retry (HostOfflineBanner), and the text box keeps what you write but won't
 // send it, saying when you can. A rollback there leaves the files as they are, as the app
@@ -578,7 +578,7 @@ export function ClaudeInput({
   // on the chat's host (see MessageToResend), now that it is, as account when claude names
   // one: as soon as the session may run (see goAgain), unless another message of yours waits
   // to.
-  function sendAgain(account: string | undefined) {
+  function sendAgain(account?: string) {
     if (!MessageToResend.in(messagesNow.current) || messageWaits || runIdNow.current !== null) return;
     setResend({ id: crypto.randomUUID(), account });
   }
@@ -602,9 +602,9 @@ export function ClaudeInput({
   // app, what you sent goes again by itself, as the card says, even while the tab is
   // hidden. In a chat that has reopened since you sent it, it would come out of nowhere, so
   // it goes once you ask instead (see SignInCard).
-  HostSignIns.useOnSignedIn(host?.id, (account) => {
+  HostSignIns.useOnSignedIn((account) => {
     if (messageToResend?.restored === false) sendAgain(account);
-  });
+  }, host?.id);
 
   // An answer from the run with the ID id (see Conversation), which goes into the
   // conversation once, however many times it comes. The run ends with its last (final).

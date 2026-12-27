@@ -81,7 +81,7 @@ if (review) {
   draw(<ReviewPage name={review} />);
 } else {
   sessionStore.load().then((saved) => {
-    const sessions = new Sessions(saved, sessionStore);
+    const sessions = new Sessions(sessionStore, saved);
     draw(
       <Sessions.Context value={sessions}>
         <MainPage saved={saved} />

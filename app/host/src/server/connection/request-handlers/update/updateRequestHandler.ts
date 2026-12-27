@@ -10,7 +10,7 @@ export class UpdateRequestHandler extends RequestHandler {
   private readonly update: HostServerUpdate | undefined;
 
   // On a server that updates itself (update), if it does.
-  constructor(update: HostServerUpdate | undefined) {
+  constructor(update?: HostServerUpdate) {
     super();
     this.update = update;
   }

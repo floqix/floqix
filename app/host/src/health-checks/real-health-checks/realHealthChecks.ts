@@ -14,7 +14,7 @@ export class RealHealthChecks extends HealthChecks {
 
   constructor({ dataDir, memory, claude = new RealClaudeCli() }: RealHealthChecksOptions) {
     super();
-    this.machine = new MachineChecks(dataDir, memory);
+    this.machine = new MachineChecks(memory, dataDir);
     this.authStatus = new AuthStatus(claude);
   }
 

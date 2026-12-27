@@ -197,14 +197,14 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
 
   // A folder on one machine means nothing on another, so it goes with the machine. added is
   // a host just added, which hosts doesn't have yet.
-  function pickMachine(next: number | undefined, added?: Host) {
+  function pickMachine(next?: number, added?: Host) {
     if (next === hostId) return;
     setHostId(next);
     setFolder(ProjectFolders.initialFor(added ?? hosts.find((each) => each.id === next)));
     setProblems(({ folder: _, ...rest }) => rest);
   }
 
-  function handlePick(next: number | undefined) {
+  function handlePick(next?: number) {
     pickMachine(next);
     goTo('project');
   }

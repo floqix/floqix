@@ -36,7 +36,7 @@ interface MachineListProps {
   hosts: Host[];
   canAddHost: boolean;
   firstRef?: Ref<HTMLButtonElement>;
-  onPick: (hostId: number | undefined) => void;
+  onPick: (hostId?: number) => void;
   onAddHost: () => void;
 }
 

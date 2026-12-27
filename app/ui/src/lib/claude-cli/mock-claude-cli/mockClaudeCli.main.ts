@@ -89,7 +89,7 @@ export class MockClaudeCli extends ClaudeCli {
   // it reads for each message, as claude does: by default, one of its own that's signed in.
   constructor(
     args: string[],
-    cwd: string | undefined,
+    cwd?: string,
     script: MockScript = { turns: [RecordedTurns.MESSAGES], outputs: {} },
     account: MockAccount = MockAccount.signedIn(),
   ) {

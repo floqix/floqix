@@ -24,7 +24,7 @@ test('a folder that is there on the host is taken as typed, without the spaces a
   const client = await connected(t);
 
   // When
-  const found = await HostFolder.check(client, '  /home/me/code/site ', 'build-box');
+  const found = await HostFolder.check('  /home/me/code/site ', 'build-box', client);
 
   // Then
   assert.deepEqual(found, { path: '/home/me/code/site' });
@@ -35,7 +35,7 @@ test("a folder that isn't there on the host says so", async (t) => {
   const client = await connected(t);
 
   // When
-  const found = await HostFolder.check(client, '/home/me/code/gone', 'build-box');
+  const found = await HostFolder.check('/home/me/code/gone', 'build-box', client);
 
   // Then
   assert.deepEqual(found, { error: "There's no folder at that path on build-box." });
@@ -46,7 +46,7 @@ test('a file on the host is not taken as a folder', async (t) => {
   const client = await connected(t);
 
   // When
-  const found = await HostFolder.check(client, '/home/me/code/notes.txt', 'build-box');
+  const found = await HostFolder.check('/home/me/code/notes.txt', 'build-box', client);
 
   // Then
   assert.deepEqual(found, { error: "That's a file, not a folder." });
@@ -57,7 +57,7 @@ test('a host server from before it could say takes the folder as typed', async (
   const client = await connected(t, true);
 
   // When
-  const found = await HostFolder.check(client, '/home/me/code/site', 'build-box');
+  const found = await HostFolder.check('/home/me/code/site', 'build-box', client);
 
   // Then
   assert.deepEqual(found, { path: '/home/me/code/site' });
@@ -69,7 +69,7 @@ test("a host the app can't reach, or no longer has, can't take the folder", asyn
   await client.close();
 
   // When
-  const found = await Promise.all([client, undefined].map((each) => HostFolder.check(each, '/home/me/code/site', 'build-box')));
+  const found = await Promise.all([client, undefined].map((each) => HostFolder.check('/home/me/code/site', 'build-box', each)));
 
   // Then
   const offline = { error: "The app can't reach build-box to see whether the folder is there. Try again once it's online." };
@@ -81,7 +81,7 @@ test('an empty folder asks for its absolute path on the host', async () => {
   const typed = '   ';
 
   // When
-  const found = await HostFolder.check(undefined, typed, 'build-box');
+  const found = await HostFolder.check(typed, 'build-box');
 
   // Then
   assert.deepEqual(found, { error: "Give the folder's absolute path on build-box." });
@@ -92,7 +92,7 @@ test("a path that doesn't start from / asks for the absolute path", async () => 
   const typed = 'code/site';
 
   // When
-  const found = await HostFolder.check(undefined, typed, 'build-box');
+  const found = await HostFolder.check(typed, 'build-box');
 
   // Then
   assert.deepEqual(found, { error: 'Give the absolute path to the folder, starting with /.' });

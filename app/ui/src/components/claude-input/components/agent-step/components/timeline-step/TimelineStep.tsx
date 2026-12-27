@@ -38,7 +38,7 @@ function dotState(step: Step, live: boolean) {
 // animation, so it keeps off the page's main thread (see LoopAnimation.useLoopAnimation).
 const BLINK: Keyframe[] = [{ opacity: 1 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }];
 
-// One entry (step, see src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts): the call that
+// One entry (step, see src/components/claude-input/lib/tab-claude-manager/tab-claude/claude-steps/claudeSteps.main.ts): the call that
 // started the subagent, or a step the subagent took. A tool call has its title (see
 // ToolTitle.of) on a 20px row, as a step's row in the conversation has it, then what came
 // of it under it, as the extension shows each tool (see Body), and then footer, when

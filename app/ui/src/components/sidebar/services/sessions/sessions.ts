@@ -170,7 +170,7 @@ export class Sessions {
 
   // The sessions the app opens with, from those it last closed with (saved), which are
   // saved to store as they change. Opening on a tab's chat marks it read (see above).
-  constructor(saved: SavedSessions | undefined, store: SessionStore) {
+  constructor(store: SessionStore, saved?: SavedSessions) {
     this.store = store;
     const keptTaskId = KeptPage.taskId();
     const opening = OpeningSessions.from(saved);

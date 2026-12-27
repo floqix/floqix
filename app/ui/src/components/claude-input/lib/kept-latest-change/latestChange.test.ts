@@ -32,7 +32,7 @@ test('the change that the permission prompt asks about waits for your answer', (
   const requests = [NOTES, GUIDE];
 
   // When
-  const latest = LatestChange.of(undefined, requests, new GivenAnswers());
+  const latest = LatestChange.of(requests, new GivenAnswers());
 
   // Then
   assert.deepEqual(latest, notes('waiting'));
@@ -43,7 +43,7 @@ test('it stays the same one while nothing about it has changed', () => {
   const latest = notes('waiting');
 
   // When
-  const next = LatestChange.of(latest, [NOTES], new GivenAnswers());
+  const next = LatestChange.of([NOTES], new GivenAnswers(), latest);
 
   // Then
   assert.equal(next, latest);
@@ -54,7 +54,7 @@ test('before Claude has asked about a change, there is none', () => {
   const requests = [BUILD];
 
   // When
-  const latest = LatestChange.of(undefined, requests, new GivenAnswers());
+  const latest = LatestChange.of(requests, new GivenAnswers());
 
   // Then
   assert.equal(latest, undefined);
@@ -65,7 +65,7 @@ test('the next change that the prompt asks about takes its place', () => {
   const latest = notes('allowed');
 
   // When
-  const next = LatestChange.of(latest, [GUIDE], new GivenAnswers());
+  const next = LatestChange.of([GUIDE], new GivenAnswers(), latest);
 
   // Then
   assert.deepEqual(next, { id: GUIDE.id, change: changeTo('guide.md'), state: 'waiting' });
@@ -76,7 +76,7 @@ test('one that waits behind a command comes only once the prompt asks about it',
   const latest = notes('allowed');
 
   // When
-  const next = LatestChange.of(latest, [BUILD, GUIDE], new GivenAnswers());
+  const next = LatestChange.of([BUILD, GUIDE], new GivenAnswers(), latest);
 
   // Then
   assert.equal(next, latest);
@@ -87,7 +87,7 @@ test('one behind a question comes at once, as the conversation asks the question
   const requests = [QUESTION, NOTES];
 
   // When
-  const latest = LatestChange.of(undefined, requests, new GivenAnswers());
+  const latest = LatestChange.of(requests, new GivenAnswers());
 
   // Then
   assert.deepEqual(latest, notes('waiting'));
@@ -99,10 +99,10 @@ test('an answer says what came of the change it was to, and of no other', () => 
 
   // When
   const answered = [
-    LatestChange.answered(latest, NOTES.id, 'allow')?.state,
-    LatestChange.answered(latest, NOTES.id, 'allow-session')?.state,
-    LatestChange.answered(latest, NOTES.id, 'deny')?.state,
-    LatestChange.answered(latest, BUILD.id, 'allow')?.state,
+    LatestChange.answered(NOTES.id, 'allow', latest)?.state,
+    LatestChange.answered(NOTES.id, 'allow-session', latest)?.state,
+    LatestChange.answered(NOTES.id, 'deny', latest)?.state,
+    LatestChange.answered(BUILD.id, 'allow', latest)?.state,
   ];
 
   // Then
@@ -114,8 +114,8 @@ test('a change you allowed stays so while your answer is on its way, and once cl
   const latest = notes('allowed');
 
   // When
-  const onItsWay = LatestChange.of(latest, [NOTES], ON_ITS_WAY);
-  const taken = LatestChange.of(onItsWay, [], ON_ITS_WAY);
+  const onItsWay = LatestChange.of([NOTES], ON_ITS_WAY, latest);
+  const taken = LatestChange.of([], ON_ITS_WAY, onItsWay);
 
   // Then
   assert.deepEqual([onItsWay?.state, taken?.state], ['allowed', 'allowed']);
@@ -126,7 +126,7 @@ test("a change whose answer couldn't go waits again", () => {
   const latest = notes('allowed');
 
   // When
-  const next = LatestChange.of(latest, [NOTES], ON_ITS_WAY.notSent(NOTES.id, 'Claude has stopped waiting.'));
+  const next = LatestChange.of([NOTES], ON_ITS_WAY.notSent(NOTES.id, 'Claude has stopped waiting.'), latest);
 
   // Then
   assert.deepEqual(next, notes('waiting'));
@@ -137,7 +137,7 @@ test('a change that Claude dropped before your answer is stopped', () => {
   const latest = notes('waiting');
 
   // When
-  const next = LatestChange.of(latest, [], new GivenAnswers());
+  const next = LatestChange.of([], new GivenAnswers(), latest);
 
   // Then
   assert.deepEqual(next, notes('stopped'));
@@ -148,7 +148,7 @@ test("a change you allowed stays so while your answer waits for the session's tu
   const latest = notes('allowed');
 
   // When
-  const next = LatestChange.of(latest, [NOTES], HELD);
+  const next = LatestChange.of([NOTES], HELD, latest);
 
   // Then
   assert.equal(next, latest);
@@ -159,7 +159,7 @@ test('a change that Claude dropped while your answer waited is stopped, as nothi
   const latest = notes('allowed');
 
   // When
-  const next = LatestChange.of(latest, [], HELD);
+  const next = LatestChange.of([], HELD, latest);
 
   // Then
   assert.deepEqual(next, notes('stopped'));

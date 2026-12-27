@@ -129,7 +129,7 @@ export class McpServers {
 
   // Why a server isn't connected, in claude's words, cut to PROBLEM_MAX: its error, or,
   // for a state the page doesn't know (known undefined), what claude called it.
-  private static problemOf(server: ClaudeMcpServer, known: McpServerStatus | undefined) {
+  private static problemOf(server: ClaudeMcpServer, known?: McpServerStatus) {
     if (typeof server.error === 'string' && server.error.trim()) {
       const error = server.error.trim();
       return error.length > McpServers.PROBLEM_MAX ? `${error.slice(0, McpServers.PROBLEM_MAX - 1)}…` : error;

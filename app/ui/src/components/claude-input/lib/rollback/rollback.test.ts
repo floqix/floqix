@@ -8,7 +8,7 @@ import { Rollback } from './rollback.ts';
 const SESSION = '098f1c0a-4483-4dca-9ac9-46470b514f0a';
 
 // A message you sent, which started the run runId, or was steered into a run as steerId.
-function sent(runId: string | undefined, steerId?: string): ChatMessage {
+function sent(runId?: string, steerId?: string): ChatMessage {
   return { role: 'user', text: 'Go on', at: 1, runId, steerId };
 }
 

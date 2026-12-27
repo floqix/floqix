@@ -32,7 +32,7 @@ export class RestoredChats {
   // Claude answered the message you'd sent, or else before Claude had finished, as on
   // work in the background; and, when messages waited in its queue, that they go once
   // Claude has answered your next message.
-  static messagesOf(chat: SavedChat | undefined): ChatMessage[] {
+  static messagesOf(chat?: SavedChat): ChatMessage[] {
     const messages = (chat?.messages ?? []).map((message) => ({ ...message, restored: true }));
     if (chat?.cutShort) {
       const cutOff = messages.at(-1)?.role === 'user' ? 'The app was closed before Claude answered.' : 'The app was closed before Claude had finished.';

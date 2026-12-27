@@ -10,9 +10,9 @@ import { LatestChange } from './latestChange';
 export class KeptLatestChange {
   // The change as of this render, or undefined while Claude hasn't asked about any.
   readonly now: AskedChange | undefined;
-  private readonly setLatest: (change: (latest: AskedChange | undefined) => AskedChange | undefined) => void;
+  private readonly setLatest: (change: (latest?: AskedChange) => AskedChange | undefined) => void;
 
-  private constructor(now: AskedChange | undefined, setLatest: KeptLatestChange['setLatest']) {
+  private constructor(setLatest: KeptLatestChange['setLatest'], now?: AskedChange) {
     this.now = now;
     this.setLatest = setLatest;
   }
@@ -23,18 +23,18 @@ export class KeptLatestChange {
   static useKeptLatestChange(tabId: number, requests: PermissionRequest[], givenAnswers: GivenAnswers, caughtUp: boolean) {
     const sessionStore = SessionStore.useSessionStore();
     const [latest, setLatest] = useState(() => sessionStore.kept(tabId, 'latestChange'));
-    const now = caughtUp ? LatestChange.of(latest, requests, givenAnswers) : latest;
+    const now = caughtUp ? LatestChange.of(requests, givenAnswers, latest) : latest;
     if (now !== latest) setLatest(now);
 
     useEffect(() => {
       if (now) sessionStore.keep(tabId, 'latestChange', now);
     }, [now]);
 
-    return new KeptLatestChange(now, setLatest);
+    return new KeptLatestChange(setLatest, now);
   }
 
   // Takes your answer (decision) to the request with the ID id, as you give it.
   answered(id: string, decision: PermissionDecision) {
-    this.setLatest((latest) => LatestChange.answered(latest, id, decision));
+    this.setLatest((latest) => LatestChange.answered(id, decision, latest));
   }
 }
