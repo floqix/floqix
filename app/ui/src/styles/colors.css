@@ -76,7 +76,7 @@
 
   /* The muted parts of a summary of Claude's thinking, such as a quote or a table's
      header: 64% of the chat's grey, as the summary is in that grey to start with.
-     In this repo: src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css. */
+     In this repo: src/components/reply-markdown/ReplyMarkdown.css. */
   --color-thinking-muted: color-mix(in oklch, var(--color-chat-muted) 64%, transparent);
 
   /* What a step acted on, after what it did: the file in "Read a.ts", at 65% of
@@ -178,7 +178,7 @@
 
   /* The band across the top of a table or a code block in a reply, and of the command
      that Add a container and Add a host have you run on a remote host.
-     In this repo: src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     In this repo: src/components/reply-markdown/ReplyMarkdown.css
      and src/components/CommandBox.tsx. */
   --color-block-header: color-mix(in oklab, var(--color-muted) 40%, transparent);
 
@@ -467,7 +467,7 @@
      green, numbers ochre, function names blue, types teal, and variables,
      properties and attributes red. Comments are muted-foreground.
      In this repo: ReplyMarkdown.css and codeHighlighter.ts, in
-     src/components/claude-input/components/message-list/components/reply-markdown/. */
+     src/components/reply-markdown/. */
   --color-code-keyword: #7b5799;
   --color-code-string: #2e6b3e;
   --color-code-number: #87660f;
