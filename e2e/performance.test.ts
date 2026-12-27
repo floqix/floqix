@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ProcessEventLostEvent } from '../app/host/src/bus-events/processEventLostEvent.ts';
-import { SessionStateChangedEvent, type SessionState } from '../app/host/src/bus-events/sessionStateChangedEvent.ts';
+import { SessionStateChangedEvent } from '../app/host/src/bus-events/sessionStateChangedEvent.ts';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
@@ -45,7 +45,7 @@ const WIDE = { width: 1200, height: 700 };
 
 // A turn that a session did on the morning of the test, in which Claude asked for your permission:
 // each state it was in, when that event came, in UTC, and how long it was on the event bus, in ms.
-const TURN: { state: SessionState; previous?: SessionState; at: string; for: number }[] = [
+const TURN: { state: string; previous?: string; at: string; for: number }[] = [
   { state: 'running', at: '09:12:40.118', for: 1 },
   { state: 'requires_action', previous: 'running', at: '09:13:05.402', for: 2 },
   { state: 'running', previous: 'requires_action', at: '09:13:21.950', for: 1 },

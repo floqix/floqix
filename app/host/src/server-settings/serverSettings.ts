@@ -3,7 +3,7 @@
 // UPDATE_CLAUDE and VERSION. What differs on an SSH host, packaging/ssh-host/floqix sets, and
 // on the local machine, the app. The tests set what each needs.
 import fs from 'node:fs';
-import { Protocol, type HostKind } from '../protocol.ts';
+import { Protocol } from '../protocol.ts';
 import { ShellWord } from './shellWord.ts';
 
 export class ServerSettings {
@@ -16,8 +16,9 @@ export class ServerSettings {
   // The program claude is given as its browser, when it isn't the container's.
   static readonly BROWSER = process.env.HOST_SERVER_BROWSER || undefined;
 
-  // What the server runs on, which it tells an app that expected the other (see Handshake).
-  static readonly KIND: HostKind = Protocol.HOST_KINDS.find((kind) => kind === process.env.HOST_SERVER_KIND) ?? 'container';
+  // What the server runs on, which it tells an app that expected the other (see Handshake):
+  // one of Protocol.HOST_KINDS, the container unless HOST_SERVER_KIND names another.
+  static readonly KIND = Protocol.HOST_KINDS.find((kind) => kind === process.env.HOST_SERVER_KIND) ?? 'container';
 
   // The host-server command, by its path, which setup runs again to authorize a key, and the
   // SSH server runs, to connect, as an app logs in.

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { FieldMenu } from '@/components/tasks-page/components/FieldMenu';
 import { PriorityIcon } from '@/components/tasks-page/components/PriorityIcon';
+import { FieldMenuLooks } from '@/components/tasks-page/lib/field-menu-look/fieldMenuLooks';
 import { TaskPriorities } from '@/lib/task-priority/taskPriorities';
 
 // A task's priority, picked from a menu (FieldMenu) of Urgent, High, Medium, Low and No
@@ -19,7 +20,7 @@ export function PriorityMenu({ label, priority, onChange, children }: PriorityMe
     <FieldMenu
       label={label}
       value={priority}
-      look="cell"
+      look={FieldMenuLooks.CELL}
       options={TaskPriorities.ALL.map((each) => ({ value: each.text, label: each.label, icon: <PriorityIcon priority={each} /> }))}
       onChange={onChange}
     >

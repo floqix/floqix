@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Folder, FolderOff } from '@mynaui/icons-react';
 import { FieldMenu } from '@/components/tasks-page/components/FieldMenu';
+import { FieldMenuLooks } from '@/components/tasks-page/lib/field-menu-look/fieldMenuLooks';
 import type { Project, Task } from '@/lib/bridge';
 
 // The project a task is for, picked from a menu (FieldMenu) of No project, which leaves
@@ -32,7 +33,7 @@ export function ProjectMenu({ label, projects, task, onChange, children }: Proje
   }
 
   return (
-    <FieldMenu label={label} value={picked} look="cell" options={options} onChange={handleChange}>
+    <FieldMenu label={label} value={picked} look={FieldMenuLooks.CELL} options={options} onChange={handleChange}>
       {children}
     </FieldMenu>
   );

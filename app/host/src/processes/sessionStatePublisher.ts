@@ -12,7 +12,7 @@
 // A claude that never says a state, such as one that only signs Claude in, works in no session,
 // so nothing is published for it, not even that it exited.
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
-import { SessionStateChangedEvent, type SessionState } from '../bus-events/sessionStateChangedEvent.ts';
+import { SessionStateChangedEvent } from '../bus-events/sessionStateChangedEvent.ts';
 import type { EventBus } from '../event-bus/eventBus.ts';
 import { IncomingLines } from '../incomingLines.ts';
 import type { StateMessage } from './interfaces/StateMessage.ts';
@@ -27,9 +27,10 @@ export class SessionStatePublisher {
   private readonly lines = new IncomingLines();
   // Whether anything of the session's works on in the background, by claude's last list of it.
   private worksInBackground = false;
-  // The session's ID and its state, once claude has said them.
+  // The session's ID and its state, one of SessionStateChangedEvent.STATES, once claude has
+  // said them.
   private sessionId?: string;
-  private state?: SessionState;
+  private state?: string;
 
   // A publisher for the session of the claude that runs as the process named process.
   constructor(process: string, eventBus: EventBus) {
@@ -85,7 +86,7 @@ export class SessionStatePublisher {
 
   // Publishes that the session's state is state now, unless it was already, or claude has said
   // of no session.
-  private changeTo(state: SessionState) {
+  private changeTo(state: string) {
     if (this.sessionId === undefined || state === this.state) return;
     this.eventBus.publish(new SessionStateChangedEvent(this.process, this.sessionId, state, this.state));
     this.state = state;
