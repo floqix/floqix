@@ -1,15 +1,17 @@
 // The params of a request, each checked to be what it should as it's read, as anything can
 // come in on a connection. An invalid one is rejected, saying why.
 import path from 'node:path';
+import type { FileTexts } from '../../../interfaces/FileTexts.ts';
+import type { JsonObject } from '../../../interfaces/JsonObject.ts';
 import { Protocol } from '../../../protocol.ts';
 import { Refusal } from '../../../refusal.ts';
 
 export class RequestParams {
-  private readonly params: Record<string, unknown>;
+  private readonly params: JsonObject;
   private readonly local: boolean;
 
   // The params as they came in, to the host server on the local machine (local) or another.
-  constructor(params: Record<string, unknown>, local = false) {
+  constructor(params: JsonObject, local = false) {
     this.params = params;
     this.local = local;
   }
@@ -76,7 +78,7 @@ export class RequestParams {
     return !/[\\\0]/.test(file) && file.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
   }
 
-  private static isTexts(value: unknown): value is Record<string, string> {
+  private static isTexts(value: unknown): value is FileTexts {
     return typeof value === 'object' && value !== null && !Array.isArray(value) && Object.values(value).every((each) => typeof each === 'string');
   }
 

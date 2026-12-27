@@ -5,13 +5,13 @@ import { test } from 'node:test';
 import { TextComparison } from './textComparison.main.ts';
 
 // A text of twenty lines, 'line 1' to 'line 20', with each line that changes names in its place.
-function lines(changes: Record<number, string> = {}) {
-  return Array.from({ length: 20 }, (_, index) => `${changes[index + 1] ?? `line ${index + 1}`}\n`).join('');
+function lines(changes = new Map<number, string>()) {
+  return Array.from({ length: 20 }, (_, index) => `${changes.get(index + 1) ?? `line ${index + 1}`}\n`).join('');
 }
 
 test('a change has a header that says where it is, and three unchanged lines on each side', () => {
   // Given
-  const versions = { before: lines(), after: lines({ 10: 'line ten' }) };
+  const versions = { before: lines(), after: lines(new Map([[10, 'line ten']])) };
 
   // When
   const patch = new TextComparison(versions).patchLines();
@@ -22,7 +22,7 @@ test('a change has a header that says where it is, and three unchanged lines on 
 
 test('changes up to six lines apart share a hunk, and those further apart have one each', () => {
   // Given
-  const versions = { before: lines(), after: lines({ 1: 'first', 8: 'eighth', 16: 'sixteenth' }) };
+  const versions = { before: lines(), after: lines(new Map([[1, 'first'], [8, 'eighth'], [16, 'sixteenth']])) };
 
   // When
   const patch = new TextComparison(versions).patchLines();
@@ -36,7 +36,7 @@ test('changes up to six lines apart share a hunk, and those further apart have o
 
 test('it counts the lines added and deleted', () => {
   // Given
-  const versions = { before: lines(), after: lines({ 4: 'one\ntwo\nthree', 18: 'line 17\nline 18' }) };
+  const versions = { before: lines(), after: lines(new Map([[4, 'one\ntwo\nthree'], [18, 'line 17\nline 18']])) };
 
   // When
   const comparison = new TextComparison(versions);

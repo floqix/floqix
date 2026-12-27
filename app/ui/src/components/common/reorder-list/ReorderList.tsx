@@ -64,7 +64,7 @@ export function ReorderList<Id extends UniqueIdentifier>({ ids, nameOf, disabled
   const sensors = useSensors(useSensor(PointerSensor, POINTER_OPTIONS), useSensor(KeyboardSensor, KEYBOARD_OPTIONS));
   const [reordering, setReordering] = useState(false);
   // The item just dropped, which takes its place without sliding there.
-  const [droppedId, setDroppedId] = useState<UniqueIdentifier | null>(null);
+  const [droppedId, setDroppedId] = useState<UniqueIdentifier>();
   const dropClick = DropClick.useDropClick();
   DragEscape.useDragEscape(reordering);
 
@@ -105,7 +105,7 @@ export function ReorderList<Id extends UniqueIdentifier>({ ids, nameOf, disabled
       setReordering(false);
       setDroppedId(active.id);
     });
-    requestAnimationFrame(() => setDroppedId(null));
+    requestAnimationFrame(() => setDroppedId(undefined));
   }
 
   return (

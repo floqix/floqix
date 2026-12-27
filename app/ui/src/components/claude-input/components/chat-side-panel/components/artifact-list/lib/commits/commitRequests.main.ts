@@ -3,6 +3,7 @@
 // as it comes from the page, for Commits beside this file.
 import path from 'node:path';
 import type { CommitRequest } from '../../../../../../../../lib/bridge.ts';
+import type { JsonObject } from '../../../../../../../../lib/interfaces/JsonObject.ts';
 
 export class CommitRequests {
   // A commit's hash, in full or abbreviated, as Claude reports it: never something git
@@ -15,7 +16,7 @@ export class CommitRequests {
   static checked(request: unknown) {
     if (typeof request !== 'object' || request === null) return undefined;
     // What the page sent: each field is checked below before use.
-    const { sha, folders } = request as Record<string, unknown>;
+    const { sha, folders } = request as JsonObject;
     if (typeof sha !== 'string' || !CommitRequests.SHA.test(sha)) return undefined;
     if (!Array.isArray(folders) || !folders.every(CommitRequests.isAbsolutePath)) return undefined;
     return { sha, folders: folders.length > 0 ? folders : [process.cwd()] } satisfies CommitRequest;

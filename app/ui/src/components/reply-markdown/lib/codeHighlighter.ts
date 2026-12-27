@@ -3,7 +3,7 @@
 // code in a finished reply, without its streaming session or the token tree it builds for
 // its other Markdown renderer.
 
-import { isSupportedLanguage } from '@pierre/highlights';
+import { isSupportedLanguage, type Theme } from '@pierre/highlights';
 import { createHighlightsPlugin } from '@pierre/words/highlights';
 
 // Words' syntax highlighting plugin, as createHighlightsPlugin makes one.
@@ -11,7 +11,10 @@ type CodeHighlighterPlugin = ReturnType<typeof createHighlightsPlugin>;
 
 export class CodeHighlighter {
   // Language identifiers that name a language by another of its names...
-  private static readonly ALIASES: Record<string, string> = { console: 'bash', udiff: 'diff' };
+  private static readonly ALIASES = new Map([
+    ['console', 'bash'],
+    ['udiff', 'diff'],
+  ]);
   // ...and ones that mean plain text, which is drawn without highlighting.
   private static readonly PLAIN = new Set(['ansi', 'text', 'plain', 'txt', 'plaintext', 'log']);
   // Longer code is drawn plain, rather than hold up the reply while it's highlighted.
@@ -21,7 +24,7 @@ export class CodeHighlighter {
   // variable (--reply-code-keyword and so on), which ReplyMarkdown.css sets to the light
   // theme's terminal colours. A token this leaves out keeps the code's own colour;
   // comments are also italic.
-  private static readonly THEME: NonNullable<Parameters<typeof createHighlightsPlugin>[0]['theme']> = {
+  private static readonly THEME: Theme = {
     name: 'reply',
     appearance: 'light',
     cssVariables: { prefix: '--reply-code-' },
@@ -79,7 +82,7 @@ export class CodeHighlighter {
   // plain.
   private static languageOf(identifier: string) {
     const name = identifier.toLowerCase();
-    const language = CodeHighlighter.ALIASES[name] ?? name;
+    const language = CodeHighlighter.ALIASES.get(name) ?? name;
     return !CodeHighlighter.PLAIN.has(language) && isSupportedLanguage(language) ? language : '';
   }
 }

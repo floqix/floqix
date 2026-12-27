@@ -10,15 +10,15 @@ import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfa
 export class PermissionOffers {
   // Claude Code's permission modes, by the name claude gives each, as the permission mode
   // picker names them.
-  private static readonly MODE_NAMES: Record<string, string> = {
-    acceptEdits: 'Accept Edits',
-    auto: 'Auto',
-    bypassPermissions: 'Bypass Permissions',
-    default: 'Manual',
-    manual: 'Manual',
-    dontAsk: "Don't Ask",
-    plan: 'Plan',
-  };
+  private static readonly MODE_NAMES = new Map<string, string>([
+    ['acceptEdits', 'Accept Edits'],
+    ['auto', 'Auto'],
+    ['bypassPermissions', 'Bypass Permissions'],
+    ['default', 'Manual'],
+    ['manual', 'Manual'],
+    ['dontAsk', "Don't Ask"],
+    ['plan', 'Plan'],
+  ]);
 
   // What claude offers to allow with the request (updates, its permission_suggestions),
   // in words for the menu under Allow (label; see updateLabel), and whether all of it
@@ -102,7 +102,7 @@ export class PermissionOffers {
     if (update.type === 'setMode' && update.mode === 'bypassPermissions') return undefined;
     if (update.type === 'setMode') {
       if (update.mode === 'acceptEdits') return scope.always ? 'Always allow all edits' : 'Allow all edits this session';
-      const mode = PermissionOffers.MODE_NAMES[update.mode ?? ''];
+      const mode = PermissionOffers.MODE_NAMES.get(update.mode ?? '');
       return mode ? `Switch to ${mode} ${scope.always ? 'from now on' : 'for this session'}` : undefined;
     }
     if (update.type === 'addRules' && update.behavior === 'allow' && Array.isArray(update.rules) && update.rules.length > 0) {

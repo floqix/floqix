@@ -1,4 +1,6 @@
-import type { Empty, HostKind, Signal } from '../protocol.ts';
+import type { HostKind, Signal } from '../protocol.ts';
+import type { Empty } from './Empty.ts';
+import type { FileTexts } from './FileTexts.ts';
 import type { BusEventList } from './BusEventList.ts';
 import type { ClaudeProgram } from './ClaudeProgram.ts';
 import type { HealthReport } from './HealthReport.ts';
@@ -30,7 +32,7 @@ export interface Requests {
   // program and the environment it runs in, as the app finds them. A server anywhere else
   // rejects that.
   start: {
-    params: { process: string; args: string[]; cwd?: string; links?: boolean; plugin?: Record<string, string>; claude?: ClaudeProgram };
+    params: { process: string; args: string[]; cwd?: string; links?: boolean; plugin?: FileTexts; claude?: ClaudeProgram };
     result: StartedProcess;
   };
   // Installs Claude Code where the server runs, for the user it runs as, with Anthropic's own

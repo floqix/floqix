@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import type { MouseEventHandler, ReactNode, Ref } from 'react';
 import { Tooltip } from 'radix-ui';
 
 // The look, kept whole for Tailwind to find.
@@ -7,10 +7,10 @@ const QUIET =
 
 // A quiet square button with an icon (children), such as the + beside the sidebar's
 // Projects heading, or a project's + and ⋮. label names it for screen readers; tooltip,
-// when given, says what it does when you point at it. It takes a ref and any other prop
-// a button takes, so a menu can open from it: Radix's DropdownMenu.Trigger, with asChild,
-// gives it its handlers and its menu's state (data-state), which keeps its fill at 7%
-// and its icon dark while the menu is open.
+// when given, says what it does when you point at it. It takes a ref, a title, disabled and
+// onClick, and hands its button any other prop it's given, so a menu can open from it:
+// Radix's DropdownMenu.Trigger, with asChild, gives it its handlers and its menu's state
+// (data-state), which keeps its fill at 7% and its icon dark while the menu is open.
 //
 // Its look is a quiet 24px icon button, the same as the + beside Sessions
 // (NewSessionButton): the icon in grey, turning near-black over 200ms on hover or
@@ -21,7 +21,12 @@ const QUIET =
 // With reduced motion the fill shows at full size without growing. The tooltip shows
 // above it after 400ms, or at once with keyboard focus: white, 12px text, 8px corners,
 // with a small pointed tip, as DeleteButton's.
-interface IconButtonProps extends Omit<ComponentProps<'button'>, 'className' | 'style'> {
+interface IconButtonProps {
+  ref?: Ref<HTMLButtonElement>;
+  children: ReactNode;
+  title?: string;
+  disabled?: boolean;
+  onClick?: MouseEventHandler<HTMLButtonElement>;
   label: string;
   tooltip?: ReactNode;
 }

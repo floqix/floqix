@@ -35,7 +35,7 @@ import { CodeForm } from './components/CodeForm';
 // reader hears the line each time it changes. In a chat too narrow for a button, its label
 // is truncated.
 interface ClaudeSignInPanelProps {
-  hostId: number | undefined;
+  hostId?: number;
   about?: string;
   focusOnArrival?: boolean;
 }
@@ -127,7 +127,7 @@ export function ClaudeSignInPanel({
 // you've started it and while there's no host to sign in on. While the page shows a code,
 // the line has what opens that page again (onOpenAgain).
 interface SignInLineProps {
-  state: SignInState | undefined;
+  state?: SignInState;
   about: string;
   onOpenAgain: () => void;
 }
