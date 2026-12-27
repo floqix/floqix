@@ -3,10 +3,10 @@ import type { Requests } from '../../../../interfaces/Requests.ts';
 import { RequestOutput } from '../requestOutput.ts';
 
 export class ReadTextFileRequestOutput extends RequestOutput {
-  readonly result: Promise<Requests['readTextFile']['result']>;
+  readonly later: Promise<Requests['readTextFile']['result']>;
 
-  constructor(result: Promise<Requests['readTextFile']['result']>) {
+  constructor(later: Promise<Requests['readTextFile']['result']>) {
     super();
-    this.result = result;
+    this.later = later;
   }
 }

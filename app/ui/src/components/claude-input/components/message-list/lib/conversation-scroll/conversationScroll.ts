@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type RefObject } from 'react';
+import { useRef, type createRef, type KeyboardEvent } from 'react';
 import type { ChatMessage } from '@/lib/bridge';
 import { EdgeFade } from './edgeFade';
 import { FollowEnd } from './followEnd';
@@ -24,9 +24,9 @@ export class ConversationScroll {
   // The scrolling element, the element inside it that holds the messages, and after that an
   // empty one, the room under the conversation that lets your latest message sit near the top
   // while the list is at its end. A message you sent carries data-turn-start.
-  readonly listRef: RefObject<HTMLDivElement | null>;
-  readonly contentRef: RefObject<HTMLDivElement | null>;
-  readonly spacerRef: RefObject<HTMLDivElement | null>;
+  readonly listRef: ReturnType<typeof createRef<HTMLDivElement>>;
+  readonly contentRef: ReturnType<typeof createRef<HTMLDivElement>>;
+  readonly spacerRef: ReturnType<typeof createRef<HTMLDivElement>>;
   // What scrolls the list from its minimap, and what takes you to a message you sent.
   readonly minimap: Minimap;
   readonly navigation: PromptNavigation;
@@ -34,12 +34,14 @@ export class ConversationScroll {
   private readonly fade: EdgeFade;
 
   private constructor(
-    refs: Pick<ConversationScroll, 'listRef' | 'contentRef' | 'spacerRef'>,
+    listRef: ReturnType<typeof createRef<HTMLDivElement>>,
+    contentRef: ReturnType<typeof createRef<HTMLDivElement>>,
+    spacerRef: ReturnType<typeof createRef<HTMLDivElement>>,
     parts: { follow: FollowEnd; minimap: Minimap; navigation: PromptNavigation; fade: EdgeFade },
   ) {
-    this.listRef = refs.listRef;
-    this.contentRef = refs.contentRef;
-    this.spacerRef = refs.spacerRef;
+    this.listRef = listRef;
+    this.contentRef = contentRef;
+    this.spacerRef = spacerRef;
     this.follow = parts.follow;
     this.minimap = parts.minimap;
     this.navigation = parts.navigation;
@@ -57,8 +59,8 @@ export class ConversationScroll {
     const minimap = Minimap.useTurnMinimap(listRef, contentRef, turns, follow);
     const navigation = PromptNavigation.usePromptNavigation(listRef, contentRef, turns, follow);
     const fade = EdgeFade.useEdgeFade(listRef, contentRef);
-    const scroll = useRef<ConversationScroll | null>(null);
-    scroll.current ??= new ConversationScroll({ listRef, contentRef, spacerRef }, { follow, minimap, navigation, fade });
+    const scroll = useRef<ConversationScroll>(null);
+    scroll.current ??= new ConversationScroll(listRef, contentRef, spacerRef, { follow, minimap, navigation, fade });
     return scroll.current;
   }
 

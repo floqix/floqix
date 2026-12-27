@@ -116,7 +116,7 @@
 // such as a request that the API refuses, goes to what watches that (see HostHealthSignals).
 import crypto from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { AnswerContent, Artifact, ModelPick, PermissionDecision, PermissionMode, SlashCommand, Step, TaskOutput } from '../../../../../lib/bridge.ts';
+import type { AnswerContent, Artifact, ArtifactRunEvent, BackgroundRunEvent, BusyRunEvent, ModelPick, SlashCommand, Step, TaskOutput, ToolStep } from '../../../../../lib/bridge.ts';
 import { AppMcpServer } from '../../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import type { ClaudeCli } from '../../../../../lib/claude-cli/claudeCli.main.ts';
 import { ClaudeClient, type MessageContent } from '../../../../../lib/claude-client/claudeClient.main.ts';
@@ -160,7 +160,7 @@ import type { TabClaudeSetup } from '../TabClaudeSetup.main.ts';
 
 // A run waiting its turn (see take), with its message (content), the permission mode it goes
 // in (wanted), and the model and effort level it goes with (pick).
-type WaitingRun = { run: ClaudeRun; content: MessageContent; wanted: PermissionMode; pick: ModelPick };
+type WaitingRun = { run: ClaudeRun; content: MessageContent; wanted: string; pick: ModelPick };
 
 export class TabClaude implements ClaudeListener, RunningClaude {
   // How long a run waits, after an earlier answer, for claude to start on the messages it
@@ -222,7 +222,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // The slash commands it has, once it has said, as it does when they change (see
   // commandsChanged).
   private slashCommands: SlashCommand[] | undefined;
-  private readonly steps = new ClaudeSteps((call) => this.page.tell({ type: 'background', call }));
+  private readonly steps = new ClaudeSteps((call) => TabClaude.tellBackground(this.page, call));
   private readonly forkPoints = new ForkPoints();
   private readonly backgroundTasks = new BackgroundTaskTracker();
   private stderr = '';
@@ -324,7 +324,13 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // Tells page, whose chat has started over, each subagent and command it runs in the
   // background of an answer it has given, as claude last said of it (see TabClaudeManager.replay).
   replayTo(page: ChatPage) {
-    for (const call of this.steps.inBackground()) page.tell({ type: 'background', call });
+    for (const call of this.steps.inBackground()) TabClaude.tellBackground(page, call);
+  }
+
+  // Tells page how a subagent or command in the background is doing now (call).
+  private static tellBackground(page: ChatPage, call: ToolStep) {
+    const event: BackgroundRunEvent = { type: 'background', call };
+    page.tell(event);
   }
 
   // Whether it runs on a host, which can't read files on the local machine.
@@ -494,7 +500,8 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     const now = this.busy();
     if (now === this.toldBusy) return;
     this.toldBusy = now;
-    this.page.tell({ type: 'busy', busy: now });
+    const event: BusyRunEvent = { type: 'busy', busy: now };
+    this.page.tell(event);
   }
 
   // claude starts a turn by itself at once when a task in the background ends while it
@@ -671,7 +678,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     this.catchingUp = undefined;
     this.steps.setTimes(left.times);
     this.usageLimits.setReportedAt(left.rateLimitAt);
-    for (const call of this.steps.inBackground()) this.page.tell({ type: 'background', call });
+    for (const call of this.steps.inBackground()) TabClaude.tellBackground(this.page, call);
     const run = this.current;
     if (run) {
       if (run.isStopping()) this.steps.stop();
@@ -929,7 +936,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // waits on it, and says whether it did. Denying stops Claude, as No does in Claude
   // Code: as with a stop (see interrupt), its turn ends in an error, which answerOf takes
   // for the stop, and the call you denied is a stopped one.
-  answerPermission(requestId: string, decision: PermissionDecision) {
+  answerPermission(requestId: string, decision: string) {
     if (this.ending || !this.current || !this.permissions.has(requestId)) return false;
     if (decision === 'deny') {
       this.current.stoppedByDenial();
@@ -956,7 +963,8 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // appMcpServer.main.ts), with when, for the chat to keep and its side panel to show,
   // and keeps it for a chat that starts over (see ReportedArtifacts).
   private readonly reportArtifact = (artifact: Artifact) => {
-    this.page.tell({ type: 'artifact', artifact: ReportedArtifacts.keep(this.tabId, artifact) });
+    const event: ArtifactRunEvent = { type: 'artifact', artifact: ReportedArtifacts.keep(this.tabId, artifact) };
+    this.page.tell(event);
   };
 
   // Sends claude a message steered into the run it works on (its content), with the ID id.

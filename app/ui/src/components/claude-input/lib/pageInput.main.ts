@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): checks what the page sends, such as an
 // ID, as the page can't be trusted, and it goes on to claude, some of it on its command line.
-import type { ForkPoint, PermissionDecision } from '../../../lib/bridge.ts';
+import type { ForkPoint } from '../../../lib/bridge.ts';
 
 export class PageInput {
   // An ID the page sends: one of its own crypto.randomUUID()s, which names a run, or a
@@ -12,7 +12,7 @@ export class PageInput {
   private static readonly TASK_ID = /^[\w-]{1,128}$/;
 
   // Every answer to a permission request.
-  private static readonly DECISIONS: PermissionDecision[] = ['allow', 'allow-session', 'allow-always', 'deny'];
+  private static readonly DECISIONS: string[] = ['allow', 'allow-session', 'allow-always', 'deny'];
 
   // Whether value, from the page, is such an ID: a run's, a message's or a session's.
   static isId(value: unknown): value is string {
@@ -38,7 +38,7 @@ export class PageInput {
   }
 
   // Whether value, from the page, is an answer to a permission request.
-  static isDecision(value: unknown): value is PermissionDecision {
+  static isDecision(value: unknown): value is string {
     return PageInput.DECISIONS.some((decision) => decision === value);
   }
 }

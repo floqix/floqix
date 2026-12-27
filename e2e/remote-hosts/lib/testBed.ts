@@ -140,7 +140,7 @@ export class TestBed {
     await app.click({ selector: 'button', name: 'In development' });
     await app.click({ selector: '[role="switch"]', name: 'Containers and hosts' });
     await app.find({ selector: '[role="switch"][aria-checked="true"]', name: 'Containers and hosts' });
-    await app.click({ selector: '[data-tab-row]', name: /^Session 1/ });
+    await app.click({ selector: '[data-tab-row]', pattern: /^Session 1/ });
     await app.waitUntilGone({ selector: 'button', name: 'In development' });
   }
 

@@ -42,10 +42,10 @@ export function EffortPicker({ model, effort, onChange }: EffortPickerProps) {
   // A model claude doesn't describe, as when it hasn't said what it offers, has every
   // level while Claude Code's settings give it one, and claude falls back from any it
   // hasn't (see EffortLevels.fallback).
-  const levels = models.levelsOf(model) ?? (settings.effort === null ? [] : EffortLevels.ALL.map((level) => level.value));
+  const levels = models.levelsOf(model) ?? (settings.effort === undefined ? [] : EffortLevels.ALL.map((level) => level.value));
   if (levels.length === 0) return null;
   const wanted = settings.effortPinned ? settings.effort : (effort ?? settings.effort);
-  const shown = wanted === null ? undefined : settings.effortPinned ? EffortLevels.named(wanted) : EffortLevels.fallback(levels, wanted);
+  const shown = wanted === undefined ? undefined : settings.effortPinned ? EffortLevels.named(wanted) : EffortLevels.fallback(levels, wanted);
   const name = shown?.name ?? 'Effort';
 
   // Radix hands back the value of the level picked, one of the model's.

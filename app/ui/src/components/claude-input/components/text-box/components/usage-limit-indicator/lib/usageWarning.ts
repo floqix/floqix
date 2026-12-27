@@ -7,6 +7,7 @@
 // The types come by their path rather than through @/, so the tests beside this file,
 // which Node runs, can check them too.
 import type { PlanLimit, PlanUsage } from '../../../../../../../lib/bridge.ts';
+import { PlanLimitStates } from '../../../../../../../lib/plan-limit-state/planLimitStates.ts';
 import { PlanLimitWords } from '../../../../../../../lib/planLimitWords.ts';
 
 // What the indicator says (see UsageWarning.of).
@@ -15,10 +16,6 @@ type IndicatorWords = { shown: boolean; state: PlanLimit['state']; label: string
 // What the usage-limit indicator under the text box (see UsageLimitIndicator) says of
 // your plan's limits (see AccountUsage).
 export class UsageWarning {
-  // How pressing each state a limit can be in is, so the indicator speaks of the most
-  // pressing: reached, then reached with usage credits paying, then near.
-  private static readonly PRESSING: Record<PlanLimit['state'], number> = { reached: 3, credits: 2, nearing: 1, normal: 0 };
-
   // What the indicator says while Claude Code warns of no limit: nothing, as it doesn't
   // show.
   private static readonly NONE: IndicatorWords = { shown: false, state: 'normal', label: '', detail: '' };
@@ -46,8 +43,10 @@ export class UsageWarning {
     return warned.reduce((most, limit) => (UsageWarning.morePressing(limit, most) ? limit : most));
   }
 
+  // Whether limit is more pressing than another (than; see PlanLimitState.pressing), or as
+  // pressing and resets later.
   private static morePressing(limit: PlanLimit, than: PlanLimit) {
-    const pressing = UsageWarning.PRESSING[limit.state] - UsageWarning.PRESSING[than.state];
+    const pressing = PlanLimitStates.of(limit.state).pressing - PlanLimitStates.of(than.state).pressing;
     return pressing > 0 || (pressing === 0 && (limit.resetsAt ?? 0) > (than.resetsAt ?? 0));
   }
 

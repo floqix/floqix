@@ -1,6 +1,9 @@
 import { CardSection } from '@/components/common/CardSection';
 import { MeterBar } from '@/components/common/MeterBar';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
+import { ColumnWidth64 } from '@/components/performance-monitor/lib/column-width/columnWidth64';
+import { ColumnWidth80 } from '@/components/performance-monitor/lib/column-width/columnWidth80';
+import { ColumnWidth96 } from '@/components/performance-monitor/lib/column-width/columnWidth96';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
 import type { ProcessRow } from '@/components/performance-monitor/lib/interfaces/ProcessRow';
 import { ProcessRows } from '../lib/processRows';
@@ -33,11 +36,11 @@ export function ProcessesSection({ latest }: ProcessesSectionProps) {
         </>
       ),
     },
-    { header: 'CPU', width: 64, cell: (row) => FigureFormat.percent(row.cpu) },
-    { header: 'Memory', width: 80, cell: (row) => <span className="font-medium">{FigureFormat.bytes(row.memory)}</span> },
+    { header: 'CPU', width: new ColumnWidth64(), cell: (row) => FigureFormat.percent(row.cpu) },
+    { header: 'Memory', width: new ColumnWidth80(), cell: (row) => <span className="font-medium">{FigureFormat.bytes(row.memory)}</span> },
     {
       header: 'Share',
-      width: 96,
+      width: new ColumnWidth96(),
       cell: (row) => (
         <div className="flex h-4 items-center">
           <MeterBar parts={[{ value: row.memory, tone: 'passive' }]} total={largest} size="small" />

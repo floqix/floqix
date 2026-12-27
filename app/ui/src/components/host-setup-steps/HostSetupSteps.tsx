@@ -2,7 +2,7 @@ import { useEffect, type Ref } from 'react';
 import { ClaudeSignInPanel } from '@/components/claude-sign-in-panel/ClaudeSignInPanel';
 import { LocalSetupSteps } from '@/components/local-setup-steps/LocalSetupSteps';
 import { SetupStepSummary } from '@/components/setup-step-summary/SetupStepSummary';
-import type { Host } from '@/lib/bridge';
+import type { HostAddress } from '@/lib/bridge';
 import { InstallSteps } from '@/lib/installSteps';
 import { HostSignIns } from '@/services/hostSignIns';
 import { AddressFields } from './components/AddressFields';
@@ -38,9 +38,9 @@ import { WaitingWords } from './lib/waitingWords';
 // hidden (KeptScroll).
 interface HostSetupStepsProps {
   run: HostSetupRun;
-  hostId: number | undefined;
+  hostId?: number;
   addressRef?: Ref<HTMLInputElement>;
-  onReached: (host: Pick<Host, 'address' | 'reach' | 'linux'>) => number;
+  onReached: (host: HostAddress) => number;
 }
 
 export function HostSetupSteps({ run, hostId, addressRef, onReached }: HostSetupStepsProps) {
@@ -68,7 +68,7 @@ export function HostSetupSteps({ run, hostId, addressRef, onReached }: HostSetup
   return (
     <div ref={stepsRef} className="min-h-0 overflow-y-auto px-5 pt-1 pb-2 outline-none [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
       <ol className="flex flex-col">
-        <NumberedStep number={1} title="Enter the host's address" done={lookup === 'found'}>
+        <NumberedStep number={1} title="Enter the host's address" done={lookup?.isFound() === true}>
           <AddressFields
             ref={addressRef}
             address={host.address}

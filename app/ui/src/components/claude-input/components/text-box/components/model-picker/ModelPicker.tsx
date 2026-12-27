@@ -43,7 +43,7 @@ export function ModelPicker({ model, onChange }: ModelPickerProps) {
   // Radix hands back the value of the row picked: Default's, or a model's.
   function handleValueChange(value: string) {
     const picked = value === DEFAULT ? undefined : value;
-    NextMessagePicks.rememberModel(picked ?? null);
+    NextMessagePicks.rememberModel(picked);
     onChange(picked);
   }
 

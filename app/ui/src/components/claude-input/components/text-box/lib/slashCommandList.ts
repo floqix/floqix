@@ -61,7 +61,7 @@ export class SlashCommandList {
     const reading = {};
     this.reading = reading;
     window.claude
-      .slashCommands(this.tabId, this.hostId ?? null, this.folder)
+      .slashCommands(this.tabId, this.folder, this.hostId)
       .then((commands) => {
         if (this.reading === reading) this.change(commands);
       })

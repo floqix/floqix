@@ -5,7 +5,7 @@ import { PermissionButtons } from '@/components/claude-input/components/permissi
 import { ProposedDiff } from '@/components/claude-input/components/proposed-diff/ProposedDiff';
 import { StopKeys } from '@/components/claude-input/lib/stopKeys';
 import { PageButtons } from '@/components/common/lib/pageButtons';
-import type { PermissionDecision, PermissionRequest } from '@/lib/bridge';
+import type { PermissionRequest } from '@/lib/bridge';
 import { PermissionPromptFocus } from '../../lib/permissionPromptFocus';
 
 // What Claude waits on you to allow or deny before it goes on (request; see
@@ -48,7 +48,7 @@ interface PermissionPromptProps {
   error?: string;
   diffOpen: boolean;
   onDiffToggle: () => void;
-  onAnswer: (decision: PermissionDecision) => void;
+  onAnswer: (decision: string) => void;
 }
 
 export function PermissionPrompt({ request, more, answering, error, diffOpen, onDiffToggle, onAnswer }: PermissionPromptProps) {

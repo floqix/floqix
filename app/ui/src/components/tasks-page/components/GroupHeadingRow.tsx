@@ -1,9 +1,10 @@
 import { Folder, FolderOff } from '@mynaui/icons-react';
 import { StatusIcon } from '@/components/tasks-page/components/StatusIcon';
-import { TaskColumns } from '@/components/tasks-page/lib/taskColumns';
-import type { TaskGroup } from '@/components/tasks-page/lib/taskRows';
+import { TaskColumns } from '@/components/tasks-page/lib/task-columns/taskColumns';
+import type { HeadedTaskGroup } from '@/components/tasks-page/lib/headedTaskGroup';
+import { ProjectGroup } from '@/components/tasks-page/lib/projectGroup';
+import { StatusGroup } from '@/components/tasks-page/lib/statusGroup';
 import type { Project } from '@/lib/bridge';
-import { TaskFields } from '@/lib/taskFields';
 
 // The heading over a group of the Tasks page's rows (group), across every column, as
 // Jira's list heads a group: its status, with its icon, or its project (from projects),
@@ -14,23 +15,23 @@ import { TaskFields } from '@/lib/taskFields';
 // light grey: the icon centred under the checkboxes, and the words where the rows' IDs
 // start, or their names where the IDs are hidden (see TaskColumns).
 interface GroupHeadingRowProps {
-  group: Exclude<TaskGroup, { by: 'none' }>;
+  group: HeadedTaskGroup;
   projects: Project[];
 }
 
 export function GroupHeadingRow({ group, projects }: GroupHeadingRowProps) {
-  const ProjectIcon = group.by === 'project' && group.projectId !== null ? Folder : FolderOff;
+  const ProjectIcon = group instanceof ProjectGroup && group.projectId !== undefined ? Folder : FolderOff;
 
   return (
     <tr className="text-small font-medium text-muted-foreground">
       <td className="pt-4 pb-1">
         <span className="flex justify-center">
-          {group.by === 'status' ? <StatusIcon status={group.status} /> : <ProjectIcon size={14} aria-hidden="true" className="shrink-0" />}
+          {group instanceof StatusGroup ? <StatusIcon status={group.status} /> : <ProjectIcon size={14} aria-hidden="true" className="shrink-0" />}
         </span>
       </td>
       <td colSpan={TaskColumns.SPAN - 1} className="pt-4 pb-1 pl-1.5">
         <span className="flex items-center gap-2">
-          <span className="truncate">{group.by === 'status' ? TaskFields.statusLabel(group.status) : TaskFields.projectName(group.projectId, projects)}</span>
+          <span className="truncate">{group.label(projects)}</span>
           <span className="text-passive tabular-nums">{group.tasks.length}</span>
         </span>
       </td>

@@ -92,7 +92,7 @@ export class ClaudeModels {
     if (this.asked) return;
     this.asked = true;
     window.claude.onSettings(this.takeSettings);
-    void window.claude.settings().then((options) => {
+    void window.claude.settings().then(({ options }) => {
       if (!options) return;
       this.claudeSettings ??= options.settings;
       this.choices = options.choices;

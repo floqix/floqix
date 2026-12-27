@@ -9,8 +9,6 @@ import type {
   ContextReading,
   Host,
   ModelPick,
-  PermissionDecision,
-  PermissionMode,
   PermissionRequest,
   SentFile,
   SlashCommand,
@@ -183,9 +181,9 @@ interface TextBoxProps {
   onOpenAgentMap: () => void;
   commands?: CommandsSummary;
   onOpenCommands: () => void;
-  onSend: (text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) => void;
+  onSend: (text: string, permissionMode: string, files: SentFile[], pick: ModelPick) => void;
   onStop: () => void;
-  onAnswer: (request: PermissionRequest, decision: PermissionDecision) => void;
+  onAnswer: (request: PermissionRequest, decision: string) => void;
   onDiffToggle: () => void;
   onSteered: (message: { id: string; text: string; files: SentFile[]; at: number }) => void;
   onEditQueued: (id: string) => void;

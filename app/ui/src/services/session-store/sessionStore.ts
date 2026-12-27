@@ -16,17 +16,18 @@
 // it (load) and provides it (SessionStore.Context), and a component gets it with
 // SessionStore.useSessionStore. It's named for what it is, as SavedSessions is the type
 // of what it reads.
-import { createContext, useContext } from 'react';
-import type { Chat, ProjectAccess, SavedSessions, Task } from '@/lib/bridge';
+import { useContext } from 'react';
+import type { Chat, ProjectAccess, Task } from '@/lib/bridge';
 import type { OpenTabs } from '../../lib/interfaces/OpenTabs';
 import type { ChatUiState } from '../../lib/interfaces/ChatUiState';
 import { RestoredChats } from '../../lib/restoredChats';
 import { ChatUiStates } from './chatUiStates';
+import { ServiceContext } from '@/lib/serviceContext';
 
 export class SessionStore {
   // Hands the one SessionStore down from renderer.tsx to every part of the page. It holds
-  // null outside it, where there's none.
-  static readonly Context = createContext<SessionStore | null>(null);
+  // nothing outside it, where there's none.
+  static readonly Context = ServiceContext.create<SessionStore>();
 
   // Each tab's conversation as its chat last saved it, by the tab's ID.
   private readonly chatsNow = new Map<number, Chat>();
@@ -53,9 +54,9 @@ export class SessionStore {
   // on a chat, which the main process says (see window.claude.runningTabs), and the chat
   // takes it up. A main process that can't say which, such as one started before this
   // page's code was written, runs none.
-  async load(): Promise<SavedSessions | undefined> {
+  async load() {
     try {
-      const [saved, running] = await Promise.all([window.sessions.load(), window.claude.runningTabs().catch((): number[] => [])]);
+      const [{ saved }, running] = await Promise.all([window.sessions.load(), window.claude.runningTabs().catch((): number[] => [])]);
       const chats = saved?.chats ?? {};
       for (const [id, chat] of Object.entries(chats)) {
         if (chat) chats[Number(id)] = RestoredChats.opened(chat, running.includes(Number(id)));
@@ -145,7 +146,7 @@ export class SessionStore {
   }
 
   // What the chat of the tab with the ID id has kept under key, or undefined.
-  kept<K extends keyof ChatUiState>(id: number, key: K): ChatUiState[K] | undefined {
+  kept<K extends keyof ChatUiState>(id: number, key: K) {
     return this.uiStates.get(id, key);
   }
 

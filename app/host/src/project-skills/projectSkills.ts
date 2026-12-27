@@ -32,7 +32,7 @@ export class ProjectSkills {
   }
 
   // The skill in folder, or undefined when it has no SKILL.md.
-  private static async read(folder: string): Promise<ProjectSkill | undefined> {
+  private static async read(folder: string) {
     try {
       const [text, entries] = await Promise.all([ProjectSkills.readText(path.join(folder, ProjectSkills.SKILL_FILE)), fs.readdir(folder, { withFileTypes: true })]);
       const files = entries
