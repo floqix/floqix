@@ -10,7 +10,7 @@ export class AppKey {
   // main process generates the key the first time. An answer that comes once the step has
   // gone is ignored.
   static useAppKey() {
-    const [appKey, setAppKey] = useState<AppKeyResult | undefined>(undefined);
+    const [appKey, setAppKey] = useState<AppKeyResult>();
 
     useEffect(() => {
       let current = true;

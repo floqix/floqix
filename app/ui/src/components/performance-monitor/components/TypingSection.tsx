@@ -1,5 +1,6 @@
 import { CardSection } from '@/components/common/CardSection';
-import { METER_FILLS, MeterBar, type MeterTone } from '@/components/common/MeterBar';
+import { MeterBar } from '@/components/common/MeterBar';
+import { MeterTones } from '@/components/common/lib/meter-tone/meterTones';
 import { MonitorRow } from '@/components/performance-monitor/components/MonitorRow';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
 import { ColumnWidth72 } from '@/components/performance-monitor/lib/column-width/columnWidth72';
@@ -14,7 +15,7 @@ import type { PageMeasures } from '@/lib/interfaces/PageMeasures';
 
 // The colour of each length of time a key took (see PerformanceStats.KEY_THRESHOLDS_MS): green
 // under 50ms, then amber, orange and red.
-const RANGE_TONES: MeterTone[] = ['success', 'caution', 'warning', 'destructive'];
+const RANGE_TONES = [MeterTones.SUCCESS, MeterTones.CAUTION, MeterTones.WARNING, MeterTones.DESTRUCTIVE];
 const [FAST, SLOW, SLOWER] = PerformanceStats.KEY_THRESHOLDS_MS;
 const RANGE_LABELS = [`Under ${FAST} ms`, `${FAST}–${SLOW} ms`, `${SLOW}–${SLOWER} ms`, `${SLOWER} ms or more`];
 
@@ -24,25 +25,25 @@ const PARTS = [
   {
     key: 'inputDelay',
     label: 'Input delay',
-    tone: 'caution',
+    tone: MeterTones.CAUTION,
     most: 'Most of it was input delay: the page was busy with other work when you pressed the key. Long animation frames, below, shows that work.',
   },
   {
     key: 'processingDuration',
     label: 'Processing duration',
-    tone: 'accent-blue',
+    tone: MeterTones.ACCENT_BLUE,
     most: "Most of it was processing: the app's code for the key, with the renders it set off. React renders, below, shows which parts rendered.",
   },
   {
     key: 'presentationDelay',
     label: 'Presentation delay',
-    tone: 'passive',
+    tone: MeterTones.PASSIVE,
     most: 'Most of it was presentation delay: style, layout and paint, and whatever else ran before the next frame. The more DOM elements the page has, the longer style and layout take.',
   },
 ] as const;
 
 // A dot before a figure in a legend, 6px across, filled with its part's colour in the
-// bar (see METER_FILLS).
+// bar (see MeterTone).
 const DOT = 'size-1.5 shrink-0 rounded-full';
 
 // The Typing section of the Performance page: how long the keys you pressed took to
@@ -131,7 +132,7 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-small tabular-nums text-muted-foreground">
               {summary.counts.map((count, index) => (
                 <span key={RANGE_LABELS[index]} className="inline-flex items-center gap-1.5">
-                  <span aria-hidden="true" className={`${DOT} ${METER_FILLS[RANGE_TONES[index]]}`} />
+                  <span aria-hidden="true" className={`${DOT} ${RANGE_TONES[index].fillClass}`} />
                   {RANGE_LABELS[index]} <span className="text-foreground">{FigureFormat.percent((100 * count) / summary.keys)}</span>
                 </span>
               ))}
@@ -158,7 +159,7 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-small tabular-nums text-muted-foreground">
                 {PARTS.map((part) => (
                   <span key={part.key} className="inline-flex items-center gap-1.5">
-                    <span aria-hidden="true" className={`${DOT} ${METER_FILLS[part.tone]}`} />
+                    <span aria-hidden="true" className={`${DOT} ${part.tone.fillClass}`} />
                     {part.label} <span className="text-foreground">{FigureFormat.ms(times[part.key])}</span>
                   </span>
                 ))}

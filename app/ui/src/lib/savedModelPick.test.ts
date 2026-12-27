@@ -23,3 +23,20 @@ test('what isn\'t a pick reads back as neither picked', () => {
   // Then
   assert.deepEqual(picks, [{}, {}, {}, {}, {}, {}, {}]);
 });
+
+// 1.8.0 refuses to send a queued message whose pick leaves out the model or the effort level.
+test('a pick has null in a file for what it leaves to Claude Code\'s settings', () => {
+  // Given
+  const picks = [{}, { model: 'opus' }, { effort: 'high' }, { model: 'opus', effort: 'high' }];
+
+  // When
+  const inFile = picks.map(SavedModelPick.withNulls);
+
+  // Then
+  assert.deepEqual(inFile, [
+    { model: null, effort: null },
+    { model: 'opus', effort: null },
+    { model: null, effort: 'high' },
+    { model: 'opus', effort: 'high' },
+  ]);
+});

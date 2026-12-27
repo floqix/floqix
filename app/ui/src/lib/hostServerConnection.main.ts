@@ -56,7 +56,7 @@ export class HostServerConnection {
   // The end of what the command has said on stderr.
   private errors = '';
   // Why the connection ended, once it has.
-  private endedBecause: string | undefined;
+  private endedBecause?: string;
   // The version the server answered hello with, or null for one from before servers said,
   // and whether it said that it can update itself.
   private serverSaid: HostServerVersion = { updatesItself: false };

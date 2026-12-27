@@ -3,7 +3,9 @@ import { Check, Copy } from '@mynaui/icons-react';
 import { RadioGroup } from 'radix-ui';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { CopiedCheck } from '@/components/common/lib/copiedCheck';
-import { ContainerCommand, type CommandSystem } from '@/lib/containerCommand';
+import type { CommandSystem } from '@/lib/command-system/commandSystem';
+import { CommandSystems } from '@/lib/command-system/commandSystems';
+import { ContainerCommand } from '@/lib/containerCommand';
 import { HostKinds } from '@/lib/host-kind/hostKinds';
 import { SshHostCommand } from '@/lib/sshHostCommand';
 import type { AppKeyResult } from '@/lib/bridge';
@@ -43,7 +45,7 @@ interface CommandBoxProps {
 }
 
 export function CommandBox({ kind, appKey, code, port, onCopy }: CommandBoxProps) {
-  const [system, setSystem] = useState<CommandSystem>('linux');
+  const [system, setSystem] = useState<CommandSystem>(CommandSystems.LINUX);
   // The command as it was copied last.
   const [copied, setCopied] = useState<string>();
   const command = appKey?.key === undefined ? undefined : commandFor(appKey.key);
@@ -71,8 +73,8 @@ export function CommandBox({ kind, appKey, code, port, onCopy }: CommandBoxProps
       </div>
       <p className="text-small text-muted-foreground">
         {kind === 'ssh-host' && 'Run it as the user Claude is to run as.'}
-        {kind === 'container' && system === 'linux' && "Installs Docker first if it isn't installed."}
-        {kind === 'container' && system === 'desktop' && (
+        {kind === 'container' && system === CommandSystems.LINUX && "Installs Docker first if it isn't installed."}
+        {kind === 'container' && system === CommandSystems.DESKTOP && (
           <>
             Needs{' '}
             <a
@@ -100,16 +102,15 @@ interface SystemChipsProps {
 }
 
 function SystemChips({ value, onChange }: SystemChipsProps) {
-  // Radix hands back the value of the chip picked, which is one of the systems.
+  // Radix hands back the value of the chip picked, which is one of the systems' text.
   function handleValueChange(next: string) {
-    const picked = ContainerCommand.SYSTEMS.find((each) => each.value === next);
-    if (picked) onChange(picked.value);
+    onChange(CommandSystems.of(next));
   }
 
   return (
-    <RadioGroup.Root value={value} onValueChange={handleValueChange} orientation="horizontal" aria-label="The host's operating system" className="flex gap-0.5">
-      {ContainerCommand.SYSTEMS.map((system) => (
-        <RadioGroup.Item key={system.value} value={system.value} className={CHIP}>
+    <RadioGroup.Root value={value.text} onValueChange={handleValueChange} orientation="horizontal" aria-label="The host's operating system" className="flex gap-0.5">
+      {CommandSystems.ALL.map((system) => (
+        <RadioGroup.Item key={system.text} value={system.text} className={CHIP}>
           {system.label}
         </RadioGroup.Item>
       ))}

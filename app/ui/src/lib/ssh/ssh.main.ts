@@ -16,7 +16,7 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import type { ConnectCommand } from '../hostServerConnection.main.ts';
-import type { SshTarget } from '../interfaces/SshTarget.ts';
+import type { SshTarget } from '../host-target/sshTarget.ts';
 import { AnsweringAddress } from './answeringAddress.main.ts';
 import { AppKey } from './appKey.main.ts';
 import { FirstLogin } from './firstLogin.main.ts';

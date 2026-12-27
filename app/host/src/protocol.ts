@@ -21,14 +21,6 @@ import type { OutputEventBody } from './interfaces/OutputEventBody.ts';
 import type { ProcessEventBody } from './interfaces/ProcessEventBody.ts';
 import type { Requests } from './interfaces/Requests.ts';
 
-// One of the signals kill sends (see Protocol.SIGNALS).
-export type Signal = (typeof Protocol.SIGNALS)[number];
-
-// What a host server runs on: in the app's container, directly on an SSH host, or on the
-// local machine, as a child process of the app's. The app adds and reaches the first two in the
-// same way, so hello checks that it reached the kind it meant to.
-export type HostKind = (typeof Protocol.HOST_KINDS)[number];
-
 export type Method = keyof Requests;
 
 export class Protocol {
@@ -41,11 +33,15 @@ export class Protocol {
   // a letter or a digit, as the name is also that of the process's files on the host.
   static readonly PROCESS_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
-  // What a host server can run on (see HostKind).
-  static readonly HOST_KINDS = ['container', 'ssh-host', 'local-machine'] as const;
+  // What a host server can run on, by the names that hello's kind and HOST_SERVER_KIND give
+  // it: in the app's container (container), directly on an SSH host (ssh-host), or on the
+  // local machine, as a child process of the app's (local-machine). The app adds and reaches
+  // the first two in the same way, so hello checks that it reached the kind it meant to. Each
+  // is sent and kept as text.
+  static readonly HOST_KINDS: string[] = ['container', 'ssh-host', 'local-machine'];
 
-  // The signals kill sends.
-  static readonly SIGNALS = ['SIGINT', 'SIGTERM', 'SIGKILL'] as const;
+  // The signals kill sends, as Node names them.
+  static readonly SIGNALS: NodeJS.Signals[] = ['SIGINT', 'SIGTERM', 'SIGKILL'];
 
   // Whether event, of a process (see ProcessEventBody), is what it wrote to stdout or stderr.
   static isOutput<Event extends ProcessEventBody>(event: Event): event is Event & OutputEventBody {

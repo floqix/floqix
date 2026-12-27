@@ -52,7 +52,7 @@ test('a file on a host is read by its host server, and one that is not there is 
 test("a file that hasn't come in time is taken as one that can't be read", async (t) => {
   // Given
   const host: MockHost = { account: new MockAccount() };
-  const client = await connectedTo(t, () => new MockHostServer(host));
+  const client = await connectedTo(t, async () => new MockHostServer(host));
   host.paceMs = 200;
   t.mock.timers.enable({ apis: ['setTimeout'] });
 

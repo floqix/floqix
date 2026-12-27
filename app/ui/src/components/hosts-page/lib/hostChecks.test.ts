@@ -2,6 +2,7 @@
 // runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Availabilities } from '../../../lib/availability/availabilities.ts';
 import type { ApiCheckResult, DiskCheckResult, HealthCheckResult, HostHealth, MemoryCheckResult } from '../../../lib/bridge.ts';
 import { SetupStepStates } from '../../../lib/setup-step-state/setupStepStates.ts';
 import { HostChecks } from './hostChecks.ts';
@@ -25,7 +26,7 @@ const CONTAINER: HostListing = {
   name: 'build-box',
   kind: ContainerKind.KIND,
   where: 'Container',
-  status: 'healthy',
+  status: Availabilities.HEALTHY,
   said: { version: '1.6.7', updatesItself: false },
   projects: [],
   sessions: [],
@@ -37,7 +38,7 @@ const SSH_HOST: HostListing = {
   name: 'gpu-01',
   kind: SshHostKind.KIND,
 };
-const LOCAL_MACHINE: HostListing = { id: 0, name: 'Local machine', kind: LocalMachineKind.KIND, where: 'Where Floqix runs', status: 'healthy', projects: [], sessions: [] };
+const LOCAL_MACHINE: HostListing = { id: 0, name: 'Local machine', kind: LocalMachineKind.KIND, where: 'Where Floqix runs', status: Availabilities.HEALTHY, projects: [], sessions: [] };
 
 // What a host server's checks find where nothing is wrong.
 const PASSED_DISK: DiskCheckResult = { check: 'disk', folder: '/home/claude', free: 38 * GB, total: 64 * GB };
@@ -101,7 +102,7 @@ test('the local machine has no connection, nor its memory checked', () => {
 
 test("while the app can't reach a host, its connection failed, for the reason ssh gave, and nothing else is checked", () => {
   // Given
-  const listing: HostListing = { ...CONTAINER, status: 'offline' };
+  const listing: HostListing = { ...CONTAINER, status: Availabilities.OFFLINE };
 
   // When
   const [connection, ...others] = HostChecks.of(listing, OFFLINE, SIGNED_IN);
@@ -116,7 +117,7 @@ test('the container on the local machine is reached through Docker', () => {
   const local: HostListing = { ...CONTAINER, host: { id: 1, name: 'localhost', address: 'localhost', reach: 'localhost' } };
 
   // When
-  const connections = [HostChecks.of(local, HEALTHY), HostChecks.of({ ...local, status: 'offline' }, OFFLINE)].map((checks) => found(checks, 'Connection'));
+  const connections = [HostChecks.of(local, HEALTHY), HostChecks.of({ ...local, status: Availabilities.OFFLINE }, OFFLINE)].map((checks) => found(checks, 'Connection'));
 
   // Then
   assert.deepEqual(connections, [['found', 'Connected through Docker'], ['failed', "Can't connect through Docker"]]);
@@ -125,7 +126,7 @@ test('the container on the local machine is reached through Docker', () => {
 test('an SSH host from before the app could set one up was never set up, which Reconnect does', () => {
   // Given
   const host = { id: 2, name: 'gpu-01', address: '10.0.4.12', linux: { user: 'dev', port: 22 } };
-  const listing: HostListing = { ...SSH_HOST, host, status: 'offline' };
+  const listing: HostListing = { ...SSH_HOST, host, status: Availabilities.OFFLINE };
 
   // When
   const [connection] = HostChecks.of(listing, undefined);
@@ -136,7 +137,7 @@ test('an SSH host from before the app could set one up was never set up, which R
 
 test('while the app tries to reach a host because you asked, its connection is under way', () => {
   // Given
-  const listing: HostListing = { ...CONTAINER, status: 'connecting' };
+  const listing: HostListing = { ...CONTAINER, status: Availabilities.CONNECTING };
 
   // When
   const checks = HostChecks.of(listing, { ...OFFLINE, status: 'connecting', whyOffline: undefined });
@@ -147,7 +148,7 @@ test('while the app tries to reach a host because you asked, its connection is u
 
 test('until the first checks of a host the app has just reached have ended, they are under way', () => {
   // Given
-  const listing: HostListing = { ...CONTAINER, status: 'checking' };
+  const listing: HostListing = { ...CONTAINER, status: Availabilities.CHECKING };
   const health: HostHealth = { status: 'connecting', failed: [], checking: true, signInRefused: false };
 
   // When
@@ -160,7 +161,7 @@ test('until the first checks of a host the app has just reached have ended, they
 
 test('a host server from before the health checks leaves what it would have checked unchecked, but for what the app asks claude itself', () => {
   // Given
-  const listing: HostListing = { ...CONTAINER, status: 'connected' };
+  const listing: HostListing = { ...CONTAINER, status: Availabilities.CONNECTED };
   const health: HostHealth = { status: 'unknown', failed: [], checking: false, signInRefused: false };
 
   // When

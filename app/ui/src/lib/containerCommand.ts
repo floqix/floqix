@@ -1,10 +1,6 @@
+import type { CommandSystem } from './command-system/commandSystem.ts';
 import { ContainerImage } from './containerImage.ts';
 import { HostLine } from './hostLine.ts';
-
-// The systems the command is written for: Linux, where it installs Docker first if it
-// isn't there, and macOS and Windows, which take one command between them, with Docker
-// Desktop running (desktop).
-export type CommandSystem = 'linux' | 'desktop';
 
 // The command that starts the app's container on a remote host, which Add a container gives
 // you to run there. As the user asked, it's short and the same on each system, with the
@@ -23,21 +19,13 @@ export type CommandSystem = 'linux' | 'desktop';
 // and cmd all take the command as it is. It's one line, with no line break even at its end,
 // as many terminals stop to ask before they paste one (see HostSetupSteps' CLAUDE.md).
 export class ContainerCommand {
-  // The systems, in the order they're offered, as they're called there.
-  static readonly SYSTEMS: readonly { value: CommandSystem; label: string }[] = [
-    { value: 'linux', label: 'Linux' },
-    { value: 'desktop', label: 'macOS or Windows' },
-  ];
-
-  // The command for system, which authorizes the app's public key (appKey, as AppKey gives
-  // it: "ssh-ed25519 AAAA… floqix-app") with the pairing code (code), and has the
-  // container's SSH server on port, which goes in only when it isn't 2222. --pull always
-  // downloads the latest image each time it runs. On Linux, Docker needs sudo, as a user
-  // isn't in the docker group, which would make it root.
+  // The command for system (see CommandSystem), which authorizes the app's public key (appKey,
+  // as AppKey gives it: "ssh-ed25519 AAAA… floqix-app") with the pairing code (code), and has
+  // the container's SSH server on port, which goes in only when it isn't 2222. --pull always
+  // downloads the latest image each time it runs.
   static of(system: CommandSystem, appKey: string, code: string, port: number) {
     const publish = port === HostLine.DEFAULT_PORT ? '' : `-e FLOQIX_PORT=${port} `;
     const setUp = `docker run -i --rm --pull always -u root -v /var/run/docker.sock:/var/run/docker.sock ${publish}${ContainerImage.NAME} setup "${appKey}"`;
-    if (system === 'desktop') return `echo ${code} | ${setUp}`;
-    return `command -v docker >/dev/null || curl -fsSL https://get.docker.com | sudo sh; echo ${code} | sudo ${setUp}`;
+    return system.command(setUp, code);
   }
 }

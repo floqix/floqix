@@ -9,13 +9,11 @@
 // running, which SetupProblems puts in words.
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
+import type { ContainerState } from '../container-state/containerState.main.ts';
+import { ContainerStates } from '../container-state/containerStates.main.ts';
 import { ContainerImage } from '../containerImage.ts';
 import type { PullLine } from '../interfaces/PullLine.main.ts';
 import { ImagePull } from './imagePull.main.ts';
-
-// Whether the app's container is on the local machine: running; there, but stopped; or
-// not created yet.
-export type ContainerState = 'running' | 'stopped' | 'missing';
 
 export class Docker {
   // How long Docker has to say whether the container is there, in ms: Docker Desktop can
@@ -46,9 +44,9 @@ export class Docker {
   async find(signal: AbortSignal): Promise<ContainerState> {
     try {
       const state = await Docker.run(['container', 'inspect', '--format', '{{.State.Status}}', this.container], signal, Docker.ANSWER_MS);
-      return state === 'running' || state === 'restarting' ? 'running' : 'stopped';
+      return state === 'running' || state === 'restarting' ? ContainerStates.RUNNING : ContainerStates.STOPPED;
     } catch (error) {
-      if (error instanceof Error && /no such container/i.test(error.message)) return 'missing';
+      if (error instanceof Error && /no such container/i.test(error.message)) return ContainerStates.MISSING;
       throw error;
     }
   }

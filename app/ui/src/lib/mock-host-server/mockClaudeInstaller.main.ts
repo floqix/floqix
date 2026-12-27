@@ -11,8 +11,9 @@ import type { ProcessEventBody } from '../../../../host/src/interfaces/ProcessEv
 import type { InstallStage } from '../install-stage/installStage.ts';
 import { InstallStages } from '../install-stage/installStages.ts';
 import type { MockHost } from '../interfaces/MockHost.main.ts';
+import type { MockHostProcess } from './interfaces/MockHostProcess.main.ts';
 
-export class MockClaudeInstaller {
+export class MockClaudeInstaller implements MockHostProcess {
   // The stages, in the order they run, each with what it prints once it's done.
   private static readonly STAGES: { stage: InstallStage; printed: string }[] = [
     { stage: InstallStages.INSTALLER, printed: "Downloaded Anthropic's installer.\n" },

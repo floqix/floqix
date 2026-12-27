@@ -5,6 +5,8 @@
 // container on the local machine (Docker), or ssh for a remote host or an SSH host (Ssh),
 // at the first of its addresses that answers, trusting only the host key that the line gives.
 import { Docker } from '../docker/docker.main.ts';
+import { NoTarget } from '../host-target/noTarget.ts';
+import { SshTarget } from '../host-target/sshTarget.ts';
 import { HostLine } from '../hostLine.ts';
 import type { ConnectCommand } from '../hostServerConnection.main.ts';
 import { Ssh } from '../ssh/ssh.main.ts';
@@ -15,7 +17,7 @@ export class RealHostReach extends HostReach {
   // the host's addresses answering, or no docker or ssh on the local machine.
   async command(line: string, folder: string): Promise<ConnectCommand> {
     const target = HostLine.read(line);
-    if ('problem' in target) throw new Error(target.problem);
-    return target.kind === 'local' ? new Docker().connect() : new Ssh(folder).connect(target);
+    if (target instanceof NoTarget) throw new Error(target.problem);
+    return target instanceof SshTarget ? new Ssh(folder).connect(target) : new Docker().connect();
   }
 }

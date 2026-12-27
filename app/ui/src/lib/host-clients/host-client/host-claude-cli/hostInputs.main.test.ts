@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HostInputs } from './hostInputs.main.ts';
+import type { WriteHostInput } from './interfaces/WriteHostInput.main.ts';
 
 test('gives each input a sequence number, from 1 in the order it was written, the end of them too', () => {
   // Given
@@ -32,6 +33,19 @@ test('says which text written to claude is a message to Claude', () => {
     { input: 1, data: 'hello\n', message: true },
     { input: 2, data: 'stop\n' },
   ]);
+});
+
+test('tells text written to claude from the end of what is written', () => {
+  // Given
+  const inputs = new HostInputs();
+  inputs.addData('hello\n');
+  inputs.addEnd();
+
+  // When
+  const written = inputs.takeUnsent().map(HostInputs.isWrite);
+
+  // Then
+  assert.deepEqual(written, [true, false]);
 });
 
 test('an input taken to send is not taken again on the same connection', () => {
@@ -70,7 +84,8 @@ test('on a new connection, every input the host has not confirmed goes again', (
 
 test('goes on from the inputs an app that ran before had made', () => {
   // Given
-  const inputs = new HostInputs(3, [{ input: 3, data: 'third\n' }]);
+  const saved: WriteHostInput = { input: 3, data: 'third\n' };
+  const inputs = new HostInputs(3, [saved]);
   inputs.addData('fourth\n');
 
   // When
