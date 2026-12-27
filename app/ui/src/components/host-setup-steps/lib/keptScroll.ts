@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef } from 'react';
 
 // Keeps where an element was scrolled while it's hidden, as the steps that set a host up are
 // while New project shows the project after them (see HostSetupSteps), and puts it back as the
@@ -21,7 +21,7 @@ export class KeptScroll {
   }
 
   // A ref for the element to keep it for.
-  static useKeptScroll(): RefObject<HTMLDivElement | null> {
+  static useKeptScroll() {
     const ref = useRef<HTMLDivElement>(null);
     useEffect(() => {
       if (!ref.current) return;
