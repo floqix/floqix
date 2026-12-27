@@ -40,7 +40,8 @@ describe('signing Claude in', { concurrency: 4 }, () => {
 
       // When
       const code = await dialog.signInPanel.newCode(bed.browser);
-      await dialog.signInPanel.giveCode(code.slice(0, 10));
+      // As a double click on it selects, up to the #.
+      await dialog.signInPanel.giveCode(code.slice(0, code.indexOf('#')));
       const inPart = await dialog.says(HostSetupDialog.SIGN_IN, /Paste the whole code again/);
       bed.internet.claude.account.expireCodes();
       await dialog.signInPanel.giveCode(code);
