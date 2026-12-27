@@ -86,6 +86,7 @@ Its files, where a class's folder holds the classes only it uses (see "A class's
 - `lib/screenshots/`: compares a screenshot with its reference screenshot (`screenshots.ts`), with the classes only it uses: `diffImage.ts` draws where they differ, and counts the pixels that do, and `componentCrops.ts` cuts and checks the components' crops (see "A component's crops").
 - `lib/png/`: reads and writes PNG files (`png.ts`), with the classes only it uses: `pngChunks.ts` reads a file's chunks, and `pngRows.ts` undoes its rows' filters.
 - `lib/rampImage.ts`: an image to attach, the same on every system.
+- `lib/setupStepCrops.ts`: the crops of the steps that set a host up, which the tests of hosts and of what fails there ask for.
 - `lib/pieces.ts`: a buffer's pieces of one size, one after another, such as an image's rows or a row's pixels.
 - `lib/**/*.test.ts`: the tests of the classes in `lib/`, for what the app's tests can't show, such as each of a PNG's filters.
 - `coverage.ts`, with `coverageReport.ts` and `coverageBadge.ts`, and `lib/pageCoverage.cts`: measure how much of the app's code the tests run (see "Coverage").

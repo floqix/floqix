@@ -4,12 +4,14 @@ The steps of one part of setting a container or an SSH host up, or of updating o
 
 ## Screenshots
 
-- `waiting-to-start.png`: before any step has started (`e2e/screenshots/hosts-downloading-win32.png`).
-- `under-way.png`: a step under way (`e2e/screenshots/hosts-installing-win32.png`).
-- `downloading.png`: a step that downloads, with how much has come (`e2e/screenshots/hosts-downloading-win32.png`).
-- `still-waiting.png`: a step that has waited so long that something may be in the way, with what to check (`e2e/screenshots/hosts-remote-no-answer-win32.png`).
-- `waits-on-you.png`: a step that waits for you to do something, with what (`e2e/screenshots/hosts-remote-unresolved-win32.png`).
-- `failed.png`: a step that failed, which opens the steps by itself, with why and Try again (`e2e/screenshots/hosts-start-failed-win32.png`).
-- `done.png`: every step done (`e2e/screenshots/hosts-installing-win32.png`).
-- `done-open.png`: the same, opened (`e2e/screenshots/hosts-tried-again-win32.png`).
-- `one-step.png`: one step alone, with nothing to open (`e2e/screenshots/hosts-page-reconnect-win32.png`).
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `waiting-to-start.png`: before any step has started.
+- `under-way.png`: a step under way.
+- `downloading.png`: a step that downloads, with how much has come.
+- `still-waiting.png`: a step that has waited so long that something may be in the way, with what to check.
+- `waits-on-you.png`: a step that waits for you to do something, with what.
+- `failed.png`: a step that failed, which opens the steps by itself, with why and Try again.
+- `done.png`: every step done.
+- `done-open.png`: the same, opened.
+- `one-step.png`: one step alone, with nothing to open.

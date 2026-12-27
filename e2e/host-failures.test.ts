@@ -14,6 +14,7 @@ import { HeldEvents, type OutsideEvent } from './lib/heldEvents.ts';
 import type { AppOptions } from './lib/interfaces/AppOptions.ts';
 import type { NamedScreenshots } from './lib/interfaces/NamedScreenshots.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
+import { SetupStepCrops } from './lib/setupStepCrops.ts';
 import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
@@ -112,6 +113,21 @@ const CONNECTION_FAILURES: { what: string; address: string; held?: OutsideEvent[
   { what: 'a host server from a newer version of the app', address: '198.51.100.10', says: /on 198\.51\.100\.10 is from a newer version of Floqix/, shows: 'failed' },
 ];
 
+// The screenshots with a step that gets a host's server running in a state the others don't show,
+// each with the name of the crop that shows it.
+const CROPS = new Map([
+  ['hosts-start-failed', 'failed'],
+  ['hosts-tried-again', 'done-open'],
+  ['hosts-remote-unresolved', 'waits-on-you'],
+  ['hosts-remote-no-answer', 'still-waiting'],
+]);
+
+// The crops of the screenshot called name, if it has any.
+function cropsOf(name: string) {
+  const crop = CROPS.get(name);
+  return crop === undefined ? [] : [SetupStepCrops.ofConnecting(crop)];
+}
+
 // How a test starts the app: as AppOptions say, with the events of held held back until the test
 // has them happen, and with each mock host on hostVersion of the host server, rather than the
 // latest.
@@ -195,7 +211,8 @@ async function failAtEach(app: App, events: HeldEvents, steps: FailingStep[], pl
   const screenshots: NamedScreenshots = {};
   for (const { event, says, shows } of steps) {
     await app.find(says);
-    screenshots[`${place}-${shows}`] = await app.screenshot();
+    const name = `${place}-${shows}`;
+    screenshots[name] = await app.screenshot({ crops: cropsOf(name) });
     events.happen(event);
     await app.click(TRY_AGAIN);
   }
@@ -270,7 +287,7 @@ test('each step that sets up a container on the local machine says why it failed
   await app.click({ selector: 'button', name: /^4 steps done/ });
 
   // Then
-  Screenshots.check({ ...failed, 'hosts-tried-again': await app.screenshot() });
+  Screenshots.check({ ...failed, 'hosts-tried-again': await app.screenshot({ crops: cropsOf('hosts-tried-again') }) });
 });
 
 for (const { kind, tile, shows: start } of REMOTE_KINDS) {
@@ -291,7 +308,8 @@ for (const { kind, tile, shows: start } of REMOTE_KINDS) {
       await app.find(says);
 
       // Then
-      Screenshots.check({ [`${start}-${shows}`]: await app.screenshot({ mask: [COMMAND] }) });
+      const name = `${start}-${shows}`;
+      Screenshots.check({ [name]: await app.screenshot({ mask: [COMMAND], crops: cropsOf(name) }) });
     });
   }
 }

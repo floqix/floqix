@@ -34,6 +34,7 @@ import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { HeldEvents, type OutsideEvent } from './lib/heldEvents.ts';
 import type { AppOptions } from './lib/interfaces/AppOptions.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
+import { SetupStepCrops } from './lib/setupStepCrops.ts';
 import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
@@ -567,7 +568,7 @@ test('Reconnect, on the Hosts page, goes through the steps that added a containe
   await app.find(SIGN_IN_BUTTON);
 
   // Then
-  Screenshots.check({ 'hosts-page-reconnect': await app.screenshot() });
+  Screenshots.check({ 'hosts-page-reconnect': await app.screenshot({ crops: [SetupStepCrops.ofInstalling('one-step')] }) });
 });
 
 test("a container is healthy again on the Hosts page, once you've signed Claude in from Reconnect", { timeout: TIMEOUT }, async (t) => {
@@ -754,7 +755,7 @@ test("on the local machine, Add a container downloads the container's image by i
   await app.find('87 of 131 MB');
 
   // Then
-  Screenshots.check({ 'hosts-downloading': await app.screenshot() });
+  Screenshots.check({ 'hosts-downloading': await app.screenshot({ crops: [SetupStepCrops.ofConnecting('downloading'), SetupStepCrops.ofInstalling('waiting-to-start')] }) });
 });
 
 test('Add a container installs Claude Code in the container by itself, as it comes without it', { timeout: TIMEOUT }, async (t) => {
@@ -766,7 +767,7 @@ test('Add a container installs Claude Code in the container by itself, as it com
   await app.find('Downloading Claude Code and verifying its checksum');
 
   // Then
-  Screenshots.check({ 'hosts-installing': await app.screenshot() });
+  Screenshots.check({ 'hosts-installing': await app.screenshot({ crops: [SetupStepCrops.ofConnecting('done'), SetupStepCrops.ofInstalling('under-way')] }) });
 });
 
 test('Add a container goes on to signing Claude in by itself, once Claude Code is installed in the container', { timeout: TIMEOUT }, async (t) => {
