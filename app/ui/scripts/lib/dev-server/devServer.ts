@@ -125,14 +125,14 @@ export class DevServer {
     return name === 'main.ts' || name === 'preload.ts' || name === 'vite.config.ts' || name.endsWith('.main.ts') || name.startsWith('..');
   }
 
-  // The host server's code that the main process runs too, for the app's event bus (see
-  // appEventBus.main.ts), the protocol it speaks with a host server (see
+  // The host server's code that the main process runs too, for the app's event bus and its
+  // store (see appEventBus.main.ts), the protocol it speaks with a host server (see
   // hostServerConnection.main.ts), pairing with one (see pairingAttempt.main.ts), and on the
   // local machine, the skills of a project (see projectSkillsReader.main.ts), the worktrees of
   // forks (see forks.main.ts) and the files that Claude asks to write (see
   // sessionFiles.main.ts): each file's path from the root.
   private static hostCode(root: string) {
-    const files = fs.globSync('../host/src/{pairing,protocol,refusal,sshKeys,textFiles,bus-events/busEvent,event-bus/*,project-skills/*,worktrees/*}.ts', { cwd: root });
+    const files = fs.globSync('../host/src/{busEventStore,pairing,protocol,refusal,sshKeys,textFiles,bus-events/busEvent,event-bus/*,project-skills/*,worktrees/*}.ts', { cwd: root });
     return files.filter((file) => !file.endsWith('.test.ts'));
   }
 

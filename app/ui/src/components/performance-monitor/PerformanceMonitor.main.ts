@@ -4,13 +4,18 @@
 // for it, every two seconds while it's open (see PerformanceReading in src/lib/bridge.ts).
 // What has passed between the page and the main process is counted in bridge.main.ts,
 // and how busy the app and the system are is measured over time, only while the page
-// reads it, by BusyMeasures (see src/lib/busy-measures/busyMeasures.main.ts).
+// reads it, by BusyMeasures (see src/lib/busy-measures/busyMeasures.main.ts). The events
+// that its Events tab lists are those of the app's own event bus and of every host's (see
+// BusEventReader).
 import os from 'node:os';
 import { app } from 'electron';
+import { AppEventBus } from '../../lib/appEventBus.main.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { BusyMeasures } from '../../lib/busy-measures/busyMeasures.main.ts';
 import { ClaudeCommand } from '../../lib/claude-command/claudeCommand.main.ts';
+import { HostClients } from '../../lib/host-clients/hostClients.main.ts';
 import { TabClaude } from '../claude-input/lib/tab-claude/tabClaude.main.ts';
+import { BusEventReader } from './lib/bus-event-reader/busEventReader.main.ts';
 
 // Command-line switches that cost the app speed, when it was started with them: copying
 // the page's console to the terminal (enable-logging), a port that a debugger, or a
@@ -23,7 +28,11 @@ function claudes() {
   return [...ClaudeCommand.running(), ...TabClaude.localProcesses()];
 }
 
+const busEventReader = new BusEventReader(AppEventBus.store, HostClients.all);
+
 Bridge.handle('performance:traffic', () => Bridge.traffic());
+
+Bridge.handle('performance:read-bus-events', (_event, limit, seen) => busEventReader.read(limit, seen));
 
 Bridge.handle('performance:read', async (event) => {
   await BusyMeasures.keepMeasuring(claudes());

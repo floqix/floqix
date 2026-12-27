@@ -13,10 +13,13 @@ export class UnconsumedEvents {
   // have failed to handle it.
   private readonly events = new Map<BusEvent, Set<object>>();
   private readonly offer: (event: BusEvent) => void;
+  private readonly onConsumed: (event: BusEvent) => void;
 
-  // None yet. offer puts an event in the queue of each subscriber to its class.
-  constructor(offer: (event: BusEvent) => void) {
+  // None yet. offer puts an event in the queue of each subscriber to its class, and onConsumed is
+  // told of each event that a subscriber has consumed.
+  constructor(offer: (event: BusEvent) => void, onConsumed: (event: BusEvent) => void) {
     this.offer = offer;
+    this.onConsumed = onConsumed;
   }
 
   add(event: BusEvent) {
@@ -41,5 +44,6 @@ export class UnconsumedEvents {
       this.offer(event);
       throw error;
     }
+    this.onConsumed(event);
   }
 }

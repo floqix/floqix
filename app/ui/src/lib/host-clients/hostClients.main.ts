@@ -13,9 +13,9 @@
 // ('hosts:version', see HostVersions in hostVersions.ts).
 //
 // It also has the client of the local machine (local), whose host server runs the claudes of
-// the chats there. The app starts that server itself, the first time a chat needs it,
-// or you have the local machine's health checked (see LocalHostServer), it ends with the app,
-// and the page isn't told of its status or its version.
+// the chats there. The app starts that server itself, the first time a chat needs it, you have
+// the local machine's health checked, or you open the Performance page's Events tab (see
+// LocalHostServer), it ends with the app, and the page isn't told of its status or its version.
 //
 // Whether a session would work on a host that the app can reach is for HostHealths to say, which
 // hears of each client here (onClient).
@@ -110,6 +110,13 @@ export class HostClients {
     return HostClients.localHost.client;
   }
 
+  // The client of each host that the app has, the local machine's first, whose host server is
+  // started now when nothing has needed it yet.
+  static all() {
+    const local = HostClients.localHost?.client ?? HostClients.local();
+    return [local, ...[...HostClients.hosts.values()].map(({ client }) => client)];
+  }
+
   // Calls listener with the client of each host, the local machine too, as the app comes to
   // have it, before it first tries to connect.
   static onClient(listener: (client: HostClient) => void) {
@@ -163,11 +170,13 @@ export class HostClients {
   }
 
   // Starts the host server on the local machine, from the host folder, which is beside the
-  // app's both in the repository and in an installed copy, or a mock of it (see the top of
-  // this file), and opens a connection to it.
+  // app's both in the repository and in an installed copy, with a folder for its data in the
+  // app's own data folder, or a mock of it (see the top of this file), and opens a connection
+  // to it.
   private static async openLocal() {
     if (HostClients.MOCK_CLAUDE) return HostServerConnection.open(MockHosts.localMachine(), 'local-machine');
-    HostClients.localServer = await LocalHostServer.start(path.join(app.getAppPath(), '..', 'host', 'src', 'main.ts'));
+    const main = path.join(app.getAppPath(), '..', 'host', 'src', 'main.ts');
+    HostClients.localServer = await LocalHostServer.start(main, path.join(app.getPath('userData'), 'host-server'));
     return HostServerConnection.open(HostClients.localServer, 'local-machine');
   }
 

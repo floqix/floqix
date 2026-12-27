@@ -2,6 +2,7 @@ import type { Empty, HostKind, PreviewPage, Signal } from '../protocol.ts';
 import type { FolderFound } from '../projectFolder.ts';
 import type { TextFile } from '../textFiles.ts';
 import type { MadeWorktree } from '../worktrees/worktrees.ts';
+import type { BusEventList } from './BusEventList.ts';
 import type { ClaudeProgram } from './ClaudeProgram.ts';
 import type { HealthReport } from './HealthReport.ts';
 import type { PageResponse } from './PageResponse.ts';
@@ -99,6 +100,11 @@ export interface Requests {
   // method it doesn't have, so Protocol.VERSION didn't change for it, and the app then knows
   // only whether it's connected.
   health: { params: { now?: boolean; claude?: ClaudeProgram }; result: { report?: HealthReport } };
+  // The newest events that the server's event bus has received, up to limit of them (see
+  // BusEventStore), without a list when the app has it already: when seen is its revision. A
+  // server from before that rejects it as a method it doesn't have, so Protocol.VERSION didn't
+  // change for it, and the app then lists none of that host's events.
+  busEvents: { params: { limit: number; seen?: string }; result: { list?: BusEventList } };
   // Updates the server to the latest version, in place of the one that runs (see
   // HostServerUpdate). Once that's installed, it answers with which version it is, and then
   // restarts, which ends every process. When it can't install it, it says why, and goes on as it

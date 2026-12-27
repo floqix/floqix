@@ -305,8 +305,9 @@
      button, and the context meter and usage-limit indicator once full. */
   --color-destructive: #9d0006;
 
-  /* The working blue: the spinner of a tab that Claude is working in. The glow of a
-     renamed tab and the selection in a name are mixed from it. */
+  /* The working blue: the spinner of a tab that Claude is working in, and the dot of an
+     event that's still on the event bus. The glow of a renamed tab and the selection in a
+     name are mixed from it. */
   --color-working: #2563eb;
 
   /* The green of what's done: the check on a tab with an answer, the check after
@@ -376,18 +377,20 @@
      was stopped, and of the agents pill under the text box while no subagent works; and
      the square of a command in the background that finished or was stopped, and of the
      commands pill while none runs; and the dot of a host the app is connecting to, on the
-     Projects page.
+     Projects page, and of an event that has left the event bus, on the Performance page.
      In this repo: src/components/status-indicator/StatusIndicator.tsx,
      src/components/claude-input/components/AgentDot.tsx,
      src/components/claude-input/components/CommandIndicator.tsx,
      src/components/claude-input/components/text-box/components/AgentsPill.tsx,
-     src/components/claude-input/components/text-box/components/CommandsPill.tsx
-     and src/components/projects-page/components/HostName.tsx. */
+     src/components/claude-input/components/text-box/components/CommandsPill.tsx,
+     src/components/projects-page/components/HostName.tsx and
+     src/components/performance-monitor/components/events-section/components/EventStatus.tsx. */
   --color-status-quiet: color-mix(in oklch, var(--color-muted-foreground) 60%, transparent);
 
   /* The glow of a tab just renamed, of a host's row just added, of a commit or pull
-     request just arrived in a chat's side panel, of a task just created, and of a task
-     Claude has just started on, with its session, the working blue at 14%.
+     request just arrived in a chat's side panel, of a task just created, of a task
+     Claude has just started on, with its session, and of an event that the event bus has
+     just received, the working blue at 14%.
      In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/SidebarTab.css,
      src/components/sidebar/components/projects-section/components/host-row/HostRow.tsx
      and src/components/common/ArrivalGlow.tsx. */

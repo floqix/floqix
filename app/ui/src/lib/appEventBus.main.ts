@@ -6,8 +6,22 @@
 // host, such as a message in a session there, a subscriber here sends it to the host server,
 // which publishes an event of its own (see "The app's event bus" in CLAUDE.md, beside this
 // file).
+import { app } from 'electron';
+import { BusEventStore } from '../../../host/src/busEventStore.ts';
 import { EventBus } from '../../../host/src/event-bus/eventBus.ts';
 
 export class AppEventBus {
-  static readonly bus = new EventBus((message) => console.error(message));
+  // What the bus has received, on disk, for the Performance page to list. main.ts sets the app's
+  // data folder only once it has imported this, so the store asks for it as it needs it.
+  static readonly store = new BusEventStore(() => app.getPath('userData'), AppEventBus.log);
+
+  static readonly bus = new EventBus(AppEventBus.log, AppEventBus.store);
+
+  static {
+    app.on('quit', () => AppEventBus.store.close());
+  }
+
+  private static log(message: string) {
+    console.error(message);
+  }
 }

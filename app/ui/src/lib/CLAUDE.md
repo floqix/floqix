@@ -42,6 +42,7 @@ How a message gets to Claude, all of it in `src/components/claude-input/lib/mess
 - An event never leaves the bus it's published on. When something is for a host, a subscriber here sends it to the host server, which publishes an event of its own.
 - A subscriber gets one event at a time, so what can take a while, such as copying a message's files, comes before the message is published. In the subscriber, it would hold up the messages of every other chat.
 - A message's run is kept (`ChatRuns`, in `src/components/claude-input/lib/chat-runs/`) before the message is published, so that Stop finds it at once, and the dispatcher then drops a message you've stopped.
+- Every event that the bus receives is kept in a store of its own (`AppEventBus.store`), `bus-events.db` in the app's data folder, for the Performance page to list beside those of the hosts (see "The events it has received" in `app/host/CLAUDE.md`). `main.ts` sets the data folder only once it has imported all of the main process's code, so the store asks for it as it needs it.
 - Only messages go on the bus, whether you typed them or the app sent them for you, as it does for a task. A queued message goes on it once it's sent. Stop, and your answers to what Claude asks, don't: they go straight to the claude that's at work.
 
 ## How each host is
