@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { MeterBar } from '@/components/common/MeterBar';
+import { MeterSizes } from '@/components/common/lib/meter-size/meterSizes';
 import { MeterTones } from '@/components/common/lib/meter-tone/meterTones';
 import { MeasuredTime } from '@/components/MeasuredTime';
 import { StepLine } from '@/components/StepLine';
@@ -104,7 +105,7 @@ function SetupStepLine({ step, took, withCommand, onRetry }: SetupStepLineProps)
       {withCommand && step.command && <code className="font-mono text-small-code text-muted-foreground [overflow-wrap:anywhere]">{step.command}</code>}
       {step.progress !== undefined && step.state === 'running' && (
         <div className="pb-1">
-          <MeterBar size="small" parts={[{ value: step.progress, tone: MeterTones.PASSIVE }]} total={1} />
+          <MeterBar size={MeterSizes.SMALL} parts={[{ value: step.progress, tone: MeterTones.PASSIVE }]} total={1} />
         </div>
       )}
       {step.state === 'needs' && step.fix && <p className="text-small-relaxed text-muted-foreground [overflow-wrap:anywhere]">{step.fix}</p>}

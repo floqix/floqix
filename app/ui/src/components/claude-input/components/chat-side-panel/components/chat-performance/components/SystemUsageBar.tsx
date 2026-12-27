@@ -1,4 +1,5 @@
 import { MeterBar } from '@/components/common/MeterBar';
+import { MeterSizes } from '@/components/common/lib/meter-size/meterSizes';
 import { MeterTones } from '@/components/common/lib/meter-tone/meterTones';
 import type { SystemUsage } from '@/components/claude-input/components/chat-side-panel/components/chat-performance/lib/systemUsage';
 
@@ -28,7 +29,7 @@ export function SystemUsageBar({ title, usage, format }: SystemUsageBarProps) {
         {usage && <p className="text-small text-foreground tabular-nums">{format(usage.free)} free</p>}
       </div>
       <MeterBar
-        size="large"
+        size={MeterSizes.LARGE}
         parts={[
           { value: usage?.session ?? 0, tone: MeterTones.PRIMARY },
           { value: usage?.rest ?? 0, tone: MeterTones.PASSIVE },

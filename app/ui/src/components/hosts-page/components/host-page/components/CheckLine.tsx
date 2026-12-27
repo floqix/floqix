@@ -1,4 +1,5 @@
 import { MeterBar } from '@/components/common/MeterBar';
+import { MeterSizes } from '@/components/common/lib/meter-size/meterSizes';
 import { MeterTones } from '@/components/common/lib/meter-tone/meterTones';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import type { HostCheck } from '@/components/hosts-page/lib/interfaces/HostCheck';
@@ -46,7 +47,7 @@ export function CheckLine({ check, onReconnect }: CheckLineProps) {
             <span className={`min-w-0 flex-1 [overflow-wrap:anywhere] tabular-nums ${failed ? 'text-destructive' : 'text-muted-foreground'}`}>{result}</span>
             {room && (
               <span className="flex h-5 w-24 shrink-0 items-center @max-md:hidden">
-                <MeterBar size="small" parts={[{ value: room.total - room.free, tone: failed ? MeterTones.DESTRUCTIVE : MeterTones.PASSIVE }]} total={room.total} />
+                <MeterBar size={MeterSizes.SMALL} parts={[{ value: room.total - room.free, tone: failed ? MeterTones.DESTRUCTIVE : MeterTones.PASSIVE }]} total={room.total} />
               </span>
             )}
           </div>
