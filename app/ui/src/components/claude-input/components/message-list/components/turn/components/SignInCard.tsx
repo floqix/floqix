@@ -30,7 +30,7 @@ import { HostSignIns } from '@/services/hostSignIns';
 interface SignInCardProps {
   host: Host;
   restored?: boolean;
-  onSendAgain?: (account: string | undefined) => void;
+  onSendAgain?: (account?: string) => void;
 }
 
 export function SignInCard({ host, restored = false, onSendAgain }: SignInCardProps) {
