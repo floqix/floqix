@@ -113,12 +113,17 @@ test('an answer that names no session has no fork point', () => {
 test("a turn you stopped is forked at the note claude ends it with, after all Claude did, not at a subagent's", () => {
   // Given
   const forkPoints = new ForkPoints();
+  // A tool's result in the main agent's conversation, as claude prints it: with null for
+  // parent_tool_use_id, which a StreamMessage reads as missing.
+  const result: StreamMessage = JSON.parse(
+    '{"type":"user","uuid":"result-1","parent_tool_use_id":null,"message":{"content":[{"type":"tool_result","tool_use_id":"call-call-1","content":"Blocked"}]}}',
+  );
   for (const message of [
     user('prompt', 'Run sleep 40', { replay: true }),
     assistant('thinking-1', THINKING),
     assistant('call-1', CALL),
     user('subagent-result', 'done', { parent: 'call-call-1' }),
-    { type: 'user', uuid: 'result-1', message: { content: [{ type: 'tool_result', tool_use_id: 'call-call-1', content: 'Blocked' }] } },
+    result,
     { type: 'system', subtype: 'thinking_tokens', uuid: 'not-an-entry' },
     user(ENTRY, '[Request interrupted by user]'),
     { type: 'result', is_error: true, session_id: SESSION },
