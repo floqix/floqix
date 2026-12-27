@@ -104,7 +104,7 @@ export class PermissionRequests {
   // The question to put to you about the call, in Claude Code's words when it sends its
   // own. Otherwise, as Claude Code asks: whether to make a change to a file (change); whether to
   // run a command; and for any other tool, whether to allow it.
-  private static questionOf(ask: ToolPermissionAsk, tool: string, change: ProposedChange | undefined) {
+  private static questionOf(ask: ToolPermissionAsk, tool: string, change?: ProposedChange) {
     const title = AskText.plain(ask.title);
     if (title) return title;
     if (change) return PermissionRequests.changeQuestionOf(change);
