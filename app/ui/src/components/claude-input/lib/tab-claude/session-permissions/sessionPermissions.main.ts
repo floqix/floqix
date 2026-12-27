@@ -10,9 +10,19 @@ import type { KeptGrants } from '../../interfaces/KeptGrants.main.ts';
 import type { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
 import type { QuestionsReply } from '../../askedQuestions.main.ts';
 import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
+import type { HostClient } from '../../../../../lib/host-clients/host-client/hostClient.main.ts';
+import { ToolKinds } from '../toolKinds.main.ts';
+import { AskText } from './askText.main.ts';
 import { PermissionAnswers } from './permissionAnswers.main.ts';
-import { SessionGrants } from './sessionGrants.main.ts';
 import { PermissionRequests } from './permissionRequests.main.ts';
+import { ProposedChanges } from './proposed-changes/proposedChanges.main.ts';
+import { SessionGrants } from './sessionGrants.main.ts';
+
+// A request that waits on you: as claude made it (ask), which the answer goes by; for one of the
+// app's own tools, what it asks (permission), whose work your Allow does; and as the chat shows it
+// (request; see PermissionRequests), which one to write a file has only once the app has compared
+// the change with the file.
+type PendingPermission = { ask: ToolPermissionAsk; permission?: ToolPermission; request?: PermissionRequest };
 
 export class SessionPermissions {
   private readonly claude: Pick<ClaudeClient, 'answerPermission'>;
@@ -21,17 +31,27 @@ export class SessionPermissions {
   // The app's own MCP server, whose tools that need your permission each time say what the
   // chat asks you (see toolThatAsks in AppMcpServer).
   private readonly appServer: AppMcpServer;
-  // Each request that waits on you, by its ID, the oldest first: as claude made it (ask),
-  // which the answer goes by; as the chat shows it (request; see PermissionRequests); and for
-  // one of those tools, what it asks (permission), whose work your Allow does.
-  private readonly asked = new Map<string, { ask: ToolPermissionAsk; request: PermissionRequest; permission?: ToolPermission }>();
+  // What Claude's writes would change in the session's files.
+  private readonly changes: ProposedChanges;
+  private readonly onAsk: () => void;
+  // Each request that waits on you, by its ID, the oldest first.
+  private readonly asked = new Map<string, PendingPermission>();
 
   // For claude, which the chat of the tab with the ID tabId works with, and which starts with
-  // the app's own MCP server (appServer).
-  constructor(tabId: number, claude: Pick<ClaudeClient, 'answerPermission'>, appServer: AppMcpServer) {
+  // the app's own MCP server (appServer), and works in folder, on host, or without one on the
+  // local machine. onAsk is called each time the chat has another request to show you.
+  constructor(
+    tabId: number,
+    claude: Pick<ClaudeClient, 'answerPermission'>,
+    appServer: AppMcpServer,
+    { folder, host }: { folder: string; host?: HostClient },
+    onAsk: () => void,
+  ) {
     this.claude = claude;
     this.grants = SessionGrants.of(tabId);
     this.appServer = appServer;
+    this.changes = new ProposedChanges(folder, host);
+    this.onAsk = onAsk;
   }
 
   // The folders you've allowed Claude for the rest of the session of the tab with the ID
@@ -64,17 +84,22 @@ export class SessionPermissions {
     return this.grants.kept();
   }
 
-  // Takes in claude's request to use a tool (ask), with the ID id, and says whether it waits
-  // on you: one that needs no answer of yours is allowed at once instead (see needsYou).
+  // Takes in claude's request to use a tool (ask), with the ID id, which waits on you, unless
+  // it needs no answer of yours, and is allowed at once instead (see needsYou).
   add(id: string, ask: ToolPermissionAsk) {
     if (!this.needsYou(ask)) {
       this.claude.answerPermission(id, PermissionAnswers.allow(ask));
-      return false;
+      return;
     }
     const permission = this.appServer.toolThatAsks(ask.tool_name)?.asks?.(ask.input);
-    const request = permission ? PermissionRequests.ofAppTool(id, ask, permission) : PermissionRequests.of(id, ask);
-    this.asked.set(id, { ask, request, permission });
-    return true;
+    const pending: PendingPermission = { ask, permission };
+    this.asked.set(id, pending);
+    if (!permission && ToolKinds.of(AskText.toolOf(ask)) === 'write') {
+      void this.compare(id, pending);
+      return;
+    }
+    pending.request = permission ? PermissionRequests.ofAppTool(id, ask, permission) : PermissionRequests.of(id, ask);
+    this.onAsk();
   }
 
   // Whether the request with the ID id waits on you.
@@ -82,9 +107,16 @@ export class SessionPermissions {
     return this.asked.has(id);
   }
 
-  // The requests that wait on you, as the chat shows them, the oldest first.
+  // The requests that wait on you, as the chat shows them, the oldest first. One whose change is
+  // still being compared holds back those after it, as the chat asks you about the first: were it
+  // to come in front of another later, your click could answer the wrong one.
   requests() {
-    return [...this.asked.values()].map((waiting) => waiting.request);
+    const requests: PermissionRequest[] = [];
+    for (const { request } of this.asked.values()) {
+      if (!request) break;
+      requests.push(request);
+    }
+    return requests;
   }
 
   // The IDs of the requests that wait on you, the oldest first.
@@ -125,6 +157,15 @@ export class SessionPermissions {
   // None waits on you any more, as claude's turn has ended.
   clear() {
     this.asked.clear();
+  }
+
+  // Compares the change that a request with the ID id (pending) asks for with its file, for the
+  // chat to show, unless claude no longer waits for it by then.
+  private async compare(id: string, pending: PendingPermission) {
+    const change = await this.changes.of(pending.ask);
+    if (this.asked.get(id) !== pending) return;
+    pending.request = PermissionRequests.of(id, pending.ask, change);
+    this.onAsk();
   }
 
   // Lets each request still waiting on you that what you've allowed now covers go ahead (see

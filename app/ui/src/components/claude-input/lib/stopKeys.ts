@@ -1,7 +1,8 @@
 // The key presses that stop Claude while it works: Escape, as in Claude Code, or Ctrl+C,
 // as in a terminal, which the user asked for. The chat stops Claude with either (see
-// handleKeyDown in ClaudeInput.tsx), and the card that asks you before Claude acts
-// denies with either, which stops Claude there (see PermissionPrompt).
+// handleKeyDown in ClaudeInput.tsx), and the prompt that asks you before Claude acts
+// denies with either, which stops Claude there (see PermissionPrompt), as does the change
+// it asks about in the side panel (see ChangeView).
 //
 // Escape doesn't count with Alt, Ctrl or Cmd held. Ctrl+C doesn't with Alt, Shift or Cmd
 // held, so not as AltGr+C, which Windows reports as Ctrl and Alt, nor while text is

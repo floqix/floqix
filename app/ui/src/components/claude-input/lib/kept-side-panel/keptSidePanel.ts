@@ -2,72 +2,71 @@ import { useEffect, useState } from 'react';
 import type { ReportedArtifact } from '@/lib/bridge';
 import type { ChatUiState } from '@/lib/interfaces/ChatUiState';
 import { SessionStore } from '@/services/session-store/sessionStore';
-import { SidePanelOpening } from './sidePanelOpening';
-
-type OpenState = ChatUiState['sidePanel'] | undefined;
-type PanelTab = ChatUiState['sidePanelTab'];
+import { SidePanelState } from './sidePanelState';
 
 // The side panel at a chat's right (see ChatSidePanel), as the chat keeps it for when it
 // starts over: whether it's open, and which of its tabs it shows.
 export class KeptSidePanel {
-  // Whether it's open, or closed once you've closed it, from the first time it opens, and
-  // closed until then (see SidePanelOpening), as of this render.
-  private readonly state: OpenState;
-  private readonly setState: (change: (state: OpenState) => OpenState) => void;
-  // The tab you last opened, from the first time you change it.
-  private readonly pickedTab: PanelTab | undefined;
-  // Shows a tab, as you pick it.
-  readonly showTab: (tab: PanelTab) => void;
+  // What it shows, as of this render.
+  readonly now: SidePanelState;
+  private readonly setPanel: (change: (panel: SidePanelState) => SidePanelState) => void;
 
-  private constructor(
-    state: OpenState,
-    setState: KeptSidePanel['setState'],
-    showTab: KeptSidePanel['showTab'],
-    pickedTab?: PanelTab,
-  ) {
-    this.state = state;
-    this.setState = setState;
-    this.pickedTab = pickedTab;
-    this.showTab = showTab;
+  private constructor(now: SidePanelState, setPanel: KeptSidePanel['setPanel']) {
+    this.now = now;
+    this.setPanel = setPanel;
   }
 
   // The side panel of the chat that calls it, of the tab with the ID tabId, as it is in
-  // this render, kept as it changes.
-  static useKeptSidePanel(tabId: number) {
+  // this render, kept as it changes. tooNarrow says whether the window is too narrow for the
+  // chat and the panel (see SidePanelRoom).
+  static useKeptSidePanel(tabId: number, tooNarrow: boolean) {
     const sessionStore = SessionStore.useSessionStore();
-    const [state, setState] = useState(() => sessionStore.kept(tabId, 'sidePanel'));
-    const [pickedTab, showTab] = useState(() => sessionStore.kept(tabId, 'sidePanelTab'));
+    const [panel, setPanel] = useState(() =>
+      SidePanelState.ofKept(sessionStore.kept(tabId, 'sidePanel'), sessionStore.kept(tabId, 'sidePanelTab'), sessionStore.kept(tabId, 'latestChange') !== undefined),
+    );
+    const now = panel.resized(tooNarrow);
+    if (now !== panel) setPanel(now);
+    const { sidePanel, sidePanelTab } = now.kept();
 
     useEffect(() => {
-      if (state) sessionStore.keep(tabId, 'sidePanel', state);
-    }, [state]);
+      sessionStore.keep(tabId, 'sidePanel', sidePanel);
+    }, [sidePanel]);
 
     useEffect(() => {
-      if (pickedTab) sessionStore.keep(tabId, 'sidePanelTab', pickedTab);
-    }, [pickedTab]);
+      sessionStore.keep(tabId, 'sidePanelTab', sidePanelTab);
+    }, [sidePanelTab]);
 
-    return new KeptSidePanel(state, setState, showTab, pickedTab);
+    return new KeptSidePanel(now, setPanel);
   }
 
-  isOpen() {
-    return SidePanelOpening.isOpen(this.state);
-  }
-
-  // The tab it shows: Artifacts until you change it.
-  tab(): PanelTab {
-    return this.pickedTab ?? 'artifacts';
-  }
-
-  // Opens it, or closes it, as its button and Ctrl+Shift+B do.
+  // Opens it, or closes it, as its button and Ctrl+Shift+B do, and Escape while it covers the
+  // chat.
   readonly toggle = () => {
-    this.setState(SidePanelOpening.toggled);
+    this.setPanel((panel) => panel.toggled());
   };
 
-  // Takes what Claude reported (reported) in a chat whose artifacts were artifacts: news
-  // opens it on Artifacts, even once you've closed it (see SidePanelOpening).
-  takeReport(artifacts: ReportedArtifact[], reported: ReportedArtifact) {
-    if (!SidePanelOpening.opensFor(artifacts, reported)) return;
-    this.setState(() => 'open');
-    this.showTab('artifacts');
+  // Shows a tab, as you pick it.
+  readonly showTab = (tab: ChatUiState['sidePanelTab']) => {
+    this.setPanel((panel) => panel.tabPicked(tab));
+  };
+
+  // Opens the diff of the change that Claude asks to make, from the permission prompt.
+  openDiff() {
+    this.setPanel((panel) => panel.diffOpened());
+  }
+
+  closeDiff() {
+    this.setPanel((panel) => panel.diffClosed());
+  }
+
+  // Takes in that you've answered what Claude asked.
+  answered() {
+    this.setPanel((panel) => panel.answered());
+  }
+
+  // Takes what Claude reported (reported) in a chat whose artifacts were artifacts, while the
+  // change in its Changes tab waits for your answer, or doesn't (waiting).
+  takeReport(artifacts: ReportedArtifact[], reported: ReportedArtifact, waiting: boolean) {
+    this.setPanel((panel) => panel.reported(artifacts, reported, waiting));
   }
 }
