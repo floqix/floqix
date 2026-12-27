@@ -6,10 +6,11 @@
 // as Squirrel.Mac takes only a version signed with the same Developer ID as the one running.
 //
 // A copy signed only ad hoc, as npm run installers makes one on a Mac, fails to install a
-// version, and offers its release on GitHub then, and so does any copy going back to 1.8.0 or
-// earlier, which have no zip, as they're signed only ad hoc. Once Squirrel.Mac has the
-// version, it installs it as the app quits even if you then close its banner, as it can't let
-// go of it.
+// version, and offers its release on GitHub then. So does one opened from the disk image
+// rather than dragged to Applications first, as macOS runs it in a read-only folder, and any
+// copy going back to 1.8.0 or earlier, which have no zip, as they're signed only ad hoc. Once
+// Squirrel.Mac has the version, it installs it as the app quits even if you then close its
+// banner, as it can't let go of it.
 import { UpdaterKind } from './updaterKind.main.ts';
 
 export class MacUpdaterKind extends UpdaterKind {
