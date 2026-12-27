@@ -13,8 +13,7 @@
 // (personal), which Claude loads in every session; a project's .claude/skills (project),
 // which it loads in sessions in that project; any other folder (other), which it doesn't
 // load skills from; or the app's own plugin (system), whose skills, its system skills,
-// come with the app and are in every session (see AppPlugin in appPlugin.main.ts). The
-// Skills page reads it as a SkillScope (see skills-page/lib/skill-scope/).
+// come with the app and are in every session (see AppPlugin in appPlugin.main.ts).
 export interface Skill {
   path: string;
   name: string;

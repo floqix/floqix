@@ -28,9 +28,9 @@ export class UpdateInstaller {
   // What installs a version for this copy, or null when it can't (see above).
   private static readonly updater = UpdateInstaller.updaterForThisCopy();
 
-  // The version on its way, or null for none. It changes in place as it comes, so that a
+  // The version on its way, left out for none. It changes in place as it comes, so that a
   // download dropped since it started can tell it's no longer the one on its way.
-  private static current: UpdateInstall | null = null;
+  private static current?: UpdateInstall;
 
   // What to tell each time the version on its way, or how far it has come, changes.
   private static readonly listeners = new Set<() => void>();
@@ -45,7 +45,7 @@ export class UpdateInstaller {
     return UpdateInstaller.updater !== null;
   }
 
-  // The version on its way, or null for none.
+  // The version on its way, if there is one.
   static pending() {
     return UpdateInstaller.current;
   }
@@ -85,7 +85,7 @@ export class UpdateInstaller {
   // app quits.
   static cancel() {
     UpdateInstaller.updater?.cancel();
-    UpdateInstaller.changeTo(null);
+    UpdateInstaller.changeTo();
   }
 
   // Marks the version on its way failed when it was ready to install, as installing it
@@ -107,8 +107,8 @@ export class UpdateInstaller {
     UpdateInstaller.tell();
   }
 
-  // Has install be the version on its way, or none for null, and tells the listeners.
-  private static changeTo(install: UpdateInstall | null) {
+  // Has install be the version on its way, or none when it is left out, and tells the listeners.
+  private static changeTo(install?: UpdateInstall) {
     UpdateInstaller.current = install;
     UpdateInstaller.tell();
   }

@@ -26,14 +26,14 @@ import { ExternalLinks } from './src/lib/externalLinks.main.ts';
 // from the moment it's imported.
 import './src/components/claude-input/ClaudeInput.main.ts';
 import './src/components/claude-input/components/text-box/TextBox.main.ts';
-import './src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.main.ts';
+import './src/components/reply-markdown/ReplyMarkdown.main.ts';
 import './src/components/claude-input/components/chat-side-panel/components/artifact-list/ArtifactList.main.ts';
 import './src/components/claude-input/components/chat-side-panel/components/artifact-list/components/commit-row/CommitRow.main.ts';
 import './src/components/claude-input/components/chat-side-panel/components/artifact-list/components/commit-view/CommitView.main.ts';
 import './src/components/claude-input/components/chat-side-panel/components/chat-performance/ChatPerformance.main.ts';
 import './src/components/common/copy-button/CopyButton.main.ts';
 import './src/components/performance-monitor/PerformanceMonitor.main.ts';
-import './src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.main.ts';
+import './src/components/project-folder-field/ProjectFolderField.main.ts';
 import './src/components/host-setup-steps/HostSetupSteps.main.ts';
 import './src/components/hosts-page/components/update-host-dialog/UpdateHostDialog.main.ts';
 import './src/components/skills-page/SkillsPage.main.ts';

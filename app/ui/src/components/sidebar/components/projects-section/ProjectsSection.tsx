@@ -55,7 +55,7 @@ interface ProjectsSectionProps extends Omit<ComponentProps<typeof SessionList>, 
   onAddProject: (project: Pick<Project, 'name' | 'path' | 'hostId' | 'maxConcurrentSessions'>) => void;
   onToggleProject: (id: number) => void;
   onRenameProject: (id: number, name: string) => void;
-  onSaveProjectSettings: (id: number, settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
+  onSaveProjectSettings: (id: number, settings: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>) => void;
   onDeleteProject: (id: number) => void;
   onAddHost: (host: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) => Host;
   onRemoveHost: (id: number) => void;
@@ -138,7 +138,7 @@ export function ProjectsSection({
         key={project.id}
         name={project.name}
         path={project.path}
-        host={host?.name}
+        host={host}
         maxConcurrentSessions={project.maxConcurrentSessions}
         open={project.open}
         unread={projectTabs.filter((tab) => tab.unseen || tab.asking).length}

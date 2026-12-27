@@ -51,7 +51,9 @@ export type SavedTab = Omit<Tab, 'working' | 'asking' | 'taskStartedAt' | 'proje
 export type SavedTask = Omit<Task, 'status' | 'priority' | 'createdAt'> & Partial<Pick<Task, 'status' | 'priority' | 'createdAt'>>;
 
 export type { SavedTabs } from './interfaces/SavedTabs.ts';
+export type { SavedChats } from './interfaces/SavedChats.ts';
 export type { SavedSessions } from './interfaces/SavedSessions.ts';
+export type { LoadedSessions } from './interfaces/LoadedSessions.ts';
 
 // ---- A chat's conversation ------------------------------------------------------------
 
@@ -457,10 +459,12 @@ export type { EventLoopDelay } from './interfaces/EventLoopDelay.ts';
 export type { PerformanceReading } from './interfaces/PerformanceReading.ts';
 export type { BusEventsReading } from './interfaces/BusEventsReading.ts';
 export type { BusEventListing } from './interfaces/BusEventListing.ts';
+export type { BusEventsUpdate } from './interfaces/BusEventsUpdate.ts';
 
 // ---- A session's CPU and memory usage (see ChatPerformance.main.ts) --------------------
 
 export type { SessionResourceUsage } from './interfaces/SessionResourceUsage.ts';
+export type { SessionUsageReading } from './interfaces/SessionUsageReading.ts';
 
 // ---- Another version of the app (see appUpdates.main.ts) -------------------------------
 
