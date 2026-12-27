@@ -5,12 +5,11 @@
 // first, it installs as the app quits. One version is on its way at a time: asking for
 // another, or cancelling, as the update banner's ✕ does, drops the one before.
 //
-// Only a copy that can install a version itself does (see UpdaterKind): one installed on
-// Windows, or on Linux from the AppImage or the .deb. On a Mac, until the app is signed
-// with a Developer ID, and in a copy run from source, Update opens the version's release
-// on GitHub, to download it there. Started with --mock-updater, a copy run from source
-// installs through a mock that downloads nothing (MockUpdater), so Claude's checks
-// and the e2e tests can show what an installed copy does.
+// Only a copy that can install a version itself does (see UpdaterKinds): one installed on
+// Windows or macOS, or on Linux from the AppImage or the .deb. In a copy run from source,
+// Update opens the version's release on GitHub, to download it there. Started with
+// --mock-updater, such a copy installs through a mock that downloads nothing
+// (MockUpdater), so Claude's checks and the e2e tests can show what an installed copy does.
 // When installing a version that was ready fails, it's marked failed, so that its banner
 // and Settings offer Try again, and its release on GitHub, rather than a Restart to update
 // that does nothing.
@@ -21,8 +20,7 @@ import type { AppRelease, UpdateInstall } from '../../bridge.ts';
 import { VersionNumbers } from '../../versionNumbers.ts';
 import { MockUpdater } from './updater/mockUpdater.main.ts';
 import { RealUpdater } from './updater/realUpdater.main.ts';
-import type { Updater } from './updater/updater.main.ts';
-import { UpdaterKind } from './updaterKind.main.ts';
+import { UpdaterKinds } from './updater-kinds/updaterKinds.main.ts';
 
 export class UpdateInstaller {
   // What installs a version for this copy, or null when it can't (see above).
@@ -120,17 +118,17 @@ export class UpdateInstaller {
   // What installs a version for this copy: the mock, for a copy started with
   // --mock-updater, whose downloads stop halfway with --mock-updater=offline; or else
   // electron-updater's updater for how the copy was installed; or null when it can't
-  // install a version itself (see UpdaterKind).
-  private static updaterForThisCopy(): Updater | null {
+  // install a version itself (see UpdaterKinds).
+  private static updaterForThisCopy() {
     if (app.commandLine.hasSwitch('mock-updater')) return new MockUpdater(app.commandLine.getSwitchValue('mock-updater') === 'offline');
-    const kind = UpdaterKind.of(process.platform, app.isPackaged, process.env.APPIMAGE, UpdateInstaller.packageType());
+    const kind = UpdaterKinds.of({ system: process.platform, packaged: app.isPackaged, appImage: process.env.APPIMAGE, packageType: UpdateInstaller.packageType() });
     return kind ? new RealUpdater(kind) : null;
   }
 
   // What electron-builder's package-type file, in the app's resources, says the copy was
   // installed from, such as deb, or undefined when there's none, as only a copy installed
   // from a Linux package has one.
-  private static packageType(): string | undefined {
+  private static packageType() {
     try {
       return fs.readFileSync(path.join(process.resourcesPath, 'package-type'), 'utf8').trim();
     } catch {

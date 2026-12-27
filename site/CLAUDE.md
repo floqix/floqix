@@ -76,7 +76,7 @@ As the user asked, the website lists every version's pull requests, each as one 
 
 The page follows each new release with nothing to change here, as the user asked. `page.js` asks the GitHub API for the latest release as the page loads, replaces each download link with the file whose name ends the same way (`ENDINGS` in `page.js`), and fills in the version, the date and the release-notes link. If the release workflow changes how it names the installers, update `ENDINGS`.
 
-So nothing in `index.html` in the repository names a version, though the copy that's published does, as the release notes' script writes the newest one in (see "Release notes"); `page.js` points the release-notes links at the version's notes on `releases/`, not on GitHub. Its download links go to the latest release's page (`releases/latest`), where the visitor picks the file, and its version reads "Latest release" with no date, until `page.js` fills them in. That's what a visitor sees without JavaScript, or when GitHub's API rate-limits the page, as it does after 60 requests in an hour from one IP address.
+So nothing in `index.html` in the repository names the latest version, though the copy that's published does, as the release notes' script writes the newest one in (see "Release notes"); `page.js` points the release-notes links at the version's notes on `releases/`, not on GitHub. Its download links go to the latest release's page (`releases/latest`), where the visitor picks the file, and its version reads "Latest release" with no date, until `page.js` fills them in. That's what a visitor sees without JavaScript, or when GitHub's API rate-limits the page, as it does after 60 requests in an hour from one IP address.
 
 ## Publishing
 
@@ -89,7 +89,7 @@ As the user decided on 19 December 2026, GitHub Pages publishes the site at http
 
 ## Keeping it true
 
-The page makes no claim the app can't back: no invented users, quotes or numbers, and it says what isn't built yet and that the Mac installers aren't signed. It says Floqix is in early development, as the README does: under the hero's download button, in the release metadata, beside the downloads, in the macOS and Linux notes and in the first question (see "Early development" in the repository's `CLAUDE.md`). The Windows installer is signed from v1.2.0 on (see "Installers" in `app/ui/CLAUDE.md`), so it has no such note. When a feature ships, or a "not yet" in the questions becomes true, update the page with it. The screens are the app's own, so retake them as `docs/CLAUDE.md` says when the app changes how they look.
+The page makes no claim the app can't back: no invented users, quotes or numbers, and it says what isn't built yet and which versions for macOS aren't signed. It says Floqix is in early development, as the README does: under the hero's download button, in the release metadata, beside the downloads, in the macOS and Linux notes and in the first question (see "Early development" in the repository's `CLAUDE.md`). The Windows installer is signed from v1.2.0 on, so it has no such note, and the Mac apps are after v1.9.0 (see "Installers" in `app/ui/CLAUDE.md`). As the downloads are the latest release's, take the macOS note about signing out, here and in the README, once a version after v1.9.0 is released. When a feature ships, or a "not yet" in the questions becomes true, update the page with it. The screens are the app's own, so retake them as `docs/CLAUDE.md` says when the app changes how they look.
 
 ## Checking a change
 
