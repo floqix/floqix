@@ -9,7 +9,7 @@ import { LatestChange } from './latestChange';
 // tab (see LatestChange), as the chat keeps it for when it starts over.
 export class KeptLatestChange {
   // The change as of this render, or undefined while Claude hasn't asked about any.
-  readonly now: AskedChange | undefined;
+  readonly now?: AskedChange;
   private readonly setLatest: (change: (latest?: AskedChange) => AskedChange | undefined) => void;
 
   private constructor(setLatest: KeptLatestChange['setLatest'], now?: AskedChange) {

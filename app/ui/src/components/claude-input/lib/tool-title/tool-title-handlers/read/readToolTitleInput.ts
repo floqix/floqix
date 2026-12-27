@@ -3,9 +3,9 @@
 import { ToolTitleInput } from '../toolTitleInput.ts';
 
 export class ReadToolTitleInput extends ToolTitleInput {
-  readonly path: string | undefined;
-  readonly offset: number | undefined;
-  readonly limit: number | undefined;
+  readonly path?: string;
+  readonly offset?: number;
+  readonly limit?: number;
 
   constructor(given: ToolTitleInput) {
     super(given.step);

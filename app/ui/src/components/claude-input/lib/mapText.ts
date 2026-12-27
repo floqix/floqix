@@ -75,7 +75,7 @@ export class MapText {
 
   // A subagent's report once it has finished, its last words, drawn as the conversation
   // draws text; undefined before then, or when it said nothing.
-  static agentReport(subagent: Subagent): TextStep | undefined {
+  static agentReport(subagent: Subagent) {
     return subagent.state === 'finished' ? subagent.steps.findLast((step): step is TextStep => step.type === 'text') : undefined;
   }
 

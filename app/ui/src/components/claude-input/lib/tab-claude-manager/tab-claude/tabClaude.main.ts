@@ -191,9 +191,9 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // Whether the app is quitting, which ends this claude with it (see gone), unless it's at work
   // on a host (see leave).
   private quitting = false;
-  private readonly cwd: string | undefined;
+  private readonly cwd?: string;
   // The host the session is on, for a chat on a host (see the top of this file).
-  private readonly host: HostClient | undefined;
+  private readonly host?: HostClient;
   // The app's own MCP server, which this claude starts with (see ClaudeStart).
   private readonly appServer: AppMcpServer;
   // The claude that's installed, the one on the session's host, or the mock (see
@@ -214,14 +214,14 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // The page the chat is in, which is told what claude does: the one that asked last.
   private page: ChatPage;
   // The session claude works in, and the model, as it last said.
-  private session: string | undefined;
-  private model: string | undefined;
+  private session?: string;
+  private model?: string;
   // How much of your plan is used, as claude last reported it.
   private readonly usageLimits = new UsageLimits();
-  private title: string | undefined;
+  private title?: string;
   // The slash commands it has, once it has said, as it does when they change (see
   // commandsChanged).
-  private slashCommands: SlashCommand[] | undefined;
+  private slashCommands?: SlashCommand[];
   private readonly steps = new ClaudeSteps((call) => this.page.tell({ type: 'background', call }));
   private readonly forkPoints = new ForkPoints();
   private readonly backgroundTasks = new BackgroundTaskTracker();
@@ -238,13 +238,13 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // After an earlier answer, claude starts a turn for the messages it hasn't taken in, or
   // to tell Claude that a task in the background ended, at once; if it doesn't within
   // STALL_MS, the run ends rather than waiting.
-  private stall: NodeJS.Timeout | undefined;
+  private stall?: NodeJS.Timeout;
   // The answer that ended claude's last turn, and when it came, while it waits for the
   // turn claude goes straight on to, to tell Claude that a task in the background ended
   // (see hold and release).
   private held: { answer: AnswerContent; at: number } | undefined;
   // Closes claude once it has waited IDLE_MS for a message (see rest).
-  private idle: NodeJS.Timeout | undefined;
+  private idle?: NodeJS.Timeout;
   // Whether the page was last told that claude has work under way (see tellBusy).
   private toldBusy = false;
   // The run claude works on now, and the runs waiting their turn, the next first (see
@@ -252,10 +252,10 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   private current: ClaudeRun | null = null;
   private readonly waiting: WaitingRun[] = [];
   // The run claude is about to start on, until it has its message (see begin).
-  private starting: WaitingRun | undefined;
+  private starting?: WaitingRun;
   // The record of a claude that was left running when the app last quit, until the app has
   // read again what it had read of it then (see takeUp).
-  private catchingUp: HostClaudeRecord | undefined;
+  private catchingUp?: HostClaudeRecord;
   // Reads what the commands in the background have printed, for their steps to keep its last
   // line (see ClaudeSteps.output).
   private readonly outputReader: CommandOutputReader;
@@ -590,7 +590,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // nothing to do, or hasn't started yet. A run whose message claude doesn't have yet is
   // kept as one that waits. While the app is still catching up with a record, that record is
   // kept, with the messages that have come to wait since.
-  private record(): HostClaudeRecord | undefined {
+  private record() {
     if (this.catchingUp) return { ...this.catchingUp, waiting: this.waitingToKeep() };
     const progress = this.cli.progress();
     if (!this.host || !progress || !this.busy()) return undefined;

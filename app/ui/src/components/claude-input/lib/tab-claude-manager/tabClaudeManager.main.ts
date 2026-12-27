@@ -51,7 +51,7 @@ export class TabClaudeManager {
   // The records of the claudes at work on hosts, read the first time they're needed, once
   // the app's data folder is known (see records), and whether those that the app left
   // running when it last quit have been taken up.
-  private static keptRecords: HostClaudeRecords | undefined;
+  private static keptRecords?: HostClaudeRecords;
   private static tookUp = false;
 
   // Has the claude that the chat of run works with answer the run's message (message): now,

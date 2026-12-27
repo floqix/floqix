@@ -108,10 +108,11 @@ export class Subagents {
   // How many of a chat's subagents (see ofChat) are at work, and their state as a whole:
   // undefined while the chat has started none. One you stopped didn't fail, as in the
   // extension.
-  static summary(subagents: Subagent[]): SubagentSummary | undefined {
+  static summary(subagents: Subagent[]) {
     if (subagents.length === 0) return undefined;
     const working = subagents.filter((subagent) => subagent.state === 'working').length;
     const failed = subagents.some((subagent) => subagent.state === 'failed');
-    return { working, state: working > 0 ? 'running' : failed ? 'failed' : 'idle' };
+    const summary: SubagentSummary = { working, state: working > 0 ? 'running' : failed ? 'failed' : 'idle' };
+    return summary;
   }
 }

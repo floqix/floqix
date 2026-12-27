@@ -34,7 +34,7 @@ export class ClaudeRun {
   private finished = false;
   // The claude that works on it, while one does, and while it waits its turn, what takes it out
   // of the line.
-  private claude: RunningClaude | undefined;
+  private claude?: RunningClaude;
   private drop: (() => void) | undefined;
 
   // A run with the ID id, for the chat in page: one that claude hasn't started on yet, or the

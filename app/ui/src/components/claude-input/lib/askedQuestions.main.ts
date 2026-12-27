@@ -33,7 +33,7 @@ export class AskedQuestions {
   // The questions in what Claude called AskUserQuestion with (input), as the chat asks
   // them, each option with its preview when it has one; or undefined when it holds none
   // that can be asked: a question needs its text and an option needs its label.
-  static of(input?: Record<string, unknown>): AskedQuestion[] | undefined {
+  static of(input?: Record<string, unknown>) {
     const questions = Array.isArray(input?.questions) ? input.questions : [];
     const asked = questions.slice(0, AskedQuestions.MAX_QUESTIONS).flatMap((each) => {
       const question = AskedQuestions.questionOf(each);
@@ -76,7 +76,7 @@ export class AskedQuestions {
   // Your answer as the page sends it (answers and reply), which the main process checks,
   // as it can't trust the page: answers is each question's text with a text, reply a text
   // that isn't blank, and one of them is there. Undefined when it isn't such an answer.
-  static replyOf(answers: unknown, reply: unknown): QuestionsReply | undefined {
+  static replyOf(answers: unknown, reply: unknown) {
     if (typeof reply === 'string' && reply.trim()) return { reply };
     if (!answers || typeof answers !== 'object' || Array.isArray(answers)) return undefined;
     const entries = Object.entries(answers);
@@ -95,7 +95,7 @@ export class AskedQuestions {
 
   // A question as Claude wrote it (value), with its options, or undefined when it has no
   // text or no option with a label.
-  private static questionOf(value: unknown): AskedQuestion | undefined {
+  private static questionOf(value: unknown) {
     if (!value || typeof value !== 'object') return undefined;
     // An object from claude's JSON, each of whose fields is checked before use.
     const fields = value as Record<string, unknown>;
@@ -105,11 +105,12 @@ export class AskedQuestions {
       return option ? [option] : [];
     });
     if (!question || options.length === 0) return undefined;
-    return { header: AskedQuestions.text(fields.header, AskedQuestions.MAX_TEXT) ?? '', question, options, multiSelect: fields.multiSelect === true };
+    const asked: AskedQuestion = { header: AskedQuestions.text(fields.header, AskedQuestions.MAX_TEXT) ?? '', question, options, multiSelect: fields.multiSelect === true };
+    return asked;
   }
 
   // An option as Claude wrote it (value), or undefined when it has no label.
-  private static optionOf(value: unknown): QuestionOption | undefined {
+  private static optionOf(value: unknown) {
     if (!value || typeof value !== 'object') return undefined;
     // An object from claude's JSON, each of whose fields is checked before use.
     const fields = value as Record<string, unknown>;

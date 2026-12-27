@@ -87,7 +87,7 @@ export class PermissionRequests {
   // asks you: the questions, with the first as the question, and the ID of the call that
   // asks them (toolUseId), where the chat asks them; or undefined when the call holds
   // none that can be asked, which is then asked as any other call is.
-  private static questionsRequestOf(id: string, ask: ToolPermissionAsk): PermissionRequest | undefined {
+  private static questionsRequestOf(id: string, ask: ToolPermissionAsk) {
     const questions = AskedQuestions.of(ask.input);
     const first = questions?.[0];
     if (!questions || !first) return undefined;
@@ -144,7 +144,7 @@ export class PermissionRequests {
 
   // The permission mode that claude's changes (updates) switch Claude to, when the text
   // box's picker has it (see PICKER_MODES).
-  private static sessionModeOf(updates: PermissionUpdate[]): PermissionMode | undefined {
+  private static sessionModeOf(updates: PermissionUpdate[]) {
     const mode = updates.findLast((each) => each.type === 'setMode')?.mode;
     return mode !== undefined && Object.hasOwn(PermissionRequests.PICKER_MODES, mode) ? PermissionRequests.PICKER_MODES[mode] : undefined;
   }

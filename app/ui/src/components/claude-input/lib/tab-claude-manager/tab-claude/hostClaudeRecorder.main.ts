@@ -17,7 +17,7 @@ export class HostClaudeRecorder {
   private readonly records: () => HostClaudeRecords;
   private readonly currentRecord: () => HostClaudeRecord | undefined;
   // Writes the record once WAIT_MS has passed since claude changed.
-  private timer: NodeJS.Timeout | undefined;
+  private timer?: NodeJS.Timeout;
   private ended = false;
 
   // For the claude cli of the tab with the ID tabId. records gives the records the app

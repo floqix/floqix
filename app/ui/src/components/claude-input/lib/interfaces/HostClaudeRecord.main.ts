@@ -18,12 +18,12 @@ import type { KeptRun } from './KeptRun.main.ts';
 export interface HostClaudeRecord {
   tabId: number;
   hostId: number;
-  cwd: string | undefined;
+  cwd?: string;
   progress: HostClaudeProgress;
-  session: string | undefined;
+  session?: string;
   mode: string;
   pick: ModelPick;
-  run: KeptRun | undefined;
+  run?: KeptRun;
   held: { answer: AnswerContent; at: number } | undefined;
   waiting: { id: string; content: MessageContent; wanted: PermissionMode; pick: ModelPick }[];
   untaken: string[];

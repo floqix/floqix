@@ -17,7 +17,7 @@ import { TruncatedPatch } from './truncatedPatch.main.ts';
 
 export class ProposedChanges {
   private readonly files: SessionFiles;
-  private readonly host: HostClient | undefined;
+  private readonly host?: HostClient;
 
   // The changes of a session that works in folder, on host, or without one on the local machine.
   constructor(folder: string, host?: HostClient) {

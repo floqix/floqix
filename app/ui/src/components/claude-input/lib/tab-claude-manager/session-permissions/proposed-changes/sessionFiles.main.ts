@@ -14,7 +14,7 @@ export class SessionFiles {
   private static readonly MOST_MS = 2500;
 
   private readonly folder: string;
-  private readonly host: HostClient | undefined;
+  private readonly host?: HostClient;
 
   // The files of a session that works in folder, on host, or without one on the local machine.
   constructor(folder: string, host?: HostClient) {

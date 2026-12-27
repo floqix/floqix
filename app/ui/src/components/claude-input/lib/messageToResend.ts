@@ -35,7 +35,7 @@ export class MessageToResend {
   // Claude not being signed in, or with a turn Claude started by itself, or once Claude
   // had started on what you asked, as when it's signed out on the way: sent again, that
   // would have it start over.
-  static in(messages: ChatMessage[]): MessageToResend | undefined {
+  static in(messages: ChatMessage[]) {
     const answer = messages.at(-1);
     if (answer?.role !== 'error' || !answer.signIn || answer.steps?.length) return undefined;
     const rest = messages.slice(0, -1);

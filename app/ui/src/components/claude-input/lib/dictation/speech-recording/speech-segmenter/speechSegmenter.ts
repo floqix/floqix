@@ -12,7 +12,7 @@ export class SpeechSegmenter {
   private chunks: { samples: Float32Array; loudness: number }[] = [];
 
   // Takes the next chunk, and gives the segment that's ready to go, if there is one.
-  add(samples: Float32Array, loudness: number): Float32Array | undefined {
+  add(samples: Float32Array, loudness: number) {
     this.chunks.push({ samples, loudness });
     return this.chunks.length < SpeechSegmenter.LONGEST ? undefined : this.take(this.quietestPlace());
   }

@@ -54,7 +54,7 @@ export class SlashCommandReplies {
 
   // One entry of claude's list (given) as a command, or undefined when it isn't one the
   // menu lists. Nothing promises the entry's shape, so each field is read with care.
-  private static commandOf(given: unknown): SlashCommand | undefined {
+  private static commandOf(given: unknown) {
     if (typeof given !== 'object' || given === null) return undefined;
     const { name, description, argumentHint, aliases, builtin } = given as Record<string, unknown>;
     if (typeof name !== 'string') return undefined;

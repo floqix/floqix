@@ -36,7 +36,7 @@ export class MessageQueue {
   }
 
   // The message you're editing, or null.
-  edited(): QueuedMessage | null {
+  edited() {
     return this.list.find((message) => message.id === this.editingId) ?? null;
   }
 
@@ -57,7 +57,7 @@ export class MessageQueue {
 
   // The message that waits for the session's turn to run, or undefined when none does, or
   // while you're editing it.
-  inLine(): QueuedMessage | undefined {
+  inLine() {
     const [first] = this.list;
     return first?.sentAt !== undefined && first.id !== this.editingId ? first : undefined;
   }

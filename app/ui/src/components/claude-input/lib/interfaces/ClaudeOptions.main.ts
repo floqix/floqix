@@ -7,9 +7,9 @@ export interface ClaudeOptions {
   // The session's folder, which claude works in: on the host the session is on, or undefined,
   // on the local machine alone, for a session in no project, whose claude works in the folder
   // the app started in.
-  cwd: string | undefined;
+  cwd?: string;
   // The host the session is on, or undefined for one on the local machine.
-  host: HostClient | undefined;
+  host?: HostClient;
   // The permission mode the message goes in, and the model and effort level picked for it.
   permissionMode: PermissionMode;
   pick: ModelPick;

@@ -2,7 +2,7 @@
 import { SubagentTaskInput } from '../subagentTaskInput.main.ts';
 
 export class ProgressSubagentTaskInput extends SubagentTaskInput {
-  readonly description: string | undefined;
+  readonly description?: string;
 
   constructor(given: SubagentTaskInput) {
     super(given.message, given.agent);

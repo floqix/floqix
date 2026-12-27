@@ -7,8 +7,8 @@ import type { ToolUseResult } from '../../../../../../../lib/claude-client/inter
 export class ToolResultInput {
   readonly step: ToolStep;
   readonly text: string;
-  readonly details: ToolUseResult | undefined;
-  readonly call: Record<string, unknown> | undefined;
+  readonly details?: ToolUseResult;
+  readonly call?: Record<string, unknown>;
 
   constructor(step: ToolStep, text: string, details?: ToolUseResult, call?: Record<string, unknown>) {
     this.step = step;

@@ -29,11 +29,12 @@ export class BackgroundCommands {
   // How many of a chat's commands (see ofChat) run, and their state as a whole, as the
   // agents pill sums up the subagents (see Subagents.summary): undefined while the chat has
   // run none in the background. One that was stopped didn't fail.
-  static summary(commands: BackgroundCommandCall[]): CommandsSummary | undefined {
+  static summary(commands: BackgroundCommandCall[]) {
     if (commands.length === 0) return undefined;
     const running = commands.filter((command) => command.background.state === 'running').length;
     const failed = commands.some((command) => command.background.state === 'failed');
-    return { running, state: running > 0 ? 'running' : failed ? 'failed' : 'idle' };
+    const summary: CommandsSummary = { running, state: running > 0 ? 'running' : failed ? 'failed' : 'idle' };
+    return summary;
   }
 
   // A chat's commands (see ofChat) in the order a list of them shows them, as the dialog
