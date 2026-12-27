@@ -4,6 +4,7 @@
 // packaging/ssh-host/floqix-browser), and this hands the link to the server, which sends it to
 // the app (see openLink in Requests).
 import net from 'node:net';
+import { IncomingLines } from '../../incomingLines.ts';
 import { Protocol, type Method } from '../../protocol.ts';
 import type { Response } from '../../interfaces/Response.ts';
 import type { Requests } from '../../interfaces/Requests.ts';
@@ -25,14 +26,21 @@ export class OpenedLink {
     return `${JSON.stringify({ id, method, params })}\n`;
   }
 
-  // Sends the server requests, a line each, and resolves with its answers.
+  // Sends the server requests, a line each, and resolves with its answers, one to each. It
+  // closes the connection only then: on Windows, where the tests run too, closing its own end
+  // any sooner would close the server's as well (see "Working on the server" in CLAUDE.md,
+  // beside src/).
   private static async answersTo(requests: string[], socketPath: string) {
     const socket = net.connect(socketPath);
     socket.setEncoding('utf8');
-    socket.end(requests.join(''));
-    let text = '';
-    for await (const chunk of socket) text += chunk;
-    // The server's own answers.
-    return text.trim().split('\n').map((line) => JSON.parse(line) as Response);
+    socket.write(requests.join(''));
+    const lines = new IncomingLines();
+    const answers: Response[] = [];
+    for await (const chunk of socket) {
+      // The server's own answers.
+      for (const line of lines.add(chunk)) answers.push(JSON.parse(line) as Response);
+      if (answers.length === requests.length) return answers;
+    }
+    throw new Error('the server closed the connection before it answered');
   }
 }
