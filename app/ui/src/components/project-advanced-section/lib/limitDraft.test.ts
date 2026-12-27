@@ -59,7 +59,7 @@ test('typing sets a limit, of the digits alone, two at most', () => {
 
 test('a step changes the number by one, from 1 to 99', () => {
   // Given
-  const steps: [number, 1 | -1][] = [
+  const steps: [number, number][] = [
     [3, 1],
     [3, -1],
     [1, -1],

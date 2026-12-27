@@ -2,9 +2,10 @@
 // npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Tab, Task } from '../../../../lib/bridge.ts';
-import { TaskStatuses } from '../../../../lib/task-status/taskStatuses.ts';
-import { TaskProgress, type TaskEvent } from './taskProgress.ts';
+import type { Tab, Task } from '../../../../../lib/bridge.ts';
+import { TaskStatuses } from '../../../../../lib/task-status/taskStatuses.ts';
+import type { TaskEvent } from './taskEvent.ts';
+import { TaskProgress } from './taskProgress.ts';
 
 // A task at each status, in the order the status menu has them, and a session on each.
 const TASKS = TaskStatuses.ALL.map(({ text }, index): Task => ({ id: index + 1, name: text, description: '', status: text, priority: 'none', createdAt: 0 }));
@@ -18,7 +19,7 @@ function moves(event: TaskEvent) {
 
 test('a task at To do is in progress once Claude is asked to pick it up', () => {
   // Given
-  const event = 'picked-up';
+  const event = TaskProgress.PICKED_UP;
 
   // When
   const moved = moves(event);
@@ -29,7 +30,7 @@ test('a task at To do is in progress once Claude is asked to pick it up', () => 
 
 test('stopping a session before Claude picks its task up leaves the task without a status', () => {
   // Given
-  const event = 'stopped-waiting';
+  const event = TaskProgress.STOPPED_WAITING;
 
   // When
   const moved = moves(event);
@@ -40,7 +41,7 @@ test('stopping a session before Claude picks its task up leaves the task without
 
 test('a message puts a task that waited on you back in progress, but not one still to be picked up, done or at no status', () => {
   // Given
-  const event = 'message';
+  const event = TaskProgress.MESSAGE_SENT;
 
   // When
   const moved = moves(event);
@@ -51,7 +52,7 @@ test('a message puts a task that waited on you back in progress, but not one sti
 
 test('a task that waited on your answer is in progress once Claude goes on', () => {
   // Given
-  const event = 'working';
+  const event = TaskProgress.WORKING;
 
   // When
   const moved = moves(event);
@@ -62,7 +63,7 @@ test('a task that waited on your answer is in progress once Claude goes on', () 
 
 test('a task in progress waits on you while Claude asks you something', () => {
   // Given
-  const event = 'asking';
+  const event = TaskProgress.ASKING;
 
   // When
   const moved = moves(event);
@@ -73,7 +74,7 @@ test('a task in progress waits on you while Claude asks you something', () => {
 
 test("a task in progress waits on you once Claude is done without setting its status, and one Claude set stays", () => {
   // Given
-  const event = 'done';
+  const event = TaskProgress.DONE;
 
   // When
   const moved = moves(event);
@@ -84,7 +85,7 @@ test("a task in progress waits on you once Claude is done without setting its st
 
 test('an error blocks a task that Claude was working on, or waited on you for', () => {
   // Given
-  const event = 'failed';
+  const event = TaskProgress.FAILED;
 
   // When
   const moved = moves(event);
@@ -99,7 +100,7 @@ test('only the tasks of the sessions it happened in move', () => {
   const session: Tab = { id: 7, title: 'Session 7', taskId: 2 };
 
   // When
-  const after = TaskProgress.after('done', [session], [doing(1), doing(2)]);
+  const after = TaskProgress.after(TaskProgress.DONE, [session], [doing(1), doing(2)]);
 
   // Then
   assert.deepEqual(after.map((task) => task.status), ['doing', 'input']);
@@ -110,7 +111,7 @@ test('the tasks are the same list when none of them moves, so nothing is saved a
   const onNoTask: Tab = { id: 7, title: 'Session 7' };
 
   // When
-  const after = TaskProgress.after('done', [onNoTask], TASKS);
+  const after = TaskProgress.after(TaskProgress.DONE, [onNoTask], TASKS);
 
   // Then
   assert.equal(after, TASKS);

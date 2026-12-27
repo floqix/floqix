@@ -5,7 +5,7 @@ import { ChangeNotifier } from '@/lib/changeNotifier';
 // Your skills, in the order they were added, or undefined until they're read; the skills
 // in your projects' .claude/skills; and the system skills; none of either until they're
 // read.
-type Lists = { yours: Skill[] | undefined; projects: Skill[]; system: Skill[] };
+type Lists = { yours?: Skill[]; projects: Skill[]; system: Skill[] };
 
 // The Skills page's lists of skills: yours, which Add skills adds to and a skill's Remove
 // takes off, kept in the app's data folder from one run to the next (see
@@ -13,7 +13,7 @@ type Lists = { yours: Skill[] | undefined; projects: Skill[]; system: Skill[] };
 // is (see ProjectSkillsReader); and the system skills, which come with the app. One SkillLists
 // keeps them for the page, made for it by useSkillLists.
 export class SkillLists {
-  private lists: Lists = { yours: undefined, projects: [], system: [] };
+  private lists: Lists = { projects: [], system: [] };
   private readonly changes = new ChangeNotifier();
 
   // The lists of the page that calls it, made once for it, read from their folders as
@@ -21,7 +21,7 @@ export class SkillLists {
   // read for projects, the app's projects, and again whenever one is added, removed or
   // moved.
   static useSkillLists(projects: Project[]) {
-    const made = useRef<SkillLists | null>(null);
+    const made = useRef<SkillLists>(null);
     made.current ??= new SkillLists();
     const lists = made.current;
     ChangeNotifier.useChanges(lists.changes);

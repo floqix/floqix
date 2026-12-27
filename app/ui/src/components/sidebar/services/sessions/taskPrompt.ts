@@ -1,5 +1,6 @@
-import type { Tab, Task } from '../../../../lib/bridge.ts';
+import type { Task } from '../../../../lib/bridge.ts';
 import { TaskFields } from '../../../../lib/taskFields.ts';
+import type { PromptedSession } from './interfaces/PromptedSession.ts';
 
 // The message that asks Claude to pick up a task, which its session's chat sends, and
 // shows as one you sent (see taskPromptOf in sessions.ts): the task's ID and name, and
@@ -11,7 +12,7 @@ export class TaskPrompt {
   // The message for task, as it's written down now, to the session that picks it up
   // (session): a new one, or one that has worked on it before, as when you've set the task back
   // to To do. That one's own Claude knows what it changed of the task.
-  static of(task: Task, session: Pick<Tab, 'id' | 'lastMessageAt'>) {
+  static of(task: Task, session: PromptedSession) {
     const id = TaskFields.displayId(task);
     const ask = session.lastMessageAt === undefined ? `Work on ${id}` : `Pick up ${id} again`;
     const name = task.name.trim();

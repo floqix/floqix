@@ -3,7 +3,6 @@ import { SectionHeading } from '@/components/sidebar/components/SectionHeading';
 import { SessionList } from '@/components/sidebar/components/session-list/SessionList';
 import { LatestTaskStart } from '@/components/sidebar/lib/latestTaskStart';
 import { SectionFold } from '@/components/sidebar/lib/sectionFold';
-import type { Tab } from '@/lib/bridge';
 import { NewSessionButton } from './components/NewSessionButton';
 
 // The sidebar's Sessions section: the sessions in no project (tabs), under the "Sessions"
@@ -18,14 +17,12 @@ import { NewSessionButton } from './components/NewSessionButton';
 // Its sessions are a SessionList, which selectedId and what else it's given (listProps:
 // positionInLineOf, onSelectTab, onRenameTab, onDeleteTab, onTabReadChange and
 // onReorderTabs) go to.
-interface SessionsSectionProps extends Omit<ComponentProps<typeof SessionList>, 'tabs' | 'selectedId'> {
-  tabs: Tab[];
-  selectedId: number | null;
+interface SessionsSectionProps extends ComponentProps<typeof SessionList> {
   onAddTab: () => void;
 }
 
 export function SessionsSection({ tabs, selectedId, onAddTab, ...listProps }: SessionsSectionProps) {
-  const fold = SectionFold.useSectionFold('sessions', tabs, selectedId);
+  const fold = SectionFold.useSectionFold(SectionFold.SESSIONS, tabs, selectedId);
   const open = fold.isOpen();
 
   function handleToggle() {

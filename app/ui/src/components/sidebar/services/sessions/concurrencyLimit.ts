@@ -18,7 +18,7 @@ import type { PositionInLine } from '../../../../lib/interfaces/PositionInLine.t
 // It reads the tabs as they were when it was made, so it's made again for each question.
 // Its tests run it in Node, which finds our files by their paths, with .ts.
 export class ConcurrencyLimit {
-  private readonly limit: number | undefined;
+  private readonly limit?: number;
   private readonly running: Tab[];
   // Those in line, the next to run first.
   private readonly waiting: Tab[];
@@ -38,10 +38,11 @@ export class ConcurrencyLimit {
   }
 
   // Where the session of tab, one of tabs, is in line, or undefined while it isn't in it.
-  positionOf(tab: Tab): PositionInLine | undefined {
+  positionOf(tab: Tab) {
     if (!tab.waiting) return undefined;
     const { since, answered } = tab.waiting;
-    return { position: this.waiting.indexOf(tab) + 1, since, answered, limit: this.limit, mayRun: this.mayRun(tab, answered) };
+    const position: PositionInLine = { position: this.waiting.indexOf(tab) + 1, since, answered, limit: this.limit, mayRun: this.mayRun(tab, answered) };
+    return position;
   }
 
   // How many in line go before the session of tab, which joins it if it isn't there yet.
