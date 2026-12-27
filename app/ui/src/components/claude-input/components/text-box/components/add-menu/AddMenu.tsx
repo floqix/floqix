@@ -35,8 +35,8 @@ import { SkillLibrary } from './lib/skillLibrary';
 // Enter or a click chooses one, and Escape or a click outside closes it, as with any menu;
 // in the list, Escape goes back to the rows first (see SkillList).
 interface AddMenuProps {
-  folder: string | undefined;
-  host: Host | undefined;
+  folder?: string;
+  host?: Host;
   skills: string[];
   onAttach: (files: File[]) => void;
   onSkillsChange: (skills: string[]) => void;
@@ -47,32 +47,32 @@ export function AddMenu({ folder, host, skills, onAttach, onSkillsChange, onOpen
   const pickerRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  // The menu's first rows, or the list of skills in their place.
-  const [view, setView] = useState<'menu' | 'skills'>('menu');
+  // Whether the list of skills shows in place of the menu's first rows.
+  const [listsSkills, setListsSkills] = useState(false);
   // Where the panel goes, from the + to the text box around it.
   const placement = MenuPlacement.useMenuPlacement(triggerRef, open);
   const onHost = host !== undefined;
   // The skills on the Skills page (see SkillLibrary).
   const library = SkillLibrary.useSkillLibrary(onHost, folder);
 
-  // Opens the menu, on its first rows or on the list, with the skills read again.
-  function openOn(next: 'menu' | 'skills') {
+  // Opens the menu, on its first rows or on the list (onList), with the skills read again.
+  function openOn(onList: boolean) {
     library.read();
-    setView(next);
+    setListsSkills(onList);
     setOpen(true);
   }
 
   function handleOpenChange(next: boolean) {
-    if (next) openOn('menu');
+    if (next) openOn(false);
     else setOpen(false);
   }
 
   function handleEscapeKeyDown(event: KeyboardEvent) {
     // In the list, Escape clears the search, then goes back to the first rows (see
     // SkillList), from anywhere in it.
-    if (view !== 'skills') return;
+    if (!listsSkills) return;
     event.preventDefault();
-    if (!(event.target instanceof HTMLInputElement)) setView('menu');
+    if (!(event.target instanceof HTMLInputElement)) setListsSkills(false);
   }
 
   function handlePickFiles() {
@@ -114,13 +114,13 @@ export function AddMenu({ folder, host, skills, onAttach, onSkillsChange, onOpen
             onEscapeKeyDown={handleEscapeKeyDown}
             className="z-50 flex min-w-[14rem] origin-(--radix-dropdown-menu-content-transform-origin) flex-col gap-px overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none] rounded-lg border border-border-overlay bg-popover p-1 shadow-popover outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 data-[state=closed]:duration-100 data-[state=closed]:ease-[cubic-bezier(0.4,0,1,1)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 data-[state=open]:duration-150 data-[state=open]:ease-[cubic-bezier(0.23,1,0.32,1)]"
           >
-            {view === 'menu' ? (
+            {!listsSkills ? (
               <>
                 <DropdownMenu.Label className="px-2 py-1.5 text-micro-wide text-passive">
                   Add
                 </DropdownMenu.Label>
                 <FilesItem onPick={handlePickFiles} />
-                <SkillsItem installed={skills.length} onHost={onHost} onOpen={() => setView('skills')} />
+                <SkillsItem installed={skills.length} onHost={onHost} onOpen={() => setListsSkills(true)} />
               </>
             ) : (
               <SkillList
@@ -129,14 +129,14 @@ export function AddMenu({ folder, host, skills, onAttach, onSkillsChange, onOpen
                 installed={skills}
                 recent={RecentSkills.list()}
                 onToggle={handleToggle}
-                onBack={() => setView('menu')}
+                onBack={() => setListsSkills(false)}
                 onManage={handleManage}
               />
             )}
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
-      {!onHost && <SkillsPill installed={skills.length} onOpen={() => openOn('skills')} onPrepare={library.read} />}
+      {!onHost && <SkillsPill installed={skills.length} onOpen={() => openOn(true)} onPrepare={library.read} />}
     </>
   );
 }
