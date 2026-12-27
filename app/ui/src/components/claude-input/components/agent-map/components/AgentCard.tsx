@@ -11,6 +11,7 @@ import type { Subagent } from '@/components/claude-input/lib/interfaces/Subagent
 import { ToolTitle } from '@/components/claude-input/lib/tool-title/toolTitle';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { DIALOG_BUTTONS, Dialog } from '@/components/common/dialog/Dialog';
+import { ChevronTones } from '@/components/common/lib/chevron-tone/chevronTones';
 import type { Step, ToolStep, WrittenStep } from '@/lib/bridge';
 import { StepKinds } from '@/lib/stepKinds';
 
@@ -187,7 +188,7 @@ function Section({ title, defaultOpen, children }: SectionProps) {
         onClick={() => setOpen(!open)}
         className="flex cursor-pointer items-center gap-0.5 rounded-sm text-control text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        <CollapseChevron open={open} tone="muted" />
+        <CollapseChevron open={open} tone={ChevronTones.MUTED} />
         {title}
       </button>
       {open && children}
