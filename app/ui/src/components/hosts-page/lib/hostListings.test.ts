@@ -13,7 +13,7 @@ const PROJECTS: Project[] = [
   { id: 2, name: 'API', path: '/workspace', open: true, hostId: 1 },
 ];
 const TABS: Tab[] = [
-  { id: 1, title: 'Loose', projectId: null },
+  { id: 1, title: 'Loose' },
   { id: 2, title: 'Local', projectId: 1 },
   { id: 3, title: 'Remote', projectId: 2, asking: true },
 ];
