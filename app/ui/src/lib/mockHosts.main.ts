@@ -15,6 +15,7 @@
 // itself, from version 1.6.5 on, as a real one does from the first version that could.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
+import { SshTarget } from './host-target/sshTarget.ts';
 import { HostLine } from './hostLine.ts';
 import type { InstallStage } from './install-stage/installStage.ts';
 import { InstallStages } from './install-stage/installStages.ts';
@@ -168,7 +169,7 @@ export class MockHosts {
   // since the app started, in the words of docker or ssh.
   private static noAnswerFrom(line: string) {
     const target = HostLine.read(line);
-    if (!('addresses' in target)) return 'Error response from daemon: No such container: floqix';
+    if (!(target instanceof SshTarget)) return 'Error response from daemon: No such container: floqix';
     const { host, port } = target.addresses[0];
     return `ssh: connect to host ${host} port ${port}: Connection refused`;
   }
