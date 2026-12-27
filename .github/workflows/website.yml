@@ -163,9 +163,9 @@ jobs:
 
       # The pages this deploy changes: each one in its sitemap, or in the sitemap floqix.com
       # serves, whose HTML differs from what floqix.com serves now, so a page that's new,
-      # changed or gone. GitHub Pages' CDN can serve a copy up to ten minutes old, so a deploy
-      # soon after another can find a page changed that the one before already submitted.
-      # Whatever goes wrong here, the site still publishes.
+      # changed or gone. GitHub Pages' CDN drops its copies as a deploy finishes, so what
+      # floqix.com serves is what the last deploy published. Whatever goes wrong here, the
+      # site still publishes.
       - id: pages
         name: Find the pages that changed
         continue-on-error: true
