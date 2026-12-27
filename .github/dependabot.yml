@@ -1,0 +1,36 @@
+# Dependabot opens a pull request each week for every dependency that has a newer version:
+# the npm packages of the app, the host server and the end-to-end tests, the base images
+# of the container and the toolbox, and the actions the workflows use. The minor and patch
+# updates of each come grouped into one pull request, so a week brings a few rather than
+# dozens; a major version comes on its own, as it may need changes. Each pull request runs
+# the end-to-end tests like any other, and waits for someone to merge it once they pass.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /app/ui
+      - /app/host
+      - /e2e
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories:
+      - /app/host/packaging/container
+      - /app/host/toolbox
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
