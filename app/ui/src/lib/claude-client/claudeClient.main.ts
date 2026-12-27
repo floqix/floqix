@@ -18,7 +18,6 @@ import { JsonLines } from '../jsonLines.main.ts';
 import { ControlAnswers } from './controlAnswers.main.ts';
 import { type ControlRequest, ControlRequests } from './controlRequests.main.ts';
 import type { ClaudeListener } from './interfaces/ClaudeListener.main.ts';
-import type { ImageBlock } from './interfaces/ImageBlock.main.ts';
 import type { InitializeReply } from './interfaces/InitializeReply.main.ts';
 import type { PermissionResult } from './interfaces/PermissionResult.main.ts';
 import type { Rewind } from './interfaces/Rewind.main.ts';
@@ -26,8 +25,10 @@ import type { StreamMessage } from './interfaces/StreamMessage.main.ts';
 import { ReplyReader } from './replyReader.main.ts';
 import { StreamMessageHandlers } from './stream-message-handlers/streamMessageHandlers.main.ts';
 
-// What a message to Claude says: its text, or its images and text.
-export type MessageContent = string | (ImageBlock | { type: 'text'; text: string })[];
+// What a message to Claude says, as claude's stream-json takes it: its text, as a string, or its
+// images and text, as an array of blocks (see ImageBlock and TextBlock). It's one or the other,
+// so it's unknown to TypeScript, and what reads it tells which.
+export type MessageContent = unknown;
 
 export class ClaudeClient {
   // claude's arguments that have it talk to the app so. stream-json needs --verbose in print
