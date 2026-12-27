@@ -18,10 +18,12 @@ What came of the change, beside the tab's title.
 - `answer-note-waiting.png`: it waits for your answer (`e2e/screenshots/changes-beside-win32.png`).
 - `answer-note-allowed.png`: you allowed it (`e2e/screenshots/changes-allowed-win32.png`).
 - `answer-note-denied.png`: you denied it (`e2e/screenshots/changes-denied-win32.png`).
+- `answer-note-stopped.png`: Claude stopped before it had your answer (`e2e/screenshots/changes-stopped-win32.png`).
 
 ## Screenshots
 
 - `waiting.png`: a change that waits for your answer (`e2e/screenshots/changes-beside-win32.png`).
 - `allowed.png`: the same one once you've allowed it (`e2e/screenshots/changes-allowed-win32.png`).
 - `denied.png`: once you've denied it (`e2e/screenshots/changes-denied-win32.png`).
+- `stopped.png`: once Claude has stopped without your answer, with a file that isn't text, so all of Claude's version of it, and why (`e2e/screenshots/changes-stopped-win32.png`).
 - `over-the-chat.png`: in the narrowest window, over the chat, asking the question itself, with a long path and more lines than the app shows (`e2e/screenshots/changes-narrow-win32.png`).

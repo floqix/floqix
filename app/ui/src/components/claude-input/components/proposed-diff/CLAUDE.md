@@ -6,5 +6,7 @@ What Claude would change in a file, on the permission prompt, six lines at a tim
 
 - `in-prompt.png`: on the permission prompt, the start of what changes in a file that Claude writes again (`e2e/screenshots/changes-prompt-win32.png`).
 - `in-panel.png`: all of that in the Changes tab, with its long lines wrapped and the words that changed marked (`e2e/screenshots/changes-beside-win32.png`).
-- `uncompared.png`: an edit whose text isn't in the file, with why it couldn't be compared (`e2e/screenshots/changes-uncompared-win32.png`).
+- `uncompared-edit.png`: on the prompt, an edit whose text isn't in the file, so only what it replaces and with what, and why (`e2e/screenshots/changes-uncompared-win32.png`).
+- `uncompared-file.png`: on the prompt, a file that isn't text, so all of Claude's version of it, with no line marked, and why (`e2e/screenshots/changes-whole-file-win32.png`).
+- `uncompared-file-in-panel.png`: the same in the Changes tab, with its long lines wrapped (`e2e/screenshots/changes-stopped-win32.png`).
 - `truncated.png`: a change with more lines than the app shows (`e2e/screenshots/changes-narrow-win32.png`).
