@@ -6,16 +6,18 @@ import { MenuFocus } from '@/components/common/lib/menuFocus';
 import { MenuStyles } from '@/components/common/lib/menuStyles';
 
 // The ⋮ on a host's row and the menu it opens, with one row, Remove container, or Remove
-// host for a Linux host where Claude runs directly (kind), which calls onRemove; HostRow
+// host for a Linux host where Claude runs directly (sshHost), which calls onRemove; HostRow
 // asks before removing it. name names it for screen readers, as "Container actions for
 // build-box". It looks and works as a project's ⋮ menu does (ProjectActionsMenu).
 interface HostMenuProps {
   name: string;
-  kind: 'container' | 'host';
+  sshHost: boolean;
   onRemove: () => void;
 }
 
-export function HostMenu({ name, kind, onRemove }: HostMenuProps) {
+export function HostMenu({ name, sshHost, onRemove }: HostMenuProps) {
+  const kind = sshHost ? 'host' : 'container';
+
   function handleRemove() {
     onRemove();
   }
@@ -30,7 +32,7 @@ export function HostMenu({ name, kind, onRemove }: HostMenuProps) {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <IconButton label={`${kind === 'host' ? 'Host' : 'Container'} actions for ${name}`}>
+        <IconButton label={`${sshHost ? 'Host' : 'Container'} actions for ${name}`}>
           <EllipsisVertical size={14} strokeWidth={1.5} aria-hidden="true" />
         </IconButton>
       </DropdownMenu.Trigger>
