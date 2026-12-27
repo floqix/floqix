@@ -26,16 +26,29 @@ export class DownloadedServer {
 
   // Downloads the archive at url, and extracts it.
   static async download(url: string) {
-    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-update-'));
-    const archive = path.join(folder, 'files.tar.gz');
+    let folder: string | undefined;
     try {
+      folder = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-update-'));
+      const archive = path.join(folder, 'files.tar.gz');
       await UpdateProgram.run('curl', ['-fsSL', '--max-time', String(DownloadedServer.DOWNLOAD_SECONDS), '-o', archive, url]);
-      await UpdateProgram.run('tar', ['-xzf', archive, '-C', folder]);
+      await DownloadedServer.extract(archive, folder);
       fs.rmSync(archive);
       return new DownloadedServer(folder);
     } catch (error) {
-      fs.rmSync(folder, { recursive: true, force: true });
+      if (folder) fs.rmSync(folder, { recursive: true, force: true });
       throw new Refusal(`Couldn't download the latest version of the host server: ${UpdateProgram.reasonOf(error)}`, { cause: error });
+    }
+  }
+
+  // Extracts archive into folder. Unless the disk is full, one that can't be extracted isn't
+  // what the website has, such as a page that a proxy answers with in its place, and the last
+  // line tar writes says only that it stops.
+  private static async extract(archive: string, folder: string) {
+    try {
+      await UpdateProgram.run('tar', ['-xzf', archive, '-C', folder]);
+    } catch (error) {
+      if (UpdateProgram.isDiskFull(error)) throw error;
+      throw new Error("the downloaded file is corrupted. Check the host's internet connection, then try again.", { cause: error });
     }
   }
 

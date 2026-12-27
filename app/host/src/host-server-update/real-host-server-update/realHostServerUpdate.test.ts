@@ -46,6 +46,13 @@ function installedFrom(archive: string) {
   return Object.fromEntries(kinds.map((kind) => [kind, fs.readFileSync(path.join(folder, kind), 'utf8')]));
 }
 
+// The URL of a page that a proxy answers with in place of an archive.
+function proxyPage() {
+  const page = path.join(Testing.tempFolder(), 'host-server.tar.gz');
+  fs.writeFileSync(page, '<!doctype html><title>Sign in to the network</title>');
+  return pathToFileURL(page).href;
+}
+
 // The update of a server of version 1.6.7, on kind, to the version in archive.
 function updateTo(archive: string, kind: HostKind = 'container', stop = () => {}) {
   return new RealHostServerUpdate({ archive, kind, version: '1.6.7', stop, log: () => {} });
@@ -105,6 +112,17 @@ test('says why the latest version didn’t download', NEEDS_HOST, async () => {
 
   // Then
   await assert.rejects(installing, { message: /^Couldn't download the latest version of the host server: curl: \(37\) / });
+});
+
+test('says that what it downloaded is corrupted when it can’t be extracted', NEEDS_HOST, async () => {
+  // Given
+  const update = updateTo(proxyPage());
+
+  // When
+  const installing = update.install();
+
+  // Then
+  await assert.rejects(installing, { message: "Couldn't download the latest version of the host server: the downloaded file is corrupted. Check the host's internet connection, then try again." });
 });
 
 test('doesn’t install the version that’s running, as when the website doesn’t have a newer one yet', NEEDS_HOST, async () => {
@@ -175,13 +193,24 @@ test('says what a version that the app can’t talk to says of it', NEEDS_HOST, 
 
 test('says why the latest version couldn’t be installed, by the last line its installer wrote to stderr', NEEDS_HOST, async () => {
   // Given
-  const update = updateTo(archiveOf('1.7.0', { fails: 'echo "Downloading…" >&2; echo "Floqix: No space left on device" >&2; exit 1' }));
+  const update = updateTo(archiveOf('1.7.0', { fails: 'echo "Downloading…" >&2; echo "Floqix: This version needs a newer container." >&2; exit 1' }));
 
   // When
   const installing = update.install();
 
   // Then
-  await assert.rejects(installing, { message: "Couldn't install version 1.7.0 of the host server: Floqix: No space left on device" });
+  await assert.rejects(installing, { message: "Couldn't install version 1.7.0 of the host server: Floqix: This version needs a newer container." });
+});
+
+test('says that the disk is full when the latest version doesn’t fit on it', NEEDS_HOST, async () => {
+  // Given
+  const update = updateTo(archiveOf('1.7.0', { fails: "echo \"cp: error writing 'server.next/build': No space left on device\" >&2; exit 1" }));
+
+  // When
+  const installing = update.install();
+
+  // Then
+  await assert.rejects(installing, { message: "Couldn't install version 1.7.0 of the host server: the host's disk is full. Make some room on it, then try again." });
 });
 
 test('deletes what it downloaded once it’s installed', NEEDS_HOST, async (t) => {
