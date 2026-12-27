@@ -14,10 +14,6 @@ const TIMEOUT = 300_000;
 // The line over each of Claude's answers, a fold when it took steps on the way.
 const WORKED_FOR = { name: /^Worked for \d+s$/ };
 
-// How long Claude worked, which, in the mock claude's own turn, is the mock's, and in a
-// turn you stopped, takes in how long the test took to stop it.
-const WORKED_TIME = { name: /^\d+s$/, within: WORKED_FOR };
-
 // A turn in which Claude answers text at once.
 function answering(text: string) {
   return new Turn().thinking().reply(text).lines;
@@ -77,7 +73,7 @@ test("a message gets Claude's reply, under how long Claude worked, and the sessi
 
   // Then
   // How long the mock took is its own, five seconds or six.
-  Screenshots.check({ 'chat-reply': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'chat-reply': await app.screenshot() });
 });
 
 test('the steps Claude took open under how long it worked, each onto what it did', { timeout: TIMEOUT }, async (t) => {
@@ -92,7 +88,7 @@ test('the steps Claude took open under how long it worked, each onto what it did
   await app.find(/The garden committee meets on the first Saturday/);
 
   // Then
-  Screenshots.check({ 'chat-steps': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'chat-steps': await app.screenshot() });
 });
 
 test('Escape stops Claude, and the turn says it was interrupted', { timeout: TIMEOUT }, async (t) => {
@@ -104,7 +100,7 @@ test('Escape stops Claude, and the turn says it was interrupted', { timeout: TIM
   await app.find('You stopped Claude');
 
   // Then
-  Screenshots.check({ 'chat-stopped': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'chat-stopped': await app.screenshot() });
 });
 
 test('Ctrl+C stops Claude as Escape does', { timeout: TIMEOUT }, async (t) => {
@@ -116,7 +112,7 @@ test('Ctrl+C stops Claude as Escape does', { timeout: TIMEOUT }, async (t) => {
   await app.find('You stopped Claude');
 
   // Then
-  Screenshots.check({ 'chat-stopped': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'chat-stopped': await app.screenshot() });
 });
 
 test('a queued message steered into the turn under way is answered right after it', { timeout: TIMEOUT }, async (t) => {

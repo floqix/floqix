@@ -17,7 +17,6 @@ const TIMEOUT = 300_000;
 // dots beat, a band of light sweeps its words, and its timer counts.
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
-
 // The edit Claude asks to make, and what claude reports of it once made.
 const EDIT = { file_path: 'notes.txt', old_string: 'one bed left untended since June.', new_string: 'every bed tended since the rota began.' };
 const EDITED = {

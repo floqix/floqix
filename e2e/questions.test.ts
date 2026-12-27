@@ -16,7 +16,6 @@ const TIMEOUT = 300_000;
 // dots beat, and its timer counts.
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
-
 // The questions Claude asks: one with an option it recommends, one whose options have
 // previews, and one where you may pick more than one.
 const QUESTIONS = [
