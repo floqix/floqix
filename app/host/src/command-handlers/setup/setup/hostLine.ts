@@ -12,7 +12,7 @@ export class HostLine {
   // whose SSH server is on port, on the host called hostname (FLOQIX_NAME), with
   // ADDRESS in it when no address was found, and what the port takes for the app to reach
   // it in a cloud.
-  static async print(name: string, hostname: string | undefined, port: number, hostKey: string) {
+  static async print(name: string, port: number, hostKey: string, hostname?: string) {
     const addresses = [HostLine.nameOf(hostname), await HostLine.publicIp()].filter((each) => each !== null);
     console.log('');
     console.log(`${name} is ready for the app to log in to. Paste this line in its Add a host dialog:`);
