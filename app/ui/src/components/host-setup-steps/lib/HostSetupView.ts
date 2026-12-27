@@ -9,8 +9,8 @@ export interface HostSetupView {
   // Where the app reaches it, as typed.
   address: string;
   port: string;
-  // What's wrong with the address or the port, once you've stopped typing.
-  problem?: { field: 'address' | 'port'; text: string };
+  // What's wrong with the address, or with the port (onPort), once you've stopped typing.
+  problem?: { onPort: boolean; text: string };
   // Where getting the container running has got to, when that's on the local machine, or
   // waiting for the host server that the command starts, anywhere else; or neither while
   // there's nowhere to look for it.

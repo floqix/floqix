@@ -8,7 +8,7 @@ export class SavedPlanUsage {
 
   // The reading kept from an earlier run of the app, if there is one in the shape it was
   // kept in, as what's in storage comes from outside this run.
-  static read(): PlanUsage | undefined {
+  static read() {
     const kept = JsonStorage.read(localStorage, SavedPlanUsage.KEY);
     return SavedPlanUsage.isReading(kept) ? kept : undefined;
   }

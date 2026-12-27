@@ -12,14 +12,15 @@
 // than import: renderer.tsx makes it as the page loads and provides it
 // (HostSignIns.Context), and a component that signs Claude in gets it with
 // HostSignIns.useHostSignIns.
-import { createContext, useContext, useEffect, useLayoutEffect, useRef } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import type { SignInState } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
+import { ServiceContext } from '@/lib/serviceContext';
 
 export class HostSignIns {
   // Hands the one HostSignIns down from renderer.tsx to every part of the page. It holds
-  // null outside it, where there's none.
-  static readonly Context = createContext<HostSignIns | null>(null);
+  // nothing outside it, where there's none.
+  static readonly Context = ServiceContext.create<HostSignIns>();
 
   // Where each host's sign-in has got to, as the main process last said, by the host's ID.
   private readonly states = new Map<number, SignInState>();

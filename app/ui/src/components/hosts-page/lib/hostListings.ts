@@ -7,6 +7,9 @@ import { HostLine } from '../../../lib/hostLine.ts';
 import { LocalMachine } from '../../../lib/localMachine.ts';
 import { SessionStates } from '../../../lib/sessionStates.ts';
 import type { HostListing } from './interfaces/HostListing.ts';
+import { ContainerKind } from './listing-kind/containerKind.ts';
+import { LocalMachineKind } from './listing-kind/localMachineKind.ts';
+import { SshHostKind } from './listing-kind/sshHostKind.ts';
 
 export class HostListings {
   // The local machine, then each host in the order they were added, with what's on it, how it is
@@ -15,7 +18,7 @@ export class HostListings {
   static of(
     { hosts, projects, tabs }: { hosts: Host[]; projects: Project[]; tabs: Tab[] },
     statusOf: (id: number) => Availability,
-    { said, updateOf }: { said: ReadonlyMap<number, HostServerVersion>; updateOf: (id: number) => string | undefined } = {
+    { said, updateOf }: { said: ReadonlyMap<number, HostServerVersion>; updateOf: (id: number) => HostListing['update'] } = {
       said: new Map(),
       updateOf: () => undefined,
     },
@@ -24,7 +27,7 @@ export class HostListings {
     const local: HostListing = {
       id: LocalMachine.ID,
       name: 'Local machine',
-      kind: 'local',
+      kind: LocalMachineKind.KIND,
       where: 'Where Floqix runs',
       status: statusOf(LocalMachine.ID),
       projects: localProjects,
@@ -38,7 +41,7 @@ export class HostListings {
           id: host.id,
           host,
           name: host.name,
-          kind: host.linux ? 'ssh' : 'container',
+          kind: host.linux ? SshHostKind.KIND : ContainerKind.KIND,
           where: HostListings.whereOf(host),
           status: statusOf(host.id),
           said: said.get(host.id),

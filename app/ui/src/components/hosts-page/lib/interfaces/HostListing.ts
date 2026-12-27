@@ -1,5 +1,6 @@
 import type { Host, HostServerVersion, Project, Tab } from '../../../../lib/bridge.ts';
 import type { Availability } from '../../../../lib/host-availability/availabilityStatus.ts';
+import type { ListingKind } from '../listing-kind/listingKind.ts';
 
 // A row of the Hosts page's table: the local machine, which has no host, or one of the hosts
 // the app has (host), with its ID, which is the local machine's own for that (see
@@ -11,7 +12,7 @@ export interface HostListing {
   id: number;
   host?: Host;
   name: string;
-  kind: 'local' | 'container' | 'ssh';
+  kind: ListingKind;
   where: string;
   status: Availability;
   said?: HostServerVersion;

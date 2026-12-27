@@ -4,7 +4,12 @@ import type { HostCheck } from '@/components/hosts-page/lib/interfaces/HostCheck
 import { StepStatusIcon } from '@/components/StepStatusIcon';
 
 // What a screen reader hears of each check before what it found, as its icon says it.
-const STATES: Record<HostCheck['state'], string> = { found: 'passed', failed: 'failed', pending: 'not checked', running: 'under way' };
+const STATES = new Map([
+  ['found', 'passed'],
+  ['failed', 'failed'],
+  ['pending', 'not checked'],
+  ['running', 'under way'],
+]);
 
 // One of the things that are checked of a host (check) on one line of its page, as a step of
 // setting a host up is (see StepLine): its icon, its name, and what was found, with a bar of how
@@ -36,7 +41,7 @@ export function CheckLine({ check, onReconnect }: CheckLineProps) {
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex min-w-0 gap-x-3 text-control @max-2xs:flex-col">
             <span className={`w-22 shrink-0 ${failed ? 'font-medium text-destructive-heading' : 'text-foreground'}`}>{name}</span>
-            <span className="sr-only">{STATES[state]}: </span>
+            <span className="sr-only">{STATES.get(state)}: </span>
             <span className={`min-w-0 flex-1 [overflow-wrap:anywhere] tabular-nums ${failed ? 'text-destructive' : 'text-muted-foreground'}`}>{result}</span>
             {room && (
               <span className="flex h-5 w-24 shrink-0 items-center @max-md:hidden">

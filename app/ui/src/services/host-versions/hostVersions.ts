@@ -7,15 +7,16 @@
 // One HostVersions keeps it for the whole page, a service that components are handed
 // rather than import: renderer.tsx makes it as the page loads and provides it
 // (HostVersions.Context), and a component gets it with HostVersions.useHostVersions.
-import { createContext, useContext } from 'react';
+import { useContext } from 'react';
 import type { Host, HostServerVersion, LatestHostServer } from '../../lib/bridge';
 import { ChangeNotifier } from '../../lib/changeNotifier';
 import { HostUpdate } from './hostUpdate';
+import { ServiceContext } from '../../lib/serviceContext';
 
 export class HostVersions {
   // Hands the one HostVersions down from renderer.tsx to every part of the page. It holds
-  // null outside it, where there's none.
-  static readonly Context = createContext<HostVersions | null>(null);
+  // nothing outside it, where there's none.
+  static readonly Context = ServiceContext.create<HostVersions>();
 
   // What each host's host server said of itself as it last connected, its version and whether
   // it can update itself, by the host's ID, for those that have connected, and the latest
@@ -27,12 +28,12 @@ export class HostVersions {
   // Follows what the main process says, from the moment the page loads.
   constructor() {
     window.hosts.onVersion(this.takeVersion);
-    window.hosts.onLatestVersion(this.takeLatest);
+    window.hosts.onLatestVersion((latest) => this.takeLatest(latest));
     void window.hosts.versions().then((versions) => {
       for (const each of versions) this.keep(...each);
       this.changes.notify();
     });
-    void window.hosts.latestVersion().then(this.takeLatest);
+    void window.hosts.latestVersion().then((latest) => this.takeLatest(latest));
   }
 
   // The HostVersions that renderer.tsx made, for a component that shows a host's version
@@ -67,7 +68,7 @@ export class HostVersions {
   }
 
   // The version that the host with the ID id has an update to, or undefined when it has none.
-  updateOf(id: number): string | undefined {
+  updateOf(id: number) {
     return HostUpdate.availableFor(this.versionOf(id), this.latestVersion);
   }
 
@@ -81,10 +82,11 @@ export class HostVersions {
     this.changes.notify();
   };
 
-  private readonly takeLatest = ({ version }: LatestHostServer) => {
+  // The latest version, as the main process says it, once it has one.
+  private takeLatest({ version }: LatestHostServer) {
     this.latestVersion = version;
     this.changes.notify();
-  };
+  }
 
   // Keeps what the host with the ID id said as it last connected.
   private keep(id: number, version: HostServerVersion) {

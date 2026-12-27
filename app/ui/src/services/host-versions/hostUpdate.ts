@@ -10,7 +10,7 @@ export class HostUpdate {
   // yet read, or the host not yet connected (no said). Nor has a host server built by hand,
   // which has an empty version, as there's no telling what it's from. One from before versions,
   // which says none, is older than any.
-  static availableFor(said?: HostServerVersion, latest?: string): string | undefined {
+  static availableFor(said?: HostServerVersion, latest?: string) {
     if (latest === undefined || said === undefined || said.version === '') return undefined;
     return said.version === undefined || VersionNumbers.isNewer(latest, said.version) ? latest : undefined;
   }

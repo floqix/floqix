@@ -1,11 +1,13 @@
+import type { UnsaidByHostServer } from '@/components/hosts-page/lib/unsaid-by-host-server/unsaidByHostServer';
+
 // What a host's page says while the host server there, at version, which one from before
 // versions has none of, is too old to say all that the page shows (unsaid; see
 // HostChecks.unsaidBy): anything of its health checks, as one from before them is, or what each
 // of them found; and the update that puts that right (update, onUpdate), when there's one.
 interface OutdatedNoteProps {
-  unsaid: 'checks' | 'results';
+  unsaid: UnsaidByHostServer;
   version?: string;
-  update: string | undefined;
+  update?: string;
   onUpdate: () => void;
 }
 
@@ -18,7 +20,7 @@ export function OutdatedNote({ unsaid, version, update, onUpdate }: OutdatedNote
 
   return (
     <>
-      {what} {unsaid === 'checks' ? 'is from before health checks.' : 'says only which checks fail.'}
+      {what} {unsaid.sentence()}
       {update && (
         <>
           {' '}
@@ -29,7 +31,7 @@ export function OutdatedNote({ unsaid, version, update, onUpdate }: OutdatedNote
           >
             Update to {update}
           </button>{' '}
-          {unsaid === 'checks' ? 'to have it check the rest.' : 'to see what each of them finds.'}
+          {unsaid.updateWords()}
         </>
       )}
     </>
