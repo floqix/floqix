@@ -75,6 +75,7 @@ Everything about running the app is in the `run-floqix` skill (`.claude/skills/r
 - The tests run in Node, not Electron, so a test can load a `.main.ts` file only when that file doesn't need Electron. Keep what a test needs in such a file, as `claudeCommand.main.ts` keeps how the app starts claude.
 - A test may start the real claude, if nothing it asks goes to the model, such as claude's settings. It skips itself where claude isn't installed.
 - The e2e tests, in `e2e/` at the repository's root, start the built app on Windows, macOS and Linux, use it as a user would, and compare each screen they reach with a reference screenshot for each system. A change to what one of those screens shows, such as the sidebar, a chat or a dialog, needs new screenshots from GitHub in the same merge: see "When what the app shows changes" in `e2e/CLAUDE.md`.
+- Those of remote hosts, in `e2e/remote-hosts/`, set containers and SSH hosts up for real and have what can go wrong there go wrong, on GitHub alone. They compare what the app says of it word for word, so change them with it (see the notes there).
 - The app runs in the environment of wherever it was started, and passes it on to claude. Your checks run in your shell's environment, which isn't the user's, so when something depends on a variable that a terminal or tool may set, write a test that sets it.
 
 ## A component's screenshots

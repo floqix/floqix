@@ -44,6 +44,8 @@ export class Processes {
   private readonly browser: string;
   private readonly eventBus: EventBus;
   private readonly log: (message: string) => void;
+  // Whether the server is stopping, which ends every process (see shutdown).
+  private isStopping = false;
 
   // The processes, kept in the folder dataDir: those from before the server last started,
   // from their files, and those started since.
@@ -74,9 +76,8 @@ export class Processes {
   }
 
   // The process named name, started as started, from before the server last started, as it
-  // ended. One that hadn't ended then ended as the server stopped, as the server is the
-  // container's main program, which ends its processes itself as it stops (see shutdown),
-  // unless it's killed: then the process's end is lost, which is recorded here.
+  // ended. The server ends its processes itself as it stops, and records that (see shutdown),
+  // so one whose end isn't recorded ended as the server was killed, which is recorded here.
   private endedBefore(name: string, started: StartInfo) {
     const proc = this.newProcess(name, started);
     proc.inputEnded = true;
@@ -202,7 +203,7 @@ export class Processes {
     // After all its output. When it couldn't start, it has no pid, and the code Node gives
     // is Node's own, for the error before it, not one claude exited with.
     child.on('close', (code, signal) => {
-      this.record(proc, { type: 'exit', code: child.pid === undefined ? null : code, signal });
+      this.record(proc, { type: 'exit', code: child.pid === undefined ? null : code, signal, ...(this.isStopping ? { lost: true } : {}) });
       proc.child = undefined;
       proc.events.close();
       proc.ended.resolve();
@@ -334,8 +335,10 @@ export class Processes {
   }
 
   // Ends every process, as the server stops: SIGTERM first, then SIGKILL for any still
-  // running after graceMs. Each one's end is recorded as any other.
+  // running after graceMs. Each one's end is recorded as any other, but as lost with the
+  // server, for the app to say that rather than how it ended.
   async shutdown(graceMs = 5000) {
+    this.isStopping = true;
     const running = [...this.processes.values()].filter((proc) => proc.child);
     for (const proc of running) proc.child?.kill('SIGTERM');
     if (await Processes.endWithin(running, graceMs)) return;

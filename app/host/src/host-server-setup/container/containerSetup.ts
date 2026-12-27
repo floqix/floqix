@@ -47,7 +47,7 @@ export class ContainerSetup extends HostServerSetup {
   // was in use, and then has none.
   async port() {
     const published = AppContainer.publishedOn(await Docker.inspect(this.id));
-    if (!published) throw AppContainer.portInUse(this.asked);
+    if (!published) throw HostServerSetup.portInUse(this.asked);
     return published;
   }
 
