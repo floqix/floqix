@@ -1121,7 +1121,9 @@ export function ClaudeInput({
           {host && hostStatus !== 'connected' && (
             <HostOfflineBanner host={host} status={hostStatus} saved={started} onRetry={() => hostStatuses.retry(host.id)} />
           )}
-          <div ref={rowRef} className="relative flex min-h-0 flex-1 overflow-hidden">
+          {/* Clip, not hidden: a hidden row could still be scrolled to the side panel as it
+              slides (see ResizablePanel). */}
+          <div ref={rowRef} className="relative flex min-h-0 flex-1 overflow-clip">
             <div ref={ColumnArea.ref} inert={sidePanelCovers} className="flex min-h-0 min-w-0 flex-1 flex-col pr-11 pl-4">
               {/* The conversation starts 44px down, under the side panel's button in the
                   top right corner, and a bar that keeps your last message in view. */}
