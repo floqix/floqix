@@ -1,8 +1,7 @@
 // What's said in a conversation, for the tests of how Claude reads one (see SessionRecord):
 // messages of yours and of Claude's, and the steps Claude took on the way, as a chat keeps
 // them.
-import type { ClaudeMessage, Step, StoppedMessage, ToolStep, UserMessage } from '../../bridge.ts';
-import type { ToolInput } from '../../interfaces/ToolInput.ts';
+import type { ClaudeMessage, Step, StoppedMessage, TextStep, ToolInput, ToolStep, UserMessage } from '../../bridge.ts';
 
 export class SampleMessages {
   // A message you sent ten minutes ago, unless the test gives another time (at), or other
@@ -22,7 +21,7 @@ export class SampleMessages {
   }
 
   // What Claude wrote between its tool calls.
-  static note(text: string): Step {
+  static note(text: string): TextStep {
     return { id: text, type: 'text', text };
   }
 

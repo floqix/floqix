@@ -2,7 +2,9 @@
 // test beside this file, which Node runs, can load it.
 import type { PermissionRequest, Step } from '../../../lib/bridge.ts';
 import type { HeldAnswer } from '../../../lib/interfaces/HeldAnswer.ts';
-import type { MessageToSend } from '../../../lib/interfaces/MessageToSend.ts';
+import type { MessageToQueue } from '../../../lib/interfaces/MessageToQueue.ts';
+import { StepKinds } from '../../../lib/stepKinds.ts';
+import { RequestAnswers } from './requestAnswers.ts';
 
 // Your answers to what Claude waits on you for in a chat, such as to allow a tool, from
 // when you give each until claude has it (see giveAnswer in ClaudeInput.tsx). Most go to claude
@@ -61,7 +63,7 @@ export class GivenAnswers {
 
   // What you wrote in answers held for a request claude has dropped, which has nowhere to go
   // but the queue.
-  undelivered(requests: PermissionRequest[]): MessageToSend[] {
+  undelivered(requests: PermissionRequest[]): MessageToQueue[] {
     const waiting = this.waiting(requests);
     return GivenAnswers.messagesOf(this.unsent().filter((each) => !waiting.includes(each)));
   }
@@ -73,14 +75,14 @@ export class GivenAnswers {
     return steps.map((step) => {
       const request = requests.find(({ toolUseId }) => toolUseId === step.id);
       const answer = this.held.find((each) => each.answer.requestId === request?.id)?.answer;
-      if (step.type !== 'tool' || !answer || 'decision' in answer) return step;
+      if (!StepKinds.isTool(step) || !answer || !RequestAnswers.isQuestionsAnswer(answer)) return step;
       const { answers, reply } = answer;
       return { ...step, status: 'done', answers, reply };
     });
   }
 
   // What you wrote in the answers that wait.
-  messages(): MessageToSend[] {
+  messages(): MessageToQueue[] {
     return GivenAnswers.messagesOf(this.unsent());
   }
 

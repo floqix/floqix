@@ -60,7 +60,7 @@
 // The Tasks row, under Projects, opens the Tasks page in the chat's place as they do
 // (page 'tasks'), a row to each task, each written down for Claude, as a ticket is for a
 // teammate: { id, name, description, images, projectId, status, priority, createdAt,
-// createdBy, changedBy }, projectId being the project it's for, or null for none, status where
+// createdBy, changedBy }, projectId being the project it's for, left out for none, status where
 // it stands (see Task), none for a new one, priority how much it matters, createdAt when it was
 // created, createdBy the session whose Claude created it, when it wasn't you, and changedBy the
 // one whose Claude changed what one of yours says. A click
@@ -114,7 +114,7 @@
 // dev, finds them as they were.
 import { createContext, useContext } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
-import type { Chat, Host, NewHost, NewProject, PermissionRequest, ProjectAccess, ProjectSettings, ReachedHost, SavedSessions, Tab, Task, TaskDetails, TaskDraft } from '@/lib/bridge';
+import type { Chat, Host, HostAddress, NewHost, NewProject, PermissionRequest, ProjectAccess, ProjectFolderSettings, SavedSessions, Tab, Task, TaskDetails, TaskDraft } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import { SessionStore } from '@/services/session-store/sessionStore';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
@@ -138,8 +138,8 @@ import { TaskProgress, type TaskEvent } from './taskProgress';
 import { TaskPrompt } from './taskPrompt';
 import { TaskStarts } from './taskStarts';
 import { TaskTabs } from './taskTabs';
-import type { SessionsNow } from './interfaces/SessionsNow';
 import type { StandalonePage } from '../../Sidebar';
+import type { SessionsNow } from './interfaces/SessionsNow';
 
 export class Sessions {
   // Hands the one Sessions down from renderer.tsx to the main page. It holds null
@@ -277,8 +277,8 @@ export class Sessions {
     return Sessions.openTabIdOf(this.now);
   }
 
-  // A new tab, in the project with the ID projectId or in none (null), selected.
-  readonly addTab = (projectId: number | null) => {
+  // A new tab, in the project with the ID projectId or in none (left out), selected.
+  readonly addTab = (projectId?: number) => {
     const tab = this.items.newTab(projectId);
     this.change({
       tabs: [...this.now.tabs, tab],
@@ -375,7 +375,7 @@ export class Sessions {
   // notification, which marks it read, as you've opened its answer, even when you're in it
   // already. Its project opens if it's folded, to show it in the sidebar.
   readonly selectTab = (id: number) => {
-    const projectId = this.now.tabs.find((tab) => tab.id === id)?.projectId ?? null;
+    const projectId = this.now.tabs.find((tab) => tab.id === id)?.projectId;
     this.change({
       selectedId: id,
       page: 'chat',
@@ -551,7 +551,7 @@ export class Sessions {
     const tasks = DeletedSessions.marked(this.now.tasks, gone ? [gone] : []);
     const rest = tabs.filter((tab) => tab.id !== id);
     if (rest.length === 0) {
-      const tab = this.items.newTab(gone?.projectId ?? null);
+      const tab = this.items.newTab(gone?.projectId);
       this.change({ tasks, tabs: [tab], selectedId: tab.id });
       return;
     }
@@ -592,7 +592,7 @@ export class Sessions {
 
   // The host with the ID id, once Reconnect has found it, as given ({ address, reach, linux }):
   // the app reaches it that way from now on, and it keeps its projects.
-  readonly reconnectHost = (id: number, given: ReachedHost) => {
+  readonly reconnectHost = (id: number, given: HostAddress) => {
     this.change({ hosts: this.now.hosts.map((host) => (host.id === id ? HostList.reconnected(host, given) : host)) });
   };
 
@@ -617,7 +617,7 @@ export class Sessions {
   // line run while there's room for them, and none that runs is stopped (see
   // ConcurrencyLimit). A new folder is for the sessions made from now on, as the user asked:
   // those it has keep working in the folder they had, as their conversations are there.
-  readonly saveProjectSettings = (id: number, { name, path, maxConcurrentSessions }: ProjectSettings) => {
+  readonly saveProjectSettings = (id: number, { name, path, maxConcurrentSessions }: ProjectFolderSettings) => {
     const title = ItemName.from(name);
     const before = this.now.projects.find((project) => project.id === id);
     if (!before) return;
@@ -774,7 +774,7 @@ export class Sessions {
   private deleteProjects(ids: number[]): Partial<SessionsNow> {
     if (ids.length === 0) return {};
     const { tabs, selectedId, projects, taskDraft } = this.now;
-    const inThem = (tab: Tab) => tab.projectId != null && ids.includes(tab.projectId);
+    const inThem = (tab: Tab) => tab.projectId !== undefined && ids.includes(tab.projectId);
     const gone = tabs.filter(inThem);
     const rest = tabs.filter((tab) => !inThem(tab));
     for (const tab of gone) this.store.deleteChat(tab.id);
@@ -786,7 +786,7 @@ export class Sessions {
       taskDraft: ProjectList.tasksWithout([taskDraft], ids)[0],
     };
     if (rest.length === 0) {
-      const tab = this.items.newTab(null);
+      const tab = this.items.newTab();
       return { ...kept, tabs: [tab], selectedId: tab.id };
     }
     return { ...kept, tabs: rest, selectedId: gone.some((tab) => tab.id === selectedId) ? rest[0].id : selectedId };

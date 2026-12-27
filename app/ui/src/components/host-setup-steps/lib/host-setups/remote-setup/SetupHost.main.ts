@@ -1,12 +1,11 @@
-import type { PortAnswer } from './portProbe.main.ts';
-import type { RemotePairing, RemoteReconnection } from './remoteHost.main.ts';
+import type { ConnectOutcome } from './connect-outcome/connectOutcome.main.ts';
+import type { PortAnswer } from './port-answer/portAnswer.main.ts';
 
-// What setting a host up asks of the remote host (see RemoteSetup), which RemoteHost does
-// for real, and MockRemoteHost and the tests' ScriptedHost do as they're told: what's at its
-// address and port now (look), reconnecting to it with the host key the app trusts
-// (reconnect), and pairing with its host server (pair). signal ends each.
+// What a setup asks of the remote host (RemoteHost), or of a mock of one (MockRemoteHost, and
+// ScriptedHost in the tests): what's at its address and port now (look), and how an attempt
+// at reconnecting to it (reconnect) or pairing with it (pair) ended. signal ends each.
 export interface SetupHost {
   look(signal: AbortSignal): Promise<PortAnswer>;
-  reconnect(signal: AbortSignal): Promise<RemoteReconnection>;
-  pair(signal: AbortSignal): Promise<RemotePairing>;
+  reconnect(signal: AbortSignal): Promise<ConnectOutcome>;
+  pair(signal: AbortSignal): Promise<ConnectOutcome>;
 }

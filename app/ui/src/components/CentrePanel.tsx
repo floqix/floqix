@@ -11,7 +11,7 @@ import { SettingsPage, type SettingsTab } from '@/components/settings-page/Setti
 import { SkillsPage } from '@/components/skills-page/SkillsPage';
 import { TaskPage } from '@/components/task-page/TaskPage';
 import { TasksPage } from '@/components/tasks-page/TasksPage';
-import type { Chat, Host, PermissionRequest, Project, ProjectSettings, ReachedHost, SavedSessions, Tab, Task, TaskDetails, TaskDraft, TaskImage } from '@/lib/bridge';
+import type { Chat, Host, HostAddress, PermissionRequest, Project, ProjectFolderSettings, SavedSessions, Tab, Task, TaskDetails, TaskDraft, TaskImage } from '@/lib/bridge';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { TaskFields } from '@/lib/taskFields';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
@@ -91,7 +91,7 @@ interface CentrePanelProps {
   openHostId: number | null;
   onOpenHost: (id: number) => void;
   onOpenHosts: () => void;
-  onReconnectHost: (id: number, host: ReachedHost) => void;
+  onReconnectHost: (id: number, host: HostAddress) => void;
   onRemoveHost: (id: number) => void;
   onAddTab: (projectId: number) => void;
   onRenameProject: (id: number, name: string) => void;
@@ -104,7 +104,7 @@ interface CentrePanelProps {
   onTabRunOrWait: (id: number, answered: boolean) => boolean;
   onTabLeaveLine: (id: number) => void;
   onTabStoppedWaiting: (id: number) => void;
-  onSaveProjectSettings: (id: number, settings: ProjectSettings) => void;
+  onSaveProjectSettings: (id: number, settings: ProjectFolderSettings) => void;
   taskPromptOf: (tab: Tab) => string | undefined;
   taskImagesOf: (tab: Tab) => TaskImage[] | undefined;
   onTabTaskPromptSent: (id: number) => void;

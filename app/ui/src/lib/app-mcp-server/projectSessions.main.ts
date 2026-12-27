@@ -10,17 +10,17 @@ import { SessionFields } from './sessionFields.main.ts';
 
 export class ProjectSessions {
   // What the sessions in no project go under, as a task in none has it.
-  static readonly NO_PROJECT = TaskFields.projectName(null, []);
+  static readonly NO_PROJECT = TaskFields.projectName([]);
 
-  // The project's ID, or null for the sessions in none; its name; the host it's on, or
+  // The project's ID, left out for the sessions in none; its name; the host it's on, or
   // undefined for the local machine; and its sessions.
-  readonly id: number | null;
+  readonly id?: number;
   readonly name: string;
   readonly host: Host | undefined;
   readonly sessions: Tab[];
 
   private constructor(sessions: Tab[], project?: ProjectLabel, host?: Host) {
-    this.id = project?.id ?? null;
+    this.id = project?.id;
     this.name = project?.name ?? ProjectSessions.NO_PROJECT;
     this.host = host;
     this.sessions = sessions;
@@ -47,7 +47,7 @@ export class ProjectSessions {
   // The project with only its sessions in state, one of SessionFields.states(), or with all
   // of them for undefined.
   inState(state?: string) {
-    const project = this.id === null ? undefined : { id: this.id, name: this.name };
+    const project = this.id === undefined ? undefined : { id: this.id, name: this.name };
     return new ProjectSessions(this.sessions.filter((session) => state === undefined || SessionFields.state(session) === state), project, this.host);
   }
 

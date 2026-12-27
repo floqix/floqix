@@ -7,5 +7,5 @@ export interface ClaudeTaskChanges {
   name?: string;
   description?: string;
   priority?: Task['priority'];
-  projectId?: number | null;
+  projectId?: number;
 }

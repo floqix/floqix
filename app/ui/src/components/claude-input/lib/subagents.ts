@@ -4,6 +4,7 @@
 // path rather than through @/, so the tests beside this file, which Node runs, can check
 // them too.
 import type { ChatMessage, Step, ToolStep } from '../../../lib/bridge.ts';
+import { StepKinds } from '../../../lib/stepKinds.ts';
 import type { Subagent } from './interfaces/Subagent.ts';
 import type { SubagentSummary } from './interfaces/SubagentSummary.ts';
 import type { AgentStateTable } from './interfaces/AgentStateTable.ts';
@@ -32,7 +33,7 @@ export class Subagents {
   // Whether step is an AgentCall. Typed as exactly that, so a step it rejects can
   // still be any other tool call.
   static isAgentCall(step: Step): step is AgentCall {
-    return step.type === 'tool' && (step.kind === 'agent' || step.tool === 'Agent' || step.tool === 'Task');
+    return StepKinds.isTool(step) && (step.kind === 'agent' || step.tool === 'Agent' || step.tool === 'Task');
   }
 
   // The state of the subagent an agent call started (call), in a turn that's under way
@@ -46,7 +47,7 @@ export class Subagents {
   // withBackgroundStopped), as the claude that ran it may have gone.
   static agentState(call: ToolStep, live: boolean): AgentState {
     const said = call.agent?.state;
-    if (said && said !== 'working') return said;
+    if (said === 'finished' || said === 'failed' || said === 'stopped') return said;
     if (call.status === 'failed') return 'failed';
     if (call.status === 'stopped') return 'stopped';
     if (said === 'working' && call.agent?.background) return 'working';
@@ -75,7 +76,7 @@ export class Subagents {
     const stopped = new Map<string, ToolStep>();
     for (const message of messages) {
       for (const step of message.steps ?? []) {
-        if (step.type !== 'tool' || !step.agent?.background || step.agent.state !== 'working') continue;
+        if (!StepKinds.isTool(step) || !step.agent?.background || step.agent.state !== 'working') continue;
         const { activity: _activity, ...agent } = step.agent;
         stopped.set(step.id, { ...step, agent: { ...agent, state: 'stopped' } });
       }

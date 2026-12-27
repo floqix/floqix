@@ -11,8 +11,9 @@ import type { ClaudeTaskChanges } from './interfaces/ClaudeTaskChanges.main.ts';
 export type { ClaudeTaskChanges };
 
 // What changes of a task: each of its fields that does, as it is from then on (see
-// TaskDetails, which has all but its ID, which never changes). What Claude may change of
-// one besides its status is a ClaudeTaskChanges.
+// TaskDetails, which has all but its ID, which never changes), with projectId there but
+// undefined for a task moved to no project. What Claude may change of one besides its
+// status is a ClaudeTaskChanges.
 type TaskChanges = Partial<TaskDetails>;
 
 export class SavedTasks {
@@ -106,7 +107,7 @@ export class SavedTasks {
   }
 
   // Sets the status of task, for the Tasks page to show.
-  setStatus(task: Task, status: Task['status']) {
+  setStatus(task: Task, status: string) {
     if (task.status !== status) this.saveChanges(task.id, { status });
   }
 

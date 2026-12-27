@@ -7,15 +7,11 @@
 // it takes, both staying in view once the turn is done, as does each command Claude runs
 // in the background.
 import type { BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';
-import type { Step, TextStep, ThinkingStep, ToolStep } from '@/lib/bridge';
+import type { Step, ToolStep, WrittenStep } from '@/lib/bridge';
 import { StepLabels } from '../step-labels/stepLabels';
 import type { AgentItem } from './AgentItem';
 import { TurnItemHandlers } from './turn-item-handlers/turnItemHandlers';
 import { TurnItemInput } from './turn-item-handlers/turnItemInput';
-
-// A stretch of text Claude wrote, or a summary of its thinking: a step that isn't a
-// tool call.
-export type TextOrThinking = TextStep | ThinkingStep;
 
 // What TurnItems.of makes of a turn's steps.
 export type TurnItem =
@@ -23,7 +19,7 @@ export type TurnItem =
   | { kind: 'write'; key: string; step: ToolStep }
   | { kind: 'question'; key: string; step: ToolStep }
   | { kind: 'background-command'; key: string; step: BackgroundCommandCall }
-  | { kind: 'text' | 'thinking'; key: string; step: TextOrThinking }
+  | { kind: 'text' | 'thinking'; key: string; step: WrittenStep }
   | AgentItem;
 
 export class TurnItems {

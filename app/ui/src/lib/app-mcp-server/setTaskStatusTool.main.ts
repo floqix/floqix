@@ -8,6 +8,7 @@ import type { Task } from '../bridge.ts';
 import type { SavedTasks } from '../savedTasks.main.ts';
 import type { SessionTask } from '../sessionTask.main.ts';
 import { TaskFields } from '../taskFields.ts';
+import { TaskStatuses } from '../task-status/taskStatuses.ts';
 import type { AppMcpTool } from './interfaces/AppMcpTool.main.ts';
 import { TaskFinder } from './taskFinder.main.ts';
 
@@ -17,7 +18,7 @@ export class SetTaskStatusTool implements AppMcpTool {
 
   // The statuses that are Claude's to set, by the names the Tasks page shows. No status
   // and To do are yours: To do has Claude pick the task up.
-  private static readonly STATUSES = TaskFields.STATUSES.filter(({ value }) => value !== 'none' && value !== 'todo');
+  private static readonly STATUSES = TaskStatuses.ALL.filter(({ text }) => text !== 'none' && text !== 'todo');
 
   // What the tool is for, as Claude reads it in a session that works on a task. When to set
   // that one's status is in the server's instructions, which come with it (see
@@ -76,8 +77,8 @@ With id, it sets another task's. The user and the session that works on that tas
     const task = this.finder.find(input);
     if (!task) return { text: this.finder.notFound(input), isError: true };
     if (TaskFields.waitsToBePickedUp(task)) return { text: this.staysAtToDo(task) };
-    this.tasks.setStatus(task, wanted.value);
-    return { text: `${TaskFields.displayId(task)} is at ${wanted.label} now. It was at ${TaskFields.statusLabel(task.status)}.` };
+    this.tasks.setStatus(task, wanted.text);
+    return { text: `${TaskFields.displayId(task)} is at ${wanted.label} now. It was at ${TaskStatuses.of(task.status).label}.` };
   }
 
   // What Claude is told of task, one at To do, which stays there: you've set it there for

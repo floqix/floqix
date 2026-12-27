@@ -6,7 +6,7 @@ import { PageButtons } from '@/components/common/lib/pageButtons';
 import { PriorityMenu } from '@/components/tasks-page/components/PriorityMenu';
 import { ProjectMenu } from '@/components/tasks-page/components/ProjectMenu';
 import { StatusMenu } from '@/components/tasks-page/components/StatusMenu';
-import type { Project, Task, TaskDetails } from '@/lib/bridge';
+import type { Project, TaskDetails } from '@/lib/bridge';
 
 // The bar that comes up while rows of the Tasks page's table are selected (count), as
 // Jira's list and NN/g's guidelines for bulk actions put one: how many are selected; Start,
@@ -37,15 +37,15 @@ export function SelectionBar({ count, startable, toDoNote, projects, onStart, on
     onStart();
   }
 
-  function handleStatusChange(status: Task['status']) {
+  function handleStatusChange(status: string) {
     onChange({ status });
   }
 
-  function handlePriorityChange(priority: Task['priority']) {
+  function handlePriorityChange(priority: string) {
     onChange({ priority });
   }
 
-  function handleProjectChange(projectId: number | null) {
+  function handleProjectChange(projectId?: number) {
     onChange({ projectId });
   }
 
@@ -80,13 +80,13 @@ export function SelectionBar({ count, startable, toDoNote, projects, onStart, on
           Start
         </button>
       )}
-      <StatusMenu label="Set the status of the selected tasks" status={undefined} toDoNote={toDoNote} look="cell" onChange={handleStatusChange}>
+      <StatusMenu label="Set the status of the selected tasks" toDoNote={toDoNote} look="cell" onChange={handleStatusChange}>
         Status
       </StatusMenu>
-      <PriorityMenu label="Set the priority of the selected tasks" priority={undefined} onChange={handlePriorityChange}>
+      <PriorityMenu label="Set the priority of the selected tasks" onChange={handlePriorityChange}>
         Priority
       </PriorityMenu>
-      <ProjectMenu label="Move the selected tasks to a project" projects={projects} projectId={undefined} onChange={handleProjectChange}>
+      <ProjectMenu label="Move the selected tasks to a project" projects={projects} onChange={handleProjectChange}>
         Project
       </ProjectMenu>
       <button type="button" onClick={handleDeleteRequest} className={PageButtons.QUIET_SM}>

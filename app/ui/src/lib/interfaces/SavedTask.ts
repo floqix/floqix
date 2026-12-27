@@ -1,15 +1,13 @@
-import type { TaskLabel } from './TaskLabel.ts';
-import type { Task } from './Task.ts';
 import type { TaskAuthor } from './TaskAuthor.ts';
 import type { TaskDraft } from './TaskDraft.ts';
+import type { TaskLabel } from './TaskLabel.ts';
 
-// A task as it's saved: its ID and name (see TaskLabel), what its draft had (see
-// TaskDraft), and the
-// rest of what a Task has. One saved before tasks had a status, a priority and a time they
-// were made has none of them.
+// A task as it's saved (see Task, which has what each field is). One saved before tasks had
+// a status, a priority and a time they were made has none of them. Its ID and name are as in
+// TaskLabel.
 export interface SavedTask extends TaskDraft, TaskLabel {
-  status?: Task['status'];
-  priority?: Task['priority'];
+  status?: string;
+  priority?: string;
   createdAt?: number;
   createdBy?: TaskAuthor;
   changedBy?: TaskAuthor;

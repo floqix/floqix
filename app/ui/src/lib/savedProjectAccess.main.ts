@@ -18,15 +18,16 @@ export class SavedProjectAccess {
   }
 
   // Whether the sessions in the project whose ID is readerId may read those in the one whose
-  // ID is projectId, each null for the sessions in no project: they always may read their own.
-  allows(readerId: number | null, projectId: number | null) {
+  // ID is projectId, each left out for the sessions in no project: they always may read their
+  // own.
+  allows(readerId?: number, projectId?: number) {
     if (readerId === projectId) return true;
     return (this.savedTabs()?.projectAccess ?? []).some((access) => access.readerId === readerId && access.projectId === projectId);
   }
 
   // Lets the sessions in the project whose ID is readerId read those in the one whose ID is
   // projectId, as you've just allowed.
-  allow(readerId: number | null, projectId: number | null) {
+  allow(readerId?: number, projectId?: number) {
     if (!this.allows(readerId, projectId)) this.save({ readerId, projectId });
   }
 }

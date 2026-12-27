@@ -1,8 +1,8 @@
 import type { FileChange } from './FileChange.ts';
-import type { CutPayload } from './CutPayload.ts';
 import type { AgentDetails } from './AgentDetails.ts';
 import type { BackgroundCommand } from './BackgroundCommand.ts';
 import type { QuestionsReply } from './QuestionsReply.ts';
+import type { Step } from './Step.ts';
 import type { ToolInput } from './ToolInput.ts';
 
 // A tool call, by the tool's name (tool). kind says how the chat shows it: 'write' for a
@@ -14,24 +14,24 @@ import type { ToolInput } from './ToolInput.ts';
 // it printed (outputCut when that's not all), and exitCode when it exited non-zero; a
 // write has file, the change it made, or error when it failed; a question has answers,
 // yours to each question by its text, or reply, what you wrote in place of answering
-// them (see QuestionsReply); and an agent, and any other tool, has result, its answer.
-// An agent also has agent, what claude says of its subagent as it works, and a command
-// that runs in the background has background, what claude says of it as it runs, after
-// its call has returned.
-export interface ToolStep extends QuestionsReply {
-  id: string;
+// them; and an agent, and any other tool, has result, its answer: its text, or a
+// CutPayload when it was too big to keep, which comes from claude's JSON and from disk
+// alike, so it's read through CutPayloads (in claude-input/lib/). An agent also has
+// agent, what claude says of its subagent as it works, and a command that runs in the
+// background has background, what claude says of it as it runs, after its call has
+// returned.
+export interface ToolStep extends Step, QuestionsReply {
   type: 'tool';
   tool: string;
-  kind: 'write' | 'command' | 'agent' | 'question' | 'tool';
-  status: 'running' | 'done' | 'failed' | 'stopped';
+  kind: string;
+  status: string;
   input: ToolInput;
-  parent?: string;
   output?: string;
   outputCut?: boolean;
   exitCode?: number;
   file?: FileChange;
   error?: string;
-  result?: string | CutPayload;
+  result?: unknown;
   agent?: AgentDetails;
   background?: BackgroundCommand;
 }

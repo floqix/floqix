@@ -1,9 +1,11 @@
 import type { Project, Tab, Task, WrittenTask } from '../../../lib/bridge.ts';
 import { SessionStates, type SessionState } from '../../../lib/sessionStates.ts';
-import { TaskFields } from '../../../lib/taskFields.ts';
 import type { AllTasksGroup } from './interfaces/AllTasksGroup.ts';
 import type { ProjectTaskGroup } from './interfaces/ProjectTaskGroup.ts';
 import type { StatusTaskGroup } from './interfaces/StatusTaskGroup.ts';
+import { TaskPriorities } from '../../../lib/task-priority/taskPriorities.ts';
+import { TaskStatuses } from '../../../lib/task-status/taskStatuses.ts';
+import { TaskFields } from '../../../lib/taskFields.ts';
 
 // A column the Tasks page's table sorts by.
 export type SortColumn = 'id' | 'name' | 'project' | 'status' | 'priority' | 'session';
@@ -14,12 +16,11 @@ export type TaskSort = { column: SortColumn; ascending: boolean };
 // What the table's rows are grouped by: nothing, their status or their project.
 export type Grouping = 'none' | 'status' | 'project';
 
-// The rows (tasks) under one of the table's headings (see HeadedTaskGroup); or all of them,
-// under none. key tells it from the other groups.
+// The rows (tasks) under one of the table's headings: a status, or a project (projectId,
+// left out for No project); or all of them, under none. key tells it from the other groups.
 export type TaskGroup = AllTasksGroup | HeadedTaskGroup;
 
-// The rows (tasks) under one of the table's headings: a status, or a project (projectId,
-// null for No project).
+// A group under a heading of its own: a status's or a project's.
 export type HeadedTaskGroup = StatusTaskGroup | ProjectTaskGroup;
 
 // What finds the session that works on a task, if one does (see Sessions.sessionOf).
@@ -56,21 +57,16 @@ export class TaskRows {
   // them in one group.
   static grouped(tasks: Task[], grouping: Grouping, projects: Project[]): TaskGroup[] {
     if (grouping === 'status') {
-      return TaskFields.STATUSES.map(
-        ({ value }): TaskGroup => ({ key: value, by: 'status', status: value, tasks: tasks.filter((task) => task.status === value) }),
+      return TaskStatuses.ALL.map(
+        ({ text }): TaskGroup => ({ key: text, by: 'status', status: text, tasks: tasks.filter((task) => task.status === text) }),
       ).filter((group) => group.tasks.length > 0);
     }
     if (grouping === 'project') {
-      return [...projects.map((project) => project.id), null]
-        .map(
-          (projectId): TaskGroup => ({
-            key: String(projectId),
-            by: 'project',
-            projectId,
-            tasks: tasks.filter((task) => TaskRows.projectIdOf(task, projects) === projectId),
-          }),
-        )
-        .filter((group) => group.tasks.length > 0);
+      const inProjects = projects.map(
+        ({ id }): TaskGroup => ({ key: String(id), by: 'project', projectId: id, tasks: tasks.filter((task) => TaskRows.projectIdOf(task, projects) === id) }),
+      );
+      const inNone: TaskGroup = { key: 'none', by: 'project', tasks: tasks.filter((task) => TaskRows.projectIdOf(task, projects) === undefined) };
+      return [...inProjects, inNone].filter((group) => group.tasks.length > 0);
     }
     return [{ key: 'all', by: 'none', tasks }];
   }
@@ -95,13 +91,13 @@ export class TaskRows {
       case 'project': {
         const first = TaskRows.projectIdOf(a, projects);
         const second = TaskRows.projectIdOf(b, projects);
-        if (first === null || second === null) return Number(first === null) - Number(second === null);
-        return TaskFields.projectName(first, projects).localeCompare(TaskFields.projectName(second, projects));
+        if (first === undefined || second === undefined) return Number(first === undefined) - Number(second === undefined);
+        return TaskFields.projectName(projects, first).localeCompare(TaskFields.projectName(projects, second));
       }
       case 'status':
-        return TaskRows.place(TaskFields.STATUSES, a.status) - TaskRows.place(TaskFields.STATUSES, b.status);
+        return TaskStatuses.ALL.indexOf(TaskStatuses.of(a.status)) - TaskStatuses.ALL.indexOf(TaskStatuses.of(b.status));
       case 'priority':
-        return TaskRows.place(TaskFields.PRIORITIES, a.priority) - TaskRows.place(TaskFields.PRIORITIES, b.priority);
+        return TaskPriorities.ALL.indexOf(TaskPriorities.of(a.priority)) - TaskPriorities.ALL.indexOf(TaskPriorities.of(b.priority));
       case 'session':
         return TaskRows.sessionPlace(a, sessionOf) - TaskRows.sessionPlace(b, sessionOf);
     }
@@ -116,13 +112,8 @@ export class TaskRows {
     return TaskRows.SESSION_STATES.length + (task.sessionDeleted ? 0 : 1);
   }
 
-  // Where value comes in options, as its menu lists them.
-  private static place<V>(options: { value: V }[], value: V) {
-    return options.findIndex((each) => each.value === value);
-  }
-
-  // The ID of the project a task is for, among projects, or null for none.
+  // The ID of the project a task is for, among projects, or undefined for none.
   private static projectIdOf(task: Task, projects: Project[]) {
-    return projects.some((project) => project.id === task.projectId) ? task.projectId : null;
+    return projects.some((project) => project.id === task.projectId) ? task.projectId : undefined;
   }
 }

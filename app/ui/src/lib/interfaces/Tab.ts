@@ -1,8 +1,8 @@
-import type { SavedTabFields } from './SavedTabFields.ts';
+import type { SavedTab } from './SavedTab.ts';
 import type { TabState } from './TabState.ts';
 
 // A tab in the sidebar, each with its own chat, in the project with the ID projectId or
-// in none (null). renamed once you've named it yourself; unseen from when Claude is done
+// in none (left out). renamed once you've named it yourself; unseen from when Claude is done
 // in it while you're out of its chat until you open it; failed while its latest answer is
 // an error; working while Claude works on a message you sent at lastMessageAt, or on the
 // messages queued after it; asking while Claude waits on you to allow or deny something
@@ -17,9 +17,6 @@ import type { TabState } from './TabState.ts';
 // (taskId), and when Claude was last set to start on it there (taskStartedAt, a Date.now()
 // time), as the task was set to To do, which its row in the sidebar lights up for. See
 // Sessions.
-// What it has besides is saved with it (see SavedTabFields), and all that says which state its
-// session is in, besides (see TabState).
-export interface Tab extends SavedTabFields, TabState {
-  projectId: number | null;
+export interface Tab extends SavedTab, TabState {
   taskStartedAt?: number;
 }

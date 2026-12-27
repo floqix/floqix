@@ -1,8 +1,7 @@
-import type { ProjectSettings } from './ProjectSettings.ts';
+import type { ProjectFolderSettings } from './ProjectFolderSettings.ts';
 
-// A project as you add it in New project, before it's one (see Project): its settings, with
-// its folder (see ProjectSettings), and the ID of the host it's on (hostId), or undefined
-// for the local machine.
-export interface NewProject extends ProjectSettings {
+// What New project makes a project from (see NewProjectDialog): its settings and folder,
+// and the ID of the host it's on (hostId), left out for the local machine, as in Project.
+export interface NewProject extends ProjectFolderSettings {
   hostId?: number;
 }

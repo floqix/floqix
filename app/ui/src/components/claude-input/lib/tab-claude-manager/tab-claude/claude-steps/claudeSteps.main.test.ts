@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { test } from 'node:test';
 import type { Step, ToolStep } from '../../../../../../lib/bridge.ts';
+import { StepKinds } from '../../../../../../lib/stepKinds.ts';
 import type { ContentBlock } from '../../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
 import type { StreamMessage } from '../../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
 import { ClaudeSteps } from './claudeSteps.main.ts';
@@ -50,7 +51,7 @@ function taskStarted(parent: string, isBackgrounded: boolean): StreamMessage {
 // in it, which change from run to run.
 function agentOf(steps: Step[]) {
   const [step] = steps;
-  return step?.type === 'tool' ? step.agent : undefined;
+  return step && StepKinds.isTool(step) ? step.agent : undefined;
 }
 
 const AGENT = call('agent-1', 'Agent', { description: 'Say hello', prompt: 'Run echo hello, then report what it printed.', run_in_background: false });
@@ -1136,7 +1137,7 @@ function backgroundCall(id: string, taskId: string, description = 'Start the dev
 // tool call: for the times in it, which change from run to run.
 function backgroundOf(steps: Step[]) {
   const [step] = steps;
-  return step?.type === 'tool' ? step.background : undefined;
+  return step && StepKinds.isTool(step) ? step.background : undefined;
 }
 
 // Claude running the tests in the background, and the step of its call as it starts,
@@ -1734,7 +1735,7 @@ function answeredAsk(details: ToolUseResult) {
   const steps = new ClaudeSteps();
   steps.read(assistant([ASK]));
   const [step] = steps.read(result('ask-1', 'Your questions have been answered.', { details }));
-  return step?.type === 'tool' ? step : undefined;
+  return step && StepKinds.isTool(step) ? step : undefined;
 }
 
 test('a question call keeps its questions without their previews', () => {

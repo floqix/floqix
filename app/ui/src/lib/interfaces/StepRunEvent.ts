@@ -1,8 +1,9 @@
-import type { Step } from '../bridge.ts';
+import type { RunEvent } from './RunEvent.ts';
+import type { Step } from './Step.ts';
 
-// The event that tells the page of a step Claude takes in a run (see RunEvent): the run's
-// ID (runId) and the step, as Claude takes it and each time it changes.
-export interface StepRunEvent {
+// A step Claude takes in the run with the ID runId, as it takes it and each time it
+// changes.
+export interface StepRunEvent extends RunEvent {
   type: 'step';
   runId: string;
   step: Step;

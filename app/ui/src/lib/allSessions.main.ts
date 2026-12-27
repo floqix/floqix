@@ -36,7 +36,7 @@ export class AllSessions {
   all(): Tab[] {
     return (this.savedTabs()?.tabs ?? []).map((tab) => {
       const { working, asking } = this.activityOf(tab.id);
-      return { ...tab, projectId: tab.projectId ?? null, working, asking: asking && !tab.waiting?.answered };
+      return { ...tab, working, asking: asking && !tab.waiting?.answered };
     });
   }
 

@@ -3,8 +3,8 @@
 // conversation (see BackgroundCommandStep). The types come by their path rather than
 // through @/, so the test beside this file, which Node runs, can check them too.
 import type { BackgroundCommand, ChatMessage, Step, ToolStep } from '../../../lib/bridge.ts';
+import { StepKinds } from '../../../lib/stepKinds.ts';
 import type { CommandsSummary } from './interfaces/CommandsSummary.ts';
-import type { CommandStateTable } from './interfaces/CommandStateTable.ts';
 
 // A command's step that ran in the background (see BackgroundCommand).
 export type BackgroundCommandCall = ToolStep & { background: BackgroundCommand };
@@ -12,11 +12,16 @@ export type BackgroundCommandCall = ToolStep & { background: BackgroundCommand }
 export class BackgroundCommands {
   // Where a command comes in a list of them (see inListOrder): those running first, then
   // those that failed, then the rest, as the agent map orders its subagents.
-  private static readonly LIST_PLACE: CommandStateTable<number> = { running: 0, failed: 1, finished: 2, stopped: 2 };
+  private static readonly LIST_PLACE = new Map([
+    ['running', 0],
+    ['failed', 1],
+  ]);
+  // Where the rest come: finished or stopped, or a state a newer claude has that isn't above.
+  private static readonly REST_PLACE = 2;
 
   // Whether step is a command that ran in the background, typed as exactly that.
   static isBackgroundCommandCall(step: Step): step is BackgroundCommandCall {
-    return step.type === 'tool' && step.kind === 'command' && step.background !== undefined;
+    return StepKinds.isTool(step) && step.kind === 'command' && step.background !== undefined;
   }
 
   // The commands a conversation (messages, each answer with the steps taken on the way)
@@ -42,8 +47,13 @@ export class BackgroundCommands {
   // first, then those that failed, then the rest, each the last to end first.
   static inListOrder(commands: BackgroundCommandCall[]): BackgroundCommandCall[] {
     return [...commands].sort(
-      (a, b) => BackgroundCommands.LIST_PLACE[a.background.state] - BackgroundCommands.LIST_PLACE[b.background.state] || BackgroundCommands.byTime(a, b),
+      (a, b) => BackgroundCommands.placeOf(a) - BackgroundCommands.placeOf(b) || BackgroundCommands.byTime(a, b),
     );
+  }
+
+  // Where command comes in a list of them (see LIST_PLACE).
+  private static placeOf(command: BackgroundCommandCall) {
+    return BackgroundCommands.LIST_PLACE.get(command.background.state) ?? BackgroundCommands.REST_PLACE;
   }
 
   // What a command is called: the description Claude gave it, or else its command line.
@@ -94,14 +104,15 @@ export class BackgroundCommands {
 
   // Whether step is a command running in the background.
   private static isRunning(step: Step) {
-    return step.type === 'tool' && step.background?.state === 'running';
+    return StepKinds.isTool(step) && step.background?.state === 'running';
   }
 
   // step as it is once the claude that ran it has ended: a command that was running in
   // the background is stopped.
   private static stopped(step: Step): Step {
-    if (step.type !== 'tool' || step.background?.state !== 'running') return step;
+    if (!StepKinds.isTool(step) || step.background?.state !== 'running') return step;
     const background: BackgroundCommand = { ...step.background, state: 'stopped' };
-    return { ...step, background };
+    const stopped: ToolStep = { ...step, background };
+    return stopped;
   }
 }

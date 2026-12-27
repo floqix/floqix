@@ -1,8 +1,8 @@
-import type { Answer } from '../bridge.ts';
+import type { Answer } from './Answer.ts';
+import type { RunEvent } from './RunEvent.ts';
 
-// The event that tells the page of an answer from a run (see RunEvent): the run's ID
-// (runId) and the answer.
-export interface AnswerRunEvent {
+// An answer from the run with the ID runId.
+export interface AnswerRunEvent extends RunEvent {
   type: 'answer';
   runId: string;
   answer: Answer;

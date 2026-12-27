@@ -8,7 +8,7 @@ import { TaskRows, type TaskGroup } from './taskRows.ts';
 // A task with the ID id, named name, with what's given; to do, with no project,
 // description or priority otherwise.
 function task(id: number, name: string, fields: Partial<TaskDetails> = {}): Task {
-  return { id, name, description: '', projectId: null, status: 'todo', priority: 'none', createdAt: id * 1000, ...fields };
+  return { id, name, description: '', status: 'todo', priority: 'none', createdAt: id * 1000, ...fields };
 }
 
 function project(id: number, name: string): Project {
@@ -18,7 +18,7 @@ function project(id: number, name: string): Project {
 // The session that works on the task with the ID taskId, with what's given; with nothing
 // new in it otherwise.
 function session(taskId: number, fields: Partial<Tab> = {}): Tab {
-  return { id: 100 + taskId, title: `Session ${taskId}`, projectId: null, taskId, ...fields };
+  return { id: 100 + taskId, title: `Session ${taskId}`, taskId, ...fields };
 }
 
 // Finds the session that works on a task among sessions, as Sessions does.
@@ -79,7 +79,7 @@ test('sorting the other way puts the least urgent first', () => {
 
 test('sorting by project goes by the names of the projects, with the tasks in no project after them', () => {
   // Given
-  const tasks = [task(1, 'A', { projectId: null }), task(2, 'B', { projectId: 1 }), task(3, 'C', { projectId: 2 }), task(4, 'D', { projectId: 9 })];
+  const tasks = [task(1, 'A'), task(2, 'B', { projectId: 1 }), task(3, 'C', { projectId: 2 }), task(4, 'D', { projectId: 9 })];
 
   // When
   const sorted = TaskRows.sorted(tasks, { column: 'project', ascending: true }, PROJECTS, among([]));
@@ -165,7 +165,7 @@ test('grouping by status puts the tasks under each status in turn, leaving out a
 
 test("grouping by project puts the tasks under each project in the sidebar's order, then those in none", () => {
   // Given
-  const tasks = [task(1, 'A', { projectId: 2 }), task(2, 'B', { projectId: null }), task(3, 'C', { projectId: 1 }), task(4, 'D', { projectId: 2 })];
+  const tasks = [task(1, 'A', { projectId: 2 }), task(2, 'B'), task(3, 'C', { projectId: 1 }), task(4, 'D', { projectId: 2 })];
 
   // When
   const groups = TaskRows.grouped(tasks, 'project', PROJECTS);
@@ -174,7 +174,7 @@ test("grouping by project puts the tasks under each project in the sidebar's ord
   assert.deepEqual(groupIds(groups), [
     ['1', [3]],
     ['2', [1, 4]],
-    ['null', [2]],
+    ['none', [2]],
   ]);
 });
 
@@ -188,7 +188,7 @@ test("a task whose project is gone goes under No project", () => {
   // Then
   assert.deepEqual(groupIds(groups), [
     ['1', [2]],
-    ['null', [1]],
+    ['none', [1]],
   ]);
 });
 

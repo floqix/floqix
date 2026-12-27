@@ -5,7 +5,6 @@
 import { AllSessions } from './allSessions.main.ts';
 import type { Host, HostStatus, Project, ProjectAccess, ProjectLabel, SavedTab, SavedTabs, SavedTask, TabLabel, Task, TaskDetails, TaskLabel } from './bridge.ts';
 import type { ConversationNow } from './interfaces/ConversationNow.main.ts';
-import type { HostConnectionState } from './interfaces/HostConnectionState.main.ts';
 import { SavedProjectAccess } from './savedProjectAccess.main.ts';
 import { SavedTasks } from './savedTasks.main.ts';
 import { SessionTask } from './sessionTask.main.ts';
@@ -24,14 +23,14 @@ export class MockSavedTabs {
   working: number[] = [];
   asking: number[] = [];
   readonly conversations = new Map<number, ConversationNow>();
-  private readonly connections = new Map<number, HostConnectionState>();
+  private readonly connections = new Map<number, ReturnType<AllSessions['connectionTo']>>();
 
   // T-12 is in progress, with a name, a description, a project and a priority, unless a
   // test gives it others (task).
   constructor(task: Partial<Task> = {}) {
     this.saved = {
       tabs: [
-        { id: MockSavedTabs.ON_NO_TASK, title: 'Session 2', projectId: null },
+        { id: MockSavedTabs.ON_NO_TASK, title: 'Session 2' },
         { id: MockSavedTabs.ON_TASK, title: 'Water the tomatoes', projectId: 1, taskId: 12 },
       ],
       selectedId: MockSavedTabs.ON_NO_TASK,
@@ -47,12 +46,12 @@ export class MockSavedTabs {
   // project, and as one saved before tasks had a status and a priority, unless it's given
   // them (task).
   addTask(task: Partial<SavedTask> & TaskLabel) {
-    this.saved = { ...this.saved, tasks: [...(this.saved.tasks ?? []), { description: '', projectId: null, ...task }] };
+    this.saved = { ...this.saved, tasks: [...(this.saved.tasks ?? []), { description: '', ...task }] };
   }
 
   // Adds a session after the others, in no project unless it's given one (session).
   addSession(session: Partial<SavedTab> & TabLabel) {
-    this.saved = { ...this.saved, tabs: [...this.saved.tabs, { projectId: null, ...session }] };
+    this.saved = { ...this.saved, tabs: [...this.saved.tabs, { ...session }] };
   }
 
   // Adds a project after the others, on the local machine unless it's given a host (project).

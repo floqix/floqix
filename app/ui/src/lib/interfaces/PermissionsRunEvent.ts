@@ -1,8 +1,10 @@
 import type { PermissionRequest } from './PermissionRequest.ts';
+import type { RunEvent } from './RunEvent.ts';
 
-// The event that tells the page what Claude waits on you to allow or deny in a run (see
-// RunEvent): the run's ID (runId) and the requests, the oldest first.
-export interface PermissionsRunEvent {
+// What Claude waits on you to allow or deny in the run with the ID runId, the oldest
+// first, each time that changes: as claude asks, and as each is answered, or dropped
+// because claude no longer needs it, such as when you stop Claude.
+export interface PermissionsRunEvent extends RunEvent {
   type: 'permissions';
   runId: string;
   permissions: PermissionRequest[];

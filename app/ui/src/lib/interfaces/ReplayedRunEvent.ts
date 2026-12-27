@@ -1,5 +1,6 @@
-// The event that tells the page that all the main process has of the tab's runs has been
-// told (see RunEvent).
-export interface ReplayedRunEvent {
+import type { RunEvent } from './RunEvent.ts';
+
+// All the main process has of the tab's runs has been told.
+export interface ReplayedRunEvent extends RunEvent {
   type: 'replayed';
 }

@@ -1,6 +1,5 @@
-// What Claude called a tool with, as claude's JSON has it: each of the tool's parameters
-// by its name, unknown until the code that reads it has checked what it is, as each tool
-// takes its own (see ToolStep).
+// What Claude called a tool with, as claude gives it in JSON: each of the tool's
+// parameters, by its name.
 export interface ToolInput {
-  [parameter: string]: unknown;
+  [field: string]: unknown;
 }

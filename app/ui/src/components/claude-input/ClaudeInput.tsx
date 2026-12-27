@@ -40,6 +40,8 @@ import { SlashCommand } from './lib/slashCommand';
 import { StepList } from './lib/stepList';
 import { StopKeys } from './lib/stopKeys';
 import { Subagents } from './lib/subagents';
+import { RequestAnswers } from './lib/requestAnswers';
+import { MessageRoles } from '@/lib/messageRoles';
 import { AccountUsage } from '@/services/account-usage/accountUsage';
 import { HostSignIns } from '@/services/hostSignIns';
 import type {
@@ -47,11 +49,13 @@ import type {
   Chat,
   Host,
   ModelPick,
+  PermissionAnswer,
   PermissionDecision,
   PermissionMode,
   PermissionRequest,
   Project,
-  ProjectSettings,
+  ProjectFolderSettings,
+  QuestionsAnswer,
   ReportedArtifact,
   RunRunEvent,
   SavedChat,
@@ -64,7 +68,7 @@ import { HostStatuses } from '@/services/hostStatuses';
 import { IdSource } from '@/lib/idSource';
 import type { HeldAnswer } from '@/lib/interfaces/HeldAnswer';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
-import type { MessageToSend } from '@/lib/interfaces/MessageToSend';
+import type { MessageToQueue } from '@/lib/interfaces/MessageToQueue';
 import type { WrittenMessage } from '@/lib/interfaces/WrittenMessage';
 import { KeysPressedOutside } from '@/lib/keysPressedOutside';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
@@ -231,7 +235,7 @@ interface ClaudeInputProps {
   onRunOrWait?: (answered: boolean) => boolean;
   onLeaveLine?: () => void;
   onStoppedWaiting?: () => void;
-  onSaveProjectSettings?: (settings: ProjectSettings) => void;
+  onSaveProjectSettings?: (settings: ProjectFolderSettings) => void;
   taskPrompt?: string;
   taskImages?: SentFile[];
   onTaskPromptSent?: () => void;
@@ -440,7 +444,7 @@ export function ClaudeInput({
   // a card to sign it in, and send what it couldn't start on, if there's any (see
   // sendAgain).
   const last = shown.at(-1);
-  const signInHost = last?.role === 'error' && last.signIn ? host : undefined;
+  const signInHost = last && MessageRoles.isError(last) && last.signIn ? host : undefined;
   // Whether the next queued message goes as soon as Claude isn't working and the session
   // may run: not after an answer that was an error, as the user asked, until you've sent your
   // next message, which goes first, so the session stays marked failed until you pick it up
@@ -466,7 +470,7 @@ export function ClaudeInput({
   const subagents = useMemo(() => Subagents.ofChat(conversation, working ? steps : null), [conversation, steps, working]);
   const agents = useMemo(() => Subagents.summary(subagents), [subagents]);
   const [mapOpen, setMapOpen] = useState(false);
-  const firstMessage = shown.find((message) => message.role === 'user')?.text.trim();
+  const firstMessage = shown.find(MessageRoles.isUser)?.text.trim();
   const mapSession = { title: firstMessage || 'This session', working, context };
   // The commands the conversation has run in the background, for the pill after the
   // agents pill and the dialog it opens, which lists them (see CommandsDialog), and the
@@ -968,10 +972,11 @@ export function ClaudeInput({
   // you wrote, with the paths of the files you attached, for Claude to read, which claude
   // gives Claude as your reply (see QuestionsAnswer), and the conversation shows where
   // Claude asked (see QuestionStep).
-  function answerInOwnWords(id: string, requestId: string, message: MessageToSend) {
+  function answerInOwnWords(id: string, requestId: string, message: MessageToQueue) {
     const attached = message.files.map((file) => file.path);
     const reply = attached.length > 0 ? `${message.text}\n\nAttached files:\n${attached.join('\n')}` : message.text;
-    void giveAnswer({ answer: { runId: id, requestId, reply }, message });
+    const answer: QuestionsAnswer = { runId: id, requestId, reply };
+    void giveAnswer({ answer, message });
   }
 
   // Your answer (decision) to what Claude asks you to allow (request), from the permission
@@ -983,7 +988,8 @@ export function ClaudeInput({
     if (!runId || givenAnswers.isOnItsWay(request.id)) return;
     latestChange.answered(request.id, decision);
     sidePanel.answered();
-    const { error } = await giveAnswer({ answer: { runId, requestId: request.id, decision } });
+    const answer: PermissionAnswer = { runId, requestId: request.id, decision };
+    const { error } = await giveAnswer({ answer });
     if (!error && decision === 'allow-session' && request.sessionMode) setSwitchedMode({ id: request.id, mode: request.sessionMode });
   }
 
@@ -995,7 +1001,7 @@ export function ClaudeInput({
   // Resolves with why it couldn't go, for the card to say.
   async function giveAnswer(given: HeldAnswer): Promise<SendResult> {
     const { requestId } = given.answer;
-    const denies = 'decision' in given.answer && given.answer.decision === 'deny';
+    const denies = RequestAnswers.isPermissionAnswer(given.answer) && given.answer.decision === 'deny';
     const others = givenAnswers.unanswered(permissions).some((request) => request.id !== requestId);
     if (denies || others || mayRun(true)) return sendAnswer(given);
     setGivenAnswers((now) => now.holding(given));
@@ -1009,7 +1015,7 @@ export function ClaudeInput({
   async function sendAnswer({ answer, message }: HeldAnswer): Promise<SendResult> {
     setGivenAnswers((now) => now.sending([answer.requestId]));
     const result = await BridgeRequest.result(() =>
-      'decision' in answer ? window.claude.answerPermission(answer) : window.claude.answerQuestions(answer),
+      RequestAnswers.isPermissionAnswer(answer) ? window.claude.answerPermission(answer) : window.claude.answerQuestions(answer),
     );
     if (!result.error || !alive.current) return result;
     const { error } = result;
