@@ -82,7 +82,7 @@ function BackgroundLine({ step, live }: BackgroundLineProps) {
   if (!step.agent?.background) return null;
   const state = Subagents.agentState(step, live);
   const activity = step.agent.activity;
-  const label = state === 'working' ? `Working in the background${activity ? `: ${activity}` : ''}` : Subagents.STATE_LABELS[state];
+  const label = state.isWorking() ? `Working in the background${activity ? `: ${activity}` : ''}` : state.label;
   return (
     <p className={`my-0.5 flex max-w-full items-center gap-1.5 text-caption text-chat-muted ${TimelineEnd.ENDS_TIMELINE}`}>
       <AgentDot state={state} />

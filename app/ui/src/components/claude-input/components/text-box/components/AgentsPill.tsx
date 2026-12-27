@@ -1,9 +1,9 @@
-import type { SubagentSummaryState } from '@/components/claude-input/lib/subagents';
 import type { SubagentSummary } from '@/components/claude-input/lib/interfaces/SubagentSummary';
+import type { SummaryStateChoices } from '@/components/claude-input/lib/summary-state/SummaryStateChoices';
 
 // What the pill says of the subagents when you point at it, as the Claude Code extension
 // for VS Code words it.
-const TITLES: Record<SubagentSummaryState, string> = {
+const TITLES: SummaryStateChoices<string> = {
   running: 'Agents are working · Click to open the agent map',
   failed: 'An agent failed · Click to open the agent map',
   idle: 'Click to open the agent map',
@@ -11,7 +11,7 @@ const TITLES: Record<SubagentSummaryState, string> = {
 
 // The dot's colour: the extension's busy green while one works, the red once one
 // failed, and the quiet grey otherwise.
-const DOTS: Record<SubagentSummaryState, string> = {
+const DOTS: SummaryStateChoices<string> = {
   running: 'bg-agents-working',
   failed: 'bg-destructive',
   idle: 'bg-status-quiet',
@@ -40,12 +40,12 @@ export function AgentsPill({ agents, onOpen }: AgentsPillProps) {
     <button
       type="button"
       aria-haspopup="dialog"
-      aria-label={`${agents.working} ${word} · ${TITLES[agents.state]}`}
-      title={TITLES[agents.state]}
+      aria-label={`${agents.working} ${word} · ${agents.state.pick(TITLES)}`}
+      title={agents.state.pick(TITLES)}
       onClick={onOpen}
       className="ml-1 flex h-[18px] shrink-0 cursor-pointer items-center gap-1 rounded-full bg-secondary text-chat-muted outline-none select-none transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-agents-pill-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none @md:px-2 @max-md:px-1.5"
     >
-      <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${DOTS[agents.state]}`} />
+      <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${agents.state.pick(DOTS)}`} />
       <span className="text-caption whitespace-nowrap tabular-nums">
         {agents.working}
         <span className="in-data-[without~=words]:hidden"> {word}</span>

@@ -465,7 +465,7 @@ export function ClaudeInput({
   // The subagents the conversation has started, for the pill under the text box and the
   // map of them it opens (see AgentMap), and what the map says of the conversation: its
   // first message, as its title, whether Claude works on it, and its context.
-  const subagents = useMemo(() => Subagents.ofChat(conversation, working ? steps : null), [conversation, steps, working]);
+  const subagents = useMemo(() => Subagents.ofChat(conversation, working ? steps : undefined), [conversation, steps, working]);
   const agents = useMemo(() => Subagents.summary(subagents), [subagents]);
   const [mapOpen, setMapOpen] = useState(false);
   const firstMessage = shown.find((message) => message.role === 'user')?.text.trim();
@@ -474,7 +474,7 @@ export function ClaudeInput({
   // agents pill and the dialog it opens, which lists them (see CommandsDialog), and the
   // command whose card its line in the conversation has opened (see CommandCard), which
   // stays while the card closes, so it fades out whole, and whether it's open.
-  const commands = useMemo(() => BackgroundCommands.ofChat(conversation, working ? steps : null), [conversation, steps, working]);
+  const commands = useMemo(() => BackgroundCommands.ofChat(conversation, working ? steps : undefined), [conversation, steps, working]);
   const commandsSummary = useMemo(() => BackgroundCommands.summary(commands), [commands]);
   const [commandsOpen, setCommandsOpen] = useState(false);
   const [commandCard, setCommandCard] = useState<{ id: string; open: boolean } | null>(null);

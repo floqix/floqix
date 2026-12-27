@@ -1,7 +1,8 @@
 import type { CommandsSummary } from '@/components/claude-input/lib/interfaces/CommandsSummary';
+import type { SummaryStateChoices } from '@/components/claude-input/lib/summary-state/SummaryStateChoices';
 
 // What the pill says of the commands when you point at it.
-const TITLES: Record<CommandsSummary['state'], string> = {
+const TITLES: SummaryStateChoices<string> = {
   running: 'Commands are running in the background · Click to see them',
   failed: 'A command failed · Click to see them',
   idle: 'Click to see the commands Claude ran in the background',
@@ -9,7 +10,7 @@ const TITLES: Record<CommandsSummary['state'], string> = {
 
 // The square's colour: the busy green while one runs, the red once one failed, and the
 // quiet grey otherwise, as the agents pill colours its dot (see AgentsPill).
-const SQUARES: Record<CommandsSummary['state'], string> = {
+const SQUARES: SummaryStateChoices<string> = {
   running: 'bg-agents-working',
   failed: 'bg-destructive',
   idle: 'bg-status-quiet',
@@ -43,12 +44,12 @@ export function CommandsPill({ commands, onOpen }: CommandsPillProps) {
     <button
       type="button"
       aria-haspopup="dialog"
-      aria-label={`${commands.running} ${word} · ${TITLES[commands.state]}`}
-      title={TITLES[commands.state]}
+      aria-label={`${commands.running} ${word} · ${commands.state.pick(TITLES)}`}
+      title={commands.state.pick(TITLES)}
       onClick={handleClick}
       className="ml-1 flex h-[18px] shrink-0 cursor-pointer items-center gap-1 rounded-full bg-secondary text-chat-muted outline-none select-none transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-agents-pill-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none @md:px-2 @max-md:px-1.5"
     >
-      <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-[1.5px] ${SQUARES[commands.state]}`} />
+      <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-[1.5px] ${commands.state.pick(SQUARES)}`} />
       <span className="text-caption whitespace-nowrap tabular-nums">
         {commands.running}
         <span className="in-data-[without~=words]:hidden"> {word}</span>

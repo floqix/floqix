@@ -5,7 +5,8 @@
 
 import { useRef, useState, type ReactNode } from 'react';
 import { AgentDot } from '@/components/claude-input/components/AgentDot';
-import type { AgentState } from '@/components/claude-input/lib/subagents';
+import type { AgentState } from '@/components/claude-input/lib/agent-state/agentState';
+import { AgentStates } from '@/components/claude-input/lib/agent-state/agentStates';
 import type { Subagent } from '@/components/claude-input/lib/interfaces/Subagent';
 import { Dialog } from '@/components/common/dialog/Dialog';
 import type { TextStep, ThinkingStep } from '@/lib/bridge';
@@ -53,7 +54,7 @@ export function AgentMap({ open, onOpenChange, subagents, session, runId, render
   // The row whose card is open, for focus to go back to when it closes.
   const openedFrom = useRef<HTMLButtonElement | null>(null);
   const tree = AgentTree.of(subagents);
-  const working = session.working || subagents.some((subagent) => subagent.state === 'working');
+  const working = session.working || subagents.some((subagent) => subagent.state.isWorking());
   // The time now (a Date.now() time), read again each second while the map is open and
   // something works, for the times of subagents at work to count up, as the extension's do.
   const now = Clock.useNow(Clock.SECOND, open && working);
@@ -84,7 +85,7 @@ export function AgentMap({ open, onOpenChange, subagents, session, runId, render
         <div className="agent-map-node">
           <MapRow
             main
-            state={session.working ? 'working' : 'finished'}
+            state={session.working ? AgentStates.WORKING : AgentStates.FINISHED}
             name={session.title}
             figures={MapText.contextText(session.context)}
             onSelect={(row) => openCard({ kind: 'session' }, row)}

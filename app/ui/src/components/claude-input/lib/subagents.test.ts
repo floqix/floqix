@@ -4,7 +4,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ChatMessage, Step, ToolStep } from '../../../lib/bridge.ts';
+import { AgentStates } from './agent-state/agentStates.ts';
 import { Subagents } from './subagents.ts';
+import { SummaryStates } from './summary-state/summaryStates.ts';
 
 // A call that starts a subagent, as the chat keeps it, in the given state.
 function agent(id: string, status: ToolStep['status'], fields: Partial<ToolStep> = {}): ToolStep {
@@ -19,14 +21,14 @@ function answer(steps: Step[]): ChatMessage {
 const read: Step = { id: 'read', type: 'tool', tool: 'Read', kind: 'tool', status: 'done', input: { file_path: 'a.txt' } };
 
 // How many subagents are at work, and their state as a whole.
-const summary = (messages: ChatMessage[], live: Step[] | null) => Subagents.summary(Subagents.ofChat(messages, live));
+const summary = (messages: ChatMessage[], live?: Step[]) => Subagents.summary(Subagents.ofChat(messages, live));
 
 test('an empty conversation has no pill', () => {
   // Given
   const messages: ChatMessage[] = [];
 
   // When
-  const pill = summary(messages, null);
+  const pill = summary(messages);
 
   // Then
   assert.equal(pill, undefined);
@@ -51,7 +53,7 @@ test('the subagents working in the turn under way are counted, nested ones too',
   const pill = summary([], live);
 
   // Then
-  const expected = { working: 3, state: 'running' };
+  const expected = { working: 3, state: SummaryStates.RUNNING };
   assert.deepEqual(pill, expected);
 });
 
@@ -60,10 +62,10 @@ test('once the turn is over, a subagent that finished is not at work', () => {
   const messages = [answer([agent('a', 'done')])];
 
   // When
-  const pill = summary(messages, null);
+  const pill = summary(messages);
 
   // Then
-  const expected = { working: 0, state: 'idle' };
+  const expected = { working: 0, state: SummaryStates.IDLE };
   assert.deepEqual(pill, expected);
 });
 
@@ -72,10 +74,10 @@ test('once the turn is over, none is at work, even one whose call was still runn
   const messages = [answer([agent('a', 'running')])];
 
   // When
-  const pill = summary(messages, null);
+  const pill = summary(messages);
 
   // Then
-  const expected = { working: 0, state: 'idle' };
+  const expected = { working: 0, state: SummaryStates.IDLE };
   assert.deepEqual(pill, expected);
 });
 
@@ -87,7 +89,7 @@ test('once the turn is over, one that failed shows', () => {
   const pill = summary(messages, []);
 
   // Then
-  const expected = { working: 0, state: 'failed' };
+  const expected = { working: 0, state: SummaryStates.FAILED };
   assert.deepEqual(pill, expected);
 });
 
@@ -99,7 +101,7 @@ test('a subagent at work outweighs one that failed', () => {
   const pill = summary(messages, [agent('b', 'running')]);
 
   // Then
-  const expected = { working: 1, state: 'running' };
+  const expected = { working: 1, state: SummaryStates.RUNNING };
   assert.deepEqual(pill, expected);
 });
 
@@ -108,10 +110,10 @@ test('a subagent you stopped never failed', () => {
   const messages = [answer([agent('a', 'stopped')])];
 
   // When
-  const pill = summary(messages, null);
+  const pill = summary(messages);
 
   // Then
-  const expected = { working: 0, state: 'idle' };
+  const expected = { working: 0, state: SummaryStates.IDLE };
   assert.deepEqual(pill, expected);
 });
 
@@ -128,7 +130,7 @@ test('a subagent in the background works after its call returns', () => {
   const state = Subagents.agentState(launched, true);
 
   // Then
-  assert.equal(state, 'working');
+  assert.equal(state, AgentStates.WORKING);
 });
 
 test('a subagent in the background works after its turn', () => {
@@ -139,7 +141,7 @@ test('a subagent in the background works after its turn', () => {
   const state = Subagents.agentState(launched, false);
 
   // Then
-  assert.equal(state, 'working');
+  assert.equal(state, AgentStates.WORKING);
 });
 
 test('a subagent in the background works until claude says it ended', () => {
@@ -151,7 +153,7 @@ test('a subagent in the background works until claude says it ended', () => {
   const states = [Subagents.agentState(failed, true), Subagents.agentState(finished, false)];
 
   // Then
-  assert.deepEqual(states, ['failed', 'finished']);
+  assert.deepEqual(states, [AgentStates.FAILED, AgentStates.FINISHED]);
 });
 
 test('a subagent in the foreground ends with its turn, whatever claude last said', () => {
@@ -162,7 +164,7 @@ test('a subagent in the foreground ends with its turn, whatever claude last said
   const state = Subagents.agentState(foreground, false);
 
   // Then
-  assert.equal(state, 'stopped');
+  assert.equal(state, AgentStates.STOPPED);
 });
 
 test('a subagent in the foreground whose call is done has finished', () => {
@@ -173,7 +175,7 @@ test('a subagent in the foreground whose call is done has finished', () => {
   const state = Subagents.agentState(foreground, false);
 
   // Then
-  assert.equal(state, 'finished');
+  assert.equal(state, AgentStates.FINISHED);
 });
 
 test('a subagent in the background still at work counts once its turn is over', () => {
@@ -181,10 +183,10 @@ test('a subagent in the background still at work counts once its turn is over', 
   const messages = [answer([inBackground('bg', 'working')])];
 
   // When
-  const pill = summary(messages, null);
+  const pill = summary(messages);
 
   // Then
-  const expected = { working: 1, state: 'running' };
+  const expected = { working: 1, state: SummaryStates.RUNNING };
   assert.deepEqual(pill, expected);
 });
 
@@ -193,10 +195,10 @@ test('a subagent in the background that finished does not count once its turn is
   const messages = [answer([inBackground('bg', 'finished')])];
 
   // When
-  const pill = summary(messages, null);
+  const pill = summary(messages);
 
   // Then
-  const expected = { working: 0, state: 'idle' };
+  const expected = { working: 0, state: SummaryStates.IDLE };
   assert.deepEqual(pill, expected);
 });
 
@@ -288,10 +290,10 @@ test('each subagent has its own steps, and one a subagent started knows its pare
 
   // Then
   const expected = [
-    ['old', null, false, []],
-    ['a', null, true, ['read-a', 'b']],
+    ['old', undefined, false, []],
+    ['a', undefined, true, ['read-a', 'b']],
     ['b', 'a', true, []],
-    ['c', null, true, ['read-c']],
+    ['c', undefined, true, ['read-c']],
   ];
   assert.deepEqual(
     subagents.map((each) => [each.call.id, each.parent, each.live, each.steps.map((step) => step.id)]),

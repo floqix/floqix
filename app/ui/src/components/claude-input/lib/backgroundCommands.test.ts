@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BackgroundCommand, ChatMessage, Step, ToolStep } from '../../../lib/bridge.ts';
 import { BackgroundCommands } from './backgroundCommands.ts';
+import { SummaryStates } from './summary-state/summaryStates.ts';
 
 // A command's step, run in the background when it has background.
 function command(id: string, background?: BackgroundCommand, description = 'Start the dev server'): ToolStep {
@@ -29,7 +30,7 @@ test("a chat's commands in the background are those whose steps ran there, the f
   // Given
   const messages = [{ role: 'user', text: 'Go', at: 1 } satisfies ChatMessage, answer([command('a', FAILED), command('b')])];
   // The steps of the turn under way, and none, as between turns.
-  const turns = [[command('c', RUNNING)], null];
+  const turns = [[command('c', RUNNING)], undefined];
 
   // When
   const commands = turns.map((live) => BackgroundCommands.ofChat(messages, live).map((each) => each.id));
@@ -49,7 +50,7 @@ test('the summary counts those running, says one failed once none runs, and is n
   const summaries = chats.map(BackgroundCommands.summary);
 
   // Then
-  assert.deepEqual(summaries, [undefined, { running: 1, state: 'running' }, { running: 0, state: 'failed' }]);
+  assert.deepEqual(summaries, [undefined, { running: 1, state: SummaryStates.RUNNING }, { running: 0, state: SummaryStates.FAILED }]);
 });
 
 test('a list of commands has those running first, the first started first, then those that failed, then the rest, the last to end first', () => {

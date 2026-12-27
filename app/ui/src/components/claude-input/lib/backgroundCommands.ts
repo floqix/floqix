@@ -4,6 +4,7 @@
 // through @/, so the test beside this file, which Node runs, can check them too.
 import type { BackgroundCommand, ChatMessage, Step, ToolStep } from '../../../lib/bridge.ts';
 import type { CommandsSummary } from './interfaces/CommandsSummary.ts';
+import { SummaryStates } from './summary-state/summaryStates.ts';
 
 // A command's step that ran in the background (see BackgroundCommand).
 export type BackgroundCommandCall = ToolStep & { background: BackgroundCommand };
@@ -19,9 +20,9 @@ export class BackgroundCommands {
   }
 
   // The commands a conversation (messages, each answer with the steps taken on the way)
-  // and the turn Claude is on (live: its steps so far, or null when it's on none) have
+  // and the turn Claude is on (live: its steps so far, left out when it's on none) have
   // run in the background, the first started first, a subagent's too.
-  static ofChat(messages: ChatMessage[], live: Step[] | null): BackgroundCommandCall[] {
+  static ofChat(messages: ChatMessage[], live?: Step[]): BackgroundCommandCall[] {
     const steps = messages.flatMap((message) => (message.role === 'user' ? [] : (message.steps ?? [])));
     return [...steps, ...(live ?? [])].filter(BackgroundCommands.isBackgroundCommandCall);
   }
@@ -33,7 +34,7 @@ export class BackgroundCommands {
     if (commands.length === 0) return undefined;
     const running = commands.filter((command) => command.background.state === 'running').length;
     const failed = commands.some((command) => command.background.state === 'failed');
-    const summary: CommandsSummary = { running, state: running > 0 ? 'running' : failed ? 'failed' : 'idle' };
+    const summary: CommandsSummary = { running, state: SummaryStates.of(running, failed) };
     return summary;
   }
 

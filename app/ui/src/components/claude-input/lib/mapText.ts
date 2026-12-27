@@ -6,7 +6,6 @@
 // through @/, so the tests beside this file, which Node runs, can check them too.
 import type { ContextReading, TextStep } from '../../../lib/bridge.ts';
 import type { Subagent } from './interfaces/Subagent.ts';
-import { Subagents } from './subagents.ts';
 
 export class MapText {
   // A subagent's name: the description Claude gave it.
@@ -51,7 +50,7 @@ export class MapText {
   static agentFacts(subagent: Subagent) {
     const details = subagent.call.agent;
     return [
-      Subagents.STATE_LABELS[subagent.state],
+      subagent.state.label,
       details?.type,
       details?.model,
       details?.background === undefined ? undefined : details.background ? 'background' : 'foreground',
@@ -70,13 +69,13 @@ export class MapText {
   // Why a subagent failed, once it has and claude said why, or nothing.
   static agentFailure(subagent: Subagent) {
     const result = subagent.call.result;
-    return subagent.state === 'failed' && typeof result === 'string' && result.trim() ? result.trim() : '';
+    return subagent.state.hasFailed() && typeof result === 'string' && result.trim() ? result.trim() : '';
   }
 
   // A subagent's report once it has finished, its last words, drawn as the conversation
   // draws text; undefined before then, or when it said nothing.
   static agentReport(subagent: Subagent) {
-    return subagent.state === 'finished' ? subagent.steps.findLast((step): step is TextStep => step.type === 'text') : undefined;
+    return subagent.state.hasFinished() ? subagent.steps.findLast((step): step is TextStep => step.type === 'text') : undefined;
   }
 
   // How many tool calls a subagent's card lists (shown), and how many claude says the
@@ -94,7 +93,7 @@ export class MapText {
   private static workedFor(subagent: Subagent, now: number) {
     const agent = subagent.call.agent;
     if (!agent) return undefined;
-    if (subagent.state === 'working') return now - agent.startedAt;
+    if (subagent.state.isWorking()) return now - agent.startedAt;
     const ms = agent.endedAt === undefined ? undefined : agent.endedAt - agent.startedAt;
     return ms === undefined || ms < 1000 ? undefined : ms;
   }
