@@ -39,7 +39,7 @@ async function chatClaude(t: TestContext) {
   const claude = new HostClaudeCli(connection, NAMES.newName('tab1'), [MOCK_CLAUDE], folder, { claude: CLAUDE });
   const printed: string[] = [];
   claude.on('stdout', (text) => printed.push(text));
-  await Testing.waitFor(() => printed.length > 0 && claude.pid() !== undefined, 25_000);
+  await Testing.waitFor(() => printed.length > 0 && claude.pid() !== undefined);
   return { claude, printed, servers };
 }
 
