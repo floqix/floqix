@@ -10,7 +10,7 @@ function render(code: string) {
 }
 
 // Each line in a diff's HTML, in order: its kind, its indicator and its text.
-function rowsOf(html: string | null) {
+function rowsOf(html: ReturnType<typeof render>) {
   const row = /data-diff-line="(\w+)"><span data-diff-indicator="" aria-hidden="true">(.)<\/span><span data-diff-text="">([^<]*)</g;
   return [...(html ?? '').matchAll(row)].map(([, kind, indicator, text]) => [kind, indicator, text]);
 }
@@ -20,7 +20,7 @@ test('a file line that git diff prints is no change', () => {
   const lines = ['diff --git a/x b/x', 'index 1..2 100644', '--- a/x', '+++ b/x', '@@ -1,2 +1,2 @@', ' same', '-old', '+new'];
 
   // When
-  const kinds = DiffRenderer.diffLineKinds(lines);
+  const kinds = DiffRenderer.diffLineKinds(lines).map((kind) => kind.name);
 
   // Then
   assert.deepEqual(kinds, ['context', 'context', 'context', 'context', 'context', 'context', 'remove', 'add']);
@@ -31,7 +31,7 @@ test('a removed line that starts with -- is still a change', () => {
   const lines = ['--- not a file', '+++ not a file either', ' same'];
 
   // When
-  const kinds = DiffRenderer.diffLineKinds(lines);
+  const kinds = DiffRenderer.diffLineKinds(lines).map((kind) => kind.name);
 
   // Then
   assert.deepEqual(kinds, ['remove', 'add', 'context']);
