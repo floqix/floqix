@@ -414,6 +414,7 @@ export type { ProjectMcpServer } from './interfaces/ProjectMcpServer.ts';
 export type { ProjectPlugin } from './interfaces/ProjectPlugin.ts';
 export type { ProjectCustomizations } from './interfaces/ProjectCustomizations.ts';
 export type { TaskCustomizations } from './interfaces/TaskCustomizations.ts';
+export type { TaskCustomizationsLookup } from './interfaces/TaskCustomizationsLookup.ts';
 
 
 // ---- MCP servers, on the Skills page (see skills-page/lib/claude-mcp/) ----------
