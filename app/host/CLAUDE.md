@@ -22,7 +22,7 @@ When something else has to differ, follow the same pattern. When it may, and wha
 - Where each kind does the same thing in its own way, an abstract class beside the two folders says what it is, a class in each extends it, and one place picks between them, as `SetupCommandHandler` does for `HostServerSetup`. Where only one kind does something, a setting that its files in `packaging/` make turns it on, as `HOST_SERVER_LOGIN` does (see `ServerSettings`). The rest of the code asks which of the two it runs on only to tell the app (see "Which kind of host it is").
 - A value that differs, such as a path, is one of those settings, and words that differ go in a table by kind, as in `WrongHostKind`. Neither needs a folder.
 
-To the code, the local machine is a third kind (`HostKind` in `src/protocol.ts`). Little is only its own, such as its command, `stdio` (see "On the local machine"), so it has no folder in these. If it comes to need one, name it `local-machine/`, as `HostKind` does.
+To the code, the local machine is a third kind (`Protocol.HOST_KINDS` in `src/protocol.ts`). Little is only its own, such as its command, `stdio` (see "On the local machine"), so it has no folder in these. If it comes to need one, name it `local-machine/`, as `Protocol.HOST_KINDS` does.
 
 ## The container
 
