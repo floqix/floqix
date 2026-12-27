@@ -3,7 +3,7 @@ import type { PointerEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Transition } from 'motion/react';
 import { Rollback } from '@/components/claude-input/lib/rollback/rollback';
-import type { ChatMessage, Host, PermissionAnswer, PermissionRequest, QuestionsAnswer, SendResult, Step, WrittenStep } from '@/lib/bridge';
+import type { ChatMessage, Host, PermissionRequest, RequestAnswer, SendResult, Step, WrittenStep } from '@/lib/bridge';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { StepLabels } from './lib/step-labels/stepLabels';
 import { JumpToLatest } from './components/JumpToLatest';
@@ -87,7 +87,7 @@ interface MessageListProps {
   projectName?: string;
   cwd?: string;
   signInHost?: Host;
-  onAnswer?: (answer: PermissionAnswer | QuestionsAnswer) => Promise<SendResult>;
+  onAnswer?: (answer: RequestAnswer) => Promise<SendResult>;
   onStartNow?: () => void;
   onChangeLimit?: () => void;
   onRollback?: (index: number) => void;

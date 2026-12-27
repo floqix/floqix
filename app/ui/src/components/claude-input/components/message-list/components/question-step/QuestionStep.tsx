@@ -1,4 +1,4 @@
-import type { PermissionAnswer, PermissionRequest, QuestionsAnswer, SendResult, ToolStep } from '@/lib/bridge';
+import type { PermissionRequest, RequestAnswer, SendResult, ToolStep } from '@/lib/bridge';
 import { AnsweredQuestions } from './components/answered-questions/AnsweredQuestions';
 import { QuestionCard } from './components/question-card/QuestionCard';
 
@@ -12,7 +12,7 @@ interface QuestionStepProps {
   step?: ToolStep;
   request?: PermissionRequest;
   runId?: string;
-  onAnswer?: (answer: PermissionAnswer | QuestionsAnswer) => Promise<SendResult>;
+  onAnswer?: (answer: RequestAnswer) => Promise<SendResult>;
 }
 
 export function QuestionStep({ step, request, runId, onAnswer }: QuestionStepProps) {

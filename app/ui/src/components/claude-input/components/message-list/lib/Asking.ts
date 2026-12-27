@@ -1,4 +1,4 @@
-import type { PermissionAnswer, PermissionRequest, QuestionsAnswer, SendResult } from '../../../../../lib/bridge.ts';
+import type { PermissionRequest, RequestAnswer, SendResult } from '../../../../../lib/bridge.ts';
 
 // What Claude waits on you to answer in the run working now (requests: claude's
 // requests for the questions it asks you; see QuestionStep), and the run's ID, for the
@@ -6,5 +6,5 @@ import type { PermissionAnswer, PermissionRequest, QuestionsAnswer, SendResult }
 export interface Asking {
   requests: PermissionRequest[];
   runId?: string;
-  onAnswer?: (answer: PermissionAnswer | QuestionsAnswer) => Promise<SendResult>;
+  onAnswer?: (answer: RequestAnswer) => Promise<SendResult>;
 }
