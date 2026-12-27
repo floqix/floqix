@@ -39,8 +39,8 @@ export class TaskRows {
     return ids.slice(Math.min(from, to), Math.max(from, to) + 1);
   }
 
-  // The ID of the project a task is for, among projects, or null for none.
+  // The ID of the project a task is for, among projects, or undefined for none.
   static projectIdOf(task: Task, projects: Project[]) {
-    return projects.some((project) => project.id === task.projectId) ? task.projectId : null;
+    return projects.some((project) => project.id === task.projectId) ? task.projectId : undefined;
   }
 }

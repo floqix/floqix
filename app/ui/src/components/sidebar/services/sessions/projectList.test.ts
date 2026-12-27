@@ -9,11 +9,11 @@ const PROJECTS: Project[] = [{ id: 1, name: 'Garden', path: '/projects/garden', 
 
 test('a task that Claude has for a project you have just deleted is for none', () => {
   // Given
-  const wanted = [1, 2, null];
+  const wanted = [1, 2, undefined];
 
   // When
   const ids = wanted.map((projectId) => ProjectList.idForTask(PROJECTS, projectId));
 
   // Then
-  assert.deepEqual(ids, [1, null, null]);
+  assert.deepEqual(ids, [1, undefined, undefined]);
 });

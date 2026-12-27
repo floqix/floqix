@@ -10,7 +10,7 @@ export class ProjectGrouping extends TaskGrouping {
 
   groups(tasks: Task[], projects: Project[]) {
     const inProjects = projects.map((project) => new ProjectGroup(tasks.filter((task) => TaskRows.projectIdOf(task, projects) === project.id), project.id));
-    const inNone = new ProjectGroup(tasks.filter((task) => TaskRows.projectIdOf(task, projects) === null));
+    const inNone = new ProjectGroup(tasks.filter((task) => TaskRows.projectIdOf(task, projects) === undefined));
     return [...inProjects, inNone].filter((group) => group.tasks.length > 0);
   }
 }

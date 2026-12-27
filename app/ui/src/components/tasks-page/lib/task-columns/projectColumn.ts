@@ -12,7 +12,7 @@ export class ProjectColumn extends TaskColumn {
   compare(a: Task, b: Task, projects: Project[]) {
     const first = TaskRows.projectIdOf(a, projects);
     const second = TaskRows.projectIdOf(b, projects);
-    if (first === null || second === null) return Number(first === null) - Number(second === null);
-    return TaskFields.projectName(first, projects).localeCompare(TaskFields.projectName(second, projects));
+    if (first === undefined || second === undefined) return Number(first === undefined) - Number(second === undefined);
+    return TaskFields.projectName(projects, first).localeCompare(TaskFields.projectName(projects, second));
   }
 }

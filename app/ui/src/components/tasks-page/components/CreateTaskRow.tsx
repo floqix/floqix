@@ -4,6 +4,7 @@ import { Plus } from '@mynaui/icons-react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { StatusIcon } from '@/components/tasks-page/components/StatusIcon';
 import { TaskColumns } from '@/components/tasks-page/lib/task-columns/taskColumns';
+import { NoStatus } from '@/lib/task-status/noStatus';
 import { TaskFields } from '@/lib/taskFields';
 
 // Where the page's sessionStorage, which lasts until the app closes, keeps a name you've
@@ -104,7 +105,7 @@ export function CreateTaskRow({ onCreate }: CreateTaskRowProps) {
             corners of its own. */}
         <span aria-hidden="true" className="absolute inset-x-0 top-1 bottom-0 rounded-md border border-border bg-card" />
         <span className="relative flex justify-center">
-          <StatusIcon status="none" />
+          <StatusIcon status={new NoStatus()} />
         </span>
       </td>
       {/* The ID's column, empty, as a task has no ID until it's created. */}

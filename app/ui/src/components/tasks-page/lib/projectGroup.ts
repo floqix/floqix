@@ -13,6 +13,6 @@ export class ProjectGroup extends HeadedTaskGroup {
   }
 
   label(projects: Project[]) {
-    return TaskFields.projectName(this.projectId ?? null, projects);
+    return TaskFields.projectName(projects, this.projectId);
   }
 }

@@ -1,5 +1,5 @@
 import type { Task } from '../../../../lib/bridge.ts';
-import { TaskFields } from '../../../../lib/taskFields.ts';
+import { TaskStatuses } from '../../../../lib/task-status/taskStatuses.ts';
 import { StatusGroup } from '../statusGroup.ts';
 import { TaskGrouping } from '../taskGrouping.ts';
 
@@ -8,6 +8,6 @@ export class StatusGrouping extends TaskGrouping {
   readonly label = 'Status';
 
   groups(tasks: Task[]) {
-    return TaskFields.STATUSES.map(({ value }) => new StatusGroup(value, tasks.filter((task) => task.status === value))).filter((group) => group.tasks.length > 0);
+    return TaskStatuses.ALL.map((status) => new StatusGroup(status, tasks.filter((task) => task.status === status.text))).filter((group) => group.tasks.length > 0);
   }
 }

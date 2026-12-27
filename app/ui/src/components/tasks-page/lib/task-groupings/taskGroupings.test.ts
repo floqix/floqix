@@ -9,7 +9,7 @@ import { TaskGroupings } from './taskGroupings.ts';
 // A task with the ID id, named name, with what's given; to do, with no project,
 // description or priority otherwise.
 function task(id: number, name: string, fields: Partial<Task> = {}): Task {
-  return { id, name, description: '', projectId: null, status: 'todo', priority: 'none', createdAt: id * 1000, ...fields };
+  return { id, name, description: '', status: 'todo', priority: 'none', createdAt: id * 1000, ...fields };
 }
 
 function project(id: number, name: string): Project {
@@ -39,7 +39,7 @@ test('grouping by status puts the tasks under each status in turn, leaving out a
 
 test("grouping by project puts the tasks under each project in the sidebar's order, then those in none", () => {
   // Given
-  const tasks = [task(1, 'A', { projectId: 2 }), task(2, 'B', { projectId: null }), task(3, 'C', { projectId: 1 }), task(4, 'D', { projectId: 2 })];
+  const tasks = [task(1, 'A', { projectId: 2 }), task(2, 'B'), task(3, 'C', { projectId: 1 }), task(4, 'D', { projectId: 2 })];
 
   // When
   const groups = TaskGroupings.PROJECT.groups(tasks, PROJECTS);

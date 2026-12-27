@@ -27,7 +27,7 @@ test('a task saved before tasks had a status and a priority has neither', () => 
   const task = sessions.savedTasks().all()[1];
 
   // Then
-  assert.deepEqual(task, { id: 13, name: 'Mulch the beds', description: '', projectId: null, status: 'none', priority: 'none', createdAt: 0 });
+  assert.deepEqual(task, { id: 13, name: 'Mulch the beds', description: '', status: 'none', priority: 'none', createdAt: 0 });
 });
 
 test('a task is found by the ID the app shows, in capitals or not', () => {
@@ -97,7 +97,7 @@ test('the first task there is has the ID 1, and those after it go on from there'
   const tasks = sessions.savedTasks();
 
   // When
-  for (const name of ['Mulch the beds', 'Sow the peas']) tasks.create({ name, description: '', projectId: null }, MockSavedTabs.ON_NO_TASK);
+  for (const name of ['Mulch the beds', 'Sow the peas']) tasks.create({ name, description: '' }, MockSavedTabs.ON_NO_TASK);
 
   // Then
   assert.deepEqual(tasks.all().map((task) => task.id), [1, 2]);
@@ -106,7 +106,7 @@ test('the first task there is has the ID 1, and those after it go on from there'
 test('a task gets the ID after the one it was given when you have created a task with that one in the same moment', () => {
   // Given
   const sessions = new MockSavedTabs();
-  const created = sessions.savedTasks().create({ name: 'Mulch the beds', description: '', projectId: null }, MockSavedTabs.ON_NO_TASK);
+  const created = sessions.savedTasks().create({ name: 'Mulch the beds', description: '' }, MockSavedTabs.ON_NO_TASK);
   const yours = new MockSavedTabs();
   yours.addTask({ id: 13, name: 'Sow the peas' });
 
@@ -154,7 +154,7 @@ test('a task whose words stay yours, or were never yours, keeps no session that 
   };
 
   // When
-  change(yours, { priority: 'low', projectId: null });
+  change(yours, { priority: 'low', projectId: undefined });
   change(claudes, { description: 'The north bed first.' });
 
   // Then
@@ -170,7 +170,7 @@ test('the tasks Claude deletes are gone, the others keep their order, and a new 
 
   // When
   tasks.delete([first, third]);
-  tasks.create({ name: 'Prune the roses', description: '', projectId: null }, MockSavedTabs.ON_NO_TASK);
+  tasks.create({ name: 'Prune the roses', description: '' }, MockSavedTabs.ON_NO_TASK);
 
   // Then
   assert.deepEqual(tasks.all().map((task) => task.id), [4, 9, 13]);

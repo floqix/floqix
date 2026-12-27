@@ -10,7 +10,7 @@ import { TaskRows } from './taskRows.ts';
 // A task with the ID id, named name, with what's given; to do, with no project,
 // description or priority otherwise.
 function task(id: number, name: string, fields: Partial<Task> = {}): Task {
-  return { id, name, description: '', projectId: null, status: 'todo', priority: 'none', createdAt: id * 1000, ...fields };
+  return { id, name, description: '', status: 'todo', priority: 'none', createdAt: id * 1000, ...fields };
 }
 
 function project(id: number, name: string): Project {
@@ -20,7 +20,7 @@ function project(id: number, name: string): Project {
 // The session that works on the task with the ID taskId, with what's given; with nothing
 // new in it otherwise.
 function session(taskId: number, fields: Partial<Tab> = {}): Tab {
-  return { id: 100 + taskId, title: `Session ${taskId}`, projectId: null, taskId, ...fields };
+  return { id: 100 + taskId, title: `Session ${taskId}`, taskId, ...fields };
 }
 
 // Finds the session that works on a task among sessions, as Sessions does.
@@ -78,7 +78,7 @@ test('sorting the other way puts the least urgent first', () => {
 
 test('sorting by project goes by the names of the projects, with the tasks in no project after them', () => {
   // Given
-  const tasks = [task(1, 'A', { projectId: null }), task(2, 'B', { projectId: 1 }), task(3, 'C', { projectId: 2 }), task(4, 'D', { projectId: 9 })];
+  const tasks = [task(1, 'A'), task(2, 'B', { projectId: 1 }), task(3, 'C', { projectId: 2 }), task(4, 'D', { projectId: 9 })];
 
   // When
   const sorted = TaskRows.sorted(tasks, { column: TaskColumns.PROJECT, ascending: true }, PROJECTS, among([]));

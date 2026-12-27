@@ -3,11 +3,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Task } from '../../../../lib/bridge.ts';
-import { TaskFields } from '../../../../lib/taskFields.ts';
+import { TaskStatuses } from '../../../../lib/task-status/taskStatuses.ts';
 import { TaskStarts } from './taskStarts.ts';
 
 // A task at each status, in the order the status menu has them, all in one project.
-const TASKS = TaskFields.STATUSES.map(({ value }, index): Task => ({ id: index + 1, name: value, description: '', projectId: 1, status: value, priority: 'none', createdAt: 0 }));
+const TASKS = TaskStatuses.ALL.map(({ text }, index): Task => ({ id: index + 1, name: text, description: '', projectId: 1, status: text, priority: 'none', createdAt: 0 }));
 
 // The same tasks, each with its session deleted.
 const WITHOUT_SESSIONS = TASKS.map((task): Task => ({ ...task, sessionDeleted: true }));

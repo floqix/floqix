@@ -19,8 +19,6 @@ import type { PullRequestArtifact } from './interfaces/PullRequestArtifact.ts';
 import type { PreviewArtifact } from './interfaces/PreviewArtifact.ts';
 import type { McpServer } from './interfaces/McpServer.ts';
 import type { Plugin } from './interfaces/Plugin.ts';
-import type { Tab } from './interfaces/Tab.ts';
-import type { Task } from './interfaces/Task.ts';
 
 // ---- Sessions: the tabs and projects -------------------------------------------------
 
@@ -38,15 +36,9 @@ export type { TaskAuthor } from './interfaces/TaskAuthor.ts';
 export type { TaskImage } from './interfaces/TaskImage.ts';
 export type { TaskDraft } from './interfaces/TaskDraft.ts';
 
-// A tab as it's saved, without whether Claude is working or asking in it, or when it last
-// started on its task (see SessionStore.saveTabs). One saved before tabs kept unseen has
-// seenAt instead, when you last left it, and the first tab of the app's first start has no
-// projectId.
-export type SavedTab = Omit<Tab, 'working' | 'asking' | 'taskStartedAt' | 'projectId'> & { projectId?: number | null; seenAt?: number };
-
-// A task as it's saved. One saved before tasks had a status, a priority and a time they
-// were made has none of them.
-export type SavedTask = Omit<Task, 'status' | 'priority' | 'createdAt'> & Partial<Pick<Task, 'status' | 'priority' | 'createdAt'>>;
+export type { SavedTab } from './interfaces/SavedTab.ts';
+export type { SavedTask } from './interfaces/SavedTask.ts';
+export type { ClaudeTaskDraft } from './interfaces/ClaudeTaskDraft.ts';
 
 export type { SavedTabs } from './interfaces/SavedTabs.ts';
 export type { SavedChats } from './interfaces/SavedChats.ts';
@@ -349,6 +341,7 @@ export type { ProjectMcpServer } from './interfaces/ProjectMcpServer.ts';
 export type { ProjectPlugin } from './interfaces/ProjectPlugin.ts';
 export type { ProjectCustomizations } from './interfaces/ProjectCustomizations.ts';
 export type { TaskCustomizations } from './interfaces/TaskCustomizations.ts';
+export type { TaskCustomizationsLookup } from './interfaces/TaskCustomizationsLookup.ts';
 
 
 // ---- MCP servers, on the Skills page (see skills-page/lib/claude-mcp/) ----------

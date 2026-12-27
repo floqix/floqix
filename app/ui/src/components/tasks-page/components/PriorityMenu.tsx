@@ -1,16 +1,16 @@
 import type { ReactNode } from 'react';
 import { FieldMenu } from '@/components/tasks-page/components/FieldMenu';
 import { PriorityIcon } from '@/components/tasks-page/components/PriorityIcon';
-import type { Task } from '@/lib/bridge';
-import { TaskFields } from '@/lib/taskFields';
+import { TaskPriorities } from '@/lib/task-priority/taskPriorities';
 
 // A task's priority, picked from a menu (FieldMenu) of Urgent, High, Medium, Low and No
-// priority, each with its icon (PriorityIcon): priority is the one picked, or left out
-// for none, as for several tasks at once, and children the button that opens it.
+// priority, each with its icon (PriorityIcon): priority is the one picked, as the text a
+// task keeps it as, left out for none, as for several tasks at once, and children the
+// button that opens it.
 interface PriorityMenuProps {
   label: string;
-  priority?: Task['priority'];
-  onChange: (priority: Task['priority']) => void;
+  priority?: string;
+  onChange: (priority: string) => void;
   children: ReactNode;
 }
 
@@ -20,7 +20,7 @@ export function PriorityMenu({ label, priority, onChange, children }: PriorityMe
       label={label}
       value={priority}
       look="cell"
-      options={TaskFields.PRIORITIES.map((each) => ({ ...each, icon: <PriorityIcon priority={each.value} /> }))}
+      options={TaskPriorities.ALL.map((each) => ({ value: each.text, label: each.label, icon: <PriorityIcon priority={each} /> }))}
       onChange={onChange}
     >
       {children}
