@@ -21,6 +21,21 @@ The evidence behind [SKILL.md](SKILL.md), read on 27 December 2026. Words in quo
 - **ChatGPT search and Bing.** OpenAI has said Bing is one of the services ChatGPT search uses, and pages missing from Bing's index are unlikely to appear there. One article reported a move toward Google's index, which no other source confirmed. ([Yoast](https://yoast.com/chatgpt-search/), [Search Engine Land](https://searchengineland.com/chatgpt-search-microsoft-bing-seo-448019), both secondary)
 - **IndexNow.** A key file `{key}.txt` at the host root, then a GET to `/indexnow?url=…&key=…` or a POST of up to 10,000 URLs to a participating engine, which share submissions with each other. Google doesn't take part. ([IndexNow documentation](https://www.indexnow.org/documentation))
 
+## JavaScript
+
+- Googlebot runs JavaScript in Chromium, after a render queue that "can take longer" than a few seconds, and Google still calls pre-rendering "a great idea" as "not all bots can run JavaScript" ([JavaScript SEO basics](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics)).
+- "None of the major AI crawlers currently render JavaScript": GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot and PerplexityBot fetch script files but never run them. Gemini, through Googlebot, and AppleBot do ([Vercel and MERJ, December 2024](https://vercel.com/blog/the-rise-of-the-ai-crawler), measured). A November 2026 log study of one site saw OAI-SearchBot run scripts on about 1% of pages ([Tygart Media](https://tygartmedia.com/?p=28784), seen in search results only).
+- Bingbot runs JavaScript, but Bing recommends serving pre-rendered HTML to be indexed predictably ([Bing Webmaster blog, 2018](https://blogs.bing.com/webmaster/october-2018/bingbot-Series-JavaScript,-Dynamic-Rendering,-and-Cloaking-Oh-My)).
+- So anything that should be found goes in the HTML that's served, not only in what a script adds.
+
+## Pages made from data
+
+- Google's spam policies call it scaled content abuse when "many pages are generated for the primary purpose of manipulating search rankings and not helping users", and its helpful-content guide flags "extensive automation" and dates changed "when the content has not substantially changed" ([Spam policies](https://developers.google.com/search/docs/essentials/spam-policies), [Helpful content](https://developers.google.com/search/docs/fundamentals/creating-helpful-content)).
+- Duplicate content "is not a violation", but Google shows the copy it finds "the most complete and useful" ([Canonicalization](https://developers.google.com/search/docs/crawling-indexing/canonicalization)). Text that's also on GitHub needs something added to be the copy shown.
+- A sitemap's `<lastmod>` counts only "if it's consistently and verifiably" accurate, and Google ignores `<priority>` and `<changefreq>`. It takes Atom feeds as sitemaps ([Build a sitemap](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap)). Dates on a page are labelled, such as "Published", and match `datePublished` and `dateModified` ([Byline dates](https://developers.google.com/search/docs/appearance/publication-dates)).
+- `SoftwareApplication` has `softwareVersion` (Text) and `releaseNotes` (Text or URL) ([schema.org](https://schema.org/SoftwareApplication)).
+- I found no study of whether changelog pages bring search traffic.
+
 ## llms.txt
 
 - An Ahrefs study of 137,210 domains' May 2026 logs found that 97% of llms.txt files got no requests at all. AI bots made 19.5% of the requests there were, and AI search bots 1.1%. GPTBot and Claude Code fetched them most. Ahrefs calls the files "largely decoration" for AI search. ([Ahrefs, June 2026](https://ahrefs.com/blog/llmstxt-study/))
