@@ -4,15 +4,16 @@
 // reads another (see ReadSessionTool in app-mcp-server/), and adds to it once you allow what
 // Claude asks for (see RequestAccessTool, beside it). It's read from the saved sessions each
 // time, as you may revoke it while Claude works.
-import type { ProjectAccess, SavedTabs } from './bridge.ts';
+import type { SessionStore } from '../services/session-store/sessionStore.main.ts';
+import type { ProjectAccess } from './bridge.ts';
 
 export class SavedProjectAccess {
   // How the saved sessions are read, and how what you've allowed is saved with them (see
   // SessionStore in sessionStore.main.ts).
-  private readonly savedTabs: () => SavedTabs | undefined;
+  private readonly savedTabs: typeof SessionStore.savedTabs;
   private readonly save: (access: ProjectAccess) => void;
 
-  constructor(savedTabs: () => SavedTabs | undefined, save: (access: ProjectAccess) => void) {
+  constructor(savedTabs: typeof SessionStore.savedTabs, save: (access: ProjectAccess) => void) {
     this.savedTabs = savedTabs;
     this.save = save;
   }
