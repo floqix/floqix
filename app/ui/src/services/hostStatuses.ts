@@ -10,14 +10,15 @@
 // rather than import: renderer.tsx makes it as the page loads and provides it
 // (HostStatuses.Context), and a component that shows a host's status gets it with
 // HostStatuses.useHostStatuses.
-import { createContext, useContext } from 'react';
+import { useContext } from 'react';
 import type { Host, HostStatus } from '../lib/bridge';
 import { ChangeNotifier } from '../lib/changeNotifier';
+import { ServiceContext } from '../lib/serviceContext';
 
 export class HostStatuses {
   // Hands the one HostStatuses down from renderer.tsx to every part of the page. It holds
-  // null outside it, where there's none.
-  static readonly Context = createContext<HostStatuses | null>(null);
+  // nothing outside it, where there's none.
+  static readonly Context = ServiceContext.create<HostStatuses>();
 
   // Each host's status as the main process last said, by the host's ID.
   private readonly statuses = new Map<number, HostStatus>();

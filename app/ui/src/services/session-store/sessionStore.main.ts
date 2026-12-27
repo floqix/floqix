@@ -71,15 +71,17 @@ export class SessionStore {
   // are yet. The page writes all of it (see SessionStore.saveTabs in sessionStore.ts), but
   // for what Claude's tools change (see change).
   static savedTabs() {
+    const saved = JsonFile.read(SessionStore.tabsFile());
     // What the file holds is what the page saved there, with those changes.
-    return JsonFile.read(SessionStore.tabsFile()) as SavedTabs | undefined;
+    return saved === undefined ? undefined : (saved as SavedTabs);
   }
 
   // The conversation of the tab with the ID id as it was last saved, or undefined when none
   // is.
   static savedChat(id: number) {
+    const saved = JsonFile.read(SessionStore.chatFile(id));
     // What the file holds is what the page saved there (see sessions:save-chat).
-    return JsonFile.read(SessionStore.chatFile(id)) as SavedChat | undefined;
+    return saved === undefined ? undefined : (saved as SavedChat);
   }
 
   // Changes the task whose ID is taskId, as Claude does (changes; see SetTaskStatusTool in

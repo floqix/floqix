@@ -237,7 +237,7 @@ export function HostsPage({ hosts, projects, tabs, openHostId, onOpenHost, onOpe
           onOpenChange={handleReconnectOpenChange}
         />
       )}
-      {updating && outdated?.host && latest !== null && (
+      {updating && outdated?.host && latest !== undefined && (
         <UpdateHostDialog
           key={outdated.id}
           listing={{ ...outdated, host: outdated.host }}
