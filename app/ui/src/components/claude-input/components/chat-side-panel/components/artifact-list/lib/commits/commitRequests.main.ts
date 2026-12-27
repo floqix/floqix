@@ -12,13 +12,13 @@ export class CommitRequests {
   // request, as the page sent it, once it's checked: its hash, which must be one, and its
   // folders, which must be absolute paths, or where the app started when it has none, as
   // a chat in no project works there; or undefined when it isn't such a request.
-  static checked(request: unknown): CommitRequest | undefined {
+  static checked(request: unknown) {
     if (typeof request !== 'object' || request === null) return undefined;
     // What the page sent: each field is checked below before use.
     const { sha, folders } = request as Record<string, unknown>;
     if (typeof sha !== 'string' || !CommitRequests.SHA.test(sha)) return undefined;
     if (!Array.isArray(folders) || !folders.every(CommitRequests.isAbsolutePath)) return undefined;
-    return { sha, folders: folders.length > 0 ? folders : [process.cwd()] };
+    return { sha, folders: folders.length > 0 ? folders : [process.cwd()] } satisfies CommitRequest;
   }
 
   // Whether folder is an absolute path to a folder, as git is to look in it.

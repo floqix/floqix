@@ -8,7 +8,7 @@ export class FolderSearch {
   // (search), undefined until it's done, and whether it failed (failed). An answer that
   // comes once the dialog has gone is passed over.
   static useFolderSearch(folder: string) {
-    const [search, setSearch] = useState<SkillSearch | undefined>(undefined);
+    const [search, setSearch] = useState<SkillSearch>();
     const [failed, setFailed] = useState(false);
 
     useEffect(() => {

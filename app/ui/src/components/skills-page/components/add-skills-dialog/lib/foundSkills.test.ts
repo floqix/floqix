@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FoundSkill } from '../../../../../lib/bridge.ts';
 import { FoundSkills } from './foundSkills.ts';
+import { InListHoldback } from './holdback/inListHoldback.ts';
+import { SameNameHoldback } from './holdback/sameNameHoldback.ts';
 
 // A skill found in the folder searched, as within/<name>, its folder there.
 function found(name: string, within: string): FoundSkill {
@@ -50,7 +52,7 @@ test('a skill is held back when a copy of it is in the list, or another skill th
   const skills = new FoundSkills(search(), added, new Map());
 
   // Then
-  assert.deepEqual(skills.groups.map((group) => group.holdback), ['in-list', 'same-name']);
+  assert.deepEqual(skills.groups.map((group) => group.holdback), [new InListHoldback(), new SameNameHoldback()]);
 });
 
 test('the skills nothing holds back start checked', () => {

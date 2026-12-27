@@ -29,12 +29,12 @@ export class CommitUrl {
   // as git has it, is remote (see CommitPage); or undefined for a remote that's no site,
   // such as a folder. Only the site and the repository's path are kept: a user, a
   // password or a token, and an SSH port, in the remote's URL, are left out.
-  static pageOf(remote: string, hash: string): CommitPage | undefined {
+  static pageOf(remote: string, hash: string) {
     const repository = CommitUrl.repositoryOf(remote.trim());
     if (!repository) return undefined;
     const site = CommitUrl.SITES[repository.host] ?? repository.host;
     const commitPath = CommitUrl.COMMIT_PATHS[site] ?? '/commit/';
-    return { url: `${repository.scheme}://${site}/${repository.path}${commitPath}${hash}`, onGitHub: site === 'github.com' };
+    return { url: `${repository.scheme}://${site}/${repository.path}${commitPath}${hash}`, onGitHub: site === 'github.com' } satisfies CommitPage;
   }
 
   // Where the repository at remote is on its site (see repository), from a URL with a

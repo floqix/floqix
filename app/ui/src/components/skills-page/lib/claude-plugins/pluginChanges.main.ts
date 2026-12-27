@@ -5,9 +5,6 @@
 import type { PluginChange } from '../../../../lib/bridge.ts';
 import type { ClaudeCommandOutcome } from '../../../../lib/claude-command/claudeCommandRun.main.ts';
 
-// What the page asked claude to do with a plugin.
-type PluginAction = 'enable' | 'disable' | 'uninstall';
-
 export class PluginChanges {
   // Why a plugin your organization keeps as it is can't be changed.
   static readonly LOCKED = "Your organization manages it, so it can't be changed here.";
@@ -18,8 +15,9 @@ export class PluginChanges {
   // The mark claude puts before what it says when it fails, which the page leaves out.
   private static readonly FAILED_MARK = /^✘\s*/u;
 
-  // What running claude (outcome) to do what it was asked (verb) came to.
-  static of(outcome: ClaudeCommandOutcome, verb: PluginAction): PluginChange {
+  // What running claude (outcome) to do what it was asked came to, given the verb its
+  // messages say that with, such as uninstall.
+  static of(outcome: ClaudeCommandOutcome, verb: string): PluginChange {
     if (outcome.kind === 'late') return { problem: `Claude Code didn't ${verb} it in time.` };
     if (outcome.kind === 'failed' && outcome.error.code === 'ENOENT') return { problem: `Claude Code isn't installed, so Floqix can't ${verb} it.` };
     if (outcome.kind === 'failed') return { problem: `Claude Code couldn't start: ${outcome.error.message}` };

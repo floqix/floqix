@@ -23,7 +23,7 @@ interface McpServerFoldProps {
   what: string;
   servers: McpServer[];
   open: boolean;
-  selectedKey: string | undefined;
+  selectedKey?: string;
   onOpenChange: (open: boolean) => void;
   onSelect: (server: McpServer) => void;
 }

@@ -11,7 +11,7 @@ import { PluginWords } from '@/components/skills-page/lib/pluginWords';
 //
 // It's the app's ConfirmDialog.
 interface UninstallPluginDialogProps {
-  plugin: Plugin | null;
+  plugin?: Plugin;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onUninstall: (plugin: Plugin) => Promise<PluginChange>;
@@ -20,11 +20,11 @@ interface UninstallPluginDialogProps {
 export function UninstallPluginDialog({ plugin, open, onOpenChange, onUninstall }: UninstallPluginDialogProps) {
   const [busy, setBusy] = useState(false);
   // Why uninstalling the plugin couldn't be done, once that's known.
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string>();
 
   async function uninstall(uninstalling: Plugin) {
     setBusy(true);
-    setProblem(null);
+    setProblem(undefined);
     const change = await onUninstall(uninstalling);
     setBusy(false);
     if (change.problem) setProblem(change.problem);
@@ -37,7 +37,7 @@ export function UninstallPluginDialog({ plugin, open, onOpenChange, onUninstall 
   }
 
   function handleOpenChange(next: boolean) {
-    if (!next) setProblem(null);
+    if (!next) setProblem(undefined);
     onOpenChange(next);
   }
 
