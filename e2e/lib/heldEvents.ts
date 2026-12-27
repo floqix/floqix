@@ -1,17 +1,41 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import type { AppFolders } from './app-folders/appFolders.ts';
 
 // Something that happens outside the app as it sets a host up or updates it, or as Claude is
-// signed in there: Docker starting on the local machine, the container's download coming, the
-// app's command running on a remote host, Claude Code being installed, you signing in on
-// Claude's page, and a host server installing its latest version (see MockEvent in
-// app/ui/src/lib/mockEvents.main.ts).
-export type OutsideEvent = 'docker-running' | 'downloaded' | 'command-ran' | 'installed' | 'signed-in' | 'updated';
+// signed in there: Docker starting on the local machine, the container's download coming and
+// the container starting; the app's command running on a remote host; Anthropic's installer
+// being downloaded, Claude Code with it, and the claude command being set up; you signing in on
+// Claude's page; and a host server installing its latest version, and starting again as that
+// (see MockEvent in app/ui/src/lib/mockEvents.main.ts).
+export type OutsideEvent =
+  | 'docker-running'
+  | 'downloaded'
+  | 'started'
+  | 'command-ran'
+  | 'installer-downloaded'
+  | 'claude-code-downloaded'
+  | 'claude-code-set-up'
+  | 'signed-in'
+  | 'updated'
+  | 'restarted';
 
 // What happens outside an app started with mocks of hosts (--mock-hosts), for a test that
 // checks what the app shows until it has: each of held is held back until the test has it
-// happen, and the rest has happened from the start, so the app waits for nothing else.
+// happen, or fail, and the rest has happened from the start, so the app waits for nothing else.
 export class HeldEvents {
-  private static readonly ALL: readonly OutsideEvent[] = ['docker-running', 'downloaded', 'command-ran', 'installed', 'signed-in', 'updated'];
+  private static readonly ALL: readonly OutsideEvent[] = [
+    'docker-running',
+    'downloaded',
+    'started',
+    'command-ran',
+    'installer-downloaded',
+    'claude-code-downloaded',
+    'claude-code-set-up',
+    'signed-in',
+    'updated',
+    'restarted',
+  ];
 
   // The app's command line, to start it with these events (see AppOptions.args).
   readonly args: string[];
@@ -30,14 +54,11 @@ export class HeldEvents {
     this.folders.write(['events', event], '');
   }
 
-  // Has each install of Claude Code there fail, for the reason why, until it
-  // happens (installed).
-  failInstall(why: string) {
-    this.folders.write(['events', 'installed-failed'], why);
-  }
-
-  // Has each update of a host server fail, for the reason why, until it happens (updated).
-  failUpdate(why: string) {
-    this.folders.write(['events', 'updated-failed'], why);
+  // Has event fail each time the app waits for it from now on, though it may have happened
+  // before, for the reason why, in the words of the program that failed, until the test has it
+  // happen.
+  fail(event: OutsideEvent, why: string) {
+    this.folders.write(['events', `${event}-failed`], why);
+    fs.rmSync(path.join(this.folders.folder('events'), event), { force: true });
   }
 }

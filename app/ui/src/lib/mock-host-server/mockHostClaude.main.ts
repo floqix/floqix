@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: a mock of a claude on a host, which MockHostServer runs as a process of the
 // app's: one that's asked about its sign-in (MockClaudeAuth), or how much of the plan is used
-// (MockClaudeUsage), each of which says what it does.
+// (MockClaudeUsage), or one that crashes (MockCrashingClaude), each of which says what it does.
 import type { PageResponse } from '../../../../host/src/interfaces/PageResponse.ts';
 import type { ProcessEvent, ProcessEventBody } from '../../../../host/src/protocol.ts';
 import type { MockHost } from '../interfaces/MockHost.main.ts';
