@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type RefObject } from 'react';
+import { useLayoutEffect, useState, type createRef } from 'react';
 
 // Whether a side panel has room beside what it's about, such as the chat's beside the
 // chat (ChatSidePanel), or a skill's details beside the Skills page's list (SidePanel). In
@@ -15,7 +15,7 @@ export class SidePanelRoom {
   // as a session is once you've gone to another, or the Skills page while a skill's page shows
   // in its place, it has no width to go by, so it stays as it was, and a panel beside it is
   // there as you come back rather than sliding in again.
-  static useTooNarrow(row: RefObject<HTMLElement | null>) {
+  static useTooNarrow(row: ReturnType<typeof createRef<HTMLElement>>) {
     const [tooNarrow, setTooNarrow] = useState(false);
     useLayoutEffect(() => {
       const element = row.current;

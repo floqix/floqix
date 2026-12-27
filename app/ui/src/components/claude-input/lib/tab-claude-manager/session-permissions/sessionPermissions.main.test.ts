@@ -6,7 +6,7 @@ import os from 'node:os';
 import { test } from 'node:test';
 import { Testing } from '../../../../../../../host/src/testing.ts';
 import { AppMcpServer } from '../../../../../lib/app-mcp-server/appMcpServer.main.ts';
-import type { PermissionResult } from '../../../../../lib/claude-client/claudeClient.main.ts';
+import type { PermissionResult } from '../../../../../lib/claude-client/interfaces/PermissionResult.main.ts';
 import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import { MockSavedTabs } from '../../../../../lib/mockSavedTabs.main.ts';
 import { SampleAsks } from './sampleAsks.main.ts';
@@ -15,7 +15,7 @@ import { SessionPermissions } from './sessionPermissions.main.ts';
 // A claude that keeps the answers it's given (answers), each as the ID of its request and
 // whether that goes ahead.
 class AnsweredClaude {
-  readonly answers: [string, PermissionResult['behavior']][] = [];
+  readonly answers: [string, string][] = [];
 
   answerPermission(id: string, { behavior }: PermissionResult) {
     this.answers.push([id, behavior]);

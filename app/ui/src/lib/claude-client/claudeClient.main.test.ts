@@ -4,7 +4,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ClaudeClient } from './claudeClient.main.ts';
+import type { AllowPermissionResult } from './interfaces/AllowPermissionResult.main.ts';
 import type { ClaudeListener } from './interfaces/ClaudeListener.main.ts';
+import type { DenyPermissionResult } from './interfaces/DenyPermissionResult.main.ts';
 import { RecordingClaudeCli } from './recordingClaudeCli.main.ts';
 
 // What the tests read of a line that goes to claude: a request of the app's, or its answer to one
@@ -55,11 +57,12 @@ test('a message goes to claude with its ID', () => {
 test('only a message to Claude goes to claude as one', () => {
   // Given
   const { cli, claude } = client();
+  const allow: AllowPermissionResult = { behavior: 'allow', updatedInput: {} };
 
   // When
   claude.interrupt();
   claude.sendMessage('message-1', 'Water the trees');
-  claude.answerPermission('edit-1', { behavior: 'allow', updatedInput: {} });
+  claude.answerPermission('edit-1', allow);
 
   // Then
   assert.deepEqual(cli.messages, [cli.written[1]]);
@@ -108,11 +111,12 @@ test('each thing the app has claude do is a request of its own, in order', () =>
 test('what goes to claude is one line for each message', () => {
   // Given
   const { cli, claude } = client();
+  const deny: DenyPermissionResult = { behavior: 'deny', message: 'Not\nnow.', interrupt: true };
 
   // When
   claude.sendMessage('message-1', 'Two\nlines');
   claude.interrupt();
-  claude.answerPermission('edit-1', { behavior: 'deny', message: 'Not\nnow.', interrupt: true });
+  claude.answerPermission('edit-1', deny);
 
   // Then
   assert.match(cli.text, /^(\{.*\}\n){3}$/);
@@ -205,9 +209,10 @@ test('claude waits for the answer to its request to use a tool, and gets it', ()
   const asked: unknown[] = [];
   const { cli, claude } = client({ permissionAsked: (id, ask) => asked.push(id, ask) });
   cli.print({ type: 'control_request', request_id: 'edit-1', request: EDIT });
+  const allow: AllowPermissionResult = { behavior: 'allow', updatedInput: EDIT.input };
 
   // When
-  claude.answerPermission('edit-1', { behavior: 'allow', updatedInput: EDIT.input });
+  claude.answerPermission('edit-1', allow);
 
   // Then
   const answer = { type: 'control_response', response: { subtype: 'success', request_id: 'edit-1', response: { behavior: 'allow', updatedInput: EDIT.input } } };

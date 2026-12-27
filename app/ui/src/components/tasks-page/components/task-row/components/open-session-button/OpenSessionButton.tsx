@@ -3,7 +3,7 @@ import { Tooltip } from 'radix-ui';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { StatusIndicator } from '@/components/status-indicator/StatusIndicator';
 import type { Tab } from '@/lib/bridge';
-import { SessionStates } from '@/lib/sessionStates';
+import { SessionStates } from '@/lib/session-state/sessionStates';
 import { SessionSummary } from './components/SessionSummary';
 import { SessionWords } from '@/lib/sessionWords';
 

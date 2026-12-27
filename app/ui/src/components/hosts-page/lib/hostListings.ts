@@ -6,7 +6,7 @@ import type { Availability } from '../../../lib/availability/availability.ts';
 import type { Host, HostServerVersion, Project, Tab } from '../../../lib/bridge.ts';
 import { HostLine } from '../../../lib/hostLine.ts';
 import { LocalMachine } from '../../../lib/localMachine.ts';
-import { SessionStates } from '../../../lib/sessionStates.ts';
+import { SessionStates } from '../../../lib/session-state/sessionStates.ts';
 import type { HostListing } from './interfaces/HostListing.ts';
 import { ContainerKind } from './listing-kind/containerKind.ts';
 import { LocalMachineKind } from './listing-kind/localMachineKind.ts';
@@ -66,7 +66,7 @@ export class HostListings {
     const unhealthy = listings.filter((each) => each.status === Availabilities.UNHEALTHY).length;
     const offline = listings.filter((each) => each.status === Availabilities.OFFLINE).length;
     const updates = listings.filter((each) => each.update).length;
-    const asking = listings.flatMap((each) => each.sessions).filter((session) => SessionStates.of(session) === 'asking').length;
+    const asking = listings.flatMap((each) => each.sessions).filter((session) => SessionStates.of(session) === SessionStates.ASKING).length;
     return [
       `${listings.length} hosts`,
       unhealthy ? `${unhealthy} unhealthy` : '',

@@ -2,6 +2,7 @@
 // (inPlaceUpdateSteps.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { SetupStepStates } from '../../../../../lib/setup-step-state/setupStepStates.ts';
 import { InstallFailed } from './in-place-update-state/installFailed.ts';
 import { InstallingVersion } from './in-place-update-state/installingVersion.ts';
 import { RestartingHostServer } from './in-place-update-state/restartingHostServer.ts';
@@ -18,8 +19,8 @@ test('both steps show from the start, with the latest version being installed', 
 
   // Then
   assert.deepEqual(steps, [
-    { id: 'install', state: 'running', title: 'Installing version 1.6.7' },
-    { id: 'restart', state: 'pending', title: 'Restart the host server' },
+    { id: 'install', state: SetupStepStates.RUNNING, title: 'Installing version 1.6.7' },
+    { id: 'restart', state: SetupStepStates.PENDING, title: 'Restart the host server' },
   ]);
 });
 
@@ -32,8 +33,8 @@ test('the host server restarts once a version is installed, which can be newer t
 
   // Then
   assert.deepEqual(steps, [
-    { id: 'install', state: 'done', title: 'Installed version 1.6.8' },
-    { id: 'restart', state: 'running', title: 'Restarting the host server' },
+    { id: 'install', state: SetupStepStates.DONE, title: 'Installed version 1.6.8' },
+    { id: 'restart', state: SetupStepStates.RUNNING, title: 'Restarting the host server' },
   ]);
 });
 
@@ -45,7 +46,7 @@ test("a host that takes longer to come back than a restart does says that it has
   const [, restart] = InPlaceUpdateSteps.of(state, { ...BUILD_BOX, overdue: true });
 
   // Then
-  assert.deepEqual(restart, { id: 'restart', state: 'needs', title: 'Still no answer from build-box', fix: 'The app keeps trying.' });
+  assert.deepEqual(restart, { id: 'restart', state: SetupStepStates.NEEDS_INPUT, title: 'Still no answer from build-box', fix: 'The app keeps trying.' });
 });
 
 test("a version that couldn't be installed says why, with the restart still to come", () => {
@@ -57,7 +58,7 @@ test("a version that couldn't be installed says why, with the restart still to c
 
   // Then
   assert.deepEqual(steps, [
-    { id: 'install', state: 'failed', title: "Couldn't install version 1.6.7", fix: problem },
-    { id: 'restart', state: 'pending', title: 'Restart the host server' },
+    { id: 'install', state: SetupStepStates.FAILED, title: "Couldn't install version 1.6.7", fix: problem },
+    { id: 'restart', state: SetupStepStates.PENDING, title: 'Restart the host server' },
   ]);
 });

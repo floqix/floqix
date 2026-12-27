@@ -2,8 +2,9 @@
 // Electron: a report that Claude makes of an artifact, as it wrote it in a call of
 // ReportArtifactTool, checked and read as the artifact.
 import path from 'node:path';
-import type { Artifact, CommitArtifact, PreviewArtifact, PullRequestArtifact } from '../../bridge.ts';
+import type { CommitArtifact, PreviewArtifact, PullRequestArtifact } from '../../bridge.ts';
 import type { ToolInput } from '../../interfaces/ToolInput.ts';
+import type { ArtifactCheck } from './ArtifactCheck.main.ts';
 
 export class ArtifactReport {
   // What a report that can't be shown is missing, or has wrong, for Claude to fix.
@@ -41,26 +42,26 @@ export class ArtifactReport {
 
   // The artifact Claude reported (input), checked and tidied: a hash in lower case, a
   // title on one line, a pull request's number read from its URL, and a preview's file as
-  // an absolute path to a page. Or what's wrong with it, in words for Claude. Fields that
-  // don't go with its kind are left out.
-  static read(input: unknown): Artifact | string {
-    if (typeof input !== 'object' || input === null || Array.isArray(input)) return ArtifactReport.NOT_AN_OBJECT;
+  // an absolute path to a page. Or what's wrong with it, in words for Claude (see
+  // ArtifactCheck). Fields that don't go with its kind are left out.
+  static read(input: unknown): ArtifactCheck {
+    if (typeof input !== 'object' || input === null || Array.isArray(input)) return { problem: ArtifactReport.NOT_AN_OBJECT };
     // The tool's arguments, as Claude wrote them: each field is checked below before use.
     const fields = input as ToolInput;
     const title = ArtifactReport.line(fields.title, ArtifactReport.TITLE_MAX);
     const branch = ArtifactReport.line(fields.branch, ArtifactReport.NAME_MAX);
     const folder = ArtifactReport.absolutePath(fields.folder);
-    if (fields.folder !== undefined && folder === undefined) return ArtifactReport.NOT_A_FOLDER;
+    if (fields.folder !== undefined && folder === undefined) return { problem: ArtifactReport.NOT_A_FOLDER };
 
     if (fields.kind === 'commit') {
       const sha = typeof fields.sha === 'string' ? fields.sha.trim().toLowerCase() : '';
-      if (!ArtifactReport.SHA.test(sha)) return ArtifactReport.NO_SHA;
+      if (!ArtifactReport.SHA.test(sha)) return { problem: ArtifactReport.NO_SHA };
       const commit: CommitArtifact = { kind: 'commit', sha, ...(title && { title }), ...(branch && { branch }), ...(folder && { folder }) };
-      return commit;
+      return { artifact: commit };
     }
     if (fields.kind === 'pull_request') {
       const url = ArtifactReport.webUrl(fields.url);
-      if (!url) return ArtifactReport.NO_URL;
+      if (!url) return { problem: ArtifactReport.NO_URL };
       const number = ArtifactReport.numberOf(url);
       const base = ArtifactReport.line(fields.base, ArtifactReport.NAME_MAX);
       const pullRequest: PullRequestArtifact = {
@@ -73,15 +74,15 @@ export class ArtifactReport {
         ...(typeof fields.draft === 'boolean' && { draft: fields.draft }),
         ...(folder && { folder }),
       };
-      return pullRequest;
+      return { artifact: pullRequest };
     }
     if (fields.kind === 'preview') {
       const file = ArtifactReport.pageOf(fields.file);
-      if (!file) return ArtifactReport.NO_FILE;
+      if (!file) return { problem: ArtifactReport.NO_FILE };
       const preview: PreviewArtifact = { kind: 'preview', file, ...(title && { title }) };
-      return preview;
+      return { artifact: preview };
     }
-    return ArtifactReport.NO_KIND;
+    return { problem: ArtifactReport.NO_KIND };
   }
 
   // value's first line, without control characters or the spaces around it, truncated to

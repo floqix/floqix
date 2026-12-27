@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Availabilities } from '../../../lib/availability/availabilities.ts';
 import type { ApiCheckResult, DiskCheckResult, HealthCheckResult, HostHealth, MemoryCheckResult } from '../../../lib/bridge.ts';
+import { SetupStepStates } from '../../../lib/setup-step-state/setupStepStates.ts';
 import { HostChecks } from './hostChecks.ts';
 import type { HostCheck } from './interfaces/HostCheck.ts';
 import type { HostListing } from './interfaces/HostListing.ts';
@@ -55,10 +56,10 @@ function unhealthy(results: HealthCheckResult[], unchecked: string[] = []): Host
   return { ...HEALTHY, status: 'unhealthy', results: found };
 }
 
-// What was found of the check named name.
+// What was found of the check named name: its state, by name, and the same in words.
 function found(checks: HostCheck[], name: string) {
   const { state, result } = checks.find((check) => check.name === name) ?? {};
-  return [state, result];
+  return [state?.text, result];
 }
 
 test('everything that is checked of a container is there, in three groups', () => {
@@ -69,7 +70,7 @@ test('everything that is checked of a container is there, in three groups', () =
   const checks = HostChecks.of(CONTAINER, health, SIGNED_IN);
 
   // Then
-  assert.deepEqual(checks.map(({ group, name, state, result }) => [group.name(), name, state, result]), [
+  assert.deepEqual(checks.map(({ group, name, state, result }) => [group.name(), name, state.text, result]), [
     ['Floqix', 'Connection', 'found', 'Connected over SSH'],
     ['Floqix', 'Host server', 'found', 'Version 1.6.7, answering'],
     ['Claude', 'Claude Code', 'found', 'Installed'],
@@ -89,7 +90,7 @@ test('the local machine has no connection, nor its memory checked', () => {
   const checks = HostChecks.of(LOCAL_MACHINE, health);
 
   // Then
-  assert.deepEqual(checks.map(({ name, state, result }) => [name, state, result]), [
+  assert.deepEqual(checks.map(({ name, state, result }) => [name, state.text, result]), [
     ['Host server', 'found', 'Runs as part of Floqix'],
     ['Claude Code', 'found', 'Installed'],
     ['Sign-in', 'found', 'Signed in'],
@@ -108,7 +109,7 @@ test("while the app can't reach a host, its connection failed, for the reason ss
 
   // Then
   const { state, result, why, reconnects } = connection;
-  assert.deepEqual([state, result, why, reconnects, new Set(others.map((check) => check.result))], ['failed', "Can't connect to build-box", OFFLINE.whyOffline, true, new Set(['Not checked'])]);
+  assert.deepEqual([state.text, result, why, reconnects, new Set(others.map((check) => check.result))], ['failed', "Can't connect to build-box", OFFLINE.whyOffline, true, new Set(['Not checked'])]);
 });
 
 test('the container on the local machine is reached through Docker', () => {
@@ -151,7 +152,7 @@ test('until the first checks of a host the app has just reached have ended, they
   const health: HostHealth = { status: 'connecting', failed: [], checking: true, signInRefused: false };
 
   // When
-  const states = HostChecks.of(listing, health, SIGNED_IN).map(({ name, state }) => [name, state]);
+  const states = HostChecks.of(listing, health, SIGNED_IN).map(({ name, state }) => [name, state.text]);
 
   // Then
   const running = ['Claude Code', 'Sign-in', 'Claude API', 'Disk', 'Memory', 'Processes'].map((name) => [name, 'running']);
@@ -164,7 +165,7 @@ test('a host server from before the health checks leaves what it would have chec
   const health: HostHealth = { status: 'unknown', failed: [], checking: false, signInRefused: false };
 
   // When
-  const states = HostChecks.of(listing, health, SIGNED_IN).map(({ name, state }) => [name, state]);
+  const states = HostChecks.of(listing, health, SIGNED_IN).map(({ name, state }) => [name, state.text]);
 
   // Then
   assert.deepEqual(states, [
@@ -234,7 +235,7 @@ test('what the checks of a host say nothing of is not checked, whatever the app 
 
   // Then
   const unchecked = ['Claude Code', 'Sign-in', 'Claude API', 'Disk', 'Memory'];
-  assert.deepEqual(checks.filter(({ state }) => state === 'pending').map(({ name }) => name), unchecked);
+  assert.deepEqual(checks.filter(({ state }) => state === SetupStepStates.PENDING).map(({ name }) => name), unchecked);
 });
 
 test("a sign-in that Anthropic refused in a chat failed, though claude there says it's signed in", () => {
@@ -255,7 +256,7 @@ test('on the local machine, nothing that failed has Reconnect, which it has none
   const refused: HostHealth = { ...HEALTHY, status: 'unhealthy', signInRefused: true };
 
   // When
-  const checks = [signedOut, missing, refused].flatMap((health) => HostChecks.of(LOCAL_MACHINE, health)).filter((check) => check.state === 'failed');
+  const checks = [signedOut, missing, refused].flatMap((health) => HostChecks.of(LOCAL_MACHINE, health)).filter((check) => check.state === SetupStepStates.FAILED);
 
   // Then
   assert.deepEqual(checks.map(({ result, reconnects }) => [result, reconnects]), [['Signed out', undefined], ['Not installed', undefined], ['Refused by Anthropic', undefined]]);
@@ -284,7 +285,7 @@ test('a host with no way to the Claude API says why, and names what to look for 
   const expected: HostCheck = {
     name: 'Claude API',
     group: ClaudeGroup.GROUP,
-    state: 'failed',
+    state: SetupStepStates.FAILED,
     result: "Couldn't connect to api.anthropic.com: ENOTFOUND",
     help: 'Check its internet connection, and any firewall or proxy between it and api.anthropic.com.',
   };
@@ -303,7 +304,7 @@ test('a disk that is almost full says how much is left on it, and how much Claud
   const expected: HostCheck = {
     name: 'Disk',
     group: MachineGroup.GROUP,
-    state: 'failed',
+    state: SetupStepStates.FAILED,
     result: '400 MB free of 64 GB',
     room: { free: 400 * MB, total: 64 * GB },
     help: "Claude needs at least 1 GB free in /home/claude. Free some space on that disk: it's checked again every minute.",
@@ -345,7 +346,7 @@ test('a check that a newer host server runs has a line of its own once it fails'
   const last = HostChecks.of(CONTAINER, health, SIGNED_IN).slice(8);
 
   // Then
-  assert.deepEqual(last, [{ name: 'Gpu', group: MachineGroup.GROUP, state: 'failed', result: 'The GPU no longer answers' }]);
+  assert.deepEqual(last, [{ name: 'Gpu', group: MachineGroup.GROUP, state: SetupStepStates.FAILED, result: 'The GPU no longer answers' }]);
 });
 
 test('a host server says all of its checks, only which fail, or nothing of them, by its age, once it has answered', () => {

@@ -12,7 +12,7 @@
 //
 // Unlike a CSS animation, it must be cancelled once its element goes: it would go on
 // running without one, then on the main thread.
-import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useLayoutEffect, useState, useSyncExternalStore, type RefCallback } from 'react';
 import type { LoopTiming } from './interfaces/LoopTiming';
 
 export class LoopAnimation {
@@ -30,18 +30,18 @@ export class LoopAnimation {
   // element shows as its CSS leaves it. Started before the window paints, as a CSS
   // animation would be.
   //
-  // The ref only keeps the element; the animation follows it and active. So it works the
-  // same through a component that passes a ref on and calls it only as its element comes
-  // and goes, such as motion's.
+  // The ref only keeps the element, or none once React takes it out; the animation follows
+  // it and active. So it works the same through a component that passes a ref on and calls
+  // it only as its element comes and goes, such as motion's.
   static useLoopAnimation<T extends Element>(keyframes: Keyframe[], { duration, delay = 0, pseudoElement }: LoopTiming, active = true) {
     const reduceMotion = useSyncExternalStore(LoopAnimation.watchReducedMotion, LoopAnimation.reducesMotion);
-    const [element, setElement] = useState<T | null>(null);
+    const [element, setElement] = useState<T>();
     useLayoutEffect(() => {
       if (!element || !active || reduceMotion) return undefined;
       const animation = element.animate(keyframes, { duration, delay, pseudoElement, iterations: Infinity });
       return () => animation.cancel();
     }, [element, active, reduceMotion, keyframes, duration, delay, pseudoElement]);
-    return setElement;
+    return useCallback<RefCallback<T>>((shown) => setElement(shown ?? undefined), []);
   }
 
   // A ref for a spinner, which turns it once a second, at an even pace, as Tailwind's

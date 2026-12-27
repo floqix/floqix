@@ -5,7 +5,7 @@ import { StreamMessageInput } from '../streamMessageInput.main.ts';
 export class ApiRetryMessageInput extends StreamMessageInput {
   // Whether the API answered the request, with error, rather than nothing having come from it.
   readonly answered: boolean;
-  readonly error: string | undefined;
+  readonly error?: string;
   // From 1, which it also is when claude doesn't say.
   readonly attempt: number;
 
