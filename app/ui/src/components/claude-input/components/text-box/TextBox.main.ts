@@ -44,10 +44,10 @@ Bridge.handle('speech:transcribe', async (_event, samples) => speechRecognizer.t
 
 // The slash commands the chat of the tab with the ID tabId has, for its menu (see
 // TabClaudeManager.commandsOf), working in folder, on the host with the ID hostId, or the local
-// machine when it's left out. A host the app doesn't know has none.
+// machine when it's left out. On a host the app doesn't know, no claude could say.
 Bridge.handle('claude:slash-commands', async (_event, tabId, folder, hostId) => {
   const host = hostId === undefined ? undefined : HostClients.of(hostId);
-  if (hostId !== undefined && !host) return [];
+  if (hostId !== undefined && !host) return {};
   return TabClaudeManager.commandsOf(tabId, folder, host);
 });
 
