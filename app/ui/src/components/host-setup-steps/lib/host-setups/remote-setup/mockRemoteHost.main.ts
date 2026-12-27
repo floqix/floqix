@@ -11,8 +11,10 @@
 // the name of one of the UNPAIRED in it, such as lab-port-in-use, never pairs, for that reason.
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { PairingRequest } from '../../../../../lib/bridge.ts';
+import { SshTarget } from '../../../../../lib/host-target/sshTarget.ts';
 import { HostLine } from '../../../../../lib/hostLine.ts';
 import { MockEvents } from '../../../../../lib/mockEvents.main.ts';
+import { OutsideEvents } from '../../../../../lib/outside-event/outsideEvents.main.ts';
 import { MockHosts } from '../../../../../lib/mockHosts.main.ts';
 import { Ssh } from '../../../../../lib/ssh/ssh.main.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
@@ -62,7 +64,7 @@ export class MockRemoteHost implements SetupHost {
     if (this.request.address.endsWith('.invalid')) return new UnresolvedHostname();
     if (this.request.address.startsWith('192.0.2.')) return new NoAnswer();
     if (this.knownLine() !== undefined) return new OpenPort();
-    return MockEvents.hasHappened('command-ran', this.began, MockRemoteHost.COMMAND_MS) ? new OpenPort() : new ClosedPort();
+    return MockEvents.hasHappened(OutsideEvents.COMMAND_RAN, this.began, MockRemoteHost.COMMAND_MS) ? new OpenPort() : new ClosedPort();
   }
 
   async reconnect(signal: AbortSignal): Promise<ConnectOutcome> {
@@ -77,7 +79,7 @@ export class MockRemoteHost implements SetupHost {
     const { kind, address, port } = this.request;
     if (MockHosts.fails(address)) return new FailedOutcome(SetupProblems.newer(kind, address));
     for (const [name, outcome] of MockRemoteHost.UNPAIRED) if (address.includes(name)) return outcome;
-    const reach = HostLine.lineOf({ kind: 'ssh', user: Ssh.USER, addresses: [{ host: address, port }], hostKey: MockRemoteHost.KEY });
+    const reach = HostLine.lineOf(new SshTarget(Ssh.USER, [{ host: address, port }], MockRemoteHost.KEY));
     MockHosts.reached(reach);
     return new PairedOutcome(reach, MockRemoteHost.USER);
   }

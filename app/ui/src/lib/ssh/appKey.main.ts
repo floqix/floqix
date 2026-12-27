@@ -18,7 +18,7 @@ export class AppKey {
   private static readonly COMMENT = 'floqix-app';
 
   // The key being generated, so two asking at once share one.
-  private static generating: Promise<string> | undefined;
+  private static generating?: Promise<string>;
 
   // The app's ssh folder, in its data folder (folder).
   static folderIn(folder: string) {

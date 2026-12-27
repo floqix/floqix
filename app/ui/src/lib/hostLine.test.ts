@@ -3,23 +3,25 @@
 // host. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HostLine, type HostTarget } from './hostLine.ts';
-import type { SshTarget } from './interfaces/SshTarget.ts';
+import type { HostTarget } from './host-target/hostTarget.ts';
+import { LocalMachineTarget } from './host-target/localMachineTarget.ts';
+import { NoTarget } from './host-target/noTarget.ts';
+import { SshTarget } from './host-target/sshTarget.ts';
+import { HostLine } from './hostLine.ts';
 
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X';
 
 // The host that `ubuntu@192.168.1.20,203.0.113.7 ${KEY}` says to reach, as read() reads
 // it (see "takes an address without a port as on SSH's own").
 function twoAddresses(): SshTarget {
-  return {
-    kind: 'ssh',
-    user: 'ubuntu',
-    addresses: [
+  return new SshTarget(
+    'ubuntu',
+    [
       { host: '192.168.1.20', port: 22 },
       { host: '203.0.113.7', port: 22 },
     ],
-    hostKey: KEY,
-  };
+    KEY,
+  );
 }
 
 test('reads localhost, 127.0.0.1 and ::1 as the container on the local machine', () => {
@@ -30,7 +32,7 @@ test('reads localhost, 127.0.0.1 and ::1 as the container on the local machine',
   const targets = texts.map((text) => HostLine.read(text));
 
   // Then
-  const local = { kind: 'local' };
+  const local = new LocalMachineTarget();
   assert.deepEqual(targets, [local, local, local, local]);
 });
 
@@ -53,15 +55,14 @@ test("reads a container's line: the user, its addresses, each on the container's
   const target = HostLine.read(line);
 
   // Then
-  const expected = {
-    kind: 'ssh',
-    user: 'claude',
-    addresses: [
+  const expected = new SshTarget(
+    'claude',
+    [
       { host: 'DESKTOP-4F2K9QZ', port: 2222 },
       { host: '203.0.113.7', port: 2222 },
     ],
-    hostKey: KEY,
-  };
+    KEY,
+  );
   assert.deepEqual(target, expected);
 });
 
@@ -73,15 +74,14 @@ test("takes an address without a port as on SSH's own", () => {
   const target = HostLine.read(line);
 
   // Then
-  const expected = {
-    kind: 'ssh',
-    user: 'ubuntu',
-    addresses: [
+  const expected = new SshTarget(
+    'ubuntu',
+    [
       { host: '192.168.1.20', port: 22 },
       { host: '203.0.113.7', port: 22 },
     ],
-    hostKey: KEY,
-  };
+    KEY,
+  );
   assert.deepEqual(target, expected);
 });
 
@@ -93,7 +93,7 @@ test('passes over an empty address, as when an older container found no address 
   const target = HostLine.read(line);
 
   // Then
-  const expected = { kind: 'ssh', user: 'pedrum', addresses: [{ host: '192.168.1.20', port: 22 }], hostKey: KEY };
+  const expected = new SshTarget('pedrum', [{ host: '192.168.1.20', port: 22 }], KEY);
   assert.deepEqual(target, expected);
 });
 
@@ -105,17 +105,16 @@ test('takes a port after an address, and IPv6 addresses bare or in brackets', ()
   const target = HostLine.read(line);
 
   // Then
-  const expected = {
-    kind: 'ssh',
-    user: 'tester',
-    addresses: [
+  const expected = new SshTarget(
+    'tester',
+    [
       { host: '127.0.0.1', port: 2222 },
       { host: 'fe80::1', port: 2200 },
       { host: 'fe80::2', port: 22 },
       { host: 'build-box.local', port: 22 },
     ],
-    hostKey: KEY,
-  };
+    KEY,
+  );
   assert.deepEqual(target, expected);
 });
 
@@ -123,17 +122,16 @@ test("writes a host's known_hosts line as ssh does: an address alone on SSH's po
   // Given
   // The host that the line in "takes a port after an address, and IPv6 addresses bare or
   // in brackets" says to reach.
-  const target: SshTarget = {
-    kind: 'ssh',
-    user: 'tester',
-    addresses: [
+  const target = new SshTarget(
+    'tester',
+    [
       { host: '127.0.0.1', port: 2222 },
       { host: 'fe80::1', port: 2200 },
       { host: 'fe80::2', port: 22 },
       { host: 'build-box.local', port: 22 },
     ],
-    hostKey: KEY,
-  };
+    KEY,
+  );
 
   // When
   const line = HostLine.knownHostsLine(target);
@@ -145,14 +143,14 @@ test("writes a host's known_hosts line as ssh does: an address alone on SSH's po
 test('says what is missing or wrong', () => {
   // Given
   // A line, and what's wrong with it.
-  const cases: [string, HostTarget | { problem: string }][] = [
-    ['', { problem: "It doesn't have an SSH key after the address." }],
-    ['ubuntu@203.0.113.7', { problem: "It doesn't have an SSH key after the address." }],
-    [`203.0.113.7 ${KEY}`, { problem: "It doesn't have a user to log in as before the address." }],
-    [`ubuntu@ ${KEY}`, { problem: "It doesn't have an address after the user." }],
-    [`ubuntu@203.0.113.7:99999 ${KEY}`, { problem: "203.0.113.7:99999 isn't an address." }],
-    ['ubuntu@203.0.113.7 ssh-ed25519 not-base64!', { problem: "It doesn't have an SSH key after the address." }],
-    [`ubuntu@203.0.113.7 ${KEY} extra`, { problem: "It doesn't have an SSH key after the address." }],
+  const cases: [string, HostTarget][] = [
+    ['', new NoTarget("It doesn't have an SSH key after the address.")],
+    ['ubuntu@203.0.113.7', new NoTarget("It doesn't have an SSH key after the address.")],
+    [`203.0.113.7 ${KEY}`, new NoTarget("It doesn't have a user to log in as before the address.")],
+    [`ubuntu@ ${KEY}`, new NoTarget("It doesn't have an address after the user.")],
+    [`ubuntu@203.0.113.7:99999 ${KEY}`, new NoTarget("203.0.113.7:99999 isn't an address.")],
+    ['ubuntu@203.0.113.7 ssh-ed25519 not-base64!', new NoTarget("It doesn't have an SSH key after the address.")],
+    [`ubuntu@203.0.113.7 ${KEY} extra`, new NoTarget("It doesn't have an SSH key after the address.")],
   ];
 
   // When
@@ -165,10 +163,10 @@ test('says what is missing or wrong', () => {
 test('never hands ssh a user or an address that it would take for an option', () => {
   // Given
   // A line, and what's wrong with it.
-  const cases: [string, HostTarget | { problem: string }][] = [
-    [`-oProxyCommand=calc@203.0.113.7 ${KEY}`, { problem: "It doesn't have a user to log in as before the address." }],
-    [`ubuntu@-oProxyCommand=calc ${KEY}`, { problem: "-oProxyCommand=calc isn't an address." }],
-    [`ubu;ntu@203.0.113.7 ${KEY}`, { problem: "It doesn't have a user to log in as before the address." }],
+  const cases: [string, HostTarget][] = [
+    [`-oProxyCommand=calc@203.0.113.7 ${KEY}`, new NoTarget("It doesn't have a user to log in as before the address.")],
+    [`ubuntu@-oProxyCommand=calc ${KEY}`, new NoTarget("-oProxyCommand=calc isn't an address.")],
+    [`ubu;ntu@203.0.113.7 ${KEY}`, new NoTarget("It doesn't have a user to log in as before the address.")],
   ];
 
   // When
@@ -269,15 +267,14 @@ test('takes a port from 1 to 65535, in digits alone', () => {
 
 test('writes the line that reaches a host as it reads one, with an IPv6 address in brackets', () => {
   // Given
-  const target: SshTarget = {
-    kind: 'ssh',
-    user: 'claude',
-    addresses: [
+  const target = new SshTarget(
+    'claude',
+    [
       { host: 'my-pc', port: 2222 },
       { host: '2001:db8::7', port: 2223 },
     ],
-    hostKey: KEY,
-  };
+    KEY,
+  );
 
   // When
   const line = HostLine.lineOf(target);

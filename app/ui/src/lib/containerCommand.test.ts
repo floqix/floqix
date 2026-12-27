@@ -4,6 +4,7 @@
 // setup itself, as the command does.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { CommandSystems } from './command-system/commandSystems.ts';
 import { HostLine } from './hostLine.ts';
 import { ContainerCommand } from './containerCommand.ts';
 
@@ -16,7 +17,7 @@ test("on macOS and Windows, one command pipes the code to setup, from the latest
   const port = HostLine.DEFAULT_PORT;
 
   // When
-  const command = ContainerCommand.of('desktop', KEY, CODE, port);
+  const command = ContainerCommand.of(CommandSystems.DESKTOP, KEY, CODE, port);
 
   // Then
   assert.equal(command, `echo ${CODE} | docker run -i --rm --pull always -u root -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/floqix/floqix setup "${KEY}"`);
@@ -27,7 +28,7 @@ test('on Linux, it installs Docker first when it is missing, and runs it with su
   const port = HostLine.DEFAULT_PORT;
 
   // When
-  const command = ContainerCommand.of('linux', KEY, CODE, port);
+  const command = ContainerCommand.of(CommandSystems.LINUX, KEY, CODE, port);
 
   // Then
   const expected = `command -v docker >/dev/null || curl -fsSL https://get.docker.com | sudo sh; echo ${CODE} | sudo docker run -i --rm --pull always -u root -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/floqix/floqix setup "${KEY}"`;
@@ -39,7 +40,7 @@ test("it says the port only when it isn't 2222, which setup publishes the contai
   const ports = [HostLine.DEFAULT_PORT, 2223];
 
   // When
-  const said = ports.map((port) => /-e FLOQIX_PORT=\d+/.exec(ContainerCommand.of('desktop', KEY, CODE, port))?.[0]);
+  const said = ports.map((port) => /-e FLOQIX_PORT=\d+/.exec(ContainerCommand.of(CommandSystems.DESKTOP, KEY, CODE, port))?.[0]);
 
   // Then
   assert.deepEqual(said, [undefined, '-e FLOQIX_PORT=2223']);
@@ -47,7 +48,7 @@ test("it says the port only when it isn't 2222, which setup publishes the contai
 
 test('each has no line break, tab or other control character, which terminals stop to ask about', () => {
   // Given
-  const systems = ContainerCommand.SYSTEMS.map((system) => system.value);
+  const systems = CommandSystems.ALL;
 
   // When
   const commands = systems.map((system) => ContainerCommand.of(system, KEY, CODE, 65535));
@@ -58,7 +59,7 @@ test('each has no line break, tab or other control character, which terminals st
 
 test("neither changes the host's own system: no SSH server, keys or rules of its own", () => {
   // Given
-  const systems = ContainerCommand.SYSTEMS.map((system) => system.value);
+  const systems = CommandSystems.ALL;
 
   // When
   const commands = systems.map((system) => ContainerCommand.of(system, KEY, CODE, HostLine.DEFAULT_PORT));

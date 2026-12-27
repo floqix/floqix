@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import type { Host } from '../../../../lib/bridge.ts';
 import { ChangeNotifier } from '../../../../lib/changeNotifier.ts';
+import { SshTarget } from '../../../../lib/host-target/sshTarget.ts';
 import { HostLine } from '../../../../lib/hostLine.ts';
 import { PairingCode } from '../../../../lib/pairingCode.ts';
 import type { HostSetupView } from '../HostSetupView.ts';
@@ -184,7 +185,7 @@ export class HostSetupRun {
   // the app last reached through the host's own SSH server, as the command sets up another.
   private static portOf(kind: string, known?: Host) {
     const target = HostLine.read(known?.reach ?? '');
-    if ('problem' in target || target.kind === 'local') return HostLine.DEFAULT_PORT;
+    if (!(target instanceof SshTarget)) return HostLine.DEFAULT_PORT;
     const { port } = target.addresses.find((each) => each.host === known?.address) ?? target.addresses[0] ?? { port: HostLine.DEFAULT_PORT };
     return kind === 'ssh-host' && port < SshHostCommand.LOWEST_PORT ? HostLine.DEFAULT_PORT : port;
   }

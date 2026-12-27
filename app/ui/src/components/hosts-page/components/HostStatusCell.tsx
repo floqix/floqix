@@ -1,5 +1,4 @@
-import type { Availability } from '@/lib/host-availability/availabilityStatus';
-import { HostAvailability } from '@/lib/host-availability/hostAvailability';
+import type { Availability } from '@/lib/availability/availability';
 
 // How a host is (status), in the Hosts page's table and at the top of the host's own page: a dot
 // and its word, as a colour alone would be lost on some, which the user picked in a design review
@@ -13,7 +12,7 @@ interface HostStatusCellProps {
 }
 
 export function HostStatusCell({ name, status, onReconnect }: HostStatusCellProps) {
-  const { words, dot } = HostAvailability.labelOf(status);
+  const { words, dot } = status;
 
   function handleReconnect() {
     onReconnect?.();

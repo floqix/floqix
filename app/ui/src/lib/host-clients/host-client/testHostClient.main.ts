@@ -19,7 +19,7 @@ export class TestHostClient extends HostClient {
 
   // The app's client of host, offline until it connects (see connect). Each time it does, open
   // gives what joins it to the host server there, or fails, as a host that can't be reached.
-  constructor(open: () => ConnectCommand | Promise<ConnectCommand>, host = TestHostClient.CONTAINER) {
+  constructor(open: () => Promise<ConnectCommand>, host = TestHostClient.CONTAINER) {
     const kind = host === HostConnection.LOCAL_MACHINE ? 'local-machine' : host.linux ? 'ssh-host' : 'container';
     const toHost = new HostConnection(host, async () => HostServerConnection.open(await open(), kind), new HostProcessNames('0123abcd'));
     super(toHost);

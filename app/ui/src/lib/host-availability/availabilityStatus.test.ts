@@ -2,6 +2,7 @@
 // runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Availabilities } from '../availability/availabilities.ts';
 import { AvailabilityStatus } from './availabilityStatus.ts';
 
 test('a host the app is connected to is as it says it is', () => {
@@ -12,7 +13,7 @@ test('a host the app is connected to is as it says it is', () => {
   const statuses = healths.map((health) => AvailabilityStatus.of('connected', true, health));
 
   // Then
-  assert.deepEqual(statuses, ['healthy', 'unhealthy']);
+  assert.deepEqual(statuses, [Availabilities.HEALTHY, Availabilities.UNHEALTHY]);
 });
 
 test("a host the app isn't connected to is offline, or connecting, whatever it said before", () => {
@@ -23,7 +24,7 @@ test("a host the app isn't connected to is offline, or connecting, whatever it s
   const statuses = connections.map((connection) => AvailabilityStatus.of(connection, true, 'healthy'));
 
   // Then
-  assert.deepEqual(statuses, ['offline', 'connecting']);
+  assert.deepEqual(statuses, [Availabilities.OFFLINE, Availabilities.CONNECTING]);
 });
 
 test("a host the app has just connected to is checking, until it has said how it is", () => {
@@ -35,7 +36,7 @@ test("a host the app has just connected to is checking, until it has said how it
   const statuses = healths.map((health) => AvailabilityStatus.of('connected', true, health));
 
   // Then
-  assert.deepEqual(statuses, ['checking', 'checking', 'checking']);
+  assert.deepEqual(statuses, [Availabilities.CHECKING, Availabilities.CHECKING, Availabilities.CHECKING]);
 });
 
 test("a host whose host server can't say how it is is connected while Claude can work there, and unhealthy while it can't", () => {
@@ -46,7 +47,7 @@ test("a host whose host server can't say how it is is connected while Claude can
   const statuses = canWork.map((each) => AvailabilityStatus.of('connected', each, 'unknown'));
 
   // Then
-  assert.deepEqual(statuses, ['connected', 'unhealthy']);
+  assert.deepEqual(statuses, [Availabilities.CONNECTED, Availabilities.UNHEALTHY]);
 });
 
 test("a host that says it's healthy is, though Claude's sign-in there was last found not to work", () => {
@@ -57,7 +58,7 @@ test("a host that says it's healthy is, though Claude's sign-in there was last f
   const status = AvailabilityStatus.of('connected', canWork, 'healthy');
 
   // Then
-  assert.equal(status, 'healthy');
+  assert.equal(status, Availabilities.HEALTHY);
 });
 
 test('the local machine is as it says it is, and checking until it has said so', () => {
@@ -68,5 +69,5 @@ test('the local machine is as it says it is, and checking until it has said so',
   const statuses = healths.map((health) => AvailabilityStatus.ofLocalMachine(health));
 
   // Then
-  assert.deepEqual(statuses, ['healthy', 'unhealthy', 'offline', 'checking', 'checking']);
+  assert.deepEqual(statuses, [Availabilities.HEALTHY, Availabilities.UNHEALTHY, Availabilities.OFFLINE, Availabilities.CHECKING, Availabilities.CHECKING]);
 });

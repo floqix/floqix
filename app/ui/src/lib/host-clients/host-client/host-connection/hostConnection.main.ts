@@ -40,20 +40,20 @@ export class HostConnection {
   private readonly statusListeners = new Set<(status: string) => void>();
   private readonly unreachedListeners = new Set<() => void>();
   // The connection, while the app has one.
-  private server: HostServerConnection | undefined;
+  private server?: HostServerConnection;
   // Whether an attempt to reach the host is under way, and whether you asked for it.
   private trying = false;
   private asked = false;
   // The next attempt, while one waits its time.
-  private retry: ReturnType<typeof setTimeout> | undefined;
+  private retry?: ReturnType<typeof setTimeout>;
   // Set once the app no longer has the host (see close).
   private closed = false;
   // The status last told (see onStatus).
   private told = 'offline';
   // When the connection last dropped, until the app has another (see offlineSince).
-  private droppedAt: number | undefined;
+  private droppedAt?: number;
   // Why the last attempt to reach the host failed, until the app connects (see whyOffline).
-  private failure: string | undefined;
+  private failure?: string;
   // What the host server said of itself, its version and whether it can update itself, as the
   // app last connected, until it has.
   private said?: HostServerVersion;
@@ -82,14 +82,14 @@ export class HostConnection {
   // Since when the app can't reach the host: when its connection to it dropped, or the host
   // moved, as a Date.now() time. It's undefined while the app has a connection, and until it
   // has had one.
-  offlineSince(): number | undefined {
+  offlineSince() {
     return this.droppedAt;
   }
 
   // Why the app couldn't reach the host the last time it tried, in the words of what kept it
   // from doing so, such as ssh's. It's undefined while the app has a connection, and until an
   // attempt has failed.
-  whyOffline(): string | undefined {
+  whyOffline() {
     return this.failure;
   }
 

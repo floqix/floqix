@@ -1,11 +1,7 @@
-import type { SshTarget } from './interfaces/SshTarget.ts';
-
-// How the app reaches a host, from the line that says it (see HostLine): the app's
-// container on the local machine (local), which it reaches through docker itself; or a host
-// it reaches over SSH (ssh), as user, at the first of its addresses that answers, each on
-// its port, trusting only its host key (hostKey, its type and then its key, as "ssh-ed25519
-// AAAA…").
-export type HostTarget = { kind: 'local' } | SshTarget;
+import type { HostTarget } from './host-target/hostTarget.ts';
+import { LocalMachineTarget } from './host-target/localMachineTarget.ts';
+import { NoTarget } from './host-target/noTarget.ts';
+import { SshTarget } from './host-target/sshTarget.ts';
 
 // The text that says how to reach a host, which the app keeps as the host's reach, read
 // into a HostTarget: localhost (or 127.0.0.1, or ::1) for the app's container on the local
@@ -45,24 +41,24 @@ export class HostLine {
   private static readonly KEY_TYPE = /^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com)$/;
   private static readonly KEY = /^[A-Za-z0-9+/]+={0,3}$/;
 
-  // What text says how to reach, or what's wrong with it.
-  static read(text: string): HostTarget | { problem: string } {
+  // What text says how to reach, or what's wrong with it (see NoTarget).
+  static read(text: string): HostTarget {
     const trimmed = text.trim();
-    if (HostLine.isLocalMachine(trimmed)) return { kind: 'local' };
+    if (HostLine.isLocalMachine(trimmed)) return new LocalMachineTarget();
     const [where = '', keyType = '', key = '', ...rest] = trimmed.split(/\s+/);
-    if (rest.length > 0 || !HostLine.KEY_TYPE.test(keyType) || !HostLine.KEY.test(key)) return { problem: "It doesn't have an SSH key after the address." };
+    if (rest.length > 0 || !HostLine.KEY_TYPE.test(keyType) || !HostLine.KEY.test(key)) return new NoTarget("It doesn't have an SSH key after the address.");
     const at = where.lastIndexOf('@');
     const user = where.slice(0, at);
-    if (at < 1 || !HostLine.USER.test(user)) return { problem: "It doesn't have a user to log in as before the address." };
+    if (at < 1 || !HostLine.USER.test(user)) return new NoTarget("It doesn't have a user to log in as before the address.");
     const addresses = [];
     for (const each of where.slice(at + 1).split(',')) {
       if (!each) continue;
       const address = HostLine.address(each);
-      if (!address) return { problem: `${each} isn't an address.` };
+      if (!address) return new NoTarget(`${each} isn't an address.`);
       addresses.push(address);
     }
-    if (addresses.length === 0) return { problem: "It doesn't have an address after the user." };
-    return { kind: 'ssh', user, addresses, hostKey: `${keyType} ${key}` };
+    if (addresses.length === 0) return new NoTarget("It doesn't have an address after the user.");
+    return new SshTarget(user, addresses, `${keyType} ${key}`);
   }
 
   // text as the address of a host alone, as Add a container takes it: a hostname or an IPv4
@@ -101,8 +97,7 @@ export class HostLine {
   static reachSame(line: string, other: string) {
     const one = HostLine.read(line);
     const two = HostLine.read(other);
-    if ('problem' in one || 'problem' in two) return false;
-    if (one.kind === 'local' || two.kind === 'local') return one.kind === two.kind;
+    if (one instanceof LocalMachineTarget || two instanceof LocalMachineTarget) return one instanceof LocalMachineTarget && two instanceof LocalMachineTarget;
     return one.addresses.some((each) => two.addresses.some((its) => its.host.toLowerCase() === each.host.toLowerCase() && its.port === each.port));
   }
 
@@ -111,8 +106,7 @@ export class HostLine {
   // on the usual port.
   static isAt(line: string, address: string, port: number) {
     const target = HostLine.read(line);
-    if ('problem' in target) return false;
-    if (target.kind === 'local') return HostLine.isLocalMachine(address) && port === HostLine.DEFAULT_PORT;
+    if (target instanceof LocalMachineTarget) return HostLine.isLocalMachine(address) && port === HostLine.DEFAULT_PORT;
     return target.addresses.some((each) => each.host.toLowerCase() === address.toLowerCase() && each.port === port);
   }
 
@@ -131,7 +125,7 @@ export class HostLine {
 
   // An address, as host, host:port, [ipv6] or [ipv6]:port, or a bare IPv6 address, or
   // null when it's none of these.
-  private static address(text: string): { host: string; port: number } | null {
+  private static address(text: string) {
     const bracketed = /^\[([^\]]+)\](?::(\d+))?$/.exec(text);
     if (bracketed) {
       const [, host = '', port] = bracketed;

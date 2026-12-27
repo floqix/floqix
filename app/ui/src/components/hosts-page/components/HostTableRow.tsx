@@ -1,4 +1,5 @@
 import { useEffect, useRef, type createRef, type MouseEvent } from 'react';
+import { Availabilities } from '@/lib/availability/availabilities';
 import type { HostListing } from '../lib/interfaces/HostListing';
 import { HostActionsMenu } from './HostActionsMenu';
 import { HostIcon } from './HostIcon';
@@ -84,7 +85,7 @@ export function HostTableRow({ listing, reconnects, returned, onOpen, onReconnec
         <HostVersionCell listing={listing} onUpdate={handleUpdate} />
       </td>
       <td className="overflow-hidden pl-1.5 @max-lg:invisible">
-        {status === 'offline' ? <span className="text-small text-passive">–</span> : <SessionCounts sessions={sessions} />}
+        {status === Availabilities.OFFLINE ? <span className="text-small text-passive">–</span> : <SessionCounts sessions={sessions} />}
       </td>
       <td>
         <span className="flex justify-center">

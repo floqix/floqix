@@ -1,5 +1,5 @@
 import type { Host, HostServerVersion, Project, Tab } from '../../../../lib/bridge.ts';
-import type { Availability } from '../../../../lib/host-availability/availabilityStatus.ts';
+import type { Availability } from '../../../../lib/availability/availability.ts';
 import type { ListingKind } from '../listing-kind/listingKind.ts';
 
 // A row of the Hosts page's table: the local machine, which has no host, or one of the hosts
