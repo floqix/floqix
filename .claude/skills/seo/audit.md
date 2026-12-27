@@ -2,6 +2,11 @@
 
 Where Floqix stands in search, and what's left to do. Newest check first. Update it whenever you change something in [SKILL.md](SKILL.md)'s lists, or run the assistant panel.
 
+## 27 December 2026, IndexNow
+
+- Added IndexNow, once merged and published: the key file at floqix.com's root, and after each deploy, a submission of the pages it changed (see "IndexNow" in `site/CLAUDE.md`). The pages as they were before weren't submitted, as IndexNow asks.
+- The user said they use Bing Webmaster Tools. Whether floqix.com is verified there, and its sitemap submitted, is still to be checked: item 3 of the list below.
+
 ## 27 December 2026, later
 
 - Added, once merged and published: `robots.txt`; `sitemap.xml`, with the release notes dated by the newest version; a canonical link on each page; `WebSite` and `SoftwareApplication` markup on the home page, with `softwareVersion` and `releaseNotes`; and the release notes at `/releases/`, with an Atom feed (see "Release notes" in `site/CLAUDE.md`). No `Organization` markup yet.
