@@ -42,13 +42,13 @@ export class CustomizationReplies {
   // Code's own commands or MCP servers' prompts, so only those are skills here.
   static customizations(start: InitializeReply, settings?: SettingsReply, reported?: ClaudeMcpServer[], loaded?: PluginsReply): TaskCustomizations {
     const skills = SlashCommandReplies.commandsOf(start.commands).filter(({ kind }) => kind === 'skill' || kind === 'plugin');
-    const plugins = CustomizationReplies.projectPlugins(loaded, CustomizationReplies.enabledPlugins(settings));
+    const plugins = CustomizationReplies.projectPlugins(CustomizationReplies.enabledPlugins(settings), loaded);
     const mcpServers = CustomizationReplies.projectMcpServers(reported ?? [], plugins);
     return { skills, project: { skills: CustomizationReplies.projectSkills(start, skills, plugins), mcpServers, plugins } };
   }
 
   // The plugins that loaded, of those with the IDs enabled.
-  private static projectPlugins(loaded: PluginsReply | undefined, enabled: string[]): ProjectPlugin[] {
+  private static projectPlugins(enabled: string[], loaded?: PluginsReply): ProjectPlugin[] {
     const plugins = CustomizationReplies.objectsIn(loaded?.plugins).flatMap(({ name, source }) =>
       typeof name === 'string' && typeof source === 'string' && enabled.includes(source) ? [{ name, marketplace: source.slice(source.lastIndexOf('@') + 1) }] : [],
     );
