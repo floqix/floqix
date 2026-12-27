@@ -33,7 +33,7 @@ export class InstallSteps {
 
   // The steps for a host's sign-in (state), for a component that follows it as it goes, which
   // remembers that it saw an install, so its steps stay done once it has finished.
-  static useInstallSteps(state: SignInState | undefined): SetupStep[] {
+  static useInstallSteps(state?: SignInState): SetupStep[] {
     const [ran, setRan] = useState(false);
 
     useEffect(() => {
