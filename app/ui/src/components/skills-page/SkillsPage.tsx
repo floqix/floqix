@@ -79,10 +79,10 @@ function removalWords(skill: Skill) {
 // with the app can't be removed.
 //
 // Plugins: the plugins installed in Claude Code, which claude says as the page opens, each
-// enabled or disabled (PluginList, see PluginLists), with those built into Claude Code
-// folded away as the system skills are. A click on one opens its details beside the list
-// (PluginDetails), whose Disable or Enable has Claude Code load it or not from now on, and
-// whose Uninstall asks first (UninstallPluginDialog), and then uninstalls it from Claude
+// enabled, disabled or failed (PluginList, see PluginLists), with those built into Claude
+// Code folded away as the system skills are. A click on one opens its details beside the
+// list (PluginDetails), whose Disable or Enable has Claude Code load it or not from now on,
+// and whose Uninstall asks first (UninstallPluginDialog), and then uninstalls it from Claude
 // Code. One built in can't be uninstalled, and one your organization manages can't be
 // changed.
 //
@@ -125,7 +125,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   const [reading, setReading] = useState<{ section?: string }>();
   const readButton = useRef<HTMLButtonElement>(null);
   const [selectedServerKey, setSelectedServerKey] = useState<string>();
-  const [selectedPluginId, setSelectedPluginId] = useState<string>();
+  const [selectedPluginKey, setSelectedPluginKey] = useState<string>();
   // The folder being searched, with an ID of its own, so each search starts afresh
   // (searchIdSource), and whether its dialog is open.
   const searchIdSource = IdSource.useIdSource();
@@ -161,7 +161,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   const pluginsShown = PluginLists.matching(plugins.yours() ?? [], query);
   const builtInPluginsShown = PluginLists.matching(plugins.builtIn(), query);
   const selectedPlugin =
-    tab === 'plugins' ? [...pluginsShown, ...(builtInPluginsOpen ? builtInPluginsShown : [])].find((plugin) => plugin.id === selectedPluginId) : undefined;
+    tab === 'plugins' ? [...pluginsShown, ...(builtInPluginsOpen ? builtInPluginsShown : [])].find((plugin) => PluginLists.keyOf(plugin) === selectedPluginKey) : undefined;
 
   async function chooseFolder() {
     const { folder } = await window.skills.chooseFolder();
@@ -253,7 +253,8 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   }
 
   function handleSelectPlugin(plugin: Plugin) {
-    setSelectedPluginId(plugin.id === selectedPlugin?.id ? undefined : plugin.id);
+    const key = PluginLists.keyOf(plugin);
+    setSelectedPluginKey(selectedPlugin && PluginLists.keyOf(selectedPlugin) === key ? undefined : key);
   }
 
   function handlePluginEnabledChange(plugin: Plugin, enabled: boolean) {
@@ -269,7 +270,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   // it's done.
   async function handleUninstallPlugin(plugin: Plugin) {
     const change = await plugins.uninstall(plugin);
-    if (!change.problem) setSelectedPluginId(undefined);
+    if (!change.problem) setSelectedPluginKey(undefined);
     return change;
   }
 
@@ -375,7 +376,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
                   builtIn={plugins.builtIn()}
                   problem={plugins.problem()}
                   query={query}
-                  selectedId={selectedPlugin?.id}
+                  selectedKey={selectedPlugin ? PluginLists.keyOf(selectedPlugin) : undefined}
                   builtInOpen={builtInPluginsOpen}
                   onBuiltInOpenChange={setBuiltInPluginsOpen}
                   onSelect={handleSelectPlugin}
@@ -412,12 +413,12 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
         )}
         {selectedPlugin && (
           <PluginDetails
-            key={selectedPlugin.id}
+            key={PluginLists.keyOf(selectedPlugin)}
             plugin={selectedPlugin}
             covering={tooNarrow}
             onEnabledChange={(enabled) => handlePluginEnabledChange(selectedPlugin, enabled)}
             onUninstall={() => handleUninstallPluginClick(selectedPlugin)}
-            onClose={() => setSelectedPluginId(undefined)}
+            onClose={() => setSelectedPluginKey(undefined)}
           />
         )}
         {folderSearch && (

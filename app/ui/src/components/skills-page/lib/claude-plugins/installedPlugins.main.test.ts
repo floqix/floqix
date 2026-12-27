@@ -10,6 +10,9 @@ import { InstalledPlugins } from './installedPlugins.main.ts';
 
 const NOTHING: PluginContents = { skills: [], commands: [], agents: [], mcpServers: [], hooks: false };
 
+// The folder claude is asked in, where what's there doesn't matter.
+const HOME = path.join(os.tmpdir(), 'home');
+
 // What a plugin gives Claude, for tests where that doesn't matter.
 function nothing() {
   return NOTHING;
@@ -35,7 +38,7 @@ test("a plugin from a marketplace takes its name, what it's for and its author f
   const list = [{ id: 'code-review@claude-plugins-official', version: '1.0.1', scope: 'user', enabled: true, installPath: folder }];
 
   // When
-  const check = InstalledPlugins.checked(listed(list), nothing);
+  const check = InstalledPlugins.checked(listed(list), HOME, nothing);
 
   // Then
   const expected = {
@@ -64,7 +67,7 @@ test("a plugin built into Claude Code takes its name and what it's for from the 
   const list = [{ id: 'cc-plugin-verbs@builtin', version: 'unknown', scope: 'user', enabled: false, displayName: 'Spinner verbs', summary: 'The words beside the spinner' }];
 
   // When
-  const check = InstalledPlugins.checked(listed(list), nothing);
+  const check = InstalledPlugins.checked(listed(list), HOME, nothing);
 
   // Then
   const expected = {
@@ -95,7 +98,7 @@ test('a plugin your organization locks, or its managed settings install, is lock
   ];
 
   // When
-  const check = InstalledPlugins.checked(listed(list), nothing);
+  const check = InstalledPlugins.checked(listed(list), HOME, nothing);
 
   // Then
   assert.deepEqual(
@@ -109,12 +112,67 @@ test('the plugins are A to Z by name, leaving out an entry with no ID', () => {
   const list = [{ id: 'zebra@m' }, { version: '1.0.0' }, { id: 'apple@m' }];
 
   // When
-  const check = InstalledPlugins.checked(listed(list), nothing);
+  const check = InstalledPlugins.checked(listed(list), HOME, nothing);
 
   // Then
   assert.deepEqual(
     check.plugins?.map((plugin) => plugin.name),
     ['apple', 'zebra'],
+  );
+});
+
+test('a plugin installed for another folder alone, a project, is left out', () => {
+  // Given
+  const list = [
+    { id: 'everywhere@m', scope: 'user', enabled: true },
+    { id: 'shared@m', scope: 'project', enabled: false, projectPath: path.join(HOME, 'garden') },
+    { id: 'yours@m', scope: 'local', enabled: false, projectPath: path.join(HOME, 'garden') },
+  ];
+
+  // When
+  const check = InstalledPlugins.checked(listed(list), HOME, nothing);
+
+  // Then
+  assert.deepEqual(
+    check.plugins?.map((plugin) => plugin.id),
+    ['everywhere@m'],
+  );
+});
+
+test('a plugin installed for the folder claude was asked in is listed, however that folder is reached', (t) => {
+  // Given
+  const real = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'home-')));
+  t.after(() => fs.rmSync(real, { recursive: true, force: true }));
+  const link = `${real}-link`;
+  fs.symlinkSync(real, link, 'junction');
+  t.after(() => fs.rmSync(link));
+  const list = [{ id: 'yours@m', scope: 'local', enabled: true, projectPath: real }];
+
+  // When
+  const checks = [real, link].map((folder) => InstalledPlugins.checked(listed(list), folder, nothing));
+
+  // Then
+  assert.deepEqual(
+    checks.map((check) => check.plugins?.map((plugin) => plugin.id)),
+    [['yours@m'], ['yours@m']],
+  );
+});
+
+test("a plugin claude couldn't load keeps claude's reasons, and one it could has none", () => {
+  // Given
+  const list = [
+    { id: 'broken@m', enabled: true, errors: ['Manifest parse error: JSON Parse error: Unexpected EOF', ' ', 7] },
+    { id: 'fine@m', enabled: true, errors: [] },
+    { id: 'whole@m', enabled: true },
+  ];
+
+  // When
+  const check = InstalledPlugins.checked(listed(list), HOME, nothing);
+
+  // Then
+  assert.deepEqual(
+    check.plugins?.map((plugin) => plugin.loadErrors),
+    [['Manifest parse error: JSON Parse error: Unexpected EOF'], undefined, undefined],
   );
 });
 
@@ -124,7 +182,7 @@ test("what a plugin gives Claude is asked for with its ID, the MCP servers claud
   const asked: unknown[] = [];
 
   // When
-  InstalledPlugins.checked(listed(list), (...args) => {
+  InstalledPlugins.checked(listed(list), HOME, (...args) => {
     asked.push(args);
     return NOTHING;
   });
@@ -138,7 +196,7 @@ test("claude that isn't installed says so", () => {
   const error: NodeJS.ErrnoException = Object.assign(new Error('spawn claude ENOENT'), { code: 'ENOENT' });
 
   // When
-  const check = InstalledPlugins.checked({ kind: 'failed', error }, nothing);
+  const check = InstalledPlugins.checked({ kind: 'failed', error }, HOME, nothing);
 
   // Then
   assert.deepEqual(check, { problem: "Claude Code isn't installed, so Floqix can't ask it for its plugins." });
@@ -149,7 +207,7 @@ test('a list that is not JSON says it made no sense', () => {
   const outcome = { kind: 'ended' as const, code: 0, stdout: 'Installed plugins:', said: 'Installed plugins:' };
 
   // When
-  const check = InstalledPlugins.checked(outcome, nothing);
+  const check = InstalledPlugins.checked(outcome, HOME, nothing);
 
   // Then
   assert.deepEqual(check, { problem: "Claude Code's list of its plugins didn't make sense to Floqix." });
@@ -160,7 +218,7 @@ test('claude that fails says what it said', () => {
   const outcome = { kind: 'ended' as const, code: 1, stdout: '', said: 'Settings are broken\n' };
 
   // When
-  const check = InstalledPlugins.checked(outcome, nothing);
+  const check = InstalledPlugins.checked(outcome, HOME, nothing);
 
   // Then
   assert.deepEqual(check, { problem: "Claude Code couldn't say which plugins it has: Settings are broken" });
