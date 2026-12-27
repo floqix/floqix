@@ -75,7 +75,7 @@ Adding pages: one page can rank for its brand and a few phrases. Ranking for man
 - a comparison page ("Floqix and Claude Code's desktop app") that's fair, dated, and says where the other is better;
 - a changelog page that mirrors the releases, which gives the site fresh dates.
 
-The site has no build step (see `site/CLAUDE.md`), so a new page is another HTML file sharing `styles.css`. Add each to the sitemap and link it from the home page.
+The site has no build step (see `site/CLAUDE.md`), so a new page is another HTML file sharing `styles.css`. Add each to the sitemap, in `Sitemap` in `site/scripts/releaseNotes.mjs`, and link it from the home page.
 
 ## The GitHub repository
 

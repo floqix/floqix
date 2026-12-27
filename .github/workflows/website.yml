@@ -108,7 +108,8 @@ jobs:
           node-version: 24
 
       # Each version and its pull requests, the feed and the sitemap, and the newest version
-      # on the home page, from the releases on GitHub.
+      # on the home page, from the releases on GitHub. When GitHub's API doesn't answer, this
+      # fails and nothing is published, so floqix.com keeps what it has.
       - name: Fill in the release notes
         env:
           GH_TOKEN: ${{ github.token }}
