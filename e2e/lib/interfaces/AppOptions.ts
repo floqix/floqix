@@ -1,4 +1,5 @@
 import type { TurnLine } from './TurnLine.ts';
+import type { CommandOutputs } from './CommandOutputs.ts';
 
 // How a test starts the app (see App.start), beyond how every test starts it:
 // - claude: a mock claude, which calls no model (--mock-claude), that answers with these
@@ -25,7 +26,7 @@ import type { TurnLine } from './TurnLine.ts';
 export interface AppOptions {
   claude?: TurnLine[][];
   summingClaude?: boolean;
-  outputs?: Record<string, string>;
+  outputs?: CommandOutputs;
   args?: string[];
   release?: object;
   releases?: object[];

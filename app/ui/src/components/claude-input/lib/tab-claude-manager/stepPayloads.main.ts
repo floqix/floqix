@@ -19,13 +19,13 @@ export class StepPayloads {
   static of<T>(value: T) {
     const size = typeof value === 'string' ? value.length : (JSON.stringify(value) ?? '').length;
     if (size <= StepPayloads.MAX_PAYLOAD) return value;
-    const kept: Record<string, string> = {};
+    const kept = new Map<string, string>();
     if (value && typeof value === 'object') {
       for (const [key, field] of Object.entries(value)) {
-        if (typeof field === 'string' && field.length <= 300) kept[key] = field;
+        if (typeof field === 'string' && field.length <= 300) kept.set(key, field);
       }
     }
-    const cut: CutPayload = { ...kept, cut: true, size };
+    const cut: CutPayload = { ...Object.fromEntries(kept), cut: true, size };
     return cut;
   }
 

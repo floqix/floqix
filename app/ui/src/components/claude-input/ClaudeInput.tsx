@@ -54,6 +54,7 @@ import type {
   PermissionAnswer,
   PermissionRequest,
   Project,
+  ProjectFolderSettings,
   QuestionsAnswer,
   ReportedArtifact,
   RunRunEvent,
@@ -67,8 +68,8 @@ import { HostStatuses } from '@/services/hostStatuses';
 import { IdSource } from '@/lib/idSource';
 import type { HeldAnswer } from '@/lib/interfaces/HeldAnswer';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
-import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import type { MessageToQueue } from '@/lib/interfaces/MessageToQueue';
+import type { WrittenMessage } from '@/lib/interfaces/WrittenMessage';
 import { KeysPressedOutside } from '@/lib/keysPressedOutside';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { RestoredChats } from '@/lib/restoredChats';
@@ -236,7 +237,7 @@ interface ClaudeInputProps {
   onRunOrWait?: (answered: boolean) => boolean;
   onLeaveLine?: () => void;
   onStoppedWaiting?: () => void;
-  onSaveProjectSettings?: (settings: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>) => void;
+  onSaveProjectSettings?: (settings: ProjectFolderSettings) => void;
   taskPrompt?: string;
   taskImages?: SentFile[];
   onTaskPromptSent?: () => void;
@@ -879,7 +880,7 @@ export function ClaudeInput({
   }
 
   // Puts messages you sent (messages) back in the text box, as one (see TextBox).
-  function giveBack(messages: Pick<QueuedMessage, 'text' | 'files'>[]) {
+  function giveBack(messages: WrittenMessage[]) {
     if (messages.length > 0) setTakenBack({ id: takenBackIds.newId(), ...JoinedMessages.of(messages) });
   }
 

@@ -9,11 +9,12 @@ import type { ToolPermissionAsk } from '../../../../../../lib/claude-client/inte
 import type { HostClient } from '../../../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { AskText } from '../askText.main.ts';
 import { WriteDiff } from '../../writeDiff.main.ts';
-import { ChangeNotes, type Uncompared } from './changeNotes.main.ts';
+import { ChangeNotes } from './changeNotes.main.ts';
 import { FileVersions } from './file-versions/fileVersions.main.ts';
 import { SessionFiles } from './sessionFiles.main.ts';
 import { TextComparison } from './textComparison.main.ts';
 import { TruncatedPatch } from './truncatedPatch.main.ts';
+import type { ToolInput } from '../../../../../../lib/interfaces/ToolInput.ts';
 
 export class ProposedChanges {
   private readonly files: SessionFiles;
@@ -41,7 +42,7 @@ export class ProposedChanges {
 
   // The change that a call of Claude's (input) makes to file, which the chat calls path, compared
   // with what the file holds now, where it can be.
-  private async compared(input: Record<string, unknown>, file: unknown, path: string): Promise<ProposedChange> {
+  private async compared(input: ToolInput, file: unknown, path: string): Promise<ProposedChange> {
     if (typeof file !== 'string') return this.uncompared(input, path, 'unreadable');
     const { text, unavailable } = await this.files.read(file);
     const isNew = unavailable === 'not-found';
@@ -65,7 +66,7 @@ export class ProposedChanges {
   // The change as Claude's call has it (input), which couldn't be compared with the file because of
   // why: the whole of what it writes, as unchanged lines, as nothing says which of them are, or
   // what an edit replaces and with what.
-  private uncompared(input: Record<string, unknown>, path: string, why: Uncompared): ProposedChange {
+  private uncompared(input: ToolInput, path: string, why: string): ProposedChange {
     const lines = WriteDiff.callPatchLines(input);
     const isWhole = typeof input.content === 'string' || typeof input.new_source === 'string';
     return {

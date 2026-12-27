@@ -12,7 +12,7 @@ import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { HeldEvents } from './lib/heldEvents.ts';
 import type { AppOptions } from './lib/interfaces/AppOptions.ts';
-import type { NamedScreenshots } from './lib/interfaces/NamedScreenshots.ts';
+import type { ScreenshotsByName } from './lib/interfaces/ScreenshotsByName.ts';
 import { ClaudeCodeDownloaded } from './lib/outside-events/claudeCodeDownloaded.ts';
 import { ClaudeCodeSetUp } from './lib/outside-events/claudeCodeSetUp.ts';
 import { CommandRan } from './lib/outside-events/commandRan.ts';
@@ -218,7 +218,7 @@ async function openHostPage(app: App, name: string) {
 // Goes through steps, in app, each of which fails at first: takes its screenshot, named for the
 // step after place, then has what failed there happen, and tries it again.
 async function failAtEach(app: App, events: HeldEvents, steps: FailingStep[], place: string) {
-  const screenshots: NamedScreenshots = {};
+  const screenshots: ScreenshotsByName = {};
   for (const { event, says, shows } of steps) {
     await app.find({ pattern: says });
     const name = `${place}-${shows}`;

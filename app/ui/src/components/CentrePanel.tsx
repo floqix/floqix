@@ -1,4 +1,4 @@
-import { Activity, Profiler, useState, type CSSProperties, type ReactNode } from 'react';
+import { Activity, Profiler, useState, type ReactNode } from 'react';
 import { ClaudeInput } from '@/components/claude-input/ClaudeInput';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { CrashPanel, ErrorBoundary } from '@/components/common/error-boundary/ErrorBoundary';
@@ -7,12 +7,15 @@ import { PerformanceMonitor } from '@/components/performance-monitor/Performance
 import { NewTaskPage } from '@/components/NewTaskPage';
 import { ProjectsPage } from '@/components/projects-page/ProjectsPage';
 import { DEFAULT_WIDTH as SIDEBAR_WIDTH } from '@/components/sidebar/Sidebar';
-import { SettingsPage, type SettingsTab } from '@/components/settings-page/SettingsPage';
+import type { Sessions } from '@/components/sidebar/services/sessions/sessions';
+import type { SettingsTab } from '@/lib/settings-tabs/settingsTab';
+import { SettingsPage } from '@/components/settings-page/SettingsPage';
 import { SkillsPage } from '@/components/skills-page/SkillsPage';
 import { TaskPage } from '@/components/task-page/TaskPage';
 import { TasksPage } from '@/components/tasks-page/TasksPage';
-import type { Chat, Host, HostAddress, PermissionRequest, Project, ProjectFolderSettings, SavedSessions, Tab, Task, TaskDraft, TaskImage } from '@/lib/bridge';
-import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
+import type { Chat, Host, HostAddress, PermissionRequest, Project, ProjectFolderSettings, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
+import type { CentreHomeStyle } from '@/lib/interfaces/CentreHomeStyle';
+import type { TaskContents } from '@/lib/interfaces/TaskContents';
 import { TaskFields } from '@/lib/taskFields';
 import type { PanelPage } from '@/lib/panel-pages/panelPage';
 import { PanelPages } from '@/lib/panel-pages/panelPages';
@@ -23,7 +26,7 @@ import { SessionStore } from '@/services/session-store/sessionStore';
 // open: half-way between the sidebar's edge there and the panel's right edge, 8px in
 // from the window's (its mr-2). What the panel shows stays centred there in the window,
 // whatever the panels beside it do (see centre-column, in src/styles/centreColumn.css).
-const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
+const CENTRE_HOME: CentreHomeStyle = {
   '--centre-home': `calc((${SIDEBAR_WIDTH}px + 100vw - 8px) / 2)`,
 };
 
@@ -72,11 +75,11 @@ interface CentrePanelProps {
   page: PanelPage;
   settingsTab: SettingsTab;
   tasks: Task[];
-  openTask: Task | undefined;
+  openTask?: Task;
   taskDraft: TaskDraft;
   projects: Project[];
   hosts: Host[];
-  sessionOf: (task: Task) => Tab | undefined;
+  sessionOf: Sessions['sessionOf'];
   onNewTask: () => void;
   onChangeTaskDraft: (changes: Partial<TaskDraft>) => void;
   onDiscardTaskDraft: () => void;
@@ -84,7 +87,7 @@ interface CentrePanelProps {
   onCreateAndStartTask: () => void;
   onCreateTaskNamed: (name: string) => void;
   onOpenTask: (id: number) => void;
-  onChangeTasks: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
+  onChangeTasks: (ids: number[], changes: Partial<TaskContents>) => void;
   onMoveTask: (id: number, overId: number) => void;
   onDeleteTasks: (ids: number[]) => void;
   onOpenTasks: () => void;
@@ -97,17 +100,17 @@ interface CentrePanelProps {
   onAddTab: (projectId: number) => void;
   onRenameProject: (id: number, name: string) => void;
   onDeleteProject: (id: number) => void;
-  restored: SavedSessions['chats'] | undefined;
-  folderOf: (tab: Tab) => string | undefined;
-  projectOf: (tab: Tab) => Project | undefined;
-  hostOf: (tab: Tab) => Host | undefined;
-  positionInLineOf: (tab: Tab) => PositionInLine | undefined;
+  restored?: SavedSessions['chats'];
+  folderOf: Sessions['folderOf'];
+  projectOf: Sessions['projectOf'];
+  hostOf: Sessions['hostOf'];
+  positionInLineOf: Sessions['positionInLineOf'];
   onTabRunOrWait: (id: number, answered: boolean) => boolean;
   onTabLeaveLine: (id: number) => void;
   onTabStoppedWaiting: (id: number) => void;
   onSaveProjectSettings: (id: number, settings: ProjectFolderSettings) => void;
-  taskPromptOf: (tab: Tab) => string | undefined;
-  taskImagesOf: (tab: Tab) => TaskImage[] | undefined;
+  taskPromptOf: Sessions['taskPromptOf'];
+  taskImagesOf: Sessions['taskImagesOf'];
   onTabTaskPromptSent: (id: number) => void;
   onTabMessage: (id: number, text: string) => void;
   onRenameTab: (id: number, name: string) => void;
