@@ -4,15 +4,31 @@
 // src/components/claude-input/lib/tab-claude-manager/tab-claude/claude-steps/claudeSteps.main.ts).
 import { StepLabels } from '@/components/claude-input/components/message-list/lib/step-labels/stepLabels';
 import type { ToolStep } from '@/lib/bridge';
-
-// What a call that only looks at things did.
-type Exploration = 'read' | 'list' | 'search-pattern' | 'search' | 'find-pattern' | 'find' | 'web-search' | 'fetch';
+import type { Exploration } from './exploration';
+import { FetchExploration } from './fetchExploration';
+import { FindExploration } from './findExploration';
+import { ListExploration } from './listExploration';
+import { PatternFindExploration } from './patternFindExploration';
+import { PatternSearchExploration } from './patternSearchExploration';
+import { ReadExploration } from './readExploration';
+import { SearchExploration } from './searchExploration';
+import { WebSearchExploration } from './webSearchExploration';
 
 // How a run of tool calls sums itself up on its one line (see StepRun).
 export class RunSummary {
   // A tool call that only looks at things: a read, a search, a fetch. A run made only of
   // these says "Explored".
   private static readonly EXPLORING_TOOLS = new Set(['Read', 'Grep', 'Glob', 'LS', 'WebSearch', 'WebFetch']);
+
+  // One of each kind of exploration, so the calls of a kind are counted together.
+  private static readonly READ = new ReadExploration();
+  private static readonly LIST = new ListExploration();
+  private static readonly PATTERN_SEARCH = new PatternSearchExploration();
+  private static readonly SEARCH = new SearchExploration();
+  private static readonly PATTERN_FIND = new PatternFindExploration();
+  private static readonly FIND = new FindExploration();
+  private static readonly WEB_SEARCH = new WebSearchExploration();
+  private static readonly FETCH = new FetchExploration();
 
   // What a run of steps says: what each did when they all only looked at things ("Read 3
   // files · Searched for 2 patterns"), or else how many there were ("Explored 4 tool
@@ -40,58 +56,32 @@ export class RunSummary {
       if (!kind) return undefined;
       kinds.push(kind);
     }
-    return [...new Set(kinds)].map((kind) => RunSummary.words(kind, kinds.filter((each) => each === kind).length)).join(' · ');
+    return [...new Set(kinds)].map((kind) => kind.words(kinds.filter((each) => each === kind).length)).join(' · ');
   }
 
   // What a call looked at, or undefined for one that did something else.
-  private static explorationOf(step: ToolStep): Exploration | undefined {
+  private static explorationOf(step: ToolStep) {
     const label = step.kind === 'tool' ? StepLabels.stepLabel(step) : undefined;
     switch (label?.done) {
       case 'Read':
       case 'Read file':
-        return 'read';
+        return RunSummary.READ;
       case 'Listed':
       case 'Listed files':
-        return 'list';
+        return RunSummary.LIST;
       case 'Searched for':
-        return 'search-pattern';
+        return RunSummary.PATTERN_SEARCH;
       case 'Searched files':
-        return 'search';
+        return RunSummary.SEARCH;
       case 'Found files':
-        return label.target ? 'find-pattern' : 'find';
+        return label.target ? RunSummary.PATTERN_FIND : RunSummary.FIND;
       case 'Searched the web':
       case 'Searched the web for':
-        return 'web-search';
+        return RunSummary.WEB_SEARCH;
       case 'Fetched':
-        return 'fetch';
+        return RunSummary.FETCH;
       default:
         return undefined;
     }
-  }
-
-  // What count calls of one kind say together.
-  private static words(kind: Exploration, count: number) {
-    switch (kind) {
-      case 'read':
-        return `Read ${RunSummary.counted(count, 'file', 'files')}`;
-      case 'list':
-        return count === 1 ? 'Listed files' : `Listed files ${count} times`;
-      case 'search-pattern':
-        return `Searched for ${RunSummary.counted(count, 'pattern', 'patterns')}`;
-      case 'search':
-        return count === 1 ? 'Searched files' : `Searched files ${count} times`;
-      case 'find-pattern':
-        return `Found files matching ${RunSummary.counted(count, 'pattern', 'patterns')}`;
-      case 'find':
-        return count === 1 ? 'Found files' : `Found files ${count} times`;
-      case 'web-search':
-        return count === 1 ? 'Searched the web' : `Searched the web ${count} times`;
-      case 'fetch':
-        return `Fetched ${RunSummary.counted(count, 'page', 'pages')}`;
-    }
-  }
-
-  private static counted(count: number, one: string, many: string) {
-    return `${count} ${count === 1 ? one : many}`;
   }
 }

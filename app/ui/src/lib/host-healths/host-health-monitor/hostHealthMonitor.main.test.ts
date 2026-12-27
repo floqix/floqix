@@ -7,7 +7,7 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
-import type { Host, HostHealth } from '../../bridge.ts';
+import type { DiskCheckResult, HealthCheckResult, Host, HostHealth } from '../../bridge.ts';
 import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
 import { TestHostClient } from '../../host-clients/host-client/testHostClient.main.ts';
 import type { ConnectCommand } from '../../hostServerConnection.main.ts';
@@ -145,7 +145,8 @@ test('a host whose host server is from before the health checks is unknown', asy
 
 test('a host says what each of its health checks found, and when they ran', async (t) => {
   // Given
-  const results: HealthReport['results'] = [{ check: 'process' }, { check: 'disk', folder: '/home/claude', free: 400 * MB, total: 64 * 1024 * MB, problem: 'low-space', why: 'under 1024 MB is free in /home/claude' }];
+  const disk: DiskCheckResult = { check: 'disk', folder: '/home/claude', free: 400 * MB, total: 64 * 1024 * MB, problem: 'low-space', why: 'under 1024 MB is free in /home/claude' };
+  const results: HealthCheckResult[] = [{ check: 'process' }, disk];
   const { monitor } = await reporting(t, { failed: ['disk'], secondsAgo: 90, results });
 
   // When

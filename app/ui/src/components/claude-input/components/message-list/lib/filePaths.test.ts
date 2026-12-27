@@ -51,7 +51,7 @@ test('a file anywhere else keeps its absolute path', () => {
 
 test('without a folder, a path stays whole', () => {
   // Given
-  const files: [string, string | undefined][] = [
+  const files: [string, string?][] = [
     ['/home/me/app/a.ts', undefined],
     ['/home/me/app/a.ts', ''],
     ['', '/home/me/app'],

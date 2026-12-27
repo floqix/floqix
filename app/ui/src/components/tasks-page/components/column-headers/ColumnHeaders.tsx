@@ -1,9 +1,11 @@
 import { useRef } from 'react';
+import type { Checkbox as RadixCheckbox } from 'radix-ui';
 import { Checkbox } from '@/components/common/Checkbox';
 import { ResizeHandle } from '@/components/common/ResizeHandle';
 import { SortButton } from '@/components/common/SortButton';
-import { TaskColumns } from '@/components/tasks-page/lib/taskColumns';
-import type { SortColumn, TaskSort } from '@/components/tasks-page/lib/taskRows';
+import { TaskColumns } from '@/components/tasks-page/lib/task-columns/taskColumns';
+import type { TaskSort } from '@/components/tasks-page/lib/interfaces/TaskSort';
+import type { TaskColumn } from '@/components/tasks-page/lib/taskColumn';
 import { ColumnWidths } from './lib/column-widths/columnWidths';
 
 // The column headers of the Tasks page's table, which also say how wide its columns are.
@@ -25,9 +27,9 @@ import { ColumnWidths } from './lib/column-widths/columnWidths';
 interface ColumnHeadersProps {
   shown: number;
   selected: number;
-  sort: TaskSort | null;
-  onSelectAll: (checked: boolean | 'indeterminate') => void;
-  onSort: (column: SortColumn) => void;
+  sort?: TaskSort;
+  onSelectAll: (checked: RadixCheckbox.CheckedState) => void;
+  onSort: (column: TaskColumn) => void;
 }
 
 export function ColumnHeaders({ shown, selected, sort, onSelectAll, onSort }: ColumnHeadersProps) {
@@ -42,8 +44,8 @@ export function ColumnHeaders({ shown, selected, sort, onSelectAll, onSort }: Co
         <col style={{ width: TaskColumns.CHECKBOX_WIDTH }} />
         {/* The names' column has no width of its own, so it takes all that's left, down to
             a fraction of a pixel. */}
-        {TaskColumns.ALL.map(({ column }) => (
-          <col key={column} style={{ width: column === 'name' ? undefined : layout.widthOf(column) }} />
+        {TaskColumns.ALL.map((column) => (
+          <col key={column.key} style={{ width: column === TaskColumns.NAME ? undefined : layout.widthOf(column) }} />
         ))}
         <col style={{ width: TaskColumns.MENU_WIDTH }} />
       </colgroup>
@@ -59,13 +61,13 @@ export function ColumnHeaders({ shown, selected, sort, onSelectAll, onSort }: Co
               />
             </span>
           </th>
-          {TaskColumns.ALL.map(({ column, label }) => (
+          {TaskColumns.ALL.map((column) => (
             <th
-              key={column}
+              key={column.key}
               aria-sort={sort?.column === column ? (sort.ascending ? 'ascending' : 'descending') : undefined}
               className={`relative font-normal ${layout.shows(column) ? '' : 'invisible overflow-hidden'}`}
             >
-              <SortButton label={label} sorted={sort?.column === column} ascending={sort?.ascending ?? true} onSort={() => onSort(column)} />
+              <SortButton label={column.label} sorted={sort?.column === column} ascending={sort?.ascending ?? true} onSort={() => onSort(column)} />
               {layout.next(column) && (
                 <ResizeHandle
                   edge="right"

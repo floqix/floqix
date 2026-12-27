@@ -3,6 +3,7 @@ import { StepLabel } from '../stepLabel.ts';
 import { StepLabelHandler } from '../stepLabelHandler.ts';
 import type { StepLabelInput } from '../stepLabelInput.ts';
 import { GrepStepLabelInput } from './grepStepLabelInput.ts';
+import { SearchStepIcon } from '../step-icon/searchStepIcon.ts';
 
 export class GrepStepLabelHandler extends StepLabelHandler {
   isMatch(given: StepLabelInput) {
@@ -11,7 +12,7 @@ export class GrepStepLabelHandler extends StepLabelHandler {
 
   handle(given: StepLabelInput) {
     const input = new GrepStepLabelInput(given);
-    if (!input.pattern) return new StepLabel({ done: 'Searched files', live: 'Searching files', icon: 'search' });
-    return new StepLabel({ done: 'Searched for', live: 'Searching for', icon: 'search' }, input.pattern);
+    if (!input.pattern) return new StepLabel({ done: 'Searched files', live: 'Searching files', icon: new SearchStepIcon() });
+    return new StepLabel({ done: 'Searched for', live: 'Searching for', icon: new SearchStepIcon() }, input.pattern);
   }
 }

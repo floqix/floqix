@@ -1,10 +1,10 @@
 import type { TurnLine } from './TurnLine.ts';
 
 // How a test starts the app (see App.start), beyond how every test starts it:
-// - claude: a mock claude, which calls no model (--mock-claude): true for the one
-//   the app has, which reads notes.txt and sums it up for every message, or the turns it
-//   answers with in its place, one for each message, the last again for every message
-//   after (see Turn).
+// - claude: a mock claude, which calls no model (--mock-claude), that answers with these
+//   turns, one for each message, the last again for every message after (see Turn).
+// - summingClaude: the mock claude the app has in its place, which reads notes.txt and sums
+//   it up for every message.
 // - outputs: with turns, what each command Claude runs in the background in them has
 //   printed, by its task's ID, for the app to read as it runs.
 // - args: more of the app's command line, such as --mock-hosts.
@@ -20,7 +20,8 @@ import type { TurnLine } from './TurnLine.ts';
 // - path: the app's PATH, in place of the tests' own without claude, such as one where Docker
 //   isn't installed.
 export interface AppOptions {
-  claude?: true | TurnLine[][];
+  claude?: TurnLine[][];
+  summingClaude?: boolean;
   outputs?: Record<string, string>;
   args?: string[];
   release?: object;

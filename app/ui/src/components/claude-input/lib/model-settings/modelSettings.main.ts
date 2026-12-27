@@ -2,7 +2,7 @@
 // Electron: the model and effort level claude works with, and the models it offers, for the
 // pickers under the text box (see ModelPicker and EffortPicker). The class is named
 // ModelSettings, as ClaudeSettings is the type of what it gives (see src/lib/bridge.ts).
-import type { ClaudeSettings, ModelOptions } from '../../../../lib/bridge.ts';
+import type { ClaudeSettings, ModelOptionsAnswer } from '../../../../lib/bridge.ts';
 import { ChildProcessClaudeCli } from '../../../../lib/claude-cli/childProcessClaudeCli.main.ts';
 import { ClaudeClient } from '../../../../lib/claude-client/claudeClient.main.ts';
 import { OneOffClaude } from '../../../../lib/oneOffClaude.main.ts';
@@ -24,12 +24,12 @@ export class ModelSettings {
 
   // The model and effort level Claude Code's settings give, and the models claude offers, as
   // the Claude Code extension for VS Code lists them, from a claude given no prompt, so nothing
-  // goes to the model; undefined when it doesn't say in time.
-  static async options(): Promise<ModelOptions | undefined> {
+  // goes to the model; no options when it doesn't say in time.
+  static async options(): Promise<ModelOptionsAnswer> {
     const { answer, problem } = await OneOffClaude.ask(new ChildProcessClaudeCli(ClaudeClient.ARGS), (claude) => Promise.all([claude.initializationResult(), claude.settings()]));
-    if (problem) return undefined;
+    if (problem) return {};
     const [start, settings] = answer;
     const applied = ModelReplies.settingsOf(settings);
-    return applied && { settings: applied, choices: ModelReplies.choicesOf(start) };
+    return applied ? { options: { settings: applied, choices: ModelReplies.choicesOf(start) } } : {};
   }
 }

@@ -15,9 +15,10 @@
 // runs on, doesn't end by itself: silentFor says how long that has been.
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
-import type { EventMessage } from '../../../host/src/interfaces/EventMessage.ts';
 import type { Requests } from '../../../host/src/interfaces/Requests.ts';
-import { Protocol, type Method, type ProcessEvent, type Response } from '../../../host/src/protocol.ts';
+import { Protocol, type Method } from '../../../host/src/protocol.ts';
+import type { ProcessEvent } from '../../../host/src/interfaces/ProcessEvent.ts';
+import type { ServerMessage } from '../../../host/src/interfaces/ServerMessage.ts';
 import type { HostServerVersion } from './bridge.ts';
 import { JsonLines } from './jsonLines.main.ts';
 
@@ -49,7 +50,7 @@ export class HostServerConnection {
   private readonly command: ConnectCommand;
   // What the server sends: the answers to requests, and the events of the processes the
   // connection follows, a line each.
-  private readonly received = new JsonLines<Response | EventMessage>();
+  private readonly received = new JsonLines<ServerMessage>();
   // The requests sent that haven't been answered yet, by their IDs.
   private readonly unanswered = new Map<string, UnansweredRequest>();
   private readonly eventListeners = new Set<(event: ProcessEvent) => void>();
@@ -186,9 +187,9 @@ export class HostServerConnection {
 
   // Takes in what the server sent (message): an event of a process the connection follows,
   // or the answer to a request.
-  private handle(message: Response | EventMessage) {
-    if ('method' in message) {
-      if (message.method === 'event') for (const listener of this.eventListeners) listener(message.params);
+  private handle(message: ServerMessage) {
+    if (message.method !== undefined) {
+      if (message.method === 'event' && message.params) for (const listener of this.eventListeners) listener(message.params);
       return;
     }
     // An answer without its request's id is to a line the server couldn't read, which no
@@ -197,7 +198,7 @@ export class HostServerConnection {
     const waiting = this.unanswered.get(message.id);
     if (!waiting) return;
     this.unanswered.delete(message.id);
-    if ('error' in message) waiting.answer.reject(new Error(message.error.message));
+    if (message.error) waiting.answer.reject(new Error(message.error.message));
     else waiting.answer.resolve(message.result);
   }
 

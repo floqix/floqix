@@ -1,17 +1,19 @@
 import { ChartPie, ClockCircle } from '@mynaui/icons-react';
 import { MeterBar, type MeterTone } from '@/components/common/MeterBar';
 import type { PlanLimit } from '@/lib/bridge';
+import type { PlanLimitState } from '@/lib/plan-limit-state/planLimitState';
+import { PlanLimitStates } from '@/lib/plan-limit-state/planLimitStates';
 import { PlanLimitWords } from '@/lib/planLimitWords';
 import { LimitWindows } from '../lib/limitWindows';
 
 // The bar's colour in each state of a limit: the accent blue while there's room, amber
 // once Claude Code warns of it or usage credits pay past it, and red once it's reached.
-const TONES: Record<PlanLimit['state'], MeterTone> = {
-  normal: 'accent-blue',
-  nearing: 'caution',
-  credits: 'caution',
-  reached: 'destructive',
-};
+const TONES = new Map<PlanLimitState, MeterTone>([
+  [PlanLimitStates.NORMAL, 'accent-blue'],
+  [PlanLimitStates.NEARING, 'caution'],
+  [PlanLimitStates.CREDITS, 'caution'],
+  [PlanLimitStates.REACHED, 'destructive'],
+]);
 
 // One of your plan's limits (limit) as of now (a Date.now() time), a row of the Usage
 // tab's card: its name in 14px near-black, with how much is used at the end of the line,
@@ -51,7 +53,7 @@ export function LimitRow({ limit, now, divided }: LimitRowProps) {
         aria-valuetext={reset ? 'Reset' : `${percent}% used`}
         className="relative flex items-center"
       >
-        <MeterBar parts={[{ value: percent, tone: TONES[limit.state] }]} total={100} />
+        <MeterBar parts={[{ value: percent, tone: TONES.get(PlanLimitStates.of(limit.state)) ?? 'accent-blue' }]} total={100} />
         {passed !== undefined && (
           <span aria-hidden="true" className="absolute h-2.5 w-0.5 -translate-x-1/2 rounded-full bg-muted-foreground" style={{ left: `${passed * 100}%` }} />
         )}
@@ -79,7 +81,7 @@ export function LimitRow({ limit, now, divided }: LimitRowProps) {
 // or "Limit reached ·" after a red clock, each 13px and medium in the darker shade of its
 // colour. Nothing while there's room.
 interface LimitStateProps {
-  state: PlanLimit['state'];
+  state: string;
 }
 
 function LimitState({ state }: LimitStateProps) {

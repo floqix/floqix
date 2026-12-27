@@ -16,7 +16,7 @@ const LOOKS = {
 // A field of a task, or a choice of the Tasks page, picked from a dropdown: the button
 // (children) opens the app's menu of what it can be (options, each with its icon, and with
 // a note under its name when picking it does more than that), with the one picked (value)
-// checked, or none while it's undefined, as for several tasks at once, and the one you pick
+// checked, or none while it's left out, as for several tasks at once, and the one you pick
 // goes to onChange. label names the button for screen readers, such as "Status of T-3: To
 // do".
 //
@@ -26,7 +26,7 @@ const LOOKS = {
 interface FieldMenuProps<V> {
   ref?: Ref<HTMLButtonElement>;
   label: string;
-  value: V | undefined;
+  value?: V;
   options: { value: V; label: string; icon?: ReactNode; note?: string }[];
   look: keyof typeof LOOKS;
   onChange: (value: V) => void;

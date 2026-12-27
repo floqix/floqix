@@ -14,7 +14,7 @@ const QUESTION: PermissionRequest = { id: 'question', tool: 'AskUserQuestion', q
 const ASKING: ToolStep = { id: 'asking', type: 'tool', tool: 'AskUserQuestion', kind: 'question', status: 'running', input: {} };
 const READING: ToolStep = { id: 'reading', type: 'tool', tool: 'Read', kind: 'tool', status: 'done', input: {} };
 
-const REPLY: MessageToQueue = { text: 'Use the first one', files: [], permissionMode: 'auto', pick: { model: null, effort: null } };
+const REPLY: MessageToQueue = { text: 'Use the first one', files: [], permissionMode: 'auto', pick: {} };
 
 function allowing(request: PermissionRequest): HeldAnswer {
   const answer: PermissionAnswer = { runId: 'run', requestId: request.id, decision: 'allow' };

@@ -96,11 +96,11 @@ Bridge.handle('claude:stop-task', (_event, { tabId, taskId }) => {
 });
 
 // Says what a rollback would do to the files Claude changed (see FileCheckpoint and
-// RollbackPreview in src/lib/bridge.ts). cwd is null for a session in no project, whose
+// RollbackPreview in src/lib/bridge.ts). cwd is left out for a session in no project, whose
 // claude worked where the app started.
 Bridge.handle('claude:preview-rollback', async (_event, { sessionId, messageId, cwd }) => {
-  if (cwd !== null && (await SessionFolder.problemWith(cwd))) return { unavailable: "the session's folder isn't there any more" };
-  return RewindFiles.preview({ sessionId, messageId, cwd: cwd ?? undefined });
+  if (cwd !== undefined && (await SessionFolder.problemWith(cwd))) return { unavailable: "the session's folder isn't there any more" };
+  return RewindFiles.preview({ sessionId, messageId, cwd });
 });
 
 // Rolls the chat of the tab with the ID tabId back (see RollbackRequest in
@@ -119,13 +119,13 @@ Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, c
   }
   if (restoreFiles) {
     if (typeof sessionId !== 'string') return { error: "The app couldn't tell which session's files to restore." };
-    const problem = cwd === null ? undefined : await SessionFolder.problemWith(cwd);
+    const problem = cwd === undefined ? undefined : await SessionFolder.problemWith(cwd);
     if (problem) return { error: problem };
   }
   const claude = TabClaudeManager.of(tabId);
   if (claude && !(await claude.exit())) return { error: "Claude didn't stop in time, so nothing was rolled back. Try again." };
   if (restoreFiles && typeof sessionId === 'string') {
-    const problem = await RewindFiles.restore({ sessionId, messageId, cwd: cwd ?? undefined });
+    const problem = await RewindFiles.restore({ sessionId, messageId, cwd });
     if (problem !== undefined) return { error: `The files couldn't be restored, so nothing was rolled back: ${problem}` };
   }
   ChatRuns.forgetTab(tabId);

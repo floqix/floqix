@@ -57,28 +57,28 @@ export class ClaudeModels {
   }
 
   // Whether model, as picked, is one of the older models.
-  isOlder(model: string | null) {
+  isOlder(model?: string) {
     return this.choiceOf(model)?.older === true;
   }
 
   // The name of the model a chat works with when model is picked, such as "Sonnet 5.5":
-  // when it's null, the one Claude Code's settings give; when claude doesn't offer it,
+  // when it's left out, the one Claude Code's settings give; when claude doesn't offer it,
   // such as a model picked before claude stopped offering it, the name it was picked by.
-  runs(model: string | null) {
-    if (model === null) return this.claudeSettings?.model ?? '';
+  runs(model?: string) {
+    if (model === undefined) return this.claudeSettings?.model ?? '';
     return this.choiceOf(model)?.runs ?? model;
   }
 
   // The effort levels of the model a chat works with when model is picked, low to high, by
-  // the names claude's --effort takes: when it's null, those of the model Claude Code's
+  // the names claude's --effort takes: when it's left out, those of the model Claude Code's
   // settings give, which claude offers under its name, or else as its default. Undefined
   // for a model claude doesn't describe, as before it has said what it offers.
-  levelsOf(model: string | null) {
-    const choice = model === null ? (this.choices.find((each) => each.runs === this.claudeSettings?.model) ?? this.choiceOf(ClaudeModels.CLAUDE_DEFAULT)) : this.choiceOf(model);
+  levelsOf(model?: string) {
+    const choice = model === undefined ? (this.choices.find((each) => each.runs === this.claudeSettings?.model) ?? this.choiceOf(ClaudeModels.CLAUDE_DEFAULT)) : this.choiceOf(model);
     return choice?.levels;
   }
 
-  private choiceOf(model: string | null) {
+  private choiceOf(model?: string) {
     return this.choices.find((choice) => choice.value === model);
   }
 
@@ -89,7 +89,7 @@ export class ClaudeModels {
     if (this.asked) return;
     this.asked = true;
     window.claude.onSettings(this.takeSettings);
-    void window.claude.settings().then((options) => {
+    void window.claude.settings().then(({ options }) => {
       if (!options) return;
       this.claudeSettings ??= options.settings;
       this.choices = options.choices;

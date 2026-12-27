@@ -7,7 +7,7 @@ import type { StopAgentRequest } from './StopAgentRequest.ts';
 import type { TaskRequest } from './TaskRequest.ts';
 import type { FileCheckpoint } from './FileCheckpoint.ts';
 import type { RollbackRequest } from './RollbackRequest.ts';
-import type { ModelOptions } from './ModelOptions.ts';
+import type { ModelOptionsAnswer } from './ModelOptionsAnswer.ts';
 import type { LoadedSessions } from './LoadedSessions.ts';
 import type { SavedTabs } from './SavedTabs.ts';
 import type { Chat } from './Chat.ts';
@@ -44,7 +44,7 @@ export interface Requests {
   'claude:rollback': (request: RollbackRequest) => SendResult;
   'claude:replay-runs': (tabId: number) => void;
   'claude:running-tabs': () => number[];
-  'claude:settings': () => ModelOptions | undefined;
+  'claude:settings': () => ModelOptionsAnswer;
   'claude:slash-commands': (tabId: number, folder?: string, hostId?: number) => SlashCommand[];
   'sessions:load': () => LoadedSessions;
   'sessions:save-tabs': (tabs: SavedTabs, lastTaken: number) => void;

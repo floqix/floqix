@@ -18,6 +18,6 @@ export class ClaudeCodeSite extends DownloadMirror {
 
   override async answer(request: SiteRequest) {
     const real = process.env.NEWEST_CLAUDE_CODE === 'true' || !ClaudeCodeSite.CHANNEL.test(request.url.pathname);
-    return real ? super.answer(request) : new Answer(200, { 'content-type': 'text/plain' }, ClaudeCodeSite.VERSION);
+    return real ? super.answer(request) : Answer.text(200, { 'content-type': 'text/plain' }, ClaudeCodeSite.VERSION);
   }
 }

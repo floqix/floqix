@@ -17,8 +17,7 @@
 import type { BusEventList } from '../../../../../host/src/interfaces/BusEventList.ts';
 import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
 import type { ProjectSkill } from '../../../../../host/src/interfaces/ProjectSkill.ts';
-import type { FolderFound } from '../../../../../host/src/projectFolder.ts';
-import type { TextFile } from '../../../../../host/src/textFiles.ts';
+import type { TextFile } from '../../../../../host/src/interfaces/TextFile.ts';
 import type { HostUpdateResult, MadeWorktree, PreviewPage } from '../../bridge.ts';
 import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
 import { HostServerConnection } from '../../hostServerConnection.main.ts';
@@ -109,7 +108,8 @@ export class HostClient {
   // when the connection drops before the page has come.
   async previewPage(file: string): Promise<PreviewPage> {
     try {
-      return await this.connection.request('previewPage', { file });
+      // The host server says why a page can't be shown in the words that PreviewPage has.
+      return (await this.connection.request('previewPage', { file })) as PreviewPage;
     } catch (error) {
       return { unavailable: HostServerConnection.lacksMethod(error) ? 'outdated' : 'offline' };
     }
@@ -118,7 +118,7 @@ export class HostClient {
   // What file there holds now, as text, named as Claude names it in a session that works in
   // folder: by its absolute path, or by its path from there. Or why that can't be said, as
   // TextFiles gives it, or as with a page (see previewPage), when the request fails.
-  async readTextFile(file: string, folder: string): Promise<TextFile | { unavailable: 'outdated' | 'offline'; text?: undefined }> {
+  async readTextFile(file: string, folder: string): Promise<TextFile> {
     try {
       return await this.connection.request('readTextFile', { file, folder });
     } catch (error) {
@@ -130,7 +130,7 @@ export class HostClient {
   // it could say. A host just added may still be connecting, as the app connects to it anew
   // once it's set up, so it waits for that a while (FOLDER_CHECK_WAIT_MS). Rejects while the
   // app can't reach the host after that.
-  async checkFolder(folder: string): Promise<FolderFound | 'unknown'> {
+  async checkFolder(folder: string) {
     await this.connection.untilConnectedWithin(HostClient.FOLDER_CHECK_WAIT_MS);
     try {
       return (await this.connection.request('checkFolder', { folder })).found;
@@ -146,7 +146,8 @@ export class HostClient {
   // old, with where to update it.
   async makeWorktree(folder: string): Promise<MadeWorktree> {
     try {
-      return await this.connection.request('makeWorktree', { folder });
+      // The host server makes a worktree, or none, as MadeWorktree has it.
+      return (await this.connection.request('makeWorktree', { folder })) as MadeWorktree;
     } catch (error) {
       throw this.outdated(error, 'fork a session') ?? error;
     }

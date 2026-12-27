@@ -29,7 +29,7 @@ export class StdioCommandHandler extends CommandHandler {
 
   async handle() {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-host-server-'));
-    const busEvents = new BusEventStore(ServerSettings.DATA, ServerLog.write);
+    const busEvents = new BusEventStore(() => ServerSettings.DATA, ServerLog.write);
     const eventBus = new EventBus(ServerLog.write, busEvents);
     const processes = new Processes({ dataDir, browser: ServerSettings.BROWSER, eventBus, log: ServerLog.write });
     new MessageDispatcher(processes, eventBus);

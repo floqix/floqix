@@ -3,7 +3,7 @@ import { RequestInput } from '../requestInput.ts';
 
 export class HelloRequestInput extends RequestInput {
   readonly protocol: number;
-  readonly kind: string | undefined;
+  readonly kind?: string;
 
   constructor(given: RequestInput) {
     super(given.method, given.params);

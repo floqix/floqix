@@ -5,7 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Exit } from '../interfaces/Exit.ts';
 import type { StartInfo } from './interfaces/StartInfo.ts';
-import { Protocol, type ProcessEvent } from '../protocol.ts';
+import type { EventMessage } from '../interfaces/EventMessage.ts';
+import type { ExitEventBody } from '../interfaces/ExitEventBody.ts';
+import { Protocol } from '../protocol.ts';
 import { EventLog } from './event-log/eventLog.ts';
 
 export class ProcessFiles {
@@ -64,19 +66,25 @@ export class ProcessFiles {
 
   // How a process ended, from the line of its last event, or undefined when that event
   // isn't its end.
-  static endOf(line: string): Exit | undefined {
+  static endOf(line: string) {
     try {
       // The server wrote the line itself (see Processes.record).
-      const { params } = JSON.parse(line) as { params: ProcessEvent };
-      if (params.type !== 'exit') return undefined;
-      return { code: params.code, signal: params.signal, ...(params.lost ? { lost: true } : {}) };
+      const { params } = JSON.parse(line) as EventMessage;
+      return Protocol.isExit(params) ? ProcessFiles.exitIn(params) : undefined;
     } catch {
       return undefined;
     }
   }
 
+  // How a process ended, as its exit event says (see Exit). A server from before Exit's fields
+  // could be left out wrote null for the code or the signal it didn't have, which is left out
+  // here.
+  static exitIn({ code, signal, lost }: ExitEventBody): Exit {
+    return { ...(typeof code === 'number' ? { code } : {}), ...(typeof signal === 'string' ? { signal } : {}), ...(lost ? { lost } : {}) };
+  }
+
   // How a process was started, from its .json file, or undefined when that isn't one.
-  private static startedOf(file: string): StartInfo | undefined {
+  private static startedOf(file: string) {
     try {
       // Checked field by field below, as the file could be anything.
       const started = JSON.parse(fs.readFileSync(file, 'utf8')) as Partial<StartInfo>;
@@ -89,7 +97,8 @@ export class ProcessFiles {
     }
   }
 
-  private fileOf(name: string, extension: '.json' | '.jsonl' | '.plugin') {
+  // The file of the process named name that ends in extension: .json, .jsonl or .plugin.
+  private fileOf(name: string, extension: string) {
     return path.join(this.dataDir, `${name}${extension}`);
   }
 }

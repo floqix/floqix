@@ -4,40 +4,12 @@
 
 import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import {
-  ChevronRight,
-  Edit,
-  FilePlus,
-  FileText,
-  Folder,
-  Globe,
-  ListCheck,
-  Search,
-  Spinner,
-  Terminal,
-  Wrench,
-  type Icon as MynaIcon,
-} from '@mynaui/icons-react';
-import type { StepIcon } from '@/components/claude-input/components/message-list/lib/step-labels/step-label-handlers/stepLabel';
+import { ChevronRight, Spinner } from '@mynaui/icons-react';
 import { StepLabels } from '@/components/claude-input/components/message-list/lib/step-labels/stepLabels';
 import type { ToolStep } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
 import { CommandBody } from './components/command-body/CommandBody';
 import { ToolBody } from './components/ToolBody';
-
-// The icon beside each kind of step, from our icon set.
-const STEP_ICONS: Record<StepIcon, MynaIcon> = {
-  read: FileText,
-  search: Search,
-  find: Search,
-  list: Folder,
-  web: Globe,
-  'file-new': FilePlus,
-  write: Edit,
-  tool: Wrench,
-  todos: ListCheck,
-  run: Terminal,
-};
 
 // The chat's grey, 64% of near-black; what a step acted on, at 65%; and the theme's red.
 const MUTED = 'text-chat-muted';
@@ -71,7 +43,7 @@ export function StepRow({ step }: StepRowProps) {
   const [open, setOpen] = useState(false);
   const reduceMotion = useReducedMotion();
   const label = StepLabels.stepLabel(step);
-  const Icon = label ? STEP_ICONS[label.icon] : undefined;
+  const Icon = label?.icon.component;
   const name = label ? undefined : StepLabels.toolName(step);
   const verb = label ? StepLabels.stepVerb(step, label) : name?.tool;
   const failed = StepLabels.isFailedCall(step);
