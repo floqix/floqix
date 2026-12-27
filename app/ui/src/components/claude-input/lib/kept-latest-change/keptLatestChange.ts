@@ -10,7 +10,7 @@ import { LatestChange } from './latestChange';
 export class KeptLatestChange {
   // The change as of this render, or undefined while Claude hasn't asked about any.
   readonly now?: AskedChange;
-  private readonly setLatest: (change: (latest?: AskedChange) => AskedChange | undefined) => void;
+  private readonly setLatest: ReturnType<typeof useState<AskedChange>>[1];
 
   private constructor(setLatest: KeptLatestChange['setLatest'], now?: AskedChange) {
     this.now = now;

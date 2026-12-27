@@ -28,7 +28,7 @@ export class StopKeys {
 
   // Whether text is selected where Ctrl+C would copy it from: in a field the key went to,
   // such as the text box, the field's own selection, and anywhere else, the page's.
-  private static hasSelection(target: EventTarget | null) {
+  private static hasSelection(target: KeyboardEvent['target']) {
     if ((target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement) && target.selectionStart !== null) {
       return target.selectionStart !== target.selectionEnd;
     }

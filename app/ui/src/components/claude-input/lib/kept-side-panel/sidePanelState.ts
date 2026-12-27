@@ -80,9 +80,9 @@ export class SidePanelState {
 
   // What the chat keeps of it, for when it starts over: whether it's open beside the chat, and
   // its tab there.
-  kept(): Pick<ChatUiState, 'sidePanel' | 'sidePanelTab'> {
+  kept() {
     const { open, tab } = this.showing;
-    return { sidePanel: open ? 'open' : 'closed', sidePanelTab: tab };
+    return { sidePanel: open ? 'open' : 'closed', sidePanelTab: tab } satisfies Partial<ChatUiState>;
   }
 
   // Once the window has become too narrow for both, or has room for both again (tooNarrow).

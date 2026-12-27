@@ -593,7 +593,7 @@ export function ClaudeInput({
     const sent = sentWith.current ?? sessionStore.kept(tabId, 'draft');
     setResend(null);
     if (!message || !sent) return;
-    if (message.resumeAt !== undefined && !claudeBusy) claudeSession.rolledBack(message.resumeAt);
+    if (message.knowsResumeAt && !claudeBusy) claudeSession.rolledBack(message.resumeAt);
     setMessages((list) => MessageToResend.in(list)?.sentAgain(id, account) ?? list);
     void ask(id, Date.now(), message.text, sent.permissionMode, message.files, sent.pick);
   }
@@ -1058,7 +1058,7 @@ export function ClaudeInput({
   function askRollback(index: number) {
     const point = Rollback.points(messages).get(index);
     if (!point || working || messageWaits || !caughtUp) return;
-    void rollback.ask(index, { messageId: point.messageId, sessionId: claudeSession.latest(), cwd: cwd ?? null, host });
+    void rollback.ask(index, { messageId: point.messageId, sessionId: claudeSession.latest(), cwd }, host);
   }
 
   // The rollback's confirmation closing, as you cancel it.
@@ -1080,7 +1080,7 @@ export function ClaudeInput({
       rollback.refuse(working ? 'Claude is working. Stop it before rolling back.' : "This can't be rolled back any more.");
       return;
     }
-    const done = await rollback.carryOut({ tabId, sessionId: claudeSession.latest(), messageId: point.messageId, cwd: cwd ?? null });
+    const done = await rollback.carryOut(tabId, { messageId: point.messageId, sessionId: claudeSession.latest(), cwd });
     if (!done || !alive.current) return;
     claudeSession.rolledBack(point.resumeAt);
     setContext(undefined);
@@ -1158,7 +1158,7 @@ export function ClaudeInput({
                     stopping={stopping}
                     runId={runId}
                     queue={queued}
-                    editing={queue.edited()}
+                    editing={queue.edited() ?? null}
                     takenBack={takenBack}
                     permissions={permissionRequests}
                     answering={askedFirst !== undefined && givenAnswers.isOnItsWay(askedFirst.id)}

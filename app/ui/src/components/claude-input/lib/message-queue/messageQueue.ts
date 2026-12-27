@@ -1,6 +1,7 @@
 // Its imports come by their path rather than through @/, and with their extension, so the
 // test beside this file, which Node runs, can load it.
 import type { QueuedMessage } from '../../../../lib/interfaces/QueuedMessage.ts';
+import type { SavedEdit } from './SavedEdit.ts';
 import { NextBatch } from './nextBatch.ts';
 
 // The messages you sent in a chat that wait their turn, the next first, and which of them
@@ -17,11 +18,11 @@ import { NextBatch } from './nextBatch.ts';
 // It never changes: what becomes of the queue gives another, for the chat to keep in its
 // place, or the same one when nothing changes, so the chat doesn't render for nothing.
 export class MessageQueue {
-  // The messages, the next first, and the ID of the one you're editing, or null.
+  // The messages, the next first, and the ID of the one you're editing, while you are.
   private readonly list: QueuedMessage[];
-  private readonly editingId: string | null;
+  private readonly editingId?: string;
 
-  constructor(list: QueuedMessage[] = [], editingId: string | null = null) {
+  constructor(list: QueuedMessage[] = [], editingId?: string) {
     this.list = list;
     this.editingId = editingId;
   }
@@ -35,9 +36,9 @@ export class MessageQueue {
     return this.list.length === 0;
   }
 
-  // The message you're editing, or null.
+  // The message you're editing, or undefined while you aren't.
   edited() {
-    return this.list.find((message) => message.id === this.editingId) ?? null;
+    return this.list.find((message) => message.id === this.editingId);
   }
 
   // Whether the next message goes as soon as Claude isn't working and the session may run, as
@@ -107,7 +108,7 @@ export class MessageQueue {
   // Once the message with the ID id is out of it, as you've deleted it, or steered it into
   // Claude's turn. That ends an edit of it.
   without(id: string): MessageQueue {
-    return new MessageQueue(this.list.filter((message) => message.id !== id), id === this.editingId ? null : this.editingId);
+    return new MessageQueue(this.list.filter((message) => message.id !== id), id === this.editingId ? undefined : this.editingId);
   }
 
   // Once you've dragged its messages into the order of ids. A message that isn't in ids, as
@@ -123,7 +124,7 @@ export class MessageQueue {
   }
 
   // Once you've saved the edit: the message has the text and files the text box had (edit).
-  withSavedEdit(edit: Pick<QueuedMessage, 'text' | 'files'>): MessageQueue {
+  withSavedEdit(edit: SavedEdit): MessageQueue {
     return new MessageQueue(this.list.map((message) => (message.id === this.editingId ? { ...message, ...edit } : message)));
   }
 

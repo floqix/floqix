@@ -36,7 +36,10 @@ test("a chat's first message goes again in a new conversation, without what went
 
   // Then
   const expected = [sent('Sum up the notes', { runId: 'run-2', signedIn: { account: 'you@example.com' } })];
-  assert.deepEqual({ text: message?.text, resumeAt: message?.resumeAt, now }, { text: 'Sum up the notes', resumeAt: null, now: expected });
+  assert.deepEqual(
+    { text: message?.text, resumeAt: message?.resumeAt, knowsResumeAt: message?.knowsResumeAt, now },
+    { text: 'Sum up the notes', resumeAt: undefined, knowsResumeAt: true, now: expected },
+  );
 });
 
 test('a later message goes on from the end of the answer before it', () => {
@@ -58,7 +61,7 @@ test("it doesn't know where to go on from when the answer before it doesn't say"
   const message = MessageToResend.in(messages);
 
   // Then
-  assert.deepEqual({ text: message?.text, resumeAt: message?.resumeAt }, { text: 'Shorter', resumeAt: undefined });
+  assert.deepEqual({ text: message?.text, knowsResumeAt: message?.knowsResumeAt }, { text: 'Shorter', knowsResumeAt: false });
 });
 
 test('messages steered in before Claude started go with it as one, and each stays where it was', () => {

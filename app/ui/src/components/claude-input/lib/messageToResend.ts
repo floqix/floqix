@@ -10,10 +10,11 @@ import { JoinedMessages } from './joinedMessages.ts';
 export class MessageToResend {
   readonly text: string;
   readonly files: SentFile[];
-  // Where claude's session was before it: at the end of the answer before (see ForkPoint);
-  // null when there's none, so claude starts a new conversation; or undefined when that
-  // answer doesn't say.
-  readonly resumeAt: ForkPoint | null | undefined;
+  // Where claude's session was before it: at the end of the answer before (see ForkPoint),
+  // or left out when there's none, so claude starts a new conversation; and whether that's
+  // known (knowsResumeAt), as it isn't when that answer doesn't say.
+  readonly resumeAt?: ForkPoint;
+  readonly knowsResumeAt: boolean;
   // Whether it came with the conversation as the chat opened, rather than just now.
   readonly restored: boolean;
   // The messages it's made of, and the conversation before them.
@@ -28,7 +29,8 @@ export class MessageToResend {
     this.files = files;
     this.restored = answer.restored === true;
     const last = before.at(-1);
-    this.resumeAt = last ? last.forkPoint : null;
+    this.resumeAt = last?.forkPoint;
+    this.knowsResumeAt = !last || last.forkPoint !== undefined;
   }
 
   // The one at the end of a conversation (messages), or undefined when it doesn't end with

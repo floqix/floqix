@@ -143,15 +143,15 @@ test("a finished subagent's report is the last thing it said", () => {
 test('the count of tool calls says how many are shown, when claude says of more', () => {
   // Given
   // How many are shown, how many claude says were made, and whether the subagent works.
-  const counts: [number, number | undefined, boolean][] = [
-    [3, undefined, false],
-    [3, 14, false],
-    [3, 13, true],
-    [3, 14, true],
+  const counts = [
+    { shown: 3, working: false },
+    { shown: 3, made: 14, working: false },
+    { shown: 3, made: 13, working: true },
+    { shown: 3, made: 14, working: true },
   ];
 
   // When
-  const said = counts.map(([shown, made, working]) => MapText.callCount(shown, working, made));
+  const said = counts.map(({ shown, made, working }) => MapText.callCount(shown, working, made));
 
   // Then
   assert.deepEqual(said, ['3', '3 of 14 shown', '3', '3 of 14 shown']);

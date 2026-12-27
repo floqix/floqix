@@ -307,7 +307,7 @@ test('saving an edit changes the text and files of the message, and ends the edi
 
   // Then
   const expected = [queued('a', 'First', { held: true }), queued('b', 'Second, again', { files: [file('notes.txt')] })];
-  assert.deepEqual([saved.messages(), saved.edited()], [expected, null]);
+  assert.deepEqual([saved.messages(), saved.edited()], [expected, undefined]);
 });
 
 test('beginning an edit, or cancelling it, leaves the list of messages the same one', () => {

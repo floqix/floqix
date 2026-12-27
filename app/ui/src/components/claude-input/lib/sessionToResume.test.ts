@@ -97,5 +97,5 @@ test("a rollback restores the files from the chat's own session, or else the one
   const sessions = chats.map((chat) => chat.latest());
 
   // Then
-  assert.deepEqual(sessions, [SESSION, FORKED, null]);
+  assert.deepEqual(sessions, [SESSION, FORKED, undefined]);
 });
