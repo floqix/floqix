@@ -1,5 +1,6 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef } from 'react';
 import type { ProjectCustomizations, SlashCommand, TaskCustomizations } from '@/lib/bridge';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 
 // What there is in the place of something that isn't known: 'loading' while it's read for
 // the first time, or 'unreadable' while it can't be, as while the project's host is offline.
@@ -25,7 +26,7 @@ export class CustomizationStore {
   private lastProject: ProjectCustomizations | undefined;
   private folder: string | undefined;
   private hostId: number | null = null;
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
   // The read under way, so the answer to one asked before a change is dropped.
   private reading: object | undefined;
 
@@ -36,7 +37,7 @@ export class CustomizationStore {
     const made = useRef<CustomizationStore | null>(null);
     made.current ??= new CustomizationStore();
     const store = made.current;
-    useSyncExternalStore(store.subscribe, store.current);
+    ChangeNotifier.useChanges(store.changes);
     useEffect(() => store.readFor(folder, hostId), [store, folder, hostId]);
     return store;
   }
@@ -70,8 +71,6 @@ export class CustomizationStore {
     this.read();
   };
 
-  private readonly current = () => this.now;
-
   private readFor(folder: string | undefined, hostId: number | null) {
     this.folder = folder;
     this.hostId = hostId;
@@ -103,13 +102,6 @@ export class CustomizationStore {
     this.now = now;
     if (this.folder === undefined || now === 'unreadable') this.lastProject = undefined;
     else if (now !== 'loading') this.lastProject = now.project;
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
-
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
 }

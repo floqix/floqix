@@ -24,15 +24,15 @@ import { Conversation } from './lib/conversation';
 import { Dictation } from './lib/dictation/dictation';
 import { ForkedChat } from './lib/forkedChat';
 import { GivenAnswers } from './lib/givenAnswers';
+import { JoinedMessages } from './lib/joinedMessages';
 import { KeptLatestChange } from './lib/kept-latest-change/keptLatestChange';
 import { KeptSidePanel } from './lib/kept-side-panel/keptSidePanel';
+import { MessageQueue } from './lib/message-queue/messageQueue';
 import { MessageToResend } from './lib/messageToResend';
-import { NextMessagePicks } from './lib/nextMessagePicks';
-import { QueueRelease } from './lib/queueRelease';
+import { NextMessagePicks } from './lib/next-message-picks/nextMessagePicks';
 import { Rollback } from './lib/rollback/rollback';
 import { RollbackConfirmation } from './lib/rollback-confirmation/rollbackConfirmation';
-import { RunEventHandlers } from './lib/run-event-handlers/runEventHandlers';
-import { RunEvents } from './lib/runEvents';
+import { RunEvents } from './lib/run-events/runEvents';
 import { SessionToResume } from './lib/sessionToResume';
 import { WorkReport } from './lib/workReport';
 import { SidePanelShortcut } from './lib/sidePanelShortcut';
@@ -173,8 +173,8 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // Skills are installed in the session from the text box's + menu (see AddMenu), whose
 // Manage skills opens the Skills page (onOpenSkills). The chat keeps which skills are
 // installed, with the conversation, and Claude gets them as it's saved with them (see
-// SessionSkills in lib/session-skills/sessionSkills.main.ts). The usage-limit indicator
-// under the text box opens Settings' Usage tab (onOpenUsage; see UsageLimitIndicator).
+// TabClaude.installSkills). The usage-limit indicator under the text box opens Settings'
+// Usage tab (onOpenUsage; see UsageLimitIndicator).
 //
 // What Claude made in the chat and reported, its artifacts, such as the commits it made
 // and the pull requests it opened (see ChatArtifacts in lib/chatArtifacts.ts), the chat
@@ -278,9 +278,9 @@ export function ClaudeInput({
   onOpenSkills,
   onOpenUsage,
 }: ClaudeInputProps) {
-  // The conversation the chat starts from (see above).
   // Where the chat keeps its conversation and its queue (see SessionStore).
   const sessionStore = SessionStore.useSessionStore();
+  // The conversation the chat starts from (see above).
   const [opening] = useState<SavedChat | undefined>(() => sessionStore.keptChat(tabId) ?? restored);
   // When the chat opened (a Date.now() time): what you sent before then is drawn in place.
   const [openedAt] = useState(() => Date.now());
@@ -320,20 +320,18 @@ export function ClaudeInput({
   // Whether the chat has had skills installed, so it's saved from then on, even with no
   // messages yet, as when the last one is uninstalled.
   const hadSkills = useRef(skills.length > 0);
-  // The messages waiting their turn, the next first: each { id, text, files,
-  // permissionMode, pick }, as the text box handed it over. Once Claude has nothing else to
-  // do and the session has to wait its turn to run, the first is the one that waits (sentAt;
-  // see QueuedMessage). A chat that starts over has them still, and so does one the app
-  // reopens on, which saved them with its conversation.
-  const [queue, setQueue] = useState(() => sessionStore.kept(tabId, 'queue') ?? opening?.queue ?? []);
+  // The messages waiting their turn, and which of them you're editing in the text box (see
+  // MessageQueue). Once Claude has nothing else to do and the session has to wait its turn to
+  // run, the first is the one that waits. A chat that starts over has them still, and so does
+  // one the app reopens on, which saved them with its conversation.
+  const [queue, setQueue] = useState(() => new MessageQueue(sessionStore.kept(tabId, 'queue') ?? opening?.queue));
+  const queueMessages = queue.messages();
   // The row the chat and its side panel are in, what the side panel shows there, which the chat
   // keeps too, and whether it covers the chat, as it does while it's open in a row too narrow
   // for both.
   const rowRef = useRef<HTMLDivElement>(null);
   const sidePanel = KeptSidePanel.useKeptSidePanel(tabId, SidePanelRoom.useTooNarrow(rowRef));
   const sidePanelCovers = sidePanel.now.covers();
-  // The ID of the queued message being edited in the text box, or null.
-  const [editingId, setEditingId] = useState<string | null>(null);
   // What you're dictating into the text box, which the chat keeps for its Escape (see
   // handleKeyDown).
   const dictation = Dictation.useDictation();
@@ -419,7 +417,7 @@ export function ClaudeInput({
   // before, to go again (resend); the message that asks Claude to pick up the session's
   // task (taskWaits), which goes before any you send meanwhile; or your answers to what
   // Claude waits on you for (waitingAnswers), in the middle of its turn.
-  const heldMessage = !working && queue[0]?.sentAt !== undefined && queue[0].id !== editingId ? queue[0] : undefined;
+  const heldMessage = working ? undefined : queue.inLine();
   const taskWaits = !working && !heldMessage && !resend && taskPrompt !== undefined && waiting?.answered === false;
   const messageWaits = heldMessage !== undefined || resend !== null || taskWaits;
   const waitingAnswers = useMemo(() => givenAnswers.waiting(permissions), [givenAnswers, permissions]);
@@ -438,7 +436,7 @@ export function ClaudeInput({
     }
     return conversation;
   }, [conversation, resend, heldMessage, taskWaits, taskPrompt, taskImages, waitingSince]);
-  const queued = useMemo(() => (heldMessage ? queue.slice(1) : queue), [queue, heldMessage]);
+  const queued = useMemo(() => (heldMessage ? queueMessages.slice(1) : queueMessages), [queueMessages, heldMessage]);
   const started = shown.length > 0;
   // The chat's host, while the conversation ends with Claude not being signed in there, for
   // a card to sign it in, and send what it couldn't start on, if there's any (see
@@ -446,11 +444,10 @@ export function ClaudeInput({
   const last = shown.at(-1);
   const signInHost = last?.role === 'error' && last.signIn ? host : undefined;
   // Whether the next queued message goes as soon as Claude isn't working and the session
-  // may run, as it does unless you're editing it, or Claude's latest answer was an error:
-  // as the user asked of a session cut off or stopped by a problem, the queue then waits
-  // until you've sent your next message, which goes first, so the session stays marked
-  // failed until you pick it up again (see the queue below).
-  const nextGoes = queue.length > 0 && queue[0].id !== editingId && (!failed || queue[0].sentAt !== undefined) && !taskWaits;
+  // may run: not after an answer that was an error, as the user asked, until you've sent your
+  // next message, which goes first, so the session stays marked failed until you pick it up
+  // again (see MessageQueue.nextGoes).
+  const nextGoes = queue.nextGoes(failed) && !taskWaits;
   // Whether Claude is asked to pick up the session's task as soon as it isn't working, when
   // no queued message goes first (see taskPrompt above): only while the app reaches the
   // session's host, but even when Claude's latest answer was an error, as you've set the
@@ -701,7 +698,7 @@ export function ClaudeInput({
   // same way, after anything already on its way: so the chat takes up a run Claude is
   // still working on, and any answer that came while there was no chat to take it. Only
   // then does it know whether Claude is working (caughtUp).
-  const runEvents = new RunEventHandlers({
+  RunEvents.useRunEvents(tabId, {
     isUnderWay: (id) => id === runIdNow.current,
     showStep: (step) => setSteps((list) => StepList.withStep(list, step)),
     askFor,
@@ -712,7 +709,6 @@ export function ClaudeInput({
     caughtUp: () => setCaughtUp(true),
     takeReport,
   });
-  RunEvents.useRunEvents(tabId, (event) => runEvents.handle(event));
 
   // A commit, pull request or preview Claude reported (reported), taken into the chat's
   // artifacts.
@@ -736,7 +732,7 @@ export function ClaudeInput({
   const handedOver = useRef(false);
   useEffect(() => {
     if (skills.length > 0) hadSkills.current = true;
-    if (messages.length === 0 && queue.length === 0 && !hadSkills.current && !handedOver.current) return;
+    if (messages.length === 0 && queue.isEmpty() && !hadSkills.current && !handedOver.current) return;
     handedOver.current = true;
     onConversationChange?.({
       messages,
@@ -745,15 +741,15 @@ export function ClaudeInput({
       ...(skills.length > 0 ? { skills } : {}),
       ...(artifacts.length > 0 ? { artifacts } : {}),
       ...(atWork ? { atWork } : {}),
-      ...(queue.length > 0 ? { queue } : {}),
+      ...(queue.isEmpty() ? {} : { queue: queueMessages }),
     });
-  }, [messages, context, skills, artifacts, atWork, queue]);
+  }, [messages, context, skills, artifacts, atWork, queueMessages]);
 
   // The queue is kept as it changes, so a chat that starts over still has it (see above),
   // and so are the answers you've given that haven't gone.
   useEffect(() => {
-    sessionStore.keep(tabId, 'queue', queue);
-  }, [queue]);
+    sessionStore.keep(tabId, 'queue', queueMessages);
+  }, [queueMessages]);
 
   useEffect(() => {
     sessionStore.keep(tabId, 'heldAnswers', givenAnswers.unsent());
@@ -808,13 +804,13 @@ export function ClaudeInput({
 
   // Then the next queued message, unless you're editing it, or Claude's latest answer was an
   // error: then it waits for you, and the rest with it (nextGoes). While the session waits
-  // its turn, the message does at the front of the queue (see QueueRelease.inLine), and in
-  // a session on a host, until the app reaches it.
+  // its turn, the message does at the front of the queue (see MessageQueue.withNextInLine),
+  // and in a session on a host, until the app reaches it.
   useLayoutEffect(() => {
     if (!caughtUp || working || runIdNow.current !== null || !nextGoes || (heldMessage && hostUnavailable)) return;
     if (mayRun(false)) sendNext();
-    else setQueue(QueueRelease.inLine(queue, QueueRelease.next(queue, editingId), Date.now()));
-  }, [caughtUp, working, hostUnavailable, queue, editingId, nextGoes, waiting?.mayRun]);
+    else setQueue(queue.withNextInLine(Date.now()));
+  }, [caughtUp, working, hostUnavailable, queue, nextGoes, waiting?.mayRun]);
 
   // And when no queued message goes, the one that asks Claude to pick up the session's task,
   // if it's at To do (see taskGoes).
@@ -826,10 +822,10 @@ export function ClaudeInput({
   // Sends the message that goes next from the queue. Those released by a stop go together,
   // as one (see releaseQueue).
   function sendNext() {
-    const going = QueueRelease.next(queue, editingId);
-    setQueue(queue.slice(going.length));
-    const { text, permissionMode, files, pick } = QueueRelease.joined(going);
-    run(text, permissionMode, files, pick, going[0].sentAt);
+    const next = queue.next();
+    if (!next) return;
+    setQueue(queue.withoutNext());
+    run(next.text, next.permissionMode, next.files, next.pick, next.sentAt);
   }
 
   // Asks Claude to pick up the session's task, with the picks the text box has for the next
@@ -868,22 +864,22 @@ export function ClaudeInput({
       return;
     }
     if (taskWaits) onStoppedWaiting?.();
-    giveBack(queue.filter((message) => message.id !== editingId));
-    setQueue(queue.filter((message) => message.id === editingId));
+    giveBack(queue.toTakeBack());
+    setQueue(queue.withoutTakenBack());
   }
 
   // Puts messages you sent (messages) back in the text box, as one (see TextBox).
   function giveBack(messages: Pick<QueuedMessage, 'text' | 'files'>[]) {
-    if (messages.length > 0) setTakenBack({ id: takenBackIds.newId(), ...QueueRelease.takenBack(messages) });
+    if (messages.length > 0) setTakenBack({ id: takenBackIds.newId(), ...JoinedMessages.of(messages) });
   }
 
   // Releases the messages waiting in the queue, as stopping Claude does (see stop), and
   // again as the answer that says you stopped it comes, for those you queued meanwhile,
   // which also comes when you deny what Claude asks for (see take). As the user asked,
   // once Claude is done they go at once, as one message, rather than one per answer (see
-  // QueueRelease). Those you queue after that go as usual.
+  // MessageQueue). Those you queue after that go as usual.
   function releaseQueue() {
-    setQueue(QueueRelease.released);
+    setQueue((now) => now.released());
   }
 
   // Stops what Claude is working on, from the text box's Stop button, Escape or Ctrl+C
@@ -959,12 +955,12 @@ export function ClaudeInput({
       return;
     }
     const message = { id: crypto.randomUUID(), text, files, permissionMode, pick };
-    if (!caughtUp || working || messageWaits || (queue.length > 0 && !failed)) {
-      setQueue((list) => [...list, message]);
+    if (!caughtUp || working || messageWaits || (!queue.isEmpty() && !failed)) {
+      setQueue((now) => now.withLast(message));
     } else if (mayRun(false)) {
       run(text, permissionMode, files, pick);
     } else {
-      setQueue((list) => [{ ...message, sentAt: Date.now() }, ...list]);
+      setQueue((now) => now.withFirst({ ...message, sentAt: Date.now() }));
       if (!SlashCommand.matches(text)) onMessage?.(text);
     }
   }
@@ -1020,7 +1016,7 @@ export function ClaudeInput({
     if (!result.error || !alive.current) return result;
     const { error } = result;
     setGivenAnswers((now) => now.notSent(answer.requestId, error));
-    if (message) setQueue((list) => [...list, { id: crypto.randomUUID(), ...message }]);
+    if (message) setQueue((now) => now.withLast({ id: crypto.randomUUID(), ...message }));
     return result;
   }
 
@@ -1030,7 +1026,7 @@ export function ClaudeInput({
   useEffect(() => {
     if (!caughtUp) return;
     const undelivered = givenAnswers.undelivered(permissions).map((message) => ({ id: crypto.randomUUID(), ...message }));
-    if (undelivered.length > 0) setQueue((list) => [...undelivered, ...list]);
+    if (undelivered.length > 0) setQueue((now) => now.withFirst(...undelivered));
     setGivenAnswers((now) => now.withoutGone(permissions));
   }, [caughtUp, givenAnswers, permissions]);
 
@@ -1039,29 +1035,10 @@ export function ClaudeInput({
   // conversation as one you sent, keeping its ID (steerId) for an earlier answer to go
   // above it while Claude hasn't taken it in.
   function addSteered({ id, text, files, at }: { id: string; text: string; files: SentFile[]; at: number }) {
-    setQueue((list) => list.filter((queued) => queued.id !== id));
+    setQueue((now) => now.without(id));
     setMessages((list) => [...list, { role: 'user', text, at, files, steerId: id }]);
     if (!SlashCommand.matches(text)) onMessage?.(text);
     onWorkingChange?.(true, at);
-  }
-
-  function saveEdit(text: string, files: SentFile[]) {
-    setQueue((list) => list.map((message) => (message.id === editingId ? { ...message, text, files } : message)));
-    setEditingId(null);
-  }
-
-  function deleteQueued(id: string) {
-    setQueue((list) => list.filter((message) => message.id !== id));
-    if (id === editingId) setEditingId(null);
-  }
-
-  // The queue in the order you dragged it into (ids). A message it isn't shown with, as the
-  // one that waits for the session's turn to run, stays first.
-  function reorderQueue(ids: string[]) {
-    setQueue((list) => [
-      ...list.filter((message) => !ids.includes(message.id)),
-      ...ids.map((id) => list.find((message) => message.id === id)).filter((message) => message !== undefined),
-    ]);
   }
 
   // Forks the conversation at the reply at index, as its Fork button asks (see
@@ -1181,7 +1158,7 @@ export function ClaudeInput({
                     stopping={stopping}
                     runId={runId}
                     queue={queued}
-                    editing={queue.find((message) => message.id === editingId) ?? null}
+                    editing={queue.edited()}
                     takenBack={takenBack}
                     permissions={permissionRequests}
                     answering={askedFirst !== undefined && givenAnswers.isOnItsWay(askedFirst.id)}
@@ -1201,11 +1178,11 @@ export function ClaudeInput({
                     onAnswer={answerPermission}
                     onDiffToggle={toggleDiff}
                     onSteered={addSteered}
-                    onEditQueued={setEditingId}
-                    onDeleteQueued={deleteQueued}
-                    onReorderQueue={reorderQueue}
-                    onSaveEdit={saveEdit}
-                    onCancelEdit={() => setEditingId(null)}
+                    onEditQueued={(id) => setQueue((now) => now.withEdit(id))}
+                    onDeleteQueued={(id) => setQueue((now) => now.without(id))}
+                    onReorderQueue={(ids) => setQueue((now) => now.reordered(ids))}
+                    onSaveEdit={(text, files) => setQueue((now) => now.withSavedEdit({ text, files }))}
+                    onCancelEdit={() => setQueue((now) => now.withoutEdit())}
                     onSkillsChange={setSkills}
                     onOpenSkills={() => onOpenSkills?.()}
                     onOpenUsage={() => onOpenUsage?.()}

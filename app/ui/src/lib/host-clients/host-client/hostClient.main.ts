@@ -19,7 +19,7 @@ import type { FolderFound } from '../../../../../host/src/projectFolder.ts';
 import type { HealthCheckName } from '../../../../../host/src/protocol.ts';
 import type { TextFile } from '../../../../../host/src/textFiles.ts';
 import type { HostStatus, HostUpdateResult, InstallStage, MadeWorktree, PreviewPage } from '../../bridge.ts';
-import { ClaudeCommand } from '../../claudeCommand.main.ts';
+import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
 import { HostServerConnection } from '../../hostServerConnection.main.ts';
 import { HostUpdateWords } from '../../hostUpdateWords.ts';
 import { ClaudeInstaller } from './claudeInstaller.main.ts';

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef } from 'react';
 import type { SessionSkill } from '@/lib/bridge';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 
 // What a read of the skills left: the skills, undefined until they're read, and whether
 // reading them last failed.
@@ -10,9 +11,9 @@ type Reading = { skills: SessionSkill[] | undefined; failed: boolean };
 // and again whenever asked, so the list shows what the Skills page has now. One
 // SkillLibrary is made by useSkillLibrary for the menu that calls it.
 export class SkillLibrary {
-  // What the last read left, and what to tell when that changes.
+  // What the last read left, and what has the menu drawn again when that changes.
   private now: Reading = { skills: undefined, failed: false };
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
   // The folder the session works in, which the skills are read for, and whether it's on a
   // host.
   private folder: string | undefined;
@@ -25,7 +26,7 @@ export class SkillLibrary {
     const made = useRef<SkillLibrary | null>(null);
     made.current ??= new SkillLibrary();
     const library = made.current;
-    useSyncExternalStore(library.subscribe, library.reading);
+    ChangeNotifier.useChanges(library.changes);
     useEffect(() => library.readFor(folder, onHost), [folder, onHost]);
     return library;
   }
@@ -60,17 +61,8 @@ export class SkillLibrary {
     this.read();
   }
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly reading = () => this.now;
-
   private change(reading: Reading) {
     this.now = reading;
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 }

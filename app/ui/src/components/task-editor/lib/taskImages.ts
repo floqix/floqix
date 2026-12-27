@@ -1,5 +1,6 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import type { SavedPaste, TaskImage } from '../../../lib/bridge.ts';
+import { ChangeNotifier } from '../../../lib/changeNotifier.ts';
 
 // What the page shows of a task's images: the images, and why the last files you added
 // weren't all taken (problem), or ''.
@@ -33,7 +34,7 @@ export class TaskImages {
   private awaited = false;
   private discarded = false;
   private readonly onSave: (images: TaskImage[]) => void;
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
 
   constructor(images: TaskImage[], onSave: (images: TaskImage[]) => void) {
     this.now = { images, problem: '' };
@@ -44,7 +45,7 @@ export class TaskImages {
   // draws the page again as they change.
   static useTaskImages(images: TaskImage[] | undefined, onSave: (images: TaskImage[]) => void) {
     const [taskImages] = useState(() => new TaskImages(images ?? [], onSave));
-    useSyncExternalStore(taskImages.subscribe, taskImages.getNow);
+    ChangeNotifier.useChanges(taskImages.changes);
     return taskImages;
   }
 
@@ -116,15 +117,6 @@ export class TaskImages {
     const changed = now.images.length !== this.now.images.length;
     this.now = now;
     if (changed) this.onSave(now.images);
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
-
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly getNow = () => this.now;
 }

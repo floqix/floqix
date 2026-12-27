@@ -1,4 +1,5 @@
-import { useRef, useSyncExternalStore } from 'react';
+import { useRef } from 'react';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 
 // Whether a task's page shows the names of the skills, MCP servers and plugins its project
 // gives Claude, under the project, or has folded them away into the line beside it (see
@@ -11,7 +12,7 @@ export class CustomizationsFold {
   private static readonly KEY = 'task-customizations-open';
 
   private open = localStorage.getItem(CustomizationsFold.KEY) !== 'false';
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
 
   // The fold of the page that calls it, made once for it, folded or not as it was left,
   // which draws the page again each time it folds or opens.
@@ -19,24 +20,19 @@ export class CustomizationsFold {
     const made = useRef<CustomizationsFold | null>(null);
     made.current ??= new CustomizationsFold();
     const fold = made.current;
-    useSyncExternalStore(fold.subscribe, fold.isOpen);
+    ChangeNotifier.useChanges(fold.changes);
     return fold;
   }
 
   // Whether the names show.
-  readonly isOpen = () => this.open;
+  isOpen() {
+    return this.open;
+  }
 
   // Folds the names away, or brings them back.
   readonly toggle = () => {
     this.open = !this.open;
     localStorage.setItem(CustomizationsFold.KEY, String(this.open));
-    for (const listener of this.listeners) listener();
-  };
-
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
+    this.changes.notify();
   };
 }

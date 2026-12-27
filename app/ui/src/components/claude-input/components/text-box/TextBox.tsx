@@ -61,7 +61,7 @@ const DICTATION_HINTS = {
 // EffortPicker) to onSend, and empties the box. The mode, the model and the effort level
 // stay as picked for the next message, and can change while Claude works. A new box
 // starts in the mode, and with the model and effort level, last picked in any chat, even
-// in an earlier run (see PermissionModePicker and LastPick).
+// in an earlier run (see NextMessagePicks).
 //
 // While Claude works (working), what you send is queued (see ClaudeInput), and the
 // button says so. The queue (queue, the next first) shows over the box (QueuedMessages),

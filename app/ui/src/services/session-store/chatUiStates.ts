@@ -3,6 +3,7 @@
 // sessionStore.ts): here while the page is open, and in sessionStorage, which lasts through
 // a reload of the page.
 import type { ChatUiState } from '../../lib/interfaces/ChatUiState';
+import { JsonStorage } from '../../lib/jsonStorage';
 
 export class ChatUiStates {
   // Each thing that a chat keeps, by its name in sessionStorage (see storageName).
@@ -15,12 +16,7 @@ export class ChatUiStates {
   get<K extends keyof ChatUiState>(id: number, key: K): ChatUiState[K] | undefined {
     const name = ChatUiStates.storageName(id, key);
     // What a name holds, here and in sessionStorage, is what set put there.
-    if (this.keptNow.has(name)) return this.keptNow.get(name) as ChatUiState[K];
-    try {
-      return JSON.parse(sessionStorage.getItem(name) ?? 'null') ?? undefined;
-    } catch {
-      return undefined;
-    }
+    return (this.keptNow.has(name) ? this.keptNow.get(name) : JsonStorage.read(sessionStorage, name)) as ChatUiState[K] | undefined;
   }
 
   // Keeps value under key for the chat of the tab with the ID id.
@@ -28,7 +24,7 @@ export class ChatUiStates {
     const name = ChatUiStates.storageName(id, key);
     this.keptNow.set(name, value);
     try {
-      sessionStorage.setItem(name, JSON.stringify(value, (field, each) => (field === 'preview' ? undefined : each)));
+      JsonStorage.write(sessionStorage, name, value, 'preview');
     } catch {
       // Too big for sessionStorage: it's kept here, until the page reloads.
     }

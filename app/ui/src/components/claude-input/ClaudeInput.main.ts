@@ -3,90 +3,45 @@
 // into them, and stopping them, which the claude the chat works with from one message to
 // the next answers (see TabClaude, in lib/tab-claude/tabClaude.main.ts).
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
-import { HostClients } from '../../lib/host-clients/hostClients.main.ts';
-import { PermissionAnswers } from './lib/permissionAnswers.main.ts';
-import { SessionGrants } from './lib/sessionGrants.main.ts';
 import { SessionFolder } from './lib/sessionFolder.main.ts';
-import { AskRequestCheck } from './lib/askRequestCheck.main.ts';
 import { AskedQuestions } from './lib/askedQuestions.main.ts';
-import { ChatRuns } from './lib/chatRuns.main.ts';
-import { ClaudeRuns } from './lib/claudeRuns.main.ts';
+import { RealChatPage } from './lib/chat-page/realChatPage.main.ts';
+import { ChatRuns } from './lib/chat-runs/chatRuns.main.ts';
 import { MessageSending } from './lib/message-sending/messageSending.main.ts';
-import { ModelPicks } from './lib/modelPicks.main.ts';
-import { PageIds } from './lib/pageIds.main.ts';
-import { ReportedArtifacts } from './lib/reportedArtifacts.main.ts';
-import { RewindFiles } from './lib/rewindFiles.main.ts';
-import { RewindPreview } from './lib/rewindPreview.main.ts';
-import { SessionSkills } from './lib/session-skills/sessionSkills.main.ts';
+import { PageInput } from './lib/pageInput.main.ts';
+import { RewindFiles } from './lib/rewind-files/rewindFiles.main.ts';
 import { TabClaude } from './lib/tab-claude/tabClaude.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
-
-// Hands each message you send to the claude of its chat.
-import './lib/messageDispatcher.main.ts';
 
 // A run forgets the answers its chat's conversation is saved with (see ChatRuns).
 SessionStore.onChatSaved(ChatRuns.forgetSaved);
 
-// A chat saved with other skills installed in its session than before has its skills
-// folder's links made to match (see SessionSkills in
-// lib/session-skills/sessionSkills.main.ts), and its claude, if one is running, loads or
-// drops the skills at once, and is given their folders to read.
-SessionStore.onChatSaved((tabId, chat) => {
-  const skills = TabClaude.skillsFolderOf(tabId);
-  if (SessionSkills.sync(skills, chat?.skills)) TabClaude.of(tabId)?.reloadSkills(SessionSkills.linked(skills));
-});
+// A chat may be saved with other skills installed in its session than before.
+SessionStore.onChatSaved((tabId, chat) => TabClaude.installSkills(tabId, chat?.skills));
 
-// Deleting a tab, or a project with it, ends the tab's claude, and its run if it's still
-// working, rather than leave claude editing files and running commands for no one (see
-// end in TabClaude), and its runs are forgotten, as are what you allowed for its session
-// and what Claude reported it made in it. Its skills folder goes too, once its claude,
-// which watches it, has ended, though not the skills linked into it.
+// Deleting a tab, or a project with it, ends the tab's claude (see TabClaude.forget), and its
+// runs are forgotten.
 SessionStore.onChatDeleted((tabId) => {
-  const claude = TabClaude.of(tabId);
-  claude?.end();
+  TabClaude.forget(tabId);
   ChatRuns.forgetTab(tabId);
-  SessionGrants.forget(tabId);
-  ReportedArtifacts.forget(tabId);
-  void (claude?.closed ?? Promise.resolve()).then(() => SessionSkills.remove(TabClaude.skillsFolderOf(tabId)));
 });
 
-// Starts a run (see MessageSending.ask), once the request is checked (see AskRequestCheck),
-// and resolves with {} once it's on its way, or with
-// { error } when the page asked for it in a way that can't be one. cwd is null from a
-// session that isn't in a project: then claude starts where the app did. forkFrom is
-// null, or missing, from a session that isn't a fork waiting for its first message, and
-// formerFolders empty, or missing, from one that isn't a fork in a worktree of its own.
-// hostId is the ID of the host the session is on, and null, or missing, from one on
-// the local machine. pick is missing from a page that doesn't know of picking a model,
-// which leaves both to Claude Code's settings.
-Bridge.handle('claude:ask', (event, request) => {
-  const problem = AskRequestCheck.problemWith(request);
-  if (problem) return { error: problem };
-  const { runId, tabId, prompt, sessionId, forkFrom, permissionMode, pick, files, cwd, formerFolders, hostId } = request;
-  const host = hostId == null ? undefined : HostClients.of(hostId);
-  void MessageSending.ask(event.sender, runId, tabId, prompt, sessionId, forkFrom ?? null, permissionMode, pick ?? ModelPicks.NONE, files, cwd ?? undefined, formerFolders ?? [], host);
-  return {};
-});
-Bridge.handle('claude:steer', (_event, { runId, messageId, prompt, files }) => MessageSending.steer(runId, messageId, prompt, files));
+// Sends Claude a message, one that starts a run, and one steered into the run under way.
+Bridge.handle('claude:ask', (event, request) => MessageSending.ask(new RealChatPage(event.sender, request.tabId), request));
+Bridge.handle('claude:steer', (_event, request) => MessageSending.steer(request));
 
 // Stops what the run with the ID runId is answering (see interrupt in TabClaude), and
 // resolves with {} once claude has been asked, or with { error } when the run has
 // ended. A run that hasn't started claude yet ends without starting it.
-Bridge.handle('claude:stop', (_event, runId) => {
-  const run = ChatRuns.get(runId);
-  if (!run || run.finished) return { error: 'Claude had already finished.' };
-  run.stopping = true;
-  run.interrupt?.();
-  return {};
-});
+Bridge.handle('claude:stop', (_event, runId) => (ChatRuns.get(runId)?.stop() ? {} : { error: 'Claude had already finished.' }));
 
 // Gives claude your answer (decision) to its permission request with the ID requestId
 // in the run with the ID runId (see answerPermission in TabClaude), and resolves with {}
 // once it's on its way, or with { error } when claude no longer waits on it: it has
 // dropped it, as when you stopped Claude, or the run has ended.
 Bridge.handle('claude:answer-permission', (_event, { runId, requestId, decision }) => {
-  if (!PermissionAnswers.DECISIONS.includes(decision)) return { error: `The app doesn't know the answer "${decision}".` };
-  const answered = ChatRuns.get(runId)?.answerPermission?.(requestId, decision) ?? false;
+  if (!PageInput.isDecision(decision)) return { error: `The app doesn't know the answer "${decision}".` };
+  const answered = ChatRuns.get(runId)?.answerPermission(requestId, decision) ?? false;
   return answered ? {} : { error: 'Claude no longer waits on this.' };
 });
 
@@ -99,7 +54,7 @@ Bridge.handle('claude:answer-permission', (_event, { runId, requestId, decision 
 Bridge.handle('claude:answer-questions', (_event, { runId, requestId, answers, reply }) => {
   const checked = AskedQuestions.replyOf(answers, reply);
   if (!checked) return { error: "The app couldn't read your answer." };
-  const answered = ChatRuns.get(runId)?.answerQuestions?.(requestId, checked) ?? false;
+  const answered = ChatRuns.get(runId)?.answerQuestions(requestId, checked) ?? false;
   return answered ? {} : { error: 'Claude no longer waits on this.' };
 });
 
@@ -108,9 +63,9 @@ Bridge.handle('claude:answer-questions', (_event, { runId, requestId, answers, r
 // chat's claude has been asked, or with { error } when it has ended. One that works in
 // the background goes on after its run, so this asks the chat's claude, whose it is.
 Bridge.handle('claude:stop-agent', (_event, { runId, taskId }) => {
-  if (!PageIds.isTaskId(taskId)) return { error: "The app couldn't tell which agent to stop." };
+  if (!PageInput.isTaskId(taskId)) return { error: "The app couldn't tell which agent to stop." };
   const run = ChatRuns.get(runId);
-  const claude = run && TabClaude.of(run.tabId);
+  const claude = run && TabClaude.of(run.page.tabId);
   if (!claude) return { error: 'Claude had already finished.' };
   claude.stopTask(taskId);
   return {};
@@ -122,7 +77,7 @@ Bridge.handle('claude:stop-agent', (_event, { runId, taskId }) => {
 // without asking the model, while the command runs and after it has ended, until claude
 // itself ends.
 Bridge.handle('claude:task-output', async (_event, { tabId, taskId }) => {
-  if (!PageIds.isTaskId(taskId)) return { error: "The app couldn't tell which command to read." };
+  if (!PageInput.isTaskId(taskId)) return { error: "The app couldn't tell which command to read." };
   const claude = TabClaude.of(tabId);
   if (!claude) return { error: 'The Claude Code process that ran the command has exited.' };
   return claude.taskOutput(taskId);
@@ -133,7 +88,7 @@ Bridge.handle('claude:task-output', async (_event, { tabId, taskId }) => {
 // answer started it. Resolves with {} once claude has been asked, or with { error } when
 // it has ended, and the command with it.
 Bridge.handle('claude:stop-task', (_event, { tabId, taskId }) => {
-  if (!PageIds.isTaskId(taskId)) return { error: "The app couldn't tell which command to stop." };
+  if (!PageInput.isTaskId(taskId)) return { error: "The app couldn't tell which command to stop." };
   const claude = TabClaude.of(tabId);
   if (!claude) return { error: 'The Claude Code process that ran the command has exited.' };
   claude.stopTask(taskId);
@@ -141,13 +96,11 @@ Bridge.handle('claude:stop-task', (_event, { tabId, taskId }) => {
 });
 
 // Says what a rollback would do to the files Claude changed (see FileCheckpoint and
-// RollbackPreview in src/lib/bridge.ts), from a dry run of restoring them (see
-// RewindFiles.rewind in lib/rewindFiles.main.ts), which changes nothing. cwd is null
-// for a session in no project, whose claude worked where the app started.
+// RollbackPreview in src/lib/bridge.ts). cwd is null for a session in no project, whose
+// claude worked where the app started.
 Bridge.handle('claude:preview-rollback', async (_event, { sessionId, messageId, cwd }) => {
   if (cwd !== null && (await SessionFolder.problemWith(cwd))) return { unavailable: "the session's folder isn't there any more" };
-  const rewind = await RewindFiles.rewind({ sessionId, messageId, cwd: cwd ?? undefined, dryRun: true });
-  return RewindPreview.of(rewind, cwd ?? process.cwd());
+  return RewindFiles.preview({ sessionId, messageId, cwd: cwd ?? undefined });
 });
 
 // Rolls the chat of the tab with the ID tabId back (see RollbackRequest in
@@ -157,8 +110,8 @@ Bridge.handle('claude:preview-rollback', async (_event, { sessionId, messageId, 
 // nothing it does later lands in the conversation rolled back or changes the files
 // restored (see TabClaude.exit); the chat's next message starts another, on the
 // conversation as it was before the turn. Then the files are restored, when restoreFiles
-// asks (see RewindFiles.rewind in lib/rewindFiles.main.ts), and the tab's runs are
-// forgotten, so a chat that starts over doesn't take up the answers rolled back.
+// asks, and the tab's runs are forgotten, so a chat that starts over doesn't take up the
+// answers rolled back.
 Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, cwd, restoreFiles }) => {
   if (!SessionStore.isTabId(tabId)) return { error: "The app couldn't tell which session to roll back." };
   if (ChatRuns.atWork(tabId)) {
@@ -172,8 +125,8 @@ Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, c
   const claude = TabClaude.of(tabId);
   if (claude && !(await claude.exit())) return { error: "Claude didn't stop in time, so nothing was rolled back. Try again." };
   if (restoreFiles && typeof sessionId === 'string') {
-    const rewind = await RewindFiles.rewind({ sessionId, messageId, cwd: cwd ?? undefined, dryRun: false });
-    if (rewind.error !== undefined) return { error: `The files couldn't be restored, so nothing was rolled back: ${rewind.error}` };
+    const problem = await RewindFiles.restore({ sessionId, messageId, cwd: cwd ?? undefined });
+    if (problem !== undefined) return { error: `The files couldn't be restored, so nothing was rolled back: ${problem}` };
   }
   ChatRuns.forgetTab(tabId);
   return {};
@@ -187,15 +140,13 @@ Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, c
 // and what it waits on you to allow or deny; then { type: 'background', call } for each
 // subagent the tab's claude runs in the background of an answer it has given; then
 // { type: 'artifact', artifact } for each thing Claude has reported it made in the chat
-// since the app started (see ReportedArtifacts in lib/reportedArtifacts.main.ts); then
-// { type: 'busy', busy }, whether it has work under way; and then { type: 'replayed' },
-// after the last.
+// since the app started; then { type: 'busy', busy }, whether it has work under way; and
+// then { type: 'replayed' }, after the last.
 Bridge.handle('claude:replay-runs', (event, tabId) => {
-  ChatRuns.replay(event.sender, tabId);
-  for (const call of TabClaude.of(tabId)?.inBackground() ?? []) ClaudeRuns.tell(event.sender, tabId, { type: 'background', call });
-  for (const artifact of ReportedArtifacts.of(tabId)) ClaudeRuns.tell(event.sender, tabId, { type: 'artifact', artifact });
-  ClaudeRuns.tell(event.sender, tabId, { type: 'busy', busy: TabClaude.of(tabId)?.busy() ?? false });
-  ClaudeRuns.tell(event.sender, tabId, { type: 'replayed' });
+  const page = new RealChatPage(event.sender, tabId);
+  ChatRuns.replay(page);
+  TabClaude.replay(page);
+  page.tell({ type: 'replayed' });
 });
 
 // The IDs of the tabs with a run the main process still keeps, one still working or
@@ -207,6 +158,6 @@ Bridge.handle('claude:replay-runs', (event, tabId) => {
 // at work on hosts are taken up first (see TabClaude.takeUpLeft), so their chats are among
 // them.
 Bridge.handle('claude:running-tabs', (event) => {
-  TabClaude.takeUpLeft(event.sender, HostClients.of, ChatRuns.keep);
+  TabClaude.takeUpLeft((tabId) => new RealChatPage(event.sender, tabId));
   return [...new Set([...ChatRuns.tabIds(), ...TabClaude.busyTabs()])];
 });

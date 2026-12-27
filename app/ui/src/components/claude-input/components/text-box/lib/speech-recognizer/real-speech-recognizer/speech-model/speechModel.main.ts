@@ -9,7 +9,7 @@
 // license, Apache-2.0. They're quantized: they hold its weights as 8-bit integers, which
 // makes them a quarter of the size.
 import path from 'node:path';
-import { app, BrowserWindow, net } from 'electron';
+import { app, net } from 'electron';
 import type { SpeechModelStatus } from '../../../../../../../../lib/bridge.ts';
 import { Bridge } from '../../../../../../../../lib/bridge/bridge.main.ts';
 import type { ModelFile } from './ModelFile.main.ts';
@@ -139,6 +139,6 @@ export class SpeechModel {
     const status = SpeechModel.status();
     if (SpeechModel.told?.state === status.state && SpeechModel.told.downloadedMb === status.downloadedMb) return;
     SpeechModel.told = status;
-    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'speech:model-status', status);
+    Bridge.sendToAll('speech:model-status', status);
   }
 }

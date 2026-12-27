@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { ClaudeConfigFolder } from '../claudeConfigFolder.main.ts';
 import { SkillFolders } from './skillFolders.main.ts';
 
 // A folder to search, removed once the test is over, its path as fs.realpath gives it.
@@ -50,26 +51,15 @@ test('says where a skill is: personal, in a project, or elsewhere', () => {
   assert.deepEqual(places, expected);
 });
 
-test("finds your personal skills in ~/.claude/skills when CLAUDE_CONFIG_DIR isn't set", () => {
+test("your personal skills are in skills, in Claude Code's own folder", () => {
   // Given
-  const home = path.resolve('home-of-test');
+  const own = ClaudeConfigFolder.path();
 
   // When
-  const folder = SkillFolders.personalSkillsFolder({}, home);
+  const folder = SkillFolders.personalSkillsFolder();
 
   // Then
-  assert.equal(folder, path.join(home, '.claude', 'skills'));
-});
-
-test('finds your personal skills in CLAUDE_CONFIG_DIR when it is set', () => {
-  // Given
-  const env = { CLAUDE_CONFIG_DIR: path.resolve('elsewhere') };
-
-  // When
-  const folder = SkillFolders.personalSkillsFolder(env, path.resolve('home-of-test'));
-
-  // Then
-  assert.equal(folder, path.join(path.resolve('elsewhere'), 'skills'));
+  assert.equal(folder, path.join(own, 'skills'));
 });
 
 test('reads a skill folder', async (t) => {

@@ -25,6 +25,7 @@ import type { MockScript } from './interfaces/MockScript.main.ts';
 import { ControlRequestHandlers } from './control-request-handlers/controlRequestHandlers.main.ts';
 import { ControlRequestInput, type ControlRequest } from './control-request-handlers/controlRequestInput.main.ts';
 import { MockProject } from './mockProject.main.ts';
+import { MockScriptFile } from './mockScriptFile.main.ts';
 import { MockTurns } from './mockTurns.main.ts';
 import { PrintingTurn } from './printingTurn.main.ts';
 import { RecordedTurns } from './recordedTurns.main.ts';
@@ -105,6 +106,12 @@ export class MockClaudeCli extends ClaudeCli {
     );
     this.session = MockClaudeCli.sessionOf(args);
     this.mode = MockClaudeCli.modeOf(args);
+  }
+
+  // What a mock claude is to do in place of its own turn, for the constructor's script, as
+  // file says. Throws when the file can't be read or doesn't say that (see MockScriptFile).
+  static scriptIn(file: string): MockScript {
+    return MockScriptFile.read(file);
   }
 
   write(text: string) {

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef } from 'react';
 import type { AppRelease, UpdateStatus } from '../bridge';
+import { ChangeNotifier } from '../changeNotifier';
 import { VersionNumbers } from '../versionNumbers';
 
 // What the app knows about its updates (status), or null until the main process first
@@ -13,7 +14,7 @@ type Known = { status: UpdateStatus | null; checking: boolean };
 // component, made for it by useAppUpdates.
 export class AppUpdates {
   private known: Known = { status: null, checking: false };
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
 
   // What the app knows about its updates, for the component that calls it, made once for
   // it, which draws the component again each time that changes: after each look the
@@ -22,7 +23,7 @@ export class AppUpdates {
     const made = useRef<AppUpdates | null>(null);
     made.current ??= new AppUpdates();
     const updates = made.current;
-    useSyncExternalStore(updates.subscribe, updates.snapshot);
+    ChangeNotifier.useChanges(updates.changes);
     useEffect(() => updates.watch(), [updates]);
     return updates;
   }
@@ -93,17 +94,8 @@ export class AppUpdates {
     };
   }
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly snapshot = () => this.known;
-
   private change(what: Partial<Known>) {
     this.known = { ...this.known, ...what };
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 }

@@ -10,10 +10,9 @@ import type { QueuedMessage } from './QueuedMessage.ts';
 // its own; context, how full its context window was after the last answer; skills,
 // the skills installed in its session from the + menu (see AddMenu), by their folders, in
 // the order they were installed, which Claude gets once the conversation is saved with
-// them (see SessionSkills in
-// src/components/claude-input/lib/session-skills/sessionSkills.main.ts); artifacts, what
-// Claude made in it and reported, such as its commits, the first report first (see
-// ChatArtifacts in src/components/claude-input/lib/chatArtifacts.ts); atWork, whether
+// them (see TabClaude.installSkills); artifacts, what Claude made in it and reported, such
+// as its commits, the first report first (see ChatArtifacts in
+// src/components/claude-input/lib/chatArtifacts.ts); atWork, whether
 // Claude was at work on it, on a turn or on work in the background, so the app knows it
 // was closed on that work when it reopens (see SessionStore.load); and queue, the
 // messages that waited their turn, which wait again when the app reopens (see nextGoes

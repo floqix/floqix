@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { ClaudeConfigFolder } from '../../../../../../lib/claudeConfigFolder.main.ts';
 import { ClaudeSettingsFile } from './claudeSettingsFile.main.ts';
 
 // A settings file in a temporary folder of the test's own, holding text when it's given,
@@ -51,14 +52,13 @@ test('settings written are read back as they were', (t) => {
   assert.deepEqual(ClaudeSettingsFile.read(file), settings);
 });
 
-test("your settings are in ~/.claude, or in the folder CLAUDE_CONFIG_DIR names", () => {
+test("your settings are in settings.json, in Claude Code's own folder", () => {
   // Given
-  const home = path.join(os.tmpdir(), 'home');
-  const config = path.join(os.tmpdir(), 'claude-config');
+  const folder = ClaudeConfigFolder.path();
 
   // When
-  const files = [ClaudeSettingsFile.path({}, home), ClaudeSettingsFile.path({ CLAUDE_CONFIG_DIR: config }, home)];
+  const file = ClaudeSettingsFile.path();
 
   // Then
-  assert.deepEqual(files, [path.join(home, '.claude', 'settings.json'), path.join(config, 'settings.json')]);
+  assert.equal(file, path.join(folder, 'settings.json'));
 });

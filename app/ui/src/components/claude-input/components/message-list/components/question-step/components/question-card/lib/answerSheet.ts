@@ -1,5 +1,6 @@
-import { useRef, useSyncExternalStore } from 'react';
+import { useRef } from 'react';
 import type { AskedQuestion } from '../../../../../../../../../lib/bridge.ts';
+import { ChangeNotifier } from '../../../../../../../../../lib/changeNotifier.ts';
 
 // Where the answers have got to, each list by the question's index: the labels picked for
 // each (picks), whether Other is picked for each (otherPicked) and what's typed there
@@ -23,7 +24,7 @@ export class AnswerSheet {
 
   readonly questions: AskedQuestion[];
   private now: SheetState;
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
 
   constructor(questions: AskedQuestion[]) {
     this.questions = questions;
@@ -41,12 +42,9 @@ export class AnswerSheet {
     const made = useRef<AnswerSheet | null>(null);
     made.current ??= new AnswerSheet(questions);
     const sheet = made.current;
-    useSyncExternalStore(sheet.subscribe, sheet.state);
+    ChangeNotifier.useChanges(sheet.changes);
     return sheet;
   }
-
-  // Where the answers are, which changes only when they do.
-  private readonly state = () => this.now;
 
   // Whether the option labelled label is picked for the question at index question.
   isPicked(question: number, label: string) {
@@ -129,13 +127,6 @@ export class AnswerSheet {
     return Object.fromEntries(this.questions.map((asked, index) => [asked.question, this.partsOf(index).join(', ')]));
   }
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
   private isMultiSelect(question: number) {
     return this.questions[question]?.multiSelect ?? false;
   }
@@ -151,7 +142,7 @@ export class AnswerSheet {
 
   private change(part: Partial<SheetState>) {
     this.now = { ...this.now, ...part };
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 
   // list with the item at index replaced by item.

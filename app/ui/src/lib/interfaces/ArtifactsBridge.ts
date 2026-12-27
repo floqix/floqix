@@ -15,6 +15,6 @@ export interface ArtifactsBridge {
   // PreviewPage).
   previewPage(request: PreviewRequest): Promise<PreviewPage>;
   // Opens such a page in the app the system opens pages with, such as the browser, or one
-  // on a host in the browser (see PreviewServer).
+  // on a host in the browser (see Previews).
   openPreview(request: PreviewRequest): Promise<void>;
 }

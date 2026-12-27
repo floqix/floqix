@@ -1,5 +1,6 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef } from 'react';
 import type { Plugin, PluginChange } from '@/lib/bridge';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 import { IdSource } from '@/lib/idSource';
 
 // What the page knows of the plugins: all installed, as claude last said them, or undefined
@@ -13,7 +14,7 @@ type Lists = { plugins: Plugin[] | undefined; problem: string | undefined; check
 // them for the page, made for it by usePluginLists.
 export class PluginLists {
   private lists: Lists = { plugins: undefined, problem: undefined, checking: true };
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
   // Numbers each check, so that only the latest one's answer is taken (see check).
   private readonly checks = new IdSource();
   private latest = 0;
@@ -26,7 +27,7 @@ export class PluginLists {
     const made = useRef<PluginLists | null>(null);
     made.current ??= new PluginLists();
     const lists = made.current;
-    useSyncExternalStore(lists.subscribe, lists.snapshot);
+    ChangeNotifier.useChanges(lists.changes);
     useEffect(() => lists.read(), [lists]);
     return lists;
   }
@@ -118,17 +119,8 @@ export class PluginLists {
     };
   }
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly snapshot = () => this.lists;
-
   private change(what: Partial<Lists>) {
     this.lists = { ...this.lists, ...what };
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 }
