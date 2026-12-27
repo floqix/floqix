@@ -83,7 +83,7 @@ export class MapText {
   // subagent has made (made), when it says more: "3", or "3 of 14 shown". While the
   // subagent works (working), the calls it's making are still on their way, so the
   // extension says so only when more than ten are missing.
-  static callCount(shown: number, made: number | undefined, working: boolean) {
+  static callCount(shown: number, working: boolean, made?: number) {
     return made !== undefined && made - shown > (working ? 10 : 0) ? `${shown} of ${made} shown` : String(shown);
   }
 

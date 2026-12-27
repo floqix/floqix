@@ -151,7 +151,7 @@ test('the count of tool calls says how many are shown, when claude says of more'
   ];
 
   // When
-  const said = counts.map(([shown, made, working]) => MapText.callCount(shown, made, working));
+  const said = counts.map(([shown, made, working]) => MapText.callCount(shown, working, made));
 
   // Then
   assert.deepEqual(said, ['3', '3 of 14 shown', '3', '3 of 14 shown']);
