@@ -36,7 +36,7 @@ export class CommandOutputReader {
       this.reading.add(taskId);
       void this.read(taskId).then((result) => {
         this.reading.delete(taskId);
-        if (result.error === undefined) this.onOutput(taskId, result.output);
+        if (result.output !== undefined) this.onOutput(taskId, result.output);
       });
     }
   }

@@ -20,7 +20,8 @@ const PLUGINS: PluginConfig = { code: CodeHighlighter.plugin, renderers: [DiffRe
 // The tone a reply has unless it's given another.
 const REPLY = new ReplyTone();
 
-// One of Claude's replies, drawn from its Markdown by Words (@pierre/words): headings,
+// One of Claude's replies, or a section of a skill's instructions on its page (see
+// SkillPage), drawn from its Markdown by Words (@pierre/words): headings,
 // lists, tables, quotes, code and links. A reply arrives whole for now, so Words draws
 // it once (static mode). Code blocks show their language and no line numbers, with syntax
 // highlighting, and have no copy button yet. A diff, as the user asked, has a green or

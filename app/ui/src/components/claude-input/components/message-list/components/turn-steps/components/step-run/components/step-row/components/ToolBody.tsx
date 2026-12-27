@@ -4,6 +4,7 @@
 // one colour rather than coloured as code, and a tool's answer always shown as text.
 
 import { CutPayloadNote } from '@/components/claude-input/lib/cutPayloadNote';
+import { CutPayloads } from '@/components/claude-input/lib/cutPayloads';
 import type { ToolStep } from '@/lib/bridge';
 
 // The text of a cut payload's note: 11px on relaxed lines in the chat's grey, in a
@@ -44,7 +45,7 @@ export function ToolBody({ step }: ToolBodyProps) {
           )}
         </div>
       ) : null}
-      {!failed && typeof result !== 'string' && result?.cut ? <p className={NOTE}>{CutPayloadNote.of('answer', result.size)}</p> : null}
+      {!failed && CutPayloads.isCut(result) ? <p className={NOTE}>{CutPayloadNote.of('answer', result.size)}</p> : null}
       {!failed && typeof result === 'string' && result.trim() ? (
         <pre className="max-h-64 overflow-auto rounded-lg border border-border bg-background px-2.5 py-1.5 whitespace-pre">
           <code className="block font-mono text-small-relaxed whitespace-pre text-chat-muted">{result.replace(/\r\n?/g, '\n')}</code>

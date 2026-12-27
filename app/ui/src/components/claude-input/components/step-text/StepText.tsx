@@ -1,6 +1,6 @@
-import type { TextStep, ThinkingStep as ThinkingStepData } from '@/lib/bridge';
-import { ReplyMarkdown } from '../message-list/components/reply-markdown/ReplyMarkdown';
-import { ThinkingTone } from '../message-list/components/reply-markdown/lib/thinkingTone';
+import type { WrittenStep } from '@/lib/bridge';
+import { ReplyMarkdown } from '@/components/reply-markdown/ReplyMarkdown';
+import { ThinkingTone } from '@/components/reply-markdown/lib/thinkingTone';
 import { ThinkingStep } from './components/thinking-step/ThinkingStep';
 
 // The tone of a summary of Claude's thinking.
@@ -11,7 +11,7 @@ const THINKING = new ThinkingTone();
 // in its frame. A subagent's are drawn the same way (see AgentStep), in the
 // conversation and in the chat's map of its subagents (see AgentMap).
 interface StepTextProps {
-  step: TextStep | ThinkingStepData;
+  step: WrittenStep;
   cwd: string | undefined;
 }
 

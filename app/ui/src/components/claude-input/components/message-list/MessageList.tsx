@@ -3,7 +3,7 @@ import type { PointerEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Transition } from 'motion/react';
 import { Rollback } from '@/components/claude-input/lib/rollback/rollback';
-import type { ChatMessage, Host, PermissionAnswer, PermissionRequest, QuestionsAnswer, SendResult, Step } from '@/lib/bridge';
+import type { ChatMessage, Host, PermissionAnswer, PermissionRequest, QuestionsAnswer, SendResult, Step, WrittenStep } from '@/lib/bridge';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { StepLabels } from './lib/step-labels/stepLabels';
 import { JumpToLatest } from './components/JumpToLatest';
@@ -20,7 +20,7 @@ import { ConversationScroll } from './lib/conversation-scroll/conversationScroll
 import { LiveStep } from './lib/liveStep';
 import { TurnHandlers } from './lib/turnHandlers';
 import type { Asking } from './lib/Asking';
-import { TurnItems, type TextOrThinking } from './lib/turn-items/turnItems';
+import { TurnItems } from './lib/turn-items/turnItems';
 
 // The conversation, oldest first: what you sent as grey bubbles on the right (see
 // UserMessage), Claude's replies with their Markdown drawn (see ReplyMarkdown), what
@@ -133,7 +133,7 @@ export function MessageList({
   // The same functions from one render to the next, so a message's Turn isn't drawn
   // again only because the list was: renderText while the folder stays the same, and
   // what a turn's buttons call (see TurnHandlers).
-  const renderText = useCallback((step: TextOrThinking) => <StepText step={step} cwd={cwd} />, [cwd]);
+  const renderText = useCallback((step: WrittenStep) => <StepText step={step} cwd={cwd} />, [cwd]);
   const handlers = TurnHandlers.useTurnHandlers(onRollback, onFork, onOpenCommand, onSendAgain);
   // What Claude waits on you to answer in the turn under way, and those of its questions
   // whose call hasn't come, which are asked at the turn's end.

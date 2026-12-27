@@ -13,6 +13,7 @@
 //
 // Its test loads it in Node, which doesn't know the @/ alias, so it imports by path.
 import type { Step, ToolStep } from '../../../../../../lib/bridge.ts';
+import { StepKinds } from '../../../../../../lib/stepKinds.ts';
 import { FilePaths } from '../filePaths.ts';
 import type { StepLabel } from './step-label-handlers/stepLabel.ts';
 import { StepLabelHandlers } from './step-label-handlers/stepLabelHandlers.ts';
@@ -75,7 +76,7 @@ export class StepLabels {
   // A call that really failed, as opposed to a command that exited non-zero. These stay
   // in view when the steps around them fold.
   static isFailedCall(step: Step) {
-    return step.type === 'tool' && step.status === 'failed' && !StepLabels.exitedNonZero(step);
+    return StepKinds.isTool(step) && step.status === 'failed' && !StepLabels.exitedNonZero(step);
   }
 
   // Whether a step's past tense only says it was tried ("Ran", "Read a.ts"), which stays
