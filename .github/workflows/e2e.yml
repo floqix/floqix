@@ -140,7 +140,7 @@ jobs:
       matrix:
         part: [1, 2, 3]
     runs-on: ubuntu-24.04
-    # As the other tests have, and over three times what a part takes.
+    # As the other tests have. A part takes up to 11.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
