@@ -13,7 +13,7 @@ import type { ModelUsage } from '../../../../../../lib/claude-client/interfaces/
 // read the most, as the conversation's model outweighs any small helper model.
 export function contextOf(
   result: { usage?: TurnUsage; modelUsage?: Record<string, ModelUsage> },
-  model: string | undefined,
+  model?: string,
 ): ContextReading | undefined {
   const requests = result.usage?.iterations;
   const last = requests?.length ? requests.at(-1) : result.usage;
