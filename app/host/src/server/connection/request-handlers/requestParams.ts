@@ -1,7 +1,6 @@
 // The params of a request, each checked to be what it should as it's read, as anything can
 // come in on a connection. An invalid one is rejected, saying why.
 import path from 'node:path';
-import type { ClaudeProgram } from '../../../interfaces/ClaudeProgram.ts';
 import { Protocol } from '../../../protocol.ts';
 import { Refusal } from '../../../refusal.ts';
 
@@ -49,7 +48,7 @@ export class RequestParams {
 
   // The claude to run called name, with its program and its environment, or undefined when the
   // request leaves it out. Only the server on the local machine takes one.
-  claudeIfAny(name: string): ClaudeProgram | undefined {
+  claudeIfAny(name: string) {
     const value = this.params[name];
     if (value === undefined) return undefined;
     if (!this.local) throw new Refusal('Only the host server on the local machine runs a claude that the app gives.');
@@ -94,6 +93,11 @@ export class RequestParams {
     const folder = this.text('folder');
     if (!path.isAbsolute(folder)) throw new Refusal('folder has to be an absolute path.');
     return folder;
+  }
+
+  // The same, or undefined when the request leaves it out.
+  folderIfAny() {
+    return this.params.folder === undefined ? undefined : this.folder();
   }
 
   signal() {

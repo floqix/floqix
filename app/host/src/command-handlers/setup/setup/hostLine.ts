@@ -12,8 +12,8 @@ export class HostLine {
   // whose SSH server is on port, on the host called hostname (FLOQIX_NAME), with
   // ADDRESS in it when no address was found, and what the port takes for the app to reach
   // it in a cloud.
-  static async print(name: string, hostname: string | undefined, port: number, hostKey: string) {
-    const addresses = [HostLine.nameOf(hostname), await HostLine.publicIp()].filter((each) => each !== null);
+  static async print(name: string, port: number, hostKey: string, hostname?: string) {
+    const addresses = [HostLine.nameOf(hostname), await HostLine.publicIp()].filter((each) => each !== undefined);
     console.log('');
     console.log(`${name} is ready for the app to log in to. Paste this line in its Add a host dialog:`);
     console.log('');
@@ -32,27 +32,34 @@ export class HostLine {
     return `claude@${where.join(',')} ${hostKey}`;
   }
 
-  // The host's hostname (FLOQIX_NAME), as an address in the line the app takes, or null
+  // The host's hostname (FLOQIX_NAME), as an address in the line the app takes, or undefined
   // when it isn't one the app would take.
-  static nameOf(text: string | undefined) {
+  static nameOf(text?: string) {
     const name = text?.trim();
-    return name && /^(?!-)[A-Za-z0-9.-]+$/.test(name) && name.toLowerCase() !== 'localhost' ? name : null;
+    return name && /^(?!-)[A-Za-z0-9.-]+$/.test(name) && name.toLowerCase() !== 'localhost' ? name : undefined;
   }
 
-  // This host's public IP address, or null when it can't be found in 5 seconds.
-  private static publicIp(): Promise<string | null> {
-    return new Promise((resolve) => {
+  // This host's public IP address, or undefined when it can't be found in 5 seconds.
+  private static async publicIp() {
+    const said = (await HostLine.publicIpText()).trim();
+    return net.isIP(said) ? said : undefined;
+  }
+
+  // What tells the host its public IP address says, or nothing when it doesn't answer in 5
+  // seconds.
+  private static publicIpText() {
+    return new Promise<string>((resolve) => {
       const asked = https.get(HostLine.PUBLIC_IP, { timeout: 5000 }, (reply) => {
         let text = '';
         reply.setEncoding('utf8');
         reply.on('data', (chunk: string) => {
           text += chunk;
         });
-        reply.on('end', () => resolve(net.isIP(text.trim()) ? text.trim() : null));
-        reply.on('error', () => resolve(null));
+        reply.on('end', () => resolve(text));
+        reply.on('error', () => resolve(''));
       });
       asked.on('timeout', () => asked.destroy());
-      asked.on('error', () => resolve(null));
+      asked.on('error', () => resolve(''));
     });
   }
 }

@@ -29,7 +29,7 @@ export class StdioCommandHandler extends CommandHandler {
 
   async handle() {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-host-server-'));
-    const busEvents = new BusEventStore(ServerSettings.DATA, ServerLog.write);
+    const busEvents = new BusEventStore(() => ServerSettings.DATA, ServerLog.write);
     const eventBus = new EventBus(ServerLog.write, busEvents);
     const processes = new Processes({ dataDir, browser: ServerSettings.BROWSER, eventBus, log: ServerLog.write });
     new MessageDispatcher(processes, eventBus);
@@ -37,7 +37,7 @@ export class StdioCommandHandler extends CommandHandler {
     const health = new HostHealth(new RealHealthChecks({ memory: false }), eventBus, ServerLog.write);
     // The app's own host server, so it has no version of its own to tell the app, and is updated
     // with the app rather than by itself.
-    new Connection(process.stdin, process.stdout, processes, ServerLog.write, undefined, ServerSettings.KIND, '', health, undefined, busEvents);
+    new Connection(process.stdin, process.stdout, processes, ServerLog.write, { kind: ServerSettings.KIND, version: '', health, busEvents });
     StopSignals.onStop(async () => {
       await processes.shutdown();
       busEvents.close();

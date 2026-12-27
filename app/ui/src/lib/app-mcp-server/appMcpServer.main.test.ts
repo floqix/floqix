@@ -47,7 +47,7 @@ function onTask() {
 function send(message: JsonRpcMessage, session: ConstructorParameters<typeof AppMcpServer>[1] = onNoTask(), server = AppMcpServer.NAME) {
   const reported: Artifact[] = [];
   // The server's own answer, which the test only reads.
-  const reply = new AppMcpServer((artifact) => reported.push(artifact), session).answer(server, message) as Reply;
+  const reply = new AppMcpServer((artifact) => reported.push(artifact), session).answer(message, server) as Reply;
   return { reply, reported };
 }
 
@@ -264,7 +264,7 @@ test("a tool's images follow its text, as MCP has them", (t) => {
 
   // When
   // The server's own answer, which the test only reads.
-  const reply = server.answer(AppMcpServer.NAME, message) as Reply;
+  const reply = server.answer(message, AppMcpServer.NAME) as Reply;
 
   // Then
   const image = reply.result?.content?.[1];
@@ -369,7 +369,7 @@ test('claude connects to the server and lists its tools, without calling the mod
   const server = new AppMcpServer(() => {}, onTask());
   // --strict-mcp-config keeps claude from starting the MCP servers in this
   // machine's own settings, which the test has no business with.
-  const claude = new TestClaudeProcess(['--strict-mcp-config', ...server.args()], undefined, { mcpMessage: (name, message) => server.answer(name, message) });
+  const claude = new TestClaudeProcess(['--strict-mcp-config', ...server.args()], undefined, { mcpMessage: (message, name) => server.answer(message, name) });
   t.after(() => claude.stop());
 
   // When

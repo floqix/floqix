@@ -1,6 +1,6 @@
 // Adapted from the reference design's run of tool calls; see THIRD_PARTY_NOTICES.md.
 // Modified from the original: written for Claude Code's own tools and the steps this app
-// keeps (see src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts),
+// keeps (see src/components/claude-input/lib/tab-claude-manager/tab-claude/claude-steps/claudeSteps.main.ts),
 // with icons from our set, and without the groups of similar calls inside an open run,
 // subagents' steps, or repeated commands drawn as one row.
 
@@ -11,7 +11,7 @@ import { StepLabels } from '@/components/claude-input/components/message-list/li
 import type { ToolStep } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
 import { StepRow } from './components/step-row/StepRow';
-import { RunSummary } from './lib/runSummary';
+import { RunSummary } from './lib/run-summary/runSummary';
 
 const EASE: BezierDefinition = [0.22, 1, 0.36, 1]; // ease-out-quint
 

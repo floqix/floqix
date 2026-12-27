@@ -10,8 +10,8 @@ export class StartRequestInput extends RequestInput {
   readonly links: boolean;
   readonly process: string;
   readonly args: string[];
-  readonly plugin: Record<string, string> | undefined;
-  readonly claude: ClaudeProgram | undefined;
+  readonly plugin?: Record<string, string>;
+  readonly claude?: ClaudeProgram;
 
   constructor(given: RequestInput) {
     super(given.method, given.params);

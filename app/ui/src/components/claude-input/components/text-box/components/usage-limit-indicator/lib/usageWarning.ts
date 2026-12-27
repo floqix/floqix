@@ -1,12 +1,13 @@
 // Adapted from the reference design's usage-limit indicator; see THIRD_PARTY_NOTICES.md.
 // Modified from the original: reading the limits from claude's own reports (see
-// UsageLimits in src/components/claude-input/lib/tab-claude/usageLimits.main.ts),
+// UsageLimits in src/components/claude-input/lib/tab-claude-manager/tab-claude/usageLimits.main.ts),
 // showing only while Claude Code warns of one, naming it, and leaving out the second slot
 // it keeps for agents that report two windows.
 //
 // The types come by their path rather than through @/, so the tests beside this file,
 // which Node runs, can check them too.
 import type { PlanLimit, PlanUsage } from '../../../../../../../lib/bridge.ts';
+import { PlanLimitStates } from '../../../../../../../lib/plan-limit-state/planLimitStates.ts';
 import { PlanLimitWords } from '../../../../../../../lib/planLimitWords.ts';
 
 // What the indicator says (see UsageWarning.of).
@@ -15,10 +16,6 @@ type IndicatorWords = { shown: boolean; state: PlanLimit['state']; label: string
 // What the usage-limit indicator under the text box (see UsageLimitIndicator) says of
 // your plan's limits (see AccountUsage).
 export class UsageWarning {
-  // How pressing each state a limit can be in is, so the indicator speaks of the most
-  // pressing: reached, then reached with usage credits paying, then near.
-  private static readonly PRESSING: Record<PlanLimit['state'], number> = { reached: 3, credits: 2, nearing: 1, normal: 0 };
-
   // What the indicator says while Claude Code warns of no limit: nothing, as it doesn't
   // show.
   private static readonly NONE: IndicatorWords = { shown: false, state: 'normal', label: '', detail: '' };
@@ -29,8 +26,8 @@ export class UsageWarning {
   // state; its heading (label), such as "Approaching your weekly limit"; its detail, such
   // as "84% used · resets in 1d 22h"; and how long until the limit resets (resets), when
   // claude said when it does.
-  static of(usage: PlanUsage | undefined, now: number): IndicatorWords {
-    const limit = UsageWarning.warnedOf(usage, now);
+  static of(now: number, usage?: PlanUsage): IndicatorWords {
+    const limit = UsageWarning.warnedOf(now, usage);
     if (!limit) return UsageWarning.NONE;
     const resets = limit.resetsAt ? PlanLimitWords.timeLeft(limit.resetsAt, now) : undefined;
     const label = UsageWarning.labelOf(limit);
@@ -40,14 +37,16 @@ export class UsageWarning {
 
   // Of a reading's limits that haven't reset by now, the one Claude Code warns of that's
   // most pressing, and of two as pressing, the one that resets later.
-  private static warnedOf(usage: PlanUsage | undefined, now: number) {
+  private static warnedOf(now: number, usage?: PlanUsage) {
     const warned = (usage?.limits ?? []).filter((limit) => limit.state !== 'normal' && !(limit.resetsAt && limit.resetsAt <= now));
     if (warned.length === 0) return undefined;
     return warned.reduce((most, limit) => (UsageWarning.morePressing(limit, most) ? limit : most));
   }
 
+  // Whether limit is more pressing than another (than; see PlanLimitState.pressing), or as
+  // pressing and resets later.
   private static morePressing(limit: PlanLimit, than: PlanLimit) {
-    const pressing = UsageWarning.PRESSING[limit.state] - UsageWarning.PRESSING[than.state];
+    const pressing = PlanLimitStates.of(limit.state).pressing - PlanLimitStates.of(than.state).pressing;
     return pressing > 0 || (pressing === 0 && (limit.resetsAt ?? 0) > (than.resetsAt ?? 0));
   }
 

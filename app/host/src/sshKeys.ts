@@ -12,10 +12,10 @@ export class SshKeys {
   // authorized_keys, nor a second line.
   private static readonly APP_KEY = /^(ssh-ed25519|ecdsa-sha2-nistp(256|384|521)|ssh-rsa) [A-Za-z0-9+/]+={0,3}( [A-Za-z0-9._@-]+)?$/;
 
-  // text as an app's public key, its spaces made single, or null when it isn't one.
-  static appKey(text: string | undefined): string | null {
+  // text as an app's public key, its spaces made single, or undefined when it isn't one.
+  static appKey(text?: string) {
     const key = text?.trim().replace(/\s+/g, ' ');
-    return key && SshKeys.APP_KEY.test(key) ? key : null;
+    return key && SshKeys.APP_KEY.test(key) ? key : undefined;
   }
 
   // The line of authorized_keys that authorizes key for host-server connect alone, by the

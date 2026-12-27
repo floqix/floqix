@@ -31,9 +31,9 @@ interface NewTaskPageProps {
 
 export function NewTaskPage({ draft, projects, onChange, onCreate, onCreateAndStart, onCancel, onBack }: NewTaskPageProps) {
   const text = TaskText.useTaskText(draft, onChange);
-  const images = TaskImages.useTaskImages(draft.images, (added) => onChange({ images: added }));
+  const images = TaskImages.useTaskImages((added) => onChange({ images: added }), draft.images);
 
-  function handleProjectChange(projectId: number | null) {
+  function handleProjectChange(projectId?: number) {
     onChange({ projectId });
   }
 

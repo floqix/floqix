@@ -2,9 +2,9 @@
 // until it's the session's turn to run (givenAnswers.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { PermissionRequest, ToolStep } from '../../../lib/bridge.ts';
+import type { PermissionAnswer, PermissionRequest, QuestionsAnswer, ToolStep } from '../../../lib/bridge.ts';
 import type { HeldAnswer } from '../../../lib/interfaces/HeldAnswer.ts';
-import type { QueuedMessage } from '../../../lib/interfaces/QueuedMessage.ts';
+import type { MessageToQueue } from '../../../lib/interfaces/MessageToQueue.ts';
 import { GivenAnswers } from './givenAnswers.ts';
 
 const COMMAND: PermissionRequest = { id: 'command', tool: 'Bash', question: 'Allow this bash command?', subject: 'npm test' };
@@ -14,14 +14,16 @@ const QUESTION: PermissionRequest = { id: 'question', tool: 'AskUserQuestion', q
 const ASKING: ToolStep = { id: 'asking', type: 'tool', tool: 'AskUserQuestion', kind: 'question', status: 'running', input: {} };
 const READING: ToolStep = { id: 'reading', type: 'tool', tool: 'Read', kind: 'tool', status: 'done', input: {} };
 
-const REPLY: Omit<QueuedMessage, 'id'> = { text: 'Use the first one', files: [], permissionMode: 'auto', pick: { model: null, effort: null } };
+const REPLY: MessageToQueue = { text: 'Use the first one', files: [], permissionMode: 'auto', pick: {} };
 
 function allowing(request: PermissionRequest): HeldAnswer {
-  return { answer: { runId: 'run', requestId: request.id, decision: 'allow' } };
+  const answer: PermissionAnswer = { runId: 'run', requestId: request.id, decision: 'allow' };
+  return { answer };
 }
 
 function replying(request: PermissionRequest): HeldAnswer {
-  return { answer: { runId: 'run', requestId: request.id, reply: REPLY.text }, message: REPLY };
+  const answer: QuestionsAnswer = { runId: 'run', requestId: request.id, reply: REPLY.text };
+  return { answer, message: REPLY };
 }
 
 test('a request you answered no longer waits on you, whether its answer is held or on its way', () => {
@@ -81,7 +83,8 @@ test("an answer doesn't wait once claude has dropped its request", () => {
 
 test('questions whose answer is held show with it, as they will once Claude has it', () => {
   // Given
-  const answers = new GivenAnswers().holding({ answer: { runId: 'run', requestId: QUESTION.id, answers: { 'Which bed?': 'By the gate' } } });
+  const answer: QuestionsAnswer = { runId: 'run', requestId: QUESTION.id, answers: { 'Which bed?': 'By the gate' } };
+  const answers = new GivenAnswers().holding({ answer });
 
   // When
   const steps = answers.inSteps([READING, ASKING], [QUESTION]);
@@ -128,10 +131,41 @@ test('an answer that could not go is yours to give again', () => {
   const answers = new GivenAnswers().holding(allowing(COMMAND)).sending([COMMAND.id]);
 
   // When
-  const asked = answers.notSent(COMMAND.id).toAsk([COMMAND]);
+  const asked = answers.notSent(COMMAND.id, 'Claude is offline.').toAsk([COMMAND]);
 
   // Then
   assert.deepEqual(asked, [COMMAND]);
+});
+
+test("a request takes no other answer while one is on its way, and says why it couldn't go once it hasn't", () => {
+  // Given
+  const answers = new GivenAnswers().sending([COMMAND.id]);
+
+  // When
+  const each = [answers, answers.notSent(COMMAND.id, 'Claude is offline.')];
+
+  // Then
+  assert.deepEqual(
+    each.map((given) => ({ onItsWay: given.isOnItsWay(COMMAND.id), error: given.errorOf(COMMAND.id) })),
+    [
+      { onItsWay: true, error: undefined },
+      { onItsWay: false, error: 'Claude is offline.' },
+    ],
+  );
+});
+
+test("why an answer couldn't go is said until you answer again, or claude drops the request", () => {
+  // Given
+  const answers = new GivenAnswers().notSent(COMMAND.id, 'Claude is offline.').notSent(EDIT.id, 'Claude is offline.');
+
+  // When
+  const each = [answers.sending([COMMAND.id]), answers.holding(allowing(COMMAND)), answers.withoutGone([EDIT])];
+
+  // Then
+  assert.deepEqual(
+    each.map((given) => [given.errorOf(COMMAND.id), given.errorOf(EDIT.id)]),
+    each.map(() => [undefined, 'Claude is offline.']),
+  );
 });
 
 test('what you wrote in a held answer is undelivered once claude has dropped the request', () => {
@@ -180,7 +214,7 @@ test('an answer goes once claude has dropped its request, and the others stay', 
 
 test('while claude waits on every request, the answers stay the same ones', () => {
   // Given
-  const answers = new GivenAnswers().holding(allowing(COMMAND)).sending([EDIT.id]);
+  const answers = new GivenAnswers().holding(allowing(COMMAND)).sending([EDIT.id]).notSent(EDIT.id, 'Claude is offline.');
 
   // When
   const left = answers.withoutGone([COMMAND, EDIT]);

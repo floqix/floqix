@@ -10,7 +10,7 @@ test('a host the app is connected to is as it says it is', () => {
   const healths: HostHealthStatus[] = ['healthy', 'unhealthy'];
 
   // When
-  const statuses = healths.map((health) => AvailabilityStatus.of('connected', health, true));
+  const statuses = healths.map((health) => AvailabilityStatus.of('connected', true, health));
 
   // Then
   assert.deepEqual(statuses, ['healthy', 'unhealthy']);
@@ -21,7 +21,7 @@ test("a host the app isn't connected to is offline, or connecting, whatever it s
   const connections: HostStatus[] = ['offline', 'connecting'];
 
   // When
-  const statuses = connections.map((connection) => AvailabilityStatus.of(connection, 'healthy', true));
+  const statuses = connections.map((connection) => AvailabilityStatus.of(connection, true, 'healthy'));
 
   // Then
   assert.deepEqual(statuses, ['offline', 'connecting']);
@@ -33,7 +33,7 @@ test("a host the app has just connected to is checking, until it has said how it
   const healths: (HostHealthStatus | undefined)[] = [undefined, 'connecting', 'offline'];
 
   // When
-  const statuses = healths.map((health) => AvailabilityStatus.of('connected', health, true));
+  const statuses = healths.map((health) => AvailabilityStatus.of('connected', true, health));
 
   // Then
   assert.deepEqual(statuses, ['checking', 'checking', 'checking']);
@@ -44,7 +44,7 @@ test("a host whose host server can't say how it is is connected while Claude can
   const canWork = [true, false];
 
   // When
-  const statuses = canWork.map((each) => AvailabilityStatus.of('connected', 'unknown', each));
+  const statuses = canWork.map((each) => AvailabilityStatus.of('connected', each, 'unknown'));
 
   // Then
   assert.deepEqual(statuses, ['connected', 'unhealthy']);
@@ -55,7 +55,7 @@ test("a host that says it's healthy is, though Claude's sign-in there was last f
   const canWork = false;
 
   // When
-  const status = AvailabilityStatus.of('connected', 'healthy', canWork);
+  const status = AvailabilityStatus.of('connected', canWork, 'healthy');
 
   // Then
   assert.equal(status, 'healthy');

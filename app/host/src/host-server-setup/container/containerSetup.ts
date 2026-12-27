@@ -26,7 +26,7 @@ export class ContainerSetup extends HostServerSetup {
   private asked = 0;
 
   // For the container that FLOQIX_CONTAINER (text) names (see AppContainer.nameOf).
-  constructor(text: string | undefined) {
+  constructor(text?: string) {
     super();
     this.container = AppContainer.nameOf(text);
     this.name = `The ${this.container} container`;
@@ -39,7 +39,7 @@ export class ContainerSetup extends HostServerSetup {
     this.id = await AppContainer.start(this.container, self, port);
   }
 
-  authorize(key: string, code: string | null) {
+  authorize(key: string, code?: string) {
     return Docker.exec(this.id, ['host-server', 'authorize', key], code ? [`FLOQIX_PAIRING=${code}`] : []);
   }
 

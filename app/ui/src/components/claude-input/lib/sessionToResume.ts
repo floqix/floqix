@@ -11,41 +11,42 @@ import type { Answer, Chat, ForkPoint } from '../../../lib/bridge.ts';
 // One SessionToResume is made for each chat, by useSessionToResume, from the conversation
 // it opens with.
 export class SessionToResume {
-  // claude's ID for the conversation, or null while it has none.
-  private sessionId: string | null;
-  // Where the next message starts the conversation's session from, while it has none, or
-  // null.
-  private forkFrom: ForkPoint | null;
+  // claude's ID for the conversation, while it has one.
+  private sessionId?: string;
+  // Where the next message starts the conversation's session from, while it has none, if
+  // anywhere.
+  private forkFrom?: ForkPoint;
 
-  constructor(opening: Chat | undefined) {
-    this.sessionId = opening?.sessionId ?? null;
-    this.forkFrom = opening?.forkFrom ?? null;
+  constructor(opening?: Chat) {
+    this.sessionId = opening?.sessionId;
+    this.forkFrom = opening?.forkFrom;
   }
 
   // The SessionToResume of the chat that calls it, made once, from the conversation it
   // opens with (opening).
-  static useSessionToResume(opening: Chat | undefined): SessionToResume {
+  static useSessionToResume(opening?: Chat): SessionToResume {
     const session = useRef<SessionToResume | null>(null);
     session.current ??= new SessionToResume(opening);
     return session.current;
   }
 
   // What a message asks claude to go on in (see AskRequest): the session, or, while
-  // there's none, where to start one from.
+  // there's none, where to start one from, each left out when there's none.
   forAsk() {
-    return { sessionId: this.sessionId, forkFrom: this.sessionId ? null : this.forkFrom };
+    if (this.sessionId) return { sessionId: this.sessionId };
+    return this.forkFrom ? { forkFrom: this.forkFrom } : {};
   }
 
   // The session as the conversation is saved with it (see Chat).
   saved() {
-    return { sessionId: this.sessionId, forkFrom: this.forkFrom ?? undefined };
+    return { ...(this.sessionId ? { sessionId: this.sessionId } : {}), ...(this.forkFrom ? { forkFrom: this.forkFrom } : {}) };
   }
 
   // claude's ID for the session the conversation is in, whose checkpoints a rollback
   // restores the files from: its own, or while it has none, the one it starts from; or
-  // null.
+  // undefined.
   latest() {
-    return this.sessionId ?? this.forkFrom?.sessionId ?? null;
+    return this.sessionId ?? this.forkFrom?.sessionId;
   }
 
   // Takes the session an answer names (see take in ClaudeInput.tsx), which the next
@@ -55,7 +56,7 @@ export class SessionToResume {
   took(answer: Answer) {
     if (!answer.sessionId || (this.forkFrom && answer.error)) return;
     this.sessionId = answer.sessionId;
-    this.forkFrom = null;
+    this.forkFrom = undefined;
   }
 
   // The conversation has been rolled back (see rollBack in ClaudeInput.tsx): its next
@@ -63,7 +64,7 @@ export class SessionToResume {
   // before the turn rolled back, in a session of its own, or starts a new conversation
   // when there's none (null).
   rolledBack(resumeAt: ForkPoint | null) {
-    this.sessionId = null;
-    this.forkFrom = resumeAt;
+    this.sessionId = undefined;
+    this.forkFrom = resumeAt ?? undefined;
   }
 }

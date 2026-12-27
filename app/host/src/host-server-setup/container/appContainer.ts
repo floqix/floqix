@@ -25,7 +25,7 @@ export class AppContainer {
 
   // The container's name, from FLOQIX_CONTAINER (text): floqix unless it's given, and one
   // that Docker would take, which its volumes' names start with.
-  static nameOf(text: string | undefined) {
+  static nameOf(text?: string) {
     if (text === undefined || text === '') return 'floqix';
     if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]+$/.test(text)) throw new SetupProblem(`FLOQIX_CONTAINER is ${text}, which isn't a container's name.`);
     return text;
@@ -49,10 +49,9 @@ export class AppContainer {
   // of Docker's choosing, and takes name once it has started with the port published;
   // when it can't, it's removed, and existing starts again, as it was. Gives the new
   // container's ID.
-  private static async replace(name: string, image: string, port: number, existing: Container | null) {
-    let old: { container: Container; imageEnv: string[] } | undefined;
+  private static async replace(name: string, image: string, port: number, existing?: Container) {
+    const old = existing && { container: existing, imageEnv: await Docker.imageEnv(existing.Image) };
     if (existing) {
-      old = { container: existing, imageEnv: await Docker.imageEnv(existing.Image) };
       console.log(`Recreating the ${name} container from ${image}, with the volumes it had…`);
       await Docker.stop(existing.Id);
     } else {
@@ -60,7 +59,7 @@ export class AppContainer {
     }
     const created = await Docker.create(AppContainer.settings(name, image, port, old));
     const why = await Docker.tryStart(created);
-    if (why !== null || !AppContainer.publishedOn(await Docker.inspect(created))) {
+    if (why !== undefined || !AppContainer.publishedOn(await Docker.inspect(created))) {
       await Docker.tryRemove(created);
       if (existing?.State.Running) await Docker.tryStart(existing.Id);
       throw AppContainer.notStarted(name, port, why ?? 'port is already allocated');
@@ -112,11 +111,11 @@ export class AppContainer {
     return container.Image === imageId && bound.some((each) => port === 0 || each.HostPort === String(port));
   }
 
-  // The port on the host that container's server is published on, or null when it has none,
+  // The port on the host that container's server is published on, or undefined when it has none,
   // as when it isn't running, or when Docker started it without the port, which it does
   // when the port is one it gave another container of its own choosing, rather than fail.
   static publishedOn(container: Container) {
-    return Number(container.NetworkSettings.Ports?.[AppContainer.PORT_KEY]?.[0]?.HostPort) || null;
+    return Number(container.NetworkSettings.Ports?.[AppContainer.PORT_KEY]?.[0]?.HostPort) || undefined;
   }
 
   // What to do when Docker couldn't start the app's container, named name, with its server

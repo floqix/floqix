@@ -9,17 +9,17 @@ export class SetupInput {
 
   // The port to publish the server on, from FLOQIX_PORT (text): 2222 unless it's given, and
   // 0 for any that's free.
-  static portOf(text: string | undefined) {
+  static portOf(text?: string) {
     if (text === undefined || text === '') return SetupInput.PORT;
     const port = Number(text);
     if (!/^\d+$/.test(text) || port > 65535) throw new SetupProblem(`FLOQIX_PORT is ${text}, which isn't a port.`);
     return port;
   }
 
-  // The pairing code the command piped setup (piped), or null when it piped none, as an app
+  // The pairing code the command piped setup (piped), or undefined when it piped none, as an app
   // from before pairing's doesn't.
   static codeOf(piped: string) {
-    if (piped.trim() === '') return null;
+    if (piped.trim() === '') return undefined;
     const code = Pairing.codeOf(piped);
     if (!code) throw new SetupProblem("What was piped to this command isn't the app's pairing code. Copy the command from the app again.");
     return code;

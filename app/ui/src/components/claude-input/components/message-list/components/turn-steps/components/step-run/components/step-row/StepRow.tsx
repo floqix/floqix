@@ -1,43 +1,15 @@
 // Adapted from the reference design's row for one of an agent's steps; see
 // THIRD_PARTY_NOTICES.md. Modified from the original: written for the steps this app
-// keeps (see src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts), with icons from our set.
+// keeps (see src/components/claude-input/lib/tab-claude-manager/tab-claude/claude-steps/claudeSteps.main.ts), with icons from our set.
 
 import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import {
-  ChevronRight,
-  Edit,
-  FilePlus,
-  FileText,
-  Folder,
-  Globe,
-  ListCheck,
-  Search,
-  Spinner,
-  Terminal,
-  Wrench,
-  type Icon as MynaIcon,
-} from '@mynaui/icons-react';
-import type { StepIcon } from '@/components/claude-input/components/message-list/lib/step-labels/step-label-handlers/stepLabel';
+import { ChevronRight, Spinner } from '@mynaui/icons-react';
 import { StepLabels } from '@/components/claude-input/components/message-list/lib/step-labels/stepLabels';
 import type { ToolStep } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
 import { CommandBody } from './components/command-body/CommandBody';
 import { ToolBody } from './components/ToolBody';
-
-// The icon beside each kind of step, from our icon set.
-const STEP_ICONS: Record<StepIcon, MynaIcon> = {
-  read: FileText,
-  search: Search,
-  find: Search,
-  list: Folder,
-  web: Globe,
-  'file-new': FilePlus,
-  write: Edit,
-  tool: Wrench,
-  todos: ListCheck,
-  run: Terminal,
-};
 
 // The chat's grey, 64% of near-black; what a step acted on, at 65%; and the theme's red.
 const MUTED = 'text-chat-muted';
@@ -52,7 +24,7 @@ function hasBody(step: ToolStep) {
 }
 
 // One step Claude took, a tool call (step, see
-// src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts), on one line: a 12px icon for what
+// src/components/claude-input/lib/tab-claude-manager/tab-claude/claude-steps/claudeSteps.main.ts), on one line: a 12px icon for what
 // it did, what it did in the chat's grey ("Read"), and what it did it to after 4px
 // ("a.ts", a little darker), then how it went: a spinner while it runs, and once it's
 // over, "exit 1" for a command that exited non-zero, "failed" in red for a call that
@@ -71,7 +43,7 @@ export function StepRow({ step }: StepRowProps) {
   const [open, setOpen] = useState(false);
   const reduceMotion = useReducedMotion();
   const label = StepLabels.stepLabel(step);
-  const Icon = label ? STEP_ICONS[label.icon] : undefined;
+  const Icon = label?.icon.component;
   const name = label ? undefined : StepLabels.toolName(step);
   const verb = label ? StepLabels.stepVerb(step, label) : name?.tool;
   const failed = StepLabels.isFailedCall(step);

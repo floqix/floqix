@@ -34,7 +34,7 @@ export class SlashMenuState {
 
   // What the menu shows for the text box's text (draft) and the chat's commands, undefined
   // until they're read.
-  view(draft: string, commands: SlashCommand[] | undefined): SlashMenuView {
+  view(draft: string, commands?: SlashCommand[]): SlashMenuView {
     const token = this.focused ? SlashToken.at(draft, Math.min(this.cursor, draft.length)) : undefined;
     if (!token || token.start === this.closedAt) return SlashMenuState.CLOSED;
     if (!commands) return { ...SlashMenuState.CLOSED, token, open: true, loading: true };

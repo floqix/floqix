@@ -6,6 +6,8 @@
 import { AgeWords } from '../../ageWords.ts';
 import type { ChatMessage, Step, ToolStep } from '../../bridge.ts';
 import type { ConversationNow } from '../../interfaces/ConversationNow.main.ts';
+import { MessageRoles } from '../../messageRoles.ts';
+import { StepKinds } from '../../stepKinds.ts';
 import { ToolCallWords } from './toolCallWords.main.ts';
 import { TurnEntry } from './turnEntry.main.ts';
 
@@ -25,7 +27,7 @@ export class SessionTurn {
   // All that's in it, in the order it came.
   private readonly entries: TurnEntry[];
 
-  private constructor(number: number, messages: ChatMessage[], steps: Step[] | undefined) {
+  private constructor(number: number, messages: ChatMessage[], steps?: Step[]) {
     this.number = number;
     this.startedAt = messages[0]?.at;
     this.underWay = steps !== undefined;
@@ -83,15 +85,15 @@ export class SessionTurn {
   // What's in a message: what you wrote, with the names of its files, or the steps Claude took
   // to an answer, and the answer, or what came in its place.
   private static entriesOf(message: ChatMessage): TurnEntry[] {
-    if (message.role === 'user') {
+    if (MessageRoles.isUser(message)) {
       const files = (message.files ?? []).map((file) => file.name);
       return [TurnEntry.said('user', message.text, files.length > 0 ? { files } : {})];
     }
-    const answered = message.role === 'claude' && message.text.trim() !== '';
+    const answered = MessageRoles.isClaude(message) && message.text.trim() !== '';
     const steps = (message.steps ?? []).flatMap((step) => SessionTurn.entriesOfStep(step, answered));
     if (message.role === 'stopped') return [...steps, TurnEntry.said('stopped', 'The user stopped Claude.')];
-    if (message.role === 'error') return [...steps, TurnEntry.said('error', message.text)];
-    return answered ? [...steps, TurnEntry.said('claude', message.text)] : steps;
+    if (MessageRoles.isError(message)) return [...steps, TurnEntry.said('error', message.text)];
+    return MessageRoles.isClaude(message) && answered ? [...steps, TurnEntry.said('claude', message.text)] : steps;
   }
 
   // What's in a step: a text of Claude's, which is a note on the way when an answer followed
@@ -99,8 +101,9 @@ export class SessionTurn {
   // what you answered; or a call of a tool. A subagent's own steps are left out, as the call
   // that started it is there, and so are the summaries of Claude's thinking.
   private static entriesOfStep(step: Step, answered: boolean): TurnEntry[] {
-    if (step.parent !== undefined || step.type === 'thinking') return [];
-    if (step.type === 'text') return [answered ? TurnEntry.note(step.text) : TurnEntry.said('claude', step.text)];
+    if (step.parent !== undefined) return [];
+    if (StepKinds.isText(step)) return [answered ? TurnEntry.note(step.text) : TurnEntry.said('claude', step.text)];
+    if (!StepKinds.isTool(step)) return [];
     if (step.kind === 'question') return SessionTurn.entriesOfQuestions(step);
     return [TurnEntry.call(ToolCallWords.of(step), ToolCallWords.state(step))];
   }

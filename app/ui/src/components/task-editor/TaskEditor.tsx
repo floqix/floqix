@@ -25,7 +25,7 @@ const NOT_BLANK = '.*\\S.*';
 // "Task", with what it says of the task after it, if anything, in small grey, on one line,
 // then the task's name as the page's heading, typed straight into,
 // the project it's for under it (ProjectField: the one of projects whose ID is projectId,
-// or none for null), and under a line its description, which grows as you write. Enter in
+// or none when it's left out), and under a line its description, which grows as you write. Enter in
 // the name goes on to the description. The name and the description are kept as text says
 // (see TaskText), its images as images does (see TaskImages), and the project goes to
 // onProjectChange as you pick it. It opens with the cursor at the end of the name or the
@@ -69,12 +69,12 @@ interface TaskEditorProps {
   text: TaskText;
   images: TaskImages;
   projects: Project[];
-  projectId: number | null;
+  projectId?: number;
   cursorIn: 'name' | 'description';
   started?: boolean;
   note?: ReactNode;
   foot?: ReactNode;
-  onProjectChange: (projectId: number | null) => void;
+  onProjectChange: (projectId?: number) => void;
   onBack: () => void;
 }
 
@@ -85,7 +85,7 @@ export function TaskEditor({ label, text, images, projects, projectId, cursorIn,
   const [dragging, setDragging] = useState(false);
   const [reveal, setReveal] = useState<SkillReveal | undefined>(undefined);
   const project = projects.find((each) => each.id === projectId);
-  const customizations = CustomizationStore.useCustomizationStore(project?.path, project?.hostId ?? null);
+  const customizations = CustomizationStore.useCustomizationStore(project?.path, project?.hostId);
   const whereLabel = project ? `in ${project.name}` : 'outside a project';
   const references = SkillReferences.in(text.description(), customizations.knownSkills());
 

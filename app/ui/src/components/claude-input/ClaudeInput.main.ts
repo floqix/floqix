@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts): the runs that each chat beside it
 // (ClaudeInput.tsx) asks for through window.claude (see preload.ts), the messages it steers
 // into them, and stopping them, which the claude the chat works with from one message to
-// the next answers (see TabClaude, in lib/tab-claude/tabClaude.main.ts).
+// the next answers (see TabClaude, in lib/tab-claude-manager/tab-claude/tabClaude.main.ts).
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { SessionFolder } from './lib/sessionFolder.main.ts';
 import { AskedQuestions } from './lib/askedQuestions.main.ts';
@@ -10,19 +10,19 @@ import { ChatRuns } from './lib/chat-runs/chatRuns.main.ts';
 import { MessageSending } from './lib/message-sending/messageSending.main.ts';
 import { PageInput } from './lib/pageInput.main.ts';
 import { RewindFiles } from './lib/rewind-files/rewindFiles.main.ts';
-import { TabClaude } from './lib/tab-claude/tabClaude.main.ts';
+import { TabClaudeManager } from './lib/tab-claude-manager/tabClaudeManager.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
 
 // A run forgets the answers its chat's conversation is saved with (see ChatRuns).
 SessionStore.onChatSaved(ChatRuns.forgetSaved);
 
 // A chat may be saved with other skills installed in its session than before.
-SessionStore.onChatSaved((tabId, chat) => TabClaude.installSkills(tabId, chat?.skills));
+SessionStore.onChatSaved((tabId, chat) => TabClaudeManager.installSkills(tabId, chat?.skills));
 
-// Deleting a tab, or a project with it, ends the tab's claude (see TabClaude.forget), and its
+// Deleting a tab, or a project with it, ends the tab's claude (see TabClaudeManager.forget), and its
 // runs are forgotten.
 SessionStore.onChatDeleted((tabId) => {
-  TabClaude.forget(tabId);
+  TabClaudeManager.forget(tabId);
   ChatRuns.forgetTab(tabId);
 });
 
@@ -65,7 +65,7 @@ Bridge.handle('claude:answer-questions', (_event, { runId, requestId, answers, r
 Bridge.handle('claude:stop-agent', (_event, { runId, taskId }) => {
   if (!PageInput.isTaskId(taskId)) return { error: "The app couldn't tell which agent to stop." };
   const run = ChatRuns.get(runId);
-  const claude = run && TabClaude.of(run.page.tabId);
+  const claude = run && TabClaudeManager.of(run.page.tabId);
   if (!claude) return { error: 'Claude had already finished.' };
   claude.stopTask(taskId);
   return {};
@@ -78,7 +78,7 @@ Bridge.handle('claude:stop-agent', (_event, { runId, taskId }) => {
 // itself ends.
 Bridge.handle('claude:task-output', async (_event, { tabId, taskId }) => {
   if (!PageInput.isTaskId(taskId)) return { error: "The app couldn't tell which command to read." };
-  const claude = TabClaude.of(tabId);
+  const claude = TabClaudeManager.of(tabId);
   if (!claude) return { error: 'The Claude Code process that ran the command has exited.' };
   return claude.taskOutput(taskId);
 });
@@ -89,18 +89,18 @@ Bridge.handle('claude:task-output', async (_event, { tabId, taskId }) => {
 // it has ended, and the command with it.
 Bridge.handle('claude:stop-task', (_event, { tabId, taskId }) => {
   if (!PageInput.isTaskId(taskId)) return { error: "The app couldn't tell which command to stop." };
-  const claude = TabClaude.of(tabId);
+  const claude = TabClaudeManager.of(tabId);
   if (!claude) return { error: 'The Claude Code process that ran the command has exited.' };
   claude.stopTask(taskId);
   return {};
 });
 
 // Says what a rollback would do to the files Claude changed (see FileCheckpoint and
-// RollbackPreview in src/lib/bridge.ts). cwd is null for a session in no project, whose
+// RollbackPreview in src/lib/bridge.ts). cwd is left out for a session in no project, whose
 // claude worked where the app started.
 Bridge.handle('claude:preview-rollback', async (_event, { sessionId, messageId, cwd }) => {
-  if (cwd !== null && (await SessionFolder.problemWith(cwd))) return { unavailable: "the session's folder isn't there any more" };
-  return RewindFiles.preview({ sessionId, messageId, cwd: cwd ?? undefined });
+  if (cwd !== undefined && (await SessionFolder.problemWith(cwd))) return { unavailable: "the session's folder isn't there any more" };
+  return RewindFiles.preview({ sessionId, messageId, cwd });
 });
 
 // Rolls the chat of the tab with the ID tabId back (see RollbackRequest in
@@ -119,13 +119,13 @@ Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, c
   }
   if (restoreFiles) {
     if (typeof sessionId !== 'string') return { error: "The app couldn't tell which session's files to restore." };
-    const problem = cwd === null ? undefined : await SessionFolder.problemWith(cwd);
+    const problem = cwd === undefined ? undefined : await SessionFolder.problemWith(cwd);
     if (problem) return { error: problem };
   }
-  const claude = TabClaude.of(tabId);
+  const claude = TabClaudeManager.of(tabId);
   if (claude && !(await claude.exit())) return { error: "Claude didn't stop in time, so nothing was rolled back. Try again." };
   if (restoreFiles && typeof sessionId === 'string') {
-    const problem = await RewindFiles.restore({ sessionId, messageId, cwd: cwd ?? undefined });
+    const problem = await RewindFiles.restore({ sessionId, messageId, cwd });
     if (problem !== undefined) return { error: `The files couldn't be restored, so nothing was rolled back: ${problem}` };
   }
   ChatRuns.forgetTab(tabId);
@@ -145,7 +145,7 @@ Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, c
 Bridge.handle('claude:replay-runs', (event, tabId) => {
   const page = new RealChatPage(event.sender, tabId);
   ChatRuns.replay(page);
-  TabClaude.replay(page);
+  TabClaudeManager.replay(page);
   page.tell({ type: 'replayed' });
 });
 
@@ -155,9 +155,9 @@ Bridge.handle('claude:replay-runs', (event, tabId) => {
 // TabClaude.busy): the chats Claude still works on, which a page that reloads takes up
 // rather than says the app was closed on (see SessionStore.load). The first time a page
 // asks, as the app opens, just after it has read its sessions, the claudes that the app left
-// at work on hosts are taken up first (see TabClaude.takeUpLeft), so their chats are among
+// at work on hosts are taken up first (see TabClaudeManager.takeUpLeft), so their chats are among
 // them.
 Bridge.handle('claude:running-tabs', (event) => {
-  TabClaude.takeUpLeft((tabId) => new RealChatPage(event.sender, tabId));
-  return [...new Set([...ChatRuns.tabIds(), ...TabClaude.busyTabs()])];
+  TabClaudeManager.takeUpLeft((tabId) => new RealChatPage(event.sender, tabId));
+  return [...new Set([...ChatRuns.tabIds(), ...TabClaudeManager.busyTabs()])];
 });

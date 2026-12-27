@@ -37,7 +37,7 @@ import type { ClaudeProgram } from '../../../../../../host/src/interfaces/Claude
 import type { Exit } from '../../../../../../host/src/interfaces/Exit.ts';
 import type { PageResponse } from '../../../../../../host/src/interfaces/PageResponse.ts';
 import type { StartedProcess } from '../../../../../../host/src/interfaces/StartedProcess.ts';
-import type { ProcessEvent } from '../../../../../../host/src/protocol.ts';
+import type { ProcessEvent } from '../../../../../../host/src/interfaces/ProcessEvent.ts';
 import { ClaudeCli } from '../../../claude-cli/claudeCli.main.ts';
 import type { HostConnection } from '../host-connection/hostConnection.main.ts';
 import type { HostServerConnection } from '../../../hostServerConnection.main.ts';
@@ -91,7 +91,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     connection: HostConnection,
     name: string,
     args: string[],
-    cwd: string | undefined,
+    cwd?: string,
     { links = false, plugin, claude, left }: { links?: boolean; plugin?: Record<string, string>; claude?: ClaudeProgram; left?: HostClaudeProgress } = {},
   ) {
     super();
@@ -330,8 +330,9 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     this.over = true;
     this.connection.drop(this);
     if (exit.lost) this.emit('error', new Error(this.whyStopped()));
-    // The host server names the signal as Node names it there.
-    this.emit('close', exit.code, exit.signal as NodeJS.Signals | null);
+    // The host server names the signal as Node names it there, and leaves out what it hasn't
+    // got, which a server from before that said as null.
+    this.emit('close', exit.code ?? null, exit.signal ? (exit.signal as NodeJS.Signals) : null);
     void this.server?.request('forget', { process: this.name }).catch(() => {});
   }
 

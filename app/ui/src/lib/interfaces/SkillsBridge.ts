@@ -4,7 +4,7 @@ import type { Plugin } from './Plugin.ts';
 import type { SessionSkill } from './SessionSkill.ts';
 import type { Skill } from './Skill.ts';
 import type { SkillSearch } from './SkillSearch.ts';
-import type { TaskCustomizations } from './TaskCustomizations.ts';
+import type { TaskCustomizationsLookup } from './TaskCustomizationsLookup.ts';
 import type { Project } from './Project.ts';
 
 // The skills on the Skills page, kept in the app's data folder, finding more on disk, and
@@ -29,13 +29,13 @@ export interface SkillsBridge {
   // as the + menu lists them for a chat whose session works in folder, or in the app's
   // own folder when the chat has none (see SessionSkill). For a session on a host (onHost),
   // none is there anyway, as Claude there loads none of the local machine's.
-  forSession(folder: string | undefined, onHost: boolean): Promise<SessionSkill[]>;
+  forSession(onHost: boolean, folder?: string): Promise<SessionSkill[]>;
   // What Claude would have in a session that works on a task, for the task's page: the
   // skills its description can name, and the skills, MCP servers and plugins of the project
-  // in folder, from a claude started there, on the host with the ID hostId, or null for the
-  // local machine (see TaskCustomizations). null when it can't be read, as while the host is
-  // offline, or claude can't say.
-  forTask(folder: string | undefined, hostId: number | null): Promise<TaskCustomizations | null>;
+  // in folder, from a claude started there, on the host with the ID hostId, or the local
+  // machine when it's left out (see TaskCustomizations). The answer has none when they can't
+  // be read, as while the host is offline, or claude can't say (see TaskCustomizationsLookup).
+  forTask(folder?: string, hostId?: number): Promise<TaskCustomizationsLookup>;
   // The skills in each of projects' .claude/skills, which Claude Code loads in every
   // session in the project, read on the host each is on, or the local machine (see
   // ProjectSkills in app/host/src/project-skills/). A project whose host can't be reached

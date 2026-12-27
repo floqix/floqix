@@ -8,7 +8,7 @@ import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Testing } from '../../../host/src/testing.ts';
 import { MockHostServerUpdate } from '../../../host/src/host-server-update/mockHostServerUpdate.ts';
-import type { ProcessEvent } from '../../../host/src/protocol.ts';
+import type { ProcessEvent } from '../../../host/src/interfaces/ProcessEvent.ts';
 import { HostServerConnection } from './hostServerConnection.main.ts';
 import { TestHostServer } from './testHostServer.main.ts';
 

@@ -8,7 +8,8 @@ import { Diff } from '@/components/claude-input/components/Diff';
 import { Subagents } from '@/components/claude-input/lib/subagents';
 import { ToolTitle } from '@/components/claude-input/lib/tool-title/toolTitle';
 import { TimelineEnd } from '@/components/claude-input/components/agent-step/lib/timelineEnd';
-import type { Step, TextStep, ThinkingStep, ToolStep } from '@/lib/bridge';
+import type { Step, ToolStep, WrittenStep } from '@/lib/bridge';
+import { StepKinds } from '@/lib/stepKinds';
 import { LoopAnimation } from '@/lib/loopAnimation';
 import { ToolCallBox } from './components/tool-call-box/ToolCallBox';
 import { StepSummary } from './lib/stepSummary';
@@ -28,7 +29,7 @@ const TARGET = 'text-step-target';
 // short, and, once the turn is over, one that never got a result. Text and thinking
 // have none.
 function dotState(step: Step, live: boolean) {
-  if (step.type !== 'tool') return 'none';
+  if (!StepKinds.isTool(step)) return 'none';
   if (step.status === 'running') return live ? 'running' : 'failed';
   return step.status === 'done' ? 'done' : 'failed';
 }
@@ -38,7 +39,7 @@ function dotState(step: Step, live: boolean) {
 // animation, so it keeps off the page's main thread (see LoopAnimation.useLoopAnimation).
 const BLINK: Keyframe[] = [{ opacity: 1 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }];
 
-// One entry (step, see src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts): the call that
+// One entry (step, see src/components/claude-input/lib/tab-claude-manager/tab-claude/claude-steps/claudeSteps.main.ts): the call that
 // started the subagent, or a step the subagent took. A tool call has its title (see
 // ToolTitle.of) on a 20px row, as a step's row in the conversation has it, then what came
 // of it under it, as the extension shows each tool (see Body), and then footer, when
@@ -54,7 +55,7 @@ interface TimelineStepProps {
   first?: boolean;
   last?: boolean;
   footer?: ReactNode;
-  renderText: (step: TextStep | ThinkingStep) => ReactNode;
+  renderText: (step: WrittenStep) => ReactNode;
 }
 
 export const TimelineStep = memo(function TimelineStep({
@@ -79,15 +80,14 @@ export const TimelineStep = memo(function TimelineStep({
       data-last={last || undefined}
       className="timeline-step min-w-0 max-w-full"
     >
-      {step.type === 'tool' ? (
+      {StepKinds.isTool(step) ? (
         <>
           <Title step={step} />
           <Body step={step} />
           {footer}
         </>
-      ) : (
-        renderText(step)
-      )}
+      ) : null}
+      {StepKinds.isWritten(step) ? renderText(step) : null}
     </motion.div>
   );
 });

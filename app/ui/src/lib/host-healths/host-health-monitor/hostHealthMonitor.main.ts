@@ -19,7 +19,7 @@
 // (signInWorks), or its sign-in there is found to work, as once you've signed in again (see
 // ClaudeSignIn). The app remembers it when it's opened again too (see RefusedSignIns).
 import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
-import type { HostHealth, HostHealthStatus } from '../../bridge.ts';
+import type { HealthCheckResult, HostHealth, HostHealthStatus } from '../../bridge.ts';
 import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
 import type { RefusedSignIns } from '../../refusedSignIns.main.ts';
 
@@ -78,7 +78,8 @@ export class HostHealthMonitor {
     return {
       status,
       failed: status === 'unhealthy' ? this.failures() : [],
-      results: answers ? this.found?.results : undefined,
+      // The host server says what each check found in the words that HealthCheckResult has.
+      results: answers ? this.found?.results?.map((result) => result as HealthCheckResult) : undefined,
       checkedAt: answers ? this.found?.checkedAt : undefined,
       checking: this.isChecking(),
       signInRefused: this.isRefused(),
@@ -193,7 +194,7 @@ export class HostHealthMonitor {
   }
 
   // The host has said what its checks found (report), or that they haven't run yet.
-  private answered(report: HealthReport | undefined) {
+  private answered(report?: HealthReport) {
     if (this.stopped) return;
     clearTimeout(this.timer);
     this.silences = 0;

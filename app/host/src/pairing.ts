@@ -37,7 +37,7 @@ export class Pairing {
   }
 
   // text as a code, or null when it isn't one.
-  static codeOf(text: string | undefined) {
+  static codeOf(text?: string) {
     const code = text?.trim();
     return code && Pairing.CODE.test(code) ? code : null;
   }
@@ -70,23 +70,23 @@ export class Pairing {
     return Pairing.proofOf(kept.code, nonce, SshKeys.publicKey(this.dataDir));
   }
 
-  // The code kept for key, which goes from its file as it's read, or null when there's
-  // none, or what's there isn't one.
-  private take(key: string): KeptCode | null {
+  // The code kept for key, which goes from its file as it's read, or undefined when
+  // there's none, or what's there isn't one.
+  private take(key: string) {
     const file = this.fileFor(key);
     let text: string;
     try {
       text = fs.readFileSync(file, 'utf8');
     } catch {
-      return null;
+      return undefined;
     }
     fs.rmSync(file, { force: true });
     try {
       // What offer wrote, which nothing else writes, but which is checked as it's read.
       const kept = JSON.parse(text) as Partial<KeptCode>;
-      return typeof kept.code === 'string' && Pairing.codeOf(kept.code) && typeof kept.until === 'number' ? { code: kept.code, until: kept.until } : null;
+      return typeof kept.code === 'string' && Pairing.codeOf(kept.code) && typeof kept.until === 'number' ? { code: kept.code, until: kept.until } : undefined;
     } catch {
-      return null;
+      return undefined;
     }
   }
 

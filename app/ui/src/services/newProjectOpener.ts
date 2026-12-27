@@ -58,7 +58,7 @@ export class NewProjectOpener {
 
   // Opens the dialog on a new project's name, on the host whose ID is hostId, or without one,
   // on the local machine.
-  openOn(hostId: number | undefined) {
+  openOn(hostId?: number) {
     this.open(hostId === undefined ? { step: 'project' } : { hostId });
   }
 

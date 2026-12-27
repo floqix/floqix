@@ -34,26 +34,26 @@ export class Turn {
   }
 
   // Claude saying text on the way, before it answers.
-  text(text: string, parent: string | null = null) {
+  text(text: string, parent?: string) {
     return this.assistant([{ type: 'text', text }], parent);
   }
 
   // Claude calling the tool name with input, as the call with the ID id, from the
   // subagent started by the call parent when there is one.
-  call(id: string, name: string, input: object, parent: string | null = null) {
+  call(id: string, name: string, input: object, parent?: string) {
     return this.assistant([{ type: 'tool_use', id, name, input }], parent);
   }
 
-  // What came of the call with the ID id: content, what Claude is told, and details,
-  // claude's own account of it (tool_use_result), such as an edit's hunks.
-  result(id: string, content: string | object[], { isError = false, details, parent = null }: { isError?: boolean; details?: object; parent?: string | null } = {}) {
-    const line = {
-      type: 'user',
-      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content, is_error: isError }] },
-      parent_tool_use_id: parent,
-      ...(details && { tool_use_result: details }),
-    };
-    return this.add(line);
+  // What came of the call with the ID id: text, what Claude is told, and details, claude's
+  // own account of it (tool_use_result), such as an edit's hunks, from the subagent started
+  // by the call parent when there is one.
+  result(id: string, text: string, options: { isError?: boolean; details?: object; parent?: string } = {}) {
+    return this.toolResult(id, text, options);
+  }
+
+  // The same, with what Claude is told as content blocks, as a subagent's answer is.
+  resultBlocks(id: string, blocks: object[], options: { isError?: boolean; details?: object; parent?: string } = {}) {
+    return this.toolResult(id, blocks, options);
   }
 
   // A subagent's prompt, as claude prints it as the subagent's first message, under the
@@ -72,13 +72,29 @@ export class Turn {
   // request with the ID id (see ToolPermissionAsk in app/ui/src/lib/claude-client/interfaces/).
   // The turn waits there until the app answers.
   ask(id: string, request: object) {
-    return this.add({ type: 'control_request', request_id: id, request: { subtype: 'can_use_tool', ...request } });
+    return this.askTogether({ [id]: request });
+  }
+
+  // claude asking the app for several things at once, each as ask has it, by its ID, as when
+  // several subagents each want to use a tool. The turn waits there until the app has answered
+  // them all.
+  askTogether(requests: Record<string, object>) {
+    return this.add(...Object.entries(requests).map(([id, request]) => ({ type: 'control_request', request_id: id, request: { subtype: 'can_use_tool', ...request } })));
   }
 
   // Claude reporting what it made (artifact), such as a commit, as the app's harness skill
   // tells it to, in the call with the ID id (see appTool).
   report(id: string, request: string, artifact: object) {
     return this.appTool(id, request, 'report_artifact', artifact, 'Done: it is listed in the side panel beside the chat.');
+  }
+
+  // A subagent in the background reporting what it made (artifact), as report has it, once the
+  // app has answered what the subagent asked, in the request with the ID asked, whatever else
+  // the turn waits on then. claude prints no more of its call than the request to the app,
+  // with the ID request.
+  reportAfter(asked: string, request: string, artifact: object) {
+    this.lines.push({ at: this.at, line: this.appToolRequest(request, 'report_artifact', artifact), after: asked });
+    return this;
   }
 
   // Claude setting the status of the task its session works on (status, as the Tasks page
@@ -162,16 +178,31 @@ export class Turn {
   // the turn waits on until the app answers (see AppMcpServer in
   // app/ui/src/lib/app-mcp-server/), and Claude is told answer.
   private appTool(id: string, request: string, name: string, input: object, answer: string) {
+    return this.call(id, `mcp__floqix__${name}`, input).add(this.appToolRequest(request, name, input)).result(id, answer);
+  }
+
+  // The request, with the ID request, in which claude hands the app a call of one of its own
+  // tools (name) with input.
+  private appToolRequest(request: string, name: string, input: object) {
     const message = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: input } };
-    return this.call(id, `mcp__floqix__${name}`, input)
-      .add({ type: 'control_request', request_id: request, request: { subtype: 'mcp_message', server_name: 'floqix', message } })
-      .result(id, answer);
+    return { type: 'control_request', request_id: request, request: { subtype: 'mcp_message', server_name: 'floqix', message } };
   }
 
   // A message of Claude's with content, from the subagent started by the call parent
   // when there is one.
-  private assistant(content: object[], parent: string | null = null) {
-    return this.add({ type: 'assistant', message: { model: Turn.MODEL, role: 'assistant', content }, parent_tool_use_id: parent });
+  private assistant(content: object[], parent?: string) {
+    return this.add({ type: 'assistant', message: { model: Turn.MODEL, role: 'assistant', content }, parent_tool_use_id: parent ?? null });
+  }
+
+  // A result (see result), with content, text or blocks, as claude prints it.
+  private toolResult(id: string, content: unknown, { isError = false, details, parent }: { isError?: boolean; details?: object; parent?: string }) {
+    const line = {
+      type: 'user',
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content, is_error: isError }] },
+      parent_tool_use_id: parent ?? null,
+      ...(details && { tool_use_result: details }),
+    };
+    return this.add(line);
   }
 
   // The turn's result, with fields, and its usage: used tokens of the context window. It
@@ -189,8 +220,9 @@ export class Turn {
     });
   }
 
-  private add(line: object) {
-    this.lines.push({ at: this.at, line });
+  // Adds a step: a line, or several that come at the same time.
+  private add(...lines: object[]) {
+    this.lines.push(...lines.map((line) => ({ at: this.at, line })));
     this.at += Turn.STEP;
     return this;
   }

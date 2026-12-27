@@ -3,10 +3,12 @@
 // nothing while it hangs (hang), or can't say, as one from before the health checks (old). It
 // keeps what the app asked it about that (asked).
 import { PassThrough } from 'node:stream';
-import type { EventMessage } from '../../../../../host/src/interfaces/EventMessage.ts';
 import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
 import type { Requests } from '../../../../../host/src/interfaces/Requests.ts';
-import { Protocol, type Method, type Response } from '../../../../../host/src/protocol.ts';
+import { Protocol, type Method } from '../../../../../host/src/protocol.ts';
+import type { OutputEventBody } from '../../../../../host/src/interfaces/OutputEventBody.ts';
+import type { ProcessEvent } from '../../../../../host/src/interfaces/ProcessEvent.ts';
+import type { ServerMessage } from '../../../../../host/src/interfaces/ServerMessage.ts';
 import { JsonLines } from '../../jsonLines.main.ts';
 
 // A request of the app's: hello, list or health, the last of which has the params given here.
@@ -32,7 +34,7 @@ export class HealthReportingHostServer {
   private hangs = false;
   private readonly unanswered: AppRequest[] = [];
 
-  constructor(report: HealthReport | undefined) {
+  constructor(report?: HealthReport) {
     this.report = report;
     this.stdin.setEncoding('utf8');
     this.stdin.on('data', (chunk: string) => {
@@ -74,7 +76,8 @@ export class HealthReportingHostServer {
   // Sends the app something that a claude there printed, as the part of it that isn't asked for
   // its host's health does while the rest hangs.
   print() {
-    this.send({ method: 'event', params: { process: 'claude', seq: 1, type: 'stdout', data: 'Working on it.\n' } });
+    const printed: ProcessEvent & OutputEventBody = { process: 'claude', seq: 1, type: 'stdout', data: 'Working on it.\n' };
+    this.send({ method: 'event', params: printed });
   }
 
   private take(request: AppRequest) {
@@ -98,7 +101,7 @@ export class HealthReportingHostServer {
     return lastReport && { ...lastReport, secondsAgo: lastReport.secondsAgo + Math.round((Date.now() - this.reportedAt) / 1000) };
   }
 
-  private send(message: Response | EventMessage) {
+  private send(message: ServerMessage) {
     this.stdout.write(`${JSON.stringify(message)}\n`);
   }
 }

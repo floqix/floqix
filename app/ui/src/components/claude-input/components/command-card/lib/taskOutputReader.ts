@@ -31,7 +31,7 @@ export class TaskOutputReader {
   // The end of the output of the command with the task ID taskId, read from the claude
   // of the tab with the ID tabId at once, then each second while it runs (running), and
   // once more when it stops running; undefined until the first reading comes.
-  static useTaskOutput(tabId: number, taskId: string | undefined, running: boolean) {
+  static useTaskOutput(tabId: number, running: boolean, taskId?: string) {
     const [read, setRead] = useState<TaskOutput | undefined>(undefined);
     useEffect(() => {
       if (!taskId) return undefined;

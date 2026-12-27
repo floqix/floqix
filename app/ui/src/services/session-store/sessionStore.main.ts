@@ -5,10 +5,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
-import type { Chat, ProjectAccess, SavedChat, SavedSessions, SavedTabs, Task } from '../../lib/bridge.ts';
+import type { Chat, ProjectAccess, SavedChat, SavedChats, SavedTabs, Task } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { JsonFile } from '../../lib/jsonFile.main.ts';
 import { SavedTasks } from '../../lib/savedTasks.main.ts';
+import { NoProjectNulls } from './noProjectNulls.main.ts';
 import { PendingChanges } from './pendingChanges.main.ts';
 
 export class SessionStore {
@@ -23,25 +24,26 @@ export class SessionStore {
   private static readonly tabsListeners: ((tabs: unknown) => void)[] = [];
   // And what goes by the saved sessions only as the page opens with them, such as the images
   // of tasks deleted since (see TaskEditor.main.ts).
-  private static readonly loadListeners: ((saved: SavedTabs | undefined) => void)[] = [];
+  private static readonly loadListeners: ((saved?: SavedTabs) => void)[] = [];
   // What Claude's tools have changed that the page hasn't taken in yet (see change).
   private static readonly pendingChanges = new PendingChanges();
 
   // Answers the page from the moment main.ts imports this file.
   static {
     // The sessions as they were last saved: { tabs, selectedId, nextId, chats }, chats
-    // being each tab's conversation by its ID; undefined when none are saved yet.
+    // being each tab's conversation by its ID; left out when none are saved yet.
     Bridge.handle('sessions:load', () => {
       const saved = SessionStore.savedTabs();
       SessionStore.pendingChanges.clear();
       for (const listener of SessionStore.tabsListeners) listener(saved);
       for (const listener of SessionStore.loadListeners) listener(saved);
-      if (!Array.isArray(saved?.tabs)) return undefined;
-      const chats: SavedSessions['chats'] = {};
+      if (!Array.isArray(saved?.tabs)) return {};
+      const chats: SavedChats = {};
       for (const tab of saved.tabs) {
-        if (SessionStore.isTabId(tab?.id)) chats[tab.id] = SessionStore.savedChat(tab.id);
+        const chat = SessionStore.isTabId(tab?.id) ? SessionStore.savedChat(tab.id) : undefined;
+        if (chat) chats[tab.id] = chat;
       }
-      return { ...saved, chats };
+      return { saved: { ...saved, chats } };
     });
     // The page's sessions as they are now, once it has taken in the changes of Claude's tools
     // up to the one numbered lastTaken.
@@ -72,14 +74,18 @@ export class SessionStore {
   // for what Claude's tools change (see change).
   static savedTabs() {
     // What the file holds is what the page saved there, with those changes.
-    return JsonFile.read(SessionStore.tabsFile()) as SavedTabs | undefined;
+    return JsonFile.read(SessionStore.tabsFile(), NoProjectNulls.reviver) as SavedTabs | undefined;
   }
 
   // The conversation of the tab with the ID id as it was last saved, or undefined when none
   // is.
   static savedChat(id: number) {
     // What the file holds is what the page saved there (see sessions:save-chat).
-    return JsonFile.read(SessionStore.chatFile(id)) as SavedChat | undefined;
+    const saved = JsonFile.read(SessionStore.chatFile(id)) as SavedChat | undefined;
+    // A conversation saved before a missing session was left out has null for it, which reads
+    // back as missing (see Chat).
+    if (saved && typeof saved.sessionId !== 'string') delete saved.sessionId;
+    return saved;
   }
 
   // Changes the task whose ID is taskId, as Claude does (changes; see SetTaskStatusTool in
@@ -131,7 +137,7 @@ export class SessionStore {
 
   // Calls listener with the saved sessions each time the page reads them, as it opens, or
   // with undefined when none are saved yet.
-  static onLoad(listener: (saved: SavedTabs | undefined) => void) {
+  static onLoad(listener: (saved?: SavedTabs) => void) {
     SessionStore.loadListeners.push(listener);
   }
 

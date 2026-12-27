@@ -7,10 +7,10 @@ import type { RequestInput } from '../requestInput.ts';
 import { UpdateRequestOutput } from './updateRequestOutput.ts';
 
 export class UpdateRequestHandler extends RequestHandler {
-  private readonly update: HostServerUpdate | undefined;
+  private readonly update?: HostServerUpdate;
 
   // On a server that updates itself (update), if it does.
-  constructor(update: HostServerUpdate | undefined) {
+  constructor(update?: HostServerUpdate) {
     super();
     this.update = update;
   }

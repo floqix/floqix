@@ -10,17 +10,17 @@ import { SessionFields } from './sessionFields.main.ts';
 
 export class ProjectSessions {
   // What the sessions in no project go under, as a task in none has it.
-  static readonly NO_PROJECT = TaskFields.projectName(null, []);
+  static readonly NO_PROJECT = TaskFields.projectName([]);
 
-  // The project's ID, or null for the sessions in none; its name; the host it's on, or
+  // The project's ID, left out for the sessions in none; its name; the host it's on, or
   // undefined for the local machine; and its sessions.
-  readonly id: number | null;
+  readonly id?: number;
   readonly name: string;
   readonly host: Host | undefined;
   readonly sessions: Tab[];
 
-  private constructor(project: Pick<Project, 'id' | 'name'> | undefined, host: Host | undefined, sessions: Tab[]) {
-    this.id = project?.id ?? null;
+  private constructor(sessions: Tab[], project?: Pick<Project, 'id' | 'name'>, host?: Host) {
+    this.id = project?.id;
     this.name = project?.name ?? ProjectSessions.NO_PROJECT;
     this.host = host;
     this.sessions = sessions;
@@ -33,22 +33,22 @@ export class ProjectSessions {
     const projects = all.projects();
     const inProject = (project: Project) => sessions.filter((session) => session.projectId === project.id);
     const inNone = sessions.filter((session) => !projects.some((project) => project.id === session.projectId));
-    const on = (host: Host | undefined) =>
-      projects.filter((project) => project.hostId === host?.id).map((project) => new ProjectSessions(project, host, inProject(project)));
-    return [new ProjectSessions(undefined, undefined, inNone), ...on(undefined), ...all.hosts().flatMap(on)];
+    const on = (host?: Host) =>
+      projects.filter((project) => project.hostId === host?.id).map((project) => new ProjectSessions(inProject(project), project, host));
+    return [new ProjectSessions(inNone), ...on(), ...all.hosts().flatMap(on)];
   }
 
   // The project among projects that the session whose ID is tabId is in, or undefined when
   // none has it.
-  static withSession(projects: ProjectSessions[], tabId: number | undefined) {
+  static withSession(projects: ProjectSessions[], tabId?: number) {
     return projects.find((project) => project.sessions.some((session) => session.id === tabId));
   }
 
   // The project with only its sessions in state, one of SessionFields.states(), or with all
   // of them for undefined.
-  inState(state: string | undefined) {
-    const project = this.id === null ? undefined : { id: this.id, name: this.name };
-    return new ProjectSessions(project, this.host, this.sessions.filter((session) => state === undefined || SessionFields.state(session) === state));
+  inState(state?: string) {
+    const project = this.id === undefined ? undefined : { id: this.id, name: this.name };
+    return new ProjectSessions(this.sessions.filter((session) => state === undefined || SessionFields.state(session) === state), project, this.host);
   }
 
   // What Claude names the project by when another has its name: its name and its machine,

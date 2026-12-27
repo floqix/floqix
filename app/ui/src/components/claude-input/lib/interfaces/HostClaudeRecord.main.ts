@@ -1,12 +1,12 @@
 import type { HostClaudeProgress } from '../../../../lib/host-clients/host-client/host-claude-cli/HostClaudeProgress.main.ts';
-import type { AnswerContent, ModelPick, PermissionMode } from '../../../../lib/bridge.ts';
+import type { AnswerContent, ModelPick } from '../../../../lib/bridge.ts';
 import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
 import type { CallTimes } from './CallTimes.main.ts';
 import type { KeptGrants } from './KeptGrants.main.ts';
 import type { KeptRun } from './KeptRun.main.ts';
 
 // What the app keeps of a claude at work on a host, to take it up when it opens again (see
-// HostClaudeRecords, and TabClaude.takeUp), beyond what claude's own messages say, which
+// HostClaudeRecords, and TabClaudeManager.takeUp), beyond what claude's own messages say, which
 // the app reads again then: the tab whose chat it works for (tabId), the host (hostId), the
 // session's folder there (cwd), and how far the app had got with it (progress); the session
 // it works in, its permission mode as claude names it (mode), and the model and effort level
@@ -25,7 +25,7 @@ export interface HostClaudeRecord {
   pick: ModelPick;
   run: KeptRun | undefined;
   held: { answer: AnswerContent; at: number } | undefined;
-  waiting: { id: string; content: MessageContent; wanted: PermissionMode; pick: ModelPick }[];
+  waiting: { id: string; content: MessageContent; wanted: string; pick: ModelPick }[];
   untaken: string[];
   asked: string[];
   grants: KeptGrants;

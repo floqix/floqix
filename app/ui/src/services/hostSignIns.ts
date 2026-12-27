@@ -30,7 +30,7 @@ export class HostSignIns {
   // said, where it named one.
   private readonly accounts = new Map<number, string>();
   private readonly changes = new ChangeNotifier();
-  private readonly signedInListeners = new Set<(id: number, account: string | undefined) => void>();
+  private readonly signedInListeners = new Set<(id: number, account?: string) => void>();
 
   // Follows what the main process says of each sign-in, from the moment the page loads.
   constructor() {
@@ -53,14 +53,14 @@ export class HostSignIns {
   // been signed in on the host whose ID is id, for a component that goes on then, such as a
   // chat on it, with the account's email address when claude names one. A check that finds
   // it signed in already doesn't count.
-  static useOnSignedIn(id: number | undefined, onSignedIn: (account: string | undefined) => void) {
+  static useOnSignedIn(onSignedIn: (account?: string) => void, id?: number) {
     const signIns = HostSignIns.useProvided();
     const latest = useRef(onSignedIn);
     useLayoutEffect(() => {
       latest.current = onSignedIn;
     });
     useEffect(() => {
-      const listener = (signedIn: number, account: string | undefined) => {
+      const listener = (signedIn: number, account?: string) => {
         if (signedIn === id) latest.current(account);
       };
       signIns.signedInListeners.add(listener);

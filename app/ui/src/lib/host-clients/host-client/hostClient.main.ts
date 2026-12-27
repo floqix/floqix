@@ -1,8 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the app's client of one host, the local machine too, with a method for each thing
-// the app asks of it: the page of a preview Claude made there, a worktree for a fork, a
-// project's skills, what its event bus has received, claude itself, for a chat to work with, and
-// the update of its host server. HostClients has the client of each host the app knows.
+// the app asks of it: the page of a preview Claude made there, what a file that Claude asks to
+// write holds, a worktree for a fork, a project's skills, what its event bus has received,
+// claude itself, for a chat to work with, and the update of its host server. HostClients has the
+// client of each host the app knows.
 //
 // How any of this gets there and back is behind it, in this folder, so what asks knows
 // nothing of it: the connection to the host server there, which the app keeps, and makes
@@ -16,7 +17,7 @@
 import type { BusEventList } from '../../../../../host/src/interfaces/BusEventList.ts';
 import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
 import type { ProjectSkill } from '../../../../../host/src/interfaces/ProjectSkill.ts';
-import type { FolderFound } from '../../../../../host/src/projectFolder.ts';
+import type { TextFile } from '../../../../../host/src/interfaces/TextFile.ts';
 import type { HostStatus, HostUpdateResult, InstallStage, MadeWorktree, PreviewPage } from '../../bridge.ts';
 import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
 import { HostServerConnection } from '../../hostServerConnection.main.ts';
@@ -27,8 +28,11 @@ import type { HostClaudeProgress } from './host-claude-cli/HostClaudeProgress.ma
 import type { HostConnection } from './host-connection/hostConnection.main.ts';
 
 export class HostClient {
-  // The folder the projects in the app's container work in, which every container has.
+  // A folder that every container has, kept in a volume of its own.
   private static readonly WORKSPACE = '/workspace';
+  // How long checkFolder waits for a connection to the host, in milliseconds, before it takes
+  // the host as offline.
+  private static readonly FOLDER_CHECK_WAIT_MS = 10_000;
 
   private readonly connection: HostConnection;
 
@@ -104,15 +108,30 @@ export class HostClient {
   // when the connection drops before the page has come.
   async previewPage(file: string): Promise<PreviewPage> {
     try {
-      return await this.connection.request('previewPage', { file });
+      // The host server says why a page can't be shown in the words that PreviewPage has.
+      return (await this.connection.request('previewPage', { file })) as PreviewPage;
+    } catch (error) {
+      return { unavailable: HostServerConnection.lacksMethod(error) ? 'outdated' : 'offline' };
+    }
+  }
+
+  // What file there holds now, as text, named as Claude names it in a session that works in
+  // folder: by its absolute path, or by its path from there. Or why that can't be said, as
+  // TextFiles gives it, or as with a page (see previewPage), when the request fails.
+  async readTextFile(file: string, folder: string): Promise<TextFile> {
+    try {
+      return await this.connection.request('readTextFile', { file, folder });
     } catch (error) {
       return { unavailable: HostServerConnection.lacksMethod(error) ? 'outdated' : 'offline' };
     }
   }
 
   // What's at folder there, an absolute path, or 'unknown' when the host server is from before
-  // it could say. Rejects while the app can't reach the host.
-  async checkFolder(folder: string): Promise<FolderFound | 'unknown'> {
+  // it could say. A host just added may still be connecting, as the app connects to it anew
+  // once it's set up, so it waits for that a while (FOLDER_CHECK_WAIT_MS). Rejects while the
+  // app can't reach the host after that.
+  async checkFolder(folder: string) {
+    await this.connection.untilConnectedWithin(HostClient.FOLDER_CHECK_WAIT_MS);
     try {
       return (await this.connection.request('checkFolder', { folder })).found;
     } catch (error) {
@@ -127,7 +146,8 @@ export class HostClient {
   // old, with where to update it.
   async makeWorktree(folder: string): Promise<MadeWorktree> {
     try {
-      return await this.connection.request('makeWorktree', { folder });
+      // The host server makes a worktree, or none, as MadeWorktree has it.
+      return (await this.connection.request('makeWorktree', { folder })) as MadeWorktree;
     } catch (error) {
       throw this.outdated(error, 'fork a session') ?? error;
     }
@@ -207,7 +227,7 @@ export class HostClient {
   }
 
   // The folder that a claude there works in when it's in no project, such as one that signs
-  // Claude in: where the app was started on the local machine, the projects' own in a
+  // Claude in: where the app was started on the local machine, /workspace in a
   // container, or, as undefined, the home folder on an SSH host.
   private ownFolder() {
     if (this.isLocal()) return process.cwd();

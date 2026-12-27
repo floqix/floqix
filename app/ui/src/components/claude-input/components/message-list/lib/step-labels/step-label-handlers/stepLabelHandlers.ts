@@ -7,7 +7,6 @@ import { GlobStepLabelHandler } from './glob/globStepLabelHandler.ts';
 import { GrepStepLabelHandler } from './grep/grepStepLabelHandler.ts';
 import { ListStepLabelHandler } from './list/listStepLabelHandler.ts';
 import { ReadStepLabelHandler } from './read/readStepLabelHandler.ts';
-import type { StepLabel } from './stepLabel.ts';
 import type { StepLabelHandler } from './stepLabelHandler.ts';
 import type { StepLabelInput } from './stepLabelInput.ts';
 import { TodoWriteStepLabelHandler } from './todo-write/todoWriteStepLabelHandler.ts';
@@ -32,7 +31,7 @@ export class StepLabelHandlers {
   ];
 
   // The name of the call, from the handler of its tool, or undefined for a tool none knows.
-  static handle(given: StepLabelInput): StepLabel | undefined {
+  static handle(given: StepLabelInput) {
     for (const handler of StepLabelHandlers.HANDLERS) {
       if (handler.isMatch(given)) return handler.handle(given);
     }

@@ -5,7 +5,7 @@ export class Stillness<T> {
   // How many looks in a row must be alike.
   private readonly looks: number;
   private readonly same: (one: T, other: T) => boolean;
-  private last: T | undefined;
+  private last?: T;
   // How many looks in a row, up to the last, have been alike.
   private alike = 0;
 
@@ -18,6 +18,12 @@ export class Stillness<T> {
   see(look: T) {
     this.alike = this.last !== undefined && this.same(this.last, look) ? this.alike + 1 : 1;
     this.last = look;
+  }
+
+  // Takes in a look at nothing, which is like no other look.
+  forget() {
+    this.alike = 1;
+    this.last = undefined;
   }
 
   // Whether the last looks have been alike, as many as it takes.

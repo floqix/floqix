@@ -52,7 +52,7 @@ function reading({ devServer = false, devTools = false, software = false, p99 = 
 }
 
 // The page, with a thousand DOM elements.
-const PAGE: PageNow = { elements: 1_000, animations: 0, heapUsed: undefined, heapTotal: undefined };
+const PAGE: PageNow = { elements: 1_000, animations: 0 };
 
 test("a key's time is fine under 50 ms, worth a look under 100 ms, and bad from there", () => {
   // Given
@@ -146,7 +146,7 @@ test("the Setup tab reads as the worst of how the app runs and the page's size",
   ];
 
   // When
-  const tones = cases.map(([latest, page]) => MonitorTones.setup(latest, page));
+  const tones = cases.map(([latest, page]) => MonitorTones.setup(page, latest));
 
   // Then
   assert.deepEqual(tones, ['normal', 'warn', 'warn', 'bad', 'warn']);

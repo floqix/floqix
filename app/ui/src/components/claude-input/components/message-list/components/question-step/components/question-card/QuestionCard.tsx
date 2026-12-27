@@ -1,11 +1,11 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Check } from '@mynaui/icons-react';
 import { StopKeys } from '@/components/claude-input/lib/stopKeys';
-import type { AskedQuestion, PermissionAnswer, PermissionRequest, QuestionsAnswer, SendResult } from '@/lib/bridge';
+import type { AskedQuestion, PermissionAnswer, PermissionRequest, QuestionsAnswer, RequestAnswer, SendResult } from '@/lib/bridge';
 import { ChoiceList } from './components/choice-list/ChoiceList';
 import { AnswerSheet } from './lib/answerSheet';
 
-// What the buttons share, as a permission prompt's (see PermissionPrompt): 28px tall
+// What the buttons share, as a permission prompt's (see PermissionButtons): 28px tall
 // pills, 10px in at the sides, 12px text, a fill (--button-color) with a 1px edge 13%
 // darker and the filled buttons' bevel. Hover darkens the fill 7% and pressing 14%;
 // keyboard focus shows a 2px grey outline 2px out. While an answer is on its way, or
@@ -29,7 +29,7 @@ interface QuestionCardProps {
   runId: string;
   request: PermissionRequest;
   questions: AskedQuestion[];
-  onAnswer: (answer: PermissionAnswer | QuestionsAnswer) => Promise<SendResult>;
+  onAnswer: (answer: RequestAnswer) => Promise<SendResult>;
 }
 
 // The questions Claude asks you (questions, of request, in the run with the ID runId), in
@@ -65,14 +65,24 @@ export function QuestionCard({ runId, request, questions, onAnswer }: QuestionCa
   const asked = questions[shown];
   const answered = sheet.isAnswered(shown);
 
+  // Your answer: a denial when you skip the questions, or else your answers to them.
+  function answerOf(skip: boolean): RequestAnswer {
+    const ids = { runId, requestId: request.id };
+    if (skip) {
+      const denial: PermissionAnswer = { ...ids, decision: 'deny' };
+      return denial;
+    }
+    const given: QuestionsAnswer = { ...ids, answers: sheet.answers() };
+    return given;
+  }
+
   // Hands on your answers, or skips the questions (skip), and keeps the card busy until it
   // goes (see above).
   async function answer(skip: boolean) {
     if (busy) return;
     setBusy(true);
     setError(undefined);
-    const answered = { runId, requestId: request.id };
-    const result = await onAnswer(skip ? { ...answered, decision: 'deny' } : { ...answered, answers: sheet.answers() });
+    const result = await onAnswer(answerOf(skip));
     if (result.error) {
       setError(result.error);
       setBusy(false);

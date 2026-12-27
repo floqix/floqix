@@ -9,9 +9,9 @@ import type { ForkResult } from '@/lib/interfaces/ForkResult';
 // the latest of what the list was given.
 export class TurnHandlers {
   private onRollback?: (index: number) => void;
-  private onFork?: (index: number) => Promise<ForkResult | undefined>;
+  private onFork?: (index: number) => Promise<ForkResult>;
   private onOpenCommand?: (id: string) => void;
-  private onSendAgain?: (account: string | undefined) => void;
+  private onSendAgain?: (account?: string) => void;
 
   // The handlers of the list that calls it, made once for it: a rollback asks through
   // the latest onRollback it was given, a fork through the latest onFork, a command's card
@@ -19,11 +19,11 @@ export class TurnHandlers {
   // onSendAgain.
   static useTurnHandlers(
     onRollback?: (index: number) => void,
-    onFork?: (index: number) => Promise<ForkResult | undefined>,
+    onFork?: (index: number) => Promise<ForkResult>,
     onOpenCommand?: (id: string) => void,
-    onSendAgain?: (account: string | undefined) => void,
+    onSendAgain?: (account?: string) => void,
   ) {
-    const handlers = useRef<TurnHandlers | null>(null);
+    const handlers = useRef<TurnHandlers>(null);
     handlers.current ??= new TurnHandlers();
     // After each render, so a press asks through what the list was given last.
     useLayoutEffect(() => {
@@ -37,20 +37,20 @@ export class TurnHandlers {
 
   // Forks the conversation at the turn at index in its messages, resolving with what
   // came of it.
-  readonly forkAt = (index: number) => this.onFork?.(index) ?? Promise.resolve(undefined);
+  readonly forkAt = (index: number) => this.onFork?.(index) ?? Promise.resolve<ForkResult>({});
 
   // Opens the card of the command Claude ran in the background, by its step's ID.
   readonly openCommand = (id: string) => this.onOpenCommand?.(id);
 
   // Sends your message again, now that Claude is signed in, as account when claude names
   // one.
-  readonly sendAgain = (account: string | undefined) => this.onSendAgain?.(account);
+  readonly sendAgain = (account?: string) => this.onSendAgain?.(account);
 
   private askThrough(
     onRollback?: (index: number) => void,
-    onFork?: (index: number) => Promise<ForkResult | undefined>,
+    onFork?: (index: number) => Promise<ForkResult>,
     onOpenCommand?: (id: string) => void,
-    onSendAgain?: (account: string | undefined) => void,
+    onSendAgain?: (account?: string) => void,
   ) {
     this.onRollback = onRollback;
     this.onFork = onFork;

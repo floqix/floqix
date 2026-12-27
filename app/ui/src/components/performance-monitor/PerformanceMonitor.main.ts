@@ -14,7 +14,7 @@ import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { BusyMeasures } from '../../lib/busy-measures/busyMeasures.main.ts';
 import { ClaudeCommand } from '../../lib/claude-command/claudeCommand.main.ts';
 import { HostClients } from '../../lib/host-clients/hostClients.main.ts';
-import { TabClaude } from '../claude-input/lib/tab-claude/tabClaude.main.ts';
+import { TabClaudeManager } from '../claude-input/lib/tab-claude-manager/tabClaudeManager.main.ts';
 import { BusEventReader } from './lib/bus-event-reader/busEventReader.main.ts';
 
 // Command-line switches that cost the app speed, when it was started with them: copying
@@ -25,14 +25,17 @@ const COSTLY_SWITCHES = ['enable-logging', 'remote-debugging-port', 'inspect', '
 // The process IDs of the claudes that run on the local machine: those the app runs itself, and
 // the chats' ones, which the host server there runs.
 function claudes() {
-  return [...ClaudeCommand.running(), ...TabClaude.localProcesses()];
+  return [...ClaudeCommand.running(), ...TabClaudeManager.localProcesses()];
 }
 
 const busEventReader = new BusEventReader(AppEventBus.store, HostClients.all);
 
 Bridge.handle('performance:traffic', () => Bridge.traffic());
 
-Bridge.handle('performance:read-bus-events', (_event, limit, seen) => busEventReader.read(limit, seen));
+Bridge.handle('performance:read-bus-events', async (_event, limit, seen) => {
+  const reading = await busEventReader.read(limit, seen);
+  return reading ? { reading } : {};
+});
 
 Bridge.handle('performance:read', async (event) => {
   await BusyMeasures.keepMeasuring(claudes());

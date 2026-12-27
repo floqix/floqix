@@ -13,6 +13,7 @@ The general-purpose pieces (see `src/components/CLAUDE.md`). A piece with a fold
 - `ToolbarSearch`, the search over a page's list, a quiet icon that opens a field, such as the Skills page's and the Tasks page's.
 - `SortButton`, a column's name in a table's column header, such as the Tasks page's and the Projects page's, which sorts the table by the column, with an arrow that says which way.
 - `AddButton`, a round + such as the one under the text box.
+- `PathLine`, in `path-line/`, the path of a file or a folder on one line, such as a project's folder on the Projects page and the file of a change in the side panel's Changes tab.
 - `EditButton`, `DeleteButton` and `ReorderButton`, such as the buttons on a queued message.
 - `RemoveButton`, the ✕ over the corner of an image or a file you've attached, and in `lib/`, `fileDrop`, the files a drag carries, such as over the text box and a task's page.
 - `CopyButton`, in `copy-button/`, which copies a message's text, and `copiedCheck`, in `lib/`, the green check that any button that copies something shows for a moment once it has.

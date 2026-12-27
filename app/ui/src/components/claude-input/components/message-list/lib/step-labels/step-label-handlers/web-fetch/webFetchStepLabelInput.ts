@@ -2,8 +2,8 @@
 import { StepLabelInput } from '../stepLabelInput.ts';
 
 export class WebFetchStepLabelInput extends StepLabelInput {
-  readonly url: string | undefined;
-  readonly site: string | undefined;
+  readonly url?: string;
+  readonly site?: string;
 
   constructor(given: StepLabelInput) {
     super(given.step);
@@ -11,7 +11,7 @@ export class WebFetchStepLabelInput extends StepLabelInput {
     this.site = WebFetchStepLabelInput.siteOf(given.text('url'));
   }
 
-  private static siteOf(url: string | undefined) {
+  private static siteOf(url?: string) {
     try {
       return url && new URL(url).host;
     } catch {

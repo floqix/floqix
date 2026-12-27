@@ -59,7 +59,7 @@ export abstract class ClaudePlugins {
   // What the plugin with the ID id, installed in the folder installPath (none for one
   // built into Claude Code), gives Claude, with the MCP servers Claude Code named for it
   // (named).
-  protected abstract contents(id: string, installPath: string | undefined, named: string[]): PluginContents;
+  protected abstract contents(id: string, named: string[], installPath?: string): PluginContents;
 
   // The scope whose settings claude plugin changes for plugin, or undefined when your
   // organization keeps it as it is.
@@ -69,6 +69,6 @@ export abstract class ClaudePlugins {
   }
 
   private async checked() {
-    return InstalledPlugins.checked(await this.list(), (id, installPath, named) => this.contents(id, installPath, named));
+    return InstalledPlugins.checked(await this.list(), (id, named, installPath) => this.contents(id, named, installPath));
   }
 }

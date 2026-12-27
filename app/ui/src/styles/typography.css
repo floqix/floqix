@@ -87,7 +87,7 @@
      - the language in the header of a code block in a reply
      Regular and muted.
      In this repo:
-     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     src/components/reply-markdown/ReplyMarkdown.css
      (a code block's language),
      src/components/claude-input/components/message-list/components/turn/components/reply-actions/ReplyActions.tsx
      (when a reply came, with tabular-nums),
@@ -124,8 +124,12 @@
      src/components/claude-input/components/agent-step/components/timeline-step/components/tool-call-box/ToolCallBox.tsx
      ("IN" and "OUT" in the box under a step) and
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
-     (the Esc on a permission prompt's Deny, and how many more wait, with
-     tabular-nums), and in the card that asks the questions Claude asks you, in
+     (how many more permission requests wait, with tabular-nums),
+     src/components/claude-input/components/permission-buttons/PermissionButtons.tsx
+     (the Esc on a permission prompt's Deny) and
+     src/components/claude-input/components/LineCounts.tsx
+     (how many lines a change that Claude asks to make adds and deletes, in font-mono,
+     with tabular-nums), and in the card that asks the questions Claude asks you, in
      src/components/claude-input/components/message-list/components/question-step/components/question-card/:
      QuestionCard.tsx (the Esc on Skip, and which question shows, "1 of 3", with
      tabular-nums) and components/choice-list/components/ChoiceRow.tsx and
@@ -232,7 +236,7 @@
        message" with "Cancel edit" in the box
      Regular. For 12px text over several lines, see text-small-relaxed.
      In this repo:
-     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     src/components/reply-markdown/ReplyMarkdown.css
      (tables, inline code, and the fourth and sixth levels of heading in a
      reply), the five option files in
      src/components/claude-input/components/text-box/components/permission-mode-picker/components/
@@ -284,8 +288,12 @@
      src/components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/components/command-body/CommandBody.tsx
      (the note under a long output) and
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
-     (a permission prompt's Deny and Allow once, and why an answer couldn't go,
-     in red),
+     (why an answer to a permission prompt couldn't go, in red),
+     src/components/claude-input/components/permission-buttons/PermissionButtons.tsx
+     (Deny and Allow once),
+     src/components/claude-input/components/chat-side-panel/components/change-view/ChangeView.tsx
+     (the same, on the side panel's Changes tab) and its components/AnswerNote.tsx (what you
+     answered, beside the tab's title),
      src/components/claude-input/components/message-list/components/question-step/components/question-card/QuestionCard.tsx
      (a question's chip, Skip, Next and Send answers, and why your answers
      couldn't go, in red),
@@ -336,10 +344,12 @@
      after its line), src/components/setup-step-summary/SetupStepSummary.tsx (how many of a
      part's steps are done, with tabular-nums) and src/components/CommandBox.tsx (the systems
      the command is for, and what it needs there), and src/components/common/SortButton.tsx
-     (a column's name, over the tables of the Tasks and Projects pages, font-medium), and on
-     the Projects page, in src/components/projects-page/: ProjectsPage.tsx (what a project
-     is, while there's none), and components/HostName.tsx, FolderPath.tsx and LastActive.tsx
-     (a project's host, its folder, and how long ago you were last in it, with
+     (a column's name, over the tables of the Tasks and Projects pages, font-medium) and
+     src/components/common/path-line/PathLine.tsx (a path on one line, such as a project's
+     folder on the Projects page and the file Claude asks to change on the side panel's
+     Changes tab), and on the Projects page, in src/components/projects-page/:
+     ProjectsPage.tsx (what a project is, while there's none), and components/HostName.tsx
+     and LastActive.tsx (a project's host, and how long ago you were last in it, with
      tabular-nums), and under a task's project, in
      src/components/task-editor/components/project-field/components/: CustomizationsLine.tsx
      (how many skills, MCP servers and plugins the project gives Claude) and, in
@@ -359,7 +369,7 @@
      - a queued message over the text box, and the start of a reply on a
        turn's card
      In this repo:
-     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     src/components/reply-markdown/ReplyMarkdown.css
      (code blocks in a reply),
      src/components/claude-input/components/message-list/components/turn/components/TurnError.tsx
      (what went wrong when Claude couldn't answer),
@@ -369,6 +379,8 @@
      (why a change failed, in red),
      src/components/claude-input/components/Diff.tsx
      (the note under a truncated diff),
+     src/components/claude-input/components/proposed-diff/ProposedDiff.tsx
+     (what's true of the change Claude asks to make as a whole, over it and under it),
      src/components/claude-input/components/message-list/components/turn-minimap/components/TurnPreview.tsx
      (the start of the reply on a turn's card),
      src/components/claude-input/components/text-box/components/queued-messages/components/QueuedRow.tsx
@@ -386,6 +398,7 @@
      src/pages/ReviewPage.tsx
      (each option's for and against) and
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
+     and src/components/claude-input/components/chat-side-panel/components/change-view/ChangeView.tsx
      (why claude asks, under a permission prompt's question) and in
      src/components/claude-input/components/message-list/components/question-step/components/question-card/:
      QuestionCard.tsx ("Pick as many as you like.") and
@@ -410,13 +423,14 @@
      src/components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/components/ToolBody.tsx
      (what a tool was called with),
      src/components/claude-input/components/Diff.tsx
-     (the diff of a file Claude changed, or a subagent changed, or that Claude
-     asks to make),
+     (the diff of a file Claude changed, or a subagent changed),
+     src/components/claude-input/components/proposed-diff/ProposedDiff.tsx
+     (the diff of a change Claude asks to make),
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
      (the command, path or input a permission request is about),
      src/components/claude-input/components/message-list/components/question-step/components/question-card/components/choice-list/ChoiceList.tsx
      (an option's preview, beside the options of a question Claude asks you),
-     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     src/components/reply-markdown/ReplyMarkdown.css
      (a diff in a reply),
      src/components/task-editor/components/project-field/components/customization-rows/components/McpServerPill.tsx
      (what an MCP server that a task's project gives Claude runs, or its URL) and
@@ -560,9 +574,10 @@
      "Restart the app if this keeps happening." where the page as a whole
      crashed, muted)
      and
-     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     src/components/reply-markdown/ReplyMarkdown.css
      (a reply's fifth level of heading) and
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
+     and src/components/claude-input/components/chat-side-panel/components/change-view/ChangeView.tsx
      (a permission prompt's question), and in the card that asks the questions
      Claude asks you, in
      src/components/claude-input/components/message-list/components/question-step/components/question-card/:
@@ -606,7 +621,7 @@
   /* 14px on 1.58 lines: Claude's reply, and in the chat your message
      bubbles too.
      In this repo:
-     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     src/components/reply-markdown/ReplyMarkdown.css
      (Claude's replies) and
      src/components/claude-input/components/message-list/components/turn/components/user-message/UserMessage.tsx
      (your message bubbles) and
@@ -626,7 +641,7 @@
   /* 14px on snug lines (1.42), semibold: a small heading or title that may wrap
      onto a second line, such as the middle headings in a reply.
      In this repo:
-     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     src/components/reply-markdown/ReplyMarkdown.css
      (a reply's second- and third-level headings) and
      src/components/claude-input/components/message-list/components/turn-minimap/components/TurnPreview.tsx
      (your message on a turn's card, in font-medium), and
@@ -644,7 +659,7 @@
      - the top heading in a reply
      Semibold, or font-medium on top.
      In this repo:
-     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     src/components/reply-markdown/ReplyMarkdown.css
      (a reply's top heading) and
      src/pages/ReviewPage.tsx (a design review's section and option titles) and
      src/components/performance-monitor/components/cpu-section/components/cpu-graph/CpuGraph.tsx
@@ -657,7 +672,9 @@
      components/commit-view/CommitView.tsx (a commit's title, heading its own view in
      the side panel), and
      src/components/claude-input/components/chat-side-panel/components/chat-performance/ChatPerformance.tsx
-     (Performance, the panel's title on its Performance tab). */
+     (Performance, the panel's title on its Performance tab) and
+     src/components/claude-input/components/chat-side-panel/components/change-view/ChangeView.tsx
+     (Changes, its title on its Changes tab). */
   --text-subtitle: 15px;
   --text-subtitle--line-height: 1.42;
   --text-subtitle--font-weight: 600;

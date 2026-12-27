@@ -2,14 +2,14 @@
 import { StepLabelInput } from '../stepLabelInput.ts';
 
 export class ListStepLabelInput extends StepLabelInput {
-  readonly folder: string | undefined;
+  readonly folder?: string;
 
   constructor(given: StepLabelInput) {
     super(given.step);
     this.folder = ListStepLabelInput.isWorkingFolder(given.text('path')) ? undefined : given.text('path');
   }
 
-  private static isWorkingFolder(path: string | undefined) {
+  private static isWorkingFolder(path?: string) {
     return path === '.' || path === './';
   }
 }

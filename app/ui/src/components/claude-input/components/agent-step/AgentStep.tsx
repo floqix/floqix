@@ -5,7 +5,8 @@
 import { memo, type ReactNode } from 'react';
 import { AgentDot } from '@/components/claude-input/components/AgentDot';
 import { Subagents } from '@/components/claude-input/lib/subagents';
-import type { Step, TextStep, ThinkingStep, ToolStep } from '@/lib/bridge';
+import type { Step, ToolStep, WrittenStep } from '@/lib/bridge';
+import { StepKinds } from '@/lib/stepKinds';
 import { TimelineStep } from './components/timeline-step/TimelineStep';
 import { TimelineEnd } from './lib/timelineEnd';
 
@@ -14,7 +15,7 @@ import { TimelineEnd } from './lib/timelineEnd';
 const HIDDEN_TOOLS = new Set(['ToolSearch']);
 
 // A subagent: the call that started it (step) and the steps it took (steps, see
-// src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts), on a timeline, each entry with a dot
+// src/components/claude-input/lib/tab-claude-manager/tab-claude/claude-steps/claudeSteps.main.ts), on a timeline, each entry with a dot
 // that blinks while it runs and turns green once it went fine, or red when it failed,
 // which each entry draws itself (see TimelineStep), told whether it's first and last. The call comes first, as "Agent:" and the description Claude gave the
 // subagent, with the prompt it was given in a box under it, cut to about three lines
@@ -35,7 +36,7 @@ interface AgentStepProps {
   step: ToolStep;
   steps: Step[];
   live?: boolean;
-  renderText: (step: TextStep | ThinkingStep) => ReactNode;
+  renderText: (step: WrittenStep) => ReactNode;
 }
 
 // Whether a subagent is given what it was before: the same call and steps, each
@@ -51,7 +52,7 @@ function sameAgent(before: AgentStepProps, after: AgentStepProps) {
 }
 
 export const AgentStep = memo(function AgentStep({ step, steps, live = false, renderText }: AgentStepProps) {
-  const shown = steps.filter((each) => !(each.type === 'tool' && HIDDEN_TOOLS.has(each.tool)));
+  const shown = steps.filter((each) => !(StepKinds.isTool(each) && HIDDEN_TOOLS.has(each.tool)));
   return (
     <div className="flex min-w-0 max-w-full flex-col">
       <TimelineStep

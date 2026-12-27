@@ -18,9 +18,25 @@ const TIMEOUT = 300_000;
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
 // How long Claude worked, once it has, which takes in how long the test took to answer.
-const WORKED_TIME = { name: /^\d+s$/, within: { name: /^Worked for \d+s$/ } };
+const WORKED_TIME = { pattern: /^\d+s$/, within: { pattern: /^Worked for \d+s$/ } };
 
-// The edit Claude asks to make, and what claude reports of it once made.
+// What notes.txt holds, in the folder Claude works in.
+const NOTES = `Garden committee, 28 November
+
+The harvest supper fed forty. Keep the long tables for next year.
+The tool shed goes up in March, beside the rain barrels.
+The beds share one compost heap from April.
+
+Problems so far:
+
+slugs in the lettuce,
+arguments over the long hose on weekends, and
+one bed left untended since June.
+
+The next meeting is on 5 December.
+`;
+
+// The edit Claude asks to make to it, and what claude reports of it once made.
 const EDIT = { file_path: 'notes.txt', old_string: 'one bed left untended since June.', new_string: 'every bed tended since the rota began.' };
 const EDITED = {
   details: {
@@ -47,9 +63,11 @@ const EDITING = new Turn().call('edit-1', 'Edit', EDIT).ask('ask-1', ASK_EDIT).r
 // An app whose Claude, for the message sent, waits on the card for an answer to its
 // request in turn.
 async function asking(t: TestContext, turn: TurnLine[] = EDITING) {
-  const app = await AppFolders.make(t).startApp({ claude: [turn] });
+  const folders = AppFolders.make(t);
+  folders.write(['start', 'notes.txt'], NOTES);
+  const app = await folders.startApp({ claude: [turn] });
   await app.send('Note that every bed is tended');
-  await app.find('Allow once');
+  await app.find({ name: 'Allow once' });
   return app;
 }
 
@@ -91,7 +109,7 @@ async function twoProjects(t: TestContext) {
 // Has Claude ask, in app, for access to Orchard's sessions.
 async function askForAccess(app: App) {
   await app.send('Put the beds on a watering rota');
-  await app.find(ACCESS_QUESTION);
+  await app.find({ pattern: ACCESS_QUESTION });
 }
 
 // Allows it, and opens the tab of Settings that lists what you've allowed, while Claude goes on,
@@ -99,18 +117,17 @@ async function askForAccess(app: App) {
 async function allowAccess(app: App) {
   await app.click({ selector: 'button', name: 'Allow' });
   await app.click({ selector: 'button', name: 'Settings' });
-  await app.click('Project access');
-  await app.find(/^Sessions in Garden can read/);
+  await app.click({ name: 'Project access' });
+  await app.find({ pattern: /^Sessions in Garden can read/ });
   await app.find({ name: 'Projects, 1 unread' });
 }
 
 test('Claude asks before it edits a file, with the change as a diff, in the text box\'s place', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await AppFolders.make(t).startApp({ claude: [EDITING] });
+  const app = await asking(t);
 
   // When
-  await app.send('Note that every bed is tended');
-  await app.find('Do you want to make this edit to notes.txt?');
+  await app.find({ name: 'Do you want to make this edit to notes.txt?' });
 
   // Then
   Screenshots.check({ 'permissions-edit': await app.screenshot({ mask: [THINKING_ROW] }) });
@@ -121,8 +138,8 @@ test('Allow once lets the edit go ahead, and Claude goes on', { timeout: TIMEOUT
   const app = await asking(t);
 
   // When
-  await app.click('Allow once');
-  await app.find('I noted that every bed is tended now.');
+  await app.click({ name: 'Allow once' });
+  await app.find({ name: 'I noted that every bed is tended now.' });
 
   // Then
   Screenshots.check({ 'permissions-allowed': await app.screenshot({ mask: [WORKED_TIME] }) });
@@ -134,8 +151,8 @@ test('Deny says no to the edit, and stops Claude', { timeout: TIMEOUT }, async (
 
   // When
   // The button shows its key, Esc, after its name.
-  await app.click({ selector: 'button', name: /^Deny/ });
-  await app.find('You stopped Claude');
+  await app.click({ selector: 'button', pattern: /^Deny/ });
+  await app.find({ name: 'You stopped Claude' });
 
   // Then
   Screenshots.check({ 'permissions-denied': await app.screenshot({ mask: [WORKED_TIME] }) });
@@ -147,7 +164,7 @@ test('Escape on the card denies, as Deny does', { timeout: TIMEOUT }, async (t) 
 
   // When
   await app.press('Escape');
-  await app.find('You stopped Claude');
+  await app.find({ name: 'You stopped Claude' });
 
   // Then
   Screenshots.check({ 'permissions-denied': await app.screenshot({ mask: [WORKED_TIME] }) });
@@ -158,8 +175,8 @@ test('the chevron beside Allow once offers to allow the edit for the session or 
   const app = await asking(t);
 
   // When
-  await app.click('More ways to allow');
-  await app.find(/^Always allow Edit\(notes\.txt\) in this project/);
+  await app.click({ name: 'More ways to allow' });
+  await app.find({ pattern: /^Always allow Edit\(notes\.txt\) in this project/ });
 
   // Then
   Screenshots.check({ 'permissions-more': await app.screenshot({ mask: [THINKING_ROW] }) });
@@ -178,11 +195,11 @@ test('edits to a file allowed for the session go ahead without asking again', { 
     .result('edit-2', 'The file notes.txt has been updated.')
     .reply('I noted that every bed is tended, and the slugs are gone.').lines;
   const app = await asking(t, twice);
-  await app.click('More ways to allow');
+  await app.click({ name: 'More ways to allow' });
 
   // When
-  await app.click(/^Allow edits to notes\.txt this session/);
-  await app.find('I noted that every bed is tended, and the slugs are gone.');
+  await app.click({ pattern: /^Allow edits to notes\.txt this session/ });
+  await app.find({ name: 'I noted that every bed is tended, and the slugs are gone.' });
 
   // Then
   Screenshots.check({ 'permissions-session': await app.screenshot({ mask: [WORKED_TIME] }) });
@@ -194,11 +211,11 @@ test('allowing every edit for the session switches the chat to Accept Edits', { 
   const ask = { tool_name: 'Edit', input: EDIT, permission_suggestions: [{ type: 'setMode', mode: 'acceptEdits', destination: 'session' }], tool_use_id: 'edit-1' };
   const turn = new Turn().call('edit-1', 'Edit', EDIT).ask('ask-1', ask).result('edit-1', 'The file notes.txt has been updated.', EDITED).reply('I noted that every bed is tended now.').lines;
   const app = await asking(t, turn);
-  await app.click('More ways to allow');
+  await app.click({ name: 'More ways to allow' });
 
   // When
-  await app.click(/^Allow all edits this session/);
-  await app.find('I noted that every bed is tended now.');
+  await app.click({ pattern: /^Allow all edits this session/ });
+  await app.find({ name: 'I noted that every bed is tended now.' });
 
   // Then
   Screenshots.check({ 'permissions-accept-edits': await app.screenshot({ mask: [WORKED_TIME] }) });
@@ -218,7 +235,7 @@ test('Claude asks before it runs a command, showing the command', { timeout: TIM
 
   // When
   await app.send('Build the site');
-  await app.find('Do you want to run this command?');
+  await app.find({ name: 'Do you want to run this command?' });
 
   // Then
   Screenshots.check({ 'permissions-command': await app.screenshot({ mask: [THINKING_ROW] }) });
@@ -254,8 +271,8 @@ test('Revoke there takes the access away', { timeout: TIMEOUT }, async (t) => {
   await allowAccess(app);
 
   // When
-  await app.click({ selector: 'button', name: /^Revoke/ });
-  await app.find('No access between projects');
+  await app.click({ selector: 'button', pattern: /^Revoke/ });
+  await app.find({ name: 'No access between projects' });
 
   // Then
   Screenshots.check({ 'settings-project-access-none': await app.screenshot() });

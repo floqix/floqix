@@ -14,7 +14,7 @@ function point(at: string): ForkPoint {
 }
 
 // An answer that names the session sessionId, with a reply, or what went wrong (error).
-function answer(sessionId: string | undefined, error?: string): Answer {
+function answer(sessionId?: string, error?: string): Answer {
   const base = { id: 'answer-1', startedAt: 1, at: 2, final: true, sessionId };
   return error === undefined ? { ...base, reply: 'Done.' } : { ...base, error };
 }
@@ -27,51 +27,51 @@ test("a new chat's first message starts a new conversation", () => {
   const asked = session.forAsk();
 
   // Then
-  assert.deepEqual(asked, { sessionId: null, forkFrom: null });
+  assert.deepEqual(asked, {});
 });
 
 test('the next message goes on in the session the last answer named', () => {
   // Given
-  const session = new SessionToResume({ messages: [], sessionId: null });
+  const session = new SessionToResume({ messages: [] });
 
   // When
   session.took(answer(SESSION));
 
   // Then
-  assert.deepEqual(session.forAsk(), { sessionId: SESSION, forkFrom: null });
+  assert.deepEqual(session.forAsk(), { sessionId: SESSION });
 });
 
 test("a fork's first message starts its session from where it was forked", () => {
   // Given
-  const session = new SessionToResume({ messages: [], sessionId: null, forkFrom: point('end-1') });
+  const session = new SessionToResume({ messages: [], forkFrom: point('end-1') });
 
   // When
   const asked = session.forAsk();
 
   // Then
-  assert.deepEqual(asked, { sessionId: null, forkFrom: point('end-1') });
+  assert.deepEqual(asked, { forkFrom: point('end-1') });
 });
 
 test('an error in a fork that has no session yet leaves its next message to fork again', () => {
   // Given
-  const session = new SessionToResume({ messages: [], sessionId: null, forkFrom: point('end-1') });
+  const session = new SessionToResume({ messages: [], forkFrom: point('end-1') });
 
   // When
   session.took(answer(SESSION, 'No conversation found'));
 
   // Then
-  assert.deepEqual(session.forAsk(), { sessionId: null, forkFrom: point('end-1') });
+  assert.deepEqual(session.forAsk(), { forkFrom: point('end-1') });
 });
 
 test("a fork's first answer gives it a session of its own, which it's saved with", () => {
   // Given
-  const session = new SessionToResume({ messages: [], sessionId: null, forkFrom: point('end-1') });
+  const session = new SessionToResume({ messages: [], forkFrom: point('end-1') });
 
   // When
   session.took(answer(SESSION));
 
   // Then
-  assert.deepEqual(session.saved(), { sessionId: SESSION, forkFrom: undefined });
+  assert.deepEqual(session.saved(), { sessionId: SESSION });
 });
 
 test('after a rollback, the next message goes on from the end of the answer before it', () => {
@@ -82,14 +82,14 @@ test('after a rollback, the next message goes on from the end of the answer befo
   session.rolledBack(point('end-2'));
 
   // Then
-  assert.deepEqual(session.forAsk(), { sessionId: null, forkFrom: point('end-2') });
+  assert.deepEqual(session.forAsk(), { forkFrom: point('end-2') });
 });
 
 test("a rollback restores the files from the chat's own session, or else the one it starts from", () => {
   // Given
   const chats = [
     new SessionToResume({ messages: [], sessionId: SESSION }),
-    new SessionToResume({ messages: [], sessionId: null, forkFrom: point('end-1') }),
+    new SessionToResume({ messages: [], forkFrom: point('end-1') }),
     new SessionToResume(undefined),
   ];
 
@@ -97,5 +97,5 @@ test("a rollback restores the files from the chat's own session, or else the one
   const sessions = chats.map((chat) => chat.latest());
 
   // Then
-  assert.deepEqual(sessions, [SESSION, FORKED, null]);
+  assert.deepEqual(sessions, [SESSION, FORKED, undefined]);
 });

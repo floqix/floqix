@@ -36,7 +36,7 @@ export class HostHealths {
 
   // What watches the host of client, or for undefined, the local machine: there's none while
   // the app doesn't have the host, or hasn't needed the local machine's host server.
-  static of(client: HostClient | undefined) {
+  static of(client?: HostClient) {
     return HostHealths.monitors.get(client?.host.id ?? HostClients.LOCAL_ID);
   }
 

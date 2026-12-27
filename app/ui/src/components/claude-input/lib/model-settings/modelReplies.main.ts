@@ -14,22 +14,22 @@ export class ModelReplies {
 
   // The model and effort level from claude's answer to get_settings (reply): { model,
   // effort, effortPinned }, the model by its name (see ModelName.of), the effort as claude
-  // names it ('low', 'medium', 'high', 'xhigh' or 'max'), or null when the model has no
-  // effort levels, and whether CLAUDE_CODE_EFFORT_LEVEL sets the effort, either in Claude
+  // names it ('low', 'medium', 'high', 'xhigh' or 'max'), or left out when the model has
+  // no effort levels, and whether CLAUDE_CODE_EFFORT_LEVEL sets the effort, either in Claude
   // Code's settings or in the environment claude starts in (env, the app's), which
   // outranks any level picked. Undefined when the answer doesn't name a model.
-  static settingsOf(reply: SettingsReply | undefined, env: NodeJS.ProcessEnv = process.env): ClaudeSettings | undefined {
+  static settingsOf(reply?: SettingsReply, env: NodeJS.ProcessEnv = process.env): ClaudeSettings | undefined {
     const applied = reply?.applied;
     if (typeof applied?.model !== 'string') return undefined;
     const inSettings = reply?.effective?.env?.[ModelReplies.EFFORT_VARIABLE];
     const effortPinned = Boolean(env[ModelReplies.EFFORT_VARIABLE]) || (typeof inSettings === 'string' && inSettings !== '');
-    return { model: ModelName.of(applied.model), effort: applied.effort ?? null, effortPinned };
+    return { model: ModelName.of(applied.model), ...(applied.effort ? { effort: applied.effort } : {}), effortPinned };
   }
 
   // The model Claude Code's settings files name, from claude's answer to get_settings
   // (reply), such as 'opus[1m]', or undefined when they name none, for a chat going back
   // to the model they give (see TabClaude).
-  static settingsModelOf(reply: SettingsReply | undefined) {
+  static settingsModelOf(reply?: SettingsReply) {
     const model = reply?.effective?.model;
     return typeof model === 'string' ? model : undefined;
   }
@@ -39,7 +39,7 @@ export class ModelReplies {
   // those claude marks to fold away (overflow), or, from a claude that marks none, those it
   // names by their full IDs rather than an alias, such as claude-opus-4-8 rather than opus,
   // as it lists the aliases first.
-  static choicesOf(reply: InitializeReply | undefined): ModelChoice[] {
+  static choicesOf(reply?: InitializeReply): ModelChoice[] {
     const models = Array.isArray(reply?.models) ? reply.models : [];
     const marksOlder = models.some((model) => typeof model === 'object' && model !== null && 'overflow' in model);
     return models.flatMap((model) => {
