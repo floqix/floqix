@@ -86,11 +86,13 @@ describe('what the command downloads', { concurrency: true }, () => {
     // Given
     const bed = await TestBed.make(t);
     const { host, dialog } = await bed.addHost(SshTestHost);
-    const disk = await HostDisk.mount(host, '/home/dev', '40m');
+    const disk = await host.serverDisk('60k');
 
     // When
     await dialog.enterAddress(host.address);
     const command = await dialog.copyCommand();
+    const forServer = await host.run(command);
+    await disk.grow('40m');
     const forNode = await host.run(command);
     await disk.grow('250m');
     await host.run(command);
@@ -100,8 +102,12 @@ describe('what the command downloads', { concurrency: true }, () => {
     await dialog.done(HostSetupDialog.INSTALL);
 
     // Then
-    const said = "Floqix: This host's disk is full. Make some room on it, then try again.";
-    assert.deepEqual({ forNode, forClaude }, { forNode: { exitCode: 1, said }, forClaude: CLAUDE_CODE_DOES_NOT_FIT });
+    const expected = {
+      forServer: { exitCode: 1, said: 'Floqix: The disk of this host is full. Make some room on it, then run the command again.' },
+      forNode: { exitCode: 1, said: "Floqix: This host's disk is full. Make some room on it, then try again." },
+      forClaude: CLAUDE_CODE_DOES_NOT_FIT,
+    };
+    assert.deepEqual({ forServer, forNode, forClaude }, expected);
   });
 
   test('a container whose host has a full disk is set up once it has room, step by step', { timeout: TIMEOUT }, async (t) => {

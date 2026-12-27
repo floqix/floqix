@@ -131,7 +131,12 @@ install_server() {
     rm -rf server.new
     mkdir server.new
     curl -fsSL -o server.new/files.tar.gz "$2" </dev/null || {
-      echo "Floqix: Its server could not be downloaded from floqix.com. Check the internet connection of this host, then run the command again." >&2
+      case $? in
+        # What curl exits with when it cannot write what it downloads.
+        23) why="The disk of this host is full. Make some room on it, then run the command again." ;;
+        *) why="Its server could not be downloaded from floqix.com. Check the internet connection of this host, then run the command again." ;;
+      esac
+      echo "Floqix: $why" >&2
       exit 1
     }
     tar -xzf server.new/files.tar.gz -C server.new
