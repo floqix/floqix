@@ -1,5 +1,6 @@
-import { useRef, useSyncExternalStore } from 'react';
+import { useRef } from 'react';
 import type { CommitMessageResult, CommitRequest } from '@/lib/bridge';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 
 // The whole messages of the commits a commit's own view in the chat's side panel shows,
 // as the main process reads them with git (see CommitMessageResult): one for each view,
@@ -10,9 +11,7 @@ export class CommitMessageReader {
   // now, undefined if reading it fails.
   private readonly results = new Map<string, CommitMessageResult>();
   private readonly reading = new Map<string, Promise<CommitMessageResult | undefined>>();
-  // How many have been read, which changes as each comes, for React to see.
-  private readCount = 0;
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
 
   // The reader of the view that calls it, made once for it, which draws the view again as
   // each message comes.
@@ -20,7 +19,7 @@ export class CommitMessageReader {
     const made = useRef<CommitMessageReader | null>(null);
     made.current ??= new CommitMessageReader();
     const reader = made.current;
-    useSyncExternalStore(reader.subscribe, reader.count);
+    ChangeNotifier.useChanges(reader.changes);
     return reader;
   }
 
@@ -50,21 +49,11 @@ export class CommitMessageReader {
     this.reading.set(sha, answer);
   }
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly count = () => this.readCount;
-
   // Takes in what the main process read of the commit whose hash is sha (result), draws
   // the view again, and gives it back.
   private take(sha: string, result: CommitMessageResult) {
     this.results.set(sha, result);
-    this.readCount += 1;
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
     return result;
   }
 }

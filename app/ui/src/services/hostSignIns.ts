@@ -12,8 +12,9 @@
 // than import: renderer.tsx makes it as the page loads and provides it
 // (HostSignIns.Context), and a component that signs Claude in gets it with
 // HostSignIns.useHostSignIns.
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import type { SignInState, SignInWay } from '@/lib/bridge';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 
 export class HostSignIns {
   // Hands the one HostSignIns down from renderer.tsx to every part of the page. It holds
@@ -28,17 +29,15 @@ export class HostSignIns {
   // The account Claude is signed in to on each host, by the host's ID, as claude there last
   // said, where it named one.
   private readonly accounts = new Map<number, string>();
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
   private readonly signedInListeners = new Set<(id: number, account: string | undefined) => void>();
-  // Goes up with each change, for React to tell one state from the next.
-  private version = 0;
 
   // Follows what the main process says of each sign-in, from the moment the page loads.
   constructor() {
     window.hosts.onSignIn(this.take);
     void window.hosts.signIns().then((states) => {
       for (const [id, state] of states) if (!this.states.has(id)) this.keep(id, state);
-      this.changed();
+      this.changes.notify();
     });
   }
 
@@ -46,7 +45,7 @@ export class HostSignIns {
   // which draws again each time a sign-in moves on.
   static useHostSignIns(): HostSignIns {
     const signIns = HostSignIns.useProvided();
-    useSyncExternalStore(signIns.subscribe, signIns.getVersion);
+    ChangeNotifier.useChanges(signIns.changes);
     return signIns;
   }
 
@@ -130,7 +129,7 @@ export class HostSignIns {
     const last = this.states.get(id)?.step;
     if (last !== undefined && last !== 'signed-in' && last !== 'signed-out' && last !== 'not-installed') return;
     this.keep(id, { step: 'checking' });
-    this.changed();
+    this.changes.notify();
   }
 
   // Keeps where the sign-in on the host whose ID is id has got to (state).
@@ -149,22 +148,8 @@ export class HostSignIns {
   private readonly take = (id: number, state: SignInState) => {
     const last = this.states.get(id)?.step;
     this.keep(id, state);
-    this.changed();
+    this.changes.notify();
     if (state.step !== 'signed-in' || (last !== 'finishing' && last !== 'installing')) return;
     for (const listener of this.signedInListeners) listener(id, state.account);
   };
-
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly getVersion = () => this.version;
-
-  private changed() {
-    this.version++;
-    for (const listener of this.listeners) listener();
-  }
 }

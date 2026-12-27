@@ -1,17 +1,17 @@
-// Tests for whether a host has an update (hostUpdate.ts). npm test runs them.
+// Tests for which update a host has (hostUpdate.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HostUpdate } from './hostUpdate.ts';
 
-test('a host on an older version has an update', () => {
+test('a host on an older version has an update to the latest', () => {
   // Given
   const version = '1.6.3';
 
   // When
-  const available = HostUpdate.isAvailable(version, '1.6.7');
+  const available = HostUpdate.availableFor(version, '1.6.7');
 
   // Then
-  assert.equal(available, true);
+  assert.equal(available, '1.6.7');
 });
 
 test('a host on the latest version has no update', () => {
@@ -19,10 +19,10 @@ test('a host on the latest version has no update', () => {
   const version = '1.6.7';
 
   // When
-  const available = HostUpdate.isAvailable(version, '1.6.7');
+  const available = HostUpdate.availableFor(version, '1.6.7');
 
   // Then
-  assert.equal(available, false);
+  assert.equal(available, undefined);
 });
 
 test('a host on a newer version than the latest has no update', () => {
@@ -30,21 +30,21 @@ test('a host on a newer version than the latest has no update', () => {
   const version = '1.7.0';
 
   // When
-  const available = HostUpdate.isAvailable(version, '1.6.7');
+  const available = HostUpdate.availableFor(version, '1.6.7');
 
   // Then
-  assert.equal(available, false);
+  assert.equal(available, undefined);
 });
 
-test('a host server from before versions has an update', () => {
+test('a host server from before versions has an update to the latest', () => {
   // Given
   const version = null;
 
   // When
-  const available = HostUpdate.isAvailable(version, '1.6.7');
+  const available = HostUpdate.availableFor(version, '1.6.7');
 
   // Then
-  assert.equal(available, true);
+  assert.equal(available, '1.6.7');
 });
 
 test('a host server built by hand has no update', () => {
@@ -52,10 +52,10 @@ test('a host server built by hand has no update', () => {
   const version = '';
 
   // When
-  const available = HostUpdate.isAvailable(version, '1.6.7');
+  const available = HostUpdate.availableFor(version, '1.6.7');
 
   // Then
-  assert.equal(available, false);
+  assert.equal(available, undefined);
 });
 
 test('a host not yet connected has no update', () => {
@@ -63,10 +63,10 @@ test('a host not yet connected has no update', () => {
   const version = undefined;
 
   // When
-  const available = HostUpdate.isAvailable(version, '1.6.7');
+  const available = HostUpdate.availableFor(version, '1.6.7');
 
   // Then
-  assert.equal(available, false);
+  assert.equal(available, undefined);
 });
 
 test('no host has an update while the latest version is unknown', () => {
@@ -74,8 +74,8 @@ test('no host has an update while the latest version is unknown', () => {
   const latest = null;
 
   // When
-  const available = HostUpdate.isAvailable(null, latest);
+  const available = HostUpdate.availableFor(null, latest);
 
   // Then
-  assert.equal(available, false);
+  assert.equal(available, undefined);
 });

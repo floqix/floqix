@@ -4,8 +4,8 @@ import { MapText } from '@/components/claude-input/lib/mapText';
 import { CommandCard } from '@/components/claude-input/components/command-card/CommandCard';
 import { CommandIndicator } from '@/components/claude-input/components/CommandIndicator';
 import { BackgroundCommands, type BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';
-import { EachSecond } from '@/components/claude-input/lib/eachSecond';
 import { Dialog } from '@/components/common/dialog/Dialog';
+import { Clock } from '@/lib/clock';
 
 // The commands the chat has run in the background (commands), in a dialog titled
 // "Background commands", which the commands pill under the text box opens (see
@@ -34,7 +34,7 @@ export function CommandsDialog({ open, onOpenChange, commands, startedBy, tabId 
   const [cardOpen, setCardOpen] = useState(false);
   // The row whose card is open, for focus to go back to when it closes.
   const openedFrom = useRef<HTMLButtonElement | null>(null);
-  const now = EachSecond.useEachSecond(open && commands.some((command) => command.background.state === 'running'));
+  const now = Clock.useNow(Clock.SECOND, open && commands.some((command) => command.background.state === 'running'));
   const sorted = BackgroundCommands.inListOrder(commands);
   const card = commands.find((command) => command.id === cardId);
   const count = commands.length;

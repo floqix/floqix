@@ -1,5 +1,6 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef } from 'react';
 import type { Project, Skill } from '@/lib/bridge';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 
 // Your skills, in the order they were added, or undefined until they're read; the skills
 // in your projects' .claude/skills; and the system skills; none of either until they're
@@ -13,7 +14,7 @@ type Lists = { yours: Skill[] | undefined; projects: Skill[]; system: Skill[] };
 // keeps them for the page, made for it by useSkillLists.
 export class SkillLists {
   private lists: Lists = { yours: undefined, projects: [], system: [] };
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
 
   // The lists of the page that calls it, made once for it, read from their folders as
   // it opens, which draws the page again each time one changes. The projects' skills are
@@ -23,7 +24,7 @@ export class SkillLists {
     const made = useRef<SkillLists | null>(null);
     made.current ??= new SkillLists();
     const lists = made.current;
-    useSyncExternalStore(lists.subscribe, lists.snapshot);
+    ChangeNotifier.useChanges(lists.changes);
     useEffect(() => lists.read(), [lists]);
     const where = JSON.stringify(projects.map(({ id, name, path, hostId }) => [id, name, path, hostId]));
     // where stands for projects, so a new array of the same projects
@@ -124,17 +125,8 @@ export class SkillLists {
     return [...list].sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
   }
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly snapshot = () => this.lists;
-
   private change(what: Partial<Lists>) {
     this.lists = { ...this.lists, ...what };
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 }

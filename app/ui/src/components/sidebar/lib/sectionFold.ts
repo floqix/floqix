@@ -1,4 +1,5 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef } from 'react';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 
 // The sidebar's sections that fold their lists away under their headings.
 type Section = 'sessions' | 'projects';
@@ -18,9 +19,10 @@ export class SectionFold {
   };
 
   private readonly section: Section;
-  // Whether the section shows its list, and what to tell when that changes.
+  // Whether the section shows its list, and what has the section drawn again when that
+  // changes.
   private open: boolean;
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
   // The row selected when it last looked, so that only a new selection opens it.
   private shownSelection: number | null;
 
@@ -38,7 +40,7 @@ export class SectionFold {
     const made = useRef<SectionFold | null>(null);
     made.current ??= new SectionFold(section, selectedId);
     const fold = made.current;
-    useSyncExternalStore(fold.subscribe, fold.isOpen);
+    ChangeNotifier.useChanges(fold.changes);
 
     useEffect(() => fold.showSelected(rows, selectedId), [selectedId, rows]);
 
@@ -46,7 +48,9 @@ export class SectionFold {
   }
 
   // Whether the section shows its list.
-  readonly isOpen = () => this.open;
+  isOpen() {
+    return this.open;
+  }
 
   // Folds the section's list away, or brings it back, from its heading, which is
   // remembered between runs.
@@ -60,17 +64,10 @@ export class SectionFold {
     this.change(true);
   }
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
   private change(open: boolean) {
     if (open === this.open) return;
     this.open = open;
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 
   // Opens the section when one of its rows (rows) has just been selected (selectedId), to

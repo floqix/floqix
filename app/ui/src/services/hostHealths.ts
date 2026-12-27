@@ -6,8 +6,9 @@
 // One HostHealths keeps it for the whole page, a service that components are handed rather
 // than import: renderer.tsx makes it as the page loads and provides it (HostHealths.Context),
 // and a component gets it with HostHealths.useHostHealths.
-import { createContext, useContext, useSyncExternalStore } from 'react';
+import { createContext, useContext } from 'react';
 import type { HostHealth } from '@/lib/bridge';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 
 export class HostHealths {
   // Hands the one HostHealths down from renderer.tsx to every part of the page. It holds null
@@ -16,16 +17,14 @@ export class HostHealths {
 
   // How each host is, as the main process last said, by the host's ID, the local machine's 0.
   private readonly healths = new Map<number, HostHealth>();
-  private readonly listeners = new Set<() => void>();
-  // Goes up with each change, for React to tell one state from the next.
-  private version = 0;
+  private readonly changes = new ChangeNotifier();
 
   // Follows what the main process says of each host, from the moment the page loads.
   constructor() {
     window.hosts.onHealth(this.take);
     void window.hosts.healths().then((healths) => {
       for (const [id, health] of healths) this.healths.set(id, health);
-      this.changed();
+      this.changes.notify();
     });
   }
 
@@ -34,7 +33,7 @@ export class HostHealths {
   static useHostHealths(): HostHealths {
     const healths = useContext(HostHealths.Context);
     if (!healths) throw new Error('useHostHealths found no HostHealths.Context above it (see renderer.tsx).');
-    useSyncExternalStore(healths.subscribe, healths.getVersion);
+    ChangeNotifier.useChanges(healths.changes);
     return healths;
   }
 
@@ -53,20 +52,6 @@ export class HostHealths {
 
   private readonly take = (id: number, health: HostHealth) => {
     this.healths.set(id, health);
-    this.changed();
+    this.changes.notify();
   };
-
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly getVersion = () => this.version;
-
-  private changed() {
-    this.version++;
-    for (const listener of this.listeners) listener();
-  }
 }

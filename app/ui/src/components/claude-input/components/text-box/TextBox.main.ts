@@ -1,11 +1,13 @@
 // Runs in the main process (see the top of main.ts): what the text box beside it
 // (TextBox.tsx) asks for that the page can't do itself: saving an image pasted into it to
 // disk, through window.files (see preload.ts), transcribing what you dictate, through
-// window.speech, and the slash commands its menu lists, through window.claude.
+// window.speech, and, through window.claude, the slash commands its menu lists and the
+// models its pickers offer.
 import path from 'node:path';
 import { app } from 'electron';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { Attachments } from '../../lib/attachments/attachments.main.ts';
+import { ModelSettings } from '../../lib/model-settings/modelSettings.main.ts';
 import { TabClaude } from '../../lib/tab-claude/tabClaude.main.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
 import { MockSpeechRecognizer } from './lib/speech-recognizer/mockSpeechRecognizer.main.ts';
@@ -48,3 +50,8 @@ Bridge.handle('claude:slash-commands', (_event, tabId, folder, hostId) => {
   if (hostId !== null && !host) return [];
   return TabClaude.commandsOf(tabId, folder, host);
 });
+
+// The model and effort level Claude Code's settings give, and the models claude offers. The
+// page asks once, to show them before the first message: each run of a chat that has picked
+// neither a model nor an effort level says them again (see TabClaude).
+Bridge.handle('claude:settings', () => ModelSettings.options());

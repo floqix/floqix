@@ -20,6 +20,10 @@ As the user asked, the code for each of these is in one folder, behind one publi
 - Looking for a new version of the app, and installing it: `AppUpdates`, in `app-updates/`.
 - Measuring how busy the app and the system are: `BusyMeasures`, in `busy-measures/`.
 - What the page and the main process send each other: `Bridge`, in `bridge/`, with its channels typed in `bridge.ts`.
+- Running the `claude` that's installed, for a chat, a question or one of its commands: `ClaudeCommand`, in `claude-command/`. Behind it are where it's installed, what it's run with, and which claudes still run.
+- What the app opens outside its window, such as a link in your browser, a file in its app or the folder picker: `Desktop`, in `desktop.main.ts`. In a hidden app, it opens nothing.
+- Keeping something as JSON: `JsonFile`, in `jsonFile.main.ts`, in a file, and `JsonStorage`, in `jsonStorage.ts`, in the page's storage.
+- Drawing a component again once what it draws has changed: `ChangeNotifier`, in `changeNotifier.ts`, which each object that a component draws has one of, and as time passes: `Clock`, in `clock.ts`.
 
 ## Services
 
@@ -29,15 +33,15 @@ As the user asked, the page's services are classes that `renderer.tsx` makes onc
 
 As the user asked, a message you send in a chat goes on the app's own event bus, and from there a subscriber dispatches it, to claude or to the event bus of the host its session is on. That bus is `AppEventBus.bus` (`appEventBus.main.ts`), one for the whole app. It's in the main process, as only that has a connection to every host. It's the host server's own `EventBus`, so how to publish and subscribe, and what an event's `retention` means, is in "The event bus" in `app/host/CLAUDE.md`, at the repository's root.
 
-How a message gets to Claude, with the classes in `src/components/claude-input/lib/`:
+How a message gets to Claude, all of it in `src/components/claude-input/lib/message-sending/`, behind `MessageSending`, which the chat's part of the main process sends one through:
 
 1. `MessageSending` checks the message, copies its files, and publishes a `MessageSentEvent`, or for one steered into the turn under way, a `MessageSteeredEvent`.
-2. `MessageDispatcher` subscribes to both, and hands the message to the claude that the chat works with (`TabClaude`), starting one when there's none.
+2. `MessageDispatcher` subscribes to both, and hands the message to the claude that the chat works with (`TabClaude`, in `src/components/claude-input/lib/tab-claude/`), which starts one when there's none.
 3. That claude runs on a host server, in the container, on the SSH host, or on the local machine, whose host server the app runs itself. So the message goes to that server, marked as one (`ClaudeCli.sendMessage`), which puts it on its own event bus, and a subscriber there has it written to claude (see "How a message gets to Claude" in `app/host/CLAUDE.md`).
 
 - An event never leaves the bus it's published on. When something is for a host, a subscriber here sends it to the host server, which publishes an event of its own.
 - A subscriber gets one event at a time, so what can take a while, such as copying a message's files, comes before the message is published. In the subscriber, it would hold up the messages of every other chat.
-- A message's run is kept (`ChatRuns`) before the message is published, so that Stop finds it at once, and the dispatcher then drops a message you've stopped.
+- A message's run is kept (`ChatRuns`, in `src/components/claude-input/lib/chat-runs/`) before the message is published, so that Stop finds it at once, and the dispatcher then drops a message you've stopped.
 - Only messages go on the bus, whether you typed them or the app sent them for you, as it does for a task. A queued message goes on it once it's sent. Stop, and your answers to what Claude asks, don't: they go straight to the claude that's at work.
 
 ## How each host is

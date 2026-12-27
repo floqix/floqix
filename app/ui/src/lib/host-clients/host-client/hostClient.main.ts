@@ -17,7 +17,7 @@ import type { HealthReport } from '../../../../../host/src/interfaces/HealthRepo
 import type { ProjectSkill } from '../../../../../host/src/interfaces/ProjectSkill.ts';
 import type { FolderFound } from '../../../../../host/src/projectFolder.ts';
 import type { HostStatus, HostUpdateResult, InstallStage, MadeWorktree, PreviewPage } from '../../bridge.ts';
-import { ClaudeCommand } from '../../claudeCommand.main.ts';
+import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
 import { HostServerConnection } from '../../hostServerConnection.main.ts';
 import { HostUpdateWords } from '../../hostUpdateWords.ts';
 import { ClaudeInstaller } from './claudeInstaller.main.ts';

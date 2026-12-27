@@ -4,7 +4,7 @@
 import type { ModelPick, PermissionMode } from '../../../../lib/bridge.ts';
 import type { ClaudeClient } from '../../../../lib/claude-client/claudeClient.main.ts';
 import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
-import { ModelReplies } from '../modelReplies.main.ts';
+import { ModelSettings } from '../model-settings/modelSettings.main.ts';
 
 // What the switcher has claude do.
 type SwitchableClaude = Pick<ClaudeClient, 'setPermissionMode' | 'setModel' | 'applyFlagSettings' | 'settings'>;
@@ -79,11 +79,10 @@ export class SettingsSwitcher {
     return this.switchEffort(pick.effort);
   }
 
-  // Switches claude to the model picked (model), or, when it's null, back to the one
-  // Claude Code's settings name (see ModelReplies.settingsModelOf), which claude says when
-  // asked, or else to its own default.
+  // Switches claude to the model picked (model), or, when it's null, back to the one a chat
+  // that has picked none works with.
   private async switchModel(model: string | null) {
-    const name = model ?? ModelReplies.settingsModelOf(await this.claude.settings()) ?? 'default';
+    const name = model ?? (await ModelSettings.unpickedModel(this.claude));
     const problem = await this.claude.setModel(name);
     if (problem) return `Claude couldn't switch to ${model ?? 'the default model'}: ${problem}`;
     this.currentPick = { ...this.currentPick, model };

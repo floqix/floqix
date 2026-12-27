@@ -6,8 +6,8 @@
 
 import type { ReactNode } from 'react';
 import { Duration } from '@/components/claude-input/components/message-list/lib/duration';
+import { Clock } from '@/lib/clock';
 import { LoopAnimation } from '@/lib/loopAnimation';
-import { TimeSince } from './lib/timeSince';
 
 // The outer twelve of the lattice's sixteen dots, numbered along each row from the
 // top left, in the order the light runs round them: clockwise. The inner four (5, 6,
@@ -106,7 +106,7 @@ interface ThinkingRowProps {
 }
 
 export function ThinkingRow({ startedAt, stepText, settled = false, wraps = false }: ThinkingRowProps) {
-  const worked = TimeSince.useTimeSince(startedAt);
+  const worked = Clock.useNow(Clock.SECOND) - startedAt;
 
   return (
     <div className="flex min-h-7 items-start gap-2 py-1 text-label select-none">

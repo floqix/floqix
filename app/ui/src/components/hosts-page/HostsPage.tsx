@@ -73,7 +73,11 @@ export function HostsPage({ hosts, projects, tabs, openHostId, onOpenHost, onOpe
   // once Update to has gone.
   const [updating, setUpdating] = useState<{ id: number; returnFocusTo: RefObject<HTMLElement | null> } | null>(null);
   const latest = versions.latest();
-  const listings = HostListings.of({ hosts, projects, tabs }, statusOf, { versionOf: (id) => versions.versionOf(id), latest });
+  const listings = HostListings.of(
+    { hosts, projects, tabs },
+    statusOf,
+    { versionOf: (id) => versions.versionOf(id), updateOf: (id) => versions.updateOf(id) },
+  );
   const shown = HostListings.matching(listings, query);
   const open = listings.find((each) => each.id === openHostId);
   const outdated = listings.find((each) => each.id === updating?.id);

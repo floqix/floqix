@@ -1,6 +1,7 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef } from 'react';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { SteerMessage } from '@/components/claude-input/components/text-box/lib/steerMessage';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 
 // The queued messages on their way into Claude's turn, by ID, and why steering one
 // failed.
@@ -16,9 +17,10 @@ type OnSteered = (message: QueuedMessage & { at: number }) => void;
 // it's gone, and then leaves the queue. One QueueSteering is made by useQueueSteering for
 // the queue that calls it.
 export class QueueSteering {
-  // The steers under way and those that failed, and what to tell when they change.
+  // The steers under way and those that failed, and what has the queue drawn again when
+  // they change.
   private now: Steers = { underWay: new Set(), errors: {} };
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new ChangeNotifier();
   // The id of the press of Ctrl/Cmd+Enter that last steered the next message.
   private steeredNextFor: number;
 
@@ -36,7 +38,7 @@ export class QueueSteering {
     const made = useRef<QueueSteering | null>(null);
     made.current ??= new QueueSteering(steerNextRequest);
     const steering = made.current;
-    useSyncExternalStore(steering.subscribe, steering.steers);
+    ChangeNotifier.useChanges(steering.changes);
     const canSteer = runId !== null;
 
     // Once Claude's turn ends, the queued messages go next, so why a steer failed no
@@ -91,17 +93,8 @@ export class QueueSteering {
     return true;
   }
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly steers = () => this.now;
-
   private change(steers: Steers) {
     this.now = steers;
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 }

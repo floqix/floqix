@@ -9,7 +9,8 @@
 // Its plugins can be enabled, disabled and uninstalled as Claude Code's can, in the mock
 // alone, for the app's run, touching no settings. The app makes one for its run.
 import type { PluginContents } from '../../../../lib/bridge.ts';
-import { type ChangeableScope, type ClaudePluginOutcome, ClaudePlugins } from './claudePlugins.main.ts';
+import type { ClaudeCommandOutcome } from '../../../../lib/claude-command/claudeCommandRun.main.ts';
+import { type ChangeableScope, ClaudePlugins } from './claudePlugins.main.ts';
 import type { ClaudePluginEntry } from './interfaces/ClaudePluginEntry.main.ts';
 
 export class MockClaudePlugins extends ClaudePlugins {
@@ -70,7 +71,7 @@ export class MockClaudePlugins extends ClaudePlugins {
 
   // What the mock prints when asked for its plugins, as claude prints it: all but those
   // uninstalled, each enabled or not as changed.
-  protected async list(): Promise<ClaudePluginOutcome> {
+  protected async list(): Promise<ClaudeCommandOutcome> {
     const listed = MockClaudePlugins.PLUGINS.filter((plugin) => !this.uninstalled.has(plugin.id)).map(({ contents: _contents, ...entry }) => ({
       ...entry,
       enabled: this.enabled.get(entry.id) === true,
@@ -80,14 +81,14 @@ export class MockClaudePlugins extends ClaudePlugins {
 
   // Enables or disables the plugin with the ID id, as claude does, which says why not when
   // it already is.
-  protected async enable(id: string, _scope: ChangeableScope, enabled: boolean): Promise<ClaudePluginOutcome> {
+  protected async enable(id: string, _scope: ChangeableScope, enabled: boolean): Promise<ClaudeCommandOutcome> {
     if (this.enabled.get(id) === enabled) return MockClaudePlugins.ended('', `✘ Failed to ${enabled ? 'enable' : 'disable'} plugin "${id}": Plugin "${id}" is already ${enabled ? 'enabled' : 'disabled'}`);
     this.enabled.set(id, enabled);
     return MockClaudePlugins.ended('');
   }
 
   // Uninstalls the plugin with the ID id from the mock.
-  protected async remove(id: string): Promise<ClaudePluginOutcome> {
+  protected async remove(id: string): Promise<ClaudeCommandOutcome> {
     this.uninstalled.add(id);
     return MockClaudePlugins.ended('');
   }
@@ -100,7 +101,7 @@ export class MockClaudePlugins extends ClaudePlugins {
 
   // How claude ends: having done it, printing stdout, or, when it says why it couldn't
   // (said), with code 1.
-  private static ended(stdout: string, said = ''): ClaudePluginOutcome {
+  private static ended(stdout: string, said = ''): ClaudeCommandOutcome {
     return { kind: 'ended', code: said ? 1 : 0, stdout, said: said || stdout };
   }
 }

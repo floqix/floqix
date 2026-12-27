@@ -4,8 +4,8 @@
 // SavedSessions is the type of what it keeps (see src/lib/bridge.ts).
 import fs from 'node:fs';
 import path from 'node:path';
-import { app, BrowserWindow } from 'electron';
-import type { Chat, Events, ProjectAccess, SavedChat, SavedSessions, SavedTabs, Task } from '../../lib/bridge.ts';
+import { app } from 'electron';
+import type { Chat, ProjectAccess, SavedChat, SavedSessions, SavedTabs, Task } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { JsonFile } from '../../lib/jsonFile.main.ts';
 import { SavedTasks } from '../../lib/savedTasks.main.ts';
@@ -86,28 +86,28 @@ export class SessionStore {
   // app-mcp-server/), for the page to show.
   static changeTask(taskId: number, changes: Partial<Omit<Task, 'id'>>) {
     const number = SessionStore.change((saved) => SavedTasks.withChanged(saved, taskId, changes));
-    SessionStore.tellPage('sessions:task-changed', taskId, changes, number);
+    Bridge.sendToAll('sessions:task-changed', taskId, changes, number);
   }
 
   // Adds task, which Claude has just created (see CreateTaskTool there), after the others, for
   // the page to show.
   static addTask(task: Task) {
     const number = SessionStore.change((saved) => SavedTasks.withNew(saved, task));
-    SessionStore.tellPage('sessions:task-created', task, number);
+    Bridge.sendToAll('sessions:task-created', task, number);
   }
 
   // Deletes the tasks whose IDs are taskIds, as you've just allowed Claude to in a chat (see
   // DeleteTasksTool there), for the page to show without them.
   static deleteTasks(taskIds: number[]) {
     const number = SessionStore.change((saved) => SavedTasks.without(saved, taskIds));
-    SessionStore.tellPage('sessions:tasks-deleted', taskIds, number);
+    Bridge.sendToAll('sessions:tasks-deleted', taskIds, number);
   }
 
   // Lets the sessions in one project read those in another (access), as you've just allowed in
   // a chat (see RequestAccessTool in app-mcp-server/), for the page to list in Settings.
   static allowAccess(access: ProjectAccess) {
     const number = SessionStore.change((saved) => ({ ...saved, projectAccess: [...(saved.projectAccess ?? []), access] }));
-    SessionStore.tellPage('sessions:access-allowed', access, number);
+    Bridge.sendToAll('sessions:access-allowed', access, number);
   }
 
   // Calls listener with the tab's ID and its conversation each time a tab's
@@ -143,10 +143,6 @@ export class SessionStore {
     const saved = SessionStore.savedTabs();
     if (saved) JsonFile.write(SessionStore.tabsFile(), make(saved));
     return SessionStore.pendingChanges.add(make);
-  }
-
-  private static tellPage<C extends keyof Events>(channel: C, ...args: Events[C]) {
-    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, channel, ...args);
   }
 
   // The page's sessions, kept in the app's data folder so they're there again when the app

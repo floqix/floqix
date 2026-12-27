@@ -112,9 +112,10 @@
 // Sessions.useSessions. As it keeps them, rather than the main page, the page starting
 // over while the app runs, as when a change to its code is hot-reloaded under npm run
 // dev, finds them as they were.
-import { createContext, useContext, useSyncExternalStore } from 'react';
+import { createContext, useContext } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import type { Chat, Host, PermissionRequest, Project, ProjectAccess, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
+import { ChangeNotifier } from '@/lib/changeNotifier';
 import { SessionStore } from '@/services/session-store/sessionStore';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
@@ -164,8 +165,8 @@ export class Sessions {
   private now: SessionsNow;
   // Where new tabs, projects, hosts and tasks come from.
   private readonly items: ItemFactory;
-  // What to tell each time the sessions change.
-  private readonly listeners = new Set<() => void>();
+  // What has the page drawn again each time the sessions change.
+  private readonly changes = new ChangeNotifier();
 
   // The sessions the app opens with, from those it last closed with (saved), which are
   // saved to store as they change. Opening on a tab's chat marks it read (see above).
@@ -225,7 +226,7 @@ export class Sessions {
   static useSessions(): Sessions {
     const sessions = useContext(Sessions.Context);
     if (!sessions) throw new Error('useSessions found no Sessions.Context above it (see renderer.tsx).');
-    useSyncExternalStore(sessions.subscribe, sessions.getNow);
+    ChangeNotifier.useChanges(sessions.changes);
     return sessions;
   }
 
@@ -716,15 +717,6 @@ export class Sessions {
     if (tab) Notifications.notifyPermission(tab, request);
   };
 
-  private readonly subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  private readonly getNow = () => this.now;
-
   // The sessions with changes made, unless none of them changes anything. Coming into a
   // tab's chat marks it read, however you came (see above), in the same change, so its row
   // is never drawn unread while you're in it. The tabs are saved when they, the projects,
@@ -752,7 +744,7 @@ export class Sessions {
     if (toSave) this.save();
     if (pageChanged) KeptPage.keepPage(now.page, openTaskId, openHostId);
     if (now.settingsTab !== before.settingsTab) KeptPage.keepSettingsTab(now.settingsTab);
-    for (const listener of this.listeners) listener();
+    this.changes.notify();
   }
 
   private save() {

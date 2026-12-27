@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts): how the main process answers what the
 // page asks and tells it things, on the channels in bridge.ts, which TypeScript checks
 // each call against.
-import { ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron';
+import { BrowserWindow, ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron';
 import type { ChannelTraffic, Events, Requests } from '../bridge.ts';
 import { ChannelTrafficTotal } from './channelTrafficTotal.main.ts';
 
@@ -54,6 +54,11 @@ export class Bridge {
     contents.send(channel, ...args);
     const busyMs = performance.now() - started;
     Bridge.count('event', channel, busyMs, busyMs);
+  }
+
+  // Tells the page in every window something on channel, as send tells the one in contents.
+  static sendToAll<C extends keyof Events>(channel: C, ...args: Events[C]): void {
+    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, channel, ...args);
   }
 
   private static count(direction: ChannelTraffic['direction'], channel: string, busyMs: number, answerMs: number) {

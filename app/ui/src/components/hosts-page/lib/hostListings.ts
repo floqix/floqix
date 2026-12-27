@@ -6,17 +6,19 @@ import type { Availability } from '../../../lib/host-availability/availabilitySt
 import { HostLine } from '../../../lib/hostLine.ts';
 import { LocalMachine } from '../../../lib/localMachine.ts';
 import { SessionStates } from '../../../lib/sessionStates.ts';
-import { HostUpdate } from '../../../services/host-versions/hostUpdate.ts';
 import type { HostListing } from './interfaces/HostListing.ts';
 
 export class HostListings {
   // The local machine, then each host in the order they were added, with what's on it, how it is
-  // (statusOf, see HostAvailability), and its version (versionOf) and whether it has an update to
-  // latest.
+  // (statusOf, see HostAvailability), and its version and the version it has an update to
+  // (versionOf and updateOf, see HostVersions).
   static of(
     { hosts, projects, tabs }: { hosts: Host[]; projects: Project[]; tabs: Tab[] },
     statusOf: (id: number) => Availability,
-    { versionOf, latest }: { versionOf: (id: number) => HostVersion | undefined; latest: string | null } = { versionOf: () => undefined, latest: null },
+    { versionOf, updateOf }: { versionOf: (id: number) => HostVersion | undefined; updateOf: (id: number) => string | undefined } = {
+      versionOf: () => undefined,
+      updateOf: () => undefined,
+    },
   ): HostListing[] {
     const localProjects = projects.filter((project) => project.hostId === undefined);
     const local: HostListing = {
@@ -32,7 +34,6 @@ export class HostListings {
       local,
       ...hosts.map((host): HostListing => {
         const its = projects.filter((project) => project.hostId === host.id);
-        const version = versionOf(host.id);
         return {
           id: host.id,
           host,
@@ -40,8 +41,8 @@ export class HostListings {
           kind: host.linux ? 'ssh' : 'container',
           where: HostListings.whereOf(host),
           status: statusOf(host.id),
-          version,
-          update: latest !== null && HostUpdate.isAvailable(version, latest) ? latest : undefined,
+          version: versionOf(host.id),
+          update: updateOf(host.id),
           projects: its,
           sessions: tabs.filter((tab) => its.some((project) => project.id === tab.projectId)),
         };

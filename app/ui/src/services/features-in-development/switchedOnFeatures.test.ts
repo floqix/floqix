@@ -6,7 +6,7 @@ import { SwitchedOnFeatures } from './switchedOnFeatures.ts';
 
 test('the features saved as switched on are on, and no others', () => {
   // Given
-  const saved = '["board","files"]';
+  const saved = ['board', 'files'];
 
   // When
   const features = SwitchedOnFeatures.fromSaved(saved);
@@ -17,66 +17,55 @@ test('the features saved as switched on are on, and no others', () => {
 
 test('with nothing saved, no feature is on', () => {
   // Given
-  const saved = null;
+  const saved = undefined;
 
   // When
   const features = SwitchedOnFeatures.fromSaved(saved);
 
   // Then
-  assert.equal(features.saved(), '[]');
+  assert.deepEqual(features.saved(), []);
 });
 
-test("what's saved that isn't JSON leaves no feature on", () => {
+test("what's saved that isn't a list leaves no feature on", () => {
   // Given
-  const saved = 'board';
+  const saved = { board: true };
 
   // When
   const features = SwitchedOnFeatures.fromSaved(saved);
 
   // Then
-  assert.equal(features.saved(), '[]');
-});
-
-test("saved JSON that isn't a list leaves no feature on", () => {
-  // Given
-  const saved = '{"board":true}';
-
-  // When
-  const features = SwitchedOnFeatures.fromSaved(saved);
-
-  // Then
-  assert.equal(features.saved(), '[]');
+  assert.deepEqual(features.saved(), []);
 });
 
 test('only the strings in the saved list are taken', () => {
   // Given
-  const saved = '["board",3,null,{"id":"files"}]';
+  const saved = ['board', 3, null, { id: 'files' }];
 
   // When
   const features = SwitchedOnFeatures.fromSaved(saved);
 
   // Then
-  assert.equal(features.saved(), '["board"]');
+  assert.deepEqual(features.saved(), ['board']);
 });
 
 test('switching a feature on adds it to what is saved', () => {
   // Given
-  const features = SwitchedOnFeatures.fromSaved('["files"]');
+  const features = SwitchedOnFeatures.fromSaved(['files']);
 
   // When
   const switched = features.with('board', true);
 
   // Then
-  assert.equal(switched.saved(), '["files","board"]');
+  assert.deepEqual(switched.saved(), ['files', 'board']);
 });
 
 test('switching a feature off takes it out of what is saved', () => {
   // Given
-  const features = SwitchedOnFeatures.fromSaved('["board","files"]');
+  const features = SwitchedOnFeatures.fromSaved(['board', 'files']);
 
   // When
   const switched = features.with('board', false);
 
   // Then
-  assert.equal(switched.saved(), '["files"]');
+  assert.deepEqual(switched.saved(), ['files']);
 });
