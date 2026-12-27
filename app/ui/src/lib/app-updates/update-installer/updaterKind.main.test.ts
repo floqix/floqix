@@ -15,7 +15,7 @@ test('a copy installed on Windows installs a version with its NSIS installer', (
   const kind = UpdaterKind.of(system, true, undefined, undefined);
 
   // Then
-  assert.equal(kind, 'nsis');
+  assert.equal(kind, UpdaterKind.NSIS);
 });
 
 test("an AppImage puts the new AppImage in its place, even carrying the .deb's package-type file", () => {
@@ -26,7 +26,7 @@ test("an AppImage puts the new AppImage in its place, even carrying the .deb's p
   const kind = UpdaterKind.of('linux', true, APP_IMAGE, packageType);
 
   // Then
-  assert.equal(kind, 'app-image');
+  assert.equal(kind, UpdaterKind.APP_IMAGE);
 });
 
 test('a copy installed from the .deb installs the new .deb', () => {
@@ -37,7 +37,7 @@ test('a copy installed from the .deb installs the new .deb', () => {
   const kind = UpdaterKind.of('linux', true, undefined, packageType);
 
   // Then
-  assert.equal(kind, 'deb');
+  assert.equal(kind, UpdaterKind.DEB);
 });
 
 test("a Linux copy that's neither an AppImage nor from the .deb doesn't install a version itself", () => {
@@ -59,7 +59,7 @@ test('a copy installed on macOS installs a version through Squirrel.Mac', () => 
   const kind = UpdaterKind.of(system, true, undefined, undefined);
 
   // Then
-  assert.equal(kind, 'mac');
+  assert.equal(kind, UpdaterKind.MAC);
 });
 
 test("a copy on a system it isn't made for doesn't install a version itself", () => {

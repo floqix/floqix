@@ -23,22 +23,36 @@
 // A copy run from source installs none on any system: it's updated with git.
 //
 // It needs nothing from Electron, so its test runs in Node.
+import type { AppUpdater } from 'electron-updater';
 
-// electron-updater's updater for each way a copy can install a version in place.
-export type UpdaterName = 'nsis' | 'mac' | 'app-image' | 'deb';
+// Makes one of electron-updater's updaters, from electron-updater once it's loaded.
+type UpdaterMaker = (electronUpdater: typeof import('electron-updater')) => AppUpdater;
 
 export class UpdaterKind {
-  // The updater for a copy of the app running on system, Node's name for it, such as
+  // Each way a copy can install a version in place, with electron-updater's updater for it.
+  static readonly NSIS = new UpdaterKind(({ NsisUpdater }) => new NsisUpdater());
+  static readonly MAC = new UpdaterKind(({ MacUpdater }) => new MacUpdater());
+  static readonly APP_IMAGE = new UpdaterKind(({ AppImageUpdater }) => new AppImageUpdater());
+  static readonly DEB = new UpdaterKind(({ DebUpdater }) => new DebUpdater());
+
+  // Makes electron-updater's updater of this kind.
+  readonly newUpdater: UpdaterMaker;
+
+  private constructor(newUpdater: UpdaterMaker) {
+    this.newUpdater = newUpdater;
+  }
+
+  // The kind for a copy of the app running on system, Node's name for it, such as
   // win32, which is installed (packaged), as a copy run from source isn't, with appImage,
   // the file an AppImage runs from, or undefined when it isn't one, and packageType, what
   // electron-builder's package-type file says the copy was installed from, such as deb,
   // or undefined when it has none. null when the copy can't install a version itself.
-  static of(system: string, packaged: boolean, appImage?: string, packageType?: string): UpdaterName | null {
+  static of(system: string, packaged: boolean, appImage?: string, packageType?: string) {
     if (!packaged) return null;
-    if (system === 'win32') return 'nsis';
-    if (system === 'darwin') return 'mac';
+    if (system === 'win32') return UpdaterKind.NSIS;
+    if (system === 'darwin') return UpdaterKind.MAC;
     if (system !== 'linux') return null;
-    if (appImage) return 'app-image';
-    return packageType === 'deb' ? 'deb' : null;
+    if (appImage) return UpdaterKind.APP_IMAGE;
+    return packageType === 'deb' ? UpdaterKind.DEB : null;
   }
 }

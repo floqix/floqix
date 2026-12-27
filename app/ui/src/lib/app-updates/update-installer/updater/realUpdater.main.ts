@@ -14,10 +14,10 @@
 import type { AppUpdater, ProgressInfo } from 'electron-updater';
 import { VersionNumbers } from '../../../versionNumbers.ts';
 import { Updater } from './updater.main.ts';
-import type { UpdaterName } from '../updaterKind.main.ts';
+import type { UpdaterKind } from '../updaterKind.main.ts';
 
 export class RealUpdater extends Updater {
-  private readonly kind: UpdaterName;
+  private readonly kind: UpdaterKind;
 
   // electron-updater's updater, once the first download has loaded it.
   private updater: AppUpdater | null = null;
@@ -30,8 +30,8 @@ export class RealUpdater extends Updater {
   // What to tell when installing fails (see onError).
   private readonly errorListeners = new Set<(error: unknown) => void>();
 
-  // An Updater with electron-updater's updater named kind.
-  constructor(kind: UpdaterName) {
+  // An Updater with electron-updater's updater of kind.
+  constructor(kind: UpdaterKind) {
     super();
     this.kind = kind;
   }
@@ -91,15 +91,13 @@ export class RealUpdater extends Updater {
     stopped.throwIfAborted();
   }
 
-  // electron-updater's updater named kind, made the first time it's needed, which
+  // electron-updater's updater of kind, made the first time it's needed, which
   // downloads only when asked, installs as the app quits only what a download got ready
   // (see downloadOnce and cancel), installs an older version as it does a newer one, to go
   // back to it, and tells errorListeners what goes wrong.
   private async loaded(): Promise<AppUpdater> {
     if (this.updater) return this.updater;
-    const { NsisUpdater, MacUpdater, AppImageUpdater, DebUpdater } = await RealUpdater.electronUpdater();
-    const updaters = { nsis: NsisUpdater, mac: MacUpdater, 'app-image': AppImageUpdater, deb: DebUpdater };
-    const updater: AppUpdater = new updaters[this.kind]();
+    const updater = this.kind.newUpdater(await RealUpdater.electronUpdater());
     updater.autoDownload = false;
     updater.autoInstallOnAppQuit = false;
     updater.allowDowngrade = true;
