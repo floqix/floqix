@@ -23,7 +23,8 @@ const ROOM_BESIDE = 480;
 //
 // Its look: in the panel's colour, with a hairline at its left where something is beside
 // it, 16px in, its sections 24px apart; the title in 15px semibold with a 12px grey line
-// under it and the ✕ at the top right, the buttons 4px apart in a row 12px under them.
+// under it and the ✕ at the top right, the buttons 4px apart in a row 12px under them,
+// which wraps where the panel is too narrow for them all.
 interface SidePanelProps {
   title: string;
   subtitle?: ReactNode;
@@ -79,7 +80,7 @@ export function SidePanel({ title, subtitle, actions, storageKey, covering, onCl
                   <X size={14} aria-hidden="true" />
                 </IconButton>
               </div>
-              {actions && <div className="flex items-center gap-1">{actions}</div>}
+              {actions && <div className="flex flex-wrap items-center gap-1">{actions}</div>}
             </header>
             {children}
           </div>

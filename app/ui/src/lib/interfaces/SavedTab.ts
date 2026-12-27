@@ -17,6 +17,7 @@ export interface SavedTab {
   answeredAt?: number;
   folder?: string;
   formerFolders?: string[];
+  projectFolder?: string;
   taskId?: number;
   seenAt?: number;
 }

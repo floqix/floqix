@@ -4,14 +4,14 @@ import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { RenameField } from '@/components/common/RenameField';
 import { ProjectActions } from '@/components/project-actions/ProjectActions';
 import { UnreadCount } from '@/components/sidebar/components/UnreadCount';
-import type { Project } from '@/lib/bridge';
+import type { Host, ProjectFolderSettings } from '@/lib/bridge';
 
 // A project in the sidebar's Projects section: its row, and under it while it's open
 // (open) its sessions (children), rows as in the Sessions section, 14px in. A click on the
 // row folds the sessions away or brings them back (onToggle). The row shows the chevron
 // that says which, then the project's name (name), whose folder (path) shows when you
 // point at it, and at its end its + and ⋮ (ProjectActions), which start a session in it
-// (onNewSession), open its settings, with the limit on its concurrent sessions
+// (onNewSession), open its settings, with its folder and the limit on its concurrent sessions
 // (maxConcurrentSessions, onSaveSettings), or delete it, which asks first (onDelete,
 // hasWorktrees). Rename, in the ⋮'s menu, turns the name into a field (RenameField), which
 // reports through onRename(name). While any of its sessions are unread, or wait on you to
@@ -24,7 +24,7 @@ import type { Project } from '@/lib/bridge';
 // sessions (taskStartedAt, when it last did), in place of the session's own, which doesn't
 // show then (see SidebarTab).
 //
-// A project on a host has the host's name (host) in a badge at the end of its name, as
+// A project on a host (host) has the host's name in a badge at the end of its name, as
 // the user picked in a design review: a round-ended outline 16px tall, 6px in at the
 // sides, of 10px medium near-black text, taking up to half the row and truncated with …
 // when it's longer. Pointing at the row says the folder is on the host, and so does what
@@ -40,7 +40,7 @@ import type { Project } from '@/lib/bridge';
 interface ProjectItemProps {
   name: string;
   path: string;
-  host?: string;
+  host?: Pick<Host, 'id' | 'name' | 'linux'>;
   maxConcurrentSessions?: number;
   open: boolean;
   unread?: number;
@@ -49,7 +49,7 @@ interface ProjectItemProps {
   onToggle: () => void;
   onNewSession: () => void;
   onRename: (name: string) => void;
-  onSaveSettings: (settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
+  onSaveSettings: (settings: ProjectFolderSettings) => void;
   onDelete: () => void;
   children?: ReactNode;
 }
@@ -94,7 +94,7 @@ export function ProjectItem({
     setRenaming(false);
   }
 
-  function handleSaveSettings(settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) {
+  function handleSaveSettings(settings: ProjectFolderSettings) {
     onSaveSettings(settings);
   }
 
@@ -102,7 +102,7 @@ export function ProjectItem({
     onDelete();
   }
 
-  const where = host ? `${name} sessions, on ${host}` : `${name} sessions`;
+  const where = host ? `${name} sessions, on ${host.name}` : `${name} sessions`;
 
   return (
     <div className="flex flex-col">
@@ -123,7 +123,7 @@ export function ProjectItem({
               type="button"
               aria-expanded={open}
               aria-label={unread > 0 ? `Toggle ${where}, ${unread} unread` : `Toggle ${where}`}
-              title={host ? `${path} on ${host}` : path}
+              title={host ? `${path} on ${host.name}` : path}
               onClick={handleToggle}
               className="flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg pr-[58px] pl-2.5 text-left text-label font-medium text-muted-foreground outline-none group-hover/project:text-foreground"
             >
@@ -135,7 +135,7 @@ export function ProjectItem({
                   aria-hidden="true"
                   className="inline-flex h-4 max-w-1/2 min-w-0 shrink items-center overflow-hidden rounded-full border border-border px-1.5 text-micro font-medium whitespace-nowrap text-foreground"
                 >
-                  <span className="truncate">{host}</span>
+                  <span className="truncate">{host.name}</span>
                 </span>
               )}
             </button>

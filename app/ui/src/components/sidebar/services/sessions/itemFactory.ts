@@ -1,6 +1,6 @@
 // Creates the new tabs, projects, hosts and tasks, each with an ID of its own. IDs aren't
 // reused, so a new tab never takes the place of one you deleted.
-import type { Host, Project, Tab, Task, TaskDraft } from '@/lib/bridge';
+import type { Host, NewHost, NewProject, Project, Tab, Task, TaskDraft } from '@/lib/bridge';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import { IdSource } from '@/lib/idSource';
 import { ItemName } from './itemName';
@@ -34,7 +34,7 @@ export class ItemFactory {
   // A new project, open, on the local machine, or on the host with the ID hostId, with the
   // most of its sessions that may run at the same time (maxConcurrentSessions), if it has
   // a limit.
-  newProject({ name, path, hostId, maxConcurrentSessions }: Pick<Project, 'name' | 'path' | 'hostId' | 'maxConcurrentSessions'>): Project {
+  newProject({ name, path, hostId, maxConcurrentSessions }: NewProject): Project {
     const project: Project = { id: this.projectIdSource.newId(), name: ItemName.from(name), path, open: true };
     if (hostId !== undefined) project.hostId = hostId;
     if (maxConcurrentSessions !== undefined) project.maxConcurrentSessions = maxConcurrentSessions;
@@ -43,7 +43,7 @@ export class ItemFactory {
 
   // A host as New project's Add a container or Add a host gives it, with the ID of the one
   // the app has already (known), if it has it, or else a new one.
-  hostFrom({ name, address, reach, linux }: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>, known?: Host): Host {
+  hostFrom({ name, address, reach, linux }: NewHost, known?: Host): Host {
     return {
       id: known?.id ?? this.hostIdSource.newId(),
       name: ItemName.from(name),
