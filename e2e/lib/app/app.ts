@@ -14,6 +14,7 @@ import type { Target } from './interfaces/Target.ts';
 import { PageElements } from './pageElements.ts';
 import { PageLayout } from './page-layout/pageLayout.ts';
 import { PageScreenshots } from './pageScreenshots.ts';
+import { ComponentCrops } from '../screenshots/componentCrops.ts';
 import { Screenshots } from '../screenshots/screenshots.ts';
 import { Wait, type Check } from './wait.ts';
 
@@ -104,7 +105,9 @@ export class App {
     if (!pointing) await this.moveMouseAway();
     const png = await this.waitFor('the page to stop changing', 500, this.screenshots.stillScreenshot(mask, withoutScrollbars));
     const problems = await this.layout.problems();
-    const crops = await Promise.all(askedCrops.map(async ({ component, name, of }) => ({ component, name, box: await this.boxAround(of) })));
+    // Measured only where they're cut (see ComponentCrops).
+    const measure = ComponentCrops.cutHere();
+    const crops = await Promise.all(askedCrops.map(async ({ component, name, of }) => ({ component, name, ...(measure ? { box: await this.boxAround(of) } : {}) })));
     const { width, height } = this.size;
     if (width === App.NARROWEST) return { png, problems, crops };
     await this.resize(App.NARROWEST, height);

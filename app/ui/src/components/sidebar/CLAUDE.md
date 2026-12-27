@@ -2,6 +2,35 @@
 
 The left sidebar, with its two sections, Sessions and Projects, the All projects, Tasks and Hosts rows under them, and the Skills, Performance and Settings rows at its foot. A heading's chevron folds its list away, and a + ends it. In a narrow window, the sidebar narrows, down to 200px, before the panel beside it does.
 
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `all-projects-row-selected.png`: AllProjectsRow while the Projects page is open.
+- `container-added.png`: a container just added, offering New project, with the Hosts row.
+- `container-offline.png`: a project in a container that's offline, its container's row saying so, with Retry.
+- `hosts-row.png`: HostsRow.
+- `performance-row.png`: PerformanceRow.
+- `performance-row-selected.png`: PerformanceRow while the Performance page is open.
+- `project-open.png`: a project open, with a session and its fork under it.
+- `projects-and-hosts.png`: many projects, on the local machine, in a container and on an SSH host, two hosts offline or not set up, with All projects open.
+- `section-heading.png`: SectionHeading: Sessions, open, with its +.
+- `section-heading-folded.png`: SectionHeading folded, its chevron pointing right.
+- `section-heading-unread.png`: SectionHeading with an unread session under it, semibold, counting it.
+- `session-menu-open.png`: a session's right-click menu open.
+- `sessions.png`: two sessions, the second open, and no projects.
+- `sessions-folded.png`: the Sessions section folded away.
+- `sessions-waiting-their-turn.png`: a project's sessions: one at work, one waiting its turn.
+- `settings-row.png`: SettingsRow.
+- `settings-row-selected.png`: SettingsRow while the Settings page is open.
+- `skills-row.png`: SkillsRow.
+- `skills-row-selected.png`: SkillsRow while the Skills page is open.
+- `tasks-open.png`: with the Tasks page open.
+- `tasks-row.png`: TasksRow.
+- `tasks-row-selected.png`: TasksRow while the Tasks page is open.
+- `unread.png`: a session Claude answered in while you were in another, unread, its heading counting it.
+- `unread-count.png`: UnreadCount: one unread.
+
 ## AllProjectsRow
 
 The All projects row, between Projects and Tasks, which opens the Projects page in the chat's place, a table of every project (see `src/components/projects-page/CLAUDE.md`), and is selected while it's open. It looks like the Tasks row, stays in view as that one does, and shows only while Projects page is turned on in Settings' In development tab. The first design review of the page, in `fea51ea2`, tried other ways in too: a click on the Projects heading, a row first in the section's list, and a button on the heading. This row was in the second, which the user picked the page from.

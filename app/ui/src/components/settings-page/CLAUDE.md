@@ -4,3 +4,13 @@ The Settings page, which the sidebar's Settings row opens in the chat's place, a
 
 - The user picked this layout in a design review, over a dialog with its tabs down the left and a page with its tabs across the top.
 - In a narrow window, the open tab goes under the list of tabs, where it has the page's whole width.
+
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `in-development-tab.png`: Settings open on its In development tab.
+- `narrowest.png`: Settings in the narrowest window, the open tab under the list of tabs.
+- `project-access-tab.png`: Settings open on its Project access tab.
+- `updates-tab.png`: Settings open on its Updates tab, with the tabs down the left.
+- `usage-tab.png`: Settings open on its Usage tab.

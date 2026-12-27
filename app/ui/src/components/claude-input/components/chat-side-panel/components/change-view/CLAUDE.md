@@ -22,8 +22,14 @@ What came of the change, beside the tab's title.
 
 ## Screenshots
 
-- `waiting.png`: a change that waits for your answer (`e2e/screenshots/changes-beside-win32.png`).
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
 - `allowed.png`: the same one once you've allowed it (`e2e/screenshots/changes-allowed-win32.png`).
+- `answer-note-allowed.png`: AnswerNote: you allowed it.
+- `answer-note-denied.png`: AnswerNote: you denied it.
+- `answer-note-stopped.png`: AnswerNote: Claude stopped before it had your answer.
+- `answer-note-waiting.png`: AnswerNote: it waits for your answer.
 - `denied.png`: once you've denied it (`e2e/screenshots/changes-denied-win32.png`).
-- `stopped.png`: once Claude has stopped without your answer, with a file that isn't text, so all of Claude's version of it, and why (`e2e/screenshots/changes-stopped-win32.png`).
 - `over-the-chat.png`: in the narrowest window, over the chat, asking the question itself, with a long path and more lines than the app shows (`e2e/screenshots/changes-narrow-win32.png`).
+- `stopped.png`: once Claude has stopped without your answer, with a file that isn't text, so all of Claude's version of it, and why (`e2e/screenshots/changes-stopped-win32.png`).
+- `waiting.png`: a change that waits for your answer (`e2e/screenshots/changes-beside-win32.png`).

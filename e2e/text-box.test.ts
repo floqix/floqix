@@ -14,8 +14,35 @@ import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
+// The bar that takes the tools' place while you dictate.
+const DICTATION_BAR = { selector: '[role="group"][aria-label="Dictation"]' };
+
+// The messages queued over the text box.
+const QUEUE = { selector: '.queued-messages' };
+
+// The permission mode picker in the text box's row of tools.
+const MODE_PICKER = { selector: 'button', pattern: /^Permission mode: / };
+
+// The effort picker in the text box's row of tools.
+const EFFORT_PICKER = { selector: 'button', pattern: /^Effort: / };
+
+// The send button, at the end of the text box's row of tools.
+const SEND_BUTTON = { selector: 'button', name: 'Send message' };
+
 // The text box, with all it holds and its row of tools.
 const TEXT_BOX = { selector: 'form:has([aria-label="Prompt"])' };
+
+// The tiles of the files attached, above the text.
+const ATTACHED_FILES = { selector: '[aria-label="Attached files"]', within: TEXT_BOX };
+
+// The first attached file's ✕, which reaches past its tile.
+const FIRST_REMOVE = { selector: 'button', pattern: /^Remove /, within: TEXT_BOX };
+
+// The last attached file's ✕, which reaches past its tile.
+const LAST_REMOVE = { selector: 'button', pattern: /^Remove /, within: TEXT_BOX, nth: -1 };
+
+// The line over the text that says what dictation needs, or what went wrong.
+const DICTATION_NOTE = { selector: 'div[role="alert"], div[role="status"]', within: TEXT_BOX };
 
 // A menu that a picker in the row of tools has open.
 const MENU = { selector: '[role="menu"]' };
@@ -72,7 +99,7 @@ test("files picked with the + menu's Files show as tiles above the text", { time
   await app.find({ pattern: /rota\.md/ });
 
   // Then
-  Screenshots.check({ 'text-box-picked': await app.screenshot({ crops: [textBoxCrop('files-attached')] }) });
+  Screenshots.check({ 'text-box-picked': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/attached-files', name: 'image-and-file', of: [ATTACHED_FILES, FIRST_REMOVE, LAST_REMOVE] }, { component: 'claude-input/components/text-box', name: 'send-button-ready', of: [SEND_BUTTON] }, { component: 'common', name: 'remove-button', of: [{ selector: 'button', name: 'Remove rota.md' }] }, textBoxCrop('files-attached')] }) });
 });
 
 test('a file dropped on the text box is attached to the message', { timeout: TIMEOUT }, async (t) => {
@@ -84,7 +111,7 @@ test('a file dropped on the text box is attached to the message', { timeout: TIM
   await app.find({ pattern: /beds\.csv/ });
 
   // Then
-  Screenshots.check({ 'text-box-dropped': await app.screenshot() });
+  Screenshots.check({ 'text-box-dropped': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/attached-files', name: 'file', of: [ATTACHED_FILES, FIRST_REMOVE] }] }) });
 });
 
 test('an image pasted into the text box is attached to the message', { timeout: TIMEOUT }, async (t) => {
@@ -96,7 +123,7 @@ test('an image pasted into the text box is attached to the message', { timeout: 
   await app.find({ selector: 'img' });
 
   // Then
-  Screenshots.check({ 'text-box-pasted': await app.screenshot() });
+  Screenshots.check({ 'text-box-pasted': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/attached-files', name: 'image', of: [ATTACHED_FILES, FIRST_REMOVE] }] }) });
 });
 
 test('the files attached go with the message, above it', { timeout: TIMEOUT }, async (t) => {
@@ -112,7 +139,7 @@ test('the files attached go with the message, above it', { timeout: TIMEOUT }, a
   await app.find({ name: 'I have the plans, the rota and the list of beds.' });
 
   // Then
-  Screenshots.check({ 'text-box-sent-files': await app.screenshot() });
+  Screenshots.check({ 'text-box-sent-files': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn/components/user-message/components/sent-files', name: 'image-and-files', of: [{ selector: '[aria-label="Attached files"]', within: { selector: '[role="log"]' } }] }, { component: 'claude-input/components/message-list/components/turn/components/user-message', name: 'with-files', of: [{ selector: '[data-turn-start]' }] }] }) });
 });
 
 test("a file's ✕ takes it off the message", { timeout: TIMEOUT }, async (t) => {
@@ -160,7 +187,7 @@ test('the microphone first offers to download the speech model', { timeout: TIME
   await app.find({ name: 'Download' });
 
   // Then
-  Screenshots.check({ 'text-box-speech-model': await app.screenshot({ crops: [textBoxCrop('speech-model-offered')] }) });
+  Screenshots.check({ 'text-box-speech-model': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/dictation-note', name: 'speech-model-offered', of: [DICTATION_NOTE] }, textBoxCrop('speech-model-offered')] }) });
 });
 
 test("a speech model that can't be downloaded says so, and can be tried again", { timeout: TIMEOUT }, async (t) => {
@@ -173,7 +200,7 @@ test("a speech model that can't be downloaded says so, and can be tried again", 
   await app.find({ name: 'Try again' });
 
   // Then
-  Screenshots.check({ 'text-box-speech-model-failed': await app.screenshot({ crops: [textBoxCrop('speech-model-failed')] }) });
+  Screenshots.check({ 'text-box-speech-model-failed': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/dictation-note', name: 'speech-model-failed', of: [DICTATION_NOTE] }, textBoxCrop('speech-model-failed')] }) });
 });
 
 test('while you dictate, a bar with the waveform of your voice takes the place of the tools', { timeout: TIMEOUT }, async (t) => {
@@ -185,7 +212,7 @@ test('while you dictate, a bar with the waveform of your voice takes the place o
   await app.find({ name: '0:01' });
 
   // Then
-  Screenshots.check({ 'text-box-dictating': await app.screenshot({ mask: [RECORDING], crops: [textBoxCrop('dictating')] }) });
+  Screenshots.check({ 'text-box-dictating': await app.screenshot({ mask: [RECORDING], crops: [{ component: 'claude-input/components/text-box/components/recording-bar', name: 'recording', of: [DICTATION_BAR] }, textBoxCrop('dictating')] }) });
 });
 
 test("the bar's ✓ inserts what you said at the cursor", { timeout: TIMEOUT }, async (t) => {
@@ -217,7 +244,7 @@ test('a dictation in which nothing was said says so, and what to check', { timeo
   await app.find({ pattern: /^No speech detected/ });
 
   // Then
-  Screenshots.check({ 'text-box-no-speech': await app.screenshot({ crops: [textBoxCrop('nothing-heard')] }) });
+  Screenshots.check({ 'text-box-no-speech': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/dictation-note', name: 'nothing-heard', of: [DICTATION_NOTE] }, textBoxCrop('nothing-heard')] }) });
 });
 
 test('while you dictate, no edit of a queued message can begin or end', { timeout: TIMEOUT }, async (t) => {
@@ -260,7 +287,7 @@ test('Escape held down cancels dictation, but neither ends an edit nor stops Cla
   await app.waitUntilGone({ name: 'Dictation' });
 
   // Then
-  Screenshots.check({ 'text-box-escape-held': await app.screenshot({ mask: [THINKING_ROW] }) });
+  Screenshots.check({ 'text-box-escape-held': await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: 'claude-input/components/text-box/components/queued-messages', name: 'editing', of: [QUEUE] }, { component: 'claude-input/components/text-box', name: 'editing-queued-message', of: [{ name: 'Editing queued message' }, { name: 'Cancel edit' }] }] }) });
 });
 
 test("the permission mode picker lists Claude Code's permission modes", { timeout: TIMEOUT }, async (t) => {
@@ -272,7 +299,7 @@ test("the permission mode picker lists Claude Code's permission modes", { timeou
   await app.find({ pattern: /^Bypass Permissions/ });
 
   // Then
-  Screenshots.check({ 'text-box-modes': await app.screenshot({ crops: [textBoxCrop('permission-modes-open', MENU)] }) });
+  Screenshots.check({ 'text-box-modes': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/permission-mode-picker', name: 'modes-open', of: [MODE_PICKER, MENU] }, textBoxCrop('permission-modes-open', MENU)] }) });
 });
 
 test('picking a permission mode has the chat work in it', { timeout: TIMEOUT }, async (t) => {
@@ -301,7 +328,7 @@ test('a new chat starts in the permission mode last picked', { timeout: TIMEOUT 
   await app.find({ pattern: /^Sessions, 1 unread$/ });
 
   // Then
-  Screenshots.check({ 'text-box-mode-kept': await app.screenshot({ crops: [textBoxCrop('empty')] }) });
+  Screenshots.check({ 'text-box-mode-kept': await app.screenshot({ crops: [{ component: 'claude-input', name: 'new-chat', of: [{ selector: '[data-chat]' }] }, textBoxCrop('empty')] }) });
 });
 
 test('the effort picker lists the effort levels, each with what it is for', { timeout: TIMEOUT }, async (t) => {
@@ -316,7 +343,7 @@ test('the effort picker lists the effort levels, each with what it is for', { ti
   await app.find({ selector: '[role="menuitemradio"]', pattern: /^Max/ });
 
   // Then
-  Screenshots.check({ 'text-box-efforts': await app.screenshot({ crops: [textBoxCrop('effort-levels-open', MENU)] }) });
+  Screenshots.check({ 'text-box-efforts': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/effort-picker', name: 'levels-open', of: [EFFORT_PICKER, MENU] }, { component: 'claude-input/components/text-box/components/picker-menu', name: 'open', of: [MENU] }, textBoxCrop('effort-levels-open', MENU)] }) });
 });
 
 test('in the narrowest window, the row under the text box leaves out words, then wraps when it holds too much for that', { timeout: TIMEOUT }, async (t) => {
@@ -332,5 +359,5 @@ test('in the narrowest window, the row under the text box leaves out words, then
   await app.resize(App.NARROWEST, 600);
 
   // Then
-  Screenshots.check({ 'text-box-narrow': await app.screenshot({ crops: [textBoxCrop('narrowest-row-wrapped')] }) });
+  Screenshots.check({ 'text-box-narrow': await app.screenshot({ crops: [{ component: 'claude-input', name: 'narrowest', of: [{ selector: '[data-chat]' }] }, textBoxCrop('narrowest-row-wrapped')] }) });
 });

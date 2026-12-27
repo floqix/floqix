@@ -17,6 +17,12 @@ What the page measures counts from when it loaded, or from Clear, so you can cle
 - As the user asked, it's opened from the sidebar, and it measures what slows the UI: keys, frames, React renders, the main process and the app's setup. It shows no memory pressure or sessions.
 - As the user asked, the app's CPU reads as Windows' Task Manager shows it for the app: as a share of the whole system, counting the app's own processes and each claude it started, with all of its child processes, the commands its tools run and what they start, apps included. What runs apart from a claude isn't counted: a process whose parent has ended, such as a server left running by a command that has ended, and one another program runs for it, such as a page in the browser or a Docker container. Nor are the app's own commands, such as ssh and docker for hosts. Node can't read another process's CPU or memory, so the claude processes are read with each system's own tool (see "Operating systems" in `app/ui/CLAUDE.md`).
 
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `events-tab.png`: the Performance page's Events tab in a wide window, its tabs masked.
+
 ## Events
 
 As the user asked, a page of every event that goes into the event bus: a table with a row for each, with its type, whether it's still on the bus, and when it was received and removed. A click on a row opens a panel beside the table with the event's metadata, the details that its type has, as JSON. There are several buses, the app's own (see "The app's event bus" in `src/lib/CLAUDE.md`) and one on each host server, the local machine's too (see "The event bus" in `app/host/CLAUDE.md`), and it lists what goes into any of them. So a message you send has two rows, a `MessageSentEvent` as it goes on the app's bus and a `MessageReceivedEvent` as it goes on the host server's.

@@ -10,6 +10,12 @@ import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
+// The dialog that's open, the first of them when one is over another.
+const DIALOG = { selector: '[role="dialog"]' };
+
+// The dialog on top, such as a card over the dialog that opened it.
+const TOP_DIALOG = { selector: '[role="dialog"]', nth: -1 };
+
 // What the dev server has printed, which the app reads through claude as it runs.
 const OUTPUT = { b1: '> garden@1.0.0 dev\n> vite\n\n  VITE v7.1.4  ready in 812 ms\n\n  ➜  Local:   http://localhost:5173/\n' };
 
@@ -51,7 +57,7 @@ test('a command running in the background shows the last line it printed, and th
   await app.find({ pattern: /Local:\s+http:\/\/localhost:5173\// });
 
   // Then
-  Screenshots.check({ 'commands-running': await app.screenshot() });
+  Screenshots.check({ 'commands-running': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn-steps', name: 'background-command-step-running', of: [{ selector: 'button', pattern: /^Start the dev server/ }, { selector: 'button', pattern: /^Running in the background/ }] }, { component: 'claude-input', name: 'command-indicator-running', of: [{ selector: 'button', pattern: /^Running in the background/ }] }, { component: 'claude-input/components/text-box', name: 'commands-pill-running', of: [{ selector: 'button', pattern: /^1 command · / }] }] }) });
 });
 
 test('the commands pill opens a dialog that lists the commands Claude ran in the background', { timeout: TIMEOUT }, async (t) => {
@@ -67,7 +73,7 @@ test('the commands pill opens a dialog that lists the commands Claude ran in the
   await app.find({ name: 'Background commands' });
 
   // Then
-  Screenshots.check({ 'commands-dialog': await app.screenshot() });
+  Screenshots.check({ 'commands-dialog': await app.screenshot({ crops: [{ component: 'claude-input/components/commands-dialog', name: 'one-exited', of: [DIALOG] }] }) });
 });
 
 test("a command's row opens its card, with what it has printed", { timeout: TIMEOUT }, async (t) => {
@@ -80,7 +86,7 @@ test("a command's row opens its card, with what it has printed", { timeout: TIME
   await app.find({ name: 'Copy command' });
 
   // Then
-  Screenshots.check({ 'commands-card': await app.screenshot({ mask: [RUN_TIME] }) });
+  Screenshots.check({ 'commands-card': await app.screenshot({ mask: [RUN_TIME], crops: [{ component: 'claude-input/components/command-card', name: 'running', of: [TOP_DIALOG] }, { component: 'claude-input/components/command-card', name: 'output-tail', of: [{ selector: '[role="dialog"] pre', name: 'npm run dev' }, { selector: '[role="dialog"] pre', pattern: /garden@1\.0\.0 dev/ }] }] }) });
 });
 
 test('a command that has ended says how, and after how long', { timeout: TIMEOUT }, async (t) => {
@@ -92,7 +98,7 @@ test('a command that has ended says how, and after how long', { timeout: TIMEOUT
   await app.find({ pattern: /^Exited 0 after \d+s|^Done after \d+s|after \d+s$/ });
 
   // Then
-  Screenshots.check({ 'commands-ended': await app.screenshot() });
+  Screenshots.check({ 'commands-ended': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn-steps', name: 'background-command-step-exited', of: [{ selector: 'button', pattern: /^Start the dev server/ }, { selector: 'button', pattern: /^Exited 0 after/ }] }, { component: 'claude-input', name: 'command-indicator-done', of: [{ selector: 'button', pattern: /^Exited 0 after/ }] }, { component: 'claude-input/components/text-box', name: 'commands-pill-none-running', of: [{ selector: 'button', pattern: /^0 commands · / }] }] }) });
 });
 
 test('claude ending while a command runs in the background says the command stopped with it, and marks the session failed', { timeout: TIMEOUT }, async (t) => {

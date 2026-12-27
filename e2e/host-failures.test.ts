@@ -12,6 +12,7 @@ import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { HeldEvents } from './lib/heldEvents.ts';
 import type { AppOptions } from './lib/interfaces/AppOptions.ts';
+import type { Crop } from './lib/interfaces/Crop.ts';
 import type { ScreenshotsByName } from './lib/interfaces/ScreenshotsByName.ts';
 import { ClaudeCodeDownloaded } from './lib/outside-events/claudeCodeDownloaded.ts';
 import { ClaudeCodeSetUp } from './lib/outside-events/claudeCodeSetUp.ts';
@@ -28,6 +29,16 @@ import { SetupStepCrops } from './lib/setupStepCrops.ts';
 import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
+
+const CLAUDE_SIGN_IN = { selector: 'div:has(> div[role="status"])', within: { selector: '[role="dialog"]' } };
+
+const DIALOG = { selector: '[role="dialog"]' };
+
+const HOST_SETUP_STEPS = { selector: '[role="dialog"] div:has(> ol:not(ol ol))' };
+
+const SETUP_STEP_SUMMARY = { selector: 'div:has(> button[aria-expanded])' };
+
+const STEP_LINE = { selector: 'div:has(> span > svg):has(> div > p)' };
 
 // New project's row that adds a container or a host, and in the step it goes on to, the tiles
 // that add a container and an SSH host. Each is named by its text, from its start.
@@ -132,10 +143,17 @@ const CROPS = new Map([
   ['hosts-remote-no-answer', 'still-waiting'],
 ]);
 
+// The crops of the other components that the screenshot called name shows in a state no other
+// screenshot does.
+const MORE_CROPS = new Map<string, Crop[]>([
+  ['hosts-install-failed', [{ component: 'host-setup-steps', name: 'install-failed', of: [HOST_SETUP_STEPS] }, { component: '', name: 'step-line-found-with-command', of: [{ ...STEP_LINE, pattern: /^Looked for Claude Code/ }] }, { component: '', name: 'step-line-failed', of: [{ ...STEP_LINE, pattern: /^Couldn't install Claude Code there/ }] }, { component: '', name: 'step-status-icon-found-failed-pending', of: [{ selector: 'ol[aria-label="Installing Claude Code"]' }] }, { component: '', name: 'try-again', of: [TRY_AGAIN] }]],
+  ['hosts-remote-failed', [{ component: 'host-setup-steps', name: 'remote-failed', of: [HOST_SETUP_STEPS] }]],
+]);
+
 // The crops of the screenshot called name, if it has any.
 function cropsOf(name: string) {
   const crop = CROPS.get(name);
-  return crop === undefined ? [] : [SetupStepCrops.ofConnecting(crop)];
+  return [...(crop === undefined ? [] : [SetupStepCrops.ofConnecting(crop)]), ...(MORE_CROPS.get(name) ?? [])];
 }
 
 // How a test starts the app: as AppOptions say, with the events of held held back until the test
@@ -271,7 +289,7 @@ test("on the local machine, Add a container says when Docker isn't running, and 
   await app.find({ name: "Docker isn't running" });
 
   // Then
-  Screenshots.check({ 'hosts-docker-stopped': await app.screenshot() });
+  Screenshots.check({ 'hosts-docker-stopped': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'local-docker-stopped', of: [HOST_SETUP_STEPS] }, { component: 'local-setup-steps', name: 'docker-stopped', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'li:has(> div > h3)', pattern: /Start the container/ } }] }, { component: 'claude-sign-in-panel', name: 'waiting-for-install', of: [CLAUDE_SIGN_IN] }, { component: '', name: 'step-line-needs', of: [{ ...STEP_LINE, pattern: /^Docker isn't running/ }] }, { component: '', name: 'step-status-icon-needs', of: [{ ...STEP_LINE, pattern: /^Docker isn't running/ }] }] }) });
 });
 
 test('each step that sets up a container on the local machine says why it failed, and Try again goes on from there', { timeout: TIMEOUT }, async (t) => {
@@ -358,7 +376,7 @@ test("a code that Claude doesn't accept says why, with both ways to sign in agai
   await app.find(SIGN_IN_BUTTON);
 
   // Then
-  Screenshots.check({ 'hosts-code-rejected': await app.screenshot() });
+  Screenshots.check({ 'hosts-code-rejected': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'code-rejected', of: [HOST_SETUP_STEPS] }, { component: 'claude-sign-in-panel', name: 'code-rejected', of: [CLAUDE_SIGN_IN] }] }) });
 });
 
 test("a chat's card says why it couldn't install Claude Code in the container, with Try again", { timeout: TIMEOUT }, async (t) => {
@@ -408,7 +426,7 @@ test("a container on a remote host that couldn't update itself says why, with th
   await app.find(COMMAND);
 
   // Then
-  Screenshots.check({ 'hosts-page-update-failed': await app.screenshot({ mask: [COMMAND] }) });
+  Screenshots.check({ 'hosts-page-update-failed': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'hosts-page/components/update-host-dialog', name: 'in-place-failed', of: [DIALOG] }, { component: '', name: 'try-again-with-fix', of: [{ selector: 'p', pattern: /^Couldn't download the latest version/ }, TRY_AGAIN] }] }) });
 });
 
 test("an SSH host that hasn't come back from the restart that ends its update says so, with the command that updates it instead", { timeout: TIMEOUT }, async (t) => {

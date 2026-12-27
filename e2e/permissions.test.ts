@@ -13,6 +13,24 @@ import type { TurnLine } from './lib/interfaces/TurnLine.ts';
 
 const TIMEOUT = 300_000;
 
+// The permission prompt, in the text box's place.
+const PERMISSION_PROMPT = { selector: '[aria-label="Permission prompt"]:not(aside *)' };
+
+// A menu that something in the chat has open.
+const MENU = { selector: '[role="menu"]' };
+
+// The permission mode picker in the text box's row of tools.
+const MODE_PICKER = { selector: 'button', pattern: /^Permission mode: / };
+
+// The centre panel, with the page or chat in it and any banner over it.
+const MAIN = { selector: 'main' };
+
+// Settings' Project access tab.
+const PROJECT_ACCESS_TAB = { selector: 'section', name: 'Project access' };
+
+// Deny and Allow once, with the chevron of more ways to allow, on the permission prompt.
+const PROMPT_BUTTONS = { selector: 'div:has(> button + div > button)', within: PERMISSION_PROMPT };
+
 // The row at the end of the conversation while Claude works, which never holds still: its
 // dots beat, a band of light sweeps its words, and its timer counts.
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
@@ -127,7 +145,7 @@ test('Claude asks before it edits a file, with the change as a diff, in the text
   await app.find({ name: 'Do you want to make this edit to notes.txt?' });
 
   // Then
-  Screenshots.check({ 'permissions-edit': await app.screenshot({ mask: [THINKING_ROW] }) });
+  Screenshots.check({ 'permissions-edit': await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: 'status-indicator', name: 'asking', of: [{ selector: '[data-tab-row]', pattern: /^Note that every bed/ }] }] }) });
 });
 
 test('Allow once lets the edit go ahead, and Claude goes on', { timeout: TIMEOUT }, async (t) => {
@@ -176,7 +194,7 @@ test('the chevron beside Allow once offers to allow the edit for the session or 
   await app.find({ pattern: /^Always allow Edit\(notes\.txt\) in this project/ });
 
   // Then
-  Screenshots.check({ 'permissions-more': await app.screenshot({ mask: [THINKING_ROW] }) });
+  Screenshots.check({ 'permissions-more': await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: 'claude-input/components/text-box/components/permission-prompt', name: 'menu-open', of: [PERMISSION_PROMPT, MENU] }, { component: 'claude-input/components/permission-buttons', name: 'menu-open', of: [PROMPT_BUTTONS, MENU] }] }) });
 });
 
 test('edits to a file allowed for the session go ahead without asking again', { timeout: TIMEOUT }, async (t) => {
@@ -215,7 +233,7 @@ test('allowing every edit for the session switches the chat to Accept Edits', { 
   await app.find({ name: 'I noted that every bed is tended now.' });
 
   // Then
-  Screenshots.check({ 'permissions-accept-edits': await app.screenshot() });
+  Screenshots.check({ 'permissions-accept-edits': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/permission-mode-picker', name: 'accept-edits', of: [MODE_PICKER] }] }) });
 });
 
 test('Claude asks before it runs a command, showing the command', { timeout: TIMEOUT }, async (t) => {
@@ -235,7 +253,7 @@ test('Claude asks before it runs a command, showing the command', { timeout: TIM
   await app.find({ name: 'Do you want to run this command?' });
 
   // Then
-  Screenshots.check({ 'permissions-command': await app.screenshot({ mask: [THINKING_ROW] }) });
+  Screenshots.check({ 'permissions-command': await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: 'claude-input/components/text-box/components/permission-prompt', name: 'command', of: [PERMISSION_PROMPT] }] }) });
 });
 
 test("Claude asks before the sessions in its project may read another's, saying which and why", { timeout: TIMEOUT }, async (t) => {
@@ -246,7 +264,7 @@ test("Claude asks before the sessions in its project may read another's, saying 
   await askForAccess(app);
 
   // Then
-  Screenshots.check({ 'permissions-access': await app.screenshot({ mask: [THINKING_ROW] }) });
+  Screenshots.check({ 'permissions-access': await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: 'claude-input/components/text-box/components/permission-prompt', name: 'another-projects-sessions', of: [PERMISSION_PROMPT] }, { component: 'claude-input/components/permission-buttons', name: 'one-way-to-allow', of: [PROMPT_BUTTONS] }] }) });
 });
 
 test("Settings lists what you've let a project's sessions read", { timeout: TIMEOUT }, async (t) => {
@@ -258,7 +276,7 @@ test("Settings lists what you've let a project's sessions read", { timeout: TIME
   await allowAccess(app);
 
   // Then
-  Screenshots.check({ 'settings-project-access': await app.screenshot() });
+  Screenshots.check({ 'settings-project-access': await app.screenshot({ crops: [{ component: 'settings-page', name: 'project-access-tab', of: [MAIN] }, { component: 'settings-page/components/project-access-tab', name: 'one-access', of: [PROJECT_ACCESS_TAB] }] }) });
 });
 
 test('Revoke there takes the access away', { timeout: TIMEOUT }, async (t) => {
@@ -272,5 +290,5 @@ test('Revoke there takes the access away', { timeout: TIMEOUT }, async (t) => {
   await app.find({ name: 'No access between projects' });
 
   // Then
-  Screenshots.check({ 'settings-project-access-none': await app.screenshot() });
+  Screenshots.check({ 'settings-project-access-none': await app.screenshot({ crops: [{ component: 'settings-page/components/project-access-tab', name: 'none', of: [PROJECT_ACCESS_TAB] }] }) });
 });

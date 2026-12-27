@@ -16,6 +16,15 @@ import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
+// The centre panel beside the sidebar, with the chat or the page in its place.
+const CENTRE_PANEL = { selector: 'main' };
+
+// The centre panel, with the page or chat in it and any banner over it.
+const MAIN = { selector: 'main' };
+
+// The Events tab's table of events.
+const EVENT_BUS = { selector: 'section', name: 'Event bus' };
+
 // Slow code in the page, which takes 120 ms over each key, so that every run has slow keys
 // and long animation frames to show.
 const SLOW_KEYS = `addEventListener('keydown', function slowKey() { for (const end = performance.now() + 120; performance.now() < end; ); }) ?? true`;
@@ -131,7 +140,7 @@ test('the Events tab lists every event that the event bus received, the one stil
   await app.find({ name: 'On the bus' });
 
   // Then
-  Screenshots.check({ 'performance-events': await app.screenshot({ mask: [TABS] }) });
+  Screenshots.check({ 'performance-events': await app.screenshot({ mask: [TABS], crops: [{ component: '', name: 'centre-panel-performance', of: [CENTRE_PANEL] }, { component: 'sidebar', name: 'performance-row-selected', of: [{ selector: 'nav button', name: 'Performance' }] }, { component: 'performance-monitor', name: 'events-tab', of: [MAIN] }, { component: 'performance-monitor/components/events-section', name: 'table', of: [EVENT_BUS] }] }) });
 });
 
 test('a click on an event opens its metadata beside the table, or over it in the narrowest window', { timeout: TIMEOUT }, async (t) => {

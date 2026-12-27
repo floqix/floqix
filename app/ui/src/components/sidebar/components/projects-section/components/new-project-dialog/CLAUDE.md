@@ -6,6 +6,20 @@ The dialog that the Projects heading's + opens, in steps: where the project's se
 - As the user asked, a new project starts with that empty session.
 - As the user asked, under the name and folder comes Advanced, collapsed, with the limit on the project's concurrent sessions, the same as in Project settings (see `src/components/project-advanced-section/CLAUDE.md`), so a project can be made with every setting it can later be changed to.
 
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `add-host-step-container.png`: AddHostStep for a container: its address and port, and the command to run on the host (masked).
+- `add-host-step-ssh-host.png`: AddHostStep for an SSH host: its address and port, the command to run there (masked), and installing Claude Code.
+- `container-or-ssh-host.png`: Add a container or host: a container or an SSH host.
+- `folder-missing.png`: a folder that isn't there, saying so.
+- `local-machine.png`: a project on the local machine, empty: its name, its folder with Browse… and Advanced, folded.
+- `machine-list.png`: MachineList: the local machine, and Add a container or host.
+- `machine-list-host-offline.png`: MachineList with an SSH host that's offline, and Add a container or host disabled, as it's in development.
+- `where.png`: the first step, where its sessions run: the local machine, or a container or host to add.
+- `where-host-offline.png`: the same step with an SSH host that's offline, and adding another in development.
+
 ## Where a project runs
 
 From a design review, the user picked how sessions run in the app's container, on the local machine or a remote host, and from a later one, how New project asks where: first, as rows to click, Local machine, each container, and an Add row, which goes on to adding one in the same dialog (see `src/components/host-setup-steps/CLAUDE.md`), and once that has connected to the container and added it, on to the project in it. The user picked this over going back to New project from Add a container opened over it, turning New project itself into Add a container and back, and setting the container up in New project's own form. That review is in the commit that added it, `371da25b`.

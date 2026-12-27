@@ -32,3 +32,29 @@ The Tasks page, which the sidebar's Tasks row opens in the chat's place (see `Ta
 - A task just created has its row lit up, once, and brought into view when New task's page created it, as sorting and grouping may put it anywhere in the table. One that Claude creates lights up too, but the table stays where it is, as you may be reading it.
 - The search keeps the rows whose name or description has its words.
 - In a narrow window, the table makes room for the names: ID is hidden, then Status, with Start, and Priority show their icons alone, as Linear's list does, unless you've widened them, then Priority is hidden too, and in the narrowest, Project shows a project's name without its folder. Session always shows. Status, Priority and Project show as little in any window once you make their columns that narrow. A name that still has little room goes on to a second line.
+
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `adding-by-name.png`: the table's last row turned into a field with a name typed and its Create task.
+- `all-hidden-by-status.png`: every task hidden by Show, the table saying so with Show all statuses.
+- `claude-picked-up.png`: T-1 picked up by Claude: at Review, with Open in its Session cell.
+- `create-task-row.png`: CreateTaskRow: the table's last row, Add a task by name.
+- `create-task-row-typing.png`: CreateTaskRow as a field, a name typed, with its Create task.
+- `field-menu-toolbar.png`: FieldMenu as a toolbar button: Group by, set to Status.
+- `full-width.png`: the Tasks page with three tasks in a wide window, every column showing, T-1 with Start.
+- `group-heading-row.png`: GroupHeadingRow: a group's heading, In progress with its icon and count.
+- `grouped-by-status.png`: Group by Status: the rows under No status, In progress and Review, each with its count.
+- `narrowest.png`: the narrowest window: ID and Priority hidden, Status as icons, long names on two lines, one task with Open.
+- `no-tasks-row-hidden-by-status.png`: NoTasksRow: no tasks at the statuses shown, with Show all statuses.
+- `priority-icon-high-medium-low.png`: PriorityIcon: High, Medium and Low, with their words.
+- `rows-selected.png`: two rows selected, set to Urgent, with the bar for them at the foot.
+- `selection-bar.png`: SelectionBar: 2 selected, with Start, Status, Priority, Project, Delete and its ✕.
+- `selection-bar-delete-asks.png`: SelectionBar's Delete asking before it deletes 2 tasks.
+- `sorted-by-name.png`: the rows sorted by Name, its arrow up, and the line saying how to get back to dragging.
+- `status-filter-menu-open.png`: StatusFilterMenu open: every status checked, with how many tasks are at each.
+- `status-filter-menu-some-shown.png`: StatusFilterMenu closed, showing 3 statuses.
+- `status-icon-every-status.png`: StatusIcon: each status's icon, in a task's menu of statuses.
+- `status-menu-open.png`: StatusMenu open from T-1's cell, To do saying Claude starts on it in a new session.
+- `tasks-header.png`: TasksHeader: Tasks, the line on what To do does, the search's icon and New task.

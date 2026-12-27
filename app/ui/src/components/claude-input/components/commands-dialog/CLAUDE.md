@@ -5,3 +5,9 @@ The dialog that lists the commands Claude ran in the background in the chat, whi
 Clicking a row opens the command's card over the dialog (see `../command-card/CLAUDE.md`), with a back arrow before its title and the ✕, which closes the dialog too.
 
 - The user picked this from a design review of four ways to show commands in the background: a pill and dialog of their own, built as the agents pill and the agent map are, so the two read as a pair. The Claude Code extension for VS Code lists its background commands under the agent map's tree instead, and its pill counts them only while no subagent works.
+
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `one-exited.png`: one command that has exited, with its code, how long it ran and its command line.
