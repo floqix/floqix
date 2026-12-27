@@ -295,3 +295,19 @@ test('Escape there gives the chat back without an answer', { timeout: TIMEOUT },
   // Then
   Screenshots.check({ 'changes-narrow-closed': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
+
+test('Escape there gives the chat back in its place, even as the diff still slides in', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await asking(t);
+  await app.click({ name: 'Open diff' });
+  // Tab gives the focus to a button of the diff's, still out of view at the right, which the
+  // page would scroll to if it could.
+  await app.press('Tab');
+
+  // When
+  await app.press('Escape');
+  await app.waitForFocus({ name: 'Open diff' });
+
+  // Then
+  Screenshots.check({ 'changes-narrow-closed': await app.screenshot({ mask: [THINKING_ROW] }) });
+});
