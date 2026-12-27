@@ -386,7 +386,9 @@
      src/components/claude-input/components/CommandIndicator.tsx,
      src/components/claude-input/components/text-box/components/AgentsPill.tsx,
      src/components/claude-input/components/text-box/components/CommandsPill.tsx,
-     src/lib/host-availability/availabilityWords.ts and
+     src/lib/availability/connectedAvailability.ts,
+     src/lib/availability/checkingAvailability.ts,
+     src/lib/availability/connectingAvailability.ts and
      src/components/performance-monitor/components/events-section/components/EventStatus.tsx. */
   --color-status-quiet: color-mix(in oklch, var(--color-muted-foreground) 60%, transparent);
 

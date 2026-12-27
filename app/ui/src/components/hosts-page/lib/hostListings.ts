@@ -1,8 +1,9 @@
 // The rows of the Hosts page's table (see HostListing), from what the app keeps of its hosts,
 // projects and sessions, and what the page says of them all. Its tests run it in Node, which
 // finds our files by their paths, with .ts.
+import { Availabilities } from '../../../lib/availability/availabilities.ts';
+import type { Availability } from '../../../lib/availability/availability.ts';
 import type { Host, HostServerVersion, Project, Tab } from '../../../lib/bridge.ts';
-import type { Availability } from '../../../lib/host-availability/availabilityStatus.ts';
 import { HostLine } from '../../../lib/hostLine.ts';
 import { LocalMachine } from '../../../lib/localMachine.ts';
 import { SessionStates } from '../../../lib/sessionStates.ts';
@@ -62,8 +63,8 @@ export class HostListings {
   // The line under the page's heading: how many there are, then only what needs you.
   static summary(listings: HostListing[]) {
     if (listings.length === 1) return 'Claude runs on your local machine. Add a container or an SSH host to run it there too.';
-    const unhealthy = listings.filter((each) => each.status === 'unhealthy').length;
-    const offline = listings.filter((each) => each.status === 'offline').length;
+    const unhealthy = listings.filter((each) => each.status === Availabilities.UNHEALTHY).length;
+    const offline = listings.filter((each) => each.status === Availabilities.OFFLINE).length;
     const updates = listings.filter((each) => each.update).length;
     const asking = listings.flatMap((each) => each.sessions).filter((session) => SessionStates.of(session) === 'asking').length;
     return [

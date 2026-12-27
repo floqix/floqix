@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
+import type { Availability } from '@/lib/availability/availability';
 import type { Host } from '@/lib/bridge';
 import { LocalMachine } from '@/lib/localMachine';
 import { HostHealths } from '@/services/hostHealths';
 import { HostSignIns } from '@/services/hostSignIns';
 import { HostStatuses } from '@/services/hostStatuses';
-import { AvailabilityStatus, type Availability } from './availabilityStatus';
-import { AvailabilityWords } from './availabilityWords';
+import { AvailabilityStatus } from './availabilityStatus';
 
 // How each host is, for the pages that show it, the Hosts page and the Projects page, so that
 // both say the same of a host: in one status (AvailabilityStatus), from whether the app can
@@ -34,11 +34,5 @@ export class HostAvailability {
       const health = healths.healthOf(id)?.status;
       return id === LocalMachine.ID ? AvailabilityStatus.ofLocalMachine(health) : AvailabilityStatus.of(statuses.statusOf(id), signIns.canWorkOn(id), health);
     };
-  }
-
-  // How status reads wherever a page shows it: its word (words), and the class that colours
-  // the dot before it (dot).
-  static labelOf(status: Availability) {
-    return AvailabilityWords.OF[status];
   }
 }
