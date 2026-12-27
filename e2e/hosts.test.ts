@@ -90,7 +90,7 @@ const BACK_ARROW = { selector: '[role="dialog"] button', name: 'Back' };
 const LINUX_HOST_READY = { selector: '[role="dialog"] button:enabled', name: 'New project on build-box' };
 
 // What New project says of a project in the container on the local machine.
-const LOCAL_PROJECT = 'Its sessions run in the container on localhost, in /workspace.';
+const LOCAL_PROJECT = 'Its sessions run in the container on localhost, in its folder there.';
 
 // The turn the mock claude answers with, and its reply.
 const REPLY = 'The site builds with Vite, into dist/.';
@@ -199,8 +199,8 @@ async function signedInSession(t: TestContext, options: HostOptions = {}) {
   const { app } = await localContainer(t, { claude: [TURN], ...options });
   await app.click(SIGN_IN_BUTTON);
   await app.click({ selector: '[role="dialog"] button:enabled', name: 'New project on localhost' });
-  // New project goes on to the project in the container, which asks for no folder there,
-  // as it works in /workspace.
+  // New project goes on to the project in the container, whose folder starts as the home
+  // folder of claude's user there.
   await createSite(app);
   return app;
 }
@@ -819,7 +819,7 @@ test("Use a code instead asks for the code that Claude's page shows", { timeout:
   Screenshots.check({ 'hosts-code': await app.screenshot() });
 });
 
-test('New project on the container goes on to the project in it, which asks only for its name', { timeout: TIMEOUT }, async (t) => {
+test("New project on the container goes on to the project in it, with its folder starting in the home folder of claude's user there", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await localContainer(t);
   await app.click(SIGN_IN_BUTTON);
