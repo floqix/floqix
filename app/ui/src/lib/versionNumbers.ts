@@ -6,10 +6,10 @@
 export class VersionNumbers {
   private static readonly VERSION = /^v?(\d+)\.(\d+)\.(\d+)/;
 
-  // version's three numbers with dots between them, such as 1.2.0 for v1.2.0, or null
+  // version's three numbers with dots between them, such as 1.2.0 for v1.2.0, or nothing
   // when it hasn't three.
-  static plain(version: string): string | null {
-    return VersionNumbers.numbers(version)?.join('.') ?? null;
+  static plain(version: string) {
+    return VersionNumbers.numbers(version)?.join('.');
   }
 
   // Whether version is the same version as other: the same three numbers. A version
@@ -32,19 +32,19 @@ export class VersionNumbers {
   }
 
   // How far version is from other at the first number they differ in: above 0 when it's
-  // newer, below 0 when it's older, 0 when they're the same, and null when either hasn't
-  // three numbers.
-  private static difference(version: string, other: string): number | null {
+  // newer, below 0 when it's older, 0 when they're the same, and nothing when either
+  // hasn't three numbers.
+  private static difference(version: string, other: string) {
     const mine = VersionNumbers.numbers(version);
     const theirs = VersionNumbers.numbers(other);
-    if (!mine || !theirs) return null;
+    if (!mine || !theirs) return undefined;
     const differsAt = mine.findIndex((number, index) => number !== theirs[index]);
     return differsAt === -1 ? 0 : mine[differsAt] - theirs[differsAt];
   }
 
-  // The three numbers at the start of version, or null when it hasn't three.
-  private static numbers(version: string): [number, number, number] | null {
+  // The three numbers at the start of version, or nothing when it hasn't three.
+  private static numbers(version: string) {
     const match = VersionNumbers.VERSION.exec(version);
-    return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
+    return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : undefined;
   }
 }

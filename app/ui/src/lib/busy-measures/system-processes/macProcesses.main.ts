@@ -2,6 +2,7 @@
 // Electron: every process running on macOS (see SystemProcess), as its ps lists them,
 // with their CPU time to a hundredth of a second.
 import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import type { SystemProcess } from '../SystemProcess.main.ts';
 
 export class MacProcesses {
@@ -14,13 +15,14 @@ export class MacProcesses {
   // Room for what ps writes, a line for each process, in bytes.
   private static readonly OUTPUT_BYTES = 16 * 1024 * 1024;
 
-  // Every process running now, or null when ps couldn't list them.
-  static list(): Promise<SystemProcess[] | null> {
-    return new Promise((resolve) => {
-      execFile('ps', ['-A', '-o', MacProcesses.COLUMNS], { maxBuffer: MacProcesses.OUTPUT_BYTES }, (error, output) => {
-        resolve(error ? null : MacProcesses.parse(output));
-      });
-    });
+  // Every process running now, or nothing when ps couldn't list them.
+  static async list() {
+    try {
+      const { stdout } = await promisify(execFile)('ps', ['-A', '-o', MacProcesses.COLUMNS], { maxBuffer: MacProcesses.OUTPUT_BYTES });
+      return MacProcesses.parse(stdout);
+    } catch {
+      return undefined;
+    }
   }
 
   // The processes in what ps wrote (output, see COLUMNS), leaving out any line that

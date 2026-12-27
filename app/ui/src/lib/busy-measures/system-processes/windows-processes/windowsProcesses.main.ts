@@ -39,16 +39,16 @@ export class WindowsProcesses {
   // How many of Windows' units of CPU time, 100 ns, make a second.
   private static readonly UNITS_PER_SECOND = 10_000_000;
 
-  private static powershell: AnsweringProcess<PowerShellRow[]> | undefined;
+  private static powershell?: AnsweringProcess<PowerShellRow[]>;
 
-  // Every process running now, or null when PowerShell couldn't list them. The first call
-  // starts PowerShell, which then runs until stop.
-  static async list(): Promise<SystemProcess[] | null> {
+  // Every process running now, or nothing when PowerShell couldn't list them. The first
+  // call starts PowerShell, which then runs until stop.
+  static async list() {
     if (!WindowsProcesses.powershell || WindowsProcesses.powershell.hasEnded()) {
       WindowsProcesses.powershell = new AnsweringProcess(WindowsProcesses.POWERSHELL, ['-NoProfile', '-NonInteractive', '-Command', WindowsProcesses.SCRIPT]);
     }
     const rows = await WindowsProcesses.powershell.ask('list');
-    return rows && rows.length > 0 ? WindowsProcesses.parse(rows) : null;
+    return rows && rows.length > 0 ? WindowsProcesses.parse(rows) : undefined;
   }
 
   // Ends PowerShell, if it runs, until the next list.

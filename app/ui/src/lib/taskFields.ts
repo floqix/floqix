@@ -1,4 +1,6 @@
-import type { Project, SavedTask, Task, TaskAuthor } from './bridge.ts';
+import type { Project, SavedTask, Task } from './bridge.ts';
+import { ChangedByClaude } from './claudes-part/changedByClaude.ts';
+import { CreatedByClaude } from './claudes-part/createdByClaude.ts';
 
 // How a task's fields read, on the Tasks page and to Claude: its ID, the name of its project,
 // the day it was created, Claude's part in what it says, and whether a session is still to
@@ -41,10 +43,11 @@ export class TaskFields {
 
   // What Claude did to a task that isn't in your words alone, as its page and the message that
   // has Claude start on it say: it created the task, or changed what one of yours says, in the
-  // session given as its author. undefined for a task that only you have written.
-  static claudesPart({ createdBy, changedBy }: Task): { did: 'created' | 'changed'; author: TaskAuthor } | undefined {
-    if (createdBy) return { did: 'created', author: createdBy };
-    return changedBy && { did: 'changed', author: changedBy };
+  // session given as its author (see ClaudesPart). Nothing for a task that only you have
+  // written.
+  static claudesPart({ createdBy, changedBy }: Task) {
+    if (createdBy) return new CreatedByClaude(createdBy);
+    return changedBy && new ChangedByClaude(changedBy);
   }
 
   // Whether you've set task to To do and a session is still to pick it up, as it is then, so

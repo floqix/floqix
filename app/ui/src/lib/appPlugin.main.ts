@@ -44,16 +44,17 @@ export class AppPlugin {
 
   // The text of each file of the plugin in folder but its notes, by its path in the folder,
   // with slashes, for the host server to start a claude on a host with, as claude there can't
-  // reach the folder (see start in app/host/src/interfaces/Requests.ts); or undefined when the
+  // reach the folder (see start in app/host/src/interfaces/Requests.ts); or nothing when the
   // plugin isn't there, so that claude still starts.
-  static files(folder: string): FileTexts | undefined {
+  static files(folder: string) {
     if (!fs.existsSync(folder)) return undefined;
     const files = fs
       .readdirSync(folder, { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile())
       .map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)))
       .filter((file) => file !== AppPlugin.NOTES);
-    return Object.fromEntries(files.map((file) => [file.split(path.sep).join('/'), fs.readFileSync(path.join(folder, file), 'utf8')]));
+    const texts: FileTexts = Object.fromEntries(files.map((file) => [file.split(path.sep).join('/'), fs.readFileSync(path.join(folder, file), 'utf8')]));
+    return texts;
   }
 
   // The folders of the skills in the plugin in folder, A to Z: each folder in its skills

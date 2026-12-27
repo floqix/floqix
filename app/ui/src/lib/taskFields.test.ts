@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Task } from './bridge.ts';
+import { ChangedByClaude } from './claudes-part/changedByClaude.ts';
+import { CreatedByClaude } from './claudes-part/createdByClaude.ts';
 import { TaskFields } from './taskFields.ts';
 
 // A task that only you have written, and the session whose Claude writes some of it.
@@ -27,7 +29,7 @@ test("Claude's part in a task is that it created it, or changed one of yours, an
   const parts = tasks.map(TaskFields.claudesPart);
 
   // Then
-  assert.deepEqual(parts, [undefined, { did: 'created', author: CLAUDE }, { did: 'changed', author: CLAUDE }]);
+  assert.deepEqual(parts, [undefined, new CreatedByClaude(CLAUDE), new ChangedByClaude(CLAUDE)]);
 });
 
 test('a task waits to be picked up at To do, unless its session was deleted, and at no other status', () => {

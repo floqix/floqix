@@ -6,11 +6,11 @@ import type { Host, Project, ProjectAccess } from './bridge.ts';
 
 export class ProjectAccessWords {
   // The project whose sessions may read (reader), and the one they may read (project), each
-  // undefined for the sessions in no project, and the host each is on, if it's on one.
-  private readonly reader: Project | undefined;
-  private readonly project: Project | undefined;
-  private readonly readerHost: Host | undefined;
-  private readonly projectHost: Host | undefined;
+  // missing for the sessions in no project, and the host each is on, if it's on one.
+  private readonly reader?: Project;
+  private readonly project?: Project;
+  private readonly readerHost?: Host;
+  private readonly projectHost?: Host;
 
   // The words for access, among all your projects and hosts.
   constructor(access: ProjectAccess, projects: Project[], hosts: Host[]) {
