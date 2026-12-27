@@ -19,7 +19,7 @@ export class ProjectSessions {
   readonly host: Host | undefined;
   readonly sessions: Tab[];
 
-  private constructor(project: Pick<Project, 'id' | 'name'> | undefined, host: Host | undefined, sessions: Tab[]) {
+  private constructor(sessions: Tab[], project?: Pick<Project, 'id' | 'name'>, host?: Host) {
     this.id = project?.id ?? null;
     this.name = project?.name ?? ProjectSessions.NO_PROJECT;
     this.host = host;
@@ -34,8 +34,8 @@ export class ProjectSessions {
     const inProject = (project: Project) => sessions.filter((session) => session.projectId === project.id);
     const inNone = sessions.filter((session) => !projects.some((project) => project.id === session.projectId));
     const on = (host?: Host) =>
-      projects.filter((project) => project.hostId === host?.id).map((project) => new ProjectSessions(project, host, inProject(project)));
-    return [new ProjectSessions(undefined, undefined, inNone), ...on(undefined), ...all.hosts().flatMap(on)];
+      projects.filter((project) => project.hostId === host?.id).map((project) => new ProjectSessions(inProject(project), project, host));
+    return [new ProjectSessions(inNone), ...on(), ...all.hosts().flatMap(on)];
   }
 
   // The project among projects that the session whose ID is tabId is in, or undefined when
@@ -48,7 +48,7 @@ export class ProjectSessions {
   // of them for undefined.
   inState(state?: string) {
     const project = this.id === null ? undefined : { id: this.id, name: this.name };
-    return new ProjectSessions(project, this.host, this.sessions.filter((session) => state === undefined || SessionFields.state(session) === state));
+    return new ProjectSessions(this.sessions.filter((session) => state === undefined || SessionFields.state(session) === state), project, this.host);
   }
 
   // What Claude names the project by when another has its name: its name and its machine,
