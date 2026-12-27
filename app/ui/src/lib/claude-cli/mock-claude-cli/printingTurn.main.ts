@@ -28,7 +28,7 @@ export class PrintingTurn {
   }
 
   // Whether the turn waits on the app's answer to the request with the ID id.
-  waitsOn(id: string | undefined) {
+  waitsOn(id?: string) {
     return this.waitingOn !== null && this.waitingOn.id === id;
   }
 
