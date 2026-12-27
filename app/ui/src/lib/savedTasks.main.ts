@@ -4,11 +4,8 @@
 // delete (see ListTasksTool, GetTaskTool, SetTaskStatusTool, CreateTaskTool, UpdateTaskTool and
 // DeleteTasksTool in app-mcp-server/). They're read from the saved sessions each time, as you
 // may change a task, or delete it, while Claude works.
-import type { SavedTabs, Task, TaskAuthor, TaskDraft } from './bridge.ts';
+import type { ClaudeTaskDraft, SavedTabs, Task, TaskAuthor } from './bridge.ts';
 import { TaskFields } from './taskFields.ts';
-
-// A task as Claude writes it, with no images.
-type ClaudeTaskDraft = Omit<TaskDraft, 'images'>;
 
 // What changes of a task: each of its fields that does, as it is from then on; and what
 // Claude may change of one besides its status.

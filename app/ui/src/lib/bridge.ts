@@ -40,6 +40,7 @@ export type { Tab } from './interfaces/Tab.ts';
 export type { Task } from './interfaces/Task.ts';
 export type { TaskAuthor } from './interfaces/TaskAuthor.ts';
 export type { TaskImage } from './interfaces/TaskImage.ts';
+export type { ClaudeTaskDraft } from './interfaces/ClaudeTaskDraft.ts';
 export type { TaskDraft } from './interfaces/TaskDraft.ts';
 
 // A tab as it's saved, without whether Claude is working or asking in it, or when it last
