@@ -9,7 +9,7 @@ import type { HostClient } from '../../../../../lib/host-clients/host-client/hos
 import { HostClients } from '../../../../../lib/host-clients/hostClients.main.ts';
 import { MockHosts } from '../../../../../lib/mockHosts.main.ts';
 import { ClaudeSession } from './claudeSession.main.ts';
-import { FileLinks } from '../../fileLinks.main.ts';
+import { FileLinks } from '../../../../../lib/fileLinks.main.ts';
 import { Attachments } from '../../attachments/attachments.main.ts';
 import { ModelPicks } from '../../modelPicks.main.ts';
 import { SessionPermissions } from '../session-permissions/sessionPermissions.main.ts';

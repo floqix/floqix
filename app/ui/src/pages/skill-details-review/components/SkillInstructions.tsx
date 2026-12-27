@@ -1,4 +1,4 @@
-import { ReplyMarkdown } from '@/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown';
+import { ReplyMarkdown } from '@/components/reply-markdown/ReplyMarkdown';
 import type { Skill } from '@/lib/bridge';
 import { SampleSkills } from '../lib/sampleSkills';
 

@@ -55,7 +55,7 @@ All colour comes from the palette in `styles/colors.css`, and nothing else write
 ## Where styles go
 
 - `styles/` holds only the styles the whole app shares: `app.css`, the stylesheet the app loads, `typography.css`, the text styles, `colors.css`, the colours and shadows, and `centreColumn.css`, the column the centre panel's content sits in (see `styles/CLAUDE.md`). Don't put a style that only one component uses there.
-- A style that only one component uses goes in a CSS file named after that component, in the component's own folder beside its `.tsx` file, such as `components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css` next to `ReplyMarkdown.tsx`. `components/CLAUDE.md` says where component folders go.
+- A style that only one component uses goes in a CSS file named after that component, in the component's own folder beside its `.tsx` file, such as `components/reply-markdown/ReplyMarkdown.css` next to `ReplyMarkdown.tsx`. `components/CLAUDE.md` says where component folders go.
 - Import each of these files from `styles/app.css`, not from its component. Tailwind writes out a theme value, such as a text style or a font weight, only when its one build uses it, and it doesn't read a CSS file that is built on its own. So a style file that its component imports itself can quietly lose its sizes and weights.
 - When a second component needs a style from a component's file, move that style into `styles/`.
 - These rules are about CSS files. Tailwind classes written in a component's JSX stay where they are.

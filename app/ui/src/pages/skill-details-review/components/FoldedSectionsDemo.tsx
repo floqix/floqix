@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronRight } from '@mynaui/icons-react';
-import { ReplyMarkdown } from '@/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown';
+import { ReplyMarkdown } from '@/components/reply-markdown/ReplyMarkdown';
 import { SidePanel, SidePanelSection } from '@/components/common/SidePanel';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import type { Skill } from '@/lib/bridge';
