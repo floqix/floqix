@@ -25,7 +25,7 @@ interface OutputTailProps {
 }
 
 export function OutputTail({ tabId, taskId, running, command }: OutputTailProps) {
-  const read = TaskOutputReader.useTaskOutput(tabId, taskId, running);
+  const read = TaskOutputReader.useTaskOutput(tabId, running, taskId);
   const outputRef = useRef<HTMLPreElement | null>(null);
   const text = useMemo(() => (read && read.error === undefined ? TaskOutputText.of(read.output, read.truncated) : ''), [read]);
   const keepAtEnd = KeepAtEnd.useKeepAtEnd(outputRef, text);

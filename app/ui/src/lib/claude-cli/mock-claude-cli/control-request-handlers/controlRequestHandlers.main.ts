@@ -24,7 +24,7 @@ export class ControlRequestHandlers {
     effort: string,
     outputs: Record<string, string>,
     stop: (id: string, cancelQueued: boolean) => void,
-    setMode: (mode: string | undefined) => string,
+    setMode: (mode?: string) => string,
   ) {
     this.handlers = [
       new InterruptControlRequestHandler(stop),

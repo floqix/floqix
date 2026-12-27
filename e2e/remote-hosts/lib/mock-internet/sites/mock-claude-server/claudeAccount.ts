@@ -44,7 +44,7 @@ export class ClaudeAccount {
   }
 
   // Whether authorization, a request's header, has the access token of a sign-in.
-  accepts(authorization: string | undefined) {
+  accepts(authorization?: string) {
     return this.signIns.some((tokens) => authorization === `Bearer ${tokens.access}`);
   }
 

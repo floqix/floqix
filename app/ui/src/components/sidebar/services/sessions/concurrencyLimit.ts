@@ -23,7 +23,7 @@ export class ConcurrencyLimit {
   // Those in line, the next to run first.
   private readonly waiting: Tab[];
 
-  constructor(tabs: Tab[], limit: number | undefined) {
+  constructor(tabs: Tab[], limit?: number) {
     this.limit = limit;
     this.running = tabs.filter(ConcurrencyLimit.isRunning);
     this.waiting = tabs.filter((tab) => tab.waiting).sort(ConcurrencyLimit.inOrder);

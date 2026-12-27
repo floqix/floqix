@@ -270,7 +270,7 @@ export function TextBox({
   const [steerNextRequest, setSteerNextRequest] = useState(0);
   // Whether the box sent a message too lately for Ctrl/Cmd+Enter to steer the next one.
   const recentSend = RecentSend.useRecentSend();
-  const slashCommands = SlashCommandList.useSlashCommandList(tabId, folder, host?.id ?? null, skills);
+  const slashCommands = SlashCommandList.useSlashCommandList(tabId, host?.id ?? null, skills, folder);
   const slashMenu = SlashMenuState.useSlashMenuState();
   const slashListId = useId();
   // What you dictate, which goes in the box once you finish.

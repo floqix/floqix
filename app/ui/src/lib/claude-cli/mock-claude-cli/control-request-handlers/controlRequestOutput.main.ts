@@ -5,7 +5,7 @@ export class ControlRequestOutput {
   readonly response: object | undefined;
   readonly messages: object[];
 
-  constructor(response: object | undefined, messages: object[] = []) {
+  constructor(response?: object, messages: object[] = []) {
     this.response = response;
     this.messages = messages;
   }

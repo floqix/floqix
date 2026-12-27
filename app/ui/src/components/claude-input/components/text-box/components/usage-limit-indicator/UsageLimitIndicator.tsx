@@ -1,6 +1,6 @@
 // Adapted from the reference design's usage-limit indicator; see THIRD_PARTY_NOTICES.md.
 // Modified from the original: reading the limits from claude's own reports (see
-// UsageLimits in src/components/claude-input/lib/tab-claude/usageLimits.main.ts),
+// UsageLimits in src/components/claude-input/lib/tab-claude-manager/tab-claude/usageLimits.main.ts),
 // showing only while Claude Code warns of one, naming it, opening Settings' Usage tab,
 // and leaving out the second slot it keeps for agents that report two windows.
 
@@ -30,7 +30,7 @@ interface UsageLimitIndicatorProps {
 
 export function UsageLimitIndicator({ onOpenUsage }: UsageLimitIndicatorProps) {
   const usage = AccountUsage.usePlanUsage();
-  const { shown, state, label, detail, resets } = UsageWarning.of(usage, Date.now());
+  const { shown, state, label, detail, resets } = UsageWarning.of(Date.now(), usage);
   const full = state === 'reached';
   const Icon = full ? ClockCircle : ChartPie;
 

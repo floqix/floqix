@@ -48,7 +48,7 @@ export class MessageToResend {
   // answer that said Claude wasn't signed in: it keeps when you sent it, and says that
   // Claude is signed in now, with the account's email address when claude names one
   // (account).
-  sentAgain(runId: string, account: string | undefined): ChatMessage[] {
+  sentAgain(runId: string, account?: string): ChatMessage[] {
     const last = this.sent.length - 1;
     const signedIn = account === undefined ? {} : { account };
     const again = this.sent.map((message, index) => ({

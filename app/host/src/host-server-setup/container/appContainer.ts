@@ -25,7 +25,7 @@ export class AppContainer {
 
   // The container's name, from FLOQIX_CONTAINER (text): floqix unless it's given, and one
   // that Docker would take, which its volumes' names start with.
-  static nameOf(text: string | undefined) {
+  static nameOf(text?: string) {
     if (text === undefined || text === '') return 'floqix';
     if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]+$/.test(text)) throw new SetupProblem(`FLOQIX_CONTAINER is ${text}, which isn't a container's name.`);
     return text;

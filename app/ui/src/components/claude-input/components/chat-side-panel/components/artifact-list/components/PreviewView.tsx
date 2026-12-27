@@ -11,7 +11,7 @@ import { PreviewFrame } from './PreviewFrame';
 
 // What the view says in place of a page it can't show (page), of the file it reads
 // (shown, as the view names it), on host when the chat works on one.
-function unshownNote(page: PreviewPage | undefined, shown: string, host: Host | undefined) {
+function unshownNote(shown: string, page?: PreviewPage, host?: Host) {
   if (page?.unavailable === 'not-found') return `Can't find ${shown}: Claude may have moved or deleted it.`;
   if (page?.unavailable === 'too-big') return `${shown} is over 20 MB, too big to show here.${host ? '' : ' Open it in your browser instead.'}`;
   if (page?.unavailable === 'not-a-page') return `${shown} isn't a page: its name doesn't end in .html or .htm.`;
@@ -48,13 +48,13 @@ interface PreviewViewProps {
 }
 
 export function PreviewView({ preview, folder, host, shown, backArrow, onBack }: PreviewViewProps) {
-  const reader = PreviewPageReader.usePreviewPageReader(preview.file, host, preview.editedAt ?? preview.reportedAt, shown);
+  const reader = PreviewPageReader.usePreviewPageReader(preview.file, preview.editedAt ?? preview.reportedAt, shown, host);
   const hostStatuses = HostStatuses.useHostStatuses();
   const unreachable = host !== undefined && hostStatuses.statusOf(host.id) !== 'connected';
   const page = reader.page();
   const title = preview.title ?? PreviewFiles.nameOf(preview.file);
   const file = PreviewFiles.fromFolder(preview.file, folder);
-  const note = unshownNote(page, file, host);
+  const note = unshownNote(file, page, host);
 
   function handleBack() {
     onBack();

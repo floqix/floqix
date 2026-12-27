@@ -9,7 +9,7 @@ test('every step waits while there is no host yet', () => {
   const state = undefined;
 
   // When
-  const states = InstallSteps.of(state, false).map((step) => step.state);
+  const states = InstallSteps.of(false, state).map((step) => step.state);
 
   // Then
   assert.deepEqual(states, ['pending', 'pending', 'pending', 'pending']);
@@ -20,7 +20,7 @@ test('looks for Claude Code first', () => {
   const state = { step: 'checking' } as const;
 
   // When
-  const states = InstallSteps.of(state, false).map((step) => step.state);
+  const states = InstallSteps.of(false, state).map((step) => step.state);
 
   // Then
   assert.deepEqual(states, ['running', 'pending', 'pending', 'pending']);
@@ -31,7 +31,7 @@ test('Claude Code that is there already is the only step, found', () => {
   const state = { step: 'signed-out' } as const;
 
   // When
-  const steps = InstallSteps.of(state, false);
+  const steps = InstallSteps.of(false, state);
 
   // Then
   assert.deepEqual(steps, [{ id: 'look', command: 'claude auth status', state: 'found', title: 'Claude Code is already installed' }]);
@@ -43,7 +43,7 @@ test("the look for Claude Code fails when claude there couldn't answer, saying w
   const state = { step: 'signed-out', problem, unanswered: true } as const;
 
   // When
-  const [look] = InstallSteps.of(state, false);
+  const [look] = InstallSteps.of(false, state);
 
   // Then
   assert.deepEqual(look, { id: 'look', command: 'claude auth status', state: 'failed', title: "Couldn't ask claude there whether it's signed in: it said nothing" });
@@ -54,7 +54,7 @@ test("nothing is installed yet where claude couldn't answer", () => {
   const state = { step: 'signed-out', problem: "Couldn't ask claude there whether it's signed in: it said nothing.", unanswered: true } as const;
 
   // When
-  const installed = InstallSteps.installed(InstallSteps.of(state, false));
+  const installed = InstallSteps.installed(InstallSteps.of(false, state));
 
   // Then
   assert.equal(installed, false);
@@ -65,7 +65,7 @@ test("a sign-in that failed leaves Claude Code found, as it's claude that said w
   const state = { step: 'signed-out', problem: 'The sign-in ended before you finished it.' } as const;
 
   // When
-  const states = InstallSteps.of(state, false).map((step) => step.state);
+  const states = InstallSteps.of(false, state).map((step) => step.state);
 
   // Then
   assert.deepEqual(states, ['found']);
@@ -76,7 +76,7 @@ test('each stage the installer reaches ticks off the ones before it', () => {
   const state = { step: 'installing', stage: 'claude-code' } as const;
 
   // When
-  const states = InstallSteps.of(state, true).map((step) => step.state);
+  const states = InstallSteps.of(true, state).map((step) => step.state);
 
   // Then
   assert.deepEqual(states, ['done', 'done', 'running', 'pending']);
@@ -87,7 +87,7 @@ test('an install that fails fails at the stage it reached, saying why', () => {
   const state = { step: 'not-installed', problem: "Couldn't install Claude Code there: Checksum verification failed.", failedAt: 'claude-code' } as const;
 
   // When
-  const failed = InstallSteps.of(state, true).find((step) => step.state === 'failed');
+  const failed = InstallSteps.of(true, state).find((step) => step.state === 'failed');
 
   // Then
   assert.deepEqual(failed, { id: 'claude-code', command: undefined, state: 'failed', title: "Couldn't install Claude Code there: Checksum verification failed" });
@@ -98,7 +98,7 @@ test('an install seen to finish stays done while claude is asked whether it is s
   const state = { step: 'checking' } as const;
 
   // When
-  const installed = InstallSteps.installed(InstallSteps.of(state, true));
+  const installed = InstallSteps.installed(InstallSteps.of(true, state));
 
   // Then
   assert.equal(installed, true);

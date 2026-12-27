@@ -75,7 +75,7 @@ export class BusEventReadings {
 
   // Lists 100 more, or as many as there are.
   showOlder() {
-    this.list(this.view.reading, this.view.listed.length + BusEventReadings.STEP);
+    this.list(this.view.listed.length + BusEventReadings.STEP, this.view.reading);
   }
 
   // Reads the events now, and again a second after each answer, until the function this gives is
@@ -107,11 +107,11 @@ export class BusEventReadings {
     if (!reading) return;
     const oldest = this.view.listed.at(-1)?.id;
     const downToOldest = reading.events.findIndex(({ id }) => id === oldest) + 1;
-    this.list(reading, Math.max(this.wanted, downToOldest));
+    this.list(Math.max(this.wanted, downToOldest), reading);
   }
 
   // Lists the first wanted of the events in reading.
-  private list(reading: BusEventsReading | undefined, wanted: number) {
+  private list(wanted: number, reading?: BusEventsReading) {
     this.wanted = wanted;
     this.change({ reading, listed: reading?.events.slice(0, wanted) ?? [] });
   }

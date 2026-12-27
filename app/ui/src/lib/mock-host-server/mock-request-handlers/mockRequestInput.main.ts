@@ -12,7 +12,7 @@ export class MockRequestInput {
   readonly params: MockRequest['params'];
   readonly claude: MockHostClaude | undefined;
 
-  constructor(method: string, params: MockRequest['params'], claude: MockHostClaude | undefined) {
+  constructor(method: string, params: MockRequest['params'], claude?: MockHostClaude) {
     this.method = method;
     this.params = params;
     this.claude = claude;

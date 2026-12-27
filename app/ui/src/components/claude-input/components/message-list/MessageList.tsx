@@ -93,7 +93,7 @@ interface MessageListProps {
   onRollback?: (index: number) => void;
   onFork?: (index: number) => Promise<ForkResult | undefined>;
   onOpenCommand?: (id: string) => void;
-  onSendAgain?: (account: string | undefined) => void;
+  onSendAgain?: (account?: string) => void;
 }
 
 export function MessageList({

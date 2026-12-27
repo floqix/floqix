@@ -15,7 +15,7 @@ export class ControlAnswers {
 
   // Refuses claude's request with the ID id, of a kind (subtype) the app doesn't answer, as the
   // Claude Agent SDK refuses one it doesn't know, so claude doesn't wait on it for ever.
-  refuse(id: string, subtype: string | undefined) {
+  refuse(id: string, subtype?: string) {
     const error = `The app doesn't answer ${subtype ?? 'such'} requests.`;
     this.write({ type: 'control_response', response: { subtype: 'error', request_id: id, error } });
   }

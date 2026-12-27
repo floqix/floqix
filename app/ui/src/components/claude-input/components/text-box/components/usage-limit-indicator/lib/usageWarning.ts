@@ -1,6 +1,6 @@
 // Adapted from the reference design's usage-limit indicator; see THIRD_PARTY_NOTICES.md.
 // Modified from the original: reading the limits from claude's own reports (see
-// UsageLimits in src/components/claude-input/lib/tab-claude/usageLimits.main.ts),
+// UsageLimits in src/components/claude-input/lib/tab-claude-manager/tab-claude/usageLimits.main.ts),
 // showing only while Claude Code warns of one, naming it, and leaving out the second slot
 // it keeps for agents that report two windows.
 //
@@ -29,8 +29,8 @@ export class UsageWarning {
   // state; its heading (label), such as "Approaching your weekly limit"; its detail, such
   // as "84% used · resets in 1d 22h"; and how long until the limit resets (resets), when
   // claude said when it does.
-  static of(usage: PlanUsage | undefined, now: number): IndicatorWords {
-    const limit = UsageWarning.warnedOf(usage, now);
+  static of(now: number, usage?: PlanUsage): IndicatorWords {
+    const limit = UsageWarning.warnedOf(now, usage);
     if (!limit) return UsageWarning.NONE;
     const resets = limit.resetsAt ? PlanLimitWords.timeLeft(limit.resetsAt, now) : undefined;
     const label = UsageWarning.labelOf(limit);
@@ -40,7 +40,7 @@ export class UsageWarning {
 
   // Of a reading's limits that haven't reset by now, the one Claude Code warns of that's
   // most pressing, and of two as pressing, the one that resets later.
-  private static warnedOf(usage: PlanUsage | undefined, now: number) {
+  private static warnedOf(now: number, usage?: PlanUsage) {
     const warned = (usage?.limits ?? []).filter((limit) => limit.state !== 'normal' && !(limit.resetsAt && limit.resetsAt <= now));
     if (warned.length === 0) return undefined;
     return warned.reduce((most, limit) => (UsageWarning.morePressing(limit, most) ? limit : most));

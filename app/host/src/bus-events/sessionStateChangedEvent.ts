@@ -23,7 +23,7 @@ export class SessionStateChangedEvent extends BusEvent {
   // first that a claude says.
   readonly previousState: SessionState | undefined;
 
-  constructor(process: string, sessionId: string, state: SessionState, previousState: SessionState | undefined) {
+  constructor(process: string, sessionId: string, state: SessionState, previousState?: SessionState) {
     super();
     this.process = process;
     this.sessionId = sessionId;

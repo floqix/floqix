@@ -74,7 +74,7 @@ export function QueuedRow({
     <div
       ref={setNodeRef}
       data-dragging={isDragging || undefined}
-      style={QueueReorder.rowStyle(transform?.y, transition, isDragging)}
+      style={QueueReorder.rowStyle(isDragging, transform?.y, transition)}
       className={`w-full min-w-0 overflow-hidden bg-card ${isDragging ? 'relative z-10 cursor-grabbing opacity-60' : ''}`}
     >
       <div className="flex h-10 w-full min-w-0 items-center gap-2.5 overflow-hidden px-3">
