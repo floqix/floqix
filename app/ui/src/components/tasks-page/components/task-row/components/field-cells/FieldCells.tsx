@@ -4,6 +4,7 @@ import { PriorityIcon } from '@/components/tasks-page/components/PriorityIcon';
 import { PriorityMenu } from '@/components/tasks-page/components/PriorityMenu';
 import { ProjectMenu } from '@/components/tasks-page/components/ProjectMenu';
 import type { Project, Task } from '@/lib/bridge';
+import { TaskPriorities } from '@/lib/task-priority/taskPriorities';
 import { TaskFields } from '@/lib/taskFields';
 import { StatusCell } from './components/StatusCell';
 
@@ -32,17 +33,17 @@ export const FieldCells = memo(function FieldCells({ task, toDoNote, projects, o
   const displayId = TaskFields.displayId(task);
   const projectName = TaskFields.projectName(task.projectId, projects);
   const ProjectIcon = projects.some((project) => project.id === task.projectId) ? Folder : FolderOff;
-  const priorityLabel = TaskFields.priorityLabel(task.priority);
+  const priority = TaskPriorities.of(task.priority);
 
   function handleProjectChange(projectId: number | null) {
     onChange([task.id], { projectId });
   }
 
-  function handleStatusChange(status: Task['status']) {
+  function handleStatusChange(status: string) {
     onChange([task.id], { status });
   }
 
-  function handlePriorityChange(priority: Task['priority']) {
+  function handlePriorityChange(priority: string) {
     onChange([task.id], { priority });
   }
 
@@ -61,9 +62,9 @@ export const FieldCells = memo(function FieldCells({ task, toDoNote, projects, o
       </td>
       <td className="@max-[30rem]:invisible">
         <div className="@container">
-          <PriorityMenu label={`Priority of ${displayId}: ${priorityLabel}`} priority={task.priority} onChange={handlePriorityChange}>
-            <PriorityIcon priority={task.priority} />
-            <span className="truncate @max-[4.5rem]:hidden">{priorityLabel}</span>
+          <PriorityMenu label={`Priority of ${displayId}: ${priority.label}`} priority={task.priority} onChange={handlePriorityChange}>
+            <PriorityIcon priority={priority} />
+            <span className="truncate @max-[4.5rem]:hidden">{priority.label}</span>
           </PriorityMenu>
         </div>
       </td>

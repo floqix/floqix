@@ -9,6 +9,8 @@ import { ImageKinds } from '../imageKinds.main.ts';
 import type { SavedTasks } from '../savedTasks.main.ts';
 import type { SessionTask } from '../sessionTask.main.ts';
 import { TaskFields } from '../taskFields.ts';
+import { TaskPriorities } from '../task-priority/taskPriorities.ts';
+import { TaskStatuses } from '../task-status/taskStatuses.ts';
 import type { AppMcpTool } from './interfaces/AppMcpTool.main.ts';
 import { SessionFields } from './sessionFields.main.ts';
 import { TaskFinder } from './taskFinder.main.ts';
@@ -52,8 +54,8 @@ export class GetTaskTool implements AppMcpTool {
     const claudesPart = TaskFields.claudesPart(task);
     const fields = [
       TaskFields.idAndName(task),
-      `Status: ${TaskFields.statusLabel(task.status)}`,
-      `Priority: ${TaskFields.priorityLabel(task.priority)}`,
+      `Status: ${TaskStatuses.of(task.status).label}`,
+      `Priority: ${TaskPriorities.of(task.priority).label}`,
       `Project: ${TaskFields.projectName(task.projectId, this.tasks.projects())}`,
       ...(claudesPart ? [`${claudesPart.did === 'created' ? 'Created' : 'Changed'} by: Claude in ${SessionFields.idAndTitle({ id: claudesPart.author.tabId, title: claudesPart.author.title })}`] : []),
     ];

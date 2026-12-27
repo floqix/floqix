@@ -11,6 +11,7 @@ import type { Task } from '../../bridge.ts';
 import type { ClaudeTaskChanges, SavedTasks } from '../../savedTasks.main.ts';
 import type { SessionTask } from '../../sessionTask.main.ts';
 import { TaskFields } from '../../taskFields.ts';
+import { TaskPriorities } from '../../task-priority/taskPriorities.ts';
 import { DeleteTasksTool } from '../delete-tasks-tool/deleteTasksTool.main.ts';
 import { GetTaskTool } from '../getTaskTool.main.ts';
 import type { AppMcpTool } from '../interfaces/AppMcpTool.main.ts';
@@ -92,7 +93,7 @@ export class UpdateTaskTool implements AppMcpTool {
     const description = task.description.trim();
     return [
       ...(changes.name === undefined ? [] : [`Name: ${task.name.trim() || 'none'}`]),
-      ...(changes.priority === undefined ? [] : [`Priority: ${TaskFields.priorityLabel(task.priority)}`]),
+      ...(changes.priority === undefined ? [] : [`Priority: ${TaskPriorities.of(task.priority).label}`]),
       ...(changes.projectId === undefined ? [] : [`Project: ${TaskFields.projectName(task.projectId, this.tasks.projects())}`]),
       ...(changes.description === undefined ? [] : [description ? `Description:\n${description}` : 'Description: none']),
     ].join('\n');

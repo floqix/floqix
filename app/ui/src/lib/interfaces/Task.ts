@@ -19,15 +19,20 @@ import type { TaskImage } from './TaskImage.ts';
 // sets it as it works (see SetTaskStatusTool in src/lib/app-mcp-server/), and the app moves
 // it on as the session does (see TaskProgress in src/components/sidebar/services/sessions/). sessionDeleted
 // is true once you've deleted the session that worked on it, which leaves the status as it
-// was, until Claude starts on it in another (see DeletedSessions, in the same folder).
+// was, until Claude starts on it in another (see DeletedSessions, in the same folder). Its
+// priority is urgent, high, medium, low or none.
+//
+// A task is saved, and sent between the page and the main process, as plain data, so its
+// status and its priority are kept as that text, and what reads one turns it into its class
+// (see TaskStatuses in src/lib/task-status/ and TaskPriorities in src/lib/task-priority/).
 export interface Task {
   id: number;
   name: string;
   description: string;
   images?: TaskImage[];
   projectId: number | null;
-  status: 'none' | 'todo' | 'doing' | 'blocked' | 'input' | 'review' | 'done';
-  priority: 'urgent' | 'high' | 'medium' | 'low' | 'none';
+  status: string;
+  priority: string;
   createdAt: number;
   createdBy?: TaskAuthor;
   changedBy?: TaskAuthor;

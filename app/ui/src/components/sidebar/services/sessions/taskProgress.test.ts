@@ -3,11 +3,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Tab, Task } from '../../../../lib/bridge.ts';
-import { TaskFields } from '../../../../lib/taskFields.ts';
+import { TaskStatuses } from '../../../../lib/task-status/taskStatuses.ts';
 import { TaskProgress, type TaskEvent } from './taskProgress.ts';
 
 // A task at each status, in the order the status menu has them, and a session on each.
-const TASKS = TaskFields.STATUSES.map(({ value }, index): Task => ({ id: index + 1, name: value, description: '', projectId: null, status: value, priority: 'none', createdAt: 0 }));
+const TASKS = TaskStatuses.ALL.map(({ text }, index): Task => ({ id: index + 1, name: text, description: '', projectId: null, status: text, priority: 'none', createdAt: 0 }));
 const TABS = TASKS.map((task): Tab => ({ id: task.id + 100, title: task.name, projectId: null, taskId: task.id }));
 
 // Where event leaves a task at each status, for those it moves.

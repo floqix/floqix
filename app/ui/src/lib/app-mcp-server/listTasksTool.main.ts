@@ -5,6 +5,8 @@
 // finds the ID to read that one with (see GetTaskTool).
 import type { SavedTasks } from '../savedTasks.main.ts';
 import { TaskFields } from '../taskFields.ts';
+import { TaskPriorities } from '../task-priority/taskPriorities.ts';
+import { TaskStatuses } from '../task-status/taskStatuses.ts';
 import type { AppMcpTool } from './interfaces/AppMcpTool.main.ts';
 
 export class ListTasksTool implements AppMcpTool {
@@ -49,8 +51,8 @@ export class ListTasksTool implements AppMcpTool {
     const lines = tasks.map((task) =>
       [
         TaskFields.idAndName(task),
-        TaskFields.statusLabel(task.status),
-        TaskFields.priorityLabel(task.priority),
+        TaskStatuses.of(task.status).label,
+        TaskPriorities.of(task.priority).label,
         TaskFields.projectName(task.projectId, projects),
       ].join(' | '),
     );

@@ -3,11 +3,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Tab, Task } from '../../../../lib/bridge.ts';
-import { TaskFields } from '../../../../lib/taskFields.ts';
+import { TaskStatuses } from '../../../../lib/task-status/taskStatuses.ts';
 import { DeletedSessions } from './deletedSessions.ts';
 
 // A task at each status, in the order the status menu has them, and a session on each.
-const TASKS = TaskFields.STATUSES.map(({ value }, index): Task => ({ id: index + 1, name: value, description: '', projectId: null, status: value, priority: 'none', createdAt: 0 }));
+const TASKS = TaskStatuses.ALL.map(({ text }, index): Task => ({ id: index + 1, name: text, description: '', projectId: null, status: text, priority: 'none', createdAt: 0 }));
 const TABS = TASKS.map((task): Tab => ({ id: task.id + 100, title: task.name, projectId: null, taskId: task.id }));
 
 test("deleting a task's session leaves the task's status as it was, whichever it is", () => {

@@ -3,11 +3,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Task } from '../../../lib/bridge.ts';
-import { TaskFields } from '../../../lib/taskFields.ts';
+import { TaskStatuses } from '../../../lib/task-status/taskStatuses.ts';
 import { StatusFilter } from './statusFilter.ts';
 
 // A task at each status, in the order the menu lists them, whose ID is its position there.
-const TASKS = TaskFields.STATUSES.map(({ value }, index): Task => ({ id: index + 1, name: value, description: '', projectId: null, status: value, priority: 'none', createdAt: 0 }));
+const TASKS = TaskStatuses.ALL.map(({ text }, index): Task => ({ id: index + 1, name: text, description: '', projectId: null, status: text, priority: 'none', createdAt: 0 }));
 
 const statuses = (tasks: Task[]) => tasks.map((task) => task.status);
 

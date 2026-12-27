@@ -1,31 +1,14 @@
 import type { Project, Task, TaskAuthor } from './bridge.ts';
 
-// How a task's fields read, on the Tasks page and to Claude: its ID, its status and its
-// priority, each listed in the order its menu has them, the name of its project, the day it
-// was created, Claude's part in what it says, and whether a session is still to pick it up.
+// How a task's fields read, on the Tasks page and to Claude: its ID, the name of its project,
+// the day it was created, Claude's part in what it says, and whether a session is still to
+// pick it up. Its status and its priority read as their classes say (see TaskStatuses and
+// TaskPriorities).
 // Node runs it too, for the main process and the tests, and finds our files by their paths,
 // with .ts.
 export class TaskFields {
   // The longest name a task takes, in characters, as long as a session's.
   static readonly MAX_NAME = 100;
-
-  static readonly STATUSES: { value: Task['status']; label: string }[] = [
-    { value: 'none', label: 'No status' },
-    { value: 'todo', label: 'To do' },
-    { value: 'doing', label: 'In progress' },
-    { value: 'blocked', label: 'Blocked' },
-    { value: 'input', label: 'User input' },
-    { value: 'review', label: 'Review' },
-    { value: 'done', label: 'Done' },
-  ];
-
-  static readonly PRIORITIES: { value: Task['priority']; label: string }[] = [
-    { value: 'urgent', label: 'Urgent' },
-    { value: 'high', label: 'High' },
-    { value: 'medium', label: 'Medium' },
-    { value: 'low', label: 'Low' },
-    { value: 'none', label: 'No priority' },
-  ];
 
   // A day as a row says it, in the system's way of writing it: "Dec 18" this year, and
   // "Dec 18, 2025" before.
@@ -41,14 +24,6 @@ export class TaskFields {
   // tomatoes", or "T-12: New task" for one without a name.
   static idAndName(task: Task) {
     return `${TaskFields.displayId(task)}: ${task.name.trim() || 'New task'}`;
-  }
-
-  static statusLabel(status: Task['status']) {
-    return TaskFields.STATUSES.find((each) => each.value === status)?.label ?? '';
-  }
-
-  static priorityLabel(priority: Task['priority']) {
-    return TaskFields.PRIORITIES.find((each) => each.value === priority)?.label ?? '';
   }
 
   // The name of the project whose ID is projectId, among projects, or "No project" for none.

@@ -106,7 +106,7 @@ export class SavedTasks {
   }
 
   // Sets the status of task, for the Tasks page to show.
-  setStatus(task: Task, status: Task['status']) {
+  setStatus(task: Task, status: string) {
     if (task.status !== status) this.saveChanges(task.id, { status });
   }
 

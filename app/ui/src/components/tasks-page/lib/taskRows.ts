@@ -1,5 +1,7 @@
 import type { Project, Tab, Task } from '../../../lib/bridge.ts';
 import { SessionStates, type SessionState } from '../../../lib/sessionStates.ts';
+import { TaskPriorities } from '../../../lib/task-priority/taskPriorities.ts';
+import { TaskStatuses } from '../../../lib/task-status/taskStatuses.ts';
 import { TaskFields } from '../../../lib/taskFields.ts';
 
 // A column the Tasks page's table sorts by.
@@ -53,8 +55,8 @@ export class TaskRows {
   // them in one group.
   static grouped(tasks: Task[], grouping: Grouping, projects: Project[]): TaskGroup[] {
     if (grouping === 'status') {
-      return TaskFields.STATUSES.map(
-        ({ value }): TaskGroup => ({ key: value, by: 'status', status: value, tasks: tasks.filter((task) => task.status === value) }),
+      return TaskStatuses.ALL.map(
+        ({ text }): TaskGroup => ({ key: text, by: 'status', status: text, tasks: tasks.filter((task) => task.status === text) }),
       ).filter((group) => group.tasks.length > 0);
     }
     if (grouping === 'project') {
@@ -96,9 +98,9 @@ export class TaskRows {
         return TaskFields.projectName(first, projects).localeCompare(TaskFields.projectName(second, projects));
       }
       case 'status':
-        return TaskRows.place(TaskFields.STATUSES, a.status) - TaskRows.place(TaskFields.STATUSES, b.status);
+        return TaskStatuses.ALL.indexOf(TaskStatuses.of(a.status)) - TaskStatuses.ALL.indexOf(TaskStatuses.of(b.status));
       case 'priority':
-        return TaskRows.place(TaskFields.PRIORITIES, a.priority) - TaskRows.place(TaskFields.PRIORITIES, b.priority);
+        return TaskPriorities.ALL.indexOf(TaskPriorities.of(a.priority)) - TaskPriorities.ALL.indexOf(TaskPriorities.of(b.priority));
       case 'session':
         return TaskRows.sessionPlace(a, sessionOf) - TaskRows.sessionPlace(b, sessionOf);
     }
@@ -111,11 +113,6 @@ export class TaskRows {
     const session = sessionOf(task);
     if (session) return TaskRows.SESSION_STATES.indexOf(SessionStates.of(session));
     return TaskRows.SESSION_STATES.length + (task.sessionDeleted ? 0 : 1);
-  }
-
-  // Where value comes in options, as its menu lists them.
-  private static place<V>(options: { value: V }[], value: V) {
-    return options.findIndex((each) => each.value === value);
   }
 
   // The ID of the project a task is for, among projects, or null for none.
