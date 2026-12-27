@@ -8,7 +8,8 @@
 // starting until started has. An image that didn't download isn't there from before either.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { ContainerImage } from '../../../../../lib/containerImage.ts';
-import type { ContainerState } from '../../../../../lib/docker/docker.main.ts';
+import type { ContainerState } from '../../../../../lib/container-state/containerState.main.ts';
+import { ContainerStates } from '../../../../../lib/container-state/containerStates.main.ts';
 import { HostLine } from '../../../../../lib/hostLine.ts';
 import type { PullLine } from '../../../../../lib/interfaces/PullLine.main.ts';
 import { MockEvents } from '../../../../../lib/mockEvents.main.ts';
@@ -39,7 +40,7 @@ export class MockDocker {
   async find(signal: AbortSignal): Promise<ContainerState> {
     await sleep(MockDocker.LOOK_MS, undefined, { signal });
     if (!MockEvents.hasHappened('docker-running', Date.now(), 0)) throw new Error('error during connect: Docker is a mock, which a test has yet to start.');
-    return MockHosts.has(HostLine.LOCAL_MACHINE) ? 'running' : 'missing';
+    return MockHosts.has(HostLine.LOCAL_MACHINE) ? ContainerStates.RUNNING : ContainerStates.MISSING;
   }
 
   // Says how much has come at least once, even when a test has had it all come from the
