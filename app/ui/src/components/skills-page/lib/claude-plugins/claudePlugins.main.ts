@@ -12,7 +12,7 @@ import { PluginChanges } from './pluginChanges.main.ts';
 export abstract class ClaudePlugins {
   // The check of the plugins under way, which a page that asks meanwhile shares, rather
   // than having Claude Code asked again.
-  private underWay: Promise<PluginCheck> | undefined;
+  private underWay?: Promise<PluginCheck>;
 
   // Which plugins are installed, and whether each is enabled, as the page lists them (see
   // InstalledPlugins).

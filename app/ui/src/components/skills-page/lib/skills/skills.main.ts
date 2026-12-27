@@ -51,7 +51,7 @@ export class Skills {
 
   // The skills in the .claude/skills of each of projects, read on the host it's on, or here.
   static inProjects(projects: Project[]): Promise<Skill[]> {
-    return ProjectSkillsReader.read(projects, (hostId) => HostClients.of(hostId));
+    return ProjectSkillsReader.read(projects, (hostId) => HostClients.of(hostId) ?? {});
   }
 
   // The skills in folder, and in the folders in it, to add to your list.

@@ -3,10 +3,14 @@ import { PanelRight } from '@mynaui/icons-react';
 import { LineCounts } from '@/components/claude-input/components/LineCounts';
 import { PermissionButtons } from '@/components/claude-input/components/permission-buttons/PermissionButtons';
 import { ProposedDiff } from '@/components/claude-input/components/proposed-diff/ProposedDiff';
+import { PromptDiffPlace } from '@/components/claude-input/components/proposed-diff/lib/diff-place/promptDiffPlace';
 import { StopKeys } from '@/components/claude-input/lib/stopKeys';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import type { PermissionRequest } from '@/lib/bridge';
 import { PermissionPromptFocus } from '../../lib/permissionPromptFocus';
+
+// Where the prompt shows a change (see ProposedDiff).
+const IN_PROMPT = new PromptDiffPlace();
 
 // What Claude waits on you to allow or deny before it goes on (request; see
 // PermissionRequest in src/lib/bridge.ts), shown in the text box's place.
@@ -45,7 +49,7 @@ interface PermissionPromptProps {
   request: PermissionRequest;
   more: number;
   answering: boolean;
-  error: string | undefined;
+  error?: string;
   diffOpen: boolean;
   onDiffToggle: () => void;
   onAnswer: (decision: string) => void;
@@ -90,7 +94,7 @@ export function PermissionPrompt({ request, more, answering, error, diffOpen, on
       {reason && <p className="mt-0.5 text-small-relaxed break-words text-chat-muted">{reason}</p>}
       {change && !(hasDiff && diffOpen) && (
         <div className="mt-2">
-          <ProposedDiff change={change} place="prompt" waiting />
+          <ProposedDiff change={change} place={IN_PROMPT} waiting />
         </div>
       )}
       {!change && subject && (

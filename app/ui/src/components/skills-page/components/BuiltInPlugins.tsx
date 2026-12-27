@@ -18,7 +18,7 @@ import { PluginWords } from '@/components/skills-page/lib/pluginWords';
 interface BuiltInPluginsProps {
   plugins: Plugin[];
   open: boolean;
-  selectedId: string | undefined;
+  selectedId?: string;
   onOpenChange: (open: boolean) => void;
   onSelect: (plugin: Plugin) => void;
 }

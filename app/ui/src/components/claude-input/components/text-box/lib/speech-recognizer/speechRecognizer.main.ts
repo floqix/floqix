@@ -18,5 +18,5 @@ export abstract class SpeechRecognizer {
   abstract prepare(): void;
 
   // What's said in samples, at 16,000 a second and 30 seconds at most, or '' when nothing is.
-  abstract transcribe(samples: Float32Array): Promise<Transcription> | Transcription;
+  abstract transcribe(samples: Float32Array): Promise<Transcription>;
 }

@@ -13,16 +13,19 @@ import type { ClaudeSettings, ModelChoice } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 
 export class ClaudeModels {
+  // Nothing, which the context holds outside renderer.tsx (see Context).
+  private static readonly OUTSIDE: { models?: ClaudeModels } = {};
+
   // Hands the one ClaudeModels down from renderer.tsx to every part of the page. It holds
-  // null outside it, where there's none.
-  static readonly Context = createContext<ClaudeModels | null>(null);
+  // nothing (undefined) outside it, where there's none.
+  static readonly Context = createContext(ClaudeModels.OUTSIDE.models);
 
   // claude's own name for its default model, which the pickers' Default stands for in
   // place of it (see current).
   private static readonly CLAUDE_DEFAULT = 'default';
 
   // What Claude Code's settings give, as claude last said, and the models it offers.
-  private claudeSettings: ClaudeSettings | undefined;
+  private claudeSettings?: ClaudeSettings;
   private choices: ModelChoice[] = [];
   // Whether claude has been asked yet (see ask).
   private asked = false;

@@ -40,9 +40,9 @@ export class SkillFinder {
       found.push(...results.flatMap((result) => result.skills));
       if (searchLimit.leftFoldersOut()) break;
     }
-    const kept = found.filter((folder) => SkillFinder.leftOutAs(root, folder) === undefined);
-    const otherTools = found.filter((folder) => SkillFinder.leftOutAs(root, folder) === 'otherTools').length;
-    const tests = found.filter((folder) => SkillFinder.leftOutAs(root, folder) === 'tests').length;
+    const kept = found.filter((folder) => !SkillFinder.isTestData(root, folder) && !SkillFinder.isForOtherTool(root, folder));
+    const otherTools = found.filter((folder) => SkillFinder.isForOtherTool(root, folder)).length;
+    const tests = found.filter((folder) => SkillFinder.isTestData(root, folder)).length;
     const skills = await SkillFinder.mapLimited(kept, SkillFinder.AT_ONCE, async (folder): Promise<FoundSkill> => ({
       ...(await SkillFolders.readSkill(folder, personal)),
       relativePath: path.relative(root, folder) || path.basename(folder),
@@ -57,14 +57,18 @@ export class SkillFinder {
     return path.relative(root, folder).split(path.sep).slice(0, -1);
   }
 
-  // Why a search of root leaves out the skill folder in it (folder): as tests' data, when a
-  // folder above it is a test folder ('tests'), or as made for another tool, when one is a
-  // hidden folder other than .claude ('otherTools'). Undefined when the search keeps it.
-  private static leftOutAs(root: string, folder: string): 'tests' | 'otherTools' | undefined {
-    const above = SkillFinder.foldersAbove(root, folder);
-    if (above.some((name) => SkillFinder.TEST_FOLDERS.has(name.toLowerCase()))) return 'tests';
-    if (above.some((name) => name.startsWith('.') && name !== '.claude')) return 'otherTools';
-    return undefined;
+  // Whether a search of root leaves out the skill folder in it (folder) as tests' data: a
+  // folder above it is a test folder.
+  private static isTestData(root: string, folder: string) {
+    return SkillFinder.foldersAbove(root, folder).some((name) => SkillFinder.TEST_FOLDERS.has(name.toLowerCase()));
+  }
+
+  // Whether a search of root leaves out the skill folder in it (folder) as made for another
+  // tool: a folder above it is a hidden folder other than .claude, and none is a test
+  // folder, which makes it tests' data instead.
+  private static isForOtherTool(root: string, folder: string) {
+    if (SkillFinder.isTestData(root, folder)) return false;
+    return SkillFinder.foldersAbove(root, folder).some((name) => name.startsWith('.') && name !== '.claude');
   }
 
   // Whether a folder with a SKILL.md in it is a skill: not when its name or its parent's

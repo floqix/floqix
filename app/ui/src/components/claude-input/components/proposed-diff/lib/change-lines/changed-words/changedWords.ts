@@ -1,5 +1,6 @@
 // The words that changed in lines that Claude rewrites, so that a word or two in a long line can be
 // found without comparing the two lines by eye.
+import { ChangeLineKinds } from '../../change-line-kind/changeLineKinds.ts';
 import type { ChangeLine } from '../../interfaces/ChangeLine.ts';
 import { LineComparison } from './lineComparison.ts';
 import { LineWords } from './lineWords.ts';
@@ -16,8 +17,8 @@ export class ChangedWords {
   // the one that the removed line before it became. Any other stays as it is, as all of it is gone,
   // or new.
   static marked(place: ChangeLine[]): ChangeLine[] {
-    const removed = place.filter(({ kind }) => kind === 'remove');
-    const added = place.filter(({ kind }) => kind === 'add');
+    const removed = place.filter(({ kind }) => kind === ChangeLineKinds.REMOVED);
+    const added = place.filter(({ kind }) => kind === ChangeLineKinds.ADDED);
     const pairs = removed.length * added.length;
     if (pairs === 0 || pairs > ChangedWords.MOST_PAIRS) return place;
 

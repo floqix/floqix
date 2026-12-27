@@ -34,7 +34,7 @@ export function ProjectFolderField({ folder, host, problem, inputRef, onChange, 
   }
 
   async function handleBrowse() {
-    const chosen = await window.projects.chooseFolder(folder);
+    const { folder: chosen } = await window.projects.chooseFolder(folder);
     if (!chosen) return;
     onChange(chosen);
     onBrowse?.(chosen);

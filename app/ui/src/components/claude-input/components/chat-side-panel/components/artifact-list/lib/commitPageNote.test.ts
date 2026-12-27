@@ -7,16 +7,15 @@ import { CommitPageNote } from './commitPageNote.ts';
 
 test('a commit with a page has no note, and one without says why', () => {
   // Given
-  const pages: (CommitPage | undefined)[] = [
+  const pages: CommitPage[] = [
     { url: 'https://github.com/acme/webapp/commit/3f2a9c1', onGitHub: true },
     { unavailable: 'not-pushed' },
     { unavailable: 'no-remote' },
     { unavailable: 'not-found' },
-    undefined,
   ];
 
   // When
-  const notes = pages.map((page) => CommitPageNote.of(page, undefined));
+  const notes = [...pages.map((page) => CommitPageNote.of(page)), CommitPageNote.of()];
 
   // Then
   assert.deepEqual(notes, [undefined, 'Not pushed yet', 'No remote to open it on', "Couldn't find this commit", 'Checking…']);

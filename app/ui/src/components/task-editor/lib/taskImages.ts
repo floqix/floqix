@@ -107,7 +107,7 @@ export class TaskImages {
         continue;
       }
       const saved = await save(file).catch((error: unknown): SavedPaste => ({ error: error instanceof Error ? error.message : String(error) }));
-      if (saved.error === undefined) added.push({ name: file.name, size: file.size, path: saved.path });
+      if (saved.path !== undefined) added.push({ name: file.name, size: file.size, path: saved.path });
       else problems.push(`Couldn't add ${file.name}: ${saved.error}.`);
     }
     if (!this.discarded) this.change({ images: [...this.now.images, ...added], problem: problems.join(' ') });

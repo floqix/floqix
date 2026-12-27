@@ -10,23 +10,23 @@ import { ChangeNotifier } from '@/lib/changeNotifier';
 // that calls it.
 export class SlashCommandList {
   // The commands, undefined until they're read.
-  private now: SlashCommand[] | undefined;
+  private now?: SlashCommand[];
   private readonly changes = new ChangeNotifier();
   // Whether the text box has asked for them yet (see load).
   private wanted = false;
   // The chat they're read for: its tab's ID, its session's folder and host's ID.
   private tabId = 0;
-  private folder: string | undefined;
+  private folder?: string;
   private hostId?: number;
   // The read under way, so the answer to one asked before a change is dropped.
-  private reading: object | undefined;
+  private reading?: object;
 
   // The list for the text box that calls it, of the chat of the tab with the ID tabId,
-  // with skills installed (skills), whose session works in folder, on the host with the ID
-  // hostId, or undefined for the local machine, made once for it, which draws the text box
-  // again each time the commands change.
+  // whose session works in folder, on the host with the ID hostId, or left out for the
+  // local machine, with skills installed (skills), made once for it, which draws the text
+  // box again each time the commands change.
   static useSlashCommandList(tabId: number, skills: string[], folder?: string, hostId?: number): SlashCommandList {
-    const made = useRef<SlashCommandList | null>(null);
+    const made = useRef<SlashCommandList>(null);
     made.current ??= new SlashCommandList();
     const list = made.current;
     ChangeNotifier.useChanges(list.changes);
@@ -37,7 +37,7 @@ export class SlashCommandList {
   }
 
   // The commands, undefined until they're read.
-  commands(): SlashCommand[] | undefined {
+  commands() {
     return this.now;
   }
 

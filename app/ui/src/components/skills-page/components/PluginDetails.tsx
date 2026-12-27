@@ -37,15 +37,15 @@ interface PluginDetailsProps {
 export function PluginDetails({ plugin, covering, onEnabledChange, onUninstall, onClose }: PluginDetailsProps) {
   const [changing, setChanging] = useState(false);
   // Why enabling or disabling the plugin couldn't be done, once that's known.
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string>();
   const groups = PluginWords.contents(plugin.contents);
 
   async function changeEnabled() {
     setChanging(true);
-    setProblem(null);
+    setProblem(undefined);
     const change = await onEnabledChange(!plugin.enabled);
     setChanging(false);
-    setProblem(change.problem ?? null);
+    setProblem(change.problem);
   }
 
   function handleEnabledClick() {
