@@ -24,3 +24,29 @@ The general-purpose pieces (see `src/components/CLAUDE.md`). A piece with a fold
 - `Switch`, which turns something on or off at once, such as a feature in Settings' In development tab. The user picked its look in a design review: drawn as the checkbox is, a grey pill that turns near-black when on, with a white thumb that slides across.
 - In `dialog/`, `Dialog`, which every dialog is built on, and `ConfirmDialog`, the one that asks before something can't be undone.
 - `ErrorBoundary`, in `error-boundary/`, what takes the place of a part of the app that crashed.
+
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `add-button.png`: AddButton, the round + under the text box.
+- `banner.png`: Banner on one line: its icon, its message, its action and its ✕.
+- `banner-narrow.png`: Banner in the narrowest window, its action under its message.
+- `card-section.png`: CardSection: the Health heading with what you can do at its end, over a card of rows parted by hairlines.
+- `checkbox-checked.png`: Checkbox, checked.
+- `checkbox-indeterminate.png`: Checkbox, indeterminate: a dash, as only some rows are selected.
+- `delete-button.png`: DeleteButton, on a queued message.
+- `edit-button.png`: EditButton, on a queued message.
+- `meter-bar-small.png`: MeterBar, small, a part of it filled in grey, as a host's disk.
+- `radio-item.png`: RadioItem, checked (At most) and not (Unlimited), in a project's limit.
+- `remove-button.png`: RemoveButton, the ✕ over the corner of a file attached.
+- `rename-field.png`: RenameField in a table's row, the name selected in light blue.
+- `reorder-button.png`: ReorderButton, the grip on a queued message.
+- `side-panel-beside.png`: SidePanel beside the list it's about: its title, ✕, row of buttons and captioned sections (paths masked).
+- `side-panel-covering.png`: SidePanel in the narrowest window, covering what it's about.
+- `sort-button-ascending.png`: SortButton in a table's header: Name sorted A to Z with its arrow up, the others unsorted.
+- `sort-button-descending.png`: SortButton in a table's header: Last active sorted latest first with its arrow down.
+- `switch-off.png`: Switch off: a grey pill, its thumb at the left.
+- `switch-on.png`: Switch on: near-black, its thumb at the right.
+- `toolbar-search-closed.png`: ToolbarSearch closed: its quiet search icon.
+- `toolbar-search-open.png`: ToolbarSearch open, with words typed in.

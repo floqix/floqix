@@ -6,3 +6,10 @@ A link to a web page opens in the browser. A link to a folder opens it in the sy
 
 - As the user asked, each line a diff in a reply adds or removes is on a green or red band, as in the diff of a file Claude changed.
 - Also as the user asked, a link to a file or folder opens it in the system, and Claude is asked to write paths as links.
+
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `code-diff-table-links.png`: a reply with a numbered list, highlighted code, a diff, a table and links.
+- `thinking.png`: a summary of Claude's thinking, in the thinking tone's grey.

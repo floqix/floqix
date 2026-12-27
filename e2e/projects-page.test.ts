@@ -15,10 +15,34 @@ import { Screenshots } from './lib/screenshots/screenshots.ts';
 
 const TIMEOUT = 300_000;
 
+// The centre panel beside the sidebar, with the chat or the page in its place.
+const CENTRE_PANEL = { selector: 'main' };
+
+// The sidebar, all of it.
+const SIDEBAR = { selector: 'nav[aria-label="Sidebar"]' };
+
+// The sidebar's Projects section, its heading, its projects and their sessions.
+const PROJECTS_SECTION = { selector: 'section[aria-label="Projects"]' };
+
+// The menu that is open, such as a project's ⋮ menu.
+const MENU = { selector: '[role="menu"]' };
+
+// The centre panel, with the page or chat in it and any banner over it.
+const MAIN = { selector: 'main' };
+
+// Settings' In development tab.
+const IN_DEVELOPMENT_TAB = { selector: 'section', name: 'In development' };
+
 // The sidebar's row that opens the page, and the page itself, as the sidebar's rows have buttons
 // with the same names as the page's.
 const ALL_PROJECTS = { selector: 'nav button', name: 'All projects' };
 const PAGE = { selector: 'main section', name: 'Projects' };
+
+// The page's heading, with the search and New project.
+const PAGE_HEADER = { selector: 'header', within: PAGE };
+
+// The table of projects, with its column headers.
+const TABLE = { selector: 'table', within: PAGE };
 
 // The page's search, before it's opened.
 const SEARCH = { selector: 'button', name: 'Search projects' };
@@ -123,7 +147,7 @@ test("Projects page, in Settings' In development tab, shows All projects in the 
   await app.find(ALL_PROJECTS);
 
   // Then
-  Screenshots.check({ 'projects-page-turned-on': await app.screenshot() });
+  Screenshots.check({ 'projects-page-turned-on': await app.screenshot({ crops: [{ component: 'common', name: 'switch-on', of: [{ selector: '[role="switch"]', name: 'Projects page' }] }, { component: 'common', name: 'switch-off', of: [{ selector: '[role="switch"]', name: 'Containers and hosts' }] }, { component: 'settings-page', name: 'in-development-tab', of: [MAIN] }, { component: 'settings-page/components/in-development-tab', name: 'projects-page-on', of: [IN_DEVELOPMENT_TAB] }] }) });
 });
 
 test("All projects opens a page with a row to each project, the one you were last in first, with its host, its folder and how long ago that was", { timeout: TIMEOUT }, async (t) => {
@@ -136,7 +160,7 @@ test("All projects opens a page with a row to each project, the one you were las
   await app.find({ name: 'Offline', within: PAGE });
 
   // Then
-  Screenshots.check({ 'projects-page': await app.screenshot() });
+  Screenshots.check({ 'projects-page': await app.screenshot({ crops: [{ component: '', name: 'centre-panel-projects', of: [CENTRE_PANEL] }, { component: 'sidebar', name: 'projects-and-hosts', of: [SIDEBAR] }, { component: 'sidebar', name: 'all-projects-row-selected', of: [ALL_PROJECTS] }, { component: 'sidebar/components/projects-section', name: 'projects-and-hosts', of: [PROJECTS_SECTION] }, { component: 'sidebar/components/projects-section/components/project-item', name: 'name-cut-off-with-badge', of: [{ selector: 'div:has(> [data-project-row])', pattern: /^Greenhouse/ }] }, { component: 'sidebar/components/projects-section/components/host-row', name: 'not-set-up', of: [{ selector: '[data-host-row]', pattern: /^shed/ }] }, { component: 'projects-page', name: 'with-hosts', of: [PAGE_HEADER, TABLE] }, { component: 'projects-page', name: 'project-table-row-on-host', of: [projectRow('Greenhouse')] }, { component: 'projects-page', name: 'host-name-offline', of: [{ selector: 'td', name: 'build-box Offline', within: PAGE }] }, { component: 'projects-page', name: 'last-active-never', of: [{ selector: 'td', name: '–', within: PAGE }] }] }) });
 });
 
 test('while every project is on the local machine, the table has no Host column', { timeout: TIMEOUT }, async (t) => {
@@ -148,7 +172,7 @@ test('while every project is on the local machine, the table has no Host column'
   await app.find(projectRow('Seed catalogue'));
 
   // Then
-  Screenshots.check({ 'projects-page-local': await app.screenshot() });
+  Screenshots.check({ 'projects-page-local': await app.screenshot({ crops: [{ component: 'projects-page', name: 'local-only', of: [PAGE_HEADER, TABLE] }, { component: 'project-actions', name: 'in-table', of: [{ selector: 'span:has(> [aria-label="New session in Orchard"])', within: PAGE }] }, { component: 'common', name: 'sort-button-descending', of: [{ selector: 'thead', within: PAGE }] }] }) });
 });
 
 test("in the narrowest window, a long name goes onto a second line, and a host's status under its name", { timeout: TIMEOUT }, async (t) => {
@@ -160,7 +184,7 @@ test("in the narrowest window, a long name goes onto a second line, and a host's
   await app.find({ name: 'Offline', within: projectRow('Greenhouse temperature') });
 
   // Then
-  Screenshots.check({ 'projects-page-narrow': await app.screenshot() });
+  Screenshots.check({ 'projects-page-narrow': await app.screenshot({ crops: [{ component: 'projects-page', name: 'narrowest', of: [PAGE_HEADER, TABLE] }, { component: 'projects-page', name: 'project-table-row-narrow', of: [projectRow('Greenhouse temperature')] }, { component: 'projects-page', name: 'host-name-status-under', of: [{ selector: 'td', name: 'potting-shed-by-the-canal Offline', within: PAGE }] }] }) });
 });
 
 test('a click on a column header sorts the projects by it', { timeout: TIMEOUT }, async (t) => {
@@ -172,7 +196,7 @@ test('a click on a column header sorts the projects by it', { timeout: TIMEOUT }
   await app.find({ selector: 'th[aria-sort="ascending"]', name: 'Name' });
 
   // Then
-  Screenshots.check({ 'projects-page-sorted': await app.screenshot() });
+  Screenshots.check({ 'projects-page-sorted': await app.screenshot({ crops: [{ component: 'projects-page', name: 'sorted-by-name', of: [PAGE_HEADER, TABLE] }, { component: 'common', name: 'sort-button-ascending', of: [{ selector: 'thead', within: PAGE }] }, { component: 'common', name: 'toolbar-search-closed', of: [SEARCH] }] }) });
 });
 
 test("the search finds a project by its host's name", { timeout: TIMEOUT }, async (t) => {
@@ -185,7 +209,7 @@ test("the search finds a project by its host's name", { timeout: TIMEOUT }, asyn
   await app.find({ name: 'Offline', within: PAGE });
 
   // Then
-  Screenshots.check({ 'projects-page-search': await app.screenshot() });
+  Screenshots.check({ 'projects-page-search': await app.screenshot({ crops: [{ component: 'projects-page', name: 'searched', of: [PAGE_HEADER, TABLE] }, { component: 'common', name: 'toolbar-search-open', of: [{ selector: 'input', name: 'Search projects' }] }] }) });
 });
 
 test('a search that finds nothing says so, and offers to clear it', { timeout: TIMEOUT }, async (t) => {
@@ -197,7 +221,7 @@ test('a search that finds nothing says so, and offers to clear it', { timeout: T
   await app.find({ name: 'No projects match.' });
 
   // Then
-  Screenshots.check({ 'projects-page-no-match': await app.screenshot() });
+  Screenshots.check({ 'projects-page-no-match': await app.screenshot({ crops: [{ component: 'projects-page', name: 'no-match', of: [PAGE_HEADER, TABLE, { selector: 'div', pattern: /^No projects match/, within: PAGE }] }] }) });
 });
 
 test('going back to the page from a session finds it sorted and searched as you left it', { timeout: TIMEOUT }, async (t) => {
@@ -237,7 +261,7 @@ test("the ⋮ in a project's row opens the menu it has in the sidebar, under it"
   await openMenu(app, 'Allotment');
 
   // Then
-  Screenshots.check({ 'projects-page-menu': await app.screenshot({ pointing: true }) });
+  Screenshots.check({ 'projects-page-menu': await app.screenshot({ pointing: true, crops: [{ component: 'projects-page', name: 'row-menu-open', of: [PAGE_HEADER, TABLE, MENU] }, { component: 'project-actions', name: 'menu-open-in-table', of: [{ selector: 'span:has(> [aria-label="New session in Allotment"])', within: PAGE }, MENU] }] }) });
 });
 
 test('Rename in that menu turns the name in the row into a field', { timeout: TIMEOUT }, async (t) => {
@@ -248,7 +272,7 @@ test('Rename in that menu turns the name in the row into a field', { timeout: TI
   await startRenaming(app, 'Allotment');
 
   // Then
-  Screenshots.check({ 'projects-page-renaming': await app.screenshot() });
+  Screenshots.check({ 'projects-page-renaming': await app.screenshot({ crops: [{ component: 'projects-page', name: 'renaming', of: [PAGE_HEADER, TABLE] }, { component: 'projects-page', name: 'project-table-row-renaming', of: [{ selector: 'tbody tr:has(input)', within: PAGE }] }, { component: 'common', name: 'rename-field', of: [{ selector: 'input', name: 'Rename Allotment', within: PAGE }] }] }) });
 });
 
 test('Enter in the field renames the project, on the page and in the sidebar', { timeout: TIMEOUT }, async (t) => {
@@ -290,7 +314,7 @@ test('with no projects yet, the page says what one is', { timeout: TIMEOUT }, as
   await app.find({ name: 'No projects yet.' });
 
   // Then
-  Screenshots.check({ 'projects-page-empty': await app.screenshot() });
+  Screenshots.check({ 'projects-page-empty': await app.screenshot({ crops: [{ component: 'projects-page', name: 'empty', of: [PAGE_HEADER, { selector: 'div', pattern: /^No projects yet/, within: PAGE }] }] }) });
 });
 
 test("New project, on the page, opens the same dialog as the sidebar's +", { timeout: TIMEOUT }, async (t) => {

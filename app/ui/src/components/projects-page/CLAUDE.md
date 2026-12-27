@@ -9,3 +9,23 @@ The Projects page, which the sidebar's All projects row opens in the chat's plac
 - The table has the Host column only while a project is in a container or on an SSH host, as it would say Local machine in every row.
 - While Claude can't work in a container or on an SSH host, the column says so after its name, Unhealthy, or Offline while the app can't reach it, as the Hosts page does: both take it from `HostAvailability`, in `src/lib/host-availability/`. What's wrong, and Reconnect, are only on the Hosts page.
 - In a narrow window, the table leaves out Folder.
+
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `empty.png`: no projects yet: what a project is, and New project, without the search.
+- `host-name-offline.png`: HostName: a container's icon and name, with a red dot and Offline after it.
+- `host-name-status-under.png`: HostName in a narrow column: no icon, the name truncated, Offline under it.
+- `last-active-never.png`: LastActive for a project with no message yet: a grey dash.
+- `local-only.png`: projects all on the local machine: no Host column, sorted by Last active.
+- `narrowest.png`: the narrowest window: no Folder column, long names on two lines, a host's status under its name.
+- `no-match.png`: a search that finds nothing: "No projects match." and Clear search.
+- `project-table-row-narrow.png`: ProjectTableRow in the narrowest window: its long name on two lines, its host's name truncated with Offline under it.
+- `project-table-row-on-host.png`: ProjectTableRow: a project in a container that is Offline, with its folder, when you were last in it, and its + and ⋮.
+- `project-table-row-renaming.png`: ProjectTableRow while it's renamed: the name a field, no + or ⋮.
+- `renaming.png`: Rename: the name a field with the name selected, the row's + and ⋮ gone.
+- `row-menu-open.png`: a row's ⋮ menu open under it.
+- `searched.png`: the search open with "build", finding the project on build-box.
+- `sorted-by-name.png`: sorted by Name, A to Z, its arrow up.
+- `with-hosts.png`: every project, the one you were last in first, with the Host column, two hosts Offline, and a project never used ("–").

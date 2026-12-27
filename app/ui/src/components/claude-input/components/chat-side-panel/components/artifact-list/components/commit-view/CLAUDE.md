@@ -7,3 +7,10 @@ A commit Claude made in the chat, in a view of its own in the side panel, which 
 - The back arrow, or Escape, goes back to the list as you left it, to the commit's line. Escape there doesn't also stop Claude. The arrows at the top step to the newer and older commits.
 - What you can do with the commit is in a row under its title, rather than behind a ⋮ as on its line, as the user picked from a design review: Open on GitHub, then icons that copy its link, its hash and its message. Until it's pushed, the first two are disabled, and the row ends with "Not pushed yet". The app asks git again as you point at the view, so once Claude has pushed it, they're enabled.
 - What the commit changed is to come here too, under its message.
+
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `commit-body.png`: CommitBody: the message's paragraph, its list and its trailer.
+- `no-remote.png`: a commit's long title, its hash, branch and time, what you can do with it, and its whole message, in a repository with no remote.

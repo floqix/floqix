@@ -12,6 +12,21 @@ import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
+// The centre panel beside the sidebar, with the chat or the page in its place.
+const CENTRE_PANEL = { selector: 'main' };
+
+// The sidebar, all of it.
+const SIDEBAR = { selector: 'nav[aria-label="Sidebar"]' };
+
+// The sidebar's Sessions section, its heading and its sessions.
+const SESSIONS_SECTION = { selector: 'section[aria-label="Sessions"]' };
+
+// The dialog that's open, the first of them when one is over another.
+const DIALOG = { selector: '[role="dialog"]' };
+
+// The sidebar's Projects section, its heading, its projects and their sessions.
+const PROJECTS_SECTION = { selector: 'section[aria-label="Projects"]' };
+
 // A session's row in the sidebar, by its title, which the time since its last message,
 // such as "now", follows once it has one.
 function sessionRow(title: string) {
@@ -61,7 +76,7 @@ test('Fork opens a new session right under this one, named for it', { timeout: T
   await app.find(sessionRow('Fork of Water the beds'));
 
   // Then
-  Screenshots.check({ 'forks-forked': await app.screenshot() });
+  Screenshots.check({ 'forks-forked': await app.screenshot({ crops: [{ component: '', name: 'centre-panel-chat', of: [CENTRE_PANEL] }, { component: 'sidebar', name: 'project-open', of: [SIDEBAR] }, { component: 'sidebar/components/sessions-section', name: 'empty', of: [SESSIONS_SECTION] }, { component: 'sidebar/components/projects-section', name: 'project-open', of: [PROJECTS_SECTION] }, { component: 'sidebar/components/projects-section/components/project-item', name: 'open', of: [{ selector: 'div:has(> [data-project-row])', pattern: /^Garden/ }] }] }) });
 });
 
 test("a fork works in a git worktree of its own, in the repository's .claude/worktrees", { timeout: TIMEOUT }, async (t) => {
@@ -112,7 +127,7 @@ test("deleting a fork asks first, saying its worktree goes too", { timeout: TIME
   await app.find({ name: 'Are you sure you want to delete this session?' });
 
   // Then
-  Screenshots.check({ 'forks-delete-asks': await app.screenshot() });
+  Screenshots.check({ 'forks-delete-asks': await app.screenshot({ crops: [{ component: 'sidebar/components/session-list/components/sidebar-tab', name: 'delete-fork-asks', of: [DIALOG] }] }) });
 });
 
 test('deleting a fork removes its worktree', { timeout: TIMEOUT }, async (t) => {
@@ -141,7 +156,7 @@ test('Roll back asks first, in a dialog that lists the files it restores', { tim
   await app.find({ name: 'Roll back to this point?' });
 
   // Then
-  Screenshots.check({ 'forks-rollback-asks': await app.screenshot() });
+  Screenshots.check({ 'forks-rollback-asks': await app.screenshot({ crops: [{ component: 'claude-input', name: 'rollback-dialog-files-unrestorable', of: [{ selector: '[role="dialog"], [role="alertdialog"]' }] }] }) });
 });
 
 test("Roll back in the dialog takes the conversation back to before the reply's message", { timeout: TIMEOUT }, async (t) => {

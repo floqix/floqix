@@ -33,4 +33,15 @@ The tabs: a diff's icon for Changes, a commit's for Artifacts and a pulse for Pe
 
 ## Screenshots
 
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
 - `changes-open.png`: on the Changes tab, with something new on Artifacts, which it doesn't open on while the change waits for your answer (`e2e/screenshots/changes-next-win32.png`).
+- `commit-open.png`: a commit opened in a view of its own, with its whole message.
+- `commits.png`: open beside the chat on Artifacts, with two commits Claude reported today.
+- `over-the-chat.png`: in the narrowest window, opened in the chat's place.
+- `preview-open.png`: widened for a preview's page, opened from its card.
+- `side-panel-tabs-changes.png`: SidePanelTabs once Claude has asked to change a file, with Changes open.
+- `side-panel-tabs-something-new.png`: SidePanelTabs with something new on Artifacts, its blue dot.
+- `side-panel-tabs-without-changes.png`: SidePanelTabs before Claude has asked to change a file, with Artifacts open.
+- `side-panel-toggle-closed.png`: SidePanelToggle while the panel is closed.
+- `side-panel-toggle-open.png`: SidePanelToggle while the panel is open, filled.

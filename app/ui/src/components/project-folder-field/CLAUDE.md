@@ -8,6 +8,12 @@ A project's Folder field, the folder its sessions start in, the same in New proj
 
 ## Screenshots
 
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
 - `folder-container.png`: the field in a container, starting as `/home/claude`, with its hint (`e2e/screenshots/hosts-added-win32.png`, 132,260 536×118).
+- `folder-empty.png`: the field empty in New project, showing its example path, with Browse… and its hint.
 - `folder-local.png`: the field on the local machine, with Browse… and its hint, the path masked (`e2e/screenshots/projects-settings-win32.png`, 202,258 396×96).
 - `folder-not-there.png`: the field once Save has found no folder at the path typed in (`e2e/screenshots/projects-settings-folder-gone-win32.png`, 202,258 396×96).
+- `folder-not-there-on-host.png`: no folder at the path on the SSH host: the field outlined in red, "There's no folder at that path on build-box.".
+- `folder-path-not-found.png`: a path typed in that isn't there: the field outlined in red, the path selected, "There's no folder at that path.".
+- `folder-ssh-host.png`: the field on an SSH host, empty with its example path, and its hint naming the host.

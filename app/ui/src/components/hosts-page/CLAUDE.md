@@ -15,6 +15,22 @@ The Hosts page, which the sidebar's Hosts row opens in the chat's place, as the 
 - As the user asked, a host too old for the app to connect to has no status of its own: it's Offline, with Reconnect, as any host the app can't connect to is, and the command there updates it.
 - The sidebar shows its row only while Containers and hosts is turned on in Settings' In development tab (see `src/components/settings-page/components/in-development-tab/CLAUDE.md`).
 
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `add-open.png`: Add, open on Add a container or host: Container or SSH host.
+- `all-healthy.png`: the local machine and a container, both Healthy, the container on the latest version.
+- `local-machine-alone.png`: the Hosts page with the local machine alone, Healthy, and Add.
+- `narrowest.png`: in the narrowest window: a long name cut short, Reconnect under Offline, Version and Sessions left out.
+- `offline.png`: a container Offline, with Reconnect, and no version.
+- `reconnect-host-dialog-command.png`: Reconnect on an SSH host it couldn't reach by itself: the command to run there, waiting for the host server.
+- `reconnect-host-dialog-installed.png`: Reconnect once it has installed Claude Code by itself, waiting for the sign-in.
+- `reconnect-host-dialog-sign-in.png`: Reconnect (ReconnectHostDialog) on a container where Claude is signed out: the steps done again, down to Sign Claude in.
+- `reconnect-host-dialog-signed-in.png`: Reconnect once Claude is signed in again, with Done.
+- `searched.png`: the table searched for "build", down to an offline SSH host.
+- `unhealthy-with-update.png`: a container Unhealthy, with Reconnect, and Update to 1.6.7 under its older version; the search button beside Add.
+
 ## A host's page
 
 A click on a host's row opens it in the table's place, for the local machine too, and Hosts, over it, goes back to the table as you left it. It has what the row says of the host itself, its name, kind and address, status and version, and under that everything that's checked of it, one by one and always in the same place, in three groups named for what needs it:

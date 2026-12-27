@@ -6,3 +6,12 @@ Clicking a row opens its card over the map, with a back arrow before its title, 
 
 - The Claude Code extension for VS Code: it isn't open source, so we take only its look and how it works, never its code. Its page is `webview/index.js` and `webview/index.css` in its folder under `~/.vscode/extensions/` (read at version 2.1.332): the dialog titled "Agent map", the `_iHnHpw` classes for its rows, lines and cards, and the cards it opens over the map.
 - Where we differ from the extension: the dialog, its buttons and its back arrow are the app's (see `Dialog`), with the app's colours and text styles; a card keeps the ✕ beside its back arrow, as every dialog in the app has one, where the extension's has only the arrow; the rows are 220px wide, and the conversation's 240px, where the extension's are 300px and 320px, to fit our dialog; the line down the side of a row's subagents is unbroken, where the extension leaves it open between them; the conversation's row and card don't name the model; a subagent's transcript is its timeline from the conversation (see `../agent-step/CLAUDE.md`), so a subagent in the background, or one that a subagent started, shows only its call there; and nothing says that a subagent waits for your permission, as the app can't tell which one asks.
+
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `agent-card-finished.png`: AgentCard over the map: a finished subagent's facts, its prompt folded and its tool calls open, and Open transcript.
+- `agent-card-transcript.png`: AgentCard showing the subagent's transcript, its steps as the conversation draws them.
+- `session-card.png`: SessionCard over the map: the conversation's state and context, and how many subagents are in each state.
+- `two-subagents.png`: the conversation's row and the two subagents it started, both finished.

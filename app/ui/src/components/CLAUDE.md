@@ -1,5 +1,48 @@
 # components
 
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `centre-panel-chat.png`: CentrePanel with a chat, its text box at the foot.
+- `centre-panel-early-development-banner.png`: CentrePanel with the banner that says Floqix is in early development.
+- `centre-panel-new-chat.png`: CentrePanel with a new session's chat, its text box in the middle.
+- `centre-panel-performance.png`: CentrePanel with the Performance page in the chat's place, in a wider window (its tabs masked).
+- `centre-panel-projects.png`: CentrePanel with the Projects page in the chat's place, in a wider window.
+- `centre-panel-settings.png`: CentrePanel with the Settings page in the chat's place.
+- `centre-panel-skills.png`: CentrePanel with the Skills page in the chat's place.
+- `centre-panel-tasks.png`: CentrePanel with the Tasks page in the chat's place.
+- `centre-panel-update-banner.png`: CentrePanel with the banner that offers the latest version at its top.
+- `centre-panel-usage-limit-banner.png`: CentrePanel with the banner that says a usage limit is reached, and when it resets.
+- `command-box-container.png`: CommandBox for a container: Linux and macOS or Windows, Copy, the command (masked), what it installs.
+- `command-box-ssh-host.png`: CommandBox for an SSH host: Linux alone, Copy, the command (masked), who to run it as.
+- `deleted-session-note-cell.png`: DeletedSessionNote in a task's Session cell: Deleted.
+- `deleted-session-note-page.png`: DeletedSessionNote on a task's own page: Session deleted.
+- `new-task-page-empty.png`: New task as it opens: an empty name with the cursor, No project, Cancel, Create and start and Create task.
+- `new-task-page-image-pasted.png`: New task with an image pasted over its description.
+- `new-task-page-name-missing.png`: New task asking for a name after Create task.
+- `new-task-page-project-customizations.png`: New task for a project, with the skills, MCP servers and plugin it gives Claude.
+- `new-task-page-written.png`: New task written out, for Garden, as it is when you come back to it.
+- `remove-host-dialog.png`: RemoveHostDialog for a host without projects.
+- `remove-host-dialog-with-projects.png`: RemoveHostDialog for a container with projects, which go with it.
+- `slash-command-row-picked.png`: SlashCommandRow picked: /compact, what it takes in grey, truncated, and Built-in.
+- `slash-command-row-plugin.png`: SlashCommandRow of a plugin's skill: /task <what to do>, its description and Plugin.
+- `step-line-done-with-detail.png`: StepLine done, with its detail.
+- `step-line-failed.png`: StepLine failed, in red, with Try again.
+- `step-line-found-with-command.png`: StepLine found, with its detail, time (masked) and command.
+- `step-line-needs.png`: StepLine waiting on you, with its hand and what to do.
+- `step-line-pending-with-detail.png`: StepLine not started yet, with its detail.
+- `step-line-running-progress.png`: StepLine under way, with its spinner, detail and progress bar.
+- `step-status-icon-found-failed-pending.png`: StepStatusIcon found (green check), failed (red alert) and pending (grey circle), down a list of steps.
+- `step-status-icon-needs.png`: StepStatusIcon waiting on you: the amber hand.
+- `step-status-icon-running.png`: StepStatusIcon under way: the spinner.
+- `try-again.png`: TryAgain without a fix: the button alone.
+- `try-again-with-fix.png`: TryAgain with what to do, over the button.
+- `update-button-link.png`: UpdateButton as a link that opens the release on GitHub, in the update banner.
+- `update-button-restart.png`: UpdateButton once the version has downloaded: Restart to update.
+- `update-button-restart-asks.png`: Restart to update asking first while Claude works in a session.
+- `update-button-try-again.png`: UpdateButton after a failed download: Try again, in the Updates tab.
+
 ## What goes in a component's CLAUDE.md
 
 A component's `CLAUDE.md`, or a folder's, says what the user sees and does with it, at a high level and in a few lines. `TextBox`'s says that it's the box you type a message into, which grows with your text up to ten lines and then scrolls. The lower the component, the shorter its notes.

@@ -2,6 +2,20 @@
 
 One message of the conversation: what you sent, or Claude's answer to it, with the steps it took folded over it.
 
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `reply-with-thinking.png`: a turn: how long Claude worked, open on its thinking and a step, its reply and the buttons under it.
+- `sign-in-card.png`: SignInCard: Claude signed out in the container, with Sign in with your browser and Use a code instead.
+- `sign-in-card-installing.png`: SignInCard: installing Claude Code there first, at its third step.
+- `signed-in-line.png`: SignedInLine: which account Claude is signed in as, over the turn that went on.
+- `turn-error.png`: TurnError: a turn that went wrong, saying Claude ran into a problem, with claude's error and its link.
+- `turn-stopped.png`: TurnStopped: a turn you stopped, with Roll back and Fork.
+- `worked-for-folded.png`: WorkedFor: folded, its chevron saying it opens on steps.
+- `worked-for-open.png`: WorkedFor: how long Claude worked, open on the steps it took.
+- `worked-for-plain.png`: WorkedFor: with no steps folded in it, so nothing to open.
+
 ## WorkedFor: "Worked for 12s" above each reply
 
 Once Claude answers, its steps fold under this line, which opens onto them. Each file Claude changed (see WriteStep in `../turn-steps/CLAUDE.md`), each subagent (see `src/components/claude-input/components/agent-step/CLAUDE.md`), each command it ran in the background (see BackgroundCommandStep there), the questions Claude asked you (see `../question-step/CLAUDE.md`) and a run with a call that failed stay in view under it.

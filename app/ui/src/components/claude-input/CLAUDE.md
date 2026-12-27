@@ -126,5 +126,22 @@ The dialog a Roll back button opens before the chat rolls back (see `components/
 
 ## Screenshots
 
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `agent-dot-finished.png`: AgentDot: grey, once it has finished.
+- `agent-dot-working.png`: AgentDot: green, while a subagent works.
+- `asking-questions.png`: Claude asking its questions in the conversation, the text box under them for an answer in your own words.
 - `change-beside.png`: a change that Claude waits for your answer on, opened in the side panel beside the conversation (`e2e/screenshots/changes-beside-win32.png`).
 - `change-over-the-chat.png`: a change in the narrowest window, where it takes the chat's place (`e2e/screenshots/changes-narrow-win32.png`).
+- `command-indicator-done.png`: CommandIndicator: grey, once it's done.
+- `command-indicator-running.png`: CommandIndicator: green, while the command runs.
+- `conversation.png`: a chat with a message answered: the message, how long Claude worked, the reply and its buttons, and the text box under them.
+- `diff-edit.png`: Diff: an edit's lines, deleted in red and added in green, under its hunk's header.
+- `diff-long.png`: Diff: a long change, which scrolls both ways in its box.
+- `host-offline-banner.png`: HostOfflineBanner: build-box is offline, with Retry.
+- `host-offline-banner-not-set-up.png`: HostOfflineBanner for a host never set up: to add it again, without Retry.
+- `line-counts.png`: LineCounts: three added and three deleted.
+- `narrowest.png`: the narrowest window, with a subagent and a command at work in the background and the row of tools wrapped.
+- `new-chat.png`: a new chat: the text box in the middle of the panel, with its placeholder.
+- `rollback-dialog-files-unrestorable.png`: RollbackDialog: why no file can be restored, so only the conversation rolls back.
+- `working-with-a-queue.png`: Claude at work, with two messages queued over the text box and Stop.

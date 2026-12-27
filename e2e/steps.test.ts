@@ -15,6 +15,54 @@ import { Turn } from './lib/turn.ts';
 import type { TurnLine } from './lib/interfaces/TurnLine.ts';
 
 const TIMEOUT = 300_000;
+
+// The line over each of Claude's answers, a fold when it took steps on the way.
+const WORKED_FOR_LINE = { pattern: /^Worked for \d+s$/ };
+
+// The Copy button under the last reply, the start of its row of buttons.
+const LAST_COPY = { name: 'Copy message as Markdown', nth: -1 };
+
+// The Fork button under the last reply, the end of its row of buttons.
+const LAST_FORK = { pattern: /^Fork this session/, nth: -1 };
+
+// The conversation, above the text box.
+const CONVERSATION = { selector: '[role="log"][aria-label="Conversation"]' };
+
+// The usage-limit indicator in the text box's row of tools.
+const USAGE_INDICATOR = { selector: 'button.usage-limit-indicator' };
+
+// The context meter in the text box's row of tools.
+const CONTEXT_METER = { selector: '[role="progressbar"][aria-label="Context window used"]' };
+
+// A tooltip or menu that floats over the page, as Radix places it.
+const POPPER = { selector: '[data-radix-popper-content-wrapper]' };
+
+// A message of yours in the conversation, with the files sent with it.
+const USER_MESSAGE = { selector: '[data-turn-start]' };
+
+// The centre panel beside the sidebar, with the chat or the page in its place.
+const CENTRE_PANEL = { selector: 'main' };
+
+// The banner over the chat once a usage limit is reached.
+const USAGE_BANNER = { selector: '[role="status"]', pattern: /^You've hit your/ };
+
+// The centre panel, with the page or chat in it and any banner over it.
+const MAIN = { selector: 'main' };
+
+// Settings' Usage tab.
+const USAGE_TAB = { selector: 'section', name: 'Usage' };
+
+// The last item of the reply's numbered list, the first line of it in view.
+const REPLY_LIST_END = { selector: '.reply-markdown li', name: 'A herb bed open to everyone' };
+
+// The reply's last line, with its links.
+const REPLY_LINKS = { selector: '.reply-markdown p', pattern: /^See the hose rota/ };
+
+// The summary of Claude's thinking, drawn from its Markdown in grey.
+const THINKING_TEXT = { selector: '.reply-markdown-thinking' };
+
+// The diff under a file Claude changed, in the conversation.
+const DIFF = { selector: 'div.overflow-hidden.rounded-lg:has(> .font-mono)', within: CONVERSATION };
 const HOUR = 60 * 60_000;
 
 // What a file of the garden's notes holds, as Claude's Read shows it.
@@ -77,7 +125,7 @@ test('a run of calls folds into one line that sums them up, under how long Claud
   await app.find({ pattern: /^Read 2 files/ });
 
   // Then
-  Screenshots.check({ 'steps-run': await app.screenshot() });
+  Screenshots.check({ 'steps-run': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn', name: 'worked-for-open', of: [WORKED_FOR_LINE, { selector: 'button', pattern: /^Read 2 files/ }] }, { component: 'claude-input/components/message-list/components/turn-steps/components/step-run', name: 'folded', of: [{ selector: 'button', pattern: /^Read 2 files/ }] }, { component: 'claude-input/components/message-list/components/turn/components/user-message', name: 'short', of: [USER_MESSAGE] }] }) });
 });
 
 test('a call that failed stays in view under how long Claude worked', { timeout: TIMEOUT }, async (t) => {
@@ -91,7 +139,7 @@ test('a call that failed stays in view under how long Claude worked', { timeout:
   const app = await answered(t, turn);
 
   // Then
-  Screenshots.check({ 'steps-failed-call': await app.screenshot() });
+  Screenshots.check({ 'steps-failed-call': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row', name: 'failed', of: [{ selector: 'button', pattern: /^Read plan\.md/ }] }] }) });
 });
 
 test("a command that exited with an error code isn't a failed call, and folds away", { timeout: TIMEOUT }, async (t) => {
@@ -106,7 +154,7 @@ test("a command that exited with an error code isn't a failed call, and folds aw
   const app = await answered(t, turn);
 
   // Then
-  Screenshots.check({ 'steps-exited-non-zero': await app.screenshot() });
+  Screenshots.check({ 'steps-exited-non-zero': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn', name: 'worked-for-folded', of: [WORKED_FOR_LINE] }] }) });
 });
 
 test('a command opens onto what it ran and what it printed', { timeout: TIMEOUT }, async (t) => {
@@ -123,7 +171,7 @@ test('a command opens onto what it ran and what it printed', { timeout: TIMEOUT 
   await app.find({ pattern: /all 14 links work/ });
 
   // Then
-  Screenshots.check({ 'steps-command-opened': await app.screenshot() });
+  Screenshots.check({ 'steps-command-opened': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row', name: 'command-open', of: [{ selector: 'div.min-w-0.max-w-full:has(> button[aria-expanded="true"])', pattern: /^Check the links/ }] }, { component: 'claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/components/command-body', name: 'output', of: [{ selector: '.step-command' }] }] }) });
 });
 
 test("a summary of Claude's thinking shows among its steps", { timeout: TIMEOUT }, async (t) => {
@@ -140,7 +188,7 @@ test("a summary of Claude's thinking shows among its steps", { timeout: TIMEOUT 
   await app.find({ name: 'Thought' });
 
   // Then
-  Screenshots.check({ 'steps-thinking': await app.screenshot() });
+  Screenshots.check({ 'steps-thinking': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row', name: 'folded', of: [{ selector: 'button', pattern: /^Read notes\.txt/ }] }, { component: 'claude-input/components/step-text', name: 'thinking', of: [{ selector: 'div.border-l-2', pattern: /^Thought/ }, { selector: 'button', pattern: /^Read notes\.txt/ }] }, { component: 'claude-input/components/step-text/components/thinking-step', name: 'summary', of: [{ selector: 'div.border-l-2', pattern: /^Thought/ }] }, { component: 'claude-input/components/message-list/components/turn', name: 'reply-with-thinking', of: [WORKED_FOR_LINE, LAST_COPY, LAST_FORK, { name: 'It wants a shed, a compost area and a herb bed.' }, { selector: 'div.border-l-2', pattern: /^Thought/ }] }, { component: 'reply-markdown', name: 'thinking', of: [THINKING_TEXT] }] }) });
 });
 
 test('each file Claude changes shows its diff, open, under how long it worked', { timeout: TIMEOUT }, async (t) => {
@@ -155,7 +203,7 @@ test('each file Claude changes shows its diff, open, under how long it worked', 
   const app = await answered(t, turn);
 
   // Then
-  Screenshots.check({ 'steps-edit': await app.screenshot() });
+  Screenshots.check({ 'steps-edit': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn', name: 'worked-for-plain', of: [WORKED_FOR_LINE] }, { component: 'claude-input/components/message-list/components/turn-steps', name: 'write-step-diff', of: [{ selector: 'div.flex-col:has(> div > svg + span)', pattern: /^Edited notes\.txt/, within: CONVERSATION }] }, { component: 'claude-input', name: 'diff-edit', of: [DIFF] }] }) });
 });
 
 test("Claude's reply is drawn from its Markdown, with syntax highlighting in its code", { timeout: TIMEOUT }, async (t) => {
@@ -167,7 +215,7 @@ test("Claude's reply is drawn from its Markdown, with syntax highlighting in its
   await app.find({ name: "The garden's plan" });
 
   // Then
-  Screenshots.check({ 'steps-markdown': await app.screenshot() });
+  Screenshots.check({ 'steps-markdown': await app.screenshot({ crops: [{ component: 'reply-markdown', name: 'code-diff-table-links', of: [REPLY_LIST_END, REPLY_LINKS] }] }) });
 });
 
 test('a link to a web page in a reply opens in the browser', { timeout: TIMEOUT }, async (t) => {
@@ -204,7 +252,7 @@ test('a turn that went wrong says Claude ran into a problem, and why', { timeout
   await app.find({ name: 'Claude ran into a problem' });
 
   // Then
-  Screenshots.check({ 'steps-error': await app.screenshot() });
+  Screenshots.check({ 'steps-error': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn', name: 'turn-error', of: [{ selector: '[role="alert"]', pattern: /^Claude ran into a problem/ }] }] }) });
 });
 
 test("a message in a project whose folder has gone says so, as claude can't start there", { timeout: TIMEOUT }, async (t) => {
@@ -229,7 +277,7 @@ test('an indicator beside the context meter warns as Claude Code warns of a usag
   const app = await answered(t, turn);
 
   // Then
-  Screenshots.check({ 'steps-usage-warning': await app.screenshot() });
+  Screenshots.check({ 'steps-usage-warning': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/usage-limit-indicator', name: 'approaching', of: [USAGE_INDICATOR] }, { component: 'claude-input/components/text-box/components/context-meter', name: 'normal', of: [CONTEXT_METER] }] }) });
 });
 
 test('pointing at the usage-limit indicator names the limit, how much of it is used, and when it resets', { timeout: TIMEOUT }, async (t) => {
@@ -240,7 +288,7 @@ test('pointing at the usage-limit indicator names the limit, how much of it is u
   await app.hover({ selector: 'button', pattern: /^Approaching your 5-hour limit\./ });
 
   // Then
-  Screenshots.check({ 'steps-usage-tooltip': await app.screenshot({ pointing: true }) });
+  Screenshots.check({ 'steps-usage-tooltip': await app.screenshot({ pointing: true, crops: [{ component: 'claude-input/components/text-box/components/usage-limit-indicator', name: 'tooltip', of: [USAGE_INDICATOR, { selector: '.usage-limit-tooltip' }] }] }) });
 });
 
 test('once a usage limit is reached, the indicator is a clock and a banner over the chat says when it resets', { timeout: TIMEOUT }, async (t) => {
@@ -251,7 +299,7 @@ test('once a usage limit is reached, the indicator is a clock and a banner over 
   const app = await answered(t, turn);
 
   // Then
-  Screenshots.check({ 'steps-usage-reached': await app.screenshot() });
+  Screenshots.check({ 'steps-usage-reached': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/usage-limit-indicator', name: 'reached', of: [USAGE_INDICATOR] }, { component: '', name: 'centre-panel-usage-limit-banner', of: [CENTRE_PANEL] }, { component: 'usage-limit-banner', name: 'limit-reached', of: [USAGE_BANNER] }] }) });
 });
 
 test("the usage-limit indicator opens Settings' Usage tab, with each limit claude reported", { timeout: TIMEOUT }, async (t) => {
@@ -269,7 +317,7 @@ test("the usage-limit indicator opens Settings' Usage tab, with each limit claud
   await app.find({ name: 'Weekly limit' });
 
   // Then
-  Screenshots.check({ 'steps-usage-settings': await app.screenshot() });
+  Screenshots.check({ 'steps-usage-settings': await app.screenshot({ crops: [{ component: 'settings-page', name: 'usage-tab', of: [MAIN] }, { component: 'settings-page/components/usage-tab', name: 'limits', of: [USAGE_TAB] }] }) });
 });
 
 test("Settings' Usage tab says when no answer has said how much of the plan is used yet", { timeout: TIMEOUT }, async (t) => {
@@ -282,7 +330,7 @@ test("Settings' Usage tab says when no answer has said how much of the plan is u
   await app.find({ name: 'No reading yet' });
 
   // Then
-  Screenshots.check({ 'steps-usage-none': await app.screenshot() });
+  Screenshots.check({ 'steps-usage-none': await app.screenshot({ crops: [{ component: 'settings-page/components/usage-tab', name: 'no-reading', of: [USAGE_TAB] }] }) });
 });
 
 test('pointing at the context meter says how full the context window is', { timeout: TIMEOUT }, async (t) => {
@@ -293,5 +341,5 @@ test('pointing at the context meter says how full the context window is', { time
   await app.hover({ name: 'Context window used' });
 
   // Then
-  Screenshots.check({ 'steps-context': await app.screenshot({ pointing: true }) });
+  Screenshots.check({ 'steps-context': await app.screenshot({ pointing: true, crops: [{ component: 'claude-input/components/text-box/components/context-meter', name: 'tooltip', of: [CONTEXT_METER, POPPER] }] }) });
 });

@@ -2,6 +2,25 @@
 
 A session's row in the sidebar.
 
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `delete-asks.png`: the dialog its trash opens, asking before it deletes the session.
+- `delete-button.png`: DeleteButton: the trash on a row you point at.
+- `delete-fork-asks.png`: the same dialog for a fork, saying its worktree goes too.
+- `failed.png`: a session that ran into a problem, with the red alert.
+- `idle.png`: a session that isn't open, with nothing new.
+- `menu-open.png`: its right-click menu open, with Rename and Delete session.
+- `message-age.png`: MessageAge: now.
+- `selected.png`: the open session.
+- `tab-menu.png`: TabMenu: Rename, and Delete session in red.
+- `unread-done.png`: a session Claude has answered in, unread: semibold, with the done check and the time of its last message.
+- `waiting-its-turn.png`: the open session, waiting its turn, with the hourglass.
+- `waiting-its-turn-tooltip.png`: pointed at, its hourglass's tooltip saying where it is in line and why, and its trash showing.
+- `waits-on-you.png`: a session in which Claude waits on you to allow something.
+- `working.png`: a session Claude works in, with the spinner.
+
 ## Deleting a session
 
 The trash that takes the time's place on the row while you point at it, and the dialog that asks first. For a fork with a worktree, the dialog says that goes too.

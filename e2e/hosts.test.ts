@@ -45,6 +45,48 @@ import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
+// A menu that something in the chat has open.
+const MENU = { selector: '[role="menu"]' };
+
+// The text box, with all it holds and its row of tools.
+const TEXT_BOX = { selector: 'form:has([aria-label="Prompt"])' };
+
+// The Hosts page's title, summary, search and Add.
+const HOSTS_HEADER = { selector: 'header', within: { selector: 'section', name: 'Hosts' } };
+
+// The Hosts page's table of hosts.
+const HOSTS_TABLE = { selector: 'table', within: { selector: 'section', name: 'Hosts' } };
+
+// The dialog that's open, the first of them when one is over another.
+const DIALOG = { selector: '[role="dialog"]' };
+
+// Add a container's, Add a host's or Reconnect's numbered steps, as far as the dialog shows them.
+const HOST_SETUP_STEPS = { selector: '[role="dialog"] div:has(> ol:not(ol ol))' };
+
+// One part's steps of setting a host up, folded or open, with its chevron line; give it within, the numbered step it's in.
+const SETUP_STEP_SUMMARY = { selector: 'div:has(> button[aria-expanded])' };
+
+// One step's line of setting a host up, with its icon; give it pattern, the start of its title.
+const STEP_LINE = { selector: 'div:has(> span > svg):has(> div > p)' };
+
+// The panel that signs Claude in on a host, in the dialog.
+const CLAUDE_SIGN_IN = { selector: 'div:has(> div[role="status"])', within: { selector: '[role="dialog"]' } };
+
+// The command to run on the host, with its system chips or Linux label, Copy, and the line under it.
+const COMMAND_BOX = { selector: 'div:has(> div > div > code):has(> p)' };
+
+// The banner over a chat whose host is offline or was never set up.
+const HOST_OFFLINE_BANNER = { selector: 'div[role="status"]', pattern: /is offline|hasn't been set up/ };
+
+// The sidebar, all of it.
+const SIDEBAR = { selector: 'nav[aria-label="Sidebar"]' };
+
+// The sidebar's Projects section, its heading, its projects and their sessions.
+const PROJECTS_SECTION = { selector: 'section[aria-label="Projects"]' };
+
+// The Folder field in a project's dialog: its label, the path, Browse… where there is one, and its hint or what is wrong.
+const FOLDER_FIELD = { selector: '[role="dialog"] div:has(> label)', pattern: /^Folder/ };
+
 // New project's row that adds a container or a host, and in the step it goes on to, the
 // tiles that add a container and an SSH host. Each is named by its text, from its start.
 const ADD_HOST_ROW = { selector: 'button', pattern: /^Add a container or host/ };
@@ -398,7 +440,7 @@ test('Hosts, in the sidebar once Containers and hosts is turned on, opens the Ho
   await openHosts(app);
 
   // Then
-  Screenshots.check({ 'hosts-page': await app.screenshot() });
+  Screenshots.check({ 'hosts-page': await app.screenshot({ crops: [{ component: 'hosts-page', name: 'local-machine-alone', of: [HOSTS_HEADER, HOSTS_TABLE] }] }) });
 });
 
 test('Add, on the Hosts page, asks which kind of host to add', { timeout: TIMEOUT }, async (t) => {
@@ -411,7 +453,7 @@ test('Add, on the Hosts page, asks which kind of host to add', { timeout: TIMEOU
   await app.find(CONTAINER_TILE);
 
   // Then
-  Screenshots.check({ 'hosts-page-add': await app.screenshot() });
+  Screenshots.check({ 'hosts-page-add': await app.screenshot({ crops: [{ component: 'hosts-page', name: 'add-open', of: [HOSTS_HEADER, DIALOG] }] }) });
 });
 
 test("a click on a container, on the Hosts page, opens its own page, with everything that's checked of it and what came of that", { timeout: TIMEOUT }, async (t) => {
@@ -425,7 +467,7 @@ test("a click on a container, on the Hosts page, opens its own page, with everyt
   await app.find({ name: 'Signed in as you@example.com' });
 
   // Then
-  Screenshots.check({ 'host-page': await app.screenshot() });
+  Screenshots.check({ 'host-page': await app.screenshot({ crops: [{ component: 'hosts-page/components/host-page', name: 'container-healthy', of: [{ selector: 'section', name: 'localhost' }] }, { component: 'common', name: 'card-section', of: [{ selector: 'section', name: 'Health' }] }, { component: 'common', name: 'meter-bar-small', of: [{ selector: 'div.bg-meter-track', nth: 0 }] }] }) });
 });
 
 test("the local machine's own page has everything but what isn't checked there, its connection and its memory", { timeout: TIMEOUT }, async (t) => {
@@ -439,7 +481,7 @@ test("the local machine's own page has everything but what isn't checked there, 
   await app.find({ name: 'Signed in' });
 
   // Then
-  Screenshots.check({ 'host-page-local': await app.screenshot() });
+  Screenshots.check({ 'host-page-local': await app.screenshot({ crops: [{ component: 'hosts-page/components/host-page', name: 'local-machine', of: [{ selector: 'section', name: 'Local machine' }] }] }) });
 });
 
 test("an SSH host's own page says what's wrong with it, and what to do about each, with Reconnect where that does it, in the narrowest window too", { timeout: TIMEOUT }, async (t) => {
@@ -448,18 +490,18 @@ test("an SSH host's own page says what's wrong with it, and what to do about eac
   await app.find({ name: 'Signed out' });
 
   // When
-  const page = await app.screenshot();
+  const page = await app.screenshot({ crops: [{ component: 'hosts-page/components/host-page', name: 'unhealthy', of: [{ selector: 'section', name: FULL_DISK_HOST }] }] });
   await app.resize(App.NARROWEST, 880);
 
   // Then
-  Screenshots.check({ 'host-page-unhealthy': page, 'host-page-narrow': await app.screenshot() });
+  Screenshots.check({ 'host-page-unhealthy': page, 'host-page-narrow': await app.screenshot({ crops: [{ component: 'hosts-page/components/host-page', name: 'narrowest', of: [{ selector: 'section', name: FULL_DISK_HOST }] }] }) });
 });
 
 test("a host's own page says when its host server is too old to say what each check found, and has all of it once it's updated from there", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await linuxHostPage(t, OUTDATED_HOST);
   await app.find({ pattern: /says only which checks fail/ });
-  const outdated = await app.screenshot();
+  const outdated = await app.screenshot({ crops: [{ component: 'hosts-page/components/host-page', name: 'outdated', of: [{ selector: 'section', name: OUTDATED_HOST }] }] });
 
   // When
   await app.click({ selector: 'button', name: 'Update to 1.6.7' });
@@ -485,7 +527,7 @@ test("Hosts, on a host's own page, goes back to the table as you left it, search
   await app.find({ selector: 'td button', name: 'build-box' });
 
   // Then
-  Screenshots.check({ 'hosts-page-back': await app.screenshot() });
+  Screenshots.check({ 'hosts-page-back': await app.screenshot({ crops: [{ component: 'hosts-page', name: 'searched', of: [HOSTS_HEADER, HOSTS_TABLE] }] }) });
 });
 
 test("a container on an older version than the latest says so in the Hosts page's Version, and the sidebar counts it", { timeout: TIMEOUT }, async (t) => {
@@ -499,7 +541,7 @@ test("a container on an older version than the latest says so in the Hosts page'
   await app.find({ selector: 'button', name: 'Update localhost to 1.6.7' });
 
   // Then
-  Screenshots.check({ 'hosts-page-update': await app.screenshot() });
+  Screenshots.check({ 'hosts-page-update': await app.screenshot({ crops: [{ component: 'hosts-page', name: 'unhealthy-with-update', of: [HOSTS_HEADER, HOSTS_TABLE] }] }) });
 });
 
 test('Update to, on the Hosts page, has the app update the container on the local machine, which it then shows up to date', { timeout: TIMEOUT }, async (t) => {
@@ -515,7 +557,7 @@ test('Update to, on the Hosts page, has the app update the container on the loca
   await app.find({ name: 'localhost is up to date' });
 
   // Then
-  Screenshots.check({ 'hosts-page-updated': await app.screenshot() });
+  Screenshots.check({ 'hosts-page-updated': await app.screenshot({ crops: [{ component: 'hosts-page/components/update-host-dialog', name: 'local-up-to-date', of: [DIALOG] }, { component: '', name: 'step-line-done-with-detail', of: [{ ...STEP_LINE, pattern: /^localhost is up to date/ }] }] }) });
 });
 
 test('Update to, on the Hosts page, offers to update a container on a remote host from there, and says that it stops Claude at work', { timeout: TIMEOUT }, async (t) => {
@@ -534,7 +576,7 @@ test('Update to, on the Hosts page, offers to update a container on a remote hos
   await app.find(UPDATE_BUTTON);
 
   // Then
-  Screenshots.check({ 'hosts-page-update-in-place': await app.screenshot() });
+  Screenshots.check({ 'hosts-page-update-in-place': await app.screenshot({ crops: [{ component: 'hosts-page/components/update-host-dialog', name: 'in-place-while-claude-works', of: [DIALOG] }] }) });
 });
 
 test('an SSH host that updates itself goes through its steps, and is then up to date', { timeout: TIMEOUT }, async (t) => {
@@ -548,12 +590,12 @@ test('an SSH host that updates itself goes through its steps, and is then up to 
   // When
   await app.click(UPDATE_BUTTON);
   await app.find({ name: 'Installing version 1.6.7' });
-  const installing = await app.screenshot();
+  const installing = await app.screenshot({ crops: [{ component: 'hosts-page/components/update-host-dialog', name: 'updating-in-place', of: [DIALOG] }] });
   events.happen(new Updated());
   await app.find({ name: 'build-box is up to date' });
 
   // Then
-  Screenshots.check({ 'hosts-page-updating-in-place': installing, 'hosts-page-updated-in-place': await app.screenshot() });
+  Screenshots.check({ 'hosts-page-updating-in-place': installing, 'hosts-page-updated-in-place': await app.screenshot({ crops: [{ component: 'hosts-page/components/update-host-dialog', name: 'updated-in-place', of: [DIALOG] }] }) });
 });
 
 test("a container on a remote host that couldn't update itself says why, with the command that updates it instead", { timeout: TIMEOUT }, async (t) => {
@@ -569,7 +611,7 @@ test("a container on a remote host that couldn't update itself says why, with th
   await app.find({ ...COMMAND, pattern: /docker run/ });
 
   // Then
-  Screenshots.check({ 'hosts-page-update-failed': await app.screenshot({ mask: [COMMAND] }) });
+  Screenshots.check({ 'hosts-page-update-failed': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'hosts-page/components/update-host-dialog', name: 'in-place-failed', of: [DIALOG] }, { component: '', name: 'try-again-with-fix', of: [{ selector: 'p', pattern: /^Couldn't download the latest version/ }, TRY_AGAIN] }] }) });
 });
 
 test("Update to, on the Hosts page, shows the command that updates an SSH host whose host server can't update itself yet", { timeout: TIMEOUT }, async (t) => {
@@ -584,7 +626,7 @@ test("Update to, on the Hosts page, shows the command that updates an SSH host w
   await app.find({ ...COMMAND, pattern: /sudo sh/ });
 
   // Then
-  Screenshots.check({ 'hosts-page-update-ssh-host': await app.screenshot({ mask: [COMMAND] }) });
+  Screenshots.check({ 'hosts-page-update-ssh-host': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'hosts-page/components/update-host-dialog', name: 'command-ssh-host', of: [DIALOG] }, { component: '', name: 'step-line-pending-with-detail', of: [{ ...STEP_LINE, pattern: /^Waiting for build-box to restart/ }] }] }) });
 });
 
 test('Reconnect, on the Hosts page, goes through the steps that added a container again, down to signing Claude in, where it was signed out', { timeout: TIMEOUT }, async (t) => {
@@ -596,7 +638,7 @@ test('Reconnect, on the Hosts page, goes through the steps that added a containe
   await app.find(SIGN_IN_BUTTON);
 
   // Then
-  Screenshots.check({ 'hosts-page-reconnect': await app.screenshot() });
+  Screenshots.check({ 'hosts-page-reconnect': await app.screenshot({ crops: [{ component: 'hosts-page', name: 'reconnect-host-dialog-sign-in', of: [DIALOG] }, { component: 'setup-step-summary', name: 'one-step', of: [{ ...STEP_LINE, pattern: /^Claude Code is already installed/ }] }] }) });
 });
 
 test("a container is healthy again on the Hosts page, once you've signed Claude in from Reconnect", { timeout: TIMEOUT }, async (t) => {
@@ -609,14 +651,14 @@ test("a container is healthy again on the Hosts page, once you've signed Claude 
   // When
   events.happen(new SignedIn());
   await app.find(DONE_BUTTON);
-  const signedIn = await app.screenshot();
+  const signedIn = await app.screenshot({ crops: [{ component: 'hosts-page', name: 'reconnect-host-dialog-signed-in', of: [DIALOG] }] });
   await app.click(DONE_BUTTON);
   await app.waitUntilGone({ selector: '[role="dialog"]' });
   // The container, and the local machine.
   await app.waitForCount({ name: 'Healthy' }, 2);
 
   // Then
-  Screenshots.check({ 'hosts-page-reconnect-signed-in': signedIn, 'hosts-page-reconnected': await app.screenshot() });
+  Screenshots.check({ 'hosts-page-reconnect-signed-in': signedIn, 'hosts-page-reconnected': await app.screenshot({ crops: [{ component: 'hosts-page', name: 'all-healthy', of: [HOSTS_HEADER, HOSTS_TABLE] }] }) });
 });
 
 test('Reconnect installs Claude Code by itself in a container without it, and goes on to signing Claude in', { timeout: TIMEOUT }, async (t) => {
@@ -630,7 +672,7 @@ test('Reconnect installs Claude Code by itself in a container without it, and go
   await app.find(SIGN_IN_BUTTON);
 
   // Then
-  Screenshots.check({ 'hosts-page-reconnect-installed': await app.screenshot() });
+  Screenshots.check({ 'hosts-page-reconnect-installed': await app.screenshot({ crops: [{ component: 'hosts-page', name: 'reconnect-host-dialog-installed', of: [DIALOG] }] }) });
 });
 
 test('Reconnect gets the container on the local machine running again by itself, with no command to run', { timeout: TIMEOUT }, async (t) => {
@@ -654,7 +696,7 @@ test("Reconnect shows the command that sets an SSH host up again, once the app c
   await app.find({ ...COMMAND, pattern: /sudo sh/ });
 
   // Then
-  Screenshots.check({ 'hosts-page-reconnect-command': await app.screenshot({ mask: [COMMAND] }) });
+  Screenshots.check({ 'hosts-page-reconnect-command': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'hosts-page', name: 'reconnect-host-dialog-command', of: [DIALOG] }] }) });
 });
 
 test('a container that has moved keeps its projects, once Reconnect has been given its new address', { timeout: TIMEOUT }, async (t) => {
@@ -697,14 +739,14 @@ test("a container on a remote host that the app can't reach is offline on the Ho
   const [host] = OFFLINE_HOST_SESSIONS.hosts;
   const { app } = await hostsPageWith(t, { ...OFFLINE_HOST_SESSIONS, hosts: [{ ...host, reach: 'claude@build-box:2222 ssh-ed25519 AAAA' }] });
   await app.find(RECONNECT_BUILD_BOX);
-  const table = await app.screenshot();
+  const table = await app.screenshot({ crops: [{ component: 'hosts-page', name: 'offline', of: [HOSTS_HEADER, HOSTS_TABLE] }] });
 
   // When
   await openHostPage(app, 'build-box');
   await app.find({ pattern: /Connection refused/ });
 
   // Then
-  Screenshots.check({ 'hosts-page-offline': table, 'host-page-offline': await app.screenshot() });
+  Screenshots.check({ 'hosts-page-offline': table, 'host-page-offline': await app.screenshot({ crops: [{ component: 'hosts-page/components/host-page', name: 'offline', of: [{ selector: 'section', name: 'build-box' }] }] }) });
 });
 
 test('in the narrowest window, the Hosts page keeps the names and Status, and leaves out Version and Sessions', { timeout: TIMEOUT }, async (t) => {
@@ -718,7 +760,7 @@ test('in the narrowest window, the Hosts page keeps the names and Status, and le
   await app.find({ selector: 'td button', name: `Reconnect ${name}` });
 
   // Then
-  Screenshots.check({ 'hosts-page-narrow': await app.screenshot() });
+  Screenshots.check({ 'hosts-page-narrow': await app.screenshot({ crops: [{ component: 'hosts-page', name: 'narrowest', of: [HOSTS_HEADER, HOSTS_TABLE] }] }) });
 });
 
 test("Remove host, in a host's menu on the Hosts page, asks before it removes it", { timeout: TIMEOUT }, async (t) => {
@@ -731,7 +773,7 @@ test("Remove host, in a host's menu on the Hosts page, asks before it removes it
   await app.find({ name: 'Remove build-box?' });
 
   // Then
-  Screenshots.check({ 'hosts-page-remove': await app.screenshot() });
+  Screenshots.check({ 'hosts-page-remove': await app.screenshot({ crops: [{ component: '', name: 'remove-host-dialog', of: [DIALOG] }] }) });
 });
 
 test('New project asks first where the project runs: the local machine, a container, or Add a container or host, once Containers and hosts is turned on', { timeout: TIMEOUT }, async (t) => {
@@ -743,7 +785,7 @@ test('New project asks first where the project runs: the local machine, a contai
   await app.find(ADD_HOST_ROW);
 
   // Then
-  Screenshots.check({ 'hosts-where': await app.screenshot() });
+  Screenshots.check({ 'hosts-where': await app.screenshot({ crops: [{ component: 'sidebar/components/projects-section/components/new-project-dialog', name: 'where', of: [DIALOG] }, { component: 'sidebar/components/projects-section/components/new-project-dialog', name: 'machine-list', of: [{ selector: '[role="dialog"] button', pattern: /^Local machine/ }, ADD_HOST_ROW] }] }) });
 });
 
 test("Add a container or host, on New project's first step, asks which to add: a container or an SSH host", { timeout: TIMEOUT }, async (t) => {
@@ -756,7 +798,7 @@ test("Add a container or host, on New project's first step, asks which to add: a
   await app.find(CONTAINER_TILE);
 
   // Then
-  Screenshots.check({ 'hosts-kind': await app.screenshot() });
+  Screenshots.check({ 'hosts-kind': await app.screenshot({ crops: [{ component: 'sidebar/components/projects-section/components/new-project-dialog', name: 'container-or-ssh-host', of: [DIALOG] }, { component: 'sidebar/components/projects-section/components/new-project-dialog/components/host-kind-list', name: 'container-or-ssh-host', of: [CONTAINER_TILE, SSH_HOST_TILE] }, { component: 'sidebar/components/projects-section/components/new-project-dialog/components/host-kind-list', name: 'choice-tile', of: [CONTAINER_TILE] }] }) });
 });
 
 test("Container, in Add a container or host, goes straight on to the host's address, with the command to run on a remote one", { timeout: TIMEOUT }, async (t) => {
@@ -771,7 +813,7 @@ test("Container, in Add a container or host, goes straight on to the host's addr
   await app.find({ ...COMMAND, pattern: /docker run/ });
 
   // Then
-  Screenshots.check({ 'hosts-address': await app.screenshot({ mask: [COMMAND] }) });
+  Screenshots.check({ 'hosts-address': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'host-setup-steps', name: 'container-empty', of: [HOST_SETUP_STEPS] }, { component: '', name: 'command-box-container', of: [COMMAND_BOX] }, { component: 'sidebar/components/projects-section/components/new-project-dialog', name: 'add-host-step-container', of: [DIALOG] }] }) });
 });
 
 test("on the local machine, Add a container says when Docker isn't running, and what to do about it", { timeout: TIMEOUT }, async (t) => {
@@ -783,7 +825,7 @@ test("on the local machine, Add a container says when Docker isn't running, and 
   await app.find({ name: "Docker isn't running" });
 
   // Then
-  Screenshots.check({ 'hosts-docker-stopped': await app.screenshot() });
+  Screenshots.check({ 'hosts-docker-stopped': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'local-docker-stopped', of: [HOST_SETUP_STEPS] }, { component: 'local-setup-steps', name: 'docker-stopped', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'li:has(> div > h3)', pattern: /Start the container/ } }] }, { component: 'setup-step-summary', name: 'not-started', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'li:has(> div > h3)', pattern: /Install Claude Code/ } }] }, { component: 'claude-sign-in-panel', name: 'waiting-for-install', of: [CLAUDE_SIGN_IN] }, { component: '', name: 'step-line-needs', of: [{ ...STEP_LINE, pattern: /^Docker isn't running/ }] }, { component: '', name: 'step-status-icon-needs', of: [{ ...STEP_LINE, pattern: /^Docker isn't running/ }] }] }) });
 });
 
 test("on the local machine, Add a container downloads the container's image by itself, saying how much of it has come", { timeout: TIMEOUT }, async (t) => {
@@ -795,7 +837,7 @@ test("on the local machine, Add a container downloads the container's image by i
   await app.find({ name: '87 of 131 MB' });
 
   // Then
-  Screenshots.check({ 'hosts-downloading': await app.screenshot() });
+  Screenshots.check({ 'hosts-downloading': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'local-downloading', of: [HOST_SETUP_STEPS] }, { component: 'local-setup-steps', name: 'downloading', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'li:has(> div > h3)', pattern: /Start the container/ } }] }, { component: '', name: 'step-line-running-progress', of: [{ ...STEP_LINE, pattern: /^Downloading the container's image/ }] }] }) });
 });
 
 test('Add a container installs Claude Code in the container by itself, as it comes without it', { timeout: TIMEOUT }, async (t) => {
@@ -807,7 +849,7 @@ test('Add a container installs Claude Code in the container by itself, as it com
   await app.find({ name: 'Downloading Claude Code and verifying its checksum' });
 
   // Then
-  Screenshots.check({ 'hosts-installing': await app.screenshot() });
+  Screenshots.check({ 'hosts-installing': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'installing-claude-code', of: [HOST_SETUP_STEPS] }, { component: 'local-setup-steps', name: 'started', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'li:has(> div > h3)', pattern: /Start the container/ } }] }, { component: 'setup-step-summary', name: 'running', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'li:has(> div > h3)', pattern: /Install Claude Code/ } }] }, { component: '', name: 'step-status-icon-running', of: [{ ...STEP_LINE, pattern: /^Downloading Claude Code/ }] }] }) });
 });
 
 test("Add a container says why Claude Code couldn't be installed in the container, with a button that tries again", { timeout: TIMEOUT }, async (t) => {
@@ -820,7 +862,7 @@ test("Add a container says why Claude Code couldn't be installed in the containe
   await app.find(TRY_AGAIN);
 
   // Then
-  Screenshots.check({ 'hosts-install-failed': await app.screenshot() });
+  Screenshots.check({ 'hosts-install-failed': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'install-failed', of: [HOST_SETUP_STEPS] }, { component: 'setup-step-summary', name: 'failed-open', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'li:has(> div > h3)', pattern: /Install Claude Code/ } }] }, { component: '', name: 'step-line-found-with-command', of: [{ ...STEP_LINE, pattern: /^Looked for Claude Code/ }] }, { component: '', name: 'step-line-failed', of: [{ ...STEP_LINE, pattern: /^Couldn't install Claude Code there/ }] }, { component: '', name: 'step-status-icon-found-failed-pending', of: [{ selector: 'ol[aria-label="Installing Claude Code"]' }] }, { component: '', name: 'try-again', of: [TRY_AGAIN] }] }) });
 });
 
 test('Add a container goes on to signing Claude in by itself, once Claude Code is installed in the container', { timeout: TIMEOUT }, async (t) => {
@@ -832,7 +874,7 @@ test('Add a container goes on to signing Claude in by itself, once Claude Code i
   await app.find(SIGN_IN_BUTTON);
 
   // Then
-  Screenshots.check({ 'hosts-sign-in': await app.screenshot() });
+  Screenshots.check({ 'hosts-sign-in': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'sign-in', of: [HOST_SETUP_STEPS] }, { component: 'setup-step-summary', name: 'done', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'li:has(> div > h3)', pattern: /Install Claude Code/ } }] }, { component: 'claude-sign-in-panel', name: 'ready', of: [CLAUDE_SIGN_IN] }] }) });
 });
 
 test("Sign in with your browser opens Claude's page, and waits for you to sign in there", { timeout: TIMEOUT }, async (t) => {
@@ -844,7 +886,7 @@ test("Sign in with your browser opens Claude's page, and waits for you to sign i
   await app.find({ selector: 'button', name: 'Open the page again' });
 
   // Then
-  Screenshots.check({ 'hosts-signing-in': await app.screenshot() });
+  Screenshots.check({ 'hosts-signing-in': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'waiting-for-browser', of: [HOST_SETUP_STEPS] }, { component: 'claude-sign-in-panel', name: 'waiting-for-browser', of: [CLAUDE_SIGN_IN] }] }) });
 });
 
 test("Add a container ticks its last step off by itself, once you've signed in on Claude's page", { timeout: TIMEOUT }, async (t) => {
@@ -858,7 +900,7 @@ test("Add a container ticks its last step off by itself, once you've signed in o
   await app.find({ name: 'Claude is signed in as you@example.com.' });
 
   // Then
-  Screenshots.check({ 'hosts-signed-in': await app.screenshot() });
+  Screenshots.check({ 'hosts-signed-in': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'signed-in', of: [HOST_SETUP_STEPS] }, { component: 'claude-sign-in-panel', name: 'signed-in', of: [CLAUDE_SIGN_IN] }] }) });
 });
 
 test("Use a code instead asks for the code that Claude's page shows", { timeout: TIMEOUT }, async (t) => {
@@ -870,7 +912,7 @@ test("Use a code instead asks for the code that Claude's page shows", { timeout:
   await app.find({ selector: 'input', name: 'Paste the code' });
 
   // Then
-  Screenshots.check({ 'hosts-code': await app.screenshot() });
+  Screenshots.check({ 'hosts-code': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'code', of: [HOST_SETUP_STEPS] }, { component: 'claude-sign-in-panel', name: 'code', of: [CLAUDE_SIGN_IN] }] }) });
 });
 
 test("a code that Claude doesn't accept says why, with both ways to sign in again", { timeout: TIMEOUT }, async (t) => {
@@ -886,7 +928,7 @@ test("a code that Claude doesn't accept says why, with both ways to sign in agai
   await app.find(SIGN_IN_BUTTON);
 
   // Then
-  Screenshots.check({ 'hosts-code-rejected': await app.screenshot() });
+  Screenshots.check({ 'hosts-code-rejected': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'code-rejected', of: [HOST_SETUP_STEPS] }, { component: 'claude-sign-in-panel', name: 'code-rejected', of: [CLAUDE_SIGN_IN] }] }) });
 });
 
 test("New project on the container goes on to the project in it, with its folder starting in the home folder of claude's user there", { timeout: TIMEOUT }, async (t) => {
@@ -901,7 +943,7 @@ test("New project on the container goes on to the project in it, with its folder
   await app.find({ name: LOCAL_PROJECT });
 
   // Then
-  Screenshots.check({ 'hosts-added': await app.screenshot() });
+  Screenshots.check({ 'hosts-added': await app.screenshot({ crops: [{ component: 'project-folder-field', name: 'folder-container', of: [FOLDER_FIELD] }, { component: 'common/dialog', name: 'with-back-arrow', of: [{ selector: '[role="dialog"]', pattern: /^New project on localhost/ }] }] }) });
 });
 
 test("closing New project, once Add a container has added a container, leaves the focus on the container's row in the sidebar", { timeout: TIMEOUT }, async (t) => {
@@ -914,7 +956,7 @@ test("closing New project, once Add a container has added a container, leaves th
   await app.waitForFocus({ selector: '[data-host-row] button', pattern: /localhost/ });
 
   // Then
-  Screenshots.check({ 'hosts-added-row': await app.screenshot() });
+  Screenshots.check({ 'hosts-added-row': await app.screenshot({ crops: [{ component: 'sidebar', name: 'container-added', of: [SIDEBAR] }, { component: 'sidebar', name: 'hosts-row', of: [{ selector: 'nav button', name: 'Hosts' }] }, { component: 'sidebar/components/projects-section', name: 'container-added', of: [PROJECTS_SECTION] }, { component: 'sidebar/components/projects-section/components/host-row', name: 'new-project', of: [{ selector: '[data-host-row]', pattern: /^localhost/ }] }] }) });
 });
 
 test("a container's row opens New project in it, with the way back to where the project runs", { timeout: TIMEOUT }, async (t) => {
@@ -939,7 +981,7 @@ test('Add a container looks for a remote host as soon as it has its address, and
   await app.find({ name: 'Found' });
 
   // Then
-  Screenshots.check({ 'hosts-remote-waiting': await app.screenshot({ mask: [COMMAND] }) });
+  Screenshots.check({ 'hosts-remote-waiting': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'host-setup-steps', name: 'remote-waiting', of: [HOST_SETUP_STEPS] }] }) });
 });
 
 test('Add a container connects to the container on a remote host by itself, once the command has run there', { timeout: TIMEOUT }, async (t) => {
@@ -964,7 +1006,7 @@ test("Add a container says why it can't connect to the container on a remote hos
   await app.find({ selector: '[role="dialog"] button', name: 'Try again' });
 
   // Then
-  Screenshots.check({ 'hosts-remote-failed': await app.screenshot({ mask: [COMMAND] }) });
+  Screenshots.check({ 'hosts-remote-failed': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'host-setup-steps', name: 'remote-failed', of: [HOST_SETUP_STEPS] }] }) });
 });
 
 test('SSH host, in Add a container or host, goes on to Add a host once Containers and hosts is turned on, in a copy started as a user starts it', { timeout: TIMEOUT }, async (t) => {
@@ -978,7 +1020,7 @@ test('SSH host, in Add a container or host, goes on to Add a host once Container
   await app.find({ ...COMMAND, pattern: /sudo sh/ });
 
   // Then
-  Screenshots.check({ 'hosts-ssh-add': await app.screenshot({ mask: [COMMAND] }) });
+  Screenshots.check({ 'hosts-ssh-add': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'host-setup-steps', name: 'ssh-host-empty', of: [HOST_SETUP_STEPS] }, { component: '', name: 'command-box-ssh-host', of: [COMMAND_BOX] }, { component: 'sidebar/components/projects-section/components/new-project-dialog', name: 'add-host-step-ssh-host', of: [DIALOG] }] }) });
 });
 
 test('Add a host looks for the Linux host as soon as it has its address, and waits for the command to run there', { timeout: TIMEOUT }, async (t) => {
@@ -990,7 +1032,7 @@ test('Add a host looks for the Linux host as soon as it has its address, and wai
   await app.find({ name: 'Found' });
 
   // Then
-  Screenshots.check({ 'hosts-ssh-waiting': await app.screenshot({ mask: [COMMAND] }) });
+  Screenshots.check({ 'hosts-ssh-waiting': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'host-setup-steps', name: 'ssh-host-waiting', of: [HOST_SETUP_STEPS] }] }) });
 });
 
 test('Add a host connects to the Linux host by itself, once the command has run there, installs Claude Code and goes on to signing Claude in', { timeout: TIMEOUT }, async (t) => {
@@ -1004,7 +1046,7 @@ test('Add a host connects to the Linux host by itself, once the command has run 
   await app.find(SIGN_IN_BUTTON);
 
   // Then
-  Screenshots.check({ 'hosts-ssh-sign-in': await app.screenshot({ mask: [COMMAND] }) });
+  Screenshots.check({ 'hosts-ssh-sign-in': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'host-setup-steps', name: 'ssh-host-connected', of: [HOST_SETUP_STEPS] }] }) });
 });
 
 test("Add a host says why it can't connect to the Linux host, with Try again", { timeout: TIMEOUT }, async (t) => {
@@ -1043,7 +1085,7 @@ test("a host that Add a host has set up goes on to a project there, which asks f
   await app.find({ name: 'Its sessions run on build-box, as me, in its folder there.' });
 
   // Then
-  Screenshots.check({ 'hosts-ssh-project': await app.screenshot() });
+  Screenshots.check({ 'hosts-ssh-project': await app.screenshot({ crops: [{ component: 'project-folder-field', name: 'folder-ssh-host', of: [FOLDER_FIELD] }] }) });
 });
 
 test("Create project, on a host, says so under the folder when that isn't there on the host", { timeout: TIMEOUT }, async (t) => {
@@ -1063,7 +1105,7 @@ test("Create project, on a host, says so under the folder when that isn't there 
   await app.find({ name: "There's no folder at that path on build-box." });
 
   // Then
-  Screenshots.check({ 'hosts-ssh-project-no-folder': await app.screenshot() });
+  Screenshots.check({ 'hosts-ssh-project-no-folder': await app.screenshot({ crops: [{ component: 'project-folder-field', name: 'folder-not-there-on-host', of: [FOLDER_FIELD] }] }) });
 });
 
 test('the back arrow, on the project on a host that Add a host has just set up, goes back to Add a host, as you left it', { timeout: TIMEOUT }, async (t) => {
@@ -1093,7 +1135,7 @@ test('a project on a host that was never set up says so in its chat, and to add 
   await app.find({ name: "build-box hasn't been set up" });
 
   // Then
-  Screenshots.check({ 'hosts-ssh-not-set-up': await app.screenshot() });
+  Screenshots.check({ 'hosts-ssh-not-set-up': await app.screenshot({ crops: [{ component: 'claude-input', name: 'host-offline-banner-not-set-up', of: [HOST_OFFLINE_BANNER] }] }) });
 });
 
 test('Add a host, given a host the app has already, sets it up and keeps its projects', { timeout: TIMEOUT }, async (t) => {
@@ -1120,7 +1162,7 @@ test('New project lists an SSH host as one, saying Claude can use the whole host
   await app.find({ name: 'SSH host · Claude can use the whole host' });
 
   // Then
-  Screenshots.check({ 'hosts-ssh-where': await app.screenshot() });
+  Screenshots.check({ 'hosts-ssh-where': await app.screenshot({ crops: [{ component: 'sidebar/components/projects-section/components/new-project-dialog', name: 'where-host-offline', of: [DIALOG] }, { component: 'sidebar/components/projects-section/components/new-project-dialog', name: 'machine-list-host-offline', of: [{ selector: '[role="dialog"] button', pattern: /^Local machine/ }, ADD_HOST_ROW] }] }) });
 });
 
 test("New project lists a host that was never set up, but can't run a project there, and says to add it again", { timeout: TIMEOUT }, async (t) => {
@@ -1145,7 +1187,7 @@ test("a project in a container the app can't reach shows the container offline, 
   await app.find({ name: 'build-box is offline' });
 
   // Then
-  Screenshots.check({ 'hosts-offline': await app.screenshot() });
+  Screenshots.check({ 'hosts-offline': await app.screenshot({ crops: [{ component: 'claude-input', name: 'host-offline-banner', of: [HOST_OFFLINE_BANNER] }, { component: 'sidebar', name: 'container-offline', of: [SIDEBAR] }, { component: 'sidebar/components/projects-section', name: 'container-offline', of: [PROJECTS_SECTION] }, { component: 'sidebar/components/projects-section/components/project-item', name: 'in-a-container', of: [{ selector: 'div:has(> [data-project-row])', pattern: /^Site/ }] }, { component: 'sidebar/components/projects-section/components/host-row', name: 'offline', of: [{ selector: '[data-host-row]', pattern: /^build-box/ }] }] }) });
 });
 
 test("Retry tries to reach an offline container again, saying so while it tries, and it stays offline when it doesn't answer", { timeout: TIMEOUT }, async (t) => {
@@ -1186,7 +1228,7 @@ test('a message in a chat in a container without Claude Code ends in a card that
   await app.find({ name: 'Install Claude Code on localhost' });
 
   // Then
-  Screenshots.check({ 'hosts-chat-installing': await app.screenshot() });
+  Screenshots.check({ 'hosts-chat-installing': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn', name: 'sign-in-card-installing', of: [{ selector: 'section', name: 'Install Claude Code on localhost' }] }, { component: 'setup-step-summary', name: 'in-chat', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'section', name: 'Install Claude Code on localhost' } }] }, { component: 'status-indicator', name: 'failed', of: [{ selector: '[data-tab-row]', pattern: /^How does the site/ }] }] }) });
 });
 
 test("Install Claude Code, in a chat's card, installs it in the container and goes on to signing Claude in", { timeout: TIMEOUT }, async (t) => {
@@ -1245,7 +1287,7 @@ test("Skills in the + menu of a session in a container is disabled, as it's only
   await app.find({ name: 'Only for sessions on the local machine' });
 
   // Then
-  Screenshots.check({ 'hosts-add-menu-skills': await app.screenshot() });
+  Screenshots.check({ 'hosts-add-menu-skills': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/add-menu', name: 'open-skills-disabled', of: [MENU, TEXT_BOX] }] }) });
 });
 
 test("a message in a chat in a container where Claude isn't signed in ends in a card that signs it in there", { timeout: TIMEOUT }, async (t) => {
@@ -1260,7 +1302,7 @@ test("a message in a chat in a container where Claude isn't signed in ends in a 
   await app.find(SIGN_IN_BUTTON);
 
   // Then
-  Screenshots.check({ 'hosts-chat-sign-in': await app.screenshot() });
+  Screenshots.check({ 'hosts-chat-sign-in': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn', name: 'sign-in-card', of: [{ selector: 'section', name: 'Sign Claude in on localhost' }] }, { component: 'claude-sign-in-panel', name: 'in-chat', of: [{ selector: 'div:has(> div[role="status"])', within: { selector: 'section', name: 'Sign Claude in on localhost' } }] }] }) });
 });
 
 test("the message goes again by itself, once you've signed Claude in from the chat's card", { timeout: TIMEOUT }, async (t) => {
@@ -1274,7 +1316,7 @@ test("the message goes again by itself, once you've signed Claude in from the ch
   await app.find({ name: REPLY });
 
   // Then
-  Screenshots.check({ 'hosts-chat-signed-in': await app.screenshot() });
+  Screenshots.check({ 'hosts-chat-signed-in': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn', name: 'signed-in-line', of: [{ selector: 'p', pattern: /^Claude is signed in/ }] }] }) });
 });
 
 test("a container's menu removes the container, asking first", { timeout: TIMEOUT }, async (t) => {
@@ -1288,7 +1330,7 @@ test("a container's menu removes the container, asking first", { timeout: TIMEOU
   await app.find({ name: 'Remove build-box?' });
 
   // Then
-  Screenshots.check({ 'hosts-remove-asks': await app.screenshot() });
+  Screenshots.check({ 'hosts-remove-asks': await app.screenshot({ crops: [{ component: '', name: 'remove-host-dialog-with-projects', of: [DIALOG] }] }) });
 });
 
 test('Remove forgets the container, with its projects and their sessions', { timeout: TIMEOUT }, async (t) => {
