@@ -22,9 +22,6 @@ const BESIDE = 1100;
 // dots beat, a band of light sweeps its words, and its timer counts.
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
-// How long Claude worked, once it has, which takes in how long the test took to answer.
-const WORKED_TIME = { pattern: /^\d+s$/, within: { pattern: /^Worked for \d+s$/ } };
-
 // The side panel, for what the permission prompt in the chat has too.
 const SIDE_PANEL = { selector: 'aside[aria-label="Side panel"]' };
 
@@ -205,7 +202,7 @@ test("once you've answered, the change stays there with your answer", { timeout:
   await app.find({ name: REPLY });
 
   // Then
-  Screenshots.check({ 'changes-allowed': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'changes-allowed': await app.screenshot() });
 });
 
 test('Escape in the diff denies the change, as on the prompt', { timeout: TIMEOUT }, async (t) => {
@@ -217,7 +214,7 @@ test('Escape in the diff denies the change, as on the prompt', { timeout: TIMEOU
   await app.find({ name: 'You stopped Claude' });
 
   // Then
-  Screenshots.check({ 'changes-denied': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'changes-denied': await app.screenshot() });
 });
 
 test("once you've stopped Claude without answering, the change stays there as Stopped", { timeout: TIMEOUT }, async (t) => {
@@ -232,7 +229,7 @@ test("once you've stopped Claude without answering, the change stays there as St
   await app.find({ name: 'You stopped Claude' });
 
   // Then
-  Screenshots.check({ 'changes-stopped': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'changes-stopped': await app.screenshot() });
 });
 
 test('the next change comes in its place, and a commit reported meanwhile only marks Artifacts', { timeout: TIMEOUT }, async (t) => {
@@ -282,7 +279,7 @@ test('your answer there gives the chat back', { timeout: TIMEOUT }, async (t) =>
   await app.find({ name: REPLY });
 
   // Then
-  Screenshots.check({ 'changes-narrow-allowed': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'changes-narrow-allowed': await app.screenshot() });
 });
 
 test('Escape there gives the chat back without an answer', { timeout: TIMEOUT }, async (t) => {

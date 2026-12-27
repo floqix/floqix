@@ -69,11 +69,12 @@ function pinClock(offset: number) {
 // when the main process is too busy to run it, a second at a time on GitHub's Windows
 // runners. A timer that should come every TICK keeps count: the clock goes on as it did
 // for up to TICK and HELD_UP past the timer's last turn, then waits for it, and when the
-// timer comes late by more than that, the rest is left out. So the mock claude's turns,
-// whose lines come on timers, take as long by the clock as they're scripted to, and "Worked
-// for" says the same in every run, however late their timers come. The clock never goes
-// back, as nothing reads it while the JavaScript is held up. performance.now(), which the
-// app measures how busy it is with, still counts it all.
+// timer comes late by more than that, the rest is left out. The mock claude prints each line
+// of a turn at its time by this clock (see PrintingTurn in app/ui/src/lib/claude-cli/
+// mock-claude-cli/), so a turn takes as long by it as it's scripted to, and "Worked for" says
+// the same in every run, whenever the JavaScript is held up in it, and for however long. The
+// clock never goes back, as nothing reads it while the JavaScript is held up.
+// performance.now(), which the app measures how busy it is with, still counts it all.
 function leaveOutStalls() {
   const TICK = 20;
   const HELD_UP = 50;

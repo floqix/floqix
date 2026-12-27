@@ -13,7 +13,7 @@ import type { ReorderState } from './ReorderState';
 // FieldCells).
 export class ItemReorder {
   // What the ReorderList around an item tells it.
-  static readonly Context = createContext<ReorderState>({ reorderable: false, droppedId: null, takeDropClick: () => false });
+  static readonly Context = createContext<ReorderState>({ reorderable: false, takeDropClick: () => false });
 
   // How the other items slide aside when dnd-kit doesn't say.
   private static readonly SLIDE = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';

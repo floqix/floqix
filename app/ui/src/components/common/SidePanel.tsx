@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { X } from '@mynaui/icons-react';
 import { IconButton } from '@/components/common/IconButton';
+import { Edges } from '@/components/common/lib/edge/edges';
 import { ResizablePanel } from '@/components/common/resizable-panel/ResizablePanel';
 import { FocusUnderPanel } from '@/lib/focusUnderPanel';
 import { KeysPressedOutside } from '@/lib/keysPressedOutside';
@@ -53,7 +54,7 @@ export function SidePanel({ title, subtitle, actions, storageKey, covering, onCl
 
   return (
     <ResizablePanel
-      edge="left"
+      edge={Edges.LEFT}
       defaultWidth={DEFAULT_WIDTH}
       minWidth={MIN_WIDTH}
       maxWidth={MAX_WIDTH}
