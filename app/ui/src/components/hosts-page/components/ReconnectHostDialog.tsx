@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type createRef } from 'react';
 import { Dialog, DialogClose, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import { HostSetupSteps } from '@/components/host-setup-steps/HostSetupSteps';
 import { HostSetupRun } from '@/components/host-setup-steps/lib/host-setup-run/hostSetupRun';
@@ -23,7 +23,7 @@ import { HostSignIns } from '@/services/hostSignIns';
 interface ReconnectHostDialogProps {
   host: Host;
   hosts: Host[];
-  returnFocusTo: RefObject<HTMLElement | null>;
+  returnFocusTo: ReturnType<typeof createRef<HTMLElement>>;
   onReached: (host: HostAddress) => void;
   onOpenChange: (open: boolean) => void;
 }

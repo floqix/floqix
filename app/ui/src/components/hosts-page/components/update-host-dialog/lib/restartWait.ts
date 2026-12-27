@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { HostStatuses } from '@/services/hostStatuses';
-import type { InPlaceUpdateState } from './inPlaceUpdateSteps';
+import type { InPlaceUpdateState } from './in-place-update-state/inPlaceUpdateState';
+import { RestartingHostServer } from './in-place-update-state/restartingHostServer';
 
 // Waiting for a host to come back once its host server restarts, as it does to finish its
 // update (see UpdateHostDialog).
@@ -28,10 +29,10 @@ export class RestartWait {
 
   // Whether the restart that state is at has taken longer than it should.
   static useOverdue(state: InPlaceUpdateState): boolean {
-    const [overdue, setOverdue] = useState<InPlaceUpdateState | undefined>(undefined);
+    const [overdue, setOverdue] = useState<InPlaceUpdateState>();
 
     useEffect(() => {
-      if (state.step !== 'restart') return;
+      if (!(state instanceof RestartingHostServer)) return;
       const timer = setTimeout(() => setOverdue(state), RestartWait.OVERDUE_MS);
       return () => clearTimeout(timer);
     }, [state]);

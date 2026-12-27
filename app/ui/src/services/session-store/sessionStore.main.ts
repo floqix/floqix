@@ -73,15 +73,17 @@ export class SessionStore {
   // are yet. The page writes all of it (see SessionStore.saveTabs in sessionStore.ts), but
   // for what Claude's tools change (see change).
   static savedTabs() {
+    const saved = JsonFile.read(SessionStore.tabsFile(), NoProjectNulls.reviver);
     // What the file holds is what the page saved there, with those changes.
-    return JsonFile.read(SessionStore.tabsFile(), NoProjectNulls.reviver) as SavedTabs | undefined;
+    return saved === undefined ? undefined : (saved as SavedTabs);
   }
 
   // The conversation of the tab with the ID id as it was last saved, or undefined when none
   // is.
   static savedChat(id: number) {
+    const read = JsonFile.read(SessionStore.chatFile(id));
     // What the file holds is what the page saved there (see sessions:save-chat).
-    const saved = JsonFile.read(SessionStore.chatFile(id)) as SavedChat | undefined;
+    const saved = read === undefined ? undefined : (read as SavedChat);
     // A conversation saved before a missing session was left out has null for it, which reads
     // back as missing (see Chat).
     if (saved && typeof saved.sessionId !== 'string') delete saved.sessionId;

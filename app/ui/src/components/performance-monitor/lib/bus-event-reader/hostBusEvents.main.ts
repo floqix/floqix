@@ -16,9 +16,9 @@ export class HostBusEvents extends BusEvents {
   readonly busId: string;
   private readonly client: HostClient;
   // Why the host couldn't list them, the last time it was asked.
-  private failure: string | undefined;
+  private failure?: string;
   // The request that the host hasn't answered yet, while there is one.
-  private asking: Promise<void> | undefined;
+  private asking?: Promise<void>;
 
   // The events of the host that client is the app's client of, none until it's asked for them (see
   // refresh).
@@ -28,14 +28,14 @@ export class HostBusEvents extends BusEvents {
     this.client = client;
   }
 
-  // Why there's no newer list, in a sentence, or undefined when there's nothing wrong but that
+  // Why there's no newer list, in a sentence, or none when there's nothing wrong but that
   // the app can't reach a container or an SSH host, which other pages say. The local machine is
   // always there, so when nothing answers there, that's the app's own fault.
-  problem() {
+  problems() {
     const { host } = this.client;
-    if (this.failure !== undefined) return `Couldn't read the events on ${host.name}: ${this.failure}`;
-    if (this.client.isLocal() && this.client.status() !== 'connected') return `Couldn't read the events on ${host.name}, as Floqix's host server isn't running there.`;
-    return undefined;
+    if (this.failure !== undefined) return [`Couldn't read the events on ${host.name}: ${this.failure}`];
+    if (this.client.isLocal() && this.client.status() !== 'connected') return [`Couldn't read the events on ${host.name}, as Floqix's host server isn't running there.`];
+    return [];
   }
 
   // Has the host list its newest events, up to limit of them, and resolves once it has, or once
