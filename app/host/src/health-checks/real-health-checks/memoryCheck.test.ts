@@ -11,7 +11,7 @@ const GB = 2 ** 30;
 
 // The folder of a container's control group, where Linux says that it may have max bytes of
 // memory, or max when it has no limit, and uses current, files of them for files it has read.
-function controlGroup(max: number | 'max', current: number, files: number) {
+function controlGroup(max: string, current: number, files: number) {
   const folder = Testing.tempFolder();
   fs.writeFileSync(path.join(folder, 'memory.max'), `${max}\n`);
   fs.writeFileSync(path.join(folder, 'memory.current'), `${current}\n`);
@@ -52,7 +52,7 @@ test('fails when the machine has too little left', async (t) => {
 test('says how much is left of the container’s limit, when that’s less', async (t) => {
   // Given
   mockMachine(t, 9 * GB);
-  const check = new MemoryCheck(256 * MB, controlGroup(4 * GB, 3 * GB, 0));
+  const check = new MemoryCheck(256 * MB, controlGroup(String(4 * GB), 3 * GB, 0));
 
   // When
   const results = await check.run();
@@ -64,7 +64,7 @@ test('says how much is left of the container’s limit, when that’s less', asy
 test('goes by the machine when it has less left than the container’s limit', async (t) => {
   // Given
   mockMachine(t, 2 * GB);
-  const check = new MemoryCheck(256 * MB, controlGroup(4 * GB, 0, 0));
+  const check = new MemoryCheck(256 * MB, controlGroup(String(4 * GB), 0, 0));
 
   // When
   const results = await check.run();
@@ -76,7 +76,7 @@ test('goes by the machine when it has less left than the container’s limit', a
 test('fails when too little is left of the container’s limit', async (t) => {
   // Given
   mockMachine(t, 9 * GB);
-  const check = new MemoryCheck(256 * MB, controlGroup(GB, GB - 100 * MB, 0));
+  const check = new MemoryCheck(256 * MB, controlGroup(String(GB), GB - 100 * MB, 0));
 
   // When
   const results = await check.run();
@@ -88,7 +88,7 @@ test('fails when too little is left of the container’s limit', async (t) => {
 test('counts what Linux keeps of files as left', async (t) => {
   // Given
   mockMachine(t, 9 * GB);
-  const check = new MemoryCheck(256 * MB, controlGroup(GB, GB - 100 * MB, 500 * MB));
+  const check = new MemoryCheck(256 * MB, controlGroup(String(GB), GB - 100 * MB, 500 * MB));
 
   // When
   const results = await check.run();

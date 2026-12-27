@@ -39,7 +39,7 @@ export class AnswerSheet {
   // The sheet of the card that calls it, for the questions it asks, made once for it,
   // which draws the card again each time the answers change.
   static useAnswerSheet(questions: AskedQuestion[]) {
-    const made = useRef<AnswerSheet | null>(null);
+    const made = useRef<AnswerSheet>(null);
     made.current ??= new AnswerSheet(questions);
     const sheet = made.current;
     ChangeNotifier.useChanges(sheet.changes);

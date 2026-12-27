@@ -1,17 +1,6 @@
 import type { ReactNode } from 'react';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
 
-// The widths a column can have (see MonitorColumn), in px, each with the class that sets
-// it, written out in full for Tailwind.
-const COLUMN_WIDTHS: Record<NonNullable<MonitorColumn<unknown>['width']>, string> = {
-  64: 'w-16',
-  72: 'w-18',
-  80: 'w-20',
-  96: 'w-24',
-  160: 'w-40',
-  176: 'w-44',
-};
-
 // The room at the sides of a cell, more at the card's edges.
 const EDGES = 'px-3 first:pl-4 last:pr-4';
 
@@ -39,13 +28,13 @@ interface MonitorTableProps<Row> {
 
 export function MonitorTable<Row>({ label, columns, rows, rowKey, empty }: MonitorTableProps<Row>) {
   if (rows.length === 0 && empty) return <p className="px-4 py-2.5 text-control text-muted-foreground">{empty}</p>;
-  const leastWidth = columns.reduce((sum, column) => sum + (column.width ?? REST_LEAST_WIDTH), 0);
+  const leastWidth = columns.reduce((sum, column) => sum + (column.width?.px ?? REST_LEAST_WIDTH), 0);
   return (
     <div className="overflow-x-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
       <table aria-label={label} style={{ minWidth: leastWidth }} className="w-full table-fixed border-collapse text-small tabular-nums">
         <colgroup>
           {columns.map((column) => (
-            <col key={column.header} className={column.width ? COLUMN_WIDTHS[column.width] : undefined} />
+            <col key={column.header} className={column.width?.className} />
           ))}
         </colgroup>
         <thead>

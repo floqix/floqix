@@ -9,7 +9,7 @@ import { HealthRequestInput } from './healthRequestInput.ts';
 import { HealthRequestOutput } from './healthRequestOutput.ts';
 
 export class HealthRequestHandler extends RequestHandler {
-  private readonly health: HostHealth | undefined;
+  private readonly health?: HostHealth;
   private readonly connection: Listener;
 
   // For connection, on a server that checks its host's health (health), if it does.
@@ -26,6 +26,7 @@ export class HealthRequestHandler extends RequestHandler {
   handle(given: RequestInput) {
     if (!this.health) throw new Refusal("This host server doesn't check its host's health.");
     const { now, claude } = new HealthRequestInput(given);
-    return new HealthRequestOutput(now ? this.health.checkNow(this.connection, claude) : this.health.report(this.connection, claude));
+    if (!now) return HealthRequestOutput.now(this.health.report(this.connection, claude));
+    return HealthRequestOutput.later(this.health.checkNow(this.connection, claude).then(HealthRequestOutput.resultOf));
   }
 }

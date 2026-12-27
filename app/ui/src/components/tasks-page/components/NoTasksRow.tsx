@@ -1,5 +1,5 @@
 import { PageButtons } from '@/components/common/lib/pageButtons';
-import { TaskColumns } from '@/components/tasks-page/lib/taskColumns';
+import { TaskColumns } from '@/components/tasks-page/lib/task-columns/taskColumns';
 
 // The row the Tasks page's table has in place of the tasks while it shows none of them,
 // though there are some: it says why, and has the button that shows them again. Either the

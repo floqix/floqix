@@ -3,7 +3,8 @@
 // app's: one that's asked about its sign-in (MockClaudeAuth), or how much of the plan is used
 // (MockClaudeUsage), each of which says what it does.
 import type { PageResponse } from '../../../../host/src/interfaces/PageResponse.ts';
-import type { ProcessEvent, ProcessEventBody } from '../../../../host/src/protocol.ts';
+import type { ProcessEvent } from '../../../../host/src/interfaces/ProcessEvent.ts';
+import type { ProcessEventBody } from '../../../../host/src/interfaces/ProcessEventBody.ts';
 import type { MockHost } from '../interfaces/MockHost.main.ts';
 
 export abstract class MockHostClaude {
@@ -30,7 +31,7 @@ export abstract class MockHostClaude {
 
   // Its input has ended, after which it exits, as it has done all it was told.
   end() {
-    this.tell({ type: 'exit', code: 0, signal: null });
+    this.tell({ type: 'exit', code: 0 });
   }
 
   // Answers the browser at url, where only one that waits for its page's OAuth callback
@@ -40,10 +41,10 @@ export abstract class MockHostClaude {
   }
 
   kill() {
-    this.tell({ type: 'exit', code: null, signal: 'SIGTERM' });
+    this.tell({ type: 'exit', signal: 'SIGTERM' });
   }
 
-  protected tell(body: ProcessEventBody) {
+  protected tell<Body extends ProcessEventBody>(body: Body) {
     this.onEvent({ process: this.name, seq: ++this.events, ...body });
   }
 }

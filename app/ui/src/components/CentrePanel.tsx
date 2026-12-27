@@ -263,7 +263,7 @@ export function CentrePanel({
                 hosts={hosts}
                 projects={projects}
                 tabs={tabs}
-                openHostId={openHostId}
+                openHostId={openHostId ?? undefined}
                 onOpenHost={onOpenHost}
                 onOpenHosts={onOpenHosts}
                 onReconnectHost={onReconnectHost}

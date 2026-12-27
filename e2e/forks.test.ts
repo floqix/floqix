@@ -15,11 +15,11 @@ const TIMEOUT = 300_000;
 // A session's row in the sidebar, by its title, which the time since its last message,
 // such as "now", follows once it has one.
 function sessionRow(title: string) {
-  return { selector: '[data-tab-row]', name: new RegExp(`^${title}( |$)`) };
+  return { selector: '[data-tab-row]', pattern: new RegExp(`^${title}( |$)`) };
 }
 
 // The buttons under the last reply.
-const FORK = { name: /^Fork this session/, nth: -1 };
+const FORK = { pattern: /^Fork this session/, nth: -1 };
 const ROLL_BACK = { name: 'Roll back to here', nth: -1 };
 
 // What the project's folder holds.
@@ -40,7 +40,7 @@ async function answeredIn(folders: AppFolders, folder: string) {
   folders.sessions({ tabs: [{ id: 1, title: 'Session 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Garden', path: folder, open: true }], nextProjectId: 2 });
   const app = await folders.startApp({ claude: [new Turn().thinking().reply('Done.').lines] });
   await app.send('Water the beds');
-  await app.find({ name: /^Worked for \d+s$/ });
+  await app.find({ pattern: /^Worked for \d+s$/ });
   return app;
 }
 
@@ -96,7 +96,7 @@ test("a fork's first message carries on the conversation from where it was forke
 
   // When
   await app.send('And the herbs?');
-  await app.waitForCount({ name: /^Worked for \d+s$/ }, 2);
+  await app.waitForCount({ pattern: /^Worked for \d+s$/ }, 2);
 
   // Then
   Screenshots.check({ 'forks-carried-on': await app.screenshot() });
@@ -109,7 +109,7 @@ test("deleting a fork asks first, saying its worktree goes too", { timeout: TIME
 
   // When
   await app.click({ name: 'Delete session', within: sessionRow('Fork of Water the beds') });
-  await app.find('Are you sure you want to delete this session?');
+  await app.find({ name: 'Are you sure you want to delete this session?' });
 
   // Then
   Screenshots.check({ 'forks-delete-asks': await app.screenshot() });
@@ -138,7 +138,7 @@ test('Roll back asks first, in a dialog that lists the files it restores', { tim
 
   // When
   await app.click(ROLL_BACK);
-  await app.find('Roll back to this point?');
+  await app.find({ name: 'Roll back to this point?' });
 
   // Then
   Screenshots.check({ 'forks-rollback-asks': await app.screenshot() });
@@ -148,11 +148,11 @@ test("Roll back in the dialog takes the conversation back to before the reply's 
   // Given
   const { app } = await answered(t);
   await app.click(ROLL_BACK);
-  await app.find('Roll back to this point?');
+  await app.find({ name: 'Roll back to this point?' });
 
   // When
   await app.click({ selector: 'button', name: 'Roll back' });
-  await app.waitUntilGone('Done.');
+  await app.waitUntilGone({ name: 'Done.' });
 
   // Then
   Screenshots.check({ 'forks-rolled-back': await app.screenshot() });

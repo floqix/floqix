@@ -1,5 +1,8 @@
 import { Protocol } from '../../../../app/host/src/protocol.ts';
 import { Wait } from '../../../lib/app/wait.ts';
+import { AddressAnswer } from './dns-server/dns-answers/addressAnswer.ts';
+import { RealDnsAnswer } from './dns-server/dns-answers/realDnsAnswer.ts';
+import { UnknownNameAnswer } from './dns-server/dns-answers/unknownNameAnswer.ts';
 import { DnsServer } from './dns-server/dnsServer.ts';
 import type { Fault } from './faults/fault.ts';
 import { ClaudeCodeSite } from './sites/claudeCodeSite.ts';
@@ -33,8 +36,8 @@ export class MockInternet {
   private readonly faults = new Map<string, Fault>();
   // What it was asked, for what a failed test says.
   private readonly asked: string[] = [];
-  private dns: DnsServer | undefined;
-  private web: WebServer | undefined;
+  private dns?: DnsServer;
+  private web?: WebServer;
 
   private constructor(address: string) {
     this.address = address;
@@ -99,9 +102,9 @@ export class MockInternet {
   private lookUp(name: string) {
     const fault = this.faults.get(name);
     this.note(`DNS ${name}${fault ? ` (${fault.constructor.name})` : ''}`);
-    if (fault?.resolves === false) return null;
-    if (fault || (name !== MockInternet.REAL && this.siteOf(name))) return this.address;
-    return undefined;
+    if (fault?.resolves === false) return new UnknownNameAnswer();
+    if (fault || (name !== MockInternet.REAL && this.siteOf(name))) return new AddressAnswer(this.address);
+    return new RealDnsAnswer();
   }
 
   // What request gets, from the site it's for, or from what's wrong with that.

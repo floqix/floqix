@@ -4,7 +4,7 @@ import { RequestInput } from '../requestInput.ts';
 
 export class HealthRequestInput extends RequestInput {
   readonly now: boolean;
-  readonly claude: ClaudeProgram | undefined;
+  readonly claude?: ClaudeProgram;
 
   constructor(given: RequestInput) {
     super(given.method, given.params);

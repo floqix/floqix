@@ -10,7 +10,6 @@
 // allowed it for the session (grantArgs, grantedFolders).
 import fs from 'node:fs';
 import path from 'node:path';
-import type { PermissionDecision } from '../../../../../lib/bridge.ts';
 import type { KeptGrants } from '../../interfaces/KeptGrants.main.ts';
 import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import { PermissionOffers } from './permissionOffers.main.ts';
@@ -73,7 +72,7 @@ export class SessionGrants {
   // it (see callGrantOf), and the rules and folders that claude applies for the session
   // with the answer (see changesOf), which a later message's claude wouldn't otherwise
   // have.
-  grant(ask: ToolPermissionAsk, decision: PermissionDecision) {
+  grant(ask: ToolPermissionAsk, decision: string) {
     if (decision === 'allow-session') {
       const key = PermissionOffers.sessionOptionOf(ask)?.key;
       if (key) this.calls.add(key);
