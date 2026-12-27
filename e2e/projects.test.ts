@@ -2,8 +2,10 @@
 // project's menu, which renames and deletes it, its + and chevron, and how it shows the
 // sessions in it that are unread (see app/ui/src/components/sidebar/components/
 // projects-section/ and the notes in its folders); and its settings, which its menu opens,
-// with the limit on its concurrent sessions (see
+// with its folder and the limit on its concurrent sessions (see
 // app/ui/src/components/project-settings-dialog/).
+import assert from 'node:assert/strict';
+import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -50,6 +52,42 @@ async function garden(t: TestContext) {
   folders.sessions({ tabs: [{ id: 1, title: 'Session 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Garden', path: folder, open: true }], nextProjectId: 2 });
   const app = await folders.startApp({ claude: [new Turn().thinking().reply('The beds are watered.').lines] });
   return { app, folders };
+}
+
+// A conversation that Claude has answered in, as the app saved it.
+const ANSWERED_CHAT = {
+  messages: [
+    { role: 'user', text: 'Water the beds', at: 1 },
+    { role: 'claude', text: 'The beds are watered.', at: 2, workedMs: 1000, answerId: 'answer-1' },
+  ],
+  sessionId: '11111111-2222-4333-8444-555555555555',
+};
+
+// A project's folder named name, whose one skill of its own is /tend-<name>, so that a
+// session's slash menu tells which folder the session works in (see folderSkillOf).
+function folderWithSkill(folders: AppFolders, name: string) {
+  return folders.repository(name, { [`.claude/skills/tend-${name}/SKILL.md`]: `---\nname: tend-${name}\ndescription: Tends the ${name}.\n---\n` });
+}
+
+// The name of the skill that the folder the session titled title works in gives it, as the
+// session's slash menu lists it.
+async function folderSkillOf(app: App, title: string) {
+  await app.click(sessionRow(title));
+  await app.click({ name: 'Prompt' });
+  await app.type('/tend');
+  await app.find({ selector: '[role="option"]', pattern: /^\/tend-/ });
+  const [skill] = await app.texts({ selector: '[role="option"]', pattern: /^\/tend-/ });
+  return skill.split(' ')[0];
+}
+
+// Saves folder as the folder of app's project Garden, in its settings.
+async function saveGardenFolder(app: App, folder: string) {
+  await openGardenSettings(app);
+  // From the name, which has the focus, to the folder, all of which Tab selects.
+  await app.press('Tab');
+  await app.type(folder);
+  await app.click({ name: 'Save' });
+  await app.waitUntilGone({ selector: '[role="dialog"]' });
 }
 
 // Opens the menu of app's project Garden.
@@ -217,6 +255,38 @@ test("Save in a project's settings says so when its new folder isn't there", { t
 
   // Then
   Screenshots.check({ 'projects-settings-folder-gone': await app.screenshot({ mask: [FOLDER], crops: [{ component: 'project-settings-dialog', name: 'folder-not-there', of: [DIALOG] }, { component: 'project-folder-field', name: 'folder-not-there', of: [FOLDER_FIELD] }] }) });
+});
+
+test("a project's new folder is for the session you haven't used yet, while the one with a conversation keeps working in the folder it had", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  const tabs = [{ id: 1, title: 'Used', projectId: 1 }, { id: 2, title: 'Unused', projectId: 1 }];
+  folders.sessions({ tabs, selectedId: 2, nextId: 3, projects: [{ id: 1, name: 'Garden', path: folderWithSkill(folders, 'garden'), open: true }], nextProjectId: 2 }, { 1: ANSWERED_CHAT });
+  const app = await folders.startApp({ claude: [new Turn().reply('Done.').lines] });
+
+  // When
+  await saveGardenFolder(app, folderWithSkill(folders, 'orchard'));
+  const skills = [await folderSkillOf(app, 'Used'), await folderSkillOf(app, 'Unused')];
+
+  // Then
+  assert.deepEqual(skills, ['/tend-garden', '/tend-orchard']);
+});
+
+test("a session with a conversation goes on in the project's new folder once the one it had isn't there any more", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  const gone = path.join(folders.root, 'allotment');
+  folders.sessions({ tabs: [{ id: 1, title: 'Used', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Garden', path: gone, open: true }], nextProjectId: 2 }, { 1: ANSWERED_CHAT });
+  const app = await folders.startApp({ claude: [new Turn().reply('The beds are watered again.').lines] });
+  await saveGardenFolder(app, folders.folder('garden'));
+
+  // When
+  await app.send('Water them again');
+  const answer = { pattern: /^(The beds are watered again\.|The project's folder isn't there any more: .*)$/ };
+  await app.find(answer);
+
+  // Then
+  assert.deepEqual(await app.texts(answer), ['The beds are watered again.']);
 });
 
 test('deleting a project asks first', { timeout: TIMEOUT }, async (t) => {

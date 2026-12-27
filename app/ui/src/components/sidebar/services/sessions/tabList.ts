@@ -17,14 +17,17 @@ export class TabList {
     return tabs.toSpliced(tabs.findIndex((each) => each.id === id) + 1, 0, tab);
   }
 
-  // The tabs, as the folder of the project whose ID is projectId changes from folder: each of
-  // its tabs that works in the project's folder keeps working in folder (projectFolder). A
-  // fork with a worktree of its own (folder), and a tab that kept a folder from an earlier
-  // change, keep theirs.
-  static withProjectFolderKept(tabs: Tab[], projectId: number, folder: string) {
-    return tabs.map((tab) =>
-      tab.projectId === projectId && tab.folder === undefined && tab.projectFolder === undefined ? { ...tab, projectFolder: folder } : tab,
-    );
+  // The tabs, as the folder of the project whose ID is projectId changes. Each of its tabs
+  // that has a conversation with Claude, as hasConversation says, keeps working in the folder
+  // the project had (folder), or in the one it kept from an earlier change (projectFolder).
+  // The others work in the project's new folder, as a new tab does, and so do they all when
+  // the one it had isn't there any more (folder left out), but for those that kept another. A
+  // fork with a worktree of its own keeps working there.
+  static withProjectFolderKept(tabs: Tab[], projectId: number, hasConversation: (tab: Tab) => boolean, folder?: string) {
+    return tabs.map((tab) => {
+      if (tab.projectId !== projectId || tab.folder !== undefined) return tab;
+      return { ...tab, projectFolder: hasConversation(tab) ? (tab.projectFolder ?? folder) : undefined };
+    });
   }
 
   // The tabs in the order of ids, and after them, in the order they were, any that aren't
