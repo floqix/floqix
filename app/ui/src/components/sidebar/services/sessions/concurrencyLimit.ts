@@ -1,4 +1,5 @@
 import type { Tab } from '../../../../lib/bridge.ts';
+import type { PositionInLine } from '../../../../lib/interfaces/PositionInLine.ts';
 
 // A project's limit on its concurrent sessions (limit, undefined for none), as the user
 // asked that a project can have one: which of its sessions, each a tab (tabs, in the
@@ -40,7 +41,8 @@ export class ConcurrencyLimit {
   positionOf(tab: Tab) {
     if (!tab.waiting) return undefined;
     const { since, answered } = tab.waiting;
-    return { position: this.waiting.indexOf(tab) + 1, since, answered, limit: this.limit, mayRun: this.mayRun(tab, answered) };
+    const position: PositionInLine = { position: this.waiting.indexOf(tab) + 1, since, answered, limit: this.limit, mayRun: this.mayRun(tab, answered) };
+    return position;
   }
 
   // How many in line go before the session of tab, which joins it if it isn't there yet.
