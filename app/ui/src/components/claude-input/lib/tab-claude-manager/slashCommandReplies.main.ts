@@ -1,5 +1,6 @@
 import { AppPlugin } from '../../../../lib/appPlugin.main.ts';
 import type { SlashCommand } from '../../../../lib/bridge.ts';
+import type { JsonObject } from '../../../../lib/interfaces/JsonObject.ts';
 
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the slash commands claude says it has, in its answer to the initialize request
@@ -56,7 +57,7 @@ export class SlashCommandReplies {
   // menu lists. Nothing promises the entry's shape, so each field is read with care.
   private static commandOf(given: unknown): SlashCommand | undefined {
     if (typeof given !== 'object' || given === null) return undefined;
-    const { name, description, argumentHint, aliases, builtin } = given as Record<string, unknown>;
+    const { name, description, argumentHint, aliases, builtin } = given as JsonObject;
     if (typeof name !== 'string') return undefined;
     const mcp = name.endsWith(SlashCommandReplies.MCP_SUFFIX);
     const typed = mcp ? name.slice(0, -SlashCommandReplies.MCP_SUFFIX.length) : name;

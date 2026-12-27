@@ -1,15 +1,9 @@
 import { useRef, type PointerEvent, type ReactNode } from 'react';
 import { ResizeHandle } from '@/components/common/ResizeHandle';
+import type { Edge } from '@/components/common/lib/edge/edge';
+import { Edges } from '@/components/common/lib/edge/edges';
 import { PanelSlide } from './lib/panelSlide';
 import { PanelWidth } from './lib/panel-width/panelWidth';
-
-// What's in the panel sits against its edge, so it moves with that edge as the panel
-// opens and closes, kept whole for Tailwind to find.
-const CONTENT = { left: 'left-0', right: 'right-0' };
-
-// Where the panel sits over what's beside it (covering): against its parent's side across
-// from its edge, so that it slides out past that side, as it does when it's beside it.
-const COVERING = { left: 'absolute inset-y-0 right-0 z-20', right: 'absolute inset-y-0 left-0 z-20' };
 
 // How it opens and closes, or takes another sizing's width: over 300ms on a spring curve,
 // its widest with it, which the room it leaves beside it sets, kept whole for Tailwind to
@@ -18,7 +12,7 @@ const SLIDE =
   'transition-[width,max-width] duration-300 ease-[linear(0,0.333_12.5%,0.642_25%,0.813_37.5%,0.902_50%,0.949_62.5%,0.974_75%,0.986_87.5%,1)] motion-reduce:transition-none';
 
 // A panel whose edge you drag to resize it (ResizeHandle): its right edge, such as the
-// sidebar's, or with edge="left" its left edge, such as a side panel's (SidePanel). Its
+// sidebar's, or with edge={Edges.LEFT} its left edge, such as a side panel's (SidePanel). Its
 // width in px stays between minWidth and maxWidth, a double-click on the edge goes back
 // to defaultWidth, and the width is remembered between runs in localStorage, under
 // storageKey. With roomBeside, it never leaves what's beside it in its parent, such as
@@ -45,7 +39,7 @@ const SLIDE =
 // some of its room, and has no edge to drag. It slides in and out as before. The parent
 // has a position, and leaves what's covered out of reach.
 interface ResizablePanelProps {
-  edge?: 'left' | 'right';
+  edge?: Edge;
   open?: boolean;
   defaultWidth: number;
   minWidth: number;
@@ -57,7 +51,7 @@ interface ResizablePanelProps {
 }
 
 export function ResizablePanel({
-  edge = 'right',
+  edge = Edges.RIGHT,
   open = true,
   defaultWidth,
   minWidth,
@@ -92,14 +86,14 @@ export function ResizablePanel({
   return (
     <div
       ref={panel}
-      className={`${covering ? COVERING[edge] : 'relative shrink-0'} ${sliding ? SLIDE : ''}`}
+      className={`${covering ? edge.coveringPlace() : 'relative shrink-0'} ${sliding ? SLIDE : ''}`}
       style={{
         width: open ? openWidth : 0,
         maxWidth: covering || roomBeside === undefined ? undefined : `max(${minWidth}px, calc(100% - ${roomBeside}px))`,
       }}
     >
       {/* What's in it keeps the width it shows at as it slides. */}
-      <div inert={!open} className={`absolute inset-y-0 ${CONTENT[edge]}`} style={{ width: shown }}>
+      <div inert={!open} className={`absolute inset-y-0 ${edge.contentPlace()}`} style={{ width: shown }}>
         {children}
       </div>
       {open && !covering && (

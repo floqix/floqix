@@ -1,6 +1,7 @@
 // Carries out the requests of one connection (see Requests), each with a handler of its own, in
 // a folder with its input and output. It answers each with what the request asked for, or
 // throws a Refusal, saying why, for Connection to send.
+import type { JsonObject } from '../../../interfaces/JsonObject.ts';
 import type { Listener } from '../../../interfaces/Listener.ts';
 import type { Processes } from '../../../processes/processes.ts';
 import { Refusal } from '../../../refusal.ts';
@@ -72,7 +73,7 @@ export class RequestHandlers {
 
   // Has the handler that the request matches carry it out: method, with the params that came
   // with it (params).
-  handle(method: string, params: Record<string, unknown>): RequestOutput {
+  handle(method: string, params: JsonObject): RequestOutput {
     const given = new RequestInput(method, new RequestParams(params, this.local));
     for (const handler of this.handlers) {
       if (!handler.isMatch(given)) continue;

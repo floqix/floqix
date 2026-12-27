@@ -30,8 +30,9 @@
 // subagent was given is its call's input, and what it answered is its call's result.
 import type { BackgroundCommand, Step, TextStep, ThinkingStep, ToolStep } from '../../../../../../lib/bridge.ts';
 import { StepKinds } from '../../../../../../lib/stepKinds.ts';
-import type { CallTimes } from '../../../interfaces/CallTimes.main.ts';
+import type { KeptCallTimes } from '../../../interfaces/KeptCallTimes.main.ts';
 import type { ContentBlock, StreamMessage } from '../../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
+import type { ToolResultBlock } from '../../../../../../lib/claude-client/interfaces/ToolResultBlock.main.ts';
 import type { ToolUseResult } from '../../../../../../lib/claude-client/interfaces/ToolUseResult.main.ts';
 import { CommandOutput } from '../commandOutput.main.ts';
 import { StepPayloads } from '../../stepPayloads.main.ts';
@@ -44,9 +45,7 @@ import { ToolResultHandlers } from './tool-result-handlers/toolResultHandlers.ma
 import { ToolResultInput } from './tool-result-handlers/toolResultInput.main.ts';
 import { ToolKinds } from '../../toolKinds.main.ts';
 import { ModelName } from '../../../modelName.main.ts';
-
-// A tool's result, in a message claude sends back to Claude.
-type ToolResultBlock = Extract<ContentBlock, { type: 'tool_result' }>;
+import type { ToolInput } from '../../../../../../lib/interfaces/ToolInput.ts';
 
 // One ClaudeSteps follows one claude run's steps. read(message) takes each message
 // claude prints and returns the steps it added or changed, each a copy of the step as it
@@ -83,7 +82,7 @@ export class ClaudeSteps {
   private stopping = false;
   // What each write was called with, by its ID, until its result comes, for a result
   // that comes without the change (see WriteDiff.of).
-  private writes = new Map<string, Record<string, unknown>>();
+  private writes = new Map<string, ToolInput>();
   // The IDs of the agent calls whose subagent runs in the background: Claude asked for
   // it (run_in_background), or claude says so as the subagent starts (task_started).
   private background = new Set<string>();
@@ -146,8 +145,8 @@ export class ClaudeSteps {
   // When each subagent and command in the background that it still follows started, and
   // when it ended, by its call's ID, for an app that opens again to give back (see
   // setTimes): claude's messages, read again then, don't say.
-  times(): Record<string, CallTimes> {
-    const times: Record<string, CallTimes> = {};
+  times(): KeptCallTimes {
+    const times: KeptCallTimes = {};
     for (const [id, call] of [...this.later, ...this.calls]) {
       const timed = call.agent ?? call.background;
       if (timed) times[id] = { startedAt: timed.startedAt, ...(timed.endedAt === undefined ? {} : { endedAt: timed.endedAt }) };
@@ -157,7 +156,7 @@ export class ClaudeSteps {
 
   // Gives the subagents and commands it follows the times they had (times), once claude's
   // messages have been read again.
-  setTimes(times: Record<string, CallTimes>) {
+  setTimes(times: KeptCallTimes) {
     for (const [id, call] of [...this.later, ...this.calls]) {
       if (!times[id]) continue;
       if (call.agent) call.agent = { ...call.agent, ...times[id] };

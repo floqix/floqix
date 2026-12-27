@@ -7,6 +7,7 @@ import type { ChatMessage, Step, ToolStep } from '../../../lib/bridge.ts';
 import { StepKinds } from '../../../lib/stepKinds.ts';
 import type { Subagent } from './interfaces/Subagent.ts';
 import type { SubagentSummary } from './interfaces/SubagentSummary.ts';
+import type { AgentStateTable } from './interfaces/AgentStateTable.ts';
 
 // A call that starts a subagent (see claudeSteps.main.ts). Saved before the app told
 // these apart, one is a call to the Agent tool, or to Task as it was called before.
@@ -22,7 +23,7 @@ export type SubagentSummaryState = 'running' | 'failed' | 'idle';
 
 export class Subagents {
   // Each state in words, as the extension says it.
-  static readonly STATE_LABELS: Record<AgentState, string> = {
+  static readonly STATE_LABELS: AgentStateTable<string> = {
     working: 'Working',
     finished: 'Finished',
     failed: 'Failed',

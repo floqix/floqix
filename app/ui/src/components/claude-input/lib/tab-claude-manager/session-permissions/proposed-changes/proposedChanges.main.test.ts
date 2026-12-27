@@ -7,6 +7,7 @@ import { test, type TestContext } from 'node:test';
 import { Testing } from '../../../../../../../../host/src/testing.ts';
 import type { ToolPermissionAsk } from '../../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import { ProposedChanges } from './proposedChanges.main.ts';
+import type { ToolInput } from '../../../../../../lib/interfaces/ToolInput.ts';
 
 // A session's folder that holds notes.md, with text, unless it has none.
 function folderWith(t: TestContext, text?: string) {
@@ -17,19 +18,19 @@ function folderWith(t: TestContext, text?: string) {
 }
 
 // claude's request to write notes.md in folder, by the tool named tool, called with input.
-function writing(folder: string, tool: string, input: Record<string, unknown>): ToolPermissionAsk {
+function writing(folder: string, tool: string, input: ToolInput): ToolPermissionAsk {
   return { subtype: 'can_use_tool', tool_name: tool, input: { file_path: path.join(folder, 'notes.md'), ...input }, description: 'notes.md' };
 }
 
 // Text of so many lines, from line 1 on, with some of them changed (changed, by the line).
-function lines(count: number, changed: Record<number, string> = {}) {
-  return Array.from({ length: count }, (_, index) => `${changed[index + 1] ?? `line ${index + 1}`}\n`).join('');
+function lines(count: number, changed = new Map<number, string>()) {
+  return Array.from({ length: count }, (_, index) => `${changed.get(index + 1) ?? `line ${index + 1}`}\n`).join('');
 }
 
 test('a file that Claude writes whole shows only what changes, with the lines around it', async (t) => {
   // Given
   const folder = folderWith(t, lines(20));
-  const ask = writing(folder, 'Write', { content: lines(20, { 10: 'line ten' }) });
+  const ask = writing(folder, 'Write', { content: lines(20, new Map([[10, 'line ten']])) });
 
   // When
   const change = await new ProposedChanges(folder).of(ask);

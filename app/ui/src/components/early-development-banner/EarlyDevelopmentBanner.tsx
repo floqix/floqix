@@ -31,7 +31,6 @@ export function EarlyDevelopmentBanner() {
   return (
     <Banner
       icon={<InfoCircle size={16} aria-hidden="true" />}
-      tone="news"
       actions={
         <a
           href={newIssueLink}
