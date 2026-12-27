@@ -77,7 +77,7 @@ export class HostHealthSignals {
   }
 
   // Says that claude's sign-in there is refused, if that's what error says.
-  private tellRefusal(error: string | undefined) {
+  private tellRefusal(error?: string) {
     if (error === undefined || !HostHealthSignals.REFUSALS.includes(error)) return;
     this.monitor()?.signInRefused();
     this.signIn()?.signedOut();
