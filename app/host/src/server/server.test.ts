@@ -8,6 +8,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { MessageReceivedEvent } from '../bus-events/messageReceivedEvent.ts';
+import { ProcessEventLostEvent } from '../bus-events/processEventLostEvent.ts';
+import { BusEventStore } from '../busEventStore.ts';
 import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
@@ -29,8 +31,9 @@ const HAS_GIT = !spawnSync('git', ['--version']).error;
 // A server for the test t, which runs the mock claude, and the mock of its installer, at a
 // socket of its own (at), as one that runs on kind, the container unless another is given,
 // and proves the pairing codes of pairing, if it's given any, at version, if it's given one,
-// and checks its host's health, and updates itself, if it's given that, with an event bus of its
-// own, unless it's given one. It's closed, and its processes ended, when the test ends.
+// and checks its host's health, updates itself, and lists the events of a bus, if it's given
+// those, with an event bus of its own, unless it's given one. It's closed, and its processes
+// ended, when the test ends.
 async function startServer(
   t: TestContext,
   pairing?: Pairing,
@@ -39,11 +42,12 @@ async function startServer(
   health?: HostHealth,
   eventBus = new EventBus(),
   update?: HostServerUpdate,
+  busEvents?: BusEventStore,
 ) {
   const processes = new Processes({ dataDir: Testing.tempFolder(), claude: new MockClaudeCli(), claudeInstaller: new MockClaudeInstaller(), eventBus });
   new MessageDispatcher(processes, eventBus);
   const at = Testing.socketPath();
-  const server = await Server.listen(at, processes, () => {}, pairing, kind, version, health, update);
+  const server = await Server.listen(at, processes, () => {}, pairing, kind, version, health, update, busEvents);
   t.after(async () => {
     server.close();
     await processes.shutdown(2000);
@@ -79,6 +83,26 @@ async function greetedWithUpdate(t: TestContext, update: HostServerUpdate) {
   const app = await connectTo(t, await startServer(t, undefined, undefined, undefined, undefined, undefined, update));
   await app.request('hello', { protocol: Protocol.VERSION });
   return app;
+}
+
+// The same, to a server whose event bus has received an event and still has it, which is the
+// first in its store.
+async function greetedWithEvent(t: TestContext) {
+  const folder = Testing.tempFolder();
+  const busEvents = new BusEventStore(folder);
+  t.after(() => {
+    busEvents.close();
+    fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10 });
+  });
+  busEvents.received(new ProcessEventLostEvent('chat'));
+  const app = await connectTo(t, await startServer(t, undefined, undefined, undefined, undefined, undefined, undefined, busEvents));
+  await app.request('hello', { protocol: Protocol.VERSION });
+  return app;
+}
+
+// The list in an answer to busEvents, or nothing when it has none, or isn't one.
+function busEventsOf(response: Response) {
+  return 'result' in response && 'list' in response.result ? response.result.list : undefined;
 }
 
 // Whether the server rejected a request, answering it (response) with an error whose
@@ -958,6 +982,52 @@ test('rejects update on a server that doesn’t update itself', async (t) => {
 
   // Then
   assert.ok(rejected(response, /doesn't update itself/), JSON.stringify(response));
+});
+
+test('lists the events that its event bus has received', async (t) => {
+  // Given
+  const app = await greetedWithEvent(t);
+
+  // When
+  const list = busEventsOf(await app.request('busEvents', { limit: 100 }));
+
+  // Then
+  const event = { id: 1, type: 'ProcessEventLostEvent', metadata: { process: 'chat' }, receivedAt: list?.events[0]?.receivedAt, onBus: true };
+  assert.deepEqual(list, { events: [event], count: 1, onBus: 1, revision: list?.revision });
+});
+
+test('answers without a list of events when the app has it already', async (t) => {
+  // Given
+  const app = await greetedWithEvent(t);
+  const seen = busEventsOf(await app.request('busEvents', { limit: 100 }))?.revision;
+
+  // When
+  const response = await app.request('busEvents', { limit: 100, seen });
+
+  // Then
+  assert.deepEqual(response, { id: response.id, result: {} });
+});
+
+test('rejects a list of no events', async (t) => {
+  // Given
+  const app = await greetedWithEvent(t);
+
+  // When
+  const response = await app.request('busEvents', { limit: 0 });
+
+  // Then
+  assert.ok(rejected(response, /limit has to be an integer, 1 or more/), JSON.stringify(response));
+});
+
+test('rejects busEvents on a server that doesn’t store them', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.request('busEvents', { limit: 100 });
+
+  // Then
+  assert.ok(rejected(response, /doesn't store the events/), JSON.stringify(response));
 });
 
 test('won’t listen where a server answers already', async (t) => {

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { HostServerCommand } from './hostServerCommand.ts';
+import type { Requests } from './interfaces/Requests.ts';
 import { Protocol } from './protocol.ts';
 import { Testing } from './testing.ts';
 
@@ -12,6 +14,24 @@ const REQUESTS = [
   { id: 1, method: 'hello', params: { protocol: Protocol.VERSION } },
   { id: 2, method: 'list', params: {} },
 ];
+
+// What claude prints as its session starts to run, and the request for the events that its
+// changes of state then are on the event bus.
+const RUNNING = JSON.stringify({ type: 'system', subtype: 'session_state_changed', state: 'running', session_id: 'b8c14d7e' });
+const BUS_EVENTS = { id: 3, method: 'busEvents', params: { limit: 100 } };
+
+// How long a test waits for what host-server stdio answers first, in ms. That takes its start too,
+// which can be slow on a busy machine, as it doesn't say when it has started.
+const START_MS = 30_000;
+
+// The states of the session in the answer to BUS_EVENTS among answers, a line each, the last
+// first.
+function statesIn(answers: string) {
+  const answer = answers.split('\n').find((line) => line.startsWith('{"id":3,'));
+  // The server's own answer (see Requests).
+  const { result } = JSON.parse(answer ?? '{}') as { result: Requests['busEvents']['result'] };
+  return result.list?.events.map(({ metadata }) => metadata.state);
+}
 
 // A socket and a folder for a server of the test's own (where), which no server is at yet.
 function place() {
@@ -40,6 +60,17 @@ function connect(where: { socket: string; data: string }) {
   for (const request of REQUESTS) app.child.stdin.write(`${JSON.stringify(request)}\n`);
   app.child.stdin.end();
   return app;
+}
+
+// Sends requests to the server at where, straight to its socket, and resolves with what it has
+// answered once that has last in it.
+async function answersTo(where: { socket: string }, requests: object[], last: string) {
+  const app = net.connect(where.socket);
+  let answers = '';
+  app.setEncoding('utf8').on('data', (chunk: string) => (answers += chunk));
+  for (const request of requests) app.write(`${JSON.stringify(request)}\n`);
+  await Testing.waitFor(() => answers.includes(last)).finally(() => app.destroy());
+  return answers;
 }
 
 test('host-server connect joins the app to the server, which answers it', async (t) => {
@@ -189,6 +220,21 @@ test('host-server stdio answers what came in before its input ended, as an updat
   assert.deepEqual(JSON.parse(server.output()), { id: 1, result: { protocol: Protocol.VERSION, version: '' } });
 });
 
+// Version 1.7.11 tries a newer one out with the data folder that it's using itself (see "Updating
+// itself" in CLAUDE.md, beside src/).
+test('host-server stdio leaves its data folder alone as it says hello, as an update that tries it out can be using that', async () => {
+  // Given
+  const where = place();
+  const server = new HostServerCommand(['stdio'], where);
+
+  // When
+  server.child.stdin.end(`${JSON.stringify(REQUESTS[0])}\n`);
+  await server.ended();
+
+  // Then
+  assert.deepEqual(fs.readdirSync(where.data), []);
+});
+
 test('host-server stdio ends its claude, and then itself, once the app has gone', async () => {
   // Given
   const server = new HostServerCommand(['stdio'], place(), { HOST_SERVER_KIND: 'local-machine' });
@@ -266,6 +312,46 @@ test('host-server stdio checks the local machine, and the claude that the app gi
 
   // Then
   assert.match(server.output(), /"failed":\["claude"\]/);
+});
+
+// The mock claude is a script, which Windows doesn't run as a program.
+test('host-server still has the events that its event bus received before it restarted', { skip: process.platform === 'win32' }, async (t) => {
+  // Given
+  const where = place();
+  const programs = Testing.tempFolder();
+  fs.writeFileSync(path.join(programs, 'claude'), `#!/bin/sh\necho '${RUNNING}'\n`, { mode: 0o700 });
+  const before = await serving(t, where, { PATH: `${programs}:${process.env.PATH}` });
+  await answersTo(where, [REQUESTS[0], { id: 2, method: 'start', params: { process: 'chat', args: [] } }], '"type":"exit"');
+  before.child.kill();
+  await before.ended();
+
+  // When
+  await serving(t, where);
+  const answers = await answersTo(where, [REQUESTS[0], BUS_EVENTS], '"id":3');
+
+  // Then
+  assert.deepEqual(statesIn(answers), ['exited', 'running']);
+});
+
+test('host-server stdio still has the events that its event bus received before the app restarted', async (t) => {
+  // Given
+  const where = place();
+  const before = new HostServerCommand(['stdio'], where, { HOST_SERVER_KIND: 'local-machine' });
+  t.after(() => before.child.kill());
+  const start = { process: 'chat', args: ['-e', `console.log(${JSON.stringify(RUNNING)})`], claude: { program: process.execPath, env: process.env } };
+  before.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n${JSON.stringify({ id: 2, method: 'start', params: start })}\n`);
+  await Testing.waitFor(() => before.output().includes('"type":"exit"'), START_MS);
+  before.child.stdin.end();
+  await before.ended();
+
+  // When
+  const again = new HostServerCommand(['stdio'], where, { HOST_SERVER_KIND: 'local-machine' });
+  t.after(() => again.child.stdin.end());
+  again.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n${JSON.stringify(BUS_EVENTS)}\n`);
+  await Testing.waitFor(() => again.output().includes('"id":3'), START_MS);
+
+  // Then
+  assert.deepEqual(statesIn(again.output()), ['exited', 'running']);
 });
 
 test('host-server says nothing of an update where there’s no Claude Code yet', async (t) => {

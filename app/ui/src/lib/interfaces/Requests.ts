@@ -21,6 +21,7 @@ import type { Project } from './Project.ts';
 import type { Skill } from './Skill.ts';
 import type { SkillSearch } from './SkillSearch.ts';
 import type { SpeechModelStatus } from './SpeechModelStatus.ts';
+import type { BusEventsReading } from './BusEventsReading.ts';
 import type { PerformanceReading } from './PerformanceReading.ts';
 import type { ChannelTraffic } from './ChannelTraffic.ts';
 import type { SessionResourceUsage } from './SessionResourceUsage.ts';
@@ -109,6 +110,7 @@ export interface Requests {
   'window:is-maximized': () => boolean;
   'performance:read': () => PerformanceReading;
   'performance:traffic': () => ChannelTraffic[];
+  'performance:read-bus-events': (limit: number, seen?: string) => BusEventsReading | null;
   'performance:read-session': (tabId: number) => SessionResourceUsage | null;
   'updates:status': () => UpdateStatus;
   'updates:check': () => UpdateStatus;

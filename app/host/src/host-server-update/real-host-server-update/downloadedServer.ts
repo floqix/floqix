@@ -57,16 +57,20 @@ export class DownloadedServer {
 
   // Fails unless it starts here, on this server's own Node, and speaks the protocol that the app
   // does, as one that didn't would leave the app unable to reach this host. It says hello to it,
-  // as the app does, over its stdin and stdout.
+  // as the app does, over its stdin and stdout. Meanwhile it has a data folder of its own, as this
+  // server is still using the one here.
   async tryOut() {
     const hello = `${JSON.stringify({ id: 1, method: 'hello', params: { protocol: Protocol.VERSION } })}\n`;
+    const data = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-update-'));
     let answer: Response;
     try {
-      const printed = await UpdateProgram.run(process.execPath, [path.join(this.folder, 'src', 'main.ts'), 'stdio'], hello);
+      const printed = await UpdateProgram.run(process.execPath, [path.join(this.folder, 'src', 'main.ts'), 'stdio'], hello, { HOST_SERVER_DATA: data });
       // What the host server prints there is its messages, a line each (see protocol.ts).
       answer = JSON.parse(printed.split('\n')[0]) as Response;
     } catch (error) {
       throw new Refusal(`Version ${this.version} of the host server doesn't start here.`, { cause: error });
+    } finally {
+      fs.rmSync(data, { recursive: true, force: true });
     }
     if ('error' in answer) throw new Refusal(answer.error.message);
   }
