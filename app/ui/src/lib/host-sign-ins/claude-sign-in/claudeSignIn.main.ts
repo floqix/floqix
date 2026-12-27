@@ -44,12 +44,12 @@ export class ClaudeSignIn {
   private readonly onState: (state: SignInState) => void;
   private now: SignInState = { step: 'checking' };
   // Claude Code's installer there, while it runs.
-  private installer: ReturnType<HostClient['installClaudeCode']> | undefined;
+  private installer?: ReturnType<HostClient['installClaudeCode']>;
   // claude's sign-in there, while it runs, and what you pressed last.
-  private login: ClaudeLogin | undefined;
-  private pressed: SignInPress | undefined;
+  private login?: ClaudeLogin;
+  private pressed?: SignInPress;
   // What waits for the callback of claude's page, once that's to be opened.
-  private callbackServer: Promise<CallbackServer | undefined> | undefined;
+  private callbackServer?: ReturnType<typeof CallbackServer.from>;
 
   // Signs Claude in on the host of client, which refused has while its sign-in was refused in
   // a chat. openPage opens a page in the browser on the local machine, and onState
