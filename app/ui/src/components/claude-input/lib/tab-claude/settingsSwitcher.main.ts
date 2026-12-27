@@ -24,7 +24,7 @@ export class SettingsSwitcher {
 
   // For claude, on host or on the local machine, which starts in the permission mode mode, as
   // claude names it, with the model and effort level picked (pick).
-  constructor(claude: SwitchableClaude, host: Pick<HostClient, 'runsAsRoot'> | undefined, mode: string, pick: ModelPick) {
+  constructor(claude: SwitchableClaude, mode: string, pick: ModelPick, host?: Pick<HostClient, 'runsAsRoot'>) {
     this.claude = claude;
     this.host = host;
     this.currentMode = mode;

@@ -216,7 +216,7 @@ test('claude waits for the answer to its request to use a tool, and gets it', ()
 
 test("a message for the app's MCP server gets what the listener answers", () => {
   // Given
-  const { cli } = client({ mcpMessage: (server, { id }) => ({ jsonrpc: '2.0', id, result: { server } }) });
+  const { cli } = client({ mcpMessage: ({ id }, server) => ({ jsonrpc: '2.0', id, result: { server } }) });
 
   // When
   cli.print({ type: 'control_request', request_id: 'mcp-1', request: { subtype: 'mcp_message', server_name: 'floqix', message: { jsonrpc: '2.0', id: 3, method: 'ping' } } });

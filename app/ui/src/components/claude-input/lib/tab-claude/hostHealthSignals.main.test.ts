@@ -97,7 +97,7 @@ test('an error that the API answers with has nothing checked, however often clau
   const { monitor, signals } = newSignals();
 
   // When
-  for (const attempt of [1, 2, 3]) signals.requestRejected('overloaded', attempt);
+  for (const attempt of [1, 2, 3]) signals.requestRejected(attempt, 'overloaded');
 
   // Then
   assert.deepEqual(monitor.signals, []);
@@ -108,7 +108,7 @@ test('a request refused once says nothing of the sign-in, as claude renews it wh
   const { monitor, signals } = newSignals();
 
   // When
-  signals.requestRejected('authentication_failed', 1);
+  signals.requestRejected(1, 'authentication_failed');
 
   // Then
   assert.deepEqual(monitor.signals, []);
@@ -117,10 +117,10 @@ test('a request refused once says nothing of the sign-in, as claude renews it wh
 test('a request refused again says the sign-in is refused, while claude still sends it again', () => {
   // Given
   const { monitor, signals } = newSignals();
-  signals.requestRejected('authentication_failed', 1);
+  signals.requestRejected(1, 'authentication_failed');
 
   // When
-  signals.requestRejected('authentication_failed', 2);
+  signals.requestRejected(2, 'authentication_failed');
 
   // Then
   assert.deepEqual(monitor.signals, ['sign-in refused']);
@@ -129,10 +129,10 @@ test('a request refused again says the sign-in is refused, while claude still se
 test('requests of several subagents that are each refused once say nothing of the sign-in', () => {
   // Given
   const { monitor, signals } = newSignals();
-  signals.requestRejected('authentication_failed', 1);
+  signals.requestRejected(1, 'authentication_failed');
 
   // When
-  signals.requestRejected('authentication_failed', 1);
+  signals.requestRejected(1, 'authentication_failed');
 
   // Then
   assert.deepEqual(monitor.signals, []);

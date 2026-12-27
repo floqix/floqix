@@ -13,8 +13,8 @@ export class SlashCommandLookup {
   // the chat of the tab with the ID 3), working in the folder cwd, on host when the session is
   // on one, with the skills installed in its session linked into skillsFolder; undefined when
   // claude couldn't say, as when it isn't installed or the host can't be reached in time.
-  static async list(purpose: string, cwd: string | undefined, host: HostClient | undefined, skillsFolder: string): Promise<SlashCommand[] | undefined> {
-    const { answer: start } = await OneOffClaude.ask(ClaudeStart.startForLookup(purpose, cwd, host, skillsFolder), (claude) => claude.initializationResult());
+  static async list(purpose: string, skillsFolder: string, cwd?: string, host?: HostClient): Promise<SlashCommand[] | undefined> {
+    const { answer: start } = await OneOffClaude.ask(ClaudeStart.startForLookup(purpose, skillsFolder, cwd, host), (claude) => claude.initializationResult());
     return start && SlashCommandReplies.menuCommandsOf(start.commands);
   }
 }

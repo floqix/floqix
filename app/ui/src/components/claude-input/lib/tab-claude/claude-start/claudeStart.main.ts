@@ -43,7 +43,7 @@ export class ClaudeStart {
   static start(options: ClaudeStartOptions) {
     const start = new ClaudeStart(options);
     const { tabId, cwd, host } = options;
-    return ClaudeStart.startCli(`tab${tabId}`, cwd, host, start.args());
+    return ClaudeStart.startCli(`tab${tabId}`, start.args(), cwd, host);
   }
 
   // Starts a claude only to say what it has, such as which slash commands (see
@@ -52,8 +52,8 @@ export class ClaudeStart {
   // folder cwd, on host when the session is on one, with what the chat's claude loads its
   // skills and plugins from (see skillArgs), whose skills are linked into skillsFolder on the
   // local machine, as it then has the same. It calls no model, as it's sent no message.
-  static startForLookup(purpose: string, cwd: string | undefined, host: HostClient | undefined, skillsFolder: string) {
-    return ClaudeStart.startCli(purpose, cwd, host, [...ClaudeClient.ARGS, ...ClaudeStart.skillArgs(host, skillsFolder)]);
+  static startForLookup(purpose: string, skillsFolder: string, cwd?: string, host?: HostClient) {
+    return ClaudeStart.startCli(purpose, [...ClaudeClient.ARGS, ...ClaudeStart.skillArgs(skillsFolder, host)], cwd, host);
   }
 
   // The arguments that give claude its skills and plugins, beyond those Claude Code finds
@@ -64,7 +64,7 @@ export class ClaudeStart {
   // host, none: claude there finds the project's own skills and those on the host itself,
   // and gets the app's own plugin from the files startCli sends, but can't reach the local
   // machine's skills.
-  private static skillArgs(host: HostClient | undefined, skillsFolder: string) {
+  private static skillArgs(skillsFolder: string, host?: HostClient) {
     if (host) return [];
     const skills = SessionSkills.prepare(skillsFolder);
     return ['--add-dir', skills, ...SessionSkills.settingsArgs(SessionSkills.linked(skills)), ...AppPlugin.args(AppPlugin.folder(app.getAppPath()))];
@@ -118,7 +118,7 @@ export class ClaudeStart {
     return [
       '--add-dir', Attachments.FOLDER, ...SessionPermissions.allowedFolders(tabId),
       ...SessionPermissions.ruleArgs(tabId),
-      ...ClaudeStart.skillArgs(host, skillsFolder),
+      ...ClaudeStart.skillArgs(skillsFolder, host),
       '--append-system-prompt', FileLinks.PROMPT,
     ];
   }
@@ -142,7 +142,7 @@ export class ClaudeStart {
   // reach the plugin's folder (see AppPlugin.files). On a mock host without Claude Code,
   // there's no claude to mock, so its host server is asked for one, and says so, as a real
   // one does.
-  private static startCli(purpose: string, cwd: string | undefined, host: HostClient | undefined, args: string[]): ClaudeCli {
+  private static startCli(purpose: string, args: string[], cwd?: string, host?: HostClient): ClaudeCli {
     const reach = MockHosts.ON ? host?.host.reach : undefined;
     const account = reach === undefined ? undefined : MockHosts.accountOf(reach);
     const isInstalled = reach === undefined || MockHosts.hasClaudeCode(reach);

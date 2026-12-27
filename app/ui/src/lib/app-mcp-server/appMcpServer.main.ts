@@ -183,7 +183,7 @@ export class AppMcpServer {
   // What the server answers an MCP message (message) that claude sends the server named name.
   // One for a server the app doesn't run is answered with an error, as the Agent SDK answers
   // one, so claude doesn't wait on it for ever.
-  answer(name: string | undefined, message: JsonRpcMessage) {
+  answer(message: JsonRpcMessage, name?: string) {
     const { reply } =
       name === AppMcpServer.NAME
         ? this.messages.handle(new McpMessageInput(message))

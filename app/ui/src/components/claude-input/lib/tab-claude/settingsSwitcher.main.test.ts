@@ -42,7 +42,7 @@ const NO_PICK = { model: null, effort: null };
 test('a message in another permission mode switches claude to it, by its own name for it', async () => {
   // Given
   const claude = new SwitchedClaude();
-  const settings = new SettingsSwitcher(claude, undefined, 'plan', NO_PICK);
+  const settings = new SettingsSwitcher(claude, 'plan', NO_PICK);
 
   // When
   const problem = await settings.switchMode('manual');
@@ -54,7 +54,7 @@ test('a message in another permission mode switches claude to it, by its own nam
 test("a message in the mode claude works in already doesn't ask it to switch", async () => {
   // Given
   const claude = new SwitchedClaude();
-  const settings = new SettingsSwitcher(claude, undefined, 'default', NO_PICK);
+  const settings = new SettingsSwitcher(claude, 'default', NO_PICK);
 
   // When
   await settings.switchMode('manual');
@@ -66,7 +66,7 @@ test("a message in the mode claude works in already doesn't ask it to switch", a
 test("a mode claude couldn't switch to says why, and claude still works in the one it had", async () => {
   // Given
   const claude = new SwitchedClaude({ problem: 'Bypass Permissions is disabled by your organization.' });
-  const settings = new SettingsSwitcher(claude, undefined, 'default', NO_PICK);
+  const settings = new SettingsSwitcher(claude, 'default', NO_PICK);
 
   // When
   const problem = await settings.switchMode('bypassPermissions');
@@ -79,7 +79,7 @@ test("a mode claude couldn't switch to says why, and claude still works in the o
 test("claude that runs as root isn't asked for Bypass Permissions, which it doesn't allow then", async () => {
   // Given
   const claude = new SwitchedClaude();
-  const settings = new SettingsSwitcher(claude, { runsAsRoot: () => true }, 'default', NO_PICK);
+  const settings = new SettingsSwitcher(claude, 'default', NO_PICK, { runsAsRoot: () => true });
 
   // When
   const problem = await settings.switchMode('bypassPermissions');
@@ -91,7 +91,7 @@ test("claude that runs as root isn't asked for Bypass Permissions, which it does
 test('only what differs in what is picked for a message is switched', async () => {
   // Given
   const claude = new SwitchedClaude();
-  const settings = new SettingsSwitcher(claude, undefined, 'default', { model: 'opus', effort: null });
+  const settings = new SettingsSwitcher(claude, 'default', { model: 'opus', effort: null });
 
   // When
   await settings.switchPick({ model: 'opus', effort: 'high' });
@@ -103,7 +103,7 @@ test('only what differs in what is picked for a message is switched', async () =
 test("a chat that no longer picks a model goes back to the one Claude Code's settings name, or else to claude's own", async () => {
   // Given
   const claudes = [new SwitchedClaude({ effective: { model: 'opus[1m]' } }), new SwitchedClaude()];
-  const settings = claudes.map((claude) => new SettingsSwitcher(claude, undefined, 'default', { model: 'sonnet', effort: null }));
+  const settings = claudes.map((claude) => new SettingsSwitcher(claude, 'default', { model: 'sonnet', effort: null }));
 
   // When
   for (const each of settings) await each.switchPick(NO_PICK);
@@ -115,7 +115,7 @@ test("a chat that no longer picks a model goes back to the one Claude Code's set
 test("a model claude couldn't switch to says why, and the effort level isn't switched either", async () => {
   // Given
   const claude = new SwitchedClaude({ problem: 'it gave no reason.' });
-  const settings = new SettingsSwitcher(claude, undefined, 'default', NO_PICK);
+  const settings = new SettingsSwitcher(claude, 'default', NO_PICK);
 
   // When
   const problem = await settings.switchPick({ model: 'opus', effort: 'high' });

@@ -311,7 +311,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
         ? host.takeUpClaude(left.progress)
         : ClaudeStart.start({ ...options, tabId, appServer: this.appServer, skillsFolder: TabClaude.skillsFolderOf(tabId) });
     this.claude = new ClaudeClient(this.cli, this, { takenUp: left !== undefined });
-    this.settings = new SettingsSwitcher(this.claude, host, left?.mode ?? SettingsSwitcher.claudeMode(permissionMode), pick);
+    this.settings = new SettingsSwitcher(this.claude, left?.mode ?? SettingsSwitcher.claudeMode(permissionMode), pick, host);
     this.permissions = new SessionPermissions(tabId, this.claude, this.appServer);
     this.recorder = new HostClaudeRecorder(tabId, this.cli, TabClaude.records, () => this.record());
     this.problems = new ClaudeProblems(host);
@@ -336,7 +336,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   static commandsOf(tabId: number, cwd?: string, host?: HostClient) {
     const known = TabClaude.claudes.get(tabId)?.slashCommands;
     if (known) return Promise.resolve(known);
-    return SlashCommandLookup.list(`commands${tabId}`, cwd, host, TabClaude.skillsFolderOf(tabId)).then((commands) => commands ?? []);
+    return SlashCommandLookup.list(`commands${tabId}`, TabClaude.skillsFolderOf(tabId), cwd, host).then((commands) => commands ?? []);
   }
 
   // What Claude would have in a session that works on a task, for the task's page (see
@@ -344,7 +344,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // skills installed in the session, as a new one has none (see TaskCustomizations). undefined
   // when claude couldn't say.
   static customizationsForTask(cwd?: string, host?: HostClient): Promise<TaskCustomizations | undefined> {
-    return CustomizationsLookup.read(ClaudeStart.startForLookup('task-skills', cwd, host, TabClaude.taskSkillsFolder()));
+    return CustomizationsLookup.read(ClaudeStart.startForLookup('task-skills', TabClaude.taskSkillsFolder(), cwd, host));
   }
 
   // Has the claude that the chat of run works with answer the run's message (message): now,
@@ -1004,8 +1004,8 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     this.healthSignals.requestUnanswered();
   }
 
-  requestRejected(error: string | undefined, attempt: number) {
-    this.healthSignals.requestRejected(error, attempt);
+  requestRejected(attempt: number, error?: string) {
+    this.healthSignals.requestRejected(attempt, error);
   }
 
   requestFailed(error: string) {
@@ -1078,8 +1078,8 @@ export class TabClaude implements ClaudeListener, RunningClaude {
 
   // An MCP message for the app's own server, whose tools Claude calls, which the server answers
   // (see AppMcpServer in appMcpServer.main.ts).
-  mcpMessage(server: string | undefined, message: JsonRpcMessage) {
-    return this.appServer.answer(server, message);
+  mcpMessage(message: JsonRpcMessage, server?: string) {
+    return this.appServer.answer(message, server);
   }
 
   // claude no longer needs the answer to its request with the ID id, so you're no longer

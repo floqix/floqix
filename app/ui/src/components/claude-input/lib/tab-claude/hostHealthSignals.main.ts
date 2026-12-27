@@ -46,7 +46,7 @@ export class HostHealthSignals {
   // fails, so a refused sign-in counts from the second on. The first is often no more than a
   // token that has expired, which claude renews before it sends the request again. Any other
   // error, such as the API being overloaded, isn't the host's doing.
-  requestRejected(error: string | undefined, attempt: number) {
+  requestRejected(attempt: number, error?: string) {
     if (attempt > 1) this.tellRefusal(error);
   }
 

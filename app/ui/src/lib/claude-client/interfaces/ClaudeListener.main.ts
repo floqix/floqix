@@ -39,7 +39,7 @@ export interface ClaudeListener {
   requestCancelled(id?: string): void;
   // claude sends the MCP server that the app runs under the name server a message, and gets
   // back what the server answers.
-  mcpMessage(server: string | undefined, message: JsonRpcMessage): object;
+  mcpMessage(message: JsonRpcMessage, server?: string): object;
   // claude has taken in the message with the ID id.
   messageTaken(id?: string): void;
   // Claude has written a message.
@@ -48,7 +48,7 @@ export interface ClaudeListener {
   requestUnanswered(): void;
   // The API has answered a request of claude's with error, and claude is to send it again:
   // attempt says which retry of it this is, from 1.
-  requestRejected(error: string | undefined, attempt: number): void;
+  requestRejected(attempt: number, error?: string): void;
   // A request of claude's to the API has failed for good, with error.
   requestFailed(error: string): void;
   // claude has ended its turn, with result.
