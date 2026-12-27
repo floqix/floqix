@@ -1,6 +1,6 @@
 // Runs in the main process (see updateInstaller.main.ts): an Updater that installs a
 // version of the app through electron-updater, electron-builder's own updater, with its
-// updater for how this copy was installed (see UpdaterKind). It reads the version's update
+// updater for how this copy was installed (see UpdaterKinds). It reads the version's update
 // file from the version's release, such as latest.yml, which names the installer for this
 // system with its SHA-512, downloads that installer into the app's cache of updates and
 // checks it against that, and on Windows that it's signed by whoever the app's own
@@ -13,14 +13,14 @@
 // for it.
 import type { AppUpdater, ProgressInfo } from 'electron-updater';
 import { VersionNumbers } from '../../../versionNumbers.ts';
+import type { UpdaterKind } from '../updater-kinds/updaterKind.main.ts';
 import { Updater } from './updater.main.ts';
-import type { UpdaterKind } from '../updaterKind.main.ts';
 
 export class RealUpdater extends Updater {
   private readonly kind: UpdaterKind;
 
   // electron-updater's updater, once the first download has loaded it.
-  private updater: AppUpdater | null = null;
+  private updater?: AppUpdater;
 
   // What stops the last download asked for, and that download, which the next one waits
   // for, as electron-updater downloads one version at a time.
