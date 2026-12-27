@@ -12,6 +12,21 @@ The box you type a message into, with the row of tools under it. It starts one l
 - The model and effort pickers after the context meter are noted in `components/model-picker/CLAUDE.md`.
 - However narrow the box and whatever is in the row of tools, nothing in the row is drawn over something else, after the user found the effort picker over the permission mode picker. While the tools don't fit on one line, the row leaves out what can best go, a step at a time: the pickers' arrows, then the words in the agents and commands pills, the permission mode's name, and the effort level's name, which their icons and tooltips tell. When that isn't enough, it wraps onto a second line. It measures what's in it, so a tool added to the row needs no width of its own to be worked out.
 
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `empty.png`: the box in a new chat, with its placeholder, the model and effort pickers, and the permission mode last picked.
+- `with-text.png`: what you dictated, put in the box.
+- `files-attached.png`: an image and a file attached, as tiles above the text.
+- `permission-modes-open.png`: the permission mode picker's menu, open on Manual.
+- `effort-levels-open.png`: the effort picker's menu, open on Max.
+- `dictating.png`: the bar that takes the tools' place while you dictate, with its waveform and time masked.
+- `speech-model-offered.png`: the note that offers to download the speech model.
+- `speech-model-failed.png`: the note when the speech model can't be downloaded.
+- `nothing-heard.png`: the note after a dictation in which nothing was said.
+- `narrowest-row-wrapped.png`: the row of tools in the narrowest window, full, with the agents and commands pills and the usage limit, its words left out and wrapped onto a second line.
+
 ## SlashMenu: the menu of slash commands
 
 Typing a slash at the start of the message, or after a space, opens a menu above the text box of the slash commands the session has: Claude Code's own, your skills and the project's, plugins' skills and MCP servers' prompts. Each row has /name, what it takes after its name in grey, its description, and at its end what it is: Built-in, Skill, Plugin or MCP. Typing after the slash narrows it as Claude Code's own menu does, from the start of a name or of a word in it, ignoring - : and _, or of an alias, and failing those, anywhere in the name or description, which lists a command without picking it. Up and Down pick, Tab puts the command picked in the box with a space after it, Enter runs it, and Escape closes the menu until you type again. A path such as /etc/hosts opens nothing.
