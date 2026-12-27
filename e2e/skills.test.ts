@@ -75,7 +75,7 @@ async function addLibrary(app: App) {
 
 // What shows a path in the test's temporary folder alone, where the other lines with a
 // slash, such as those naming a project's .claude/skills, are to show.
-const TEST_PATHS = { selector: 'p', name: /floqix-e2e-/ };
+const TEST_PATHS = { selector: 'p, dd', name: /floqix-e2e-/ };
 
 // An app with a project on the local machine, Garden, whose own .claude/skills holds the
 // rota skill and the beds skill, and the garden's compost and seeds skills on its Skills
