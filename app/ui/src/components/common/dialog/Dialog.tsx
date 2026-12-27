@@ -121,7 +121,7 @@ export function Dialog({
 
   function handleCloseAutoFocus(event: Event) {
     event.preventDefault();
-    focus.giveBack(focusOnClose?.current, returnFocusTo?.current, focusPromptOnClose);
+    focus.giveBack(focusPromptOnClose, focusOnClose?.current, returnFocusTo?.current);
   }
 
   return (
