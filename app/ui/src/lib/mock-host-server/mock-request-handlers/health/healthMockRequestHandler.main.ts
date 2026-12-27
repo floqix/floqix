@@ -1,8 +1,8 @@
 // Says how the mock host is, as the health checks of a host server would find it, with figures
 // made up for its disk and its memory: nothing is wrong there but that Claude can't work until
-// Claude Code is installed and Claude is signed in, or while the host has no internet access,
-// and what the mock host has wrong with it (see MockHost). The checks run as the app first asks
-// on a connection, and each time it asks for them to run now.
+// Claude Code is installed and Claude is signed in, or where claude crashes, or while the host
+// has no internet access, and what the mock host has wrong with it (see MockHost). The checks
+// run as the app first asks on a connection, and each time it asks for them to run now.
 import type { Requests } from '../../../../../../host/src/interfaces/Requests.ts';
 import type { ApiCheckResult } from '../../../../../../host/src/interfaces/ApiCheckResult.ts';
 import type { DiskCheckResult } from '../../../../../../host/src/interfaces/DiskCheckResult.ts';
@@ -69,6 +69,7 @@ export class HealthMockRequestHandler extends MockRequestHandler {
     const { API: hostname } = HealthMockRequestHandler;
     if (this.host.problem === 'not-exiting') return [{ check: 'claude-code', problem: 'not-working', why: "claude didn't say within 60 s whether it's signed in" }];
     if (this.host.install) return [{ check: 'claude-code', problem: 'not-installed', why: "Claude Code isn't installed" }];
+    if (this.host.crashing) return [{ check: 'claude-code', problem: 'not-working', why: 'claude was terminated by SIGILL' }];
     if (!this.host.account.isSignedIn()) return [{ check: 'claude-code' }, { check: 'sign-in', problem: 'signed-out', why: "claude isn't signed in" }];
     const api: ApiCheckResult = { check: 'api', hostname };
     if (this.host.noInternet) return [{ check: 'claude-code' }, { check: 'sign-in' }, { ...api, problem: 'no-connection', why: `couldn't connect to ${hostname}: ENOTFOUND` }];

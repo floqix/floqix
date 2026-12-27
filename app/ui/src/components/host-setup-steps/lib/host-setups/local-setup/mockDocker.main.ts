@@ -3,9 +3,11 @@
 // container's setup on the local machine (LocalSetup). Docker is running, with no
 // container in it until Add a container has created one; the container's image downloads
 // in a few seconds; and the container starts, and answers. What happens in it, a test can
-// hold back (see MockEvents): Docker then isn't running until docker-running has
-// happened, and the download stops at two thirds until downloaded has.
+// hold back, or have fail (see MockEvents): Docker then isn't running until docker-running has
+// happened, the download stops at two thirds until downloaded has, and the container is
+// starting until started has. An image that didn't download isn't there from before either.
 import { setTimeout as sleep } from 'node:timers/promises';
+import { ContainerImage } from '../../../../../lib/containerImage.ts';
 import type { ContainerState } from '../../../../../lib/docker/docker.main.ts';
 import { HostLine } from '../../../../../lib/hostLine.ts';
 import type { PullLine } from '../../../../../lib/interfaces/PullLine.main.ts';
@@ -31,6 +33,9 @@ export class MockDocker {
   // How much of the image has come while a test holds the download back.
   private static readonly HELD_SHARE = 2 / 3;
 
+  // Whether the image has come.
+  private hasImage = false;
+
   async find(signal: AbortSignal): Promise<ContainerState> {
     await sleep(MockDocker.LOOK_MS, undefined, { signal });
     if (!MockEvents.hasHappened('docker-running', Date.now(), 0)) throw new Error('error during connect: Docker is a mock, which a test has yet to start.');
@@ -47,10 +52,13 @@ export class MockDocker {
     } while (!MockEvents.hasHappened('downloaded', began, MockDocker.DOWNLOAD_MS));
     for (const { id } of MockDocker.LAYERS) onLine({ id, status: 'Download complete' });
     await sleep(MockDocker.EXTRACT_MS, undefined, { signal });
+    this.hasImage = true;
   }
 
   async create(signal: AbortSignal) {
+    if (!this.hasImage) throw new Error(`Error response from daemon: No such image: ${ContainerImage.NAME}:${ContainerImage.TAG}`);
     await sleep(MockDocker.START_MS, undefined, { signal });
+    await MockEvents.happens('started', 0);
     // A container created again, to update it, runs the latest version; a new one runs the
     // version the mock hosts start on, so that updating it can be tried.
     if (MockHosts.has(HostLine.LOCAL_MACHINE)) MockHosts.updated(HostLine.LOCAL_MACHINE);
