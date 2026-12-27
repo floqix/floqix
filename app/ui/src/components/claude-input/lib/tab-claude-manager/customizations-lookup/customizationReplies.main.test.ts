@@ -63,22 +63,22 @@ test("the project's MCP servers are its own and yours for it alone, by name, but
   assert.deepEqual(project.mcpServers, expected);
 });
 
-test("the skills are those a message can use, not Claude Code's own commands or MCP servers' prompts", () => {
+test("the skills are those a message can name, wherever they come from, and the project's only its own", () => {
   // Given
   const commands = [
-    { name: 'compact', builtin: true },
     { name: 'write-tests', source: 'project' },
     { name: 'notes:sum-up' },
-    { name: 'calendar:schedule (MCP)' },
+    { name: 'compact', builtin: true },
+    { name: 'code-review', builtin: true, menuDescription: 'Review the current diff' },
   ];
 
   // When
-  const { skills } = CustomizationReplies.customizations({ commands }, undefined, undefined, undefined);
+  const { skills, project } = CustomizationReplies.customizations({ commands }, undefined, undefined, undefined);
 
   // Then
   assert.deepEqual(
-    skills.map((skill) => skill.name),
-    ['write-tests', 'notes:sum-up'],
+    [skills, project.skills].map((each) => each.map((skill) => skill.name)),
+    [['write-tests', 'notes:sum-up', 'code-review'], ['write-tests']],
   );
 });
 

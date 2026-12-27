@@ -92,6 +92,9 @@ const CUSTOMIZATION_ROWS = { selector: 'div:has(> [role="group"])' };
 // A task's description, with what it says while empty.
 const DESCRIPTION_AREA = { selector: 'div:has(> [role="textbox"][aria-label="Description"])' };
 
+// The menu of skills that a slash in the description opens.
+const SKILL_MENU = { selector: 'div:has(> [role="listbox"][aria-label="Skills"])' };
+
 // The page New task opens, with its Cancel, Create and start and Create task.
 const NEW_TASK_PAGE = { selector: 'form:has(input[aria-label="Name"])' };
 
@@ -1216,6 +1219,43 @@ test("a skill's card adds it to the description, where the cursor is", { timeout
 
   // Then
   Screenshots.check({ 'tasks-skill-added': await app.screenshot({ crops: [{ component: 'task-editor', name: 'skill-in-description', of: [TASK_EDITOR] }, { component: 'task-editor/components/description-editor', name: 'skill-chip', of: [DESCRIPTION_AREA] }] }) });
+});
+
+test("a slash in a task's description lists the skills Claude has in its project, with those that come with Claude Code", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await wateringTask(t);
+  await app.resize(800, 760);
+
+  // When
+  await app.type(' Then /');
+  await app.find(SKILL_MENU);
+
+  // Then
+  Screenshots.check({ 'tasks-skill-menu': await app.screenshot({ crops: [{ component: 'task-editor/components/description-editor', name: 'skill-menu-open', of: [DESCRIPTION_AREA, SKILL_MENU] }] }) });
+});
+
+test("a skill a task names is a chip, whose card says what it is, and a typo of one offers the skill to change it to", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await wateringTask(t);
+  await app.resize(800, 760);
+  await app.type(' Use /water');
+  await app.press('Enter');
+  await app.type('for that.');
+  await app.press('Enter');
+  await app.type('Have /code');
+  await app.press('Enter');
+  await app.type('check the rota. ');
+
+  // When
+  await app.type('Then /order-seds');
+  await app.find({ selector: 'button', name: 'Change to /order-seeds' });
+  const typo = await app.screenshot({ crops: [{ component: 'task-editor', name: 'skill-list-with-typo', of: [NAMED_SKILLS] }, { component: 'task-editor/components/description-editor', name: 'skill-card-typo', of: [DESCRIPTION_AREA] }] });
+  await app.click({ selector: 'button', name: '/code-review' });
+  await app.find({ selector: 'p', name: 'Review the current diff or a PR for bugs' });
+  const chip = await app.screenshot({ crops: [{ component: 'task-editor/components/description-editor', name: 'skill-card-bundled', of: [DESCRIPTION_AREA] }] });
+
+  // Then
+  Screenshots.check({ 'tasks-skill-typo': typo, 'tasks-bundled-skill': chip });
 });
 
 test("clicking one of a project's MCP servers says what it runs, and a plugin, where it's from and what it brings", { timeout: TIMEOUT }, async (t) => {
