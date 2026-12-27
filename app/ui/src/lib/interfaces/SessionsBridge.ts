@@ -1,4 +1,4 @@
-import type { SavedSessions } from './SavedSessions.ts';
+import type { LoadedSessions } from './LoadedSessions.ts';
 import type { SavedTabs } from './SavedTabs.ts';
 import type { Chat } from './Chat.ts';
 import type { ProjectAccess } from './ProjectAccess.ts';
@@ -9,8 +9,8 @@ import type { Task } from './Task.ts';
 // told of each change, with its number, once it's saved (see PendingChanges in
 // pendingChanges.main.ts).
 export interface SessionsBridge {
-  // The sessions as they were last saved, or undefined.
-  load(): Promise<SavedSessions | undefined>;
+  // The sessions as they were last saved, when any are (see LoadedSessions).
+  load(): Promise<LoadedSessions>;
   // Saves the list of tabs and projects, which has the changes of Claude's tools up to the one
   // numbered lastTaken in it.
   saveTabs(tabs: SavedTabs, lastTaken: number): Promise<void>;

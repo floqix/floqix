@@ -6,7 +6,12 @@ The Skills page, which the sidebar's Skills row opens in the panel, in the chat'
 
 ## Skills
 
-The skills you've found on your local machine, each a folder with a SKILL.md in it, kept in the app's data folder, and beside them, by name, the skills in each of your projects' own `.claude/skills` (see "Project skills" below). Each is listed with its description, with a search over them. A click opens its details beside the list, in a side panel whose left edge you drag to resize it (`SidePanel`, see `src/components/common/CLAUDE.md`): where it is (Personal, a project's name, or the folder it's in), its SKILL.md and its supporting files, with Show in folder and Remove, which asks first and takes it off the list without touching its folder.
+The skills you've found on your local machine, each a folder with a SKILL.md in it, kept in the app's data folder, and beside them, by name, the skills in each of your projects' own `.claude/skills` (see "Project skills" below). Each is listed with its description, with a search over them. A click opens its details beside the list, in a side panel whose left edge you drag to resize it (`SidePanel`, see `src/components/common/CLAUDE.md`): a short summary, so you see at a glance what each skill does as you click down the list. It says where the skill is (Personal, a project's name, or the folder it's in), what it's for, the sections its instructions have, how long they are, its folder and its files, with Read SKILL.md, Show in folder, and Remove, which asks first and takes it off the list without touching its folder.
+
+Read SKILL.md, or one of the sections, opens the skill on a page of its own in the list's place, laid out as a task's page is: what it's for, its buttons, and its instructions drawn from their Markdown as Claude's replies are, in the panel's column, with an outline of their sections beside them where there's room, which scrolls to one. Skills, over the page, or Escape, goes back to the list and the details as you left them.
+
+- The user picked this from a design review, as the details showed SKILL.md as written, in monospace, about 45 characters to a line, which was hard to read. It was their own idea, over nine others: the Markdown drawn in the panel as it was, the panel in tabs (Overview, Instructions with Preview and Source, Files), a panel that expands to the whole page, the sections as folds in the panel, the instructions in a dialog, a page of its own with no panel, the skill's folder shown as files beside a viewer, a summary with the start of the instructions fading out, and the list folding into a column of names beside the skill. The review is in the commit that added it, `7d7cd011`.
+- The details no longer say where Claude uses the skill, as the review left that out: the line under the name says where it is.
 
 After your skills come the ones that come with Floqix, its system skills (see `plugin/CLAUDE.md` in the app's folder), folded away under a quiet line that says how many there are, "2 system skills", until you click it to unfold them. A search finds them too, and the line counts the ones it matches. Their details say Comes with Floqix, and as they can't be removed, Remove is disabled, and pointing at it says why. Show in folder still opens a system skill's folder.
 
@@ -58,3 +63,13 @@ The plugins installed in Claude Code, which the app asks claude for each time th
 - The page doesn't install plugins or add marketplaces yet: Claude Code's `claude plugin` and `/plugin` do.
 - No design review picked this: it follows the MCP servers tab, its rows, details and fold, so it reads as the same page.
 - With `--mock-claude`, the tab lists the mock's plugins, of each kind, and changes them in the mock alone, touching no settings (see `lib/claude-plugins/mockClaudePlugins.main.ts`).
+
+## Screenshots
+
+A skill's details (`components/SkillDetails.tsx`), cut from the e2e tests' Windows reference screenshots:
+
+- `screenshots/skill-details.png`: a personal skill's details beside the list, with its sections and its facts (`e2e/screenshots/skills-details-win32.png`).
+- `screenshots/skill-details-covering.png`: the details covering the list in the narrowest window (`e2e/screenshots/skills-details-narrow-win32.png`).
+- `screenshots/skill-details-project-skill.png`: a project skill's details, with Remove disabled (`e2e/screenshots/skills-project-skill-details-win32.png`).
+
+A skill's own page has its crops in `components/skill-page/`.

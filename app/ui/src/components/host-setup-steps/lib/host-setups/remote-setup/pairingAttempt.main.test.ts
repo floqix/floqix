@@ -13,7 +13,13 @@ import { test, type TestContext } from 'node:test';
 import { Pairing } from '../../../../../../../host/src/pairing.ts';
 import type { PairingRequest } from '../../../../../lib/bridge.ts';
 import { TestHostServer } from '../../../../../lib/testHostServer.main.ts';
-import { PairingAttempt, type PairingLogin } from './pairingAttempt.main.ts';
+import { PairingAttempt } from './pairingAttempt.main.ts';
+import type { PairingLogin } from './PairingLogin.main.ts';
+import { DroppedOutcome } from './connect-outcome/droppedOutcome.main.ts';
+import { RefusedOutcome } from './connect-outcome/refusedOutcome.main.ts';
+import { CodeExpiredOutcome } from './connect-outcome/codeExpiredOutcome.main.ts';
+import { FailedOutcome } from './connect-outcome/failedOutcome.main.ts';
+import { ProvedOutcome } from './connect-outcome/provedOutcome.main.ts';
 
 const CODE = '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5';
 const NONCE = '00112233445566778899aabbccddeeff';
@@ -48,7 +54,7 @@ test('pairs with a host server that proves the code for the host key ssh was sho
   const outcome = await new PairingAttempt(login, APP_KEY, REQUEST).run(NEVER);
 
   // Then
-  assert.deepEqual(outcome, { kind: 'paired', hostKey: TestHostServer.HOST_KEY, user: os.userInfo().username });
+  assert.deepEqual(outcome, new ProvedOutcome(TestHostServer.HOST_KEY, os.userInfo().username));
 });
 
 test("refuses a host whose SSH server showed another key than the proof's, as something in between would", async (t) => {
@@ -60,7 +66,7 @@ test("refuses a host whose SSH server showed another key than the proof's, as so
   const outcome = await new PairingAttempt(login, APP_KEY, REQUEST).run(NEVER);
 
   // Then
-  assert.deepEqual(outcome, { kind: 'refused' });
+  assert.deepEqual(outcome, new RefusedOutcome());
 });
 
 test('is refused by a host server that keeps no code for the app, as one the command has yet to run on', async (t) => {
@@ -71,7 +77,7 @@ test('is refused by a host server that keeps no code for the app, as one the com
   const outcome = await new PairingAttempt(login, APP_KEY, REQUEST).run(NEVER);
 
   // Then
-  assert.deepEqual(outcome, { kind: 'refused' });
+  assert.deepEqual(outcome, new RefusedOutcome());
 });
 
 test('says that the code has expired, once the host server has kept it for longer than it does', async (t) => {
@@ -83,7 +89,7 @@ test('says that the code has expired, once the host server has kept it for longe
   const outcome = await new PairingAttempt(login, APP_KEY, REQUEST).run(NEVER);
 
   // Then
-  assert.deepEqual(outcome, { kind: 'code-expired' });
+  assert.deepEqual(outcome, new CodeExpiredOutcome());
 });
 
 test('fails where it reached the other kind of host', async (t) => {
@@ -95,7 +101,7 @@ test('fails where it reached the other kind of host', async (t) => {
 
   // Then
   const problem = { what: 'my-pc on port 2222 is a container, not an SSH host.', fix: 'Enter another port, and run the command again, or add this as a container instead.' };
-  assert.deepEqual(outcome, { kind: 'failed', problem });
+  assert.deepEqual(outcome, new FailedOutcome(problem));
 });
 
 test("is refused by an SSH server that hasn't authorized the app's key, which ssh may say only as it ends", async () => {
@@ -106,7 +112,7 @@ test("is refused by an SSH server that hasn't authorized the app's key, which ss
   const outcome = await new PairingAttempt(login, APP_KEY, REQUEST).run(NEVER);
 
   // Then
-  assert.deepEqual(outcome, { kind: 'refused' });
+  assert.deepEqual(outcome, new RefusedOutcome());
 });
 
 test('drops with a connection that ends before anything answers', async () => {
@@ -118,7 +124,7 @@ test('drops with a connection that ends before anything answers', async () => {
   const outcome = await new PairingAttempt(login, APP_KEY, REQUEST).run(NEVER);
 
   // Then
-  assert.deepEqual(outcome, { kind: 'dropped' });
+  assert.deepEqual(outcome, new DroppedOutcome());
 });
 
 test('ends as soon as it is stopped, as dropped', async () => {
@@ -133,7 +139,7 @@ test('ends as soon as it is stopped, as dropped', async () => {
   const outcome = await running;
 
   // Then
-  assert.deepEqual(outcome, { kind: 'dropped' });
+  assert.deepEqual(outcome, new DroppedOutcome());
 });
 
 test('takes a proof made with the code, for its nonce and the key ssh was shown, as the host server makes it', () => {

@@ -1,45 +1,48 @@
-import { Folder, Trash } from '@mynaui/icons-react';
+import type { RefObject } from 'react';
+import { BookOpen } from '@mynaui/icons-react';
 import { SidePanel, SidePanelSection } from '@/components/common/SidePanel';
-import type { Host, Project, Skill } from '@/lib/bridge';
-import { UnavailableRemoveButton } from '@/components/skills-page/components/UnavailableRemoveButton';
 import { PageButtons } from '@/components/common/lib/pageButtons';
+import type { Host, Project, Skill } from '@/lib/bridge';
+import { InstructionSections } from '../lib/instructionSections';
+import { SkillActions } from './SkillActions';
+import { SkillFacts } from './SkillFacts';
 
 // Where the panel's width is remembered between runs.
 const WIDTH_KEY = 'skill-details-width';
 
 // The details of the skill picked in the Skills page's list, in a side panel beside it
 // (SidePanel), whose left edge you drag to resize it, or over it where there isn't room
-// for both (covering): its name and where it is, its ✕ (onClose), Show in folder, which
-// opens its folder in the system's file manager, and Remove (onRemove), which asks first;
-// then its description, its instructions, the rest of its SKILL.md as
-// written, its folder and its supporting files, the other files in it. For a skill whose
-// folder is gone, it says so, with Remove alone. A system skill, which comes with the
-// app, can't be removed: its Remove is disabled, and says why (see
-// UnavailableRemoveButton). Nor can a project skill, one in a project's own .claude/skills
-// (project, with the host it's on), which is listed because it's there: its Remove says to
-// delete its folder instead, and when one of your personal skills has the same name
-// (shadowedBy), a line says Claude Code loads yours in its place. Show in folder is only
-// for one on the local machine.
+// for both (covering), as the user picked from a design review: a short summary of the
+// skill, to see at a glance what each skill does as you click down the list, with its
+// instructions on a page of their own (SkillPage). At its top are the skill's name and
+// where it is, its ✕ (onClose), and Read SKILL.md (onRead), which opens that page, with
+// Show in folder and Remove (see SkillActions). readButton gets Read SKILL.md, for the
+// focus to come back to from the page. Under them are its description, the sections its
+// instructions have, each of which opens the page at that section (onRead with its id),
+// and what it's made of (SkillFacts). A project skill (project, with the host it's on)
+// whose name one of your personal skills has too (shadowedBy) says that Claude Code loads
+// yours in its place. For a skill whose folder is gone, it says so, with Remove alone.
 //
-// Its look is SidePanel's, with a grey Show in folder and a quiet Remove with a trash
-// icon. The instructions are in a white box with the hairline edge and 8px corners, in
-// 12px monospace, as a code block in a reply.
+// Its look is SidePanel's, with Read SKILL.md in near-black, as the panel's main action.
+// The description is in the chat's reading size, 15px near-black, as it's what you came
+// for, and the sections are rows of 14px near-black text, filled while pointed at or
+// focused, as the list's rows are.
 interface SkillDetailsProps {
   skill: Skill;
   project?: { project: Project; host: Host | undefined };
   shadowedBy?: Skill;
   covering: boolean;
+  readButton: RefObject<HTMLButtonElement | null>;
+  onRead: (section?: string) => void;
   onClose: () => void;
   onRemove: () => void;
 }
 
-export function SkillDetails({ skill, project, shadowedBy, covering, onClose, onRemove }: SkillDetailsProps) {
-  function handleShowInFolder() {
-    window.skills.showInFolder(skill.path).catch((error: unknown) => console.error("Couldn't show the skill's folder:", error));
-  }
+export function SkillDetails({ skill, project, shadowedBy, covering, readButton, onRead, onClose, onRemove }: SkillDetailsProps) {
+  const sections = InstructionSections.outline(skill.instructions);
 
-  function handleRemove() {
-    onRemove();
+  function handleRead() {
+    onRead();
   }
 
   return (
@@ -51,20 +54,13 @@ export function SkillDetails({ skill, project, shadowedBy, covering, onClose, on
       onClose={onClose}
       actions={
         <>
-          {!skill.missing && !project?.host && (
-            <button type="button" onClick={handleShowInFolder} className={PageButtons.SECONDARY_SM}>
-              <Folder size={14} aria-hidden="true" />
-              Show in folder
+          {!skill.missing && skill.instructions.trim() && (
+            <button ref={readButton} type="button" onClick={handleRead} className={PageButtons.PRIMARY_SM}>
+              <BookOpen size={14} aria-hidden="true" />
+              Read SKILL.md
             </button>
           )}
-          {skill.scope === 'system' && <UnavailableRemoveButton />}
-          {project && <UnavailableRemoveButton reason={`It's in ${project.project.name}'s .claude/skills. To remove it, delete its folder there.`} />}
-          {skill.scope !== 'system' && !project && (
-            <button type="button" onClick={handleRemove} className={PageButtons.QUIET_SM}>
-              <Trash size={14} aria-hidden="true" />
-              Remove
-            </button>
-          )}
+          <SkillActions skill={skill} project={project} onRemove={onRemove} />
         </>
       }
     >
@@ -76,33 +72,32 @@ export function SkillDetails({ skill, project, shadowedBy, covering, onClose, on
         </SidePanelSection>
       ) : (
         <>
-          {skill.description && (
-            <SidePanelSection title="Description">
-              <p className="text-body text-foreground">{skill.description}</p>
-            </SidePanelSection>
+          {(skill.description || shadowedBy) && (
+            <div className="flex flex-col gap-3">
+              {skill.description && <p className="text-reply text-foreground">{skill.description}</p>}
+              {shadowedBy && <p className="text-body text-warning">Your personal {shadowedBy.name} has the same name, and Claude Code loads yours in its place.</p>}
+            </div>
           )}
-          {shadowedBy && <p className="text-body text-warning">Your personal {shadowedBy.name} has the same name, and Claude Code loads yours in its place.</p>}
-          {skill.instructions && (
-            <SidePanelSection title="Instructions (SKILL.md)">
-              <pre className="rounded-lg border border-border bg-card px-3 py-2.5 font-mono text-small-relaxed break-words whitespace-pre-wrap text-foreground">
-                {skill.instructions}
-              </pre>
-            </SidePanelSection>
-          )}
-          <SidePanelSection title="Folder">
-            <p className="font-mono text-caption break-all text-foreground">{skill.path}</p>
-          </SidePanelSection>
-          {skill.files.length > 0 && (
-            <SidePanelSection title="Supporting files">
-              <ul className="flex flex-col">
-                {skill.files.map((file) => (
-                  <li key={file} className="font-mono text-caption text-foreground">
-                    {file}
+          {sections.length > 0 && (
+            <SidePanelSection title="Instructions">
+              <ul className="-mx-2 flex flex-col">
+                {sections.map((section) => (
+                  <li key={section.id}>
+                    <button
+                      type="button"
+                      onClick={() => onRead(section.id)}
+                      className="w-full cursor-pointer truncate rounded-md px-2 py-1 text-left text-body text-foreground outline-none hover:bg-interactive-hover focus-visible:bg-interactive-hover"
+                    >
+                      {section.title}
+                    </button>
                   </li>
                 ))}
               </ul>
             </SidePanelSection>
           )}
+          <SidePanelSection title="Details">
+            <SkillFacts skill={skill} />
+          </SidePanelSection>
         </>
       )}
     </SidePanel>
