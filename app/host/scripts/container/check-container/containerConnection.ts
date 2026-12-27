@@ -60,12 +60,10 @@ export class ContainerConnection extends EventRecorder {
 
   // Waits for promise, failing with message after ms.
   private static async within<T>(promise: Promise<T>, ms: number, message: string) {
-    let timer: NodeJS.Timeout | undefined;
-    const late = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error(message)), ms);
-    });
+    const late = Promise.withResolvers<never>();
+    const timer = setTimeout(() => late.reject(new Error(message)), ms);
     try {
-      return await Promise.race([promise, late]);
+      return await Promise.race([promise, late.promise]);
     } finally {
       clearTimeout(timer);
     }

@@ -10,7 +10,6 @@ import { ProcessEventLostEvent } from './bus-events/processEventLostEvent.ts';
 import { EventBus } from './event-bus/eventBus.ts';
 import type { HealthChecks } from './health-checks/healthChecks.ts';
 import type { ClaudeProgram } from './interfaces/ClaudeProgram.ts';
-import type { HealthReport } from './interfaces/HealthReport.ts';
 import type { HealthCheckResult } from './interfaces/HealthCheckResult.ts';
 
 export class HostHealth {
@@ -41,16 +40,16 @@ export class HostHealth {
   // Those that have asked, such as an app's connection, and haven't left yet.
   private readonly askers = new Set<object>();
   // The claude to check, where the app gives it, as it last did.
-  private claude: ClaudeProgram | undefined;
+  private claude?: ClaudeProgram;
   // Whether a round runs now, and otherwise, what starts the next one.
   private running = false;
-  private timer: NodeJS.Timeout | undefined;
+  private timer?: NodeJS.Timeout;
   // Those who wait for a round that hasn't started yet, whose result counts by itself.
-  private waiting: PromiseWithResolvers<void> | undefined;
+  private waiting?: PromiseWithResolvers<void>;
   // How many rounds have failed since the last one that passed.
   private failures = 0;
   // What the last round that counted found, and when, in ms since 1970.
-  private found: { results: HealthCheckResult[]; at: number } | undefined;
+  private found?: { results: HealthCheckResult[]; at: number };
   // When it last checked again for itself, in ms since 1970.
   private recheckedAt = 0;
 
@@ -65,7 +64,7 @@ export class HostHealth {
   // What the checks last found, or undefined while they have found nothing since the first of
   // those that ask came. The checks start as asker first asks, and go on until it and every
   // other has left (see leave). On the local machine, the app gives the claude to check.
-  report(asker: object, claude?: ClaudeProgram): HealthReport | undefined {
+  report(asker: object, claude?: ClaudeProgram) {
     this.admit(asker, claude);
     if (!this.running && !this.timer) void this.run();
     return this.latest();
@@ -97,7 +96,7 @@ export class HostHealth {
     this.askers.add(asker);
   }
 
-  private latest(): HealthReport | undefined {
+  private latest() {
     if (!this.found) return undefined;
     const { results, at } = this.found;
     const failed = new Set(HostHealth.failedOf(results).flatMap(({ check }) => HostHealth.NAMES.get(check) ?? []));

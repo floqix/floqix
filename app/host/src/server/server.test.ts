@@ -90,7 +90,7 @@ async function greetedWithUpdate(t: TestContext, update: HostServerUpdate) {
 // first in its store.
 async function greetedWithEvent(t: TestContext) {
   const folder = Testing.tempFolder();
-  const busEvents = new BusEventStore(folder);
+  const busEvents = new BusEventStore(() => folder);
   t.after(() => {
     busEvents.close();
     fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10 });
@@ -907,7 +907,7 @@ test('on the local machine, checks the claude that the app gives', async (t) => 
   await app.request('health', { now: true, claude });
 
   // Then
-  assert.deepEqual(checks.claudes, [claude]);
+  assert.deepEqual(checks.claudes, [{ claude }]);
 });
 
 test('rejects a claude to check that the app gives, except on the local machine', async (t) => {

@@ -53,12 +53,8 @@ export class Worktrees {
   static async remove(folder: string) {
     const root = Worktrees.FORK_WORKTREE.exec(path.resolve(folder))?.[1];
     if (!root) return;
-    let gitEntry: fs.Stats | undefined;
-    try {
-      gitEntry = await fs.promises.stat(path.join(root, '.git'));
-    } catch {
-      // Gone already: git only has to forget it.
-    }
+    // Missing when it's gone already: git only has to forget it.
+    const gitEntry = await fs.promises.stat(path.join(root, '.git')).catch(() => undefined);
     if (gitEntry && !gitEntry.isFile()) return;
     // The main checkout, as git has it while the worktree is there, or else as the
     // worktree's place in it says.

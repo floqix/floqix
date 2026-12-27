@@ -27,7 +27,7 @@ export class DownloadedServer {
 
   // Downloads the archive at url, and extracts it.
   static async download(url: string) {
-    let folder: string | undefined;
+    let folder = '';
     try {
       folder = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-update-'));
       const archive = path.join(folder, 'files.tar.gz');

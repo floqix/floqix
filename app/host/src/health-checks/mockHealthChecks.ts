@@ -12,11 +12,11 @@ export class MockHealthChecks extends HealthChecks {
   // what comes while the checks run.
   finish: Promise<void> = Promise.resolve();
   // The claude each run so far was given, one for each run.
-  readonly claudes: (ClaudeProgram | undefined)[] = [];
+  readonly claudes: { claude?: ClaudeProgram }[] = [];
 
   async run(claude?: ClaudeProgram) {
     const { found, finish } = this;
-    this.claudes.push(claude);
+    this.claudes.push({ claude });
     await finish;
     return found;
   }

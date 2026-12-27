@@ -378,7 +378,7 @@ test('has the claude that the app gives checked, in each round', async (t) => {
   await pass(t, 5 * MINUTE);
 
   // Then
-  assert.deepEqual(checks.claudes, [claude, claude]);
+  assert.deepEqual(checks.claudes, [{ claude }, { claude }]);
 });
 
 test('logs what fails once, with why, and that all is well again', async (t) => {

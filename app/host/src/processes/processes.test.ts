@@ -270,7 +270,7 @@ test('starts claude without NODE_OPTIONS, which is for the server', async (t) =>
   processes.end('plain', 1);
   await listener.until(Testing.ended);
   // The mock claude prints how it was started first (see mockClaudeProgram.ts).
-  const [started] = Testing.printed(listener.events) as [{ nodeOptions: string | null }, ...unknown[]];
+  const [started] = Testing.printed(listener.events) as [{ nodeOptions: unknown }, ...unknown[]];
 
   // Then
   assert.equal(started.nodeOptions, null);

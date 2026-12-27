@@ -11,7 +11,7 @@ import { HealthCheck } from './healthCheck.ts';
 
 export class ClaudeCheck extends HealthCheck {
   private readonly authStatus: AuthStatus;
-  private readonly given: ClaudeProgram | undefined;
+  private readonly given?: ClaudeProgram;
 
   // Checks the claude that authStatus asks, or the one that the app gives (given).
   constructor(authStatus: AuthStatus, given?: ClaudeProgram) {
@@ -23,7 +23,7 @@ export class ClaudeCheck extends HealthCheck {
   // Each of the three needs the one before it: only a claude that answers can say whether it's
   // signed in, and only one that's signed in says which server it uses.
   async run(): Promise<HealthCheckResult[]> {
-    let status: string | undefined;
+    let status;
     try {
       status = await this.authStatus.read(this.given);
     } catch (error) {

@@ -23,8 +23,9 @@ export class Testing {
     return process.platform === 'win32' ? `\\\\.\\pipe\\${name}` : path.join(os.tmpdir(), `${name}.sock`);
   }
 
-  // Waits until check passes, trying it again every 20 ms, and fails after ms.
-  static async waitFor(check: () => boolean | Promise<boolean>, ms = 10000) {
+  // Waits until check passes, giving true or a promise of true, trying it again every 20 ms,
+  // and fails after ms.
+  static async waitFor(check: () => unknown, ms = 10000) {
     const until = Date.now() + ms;
     while (!(await check())) {
       if (Date.now() > until) throw new Error('Timed out.');
