@@ -42,7 +42,7 @@ interface ProjectsPageProps {
   tabs: Tab[];
   onNewSession: (projectId: number) => void;
   onRenameProject: (id: number, name: string) => void;
-  onSaveProjectSettings: (id: number, settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
+  onSaveProjectSettings: (id: number, settings: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>) => void;
   onDeleteProject: (id: number) => void;
 }
 
