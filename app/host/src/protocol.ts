@@ -29,8 +29,6 @@ export type Signal = (typeof Protocol.SIGNALS)[number];
 // same way, so hello checks that it reached the kind it meant to.
 export type HostKind = (typeof Protocol.HOST_KINDS)[number];
 
-export type Empty = Record<string, never>;
-
 export type Method = keyof Requests;
 
 export class Protocol {
