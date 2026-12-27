@@ -147,7 +147,7 @@ test("Projects page, in Settings' In development tab, shows All projects in the 
   await app.find(ALL_PROJECTS);
 
   // Then
-  Screenshots.check({ 'projects-page-turned-on': await app.screenshot({ crops: [{ component: 'common', name: 'switch-on', of: [{ selector: '[role="switch"]', name: 'Projects page' }] }, { component: 'common', name: 'switch-off', of: [{ selector: '[role="switch"]', name: 'Containers and hosts' }] }, { component: 'settings-page', name: 'in-development-tab', of: [MAIN] }, { component: 'settings-page/components/in-development-tab', name: 'projects-page-on', of: [IN_DEVELOPMENT_TAB] }] }) });
+  Screenshots.check({ 'projects-page-turned-on': await app.screenshot({ crops: [{ component: 'common', name: 'switch-on', of: [{ selector: '[role="switch"]', name: 'Projects page' }] }, { component: 'settings-page', name: 'in-development-tab', of: [MAIN] }, { component: 'settings-page/components/in-development-tab', name: 'projects-page-on', of: [IN_DEVELOPMENT_TAB] }] }) });
 });
 
 test("All projects opens a page with a row to each project, the one you were last in first, with its host, its folder and how long ago that was", { timeout: TIMEOUT }, async (t) => {

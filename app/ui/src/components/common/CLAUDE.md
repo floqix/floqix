@@ -46,7 +46,6 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `side-panel-covering.png`: SidePanel in the narrowest window, covering what it's about.
 - `sort-button-ascending.png`: SortButton in a table's header: Name sorted A to Z with its arrow up, the others unsorted.
 - `sort-button-descending.png`: SortButton in a table's header: Last active sorted latest first with its arrow down.
-- `switch-off.png`: Switch off: a grey pill, its thumb at the left.
 - `switch-on.png`: Switch on: near-black, its thumb at the right.
 - `toolbar-search-closed.png`: ToolbarSearch closed: its quiet search icon.
 - `toolbar-search-open.png`: ToolbarSearch open, with words typed in.
