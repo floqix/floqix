@@ -182,6 +182,7 @@ export type { FoundSkill } from './interfaces/FoundSkill.ts';
 export type { SkillSearch } from './interfaces/SkillSearch.ts';
 export type { SessionSkill } from './interfaces/SessionSkill.ts';
 export type { SlashCommand } from './interfaces/SlashCommand.ts';
+export type { SlashCommandsLookup } from './interfaces/SlashCommandsLookup.ts';
 export type { ProjectMcpServer } from './interfaces/ProjectMcpServer.ts';
 export type { ProjectPlugin } from './interfaces/ProjectPlugin.ts';
 export type { ProjectCustomizations } from './interfaces/ProjectCustomizations.ts';
