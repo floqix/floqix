@@ -2,17 +2,31 @@
 // (permissionRequests.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { WriteDiff } from '../writeDiff.main.ts';
+import type { ProposedChange } from '../../../../../lib/bridge.ts';
 import { PermissionRequests } from './permissionRequests.main.ts';
 import { SampleAsks } from './sampleAsks.main.ts';
 import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
+
+// What an edit would change, as ProposedChanges works it out: in the file that RULED_EDIT is for,
+// and in the one that MANUAL_EDIT is.
+const TO_CLAUDE_MD: ProposedChange = {
+  path: 'src\\CLAUDE.md',
+  action: 'edit',
+  patch: '@@ -1,1 +1,2 @@\n # Src\n+probe',
+  truncated: false,
+  lineCount: 2,
+  additions: 1,
+  deletions: 0,
+  compared: true,
+};
+const TO_NOTES: ProposedChange = { ...TO_CLAUDE_MD, path: 'notes.md', patch: '@@ -1,1 +1,1 @@\n-a\n+b', deletions: 1 };
 
 test('an edit an ask rule holds names the file, the rule and the change, and can be allowed for the session', () => {
   // Given
   const ask = SampleAsks.RULED_EDIT;
 
   // When
-  const request = PermissionRequests.of('r1', ask);
+  const request = PermissionRequests.of('r1', ask, TO_CLAUDE_MD);
 
   // Then
   const expected = {
@@ -20,8 +34,7 @@ test('an edit an ask rule holds names the file, the rule and the change, and can
     tool: 'Edit',
     question: 'Do you want to make this edit to src\\CLAUDE.md?',
     reason: "An ask rule in the project's .claude/settings.json asks before this.",
-    patch: '-# Src\n+# Src\n+probe',
-    patchCut: false,
+    change: TO_CLAUDE_MD,
     sessionAllowLabel: 'Allow edits to src\\CLAUDE.md this session',
   };
   assert.deepEqual(request, expected);
@@ -32,15 +45,14 @@ test('an edit in Manual mode offers every edit for the session, in Accept Edits'
   const ask = SampleAsks.MANUAL_EDIT;
 
   // When
-  const request = PermissionRequests.of('r2', ask);
+  const request = PermissionRequests.of('r2', ask, TO_NOTES);
 
   // Then
   const expected = {
     id: 'r2',
     tool: 'Edit',
     question: 'Do you want to make this edit to notes.md?',
-    patch: '-a\n+b',
-    patchCut: false,
+    change: TO_NOTES,
     sessionAllowLabel: 'Allow all edits this session',
     sessionMode: 'acceptEdits',
   };
@@ -85,48 +97,21 @@ test('a command shows the command, can be allowed again for the session, and off
   assert.deepEqual(request, expected);
 });
 
-test('Write asks to write the file, with its content as added lines', () => {
+test("a write asks to edit a file that's there, create one that isn't, or write one that can't be told", () => {
   // Given
   const ask: ToolPermissionAsk = {
     subtype: 'can_use_tool',
     tool_name: 'Write',
-    input: { file_path: 'C:\\project\\a.md', content: 'one\ntwo\n' },
-    description: 'a.md',
+    input: { file_path: 'C:\\project\\notes.md', content: 'b\n' },
+    description: 'notes.md',
   };
+  const actions: ProposedChange['action'][] = ['edit', 'create', 'write'];
 
   // When
-  const request = PermissionRequests.of('r5', ask);
+  const questions = actions.map((action) => PermissionRequests.of('r5', ask, { ...TO_NOTES, action }).question);
 
   // Then
-  const expected = {
-    id: 'r5',
-    tool: 'Write',
-    question: 'Do you want to write a.md?',
-    patch: '+one\n+two',
-    patchCut: false,
-    sessionAllowLabel: 'Allow edits to a.md this session',
-  };
-  assert.deepEqual(request, expected);
-});
-
-test('a change too long to keep is truncated, and says so', () => {
-  // Given
-  const content = 'x'.repeat(WriteDiff.MAX_PATCH * 2);
-  const ask: ToolPermissionAsk = { subtype: 'can_use_tool', tool_name: 'Write', input: { file_path: 'C:\\project\\big.txt', content } };
-
-  // When
-  const request = PermissionRequests.of('r6', ask);
-
-  // Then
-  const expected = {
-    id: 'r6',
-    tool: 'Write',
-    question: 'Do you want to write C:\\project\\big.txt?',
-    patch: `+${content}`.slice(0, WriteDiff.MAX_PATCH),
-    patchCut: true,
-    sessionAllowLabel: 'Allow edits to C:\\project\\big.txt this session',
-  };
-  assert.deepEqual(request, expected);
+  assert.deepEqual(questions, ['Do you want to make this edit to notes.md?', 'Do you want to create notes.md?', 'Do you want to write notes.md?']);
 });
 
 test("Claude Code's own sentence is the question, and colour codes are left out", () => {
@@ -194,15 +179,14 @@ test('a switch to Bypass Permissions that claude offers is never offered', () =>
   const ask = SampleAsks.BYPASS;
 
   // When
-  const request = PermissionRequests.of('r23', ask);
+  const request = PermissionRequests.of('r23', ask, TO_NOTES);
 
   // Then
   const expected = {
     id: 'r23',
     tool: 'Edit',
     question: 'Do you want to make this edit to notes.md?',
-    patch: '-a\n+b',
-    patchCut: false,
+    change: TO_NOTES,
     // The app's own way to allow it instead.
     sessionAllowLabel: 'Allow edits to notes.md this session',
   };
@@ -225,7 +209,7 @@ test("claude's change for the session isn't offered for a call an ask rule holds
   const ask: ToolPermissionAsk = { ...SampleAsks.RULED_EDIT, permission_suggestions: SampleAsks.MANUAL_EDIT.permission_suggestions };
 
   // When
-  const request = PermissionRequests.of('r13', ask);
+  const request = PermissionRequests.of('r13', ask, TO_CLAUDE_MD);
 
   // Then
   const expected = {
@@ -233,8 +217,7 @@ test("claude's change for the session isn't offered for a call an ask rule holds
     tool: 'Edit',
     question: 'Do you want to make this edit to src\\CLAUDE.md?',
     reason: "An ask rule in the project's .claude/settings.json asks before this.",
-    patch: '-# Src\n+# Src\n+probe',
-    patchCut: false,
+    change: TO_CLAUDE_MD,
     sessionAllowLabel: 'Allow edits to src\\CLAUDE.md this session',
   };
   assert.deepEqual(request, expected);

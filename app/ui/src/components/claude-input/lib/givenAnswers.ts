@@ -15,13 +15,16 @@ import type { QueuedMessage } from '../../../lib/interfaces/QueuedMessage.ts';
 // becomes of an answer gives another, for the chat to keep in its place.
 export class GivenAnswers {
   // The answers held, those that have gone since among them until claude has them, and the
-  // IDs of the requests whose answers are on their way, held before or not.
+  // IDs of the requests whose answers are on their way, held before or not. Then why the last
+  // answer to each request couldn't go, by the request's ID, for those that couldn't.
   private readonly held: HeldAnswer[];
   private readonly onTheirWay: string[];
+  private readonly errors: ReadonlyMap<string, string>;
 
-  constructor(held: HeldAnswer[] = [], onTheirWay: string[] = []) {
+  constructor(held: HeldAnswer[] = [], onTheirWay: string[] = [], errors: ReadonlyMap<string, string> = new Map()) {
     this.held = held;
     this.onTheirWay = onTheirWay;
+    this.errors = errors;
   }
 
   // The requests that still wait on you: those you haven't answered.
@@ -33,6 +36,17 @@ export class GivenAnswers {
   // straight to claude, whose card stays until claude has it, to say so if it can't go.
   toAsk(requests: PermissionRequest[]): PermissionRequest[] {
     return requests.filter(({ id }) => !this.isHeld(id));
+  }
+
+  // Whether your answer to the request with the ID id is on its way to claude, so you can't
+  // give another.
+  isOnItsWay(id: string) {
+    return this.onTheirWay.includes(id);
+  }
+
+  // Why your last answer to the request with the ID id couldn't go, if it couldn't.
+  errorOf(id: string) {
+    return this.errors.get(id);
   }
 
   // The answers that wait for the session's turn to run.
@@ -72,27 +86,28 @@ export class GivenAnswers {
 
   // Once answer is held.
   holding(answer: HeldAnswer): GivenAnswers {
-    return new GivenAnswers([...this.held, answer], this.onTheirWay);
+    return new GivenAnswers([...this.held, answer], this.onTheirWay, this.errorsBut([answer.answer.requestId]));
   }
 
   // Once the answers to the requests with the IDs ids are on their way to claude.
   sending(ids: string[]): GivenAnswers {
-    return new GivenAnswers(this.held, [...this.onTheirWay, ...ids]);
+    return new GivenAnswers(this.held, [...this.onTheirWay, ...ids], this.errorsBut(ids));
   }
 
-  // Once the answer to the request with the ID id couldn't go, so it's yours to answer
-  // again, if claude still waits on it.
-  notSent(id: string): GivenAnswers {
+  // Once the answer to the request with the ID id couldn't go, because of error, so it's yours
+  // to answer again, if claude still waits on it.
+  notSent(id: string, error: string): GivenAnswers {
     return new GivenAnswers(
       this.held.filter(({ answer }) => answer.requestId !== id),
       this.onTheirWay.filter((each) => each !== id),
+      new Map([...this.errors, [id, error]]),
     );
   }
 
   // Once what you wrote in the answers that wait is back in the text box, so it doesn't go
   // to the queue as well.
   withoutMessages(): GivenAnswers {
-    return new GivenAnswers(this.held.map(({ answer }) => ({ answer })), this.onTheirWay);
+    return new GivenAnswers(this.held.map(({ answer }) => ({ answer })), this.onTheirWay, this.errors);
   }
 
   // Once claude has dropped every request that isn't in requests, or has its answer: the
@@ -101,12 +116,18 @@ export class GivenAnswers {
     const isThere = (id: string) => requests.some((request) => request.id === id);
     const held = this.held.filter(({ answer }) => isThere(answer.requestId));
     const onTheirWay = this.onTheirWay.filter(isThere);
-    if (held.length === this.held.length && onTheirWay.length === this.onTheirWay.length) return this;
-    return new GivenAnswers(held, onTheirWay);
+    const errors = this.errorsBut([...this.errors.keys()].filter((id) => !isThere(id)));
+    if (held.length === this.held.length && onTheirWay.length === this.onTheirWay.length && errors.size === this.errors.size) return this;
+    return new GivenAnswers(held, onTheirWay, errors);
   }
 
   private isHeld(id: string) {
     return this.held.some(({ answer }) => answer.requestId === id);
+  }
+
+  // Why answers couldn't go, but for those to the requests with the IDs ids.
+  private errorsBut(ids: string[]) {
+    return new Map([...this.errors].filter(([id]) => !ids.includes(id)));
   }
 
   private static messagesOf(answers: HeldAnswer[]) {

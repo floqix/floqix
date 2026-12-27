@@ -5,7 +5,7 @@ import type { AskedQuestion, PermissionAnswer, PermissionRequest, QuestionsAnswe
 import { ChoiceList } from './components/choice-list/ChoiceList';
 import { AnswerSheet } from './lib/answerSheet';
 
-// What the buttons share, as a permission prompt's (see PermissionPrompt): 28px tall
+// What the buttons share, as a permission prompt's (see PermissionButtons): 28px tall
 // pills, 10px in at the sides, 12px text, a fill (--button-color) with a 1px edge 13%
 // darker and the filled buttons' bevel. Hover darkens the fill 7% and pressing 14%;
 // keyboard focus shows a 2px grey outline 2px out. While an answer is on its way, or

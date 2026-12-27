@@ -11,13 +11,17 @@ export class SidePanelRoom {
   private static readonly LEAST = 340 + 440;
 
   // Whether the element in row, which the two are in side by side, is too narrow for both:
-  // measured before the window paints, and again as it changes width.
+  // measured before the window paints, and again as it changes width. While it's out of sight,
+  // as a session is once you've gone to another, it has no width to go by, so it stays as it
+  // was, and a panel beside the chat is there as you come back rather than sliding in again.
   static useTooNarrow(row: RefObject<HTMLElement | null>) {
     const [tooNarrow, setTooNarrow] = useState(false);
     useLayoutEffect(() => {
       const element = row.current;
       if (!element) return;
-      const measure = () => setTooNarrow(element.clientWidth < SidePanelRoom.LEAST);
+      const measure = () => {
+        if (element.clientWidth > 0) setTooNarrow(element.clientWidth < SidePanelRoom.LEAST);
+      };
       measure();
       const observer = new ResizeObserver(measure);
       observer.observe(element);
