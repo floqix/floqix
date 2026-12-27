@@ -1,24 +1,10 @@
-
-// The colours a part of a bar can take (its tone), by their names in the palette (see
-// src/styles/colors.css), each as the class the part is filled with. A legend beside a
-// bar can dot its figures with the same classes, so the two match.
-export const METER_FILLS = {
-  success: 'bg-success',
-  caution: 'bg-caution',
-  warning: 'bg-warning',
-  destructive: 'bg-destructive',
-  'accent-blue': 'bg-accent-blue',
-  primary: 'bg-primary',
-  passive: 'bg-passive',
-};
-
-export type MeterTone = keyof typeof METER_FILLS;
+import type { MeterTone } from '@/components/common/lib/meter-tone/meterTone';
 
 // How tall a bar is, by its size.
 const HEIGHTS = { small: 'h-1', medium: 'h-1.5', large: 'h-2' };
 
 // A bar, such as the Performance page's and Settings' Usage tab's, filled from the left
-// by each of parts in turn: its share of total, in its colour (tone, see METER_FILLS).
+// by each of parts in turn: its share of total, in its colour (tone, see MeterTone).
 // It's decorative, as its figures are written beside it, so screen readers skip it.
 //
 // Its look: a round-ended bar on a track of 6% near-black, 6px tall, or 4px small, or 8px
@@ -49,7 +35,7 @@ export function MeterBar({ parts, total, size = 'medium' }: MeterBarProps) {
             parts.length === 1 ? 'rounded-full' : '',
             large && part.value > 0 ? 'min-w-1' : '',
             large && follows(index) ? 'ml-0.5' : '',
-            METER_FILLS[part.tone],
+            part.tone.fillClass,
           ].join(' ')}
           style={{ width: `${total > 0 ? Math.min(100, Math.max(0, (100 * part.value) / total)) : 0}%` }}
         />

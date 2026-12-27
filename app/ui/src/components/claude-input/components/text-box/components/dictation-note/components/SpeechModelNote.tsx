@@ -2,6 +2,7 @@ import { X } from '@mynaui/icons-react';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { IconButton } from '@/components/common/IconButton';
 import { MeterBar } from '@/components/common/MeterBar';
+import { MeterTones } from '@/components/common/lib/meter-tone/meterTones';
 import { SpeechModel } from '../../../lib/speechModel';
 
 // The line over the text while the speech model, which transcribes what you say, isn't
@@ -51,7 +52,7 @@ export function SpeechModelNote({ corrupted, onClose, onReturnToText }: SpeechMo
           <p className="text-small text-chat-muted tabular-nums">
             Downloading the speech model: {status.downloadedMb} of {status.totalMb} MB
           </p>
-          <MeterBar parts={[{ value: status.downloadedMb, tone: 'accent-blue' }]} total={status.totalMb} size="small" />
+          <MeterBar parts={[{ value: status.downloadedMb, tone: MeterTones.ACCENT_BLUE }]} total={status.totalMb} size="small" />
         </div>
         <button type="button" onClick={handleCancel} className={DIALOG_BUTTONS_SMALL.secondary}>
           Cancel

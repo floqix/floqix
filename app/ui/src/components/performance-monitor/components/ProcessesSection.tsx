@@ -1,5 +1,6 @@
 import { CardSection } from '@/components/common/CardSection';
 import { MeterBar } from '@/components/common/MeterBar';
+import { MeterTones } from '@/components/common/lib/meter-tone/meterTones';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
 import { ColumnWidth64 } from '@/components/performance-monitor/lib/column-width/columnWidth64';
 import { ColumnWidth80 } from '@/components/performance-monitor/lib/column-width/columnWidth80';
@@ -43,7 +44,7 @@ export function ProcessesSection({ latest }: ProcessesSectionProps) {
       width: new ColumnWidth96(),
       cell: (row) => (
         <div className="flex h-4 items-center">
-          <MeterBar parts={[{ value: row.memory, tone: 'passive' }]} total={largest} size="small" />
+          <MeterBar parts={[{ value: row.memory, tone: MeterTones.PASSIVE }]} total={largest} size="small" />
         </div>
       ),
     },

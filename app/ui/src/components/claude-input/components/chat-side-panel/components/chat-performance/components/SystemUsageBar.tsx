@@ -1,4 +1,5 @@
-import { METER_FILLS, MeterBar } from '@/components/common/MeterBar';
+import { MeterBar } from '@/components/common/MeterBar';
+import { MeterTones } from '@/components/common/lib/meter-tone/meterTones';
 import type { SystemUsage } from '@/components/claude-input/components/chat-side-panel/components/chat-performance/lib/systemUsage';
 
 // How much of the system's CPU or memory (title) is in use now (usage), on a bar of all
@@ -29,18 +30,18 @@ export function SystemUsageBar({ title, usage, format }: SystemUsageBarProps) {
       <MeterBar
         size="large"
         parts={[
-          { value: usage?.session ?? 0, tone: 'primary' },
-          { value: usage?.rest ?? 0, tone: 'passive' },
+          { value: usage?.session ?? 0, tone: MeterTones.PRIMARY },
+          { value: usage?.rest ?? 0, tone: MeterTones.PASSIVE },
         ]}
         total={usage?.total ?? 0}
       />
       <p className="flex items-center gap-4 text-caption whitespace-nowrap text-muted-foreground tabular-nums">
         <span className="flex min-w-31 items-center gap-1.5">
-          <span aria-hidden="true" className={`size-2 rounded-[2px] ${METER_FILLS.primary}`} />
+          <span aria-hidden="true" className={`size-2 rounded-[2px] ${MeterTones.PRIMARY.fillClass}`} />
           <span>This session {usage && format(usage.session)}</span>
         </span>
         <span className="flex items-center gap-1.5">
-          <span aria-hidden="true" className={`size-2 rounded-[2px] ${METER_FILLS.passive}`} />
+          <span aria-hidden="true" className={`size-2 rounded-[2px] ${MeterTones.PASSIVE.fillClass}`} />
           <span>
             Rest <span className="@max-[360px]:hidden">of the system </span>
             {usage && format(usage.rest)}
