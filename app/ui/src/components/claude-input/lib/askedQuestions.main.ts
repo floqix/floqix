@@ -89,7 +89,7 @@ export class AskedQuestions {
   // What Claude called the tool with (input), given back to claude with your answer
   // (reply): with answers beside the questions, or with response, your reply in place of
   // answering them (see the top of this file).
-  static withAnswer(input: Record<string, unknown> | undefined, reply: QuestionsReply): Record<string, unknown> {
+  static withAnswer(reply: QuestionsReply, input?: Record<string, unknown>): Record<string, unknown> {
     return { ...input, answers: reply.answers ?? {}, ...(reply.reply !== undefined && { response: reply.reply }) };
   }
 

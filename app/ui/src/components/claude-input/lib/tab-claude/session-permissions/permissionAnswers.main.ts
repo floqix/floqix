@@ -38,6 +38,6 @@ export class PermissionAnswers {
   // go ahead: what the tool was called with, with your answers beside the questions, or your
   // reply in place of them (see AskedQuestions.withAnswer).
   static answerQuestions(ask: ToolPermissionAsk, reply: QuestionsReply): PermissionResult {
-    return { behavior: 'allow', updatedInput: AskedQuestions.withAnswer(ask.input, reply) };
+    return { behavior: 'allow', updatedInput: AskedQuestions.withAnswer(reply, ask.input) };
   }
 }
