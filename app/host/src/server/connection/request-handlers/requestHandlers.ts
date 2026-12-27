@@ -1,14 +1,10 @@
 // Carries out the requests of one connection (see Requests), each with a handler of its own, in
 // a folder with its input and output. It answers each with what the request asked for, or
 // throws a Refusal, saying why, for Connection to send.
-import type { BusEventStore } from '../../../busEventStore.ts';
-import type { HostServerUpdate } from '../../../host-server-update/hostServerUpdate.ts';
-import type { HostHealth } from '../../../hostHealth.ts';
 import type { Listener } from '../../../interfaces/Listener.ts';
-import type { Pairing } from '../../../pairing.ts';
 import type { Processes } from '../../../processes/processes.ts';
-import type { HostKind } from '../../../protocol.ts';
 import { Refusal } from '../../../refusal.ts';
+import type { ConnectionOptions } from '../ConnectionOptions.ts';
 import { AttachRequestHandler } from './attach/attachRequestHandler.ts';
 import { BusEventsRequestHandler } from './bus-events/busEventsRequestHandler.ts';
 import { CheckFolderRequestHandler } from './check-folder/checkFolderRequestHandler.ts';
@@ -41,21 +37,10 @@ export class RequestHandlers {
   private readonly local: boolean;
   private readonly handlers: RequestHandler[];
 
-  // For the connection listener, which gets the events of the processes it follows, with
-  // the pairing codes to prove (pairing), where there are any, on a server that
-  // runs on kind, at version, and checks its host's health (health), updates itself (update)
-  // and stores the events that its event bus receives (busEvents), if it does.
-  constructor(
-    processes: Processes,
-    listener: Listener,
-    log: (message: string) => void,
-    pairing: Pairing | undefined,
-    kind: HostKind,
-    version: string,
-    health?: HostHealth,
-    update?: HostServerUpdate,
-    busEvents?: BusEventStore,
-  ) {
+  // For the connection listener, which gets the events of the processes it follows, on the
+  // server that options says.
+  constructor(processes: Processes, listener: Listener, log: (message: string) => void, options: ConnectionOptions) {
+    const { kind, version, pairing, health, update, busEvents } = options;
     this.handshake = new Handshake(kind, version, update !== undefined);
     this.local = kind === 'local-machine';
     this.handlers = [
@@ -74,12 +59,12 @@ export class RequestHandlers {
       new MakeWorktreeRequestHandler(),
       new RemoveWorktreeRequestHandler(),
       new ProjectSkillsRequestHandler(),
-      new HealthRequestHandler(health, listener),
+      new HealthRequestHandler(listener, health),
       new BusEventsRequestHandler(busEvents),
       new UpdateRequestHandler(update),
       new ListRequestHandler(processes),
       new ForgetRequestHandler(processes),
-      new PairRequestHandler(pairing, log),
+      new PairRequestHandler(log, pairing),
     ];
   }
 
