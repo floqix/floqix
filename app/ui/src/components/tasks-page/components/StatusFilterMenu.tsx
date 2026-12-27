@@ -5,7 +5,7 @@ import { StatusIcon } from '@/components/tasks-page/components/StatusIcon';
 import type { StatusFilter } from '@/components/tasks-page/lib/statusFilter';
 import { ToolbarButton } from '@/components/tasks-page/lib/toolbarButton';
 import type { Task } from '@/lib/bridge';
-import { TaskFields } from '@/lib/taskFields';
+import { TaskStatuses } from '@/lib/task-status/taskStatuses';
 
 // Show, in the Tasks page's toolbar, which filters the table by status, as the user picked
 // from a design review: its button says what's shown (filter), such as "All but Done", and
@@ -24,7 +24,7 @@ interface StatusFilterMenuProps {
 }
 
 export function StatusFilterMenu({ filter, tasks, onChange }: StatusFilterMenuProps) {
-  function handleCheckedChange(status: Task['status'], checked: boolean) {
+  function handleCheckedChange(status: string, checked: boolean) {
     onChange(checked ? filter.with(status) : filter.without(status));
   }
 
@@ -49,25 +49,25 @@ export function StatusFilterMenu({ filter, tasks, onChange }: StatusFilterMenuPr
           collisionPadding={16}
           className={`${MenuStyles.PANEL} origin-(--radix-dropdown-menu-content-transform-origin)`}
         >
-          {TaskFields.STATUSES.map(({ value, label }) => (
+          {TaskStatuses.ALL.map((status) => (
             <DropdownMenu.CheckboxItem
-              key={value}
-              checked={filter.has(value)}
-              onCheckedChange={(checked) => handleCheckedChange(value, checked)}
+              key={status.text}
+              checked={filter.has(status.text)}
+              onCheckedChange={(checked) => handleCheckedChange(status.text, checked)}
               onSelect={handleSelect}
               className={`${MenuStyles.ROW} text-foreground`}
             >
               <span
                 aria-hidden="true"
-                className={`grid size-4 shrink-0 place-items-center rounded-sm border ${filter.has(value) ? 'border-primary bg-primary text-primary-foreground' : 'border-border-strong bg-field'}`}
+                className={`grid size-4 shrink-0 place-items-center rounded-sm border ${filter.has(status.text) ? 'border-primary bg-primary text-primary-foreground' : 'border-border-strong bg-field'}`}
               >
                 <DropdownMenu.ItemIndicator>
                   <Check size={12} stroke={2.5} />
                 </DropdownMenu.ItemIndicator>
               </span>
-              <StatusIcon status={value} />
-              <span className="min-w-0 flex-1 truncate">{label}</span>
-              <span className="text-small text-passive tabular-nums">{tasks.filter((task) => task.status === value).length}</span>
+              <StatusIcon status={status} />
+              <span className="min-w-0 flex-1 truncate">{status.label}</span>
+              <span className="text-small text-passive tabular-nums">{tasks.filter((task) => task.status === status.text).length}</span>
             </DropdownMenu.CheckboxItem>
           ))}
         </DropdownMenu.Content>

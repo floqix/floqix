@@ -5,12 +5,26 @@
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
+import type { Crop } from './lib/interfaces/Crop.ts';
+import type { Target } from './lib/app/pageElements.ts';
 import type { TurnLine } from './lib/interfaces/TurnLine.ts';
 import { RampImage } from './lib/rampImage.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
+
+// The text box, with all it holds and its row of tools.
+const TEXT_BOX = { selector: 'form:has([aria-label="Prompt"])' };
+
+// A menu that a picker in the row of tools has open.
+const MENU = { selector: '[role="menu"]' };
+
+// A crop for the text box's screenshots/ folder, named name, of the box and of what else
+// shows with it (see "A component's screenshots" in app/ui/CLAUDE.md).
+function textBoxCrop(name: string, ...alongside: Target[]): Crop {
+  return { component: 'claude-input/components/text-box', name, of: [TEXT_BOX, ...alongside] };
+}
 
 // What moves in the recording bar: the waveform of your voice, and the time.
 const RECORDING = { selector: '[aria-label="Dictation"] canvas, [aria-label="Dictation"] span' };
@@ -58,7 +72,7 @@ test("files picked with the + menu's Files show as tiles above the text", { time
   await app.find({ name: /rota\.md/ });
 
   // Then
-  Screenshots.check({ 'text-box-picked': await app.screenshot() });
+  Screenshots.check({ 'text-box-picked': await app.screenshot({ crops: [textBoxCrop('files-attached')] }) });
 });
 
 test('a file dropped on the text box is attached to the message', { timeout: TIMEOUT }, async (t) => {
@@ -146,7 +160,7 @@ test('the microphone first offers to download the speech model', { timeout: TIME
   await app.find('Download');
 
   // Then
-  Screenshots.check({ 'text-box-speech-model': await app.screenshot() });
+  Screenshots.check({ 'text-box-speech-model': await app.screenshot({ crops: [textBoxCrop('speech-model-offered')] }) });
 });
 
 test("a speech model that can't be downloaded says so, and can be tried again", { timeout: TIMEOUT }, async (t) => {
@@ -159,7 +173,7 @@ test("a speech model that can't be downloaded says so, and can be tried again", 
   await app.find('Try again');
 
   // Then
-  Screenshots.check({ 'text-box-speech-model-failed': await app.screenshot() });
+  Screenshots.check({ 'text-box-speech-model-failed': await app.screenshot({ crops: [textBoxCrop('speech-model-failed')] }) });
 });
 
 test('while you dictate, a bar with the waveform of your voice takes the place of the tools', { timeout: TIMEOUT }, async (t) => {
@@ -171,7 +185,7 @@ test('while you dictate, a bar with the waveform of your voice takes the place o
   await app.find('0:01');
 
   // Then
-  Screenshots.check({ 'text-box-dictating': await app.screenshot({ mask: [RECORDING] }) });
+  Screenshots.check({ 'text-box-dictating': await app.screenshot({ mask: [RECORDING], crops: [textBoxCrop('dictating')] }) });
 });
 
 test("the bar's ✓ inserts what you said at the cursor", { timeout: TIMEOUT }, async (t) => {
@@ -189,7 +203,7 @@ test("the bar's ✓ inserts what you said at the cursor", { timeout: TIMEOUT }, 
   await app.waitUntilGone('Dictation');
 
   // Then
-  Screenshots.check({ 'text-box-dictated': await app.screenshot() });
+  Screenshots.check({ 'text-box-dictated': await app.screenshot({ crops: [textBoxCrop('with-text')] }) });
 });
 
 test('a dictation in which nothing was said says so, and what to check', { timeout: TIMEOUT }, async (t) => {
@@ -203,7 +217,7 @@ test('a dictation in which nothing was said says so, and what to check', { timeo
   await app.find(/^No speech detected/);
 
   // Then
-  Screenshots.check({ 'text-box-no-speech': await app.screenshot() });
+  Screenshots.check({ 'text-box-no-speech': await app.screenshot({ crops: [textBoxCrop('nothing-heard')] }) });
 });
 
 test('while you dictate, no edit of a queued message can begin or end', { timeout: TIMEOUT }, async (t) => {
@@ -258,7 +272,7 @@ test("the permission mode picker lists Claude Code's permission modes", { timeou
   await app.find(/^Bypass Permissions/);
 
   // Then
-  Screenshots.check({ 'text-box-modes': await app.screenshot() });
+  Screenshots.check({ 'text-box-modes': await app.screenshot({ crops: [textBoxCrop('permission-modes-open', MENU)] }) });
 });
 
 test('picking a permission mode has the chat work in it', { timeout: TIMEOUT }, async (t) => {
@@ -287,7 +301,7 @@ test('a new chat starts in the permission mode last picked', { timeout: TIMEOUT 
   await app.find({ name: /^Sessions, 1 unread$/ });
 
   // Then
-  Screenshots.check({ 'text-box-mode-kept': await app.screenshot() });
+  Screenshots.check({ 'text-box-mode-kept': await app.screenshot({ crops: [textBoxCrop('empty')] }) });
 });
 
 test('the effort picker lists the effort levels, each with what it is for', { timeout: TIMEOUT }, async (t) => {
@@ -302,7 +316,7 @@ test('the effort picker lists the effort levels, each with what it is for', { ti
   await app.find({ selector: '[role="menuitemradio"]', name: /^Max/ });
 
   // Then
-  Screenshots.check({ 'text-box-efforts': await app.screenshot() });
+  Screenshots.check({ 'text-box-efforts': await app.screenshot({ crops: [textBoxCrop('effort-levels-open', MENU)] }) });
 });
 
 test('in the narrowest window, the row under the text box leaves out words, then wraps when it holds too much for that', { timeout: TIMEOUT }, async (t) => {
@@ -318,5 +332,5 @@ test('in the narrowest window, the row under the text box leaves out words, then
   await app.resize(App.NARROWEST, 600);
 
   // Then
-  Screenshots.check({ 'text-box-narrow': await app.screenshot() });
+  Screenshots.check({ 'text-box-narrow': await app.screenshot({ crops: [textBoxCrop('narrowest-row-wrapped')] }) });
 });

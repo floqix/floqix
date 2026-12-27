@@ -5,7 +5,9 @@
 //
 // - The clock: it reads E2E_NOW (a Date.now() time) as the app starts, and moves on from
 //   there at its usual pace, in the main process and in the window's page alike, so a
-//   message's time and a turn's start are the same in every run.
+//   message's time and a turn's start are the same in every run. In the main process, it
+//   also leaves out the time its JavaScript was held up (see leaveOutStalls), so a slow
+//   machine's pauses don't lengthen how long a turn took.
 // - The time zone and the language the page writes dates and numbers in: UTC and US
 //   English.
 // - The internet: whatever the app asks of it through Chromium's network stack (net.fetch),
@@ -61,6 +63,34 @@ function pinClock(offset: number) {
     construct: (target, args, newTarget) => Reflect.construct(target, args.length === 0 ? [RealDate.now()] : args, newTarget),
     apply: () => new RealDate(RealDate.now()).toString(),
   });
+}
+
+// Leaves out of Date.now() the time that the JavaScript it runs in is held up, as it is
+// when the main process is too busy to run it, a second at a time on GitHub's Windows
+// runners. A timer that should come every TICK keeps count: the clock goes on as it did
+// for up to TICK and HELD_UP past the timer's last turn, then waits for it, and when the
+// timer comes late by more than that, the rest is left out. So the mock claude's turns,
+// whose lines come on timers, take as long by the clock as they're scripted to, and "Worked
+// for" says the same in every run, however late their timers come. The clock never goes
+// back, as nothing reads it while the JavaScript is held up. performance.now(), which the
+// app measures how busy it is with, still counts it all.
+function leaveOutStalls() {
+  const TICK = 20;
+  const HELD_UP = 50;
+  const pinned = Date.now;
+  let left = 0;
+  let lastTick = pinned();
+  // How much of the time since the timer's last turn is left out, at now.
+  const pending = (now: number) => Math.max(0, now - lastTick - TICK - HELD_UP);
+  setInterval(() => {
+    const now = pinned();
+    left += pending(now);
+    lastTick = now;
+  }, TICK).unref();
+  Date.now = () => {
+    const now = pinned();
+    return now - left - pending(now);
+  };
 }
 
 // How far the clock moves, so that it says E2E_NOW now, or 0 when that's unset.
@@ -128,6 +158,7 @@ function pinPageClockAndPlace(app: ElectronApp, offset: number) {
 if ('type' in process && process.type === 'browser') {
   const offset = clockOffset();
   pinClock(offset);
+  leaveOutStalls();
   process.env.TZ = TIME_ZONE;
   process.nextTick(() => {
     // As the electron module is, for the parts used here (see above).

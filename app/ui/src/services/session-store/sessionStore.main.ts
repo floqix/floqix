@@ -9,6 +9,7 @@ import type { Chat, ProjectAccess, SavedChat, SavedChats, SavedTabs, Task } from
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { JsonFile } from '../../lib/jsonFile.main.ts';
 import { SavedTasks } from '../../lib/savedTasks.main.ts';
+import { NoProjectNulls } from './noProjectNulls.main.ts';
 import { PendingChanges } from './pendingChanges.main.ts';
 
 export class SessionStore {
@@ -72,7 +73,7 @@ export class SessionStore {
   // are yet. The page writes all of it (see SessionStore.saveTabs in sessionStore.ts), but
   // for what Claude's tools change (see change).
   static savedTabs() {
-    const saved = JsonFile.read(SessionStore.tabsFile());
+    const saved = JsonFile.read(SessionStore.tabsFile(), NoProjectNulls.reviver);
     // What the file holds is what the page saved there, with those changes.
     return saved === undefined ? undefined : (saved as SavedTabs);
   }
