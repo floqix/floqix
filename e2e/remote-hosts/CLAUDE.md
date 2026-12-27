@@ -15,10 +15,10 @@ They take ports, change `/etc/hosts`, create and remove containers and networks,
 
 - **The app** is the one that `npm run build` built, with its window shown, on a virtual display, as a hidden one opens no links. It finds the runner's own programs, such as ssh, but on a PATH of the test's (`LocalPrograms`), so that a test can uninstall one.
 - **A host** is a Linux host with systemd, OpenSSH's server and a user, `dev`, who may use `sudo` (`TestHost`): a container in the runner's Docker, on a network of the test's own, which for the app's container has a Docker of its own inside. The test does there what you do: it logs in over SSH and runs the command that it copied from the app, in a terminal.
-- **What the command downloads** is this checkout's own, as a merge would publish it: `site/host.sh`, the host server for SSH hosts, and the container's image.
+- **What the command downloads**, and the host server as it updates itself, is this checkout's own, as a merge would publish it: `site/host.sh`, the host server's archive, and the container's image. The last two are there in two versions, which differ in their number alone (`HostServerVersions`), so that a test can have a newer one come out (`TestBed.publishNewer`).
 - **Claude Code** is the one that Anthropic publishes, unchanged, installed with Anthropic's own installer.
 - **The browser** is the runner's Google Chrome, without a window, which goes to the links that the app opens.
-- **The internet** is `MockInternet`, which answers the hosts' DNS and HTTPS requests, with a certificate that they trust. It leaves them to the real sites but for these: `floqix.com` and `ghcr.io`, which publish what the command downloads; Anthropic's, which are the mock Claude server; `downloads.claude.ai` and `nodejs.org`, which it mirrors, so that each runner downloads a file from them once; and any that a test breaks down.
+- **The internet** is `MockInternet`, which answers the hosts' DNS and HTTPS requests, with a certificate that they trust. It leaves them to the real sites but for these: `floqix.com` and `ghcr.io`, which publish what the command downloads; Anthropic's, which are the mock Claude server; `downloads.claude.ai` and `nodejs.org`, which it mirrors, so that each runner downloads a file from them once; and any that a test breaks down. The app's own few requests don't come to it, but to the mocks of all the end-to-end tests (`lib/mocks.cts` in the folder above), such as the one for the latest version of the host server, which `TestBed` has them answer as `MockInternet` would.
 - **Claude's server** is a mock (`MockClaudeServer`), as the user suggested, with an account of its own to sign in to, so no test needs a real one. It answers by Anthropic's own hostnames, so claude signs in and works as it does with the real one, and its model repeats each message it gets, which shows that it went all the way there and back.
 
 What they can't show is a real boot, SELinux, any distribution but Ubuntu (`npm run check:ssh-host` in `app/host/` has Fedora too), a cloud's own network, and a local machine that runs Windows or macOS.
@@ -37,6 +37,7 @@ Each file is about one step, from the address you enter to a session that Claude
 - `claude-install.test.ts`: installing Claude Code.
 - `claude-sign-in.test.ts`: signing Claude in.
 - `sessions.test.ts`: a session on a host that goes wrong while Claude works there, or before your next message.
+- `host-server-update.test.ts`: updating the host server on a host from the app's Hosts page.
 
 As the user asked, containers and SSH hosts share all of it: each test runs for both (`HOSTS` in its file), but for those about something that only one of them has.
 
@@ -47,7 +48,7 @@ As the user asked, containers and SSH hosts share all of it: each test runs for 
 - Have things go wrong on the host or on the internet, never in the app, and by what causes them outside a test. `MockInternet.breakDown` has a fault, one of those in `faults/`, be wrong with a site; a `TestHost` can have another program listen on a port, lose its connections, fill its disk, reboot, run out of memory, or lose its host server; and `LocalPrograms`, `TakenPorts` and `HostsFile` change the local machine. Add what's missing to the class that it's about.
 - Go on until it works again. When holds the whole story: what goes wrong, what the app says of it, what you then do about it, and the step being done. Then compares all that was said in one assertion.
 - They compare it word for word, so a change to what the app, its command or the host server says changes these tests too.
-- Wait for what the app says, never for a time. Once a host has been offline, wait for `chat.online()` before you send a message, as the text box keeps it until then.
+- Wait for what the app says, never for a time. Once a host has been offline, or the app has opened again, wait for `chat.online()` before you send a message, as the text box keeps it until then.
 - The tests in a file run side by side, and share only the runner. So one that takes something of the runner's, such as a port, takes one that no other test does, as `claude-sign-in.test.ts` does.
 - Run a new test ten times or so on a scratch branch before it merges, as every pull request waits for these, and one that fails now and then holds them all up.
 
@@ -64,10 +65,10 @@ Then raise `VERSION` to it on a branch, and see what changed. When it's claude's
 
 ## Its files
 
-- `prepare/`: gets the runner ready, once, before the tests start (`prepare.ts`): the mock internet's certificates (`certificates.ts`), the hosts' images (`hostImages.ts`, from `host-image/`), and what the mock internet publishes, the container's image (`containerImage.ts`, with `container-image/`) and the host server for SSH hosts (`hostServerArchive.ts`).
+- `prepare/`: gets the runner ready, once, before the tests start (`prepare.ts`): the mock internet's certificates (`certificates.ts`), the hosts' images (`hostImages.ts`, from `host-image/`), and what the mock internet publishes, the container's image (`containerImage.ts`, with `container-image/`) and the host server's archive (`hostServerArchive.ts`), each in the versions that `lib/hostServerVersions.ts` names.
 - `lib/testBed.ts`: what a test has to itself, on a network of its own (`testNetwork.ts`).
 - `lib/test-hosts/`: the hosts (`testHost.ts`), with a class for each kind, for one that lacks Docker or systemd, and for the Docker of the local machine (`localDockerTestHost.ts`); the app's host server on each (`host-servers/`); and a host's firewall, its disk, and what its terminal shows.
 - `lib/mock-internet/`: the mock internet (`mockInternet.ts`), with its DNS server, its web server, its sites, the mock Claude server among them, and the faults that a site can have.
-- `lib/hostSetupDialog.ts`, `lib/signInPanel.ts`, `lib/chat.ts` and `lib/textField.ts`: the parts of the app that the tests use, as you use them.
+- `lib/hostSetupDialog.ts`, `lib/updateDialog.ts`, with what the two have in common (`lib/hostDialog.ts`), `lib/signInPanel.ts`, `lib/chat.ts` and `lib/textField.ts`: the parts of the app that the tests use, as you use them.
 - `lib/localPrograms.ts`, `lib/browser.ts`, `lib/hostsFile.ts` and `lib/takenPorts.ts`: the local machine, with its programs, its browser, its `/etc/hosts` and its ports.
 - `lib/throwawayMachine.ts`, `lib/docker.ts`, `lib/programs.ts` and `lib/preparedFiles.ts`: the runner itself, with its Docker, the programs that the tests run there, and what `prepare/` made.

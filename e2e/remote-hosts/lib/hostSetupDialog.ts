@@ -1,6 +1,7 @@
 import type { App } from '../../lib/app/app.ts';
 import type { Locator } from '../../lib/app/interfaces/Locator.ts';
 import type { Browser } from './browser.ts';
+import { HostDialog } from './hostDialog.ts';
 import { SignInPanel } from './signInPanel.ts';
 import type { TestHost } from './test-hosts/testHost.ts';
 import { TextField } from './textField.ts';
@@ -9,7 +10,7 @@ import { TextField } from './textField.ts';
 // SSH host in it and then a project there, or Reconnect's, for a host that the app has
 // already. Both have the same numbered steps (see HostSetupSteps in the app), which a test
 // tells apart by their numbers.
-export class HostSetupDialog {
+export class HostSetupDialog extends HostDialog {
   // The steps, but for the first, which asks for the address.
   static readonly CONNECT = 2;
   static readonly INSTALL = 3;
@@ -28,10 +29,9 @@ export class HostSetupDialog {
   private static readonly LONGEST_MS = 180_000;
 
   readonly signInPanel: SignInPanel;
-  private readonly app: App;
 
   private constructor(app: App) {
-    this.app = app;
+    super(app);
     this.signInPanel = new SignInPanel(app);
   }
 
@@ -53,12 +53,6 @@ export class HostSetupDialog {
     return new HostSetupDialog(app);
   }
 
-  // Closes it, with its ✕.
-  async close() {
-    await this.app.click({ selector: '[role="dialog"] button', name: 'Close dialog' });
-    await this.app.waitUntilGone({ selector: '[role="dialog"]' });
-  }
-
   // Enters address as the host's.
   async enterAddress(address: string) {
     await new TextField(this.app, HostSetupDialog.ADDRESS).fill(address);
@@ -67,13 +61,6 @@ export class HostSetupDialog {
   // Enters port in place of the one that's there.
   async enterPort(port: number) {
     await new TextField(this.app, HostSetupDialog.PORT).fill(String(port));
-  }
-
-  // Copies the command to run on the host, once it's there, and gives it.
-  async copyCommand() {
-    await this.app.click({ selector: 'button:enabled', name: 'Copy' });
-    const { text } = await this.app.find({ selector: 'code' });
-    return text;
   }
 
   // Waits until the dialog says something that pattern finds in place of the command, as when
@@ -97,11 +84,6 @@ export class HostSetupDialog {
   // Waits until the step whose number is step is done.
   async done(step: number) {
     await this.app.find(HostSetupDialog.step(step, 'Done, step'), { limit: HostSetupDialog.LONGEST_MS });
-  }
-
-  // Has a step that failed start over.
-  async tryAgain() {
-    await this.app.click({ selector: 'button:enabled', name: 'Try again' });
   }
 
   // Signs Claude in on Claude's page in browser, and gives what the page that it ends on says,
