@@ -7,24 +7,11 @@ import { PageButtons } from '@/components/common/lib/pageButtons';
 // Where the panel's width is remembered between runs.
 const WIDTH_KEY = 'skill-details-width';
 
-// What Claude does with a skill, by where its folder is: for a project skill, in project,
-// on host when it's on one.
-function whereClaudeUsesIt(skill: Skill, project: SkillDetailsProps['project']) {
-  if (project) {
-    const where = project.host ? ` on ${project.host.linux ? 'the host' : 'the container'} ${project.host.name}` : '';
-    return `Claude loads it in every session in ${project.project.name}${where}, from that project's .claude/skills. It's part of the project, so whoever works on it has it too.`;
-  }
-  if (skill.scope === 'system') return 'Claude loads it in every session, as it comes with Floqix.';
-  if (skill.scope === 'personal') return "Claude loads it in every session, as it's in your personal skills.";
-  if (skill.scope === 'project') return `Claude loads it in sessions in ${skill.place}, from that project's .claude/skills.`;
-  return 'Claude loads it in each session you install it in, from the + menu under the text box.';
-}
-
 // The details of the skill picked in the Skills page's list, in a side panel beside it
 // (SidePanel), whose left edge you drag to resize it, or over it where there isn't room
 // for both (covering): its name and where it is, its ✕ (onClose), Show in folder, which
 // opens its folder in the system's file manager, and Remove (onRemove), which asks first;
-// then its description, where Claude uses it, its instructions, the rest of its SKILL.md as
+// then its description, its instructions, the rest of its SKILL.md as
 // written, its folder and its supporting files, the other files in it. For a skill whose
 // folder is gone, it says so, with Remove alone. A system skill, which comes with the
 // app, can't be removed: its Remove is disabled, and says why (see
@@ -94,10 +81,7 @@ export function SkillDetails({ skill, project, shadowedBy, covering, onClose, on
               <p className="text-body text-foreground">{skill.description}</p>
             </SidePanelSection>
           )}
-          <SidePanelSection title="Where Claude uses it">
-            <p className="text-body text-foreground">{whereClaudeUsesIt(skill, project)}</p>
-            {shadowedBy && <p className="text-body text-warning">Your personal {shadowedBy.name} has the same name, and Claude Code loads yours in its place.</p>}
-          </SidePanelSection>
+          {shadowedBy && <p className="text-body text-warning">Your personal {shadowedBy.name} has the same name, and Claude Code loads yours in its place.</p>}
           {skill.instructions && (
             <SidePanelSection title="Instructions (SKILL.md)">
               <pre className="rounded-lg border border-border bg-card px-3 py-2.5 font-mono text-small-relaxed break-words whitespace-pre-wrap text-foreground">
