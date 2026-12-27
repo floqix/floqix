@@ -3,7 +3,8 @@ import type { ToolUseResult } from './ToolUseResult.main.ts';
 import type { RateLimitInfo } from './RateLimitInfo.main.ts';
 import type { ControlResponse } from './ControlResponse.main.ts';
 import type { TurnUsage } from './TurnUsage.main.ts';
-import type { ModelUsage } from './ModelUsage.main.ts';
+import type { ModelUsages } from './ModelUsages.main.ts';
+import type { ToolInput } from '../../interfaces/ToolInput.ts';
 import type { TaskUsage } from './TaskUsage.main.ts';
 import type { ToolResultBlock } from './ToolResultBlock.main.ts';
 
@@ -12,7 +13,7 @@ import type { ToolResultBlock } from './ToolResultBlock.main.ts';
 export type ContentBlock =
   | { type: 'text'; text?: string }
   | { type: 'thinking'; thinking?: string }
-  | { type: 'tool_use'; id: string; name: string; input?: Record<string, unknown> }
+  | { type: 'tool_use'; id: string; name: string; input?: ToolInput }
   | ToolResultBlock
   | { type: 'image' };
 
@@ -92,5 +93,5 @@ export interface StreamMessage {
   errors?: unknown[];
   session_id?: string;
   usage?: TurnUsage & TaskUsage;
-  modelUsage?: Record<string, ModelUsage>;
+  modelUsage?: ModelUsages;
 }

@@ -9,7 +9,7 @@ export class ImagePreview {
   // The URL that shows image (its path, and its preview when it has one), for the component
   // that calls it: undefined while it's being read, and null when there's nothing to show,
   // as for an image from a chat of an earlier run of the app, which isn't kept.
-  static useImagePreview({ path, preview }: Pick<SentFile, 'path' | 'preview'>): string | null | undefined {
+  static useImagePreview({ path, preview }: SentFile): string | null | undefined {
     const [url, setUrl] = useState<string | null>();
 
     useEffect(() => {

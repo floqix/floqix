@@ -15,16 +15,13 @@
 // OpenSSH, so it takes the same options everywhere and prints the same errors.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import type { HostTarget } from '../hostLine.ts';
 import type { ConnectCommand } from '../hostServerConnection.main.ts';
+import type { SshTarget } from '../interfaces/SshTarget.ts';
 import { AnsweringAddress } from './answeringAddress.main.ts';
 import { AppKey } from './appKey.main.ts';
 import { FirstLogin } from './firstLogin.main.ts';
 import { KnownHosts } from './knownHosts.main.ts';
 import { SshArguments } from './sshArguments.main.ts';
-
-// What an SSH server is reached by: the user to log in as, its addresses and its host key.
-type SshTarget = Extract<HostTarget, { kind: 'ssh' }>;
 
 export type { FirstLogin };
 

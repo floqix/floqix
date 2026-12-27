@@ -3,6 +3,7 @@
 // ListSessionsTool): its ID, its title, what Claude is doing in it, and when its last message
 // or answer came.
 import type { Tab } from '../bridge.ts';
+import type { NamedSession } from '../interfaces/NamedSession.ts';
 import { SessionStates, type SessionState } from '../sessionStates.ts';
 import { SessionWords } from '../sessionWords.ts';
 
@@ -11,10 +12,10 @@ export class SessionFields {
   // once it's the session's turn.
   private static readonly ACTIVE: SessionState[] = ['asking', 'waiting', 'working'];
 
-  // The ID that Claude knows a session by, such as S-12, as it knows a task by T-12. The app
-  // shows it nowhere.
-  static displayId(session: Pick<Tab, 'id'>) {
-    return `S-${session.id}`;
+  // The ID that Claude knows the session with the ID sessionId by, such as S-12, as it knows
+  // a task by T-12. The app shows it nowhere.
+  static displayId(sessionId: number) {
+    return `S-${sessionId}`;
   }
 
   // The ID of the session that Claude knows by displayId, such as 12 for S-12, in capitals or
@@ -25,8 +26,8 @@ export class SessionFields {
   }
 
   // A session by its ID and its title, such as "S-12: Water the new beds".
-  static idAndTitle(session: Pick<Tab, 'id' | 'title'>) {
-    return `${SessionFields.displayId(session)}: ${session.title}`;
+  static idAndTitle(session: NamedSession) {
+    return `${SessionFields.displayId(session.id)}: ${session.title}`;
   }
 
   // What Claude is doing in a session, in the words the app shows you (see SessionWords), as
