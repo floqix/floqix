@@ -65,7 +65,13 @@ export class Browser {
     return text.replace(/\s+/g, ' ').trim();
   }
 
-  // The code that Claude's page shows, for you to paste.
+  // Whether Claude's page shows a code, for you to paste.
+  async showsCode() {
+    const page = await this.started();
+    return Boolean(await page.evaluate("document.querySelector('code') !== null"));
+  }
+
+  // The code that it shows.
   async code() {
     const page = await this.started();
     // As textContent is.

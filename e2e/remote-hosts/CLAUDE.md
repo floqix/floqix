@@ -50,6 +50,7 @@ As the user asked, containers and SSH hosts share all of it: each test runs for 
 - They compare it word for word, so a change to what the app, its command or the host server says changes these tests too.
 - Wait for what the app says, never for a time. Once a host has been offline, or the app has opened again, wait for `chat.online()` before you send a message, as the text box keeps it until then.
 - The tests in a file run side by side, and share only the runner. So one that takes something of the runner's, such as a port, takes one that no other test does, as `claude-sign-in.test.ts` does. Take a port below 22000: the runner's own programs pick theirs from there to 31999, as `e2e.yml` has them do, which leaves those from 32768 up to claude's sign-in on a host, as the app has to listen on the same port here as claude does there.
+- Sign Claude in with `signIn`. claude picks one of some 7,000 ports for its sign-in, so the claudes of two tests' hosts pick the same now and then, and as only one of their apps can listen on it here, the other asks for a code, which `signIn` gives it, as you would. A test that's about how the sign-in goes opens the page and authorizes it itself, as `claude-sign-in.test.ts` does.
 - Run a new test ten times or so on a scratch branch before it merges, as every pull request waits for these, and one that fails now and then holds them all up.
 
 ## Claude Code's version

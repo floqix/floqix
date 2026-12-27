@@ -11,10 +11,13 @@ export class SignInPanel {
     this.app = app;
   }
 
-  // Signs Claude in on Claude's page in browser, which the app opens.
+  // Signs Claude in on Claude's page in browser, which the app opens. When the page shows a code,
+  // as it can't come back to the app by itself, this gives the app that: another test's app, on the
+  // same machine, may have the port that it would come back on.
   async signIn(browser: Browser) {
     await this.openPage(browser);
     await browser.authorize();
+    if (await browser.showsCode()) await this.giveCode(await browser.code());
   }
 
   // Has the app open Claude's page, and resolves once browser is there.
@@ -26,7 +29,8 @@ export class SignInPanel {
   // Signs Claude in on Claude's page in browser, and gives the code that the page then shows,
   // where it can't come back to the app by itself.
   async newCode(browser: Browser) {
-    await this.signIn(browser);
+    await this.openPage(browser);
+    await browser.authorize();
     return browser.code();
   }
 
