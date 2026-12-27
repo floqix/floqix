@@ -6,7 +6,7 @@ import { DismissedUpdate } from './dismissedUpdate.ts';
 
 test('a banner never closed hides no version', () => {
   // Given
-  const dismissed = null;
+  const dismissed = undefined;
 
   // When
   const hidden = DismissedUpdate.hides('1.2.0', dismissed);
