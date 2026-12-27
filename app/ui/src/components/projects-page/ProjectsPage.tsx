@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { SortButton } from '@/components/common/SortButton';
 import { ToolbarSearch } from '@/components/common/ToolbarSearch';
-import type { Host, Project, Tab } from '@/lib/bridge';
+import type { Host, Project, ProjectFolderSettings, Tab } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { HostAvailability } from '@/lib/host-availability/hostAvailability';
 import { NewProjectOpener } from '@/services/newProjectOpener';
@@ -42,7 +42,7 @@ interface ProjectsPageProps {
   tabs: Tab[];
   onNewSession: (projectId: number) => void;
   onRenameProject: (id: number, name: string) => void;
-  onSaveProjectSettings: (id: number, settings: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>) => void;
+  onSaveProjectSettings: (id: number, settings: ProjectFolderSettings) => void;
   onDeleteProject: (id: number) => void;
 }
 

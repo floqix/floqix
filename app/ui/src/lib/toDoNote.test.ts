@@ -45,7 +45,7 @@ test('a task whose session Claude never got to is started on there', () => {
 
 test('a task put in another project since has Claude start on it in a new session', () => {
   // Given
-  const moved = { ...TASK, projectId: null };
+  const moved = { ...TASK, projectId: undefined };
 
   // When
   const note = ToDoNote.of(moved, SESSION);

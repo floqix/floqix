@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BackgroundCommand, ChatMessage, Step, ToolStep } from '../../../lib/bridge.ts';
+import { StepKinds } from '../../../lib/stepKinds.ts';
 import { BackgroundCommands } from './backgroundCommands.ts';
 
 // A command's step, run in the background when it has background.
@@ -123,7 +124,7 @@ test('a chat opens with each command that was running stopped', () => {
 
   // Then
   const step = opened.role === 'user' ? undefined : opened.steps?.[0];
-  assert.equal(step?.type === 'tool' ? step.background?.state : undefined, 'stopped');
+  assert.equal(step && StepKinds.isTool(step) ? step.background?.state : undefined, 'stopped');
 });
 
 test('a chat opens with the rest of its messages as they were', () => {

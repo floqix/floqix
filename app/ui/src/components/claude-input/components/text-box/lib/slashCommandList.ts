@@ -17,21 +17,21 @@ export class SlashCommandList {
   // The chat they're read for: its tab's ID, its session's folder and host's ID.
   private tabId = 0;
   private folder: string | undefined;
-  private hostId: number | null = null;
+  private hostId?: number;
   // The read under way, so the answer to one asked before a change is dropped.
   private reading: object | undefined;
 
   // The list for the text box that calls it, of the chat of the tab with the ID tabId,
-  // whose session works in folder, on the host with the ID hostId, or null for the local
-  // machine, with skills installed (skills), made once for it, which draws the text box
+  // with skills installed (skills), whose session works in folder, on the host with the ID
+  // hostId, or undefined for the local machine, made once for it, which draws the text box
   // again each time the commands change.
-  static useSlashCommandList(tabId: number, hostId: number | null, skills: string[], folder?: string): SlashCommandList {
+  static useSlashCommandList(tabId: number, skills: string[], folder?: string, hostId?: number): SlashCommandList {
     const made = useRef<SlashCommandList | null>(null);
     made.current ??= new SlashCommandList();
     const list = made.current;
     ChangeNotifier.useChanges(list.changes);
     const skillsKey = skills.join('\n');
-    useEffect(() => list.readFor(tabId, hostId, folder), [tabId, folder, hostId, skillsKey]);
+    useEffect(() => list.readFor(tabId, folder, hostId), [tabId, folder, hostId, skillsKey]);
     useEffect(() => window.claude.onSlashCommands((changedTab, commands) => changedTab === tabId && list.change(commands)), [tabId]);
     return list;
   }
@@ -50,7 +50,7 @@ export class SlashCommandList {
 
   // Reads the commands for the chat of the tab with the ID tabId, in folder, on the host
   // with the ID hostId, once the text box has asked for them.
-  private readFor(tabId: number, hostId: number | null, folder?: string) {
+  private readFor(tabId: number, folder?: string, hostId?: number) {
     this.tabId = tabId;
     this.folder = folder;
     this.hostId = hostId;
@@ -61,7 +61,7 @@ export class SlashCommandList {
     const reading = {};
     this.reading = reading;
     window.claude
-      .slashCommands(this.tabId, this.hostId, this.folder)
+      .slashCommands(this.tabId, this.folder, this.hostId)
       .then((commands) => {
         if (this.reading === reading) this.change(commands);
       })
