@@ -27,7 +27,9 @@ const BESIDE = 1100;
 // What shows a folder's absolute path, which holds the test's temporary folder, so it
 // changes from one run to the next, and would show this machine's: a skill's folder in
 // its details and on its page, and the lines of Add skills and Remove that name a folder.
-const PATHS = { selector: 'p, dd', pattern: /[\\/]/ };
+// Not the lines with any other path, such as the one under the page's title, which names
+// .claude/skills: a mask paints over what's in front of it too, such as a dialog.
+const PATHS = { selector: 'p, dd', pattern: /floqix-e2e-/ };
 
 // A skill's Read SKILL.md, in its details, which open with it.
 const READ = { selector: 'button', name: 'Read SKILL.md' };
@@ -67,10 +69,6 @@ async function addLibrary(app: App) {
   await app.click({ selector: 'button', name: 'Add 3 skills' });
   await app.waitUntilGone({ selector: 'button', name: 'Add 3 skills' });
 }
-
-// What shows a path in the test's temporary folder alone, where the other lines with a
-// slash, such as those naming a project's .claude/skills, are to show.
-const TEST_PATHS = { selector: 'p, dd', pattern: /floqix-e2e-/ };
 
 // An app with a project on the local machine, Garden, whose own .claude/skills holds the
 // rota skill and the beds skill, and the garden's compost and seeds skills on its Skills
@@ -244,7 +242,8 @@ test("in a window too narrow for both, a skill's details cover the list", { time
   await app.find(READ);
 
   // Then
-  Screenshots.check({ 'skills-details-narrow': await app.screenshot({ mask: [PATHS] }) });
+  const covering = { component: 'skills-page', name: 'skill-details-covering', of: [{ selector: 'aside' }] };
+  Screenshots.check({ 'skills-details-narrow': await app.screenshot({ mask: [PATHS], crops: [covering] }) });
 });
 
 test("Escape closes a skill's details that cover the list, with the focus back on the skill's row", { timeout: TIMEOUT }, async (t) => {
@@ -388,7 +387,7 @@ test("a project skill's details say which project it's in, and its Remove says t
   await app.find({ name: 'Project skill in Garden' });
 
   // Then
-  Screenshots.check({ 'skills-project-skill-details': await app.screenshot({ mask: [TEST_PATHS], withoutScrollbars: true }) });
+  Screenshots.check({ 'skills-project-skill-details': await app.screenshot({ mask: [PATHS], withoutScrollbars: true }) });
 });
 
 test("the MCP servers tab says it can't ask Claude Code for its servers where it isn't installed", { timeout: TIMEOUT }, async (t) => {
