@@ -11,7 +11,7 @@ export class ApiRetryMessageHandler extends StreamMessageHandler {
 
   handle(given: StreamMessageInput) {
     const input = new ApiRetryMessageInput(given);
-    if (input.answered) this.listener.requestRejected?.(input.error, input.attempt);
+    if (input.answered) this.listener.requestRejected?.(input.attempt, input.error);
     else this.listener.requestUnanswered?.();
   }
 }

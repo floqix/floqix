@@ -39,7 +39,7 @@ export class ClaudeCheck extends HealthCheck {
   }
 
   // Whether this host can connect to endpoint, or nothing when there's none to try.
-  private static async connecting(endpoint: ApiEndpoint | undefined): Promise<HealthCheckResult[]> {
+  private static async connecting(endpoint?: ApiEndpoint): Promise<HealthCheckResult[]> {
     if (!endpoint) return [];
     const { hostname } = endpoint;
     try {

@@ -31,7 +31,7 @@ export class ControlRequests {
   }
 
   // Hands claude's answer to a request (response) to what waits on it, if anything does.
-  answered(response: ControlResponse | undefined) {
+  answered(response?: ControlResponse) {
     const id = response?.request_id ?? '';
     const answer = this.waiting.get(id);
     if (!response || !answer) return;

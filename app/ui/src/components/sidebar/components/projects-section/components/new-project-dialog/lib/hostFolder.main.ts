@@ -11,7 +11,7 @@ export class HostFolder {
   // has no such host: { path }, or { error }, what to say under the field, as the folder check
   // on the local machine answers (see FolderCheck). Where the host can't say what's at a path,
   // the path is taken as typed.
-  static async check(host: Pick<HostClient, 'checkFolder'> | undefined, text: string, name: string): Promise<FolderCheck> {
+  static async check(text: string, name: string, host?: Pick<HostClient, 'checkFolder'>): Promise<FolderCheck> {
     const typed = text.trim();
     if (!typed) return { error: `Give the folder's absolute path on ${name}.` };
     if (!typed.startsWith('/')) return { error: 'Give the absolute path to the folder, starting with /.' };

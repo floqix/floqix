@@ -193,7 +193,7 @@ export class HostHealthMonitor {
   }
 
   // The host has said what its checks found (report), or that they haven't run yet.
-  private answered(report: HealthReport | undefined) {
+  private answered(report?: HealthReport) {
     if (this.stopped) return;
     clearTimeout(this.timer);
     this.silences = 0;

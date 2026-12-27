@@ -65,7 +65,7 @@ export class FoldMotion {
   // Closes the fold, its height moving from where it is (clip) to the fold (foldHeight).
   // Open, the clip has no set height, and a height can't move from none: this sets it to
   // the height it has now, lets the browser lay that out, then heads for the fold.
-  fold(clip: HTMLElement | null, foldHeight: number | undefined) {
+  fold(clip: HTMLElement | null, foldHeight?: number) {
     this.finishLater();
     flushSync(() => this.change({ open: false, moving: true, heading: clip?.offsetHeight }));
     clip?.getBoundingClientRect();

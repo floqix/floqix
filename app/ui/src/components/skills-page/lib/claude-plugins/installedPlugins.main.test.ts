@@ -118,7 +118,7 @@ test('the plugins are A to Z by name, leaving out an entry with no ID', () => {
   );
 });
 
-test("what a plugin gives Claude is asked for with its ID, its folder and the MCP servers claude names for it", () => {
+test("what a plugin gives Claude is asked for with its ID, the MCP servers claude names for it and its folder", () => {
   // Given
   const list = [{ id: 'github@m', installPath: '/nowhere', mcpServers: { github: { type: 'http' } } }];
   const asked: unknown[] = [];
@@ -130,7 +130,7 @@ test("what a plugin gives Claude is asked for with its ID, its folder and the MC
   });
 
   // Then
-  assert.deepEqual(asked, [['github@m', '/nowhere', ['github']]]);
+  assert.deepEqual(asked, [['github@m', ['github'], '/nowhere']]);
 });
 
 test("claude that isn't installed says so", () => {

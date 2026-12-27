@@ -7,7 +7,7 @@ import { JsonStorage } from '../../lib/jsonStorage';
 
 export class ChatUiStates {
   // Each thing that a chat keeps, by its name in sessionStorage (see storageName).
-  private static readonly KEYS: (keyof ChatUiState)[] = ['queue', 'heldAnswers', 'draft', 'sidePanel', 'sidePanelTab'];
+  private static readonly KEYS: (keyof ChatUiState)[] = ['queue', 'heldAnswers', 'latestChange', 'draft', 'sidePanel', 'sidePanelTab'];
 
   // What the chats have kept while the page has been open, by the same names.
   private readonly keptNow = new Map<string, unknown>();

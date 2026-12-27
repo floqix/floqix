@@ -64,7 +64,7 @@ async function watched(t: TestContext, host: Host, open: () => ConnectCommand, r
 
 // The same, for a host whose host server says report of it on each connection, with the host
 // server of each connection made so far, and the first of them.
-async function reporting(t: TestContext, report: HealthReport | undefined, host = HOST, refused?: RefusedSignIns) {
+async function reporting(t: TestContext, report?: HealthReport, host = HOST, refused?: RefusedSignIns) {
   const servers: HealthReportingHostServer[] = [];
   const open = () => {
     servers.push(new HealthReportingHostServer(report));

@@ -26,7 +26,7 @@ export class ControlRequestMessageHandler extends StreamMessageHandler {
     if (permission && this.listener.permissionAsked) {
       this.listener.permissionAsked(id, permission);
     } else if (mcpMessage && this.listener.mcpMessage) {
-      this.answers.give(id, { mcp_response: this.listener.mcpMessage(mcpMessage.server_name, mcpMessage.message ?? {}) });
+      this.answers.give(id, { mcp_response: this.listener.mcpMessage(mcpMessage.message ?? {}, mcpMessage.server_name) });
     } else {
       this.answers.refuse(id, subtype);
     }

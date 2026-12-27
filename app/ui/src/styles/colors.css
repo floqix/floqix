@@ -88,9 +88,10 @@
      In this repo: src/components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/components/command-body/CommandBody.css. */
   --color-command-text: color-mix(in oklch, var(--color-foreground) 86%, transparent);
 
-  /* The lines of a diff, at 90% of near-black: of a file Claude changed, and in a
-     reply.
-     In this repo: src/components/claude-input/components/Diff.tsx, and
+  /* The lines of a diff, at 90% of near-black: of a file Claude changed or asks to
+     change, and in a reply.
+     In this repo: in src/components/claude-input/components/: Diff.tsx and
+     proposed-diff/ProposedDiff.tsx, and
      reply-markdown/ReplyMarkdown.css in
      src/components/claude-input/components/message-list/components/. */
   --color-diff-text: color-mix(in oklch, var(--color-foreground) 90%, transparent);
@@ -169,7 +170,7 @@
      permission prompt's Deny, and on the Skip of the card that asks the questions
      Claude asks you, where it's also the fill of the number key beside each option
      and of the Recommended tag on the option Claude recommends.
-     In this repo: src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx,
+     In this repo: src/components/claude-input/components/permission-buttons/PermissionButtons.tsx,
      and in src/components/claude-input/components/message-list/components/question-step/components/question-card/:
      QuestionCard.tsx, and components/choice-list/components/ChoiceRow.tsx and
      OtherRow.tsx. */
@@ -236,7 +237,7 @@
   /* The line between the halves of a split button on a coloured fill, white at 20%:
      between a permission prompt's Allow and the chevron that opens what else it can
      allow.
-     In this repo: PermissionPrompt.tsx (see key-hint). */
+     In this repo: PermissionButtons.tsx (see key-hint). */
   --color-split-line: color-mix(in oklch, var(--color-on-dark) 20%, transparent);
 
   /* The edge of a note that says why a step failed, the red at 30%.
@@ -300,8 +301,8 @@
 
   /* The red: what failed or went wrong, and deleting. The alert on a tab whose run
      failed, "Claude ran into a problem", a failed step or subagent, lines a change took away,
-     a field that's wrong, Delete in a menu, a dialog's red button, and the context
-     meter and usage-limit indicator once full. */
+     the ✕ by a change you denied, a field that's wrong, Delete in a menu, a dialog's red
+     button, and the context meter and usage-limit indicator once full. */
   --color-destructive: #9d0006;
 
   /* The working blue: the spinner of a tab that Claude is working in, and the dot of an
@@ -311,8 +312,9 @@
 
   /* The green of what's done: the check on a tab with an answer, the check after
      copying, the checks of a container's or a host's setup and of Claude being signed
-     in, a healthy host's dot and what passed on its page, lines a change added, and the
-     icon of an open pull request in a chat's side panel, as GitHub colours one. */
+     in, a healthy host's dot and what passed on its page, lines a change added, the check
+     by a change you allowed, and the icon of an open pull request in a chat's side panel,
+     as GitHub colours one. */
   --color-success: #16a34a;
 
   /* Orange, for what needs a look: Bypass Permissions in the permission mode menu,
@@ -398,12 +400,18 @@
   --color-renamed-glow: color-mix(in oklab, var(--color-working) 14%, transparent);
 
   /* The fill of a line a diff adds (the green at 10%) or takes away (the red): in a
-     file Claude changed, and in a reply.
-     In this repo: src/components/claude-input/components/Diff.tsx, and
+     file Claude changed or asks to change, and in a reply.
+     In this repo: in src/components/claude-input/components/: Diff.tsx and
+     proposed-diff/ProposedDiff.tsx, and
      reply-markdown/ReplyMarkdown.css in
      src/components/claude-input/components/message-list/components/. */
   --color-diff-added: color-mix(in oklab, var(--color-success) 10%, transparent);
   --color-diff-removed: color-mix(in oklab, var(--color-destructive) 10%, transparent);
+
+  /* The words that changed in such a line, over its own fill: the green or the red, at 20%.
+     In this repo: src/components/claude-input/components/proposed-diff/ProposedDiff.tsx. */
+  --color-diff-added-word: color-mix(in oklab, var(--color-success) 20%, transparent);
+  --color-diff-removed-word: color-mix(in oklab, var(--color-destructive) 20%, transparent);
 
   /* The tree's lines down the left of an open run of tool calls, the grey at 15%.
      In this repo: src/components/claude-input/components/message-list/components/turn-steps/components/step-run/StepRun.css. */
@@ -441,10 +449,11 @@
 
   /* The accent blue: the context meter's ring while there's room, the fill of a
      permission prompt's Allow once, a decision the turn waits on, such as the Next and
-     Send answers of the card that asks Claude's questions (QuestionCard.tsx), and the
-     icon of a banner that brings news, such as that a newer version of the app is out
-     (Banner.tsx). The minimap's focus ring and the text box's tint under dragged files
-     are mixed from it. */
+     Send answers of the card that asks Claude's questions (QuestionCard.tsx), the icon
+     of a banner that brings news, such as that a newer version of the app is out
+     (Banner.tsx), and the dot on the side panel's Artifacts tab while it has something
+     new (SidePanelTabs.tsx). The minimap's focus ring and the text box's tint under
+     dragged files are mixed from it. */
   --color-accent-blue: #338ad3;
 
   /* A link, and code inside a line of a reply, in the accent's darker blue, and its

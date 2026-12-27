@@ -78,7 +78,7 @@ export class RemoteHost {
 
   // Trusts the host key (hostKey) from now on, and gives the line that reaches the host, where
   // Claude runs as user, or says what kept the app from saving the key.
-  private async trust(hostKey: string, user: string | undefined): Promise<RemotePairing> {
+  private async trust(hostKey: string, user?: string): Promise<RemotePairing> {
     const { address, port } = this.request;
     const target = { kind: 'ssh' as const, user: Ssh.USER, addresses: [{ host: address, port }], hostKey };
     try {

@@ -24,7 +24,7 @@ export class HostList {
 
   // Whether host is a container that the app reaches where the line reach does (see
   // HostLine).
-  private static isContainerAt(host: Host, reach: string | undefined) {
+  private static isContainerAt(host: Host, reach?: string) {
     return !host.linux && host.reach !== undefined && reach !== undefined && HostLine.reachSame(host.reach, reach);
   }
 

@@ -63,7 +63,7 @@ While Claude works and the text box is empty, the send button is Stop, and Escap
 Started with `--mock-claude`, every chat works with a mock claude that calls no model, for trying the chat and checking it at no cost. It answers every message as claude answered one in December 2026: it reads `notes.txt`, a garden committee's notes, and sums them up, each part coming when claude's did, and the reply after about six seconds. Stop works on it as on claude.
 
 - As the user asked, it prints what claude prints as claude does, each message whole and at its time. Its messages are fixed for now: making them depend on what you send comes later.
-- Started with `--mock-claude=<file>`, it answers with the turns the file holds instead, one for each message and the last again for every message after, as the e2e tests script them (see `e2e/lib/turn.ts`). A request for your permission in a turn holds the rest of it until the app answers, as claude's does, and a denial that stops Claude ends it. A line of its own, `{ "type": "exit", "code": 1 }`, has it exit there with that code, as claude does when it fails. The file also holds what each command in the background printed, for the app to read as it runs.
+- Started with `--mock-claude=<file>`, it answers with the turns the file holds instead, one for each message and the last again for every message after, as the e2e tests script them (see `e2e/lib/turn.ts`). A request for your permission in a turn holds the rest of it until the app answers, as claude's does, or several at once do, until it has answered them all, and a denial that stops Claude ends it. A line with `after`, one request's ID, comes once the app has answered that one, whatever the others wait for, as what a subagent does once you've allowed what it asked. A line of its own, `{ "type": "exit", "code": 1 }`, has it exit there with that code, as claude does when it fails. The file also holds what each command in the background printed, for the app to read as it runs.
 - It runs in the app's own main process, so the side panel's Performance tab shows the app's own CPU and memory usage as the session's.
 - It has the skills, MCP servers and settings in the files of the project it works in, as claude does, and one plugin, `garden@community`, for a project whose settings enable it, so a task's page shows what its project gives Claude (see "What the project gives Claude" in `src/components/task-editor/CLAUDE.md`).
 - Only the chat's claude is mocked, with the MCP servers the Skills page lists, which are the mock's (see `src/components/skills-page/CLAUDE.md`): the models the text box offers to pick from, and rollbacks, still ask the claude that's installed.
@@ -93,9 +93,9 @@ Claude there can't reach the local machine's files, so for now:
 
 When something goes wrong in a chat, its host checks itself at once, on the local machine too, so that the app knows whether a session would still work there (see "How each host is" in `src/lib/CLAUDE.md`). The chat shows nothing of it.
 
-The pages Claude previews there show in the side panel, and open in your browser, as on the local machine: the host server reads each one for the app (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`). It's the only kind of file the app reads there.
+The pages Claude previews there show in the side panel, and open in your browser, as on the local machine: the host server reads each one for the app (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`). So it does each file that Claude asks to change there, to show you what would change in it. They're the only kinds of file the app reads there.
 
-Claude signs in in a container with a sign-in of its own, as Anthropic's terms keep the app from copying the local machine's there (see "Signing Claude in" in `app/host/CLAUDE.md`, at the repository's root). Add a container installs Claude Code there, which the container comes without, and signs it in, and until it has, a chat there ends in a card that does (see "SignInCard" in `components/message-list/components/turn/CLAUDE.md`), where claude itself would say to run /login, which needs a terminal. On an SSH host, where Claude uses the user's own Claude Code and sign-in, Add a host and the same card install the one and make the other when there's none.
+Claude signs in in a container with a sign-in of its own, as Anthropic's terms keep the app from copying the local machine's there (see "Signing Claude in" in `app/host/CLAUDE.md`, at the repository's root). Add a container installs Claude Code there, which the container comes without, and signs it in, and until it has, or once that sign-in no longer works, a chat there ends in a card that does (see "SignInCard" in `components/message-list/components/turn/CLAUDE.md`), where claude itself would say to run /login, which needs a terminal. On an SSH host, where Claude uses the user's own Claude Code and sign-in, Add a host and the same card install the one and make the other when there's none.
 
 ## While the session's container is offline
 
@@ -106,14 +106,25 @@ A chat in a container has a banner across its top while the app can't reach the 
 
 ## Asking you before Claude acts
 
-What Claude waits on you to allow or deny is noted with the card that asks you, in `components/text-box/components/permission-prompt/CLAUDE.md`, and the questions Claude asks you with choices with the card that asks them in the conversation, in `components/message-list/components/question-step/CLAUDE.md`.
+What Claude waits on you to allow or deny is noted with the card that asks you, in `components/text-box/components/permission-prompt/CLAUDE.md`, all of a change that it asks to make with the side panel's tab that shows it, in `components/chat-side-panel/components/change-view/CLAUDE.md`, and the questions Claude asks you with choices with the card that asks them in the conversation, in `components/message-list/components/question-step/CLAUDE.md`.
 
 ## Diff: a change, line by line
 
 The diff under each file Claude changes and under each edit a subagent makes, drawn as WriteStep's notes in `components/message-list/components/turn-steps/CLAUDE.md` say.
+
+## LineCounts: how many lines a change adds and deletes
+
+After the permission prompt's question, and beside the file's path in the side panel's Changes tab. A change that couldn't be compared with its file has none.
+
+- `line-counts.png`: three added and three deleted (`e2e/screenshots/changes-prompt-win32.png`).
 
 ## RollbackDialog: "Roll back to this point?"
 
 The dialog a Roll back button opens before the chat rolls back (see `components/message-list/components/turn/components/reply-actions/CLAUDE.md`): that Claude will forget the turn and everything after it, then the files it will restore, listed once the app has checked, or why none can be restored and that they're left as they are. Roll back waits until the check is done, and while the rollback is under way the dialog stays, its buttons disabled; when it can't happen, the dialog says why and nothing is rolled back.
 
 - It's drawn in the app's `ConfirmDialog`.
+
+## Screenshots
+
+- `change-beside.png`: a change that Claude waits for your answer on, opened in the side panel beside the conversation (`e2e/screenshots/changes-beside-win32.png`).
+- `change-over-the-chat.png`: a change in the narrowest window, where it takes the chat's place (`e2e/screenshots/changes-narrow-win32.png`).

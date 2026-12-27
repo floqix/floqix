@@ -1,0 +1,90 @@
+import type { App } from '../../lib/app/app.ts';
+import type { Locator } from '../../lib/app/interfaces/Locator.ts';
+import { SignInPanel } from './signInPanel.ts';
+
+// The chat of the session that's open in the app, whose claude works on a host, as you see
+// and use it.
+export class Chat {
+  // How long the chat may take to show something, in ms: the app looks for a host that it has
+  // lost its connection to at least once a minute, and a host takes a while to boot.
+  private static readonly LONGEST_MS = 180_000;
+  // The banner that says that the host is offline.
+  private static readonly OFFLINE = { selector: '[role="status"] p', name: /is offline/ };
+  // What asks you to allow what Claude is about to do.
+  private static readonly PERMISSION_PROMPT = { selector: '[aria-label="Permission prompt"]' };
+
+  readonly signInPanel: SignInPanel;
+  private readonly app: App;
+  // What you sent last, which the session's row in the sidebar has as its name.
+  private lastSent = '';
+
+  constructor(app: App) {
+    this.app = app;
+    this.signInPanel = new SignInPanel(app);
+  }
+
+  // Sends message to Claude.
+  async send(message: string) {
+    this.lastSent = message;
+    await this.app.send(message);
+  }
+
+  // Waits until Claude has said text.
+  async replied(text: string) {
+    await this.app.find(text.trim(), { limit: Chat.LONGEST_MS });
+  }
+
+  // Waits until the chat says that its host is offline, and gives what it says, where the
+  // gap before the dot is only drawn, so there's no space there.
+  offline() {
+    return this.says(Chat.OFFLINE);
+  }
+
+  // Waits until the chat, which said that its host is offline, no longer does. Until then, the
+  // text box keeps what you send.
+  async online() {
+    await this.app.waitUntilGone(Chat.OFFLINE, { limit: Chat.LONGEST_MS });
+  }
+
+  // Waits until the chat says that Claude couldn't answer, and gives what it says of it.
+  problem() {
+    return this.says({ selector: '[role="alert"]', name: /^Claude ran into a problem/ });
+  }
+
+  // Waits until the chat asks for something to be done on the host, in a card in place of
+  // Claude's answer, and gives the card's title.
+  card() {
+    return this.says({ selector: 'section h3' });
+  }
+
+  // Has the chat's card install Claude Code on the host.
+  async installClaudeCode() {
+    await this.app.click({ selector: 'section button:enabled', name: 'Install Claude Code' });
+  }
+
+  // Waits until Claude asks to change a file, and gives what the chat then shows you: the
+  // question, and the lines that the change deletes and those that it adds.
+  async askedToChange() {
+    const within = Chat.PERMISSION_PROMPT;
+    const question = await this.says({ selector: 'p', name: /^Do you want to/, within });
+    return { question, deletes: await this.app.texts({ selector: 'del', within }), adds: await this.app.texts({ selector: 'ins', within }) };
+  }
+
+  // Allows what Claude asks for, this once.
+  async allowOnce() {
+    await this.app.click({ selector: 'button', name: 'Allow once', within: Chat.PERMISSION_PROMPT });
+  }
+
+  // Goes back to it from another page, by the session's row in the sidebar.
+  async open() {
+    await this.app.click({ selector: '[data-tab-select]', name: this.lastSent });
+    await this.app.find('Prompt');
+  }
+
+  // Waits until target shows, and gives its text, as one line.
+  private async says(target: Locator) {
+    await this.app.find(target, { limit: Chat.LONGEST_MS });
+    const [text] = await this.app.texts(target);
+    return text;
+  }
+}

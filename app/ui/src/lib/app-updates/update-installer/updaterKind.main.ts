@@ -27,7 +27,7 @@ export class UpdaterKind {
   // the file an AppImage runs from, or undefined when it isn't one, and packageType, what
   // electron-builder's package-type file says the copy was installed from, such as deb,
   // or undefined when it has none. null when the copy can't install a version itself.
-  static of(system: string, packaged: boolean, appImage: string | undefined, packageType: string | undefined): UpdaterName | null {
+  static of(system: string, packaged: boolean, appImage?: string, packageType?: string): UpdaterName | null {
     if (!packaged) return null;
     if (system === 'win32') return 'nsis';
     if (system !== 'linux') return null;
