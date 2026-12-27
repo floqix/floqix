@@ -27,6 +27,9 @@ const WORKED_TIME = { name: /^\d+s$/, within: { name: /^Worked for \d+s$/ } };
 // The side panel, for what the permission prompt in the chat has too.
 const SIDE_PANEL = { selector: 'aside[aria-label="Side panel"]' };
 
+// The row of the session Claude works in, which its first message names.
+const SESSION_ROW = { selector: '[data-tab-row]', name: /^Water the beds/ };
+
 // rota.md, line by line, with what Claude changes in it marked as a diff marks it: a word in a
 // long line, two lines that become one, and at its end, far from the rest, a line added.
 const ROTA = [
@@ -89,6 +92,10 @@ const WRITTEN = {
 };
 const REPLY = 'The beds are watered on three days a week now, and the rota says so.';
 
+// rota.md as it is once a program has saved something else than text in it, which the app can't
+// compare what Claude writes with.
+const NOT_TEXT = { 'rota.md': 'PK\u0003\u0004\u0014\0' };
+
 // A turn in which Claude asks to write that, then, allowed, writes it and says so.
 const WRITING = new Turn().call('write-1', 'Write', WRITE).ask('ask-1', ASK_WRITE).result('write-1', 'The file rota.md has been updated.', WRITTEN).reply(REPLY).lines;
 
@@ -141,6 +148,17 @@ test("a change to text that isn't in the file says so, and shows what Claude rep
 
   // Then
   Screenshots.check({ 'changes-uncompared': await app.screenshot({ mask: [THINKING_ROW] }) });
+});
+
+test("a file that isn't text can't be compared, so the prompt shows Claude's whole version of it", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await asking(t, { files: NOT_TEXT });
+
+  // When
+  await app.find(/^rota\.md isn't a text file now/);
+
+  // Then
+  Screenshots.check({ 'changes-whole-file': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
 
 test('with more requests waiting, the prompt says how many beside Open diff', { timeout: TIMEOUT }, async (t) => {
@@ -199,6 +217,21 @@ test('Escape in the diff denies the change, as on the prompt', { timeout: TIMEOU
 
   // Then
   Screenshots.check({ 'changes-denied': await app.screenshot({ mask: [WORKED_TIME] }) });
+});
+
+test("once you've stopped Claude without answering, the change stays there as Stopped", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  // One that couldn't be compared, so that this shows Claude's whole version of a file there too.
+  const app = await opened(t, { width: BESIDE, files: NOT_TEXT });
+  await app.click(SESSION_ROW);
+
+  // When
+  await app.press('Escape');
+  await app.find({ name: 'Stopped', within: SIDE_PANEL });
+  await app.find('You stopped Claude');
+
+  // Then
+  Screenshots.check({ 'changes-stopped': await app.screenshot({ mask: [WORKED_TIME] }) });
 });
 
 test('the next change comes in its place, and a commit reported meanwhile only marks Artifacts', { timeout: TIMEOUT }, async (t) => {
