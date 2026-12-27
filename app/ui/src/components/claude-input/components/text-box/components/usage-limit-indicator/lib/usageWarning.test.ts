@@ -19,7 +19,7 @@ test('shows nothing while Claude Code warns of no limit, however much of one is 
   const usage = readingOf({ window: 'seven_day', percent: 95, resetsAt: NOW + HOUR, state: 'normal' });
 
   // When
-  const warning = UsageWarning.of(usage, NOW);
+  const warning = UsageWarning.of(NOW, usage);
 
   // Then
   assert.equal(warning.shown, false);
@@ -30,7 +30,7 @@ test('says which limit Claude Code warns is near, how much of it is used, and wh
   const usage = readingOf({ window: 'seven_day', percent: 84, resetsAt: NOW + 46 * HOUR, state: 'nearing' });
 
   // When
-  const warning = UsageWarning.of(usage, NOW);
+  const warning = UsageWarning.of(NOW, usage);
 
   // Then
   const expected = { shown: true, state: 'nearing', label: 'Approaching your weekly limit', detail: '84% used · resets in 1d 22h', resets: '1d 22h' };
@@ -42,7 +42,7 @@ test('says a limit is reached once Claude Code does', () => {
   const usage = readingOf({ window: 'five_hour', percent: 100, resetsAt: NOW + 40 * MINUTE, state: 'reached' });
 
   // When
-  const warning = UsageWarning.of(usage, NOW);
+  const warning = UsageWarning.of(NOW, usage);
 
   // Then
   const expected = { shown: true, state: 'reached', label: '5-hour limit reached', detail: '100% used · resets in 40m', resets: '40m' };
@@ -54,7 +54,7 @@ test('says usage credits are paying once a limit is reached that they pay past',
   const usage = readingOf({ window: 'five_hour', percent: 100, resetsAt: NOW + 40 * MINUTE, state: 'credits' });
 
   // When
-  const warning = UsageWarning.of(usage, NOW);
+  const warning = UsageWarning.of(NOW, usage);
 
   // Then
   const expected = { shown: true, state: 'credits', label: 'Using usage credits', detail: '5-hour limit reached · resets in 40m', resets: '40m' };
@@ -69,7 +69,7 @@ test('of the limits it warns of, speaks of a reached one before one that is near
   );
 
   // When
-  const warning = UsageWarning.of(usage, NOW);
+  const warning = UsageWarning.of(NOW, usage);
 
   // Then
   assert.equal(warning.label, '5-hour limit reached');
@@ -80,7 +80,7 @@ test('names the weekly limit of a model of its own', () => {
   const usage = readingOf({ window: 'seven_day_opus', percent: 80, state: 'nearing' });
 
   // When
-  const warning = UsageWarning.of(usage, NOW);
+  const warning = UsageWarning.of(NOW, usage);
 
   // Then
   assert.equal(warning.label, 'Approaching your weekly Opus limit');
@@ -91,7 +91,7 @@ test('reads 99% just short of the limit, never 100%', () => {
   const usage = readingOf({ window: 'five_hour', percent: 99.6, state: 'nearing' });
 
   // When
-  const warning = UsageWarning.of(usage, NOW);
+  const warning = UsageWarning.of(NOW, usage);
 
   // Then
   assert.equal(warning.detail, '99% used');
@@ -102,7 +102,7 @@ test('goes once the limit it warns of has reset', () => {
   const usage = readingOf({ window: 'five_hour', percent: 100, resetsAt: NOW - MINUTE, state: 'reached' });
 
   // When
-  const warning = UsageWarning.of(usage, NOW);
+  const warning = UsageWarning.of(NOW, usage);
 
   // Then
   assert.equal(warning.shown, false);
@@ -113,7 +113,7 @@ test('shows nothing before claude has reported on the plan', () => {
   const usage = undefined;
 
   // When
-  const warning = UsageWarning.of(usage, NOW);
+  const warning = UsageWarning.of(NOW, usage);
 
   // Then
   assert.equal(warning.shown, false);

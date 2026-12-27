@@ -30,7 +30,7 @@ interface UsageLimitIndicatorProps {
 
 export function UsageLimitIndicator({ onOpenUsage }: UsageLimitIndicatorProps) {
   const usage = AccountUsage.usePlanUsage();
-  const { shown, state, label, detail, resets } = UsageWarning.of(usage, Date.now());
+  const { shown, state, label, detail, resets } = UsageWarning.of(Date.now(), usage);
   const full = state === 'reached';
   const Icon = full ? ClockCircle : ChartPie;
 
