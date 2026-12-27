@@ -35,11 +35,6 @@ const READ = { selector: 'button', name: 'Read SKILL.md' };
 // The heading of the compost skill's page, which Read SKILL.md opens.
 const SKILL_PAGE = { selector: 'h1', name: 'compost' };
 
-// What a system skill's details say of the instructions in its SKILL.md, the sections they
-// have and how long they are, which change with the app's own plugin, not with what these
-// tests check.
-const INSTRUCTIONS = { selector: 'aside li, aside dd', pattern: /./ };
-
 // A skill's SKILL.md: its name and what it's for, then its instructions.
 function skillFile(name: string, description: string, instructions: string) {
   return `---\nname: ${name}\ndescription: ${description}\n---\n\n${instructions}\n`;
@@ -159,15 +154,18 @@ test("a system skill's Remove is disabled, and pointing at it says why", { timeo
   const app = await skillsPage(t);
   await app.click({ selector: 'button', pattern: /system skills?$/ });
   await app.click({ selector: 'button', pattern: /^harness/ });
+  // So low that its details end below the window, with what changes there: the sections of
+  // its instructions, with the app's own plugin, and the path of its folder, which takes
+  // more lines in one checkout than in another.
+  await app.resize(BESIDE, 400);
 
   // When
   await app.hover({ selector: 'button', name: 'Remove' });
   await app.find({ name: "It comes with Floqix, so it can't be removed." });
 
   // Then
-  // The details scroll, as long as the skill's folder's path below, which differs from
-  // one checkout to the next.
-  Screenshots.check({ 'skills-system-remove': await app.screenshot({ mask: [PATHS, INSTRUCTIONS], pointing: true, withoutScrollbars: true }) });
+  // How long the scrollbar is changes with what's below.
+  Screenshots.check({ 'skills-system-remove': await app.screenshot({ pointing: true, withoutScrollbars: true }) });
 });
 
 test('Add skills searches the folder picked, and lists each skill it finds once, checked', { timeout: TIMEOUT }, async (t) => {
