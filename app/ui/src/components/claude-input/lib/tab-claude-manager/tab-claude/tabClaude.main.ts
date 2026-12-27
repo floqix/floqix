@@ -116,7 +116,7 @@
 // such as a request that the API refuses, goes to what watches that (see HostHealthSignals).
 import crypto from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { AnswerContent, Artifact, ModelPick, PermissionDecision, PermissionMode, SlashCommand, Step, TaskOutput } from '../../../../../lib/bridge.ts';
+import type { AnswerContent, Artifact, ModelPick, SlashCommand, Step, TaskOutput } from '../../../../../lib/bridge.ts';
 import { AppMcpServer } from '../../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import type { ClaudeCli } from '../../../../../lib/claude-cli/claudeCli.main.ts';
 import { ClaudeClient, type MessageContent } from '../../../../../lib/claude-client/claudeClient.main.ts';
@@ -160,7 +160,7 @@ import type { TabClaudeSetup } from '../TabClaudeSetup.main.ts';
 
 // A run waiting its turn (see take), with its message (content), the permission mode it goes
 // in (wanted), and the model and effort level it goes with (pick).
-type WaitingRun = { run: ClaudeRun; content: MessageContent; wanted: PermissionMode; pick: ModelPick };
+type WaitingRun = { run: ClaudeRun; content: MessageContent; wanted: string; pick: ModelPick };
 
 export class TabClaude implements ClaudeListener, RunningClaude {
   // How long a run waits, after an earlier answer, for claude to start on the messages it
@@ -929,7 +929,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // waits on it, and says whether it did. Denying stops Claude, as No does in Claude
   // Code: as with a stop (see interrupt), its turn ends in an error, which answerOf takes
   // for the stop, and the call you denied is a stopped one.
-  answerPermission(requestId: string, decision: PermissionDecision) {
+  answerPermission(requestId: string, decision: string) {
     if (this.ending || !this.current || !this.permissions.has(requestId)) return false;
     if (decision === 'deny') {
       this.current.stoppedByDenial();
