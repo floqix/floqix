@@ -1,4 +1,5 @@
 {
+  "v1.9.0": "Floqix v1.9.0 takes containers and SSH hosts out of development. Claude Code sessions there now show what an edit would change before you allow it, with all of it in the side panel, each host gets a page of its own from the Hosts page, and a project's folder there can change in Project settings. floqix.com gains release notes.",
   "v1.8.0": "Floqix v1.8.0 brings sessions in containers and on SSH hosts level with the local machine: Claude Code there gets the app's own skills, can list your other sessions and work with your tasks, and you can reconnect and update each host from the app. /task has Claude work with your tasks.",
   "v1.7.0": "Floqix v1.7.0 adds a menu of slash commands to the text box, a Plugins tab on the Skills page, and updates for containers and SSH hosts from the Hosts page.",
   "v1.6.0": "Floqix v1.6.0 makes Tasks available to everyone, lets a project limit how many Claude Code sessions run at once, shows a session's CPU and memory in the side panel, and lists every host in a table.",
