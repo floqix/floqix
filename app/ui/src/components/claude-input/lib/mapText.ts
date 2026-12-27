@@ -41,7 +41,7 @@ export class MapText {
 
   // How full the conversation's context window is, as the map says it at its root, such
   // as "20.0k tokens in context", or nothing before Claude's first answer says.
-  static contextText(context: ContextReading | undefined) {
+  static contextText(context?: ContextReading) {
     return context ? `${MapText.tokenCount(context.used)} tokens in context` : '';
   }
 
