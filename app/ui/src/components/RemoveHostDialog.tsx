@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { createRef } from 'react';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 
 // Asks before a container or a host (name) is removed from the app, from its row in the
@@ -10,7 +10,7 @@ interface RemoveHostDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onRemove: () => void;
-  returnFocusTo?: RefObject<HTMLElement | null>;
+  returnFocusTo?: ReturnType<typeof createRef<HTMLElement>>;
 }
 
 export function RemoveHostDialog({ name, hasProjects, open, onOpenChange, onRemove, returnFocusTo }: RemoveHostDialogProps) {

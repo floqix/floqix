@@ -115,6 +115,7 @@
 import { useContext } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import type { Chat, Host, HostAddress, NewHost, NewProject, PermissionRequest, ProjectAccess, ProjectFolderSettings, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
+import type { TaskContents } from '@/lib/interfaces/TaskContents';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import { SessionStore } from '@/services/session-store/sessionStore';
 import { LocalMachine } from '@/lib/localMachine';
@@ -440,7 +441,7 @@ export class Sessions {
   // the rows selected, or on a task's page, which changes each of them alike. Those that
   // Claude starts on then (see TaskStarts) have a tab each, for Claude to pick them up in
   // it.
-  readonly changeTasks = (ids: number[], changes: Partial<Omit<Task, 'id'>>) => {
+  readonly changeTasks = (ids: number[], changes: Partial<TaskContents>) => {
     const before = this.now.tasks;
     const tasks = before.map((task) => (ids.includes(task.id) ? { ...task, ...changes } : task));
     const started = TaskStarts.of(before, tasks, ids, changes);

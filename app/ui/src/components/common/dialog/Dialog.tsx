@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react';
+import type { createRef, ReactNode } from 'react';
 import { ArrowLeft, X } from '@mynaui/icons-react';
 import { Dialog as RadixDialog } from 'radix-ui';
 import { DialogFocus } from './lib/dialogFocus';
@@ -83,10 +83,10 @@ interface DialogProps {
   back?: boolean;
   onCloseBoth?: () => void;
   closeDisabled?: boolean;
-  focusOnOpen?: RefObject<HTMLElement | null>;
-  returnFocusTo?: RefObject<HTMLElement | null>;
+  focusOnOpen?: ReturnType<typeof createRef<HTMLElement>>;
+  returnFocusTo?: ReturnType<typeof createRef<HTMLElement>>;
   focusPromptOnClose?: boolean;
-  focusOnClose?: RefObject<HTMLElement | null>;
+  focusOnClose?: ReturnType<typeof createRef<HTMLElement>>;
   children?: ReactNode;
 }
 
@@ -121,7 +121,7 @@ export function Dialog({
 
   function handleCloseAutoFocus(event: Event) {
     event.preventDefault();
-    focus.giveBack(focusPromptOnClose, focusOnClose?.current, returnFocusTo?.current);
+    focus.giveBack(focusPromptOnClose, focusOnClose?.current ?? undefined, returnFocusTo?.current ?? undefined);
   }
 
   return (
