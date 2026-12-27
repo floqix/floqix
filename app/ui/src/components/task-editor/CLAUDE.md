@@ -5,6 +5,20 @@ What a task is written in, on its page (see `src/components/task-page/CLAUDE.md`
 - What you type is kept once you stop typing for a moment or leave the field, rather than at each key: handing each key to the sessions drew every chat again, which made typing lag with many sessions open.
 - As the user asked, the project is picked from a dropdown: No project, which leaves the task for a session under Sessions, or one of the projects. It's drawn as a raised grey button that opens the app's menu, as New project's Machine was before New project asked first where a project runs.
 
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `add-images-button.png`: AddImagesButton: the + at the page's foot.
+- `customizations-folded.png`: the project's skills, MCP servers and plugins folded to their counts.
+- `images-with-problem.png`: two images over the description, and what it couldn't add, in red.
+- `many-customizations.png`: a project with twelve skills, all shown, with Show less, and an MCP server with a long name.
+- `name-missing.png`: Give the task a name., under an empty name, after Create task.
+- `skill-card-open.png`: a skill's card open from its name, with Add to the description.
+- `skill-in-description.png`: a skill added to the description as a chip, Saved at the top.
+- `skill-list-none-named.png`: SkillList: none named yet, how to name one.
+- `skill-list-unreadable.png`: SkillList: Named skills, saying it couldn't read the skills, with Try again.
+
 ## What the project gives Claude
 
 Beside the project, the page says how many skills, MCP servers and plugins it gives Claude, on top of those Claude has everywhere, such as "4 skills · 2 MCP servers · 1 plugin", and under it, their names, a row for each kind. Clicking the line folds the names away, or brings them back, and the app remembers that for every task. A row shows eight of a kind, then Show 16 more. Click a name for a card that says what it is: what a skill does; what an MCP server runs, or its URL; or which marketplace a plugin is from, and how many of the skills and MCP servers are its own. A skill's card also adds it to the description, where the cursor is or at the end, or, once the description names it, shows it there.

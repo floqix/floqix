@@ -12,7 +12,7 @@ export abstract class Updater {
   abstract download(version: string, filesUrl: string, onProgress: (percent: number) => void): Promise<void>;
 
   // Stops a download under way, and keeps the app from installing what one got ready as it
-  // quits, where it still can (see UpdaterKind).
+  // quits, where it still can (see MacUpdaterKind).
   abstract cancel(): void;
 
   // Quits the app, installs the version the last download got ready, and starts the app

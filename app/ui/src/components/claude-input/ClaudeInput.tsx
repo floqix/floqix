@@ -392,9 +392,10 @@ export function ClaudeInput({
   const sentWith = useRef<MessagePicks>(null);
   // The rollback you've asked for, while its confirmation is open (see rollBack).
   const rollback = RollbackConfirmation.useRollbackConfirmation();
-  // The run working now, the messages and the artifacts, as of the last change, for the
-  // run events.
+  // The run working now, what Claude waits on you for in it, the messages and the
+  // artifacts, as of the last change, for the run events.
   const runIdNow = useRef<string>(null);
+  const permissionsNow = useRef(permissions);
   const messagesNow = useRef(messages);
   useLayoutEffect(() => {
     messagesNow.current = messages;
@@ -554,7 +555,7 @@ export function ClaudeInput({
     runIdNow.current = id;
     setRunId(id);
     setSteps([]);
-    setPermissions([]);
+    askFor([]);
     setStopping(false);
     setWorkingSince(startedAt);
     if (!SlashCommand.matches(text)) onMessage?.(text);
@@ -632,7 +633,7 @@ export function ClaudeInput({
     const current = id === runIdNow.current;
     if (current) {
       setSteps([]);
-      setPermissions([]);
+      askFor([]);
       setStopping(false);
       if (answer.stopped) releaseQueue();
     }
@@ -656,6 +657,7 @@ export function ClaudeInput({
   // What Claude waits on you to allow or deny in the run working now (list), which the
   // text box shows in its place. Each that's new is said through onPermission.
   function askFor(list: PermissionRequest[]) {
+    permissionsNow.current = list;
     setPermissions(list);
     for (const request of list) {
       if (toldPermissions.current.has(request.id)) continue;
@@ -721,9 +723,14 @@ export function ClaudeInput({
   // panel, even once you've closed it, but not in place of a change you're reading there that
   // waits for your answer (see SidePanelState.reported), and lights up in it as it arrives (see
   // ArtifactList).
+  //
+  // Right after a click, such as on Allow once, Chromium puts off what the page has to do, the
+  // chat's next render among it, until it has drawn a frame, but not what the main process
+  // tells the page. So a report can come before the chat has rendered with the next change that
+  // Claude asks about, which waits for your answer all the same.
   function takeReport(reported: ReportedArtifact) {
     const earlier = artifactsNow.current;
-    sidePanel.takeReport(earlier, reported, latestChange.now?.state === 'waiting');
+    sidePanel.takeReport(earlier, reported, latestChange.isWaiting(permissionsNow.current));
     setArtifacts((list) => ChatArtifacts.withReport(list, reported));
   }
 

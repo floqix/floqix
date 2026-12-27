@@ -13,6 +13,15 @@ import { Screenshots } from './lib/screenshots/screenshots.ts';
 // lib/app/app.ts), so a test's own time limit is only a backstop.
 const TIMEOUT = 300_000;
 
+// The message of what takes the place of a part that crashed.
+const CRASH_MESSAGE = { selector: '[role="alert"] p', nth: 0 };
+
+// The error under that message, in monospace.
+const CRASH_ERROR = { selector: '[role="alert"] p', nth: 1 };
+
+// Try again and Reload, under the error.
+const CRASH_BUTTONS = { selector: '[role="alert"] div' };
+
 // An app that opens with one session, whose saved title and messages are as given, such as
 // something that isn't text, which the part of the app that draws them crashes on.
 async function openedWith(t: TestContext, title: unknown, messages: object[]) {
@@ -40,7 +49,7 @@ test('a chat that crashes says so in its place, with the error, and the sidebar 
   await app.find({ name: 'The app hit an unexpected error.' });
 
   // Then
-  Screenshots.check({ 'app-chat-crashed': await app.screenshot() });
+  Screenshots.check({ 'app-chat-crashed': await app.screenshot({ crops: [{ component: 'common/error-boundary', name: 'chat-crashed', of: [CRASH_MESSAGE, CRASH_ERROR, CRASH_BUTTONS] }] }) });
 });
 
 test('a sidebar that crashes says so in its place, with the error, and the chat goes on', { timeout: TIMEOUT }, async (t) => {
@@ -51,7 +60,7 @@ test('a sidebar that crashes says so in its place, with the error, and the chat 
   await app.find({ name: 'The app hit an unexpected error.' });
 
   // Then
-  Screenshots.check({ 'app-sidebar-crashed': await app.screenshot() });
+  Screenshots.check({ 'app-sidebar-crashed': await app.screenshot({ crops: [{ component: 'common/error-boundary', name: 'sidebar-crashed', of: [CRASH_MESSAGE, CRASH_ERROR, CRASH_BUTTONS] }] }) });
 });
 
 test('the app quits, with code 0, when its window closes', { timeout: TIMEOUT }, async (t) => {

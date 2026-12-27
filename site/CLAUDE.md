@@ -1,6 +1,6 @@
 # site
 
-The Floqix website: one home page in plain HTML, CSS and JavaScript, with no build step and no dependencies, published at https://floqix.com/ (see "Publishing"). Open `index.html` in a browser to see it, or serve the folder with any static server. Its design, the Shader portal world in the Indigo dusk colours, is recorded in `DESIGN.md` at the repository root, and the decision behind it in `.impeccable/surfaces/site-index-html.md`.
+The Floqix website: a home page and the release notes (`releases/`), in plain HTML, CSS and JavaScript, with no dependencies, published at https://floqix.com/ (see "Publishing"). There's no build step, but for one script that fills the release notes in from GitHub as the site is published (see "Release notes"). Open `index.html` in a browser to see it, or serve the folder with any static server. Its design, the Shader portal world in the Indigo dusk colours, is recorded in `DESIGN.md` at the repository root, and the decision behind it in `.impeccable/surfaces/site-index-html.md`.
 
 ## Before you change anything here
 
@@ -9,6 +9,8 @@ Study the app first, so you understand its features as they are today, not as th
 - Read the repository's `README.md`, its features above all, and `app/ui/CLAUDE.md` with the notes beside the parts of the app the change is about.
 - Read the pull requests merged since the page last changed (`gh pr list --repo floqix/floqix --state merged`). The README can lag behind them: it still said installers and a session's skills weren't built after both were.
 - Where these disagree, the code decides. If you still aren't sure what a feature does, run the app (the `run-floqix` skill) and look.
+
+As the user asked, also read the `seo` skill in full before any change here, however small: `.claude/skills/seo/SKILL.md` and every file beside it (`sources.md`, `audit.md`, `submissions.md` and any added since). Every page here is how people and AI assistants find Floqix, so a change that reads well can still hide it from search.
 
 The page may say only what the app does. A feature that isn't built, or is in progress, is said to be so.
 
@@ -25,6 +27,9 @@ The visitor is a developer who works with agents, most likely already running Cl
 - `styles.css`: all the styles, with the colours and type as custom properties at the top.
 - `field.js`: the field of light, drawn with WebGL: the hero's, a still frame where each ribbon is a session, laid out in units of the app window so the field follows the window at every width, and the spine down "How it works", which moves. Without WebGL the page keeps its CSS; with reduced motion the spine holds still too.
 - `page.js`: the download button for the visitor's operating system, and the links to the latest release.
+- `releases/`: the release notes (see "Release notes"): `index.html`, the page without its versions; `releases.js`, its Copy link, the rail's mark on the version in view and the menu of versions on narrow screens; and `summaries.json`, a sentence or two for each version.
+- `scripts/releaseNotes.mjs`: fills the release notes in as the site is published. Not part of the site.
+- `robots.txt`: lets every crawler in, and names the sitemap, which the script writes.
 - `images/`: crops of the app's real screenshots. `images/SOURCES.md` lists where each comes from.
 - `host.sh`: not part of the page, but the script that the app's Add a host has the user run on a Linux host (see "The script for Add a host"). It downloads `host-server.tar.gz` from the site, which isn't in this folder: the workflow packs it as it publishes.
 - `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` and `social.png`: the logo's files for the page, copies of those in `docs/logo/` (see the `CLAUDE.md` there), whose mark `index.html`'s header and footer also draw inline. The page names `social.png`, the card a shared link shows, by its absolute URL, https://floqix.com/social.png, as link previews need one: it's the one URL of the site's own that isn't relative, so change it if the domain changes.
@@ -56,11 +61,22 @@ New project's Add a host shows a command to run on the Linux host being added, w
 - The commands at its top undo it.
 - It's POSIX sh, as the command runs it with `sh`, and all of it is in functions that its last line calls, so a truncated download runs nothing.
 
+## Release notes
+
+As the user asked, the website lists every version's pull requests, each as one line with its link, to make Floqix easier to find, in web search and for AI assistants, as the `seo` skill says. It's the design the user picked on 27 December 2026 from a review of five, option E, built for search: one page, not one per version, so no page is thin; each version's heading says "Floqix v1.8.0", and its summary leads, in the words people search with; its pull requests are grouped as New, Improved and Fixed, and those under the hood are folded, with a link to the full list on the GitHub release; each has a date in a `<time>` element and a Copy link; and a rail of versions sits beside them, which becomes a menu on narrow screens. The user turned down a plain list of every pull request, which would be mostly noise, highlights on a spine, and a page per version.
+
+- **The script fills it in, as the site is published.** `scripts/releaseNotes.mjs` reads the releases and each pull request's labels from GitHub's API, and writes into the copy that website.yml publishes: the versions between `<!-- versions -->` and `<!-- /versions -->` in `releases/index.html`, and the date between `<!-- updated -->` and its end; `releases/feed.xml`, an Atom feed; `sitemap.xml`; and, on the home page, the newest version, its date and its notes' link in the downloads, and its `softwareVersion` and `releaseNotes` in the `SoftwareApplication` markup. So it's all in the HTML, for the AI crawlers that run no JavaScript. To see it, run it on a copy: `cp -r site /tmp/site && GH_TOKEN=$(gh auth token) node site/scripts/releaseNotes.mjs /tmp/site`, then serve `/tmp/site`. Without GitHub, it leaves the page as it is, which links to the releases on GitHub, and warns.
+- **Groups come from labels.** Each pull request takes `new`, `improved`, `fixed` or `under-the-hood` as it's opened (see "Worktrees" in the repository's `CLAUDE.md`); Dependabot's `dependencies` counts as under the hood. One without goes in Other changes, and the script warns. `.github/release.yml` groups the release on GitHub the same way. Every pull request up to #312 was labelled once, by hand, on 27 December 2026.
+- **Summaries are written, not generated.** Each version's sentence or two in `releases/summaries.json` is written for it, from its pull requests, before its tag is pushed (see "Versions" in the repository's `CLAUDE.md`), as Google treats pages made by automation with no care as spam. A version without one shows its pull requests alone, and the script warns.
+- **A release publishes it.** `release.yml` starts the release on GitHub with the summary and a link to the version here, then has website.yml publish the site again, as the image it publishes first starts website.yml before the release exists.
+- Its words follow "Keeping it true" too: a summary says only what the version's pull requests did.
+- **One menu on both pages.** As the user asked, the header's menu has the same links on the home page and here, in the same order, and marks the page you're on (`aria-current`). Change one, change both. Below 1180px its gap is just enough for the five links beside the mark down to 901px, where they're hidden, so check that width after adding one.
+
 ## Downloads
 
 The page follows each new release with nothing to change here, as the user asked. `page.js` asks the GitHub API for the latest release as the page loads, replaces each download link with the file whose name ends the same way (`ENDINGS` in `page.js`), and fills in the version, the date and the release-notes link. If the release workflow changes how it names the installers, update `ENDINGS`.
 
-So nothing in `index.html` names a version. Its download links go to the latest release's page (`releases/latest`), where the visitor picks the file, and its version reads "Latest release" with no date, until `page.js` fills them in. That's what a visitor sees without JavaScript, or when GitHub's API rate-limits the page, as it does after 60 requests in an hour from one IP address.
+So nothing in `index.html` in the repository names the latest version, though the copy that's published does, as the release notes' script writes the newest one in (see "Release notes"); `page.js` points the release-notes links at the version's notes on `releases/`, not on GitHub. Its download links go to the latest release's page (`releases/latest`), where the visitor picks the file, and its version reads "Latest release" with no date, until `page.js` fills them in. That's what a visitor sees without JavaScript, or when GitHub's API rate-limits the page, as it does after 60 requests in an hour from one IP address.
 
 ## Publishing
 
@@ -68,12 +84,12 @@ As the user decided on 19 December 2026, GitHub Pages publishes the site at http
 
 - The domain is set in those settings, with HTTPS enforced, and not by a `CNAME` file, as the workflow deploys an artifact rather than a branch. GitHub's own URL for the site, https://floqix.github.io/floqix/, and www.floqix.com redirect to it.
 - Its DNS is at GoDaddy, which the user manages: four A records for the domain itself, to GitHub Pages' addresses (185.199.108.153 to 185.199.111.153), and `www` as a CNAME to `floqix.github.io`.
-- The page's links are relative, so it works at the domain's root and from GitHub's sub-folder alike. Keep them relative.
+- The page's links are relative, so it works at the domain's root and from GitHub's sub-folder alike. Keep them relative. What crawlers read by itself takes absolute URLs, at floqix.com: each page's canonical link, the structured data, `robots.txt`, and what the release notes' script writes into `sitemap.xml` and `releases/feed.xml`. Change them too if the domain changes.
 - As the user asked on 19 December 2026, the README links the site under its title, and the repository's Website field on GitHub, in its About box, points to it too, so search engines can find the site through GitHub. If the URL changes, change both.
 
 ## Keeping it true
 
-The page makes no claim the app can't back: no invented users, quotes or numbers, and it says what isn't built yet and that the Mac installers aren't signed. It says Floqix is in early development, as the README does: under the hero's download button, in the release metadata, beside the downloads, in the macOS and Linux notes and in the first question (see "Early development" in the repository's `CLAUDE.md`). The Windows installer is signed from v1.2.0 on (see "Installers" in `app/ui/CLAUDE.md`), so it has no such note. When a feature ships, or a "not yet" in the questions becomes true, update the page with it. The screens are the app's own, so retake them as `docs/CLAUDE.md` says when the app changes how they look.
+The page makes no claim the app can't back: no invented users, quotes or numbers, and it says what isn't built yet and which versions for macOS aren't signed. It says Floqix is in early development, as the README does: under the hero's download button, in the release metadata, beside the downloads, in the macOS and Linux notes and in the first question (see "Early development" in the repository's `CLAUDE.md`). The Windows installer is signed from v1.2.0 on, so it has no such note, and the Mac apps are after v1.9.0 (see "Installers" in `app/ui/CLAUDE.md`). As the downloads are the latest release's, take the macOS note about signing out, here and in the README, once a version after v1.9.0 is released. When a feature ships, or a "not yet" in the questions becomes true, update the page with it. The screens are the app's own, so retake them as `docs/CLAUDE.md` says when the app changes how they look.
 
 ## Checking a change
 

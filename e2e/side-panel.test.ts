@@ -19,6 +19,15 @@ import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
+// The side panel's tabs, the icons beside its button.
+const PANEL_TABS = { selector: '[aria-label="Side panel tabs"]' };
+
+// A menu that's open, such as a right-click menu.
+const MENU = { selector: '[role="menu"]' };
+
+// What you can do with an open commit, under its title.
+const COMMIT_ACTIONS = { selector: '[aria-label="Commit actions"]' };
+
 // The width of a window with room for the side panel beside the chat, which the app's
 // default one, 800 wide, hasn't.
 const BESIDE = 1100;
@@ -213,7 +222,7 @@ test("the side panel's button opens it, sliding in from the right", { timeout: T
   await panel(app, true);
 
   // Then
-  Screenshots.check({ 'side-panel-open': await app.screenshot() });
+  Screenshots.check({ 'side-panel-open': await app.screenshot({ crops: [{ component: 'claude-input/components/chat-side-panel', name: 'side-panel-tabs-without-changes', of: [PANEL_TABS] }, { component: 'claude-input/components/chat-side-panel', name: 'side-panel-toggle-open', of: [{ name: 'Close side panel' }] }, { component: 'claude-input/components/chat-side-panel/components/artifact-list', name: 'empty', of: [SIDE_PANEL] }] }) });
 });
 
 test('the side panel opens by itself as Claude reports a commit', { timeout: TIMEOUT }, async (t) => {
@@ -245,7 +254,7 @@ test("once you've closed the side panel, the next commit Claude reports opens it
   await app.find({ name: 'Committed b71e04d.' });
 
   // Then
-  Screenshots.check({ 'side-panel-opens-again': await app.screenshot() });
+  Screenshots.check({ 'side-panel-opens-again': await app.screenshot({ crops: [{ component: 'claude-input/components/chat-side-panel', name: 'commits', of: [SIDE_PANEL] }] }) });
 });
 
 test("Open on GitHub, under an open commit's title, opens the commit's page once it's pushed", { timeout: TIMEOUT }, async (t) => {
@@ -278,7 +287,7 @@ test("a commit's line opens its whole message in the side panel, with what you c
   await app.find({ name: 'No remote to open it on' });
 
   // Then
-  Screenshots.check({ 'side-panel-commit': await app.screenshot() });
+  Screenshots.check({ 'side-panel-commit': await app.screenshot({ crops: [{ component: 'claude-input/components/chat-side-panel', name: 'commit-open', of: [SIDE_PANEL] }, { component: 'claude-input/components/chat-side-panel/components/artifact-list/components/commit-view', name: 'no-remote', of: [SIDE_PANEL] }, { component: 'claude-input/components/chat-side-panel/components/artifact-list/components/commit-view', name: 'commit-body', of: [{ pattern: /^Signing in always led/ }, { pattern: /^Co-Authored-By/ }] }, { component: 'claude-input/components/chat-side-panel/components/artifact-list/components/commit-view/components/commit-actions', name: 'no-remote', of: [COMMIT_ACTIONS] }, { component: 'claude-input/components/chat-side-panel/components/artifact-list/components/commit-view/components/commit-actions', name: 'copy-action', of: [{ name: 'Copy hash' }] }, { component: 'claude-input/components/chat-side-panel/components/artifact-list/components/commit-view/components/commit-actions', name: 'copy-action-none', of: [{ name: 'Copy link: No remote to open it on' }] }] }) });
 });
 
 test("a right-click on a commit's line opens its menu, which says why the commit can't be opened on the web", { timeout: TIMEOUT }, async (t) => {
@@ -290,7 +299,7 @@ test("a right-click on a commit's line opens its menu, which says why the commit
   await app.find({ name: 'No remote to open it on' });
 
   // Then
-  Screenshots.check({ 'side-panel-commit-menu': await app.screenshot() });
+  Screenshots.check({ 'side-panel-commit-menu': await app.screenshot({ crops: [{ component: 'claude-input/components/chat-side-panel/components/artifact-list/components/commit-row', name: 'menu-open', of: [{ selector: 'aside li', pattern: /Send people back to the page/ }, MENU] }, { component: 'claude-input/components/chat-side-panel/components/artifact-list/components/commit-row', name: 'commit-menu-items-no-remote', of: [MENU] }] }) });
 });
 
 test('a pull request Claude reports shows on a card in the side panel, with how many of its commits are on it', { timeout: TIMEOUT }, async (t) => {
@@ -305,7 +314,7 @@ test('a pull request Claude reports shows on a card in the side panel, with how 
   await app.find({ name: '2 commits' });
 
   // Then
-  Screenshots.check({ 'side-panel-pull-request': await app.screenshot() });
+  Screenshots.check({ 'side-panel-pull-request': await app.screenshot({ crops: [{ component: 'claude-input/components/chat-side-panel/components/artifact-list', name: 'pull-request-and-commits', of: [SIDE_PANEL] }, { component: 'claude-input/components/chat-side-panel/components/artifact-list', name: 'pull-request-card-long', of: [{ selector: 'aside li', pattern: /and test it/ }] }] }) });
 });
 
 test('Ctrl+Shift+B closes the side panel', { timeout: TIMEOUT }, async (t) => {
@@ -384,7 +393,7 @@ test('a page Claude reports as a preview shows on a card in the side panel, with
   await pageShown(app, 'Thumbnail of Pricing page, three plans');
 
   // Then
-  Screenshots.check({ 'side-panel-preview': await app.screenshot() });
+  Screenshots.check({ 'side-panel-preview': await app.screenshot({ crops: [{ component: 'claude-input/components/chat-side-panel/components/artifact-list', name: 'preview', of: [SIDE_PANEL] }, { component: 'claude-input/components/chat-side-panel/components/artifact-list', name: 'preview-card', of: [{ selector: 'aside li', pattern: /^Pricing page, three plans/ }] }, { component: 'claude-input/components/chat-side-panel/components/artifact-list', name: 'preview-frame-thumbnail', of: [{ selector: 'aside iframe', name: 'Thumbnail of Pricing page, three plans' }] }] }) });
 });
 
 test("the side panel lists a session's artifacts by the day each was made, the newest first, an edited preview among them", { timeout: TIMEOUT }, async (t) => {
@@ -402,7 +411,7 @@ test("the side panel lists a session's artifacts by the day each was made, the n
   await pageShown(app, 'Thumbnail of Pricing page, three plans');
 
   // Then
-  Screenshots.check({ 'side-panel-days': await app.screenshot() });
+  Screenshots.check({ 'side-panel-days': await app.screenshot({ crops: [{ component: 'claude-input/components/chat-side-panel/components/artifact-list', name: 'by-day', of: [SIDE_PANEL] }, { component: 'claude-input/components/chat-side-panel/components/artifact-list', name: 'pull-request-card', of: [{ selector: 'aside li', pattern: /^Add a pricing page/ }] }, { component: 'claude-input/components/chat-side-panel/components/artifact-list', name: 'preview-card-edited', of: [{ selector: 'aside li', pattern: /^Pricing page, three plans/ }] }, { component: 'claude-input/components/chat-side-panel/components/artifact-list/components/commit-row', name: 'row', of: [{ selector: 'aside li', pattern: /Fix the sign-in redirect/ }] }] }) });
 });
 
 test("Open shows a preview's page in the side panel, which widens for it", { timeout: TIMEOUT }, async (t) => {
@@ -417,7 +426,7 @@ test("Open shows a preview's page in the side panel, which widens for it", { tim
   await pageShown(app, 'Pricing page, three plans');
 
   // Then
-  Screenshots.check({ 'side-panel-preview-open': await app.screenshot() });
+  Screenshots.check({ 'side-panel-preview-open': await app.screenshot({ crops: [{ component: 'claude-input/components/chat-side-panel', name: 'preview-open', of: [SIDE_PANEL] }, { component: 'claude-input/components/chat-side-panel/components/artifact-list', name: 'preview-view', of: [SIDE_PANEL] }, { component: 'claude-input/components/chat-side-panel/components/artifact-list', name: 'preview-frame', of: [{ selector: 'aside iframe', name: 'Pricing page, three plans' }] }] }) });
 });
 
 test("a link you click in a preview's page opens in the browser, not in the page's place", { timeout: TIMEOUT }, async (t) => {
@@ -465,7 +474,7 @@ test("in a window too narrow for both, the side panel's button opens it in the c
   await panel(app, true);
 
   // Then
-  Screenshots.check({ 'side-panel-narrow': await app.screenshot() });
+  Screenshots.check({ 'side-panel-narrow': await app.screenshot({ crops: [{ component: 'claude-input/components/chat-side-panel', name: 'over-the-chat', of: [SIDE_PANEL] }] }) });
 });
 
 test("in a window too narrow for both, a commit Claude reports leaves the side panel closed", { timeout: TIMEOUT }, async (t) => {

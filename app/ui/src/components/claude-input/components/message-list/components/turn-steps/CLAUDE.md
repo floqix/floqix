@@ -2,6 +2,16 @@
 
 The steps Claude takes on the way to its answer, in the turn under way and in each one before it. Back-to-back tool calls fold into one line (see `components/step-run/CLAUDE.md`).
 
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `background-command-step-exited.png`: BackgroundCommandStep: the same once it has exited.
+- `background-command-step-running.png`: BackgroundCommandStep: a command running in the background, with the last line it printed.
+- `write-step-diff.png`: WriteStep: a file Claude edited, with how many lines it added and deleted, and its diff open.
+- `write-step-running.png`: WriteStep: two changes waiting on your answer, each with its spinner.
+- `write-step-stopped.png`: WriteStep: a write you denied, stopped.
+
 ## WriteStep: each file Claude changes
 
 On a line of its own, such as "Edited src\notes.txt +1 −1", with its diff under it, open and never folded away. The line names the file by its path from the project's folder, or by its absolute path when the file is anywhere else or the chat is in no project.

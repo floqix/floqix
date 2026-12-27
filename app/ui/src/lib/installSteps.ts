@@ -7,9 +7,9 @@ import type { SetupStep } from './interfaces/SetupStep.ts';
 // host and the sign-in panel show them, from where its sign-in has got to (see ClaudeSignIn):
 // looking for claude there, then the installer's three stages (see InstallStage), as the host
 // server reports them. Where Claude Code turns out to be there already, the look is the only
-// step. The sign-in moves on to asking claude whether it's signed in once the install has
-// finished, so what tells an install that finished from none at all is whether one was seen
-// (ran).
+// step, and where claude there couldn't answer, the look is the step that fails, saying why.
+// The sign-in moves on to asking claude whether it's signed in once the install has finished,
+// so what tells an install that finished from none at all is whether one was seen (ran).
 export class InstallSteps {
   private static readonly STAGES: InstallStage[] = ['installer', 'claude-code', 'set-up'];
 
@@ -62,6 +62,7 @@ export class InstallSteps {
     if (state === undefined) return { ...step, state: 'pending', title: 'Look for Claude Code' };
     if (state.step === 'installing' || state.step === 'not-installed' || ran) return { ...step, state: 'done', title: 'Looked for Claude Code', detail: 'Not installed yet' };
     if (state.step === 'checking') return { ...step, state: 'running', title: 'Looking for Claude Code' };
+    if (state.step === 'signed-out' && state.unanswered && state.problem) return { ...step, state: 'failed', title: InstallSteps.failedTitle(state.problem) };
     return { ...step, state: 'found', title: 'Claude Code is already installed' };
   }
 
@@ -77,9 +78,14 @@ export class InstallSteps {
     if (state?.step === 'not-installed' && state.problem) {
       const failed = InstallSteps.STAGES.indexOf(state.failedAt ?? 'installer');
       if (at < failed) return { ...step, state: 'done', title: words.done };
-      return at === failed ? { ...step, state: 'failed', title: state.problem.replace(/\.$/, '') } : { ...step, state: 'pending', title: words.pending };
+      return at === failed ? { ...step, state: 'failed', title: InstallSteps.failedTitle(state.problem) } : { ...step, state: 'pending', title: words.pending };
     }
     if (ran && state?.step !== 'not-installed') return { ...step, state: 'done', title: words.done };
     return { ...step, state: 'pending', title: words.pending };
+  }
+
+  // A failed step's line: why it failed (problem), without its full stop, as a line has none.
+  private static failedTitle(problem: string) {
+    return problem.replace(/\.$/, '');
   }
 }

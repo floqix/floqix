@@ -1,6 +1,5 @@
 import { ArrowUp } from '@mynaui/icons-react';
 import type { Host } from '@/lib/bridge';
-import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
 import { HostVersions } from '@/services/host-versions/hostVersions';
 
 // The sidebar's Hosts row, under Tasks, whose click opens the Hosts page in the chat's
@@ -10,9 +9,6 @@ import { HostVersions } from '@/services/host-versions/hostVersions';
 // its name say how many of the hosts (hosts) have an update, which the Hosts page's Version
 // column offers (see HostsPage).
 //
-// Hosts are a feature in development (see FeaturesInDevelopment.HOSTS): until Containers
-// and hosts is turned on in Settings' In development tab, the sidebar has no Hosts row.
-//
 // Its look is the Tasks row's (see TasksRow).
 interface HostsRowProps {
   hosts: Host[];
@@ -21,14 +17,11 @@ interface HostsRowProps {
 }
 
 export function HostsRow({ hosts, selected, onOpen }: HostsRowProps) {
-  const features = FeaturesInDevelopment.useFeaturesInDevelopment();
   const updates = HostVersions.useHostVersions().countWithUpdate(hosts);
 
   function handleClick() {
     onOpen();
   }
-
-  if (!features.isOn(FeaturesInDevelopment.HOSTS.id)) return null;
 
   return (
     <button

@@ -9,6 +9,22 @@ What Claude made in the chat, its artifacts, in the side panel's Artifacts tab, 
 - What arrives while the chat is open lights up in the blue a renamed session lights up in.
 - The review also showed each pull request's checks, whether it's merged or closed, and each commit's line counts and files. Claude doesn't report those: the app is to look them up with git and GitHub's `gh`, as it already asks git whether a commit is pushed, and for its whole message.
 
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `by-day.png`: a preview, two commits and a pull request, under the day each was made, the newest first.
+- `empty.png`: nothing made yet, saying what will show here.
+- `preview.png`: a page Claude reported as a preview, on its card.
+- `preview-card.png`: PreviewCard with the page's thumbnail, its file and Open.
+- `preview-card-edited.png`: PreviewCard of a page Claude edited after it reported it, saying when.
+- `preview-frame.png`: PreviewFrame: the page as it shows, open.
+- `preview-frame-thumbnail.png`: PreviewFrame: the page as a thumbnail on its card.
+- `preview-view.png`: PreviewView: the page open, under its title and file, with the back arrow, Reload and Open in browser.
+- `pull-request-and-commits.png`: a pull request on its card over the two commits on its branch.
+- `pull-request-card.png`: PullRequestCard with its branch and the branch it merges into.
+- `pull-request-card-long.png`: PullRequestCard with a title on two lines and a branch too long for its line, and how many of its commits are on it.
+
 ## PreviewCard
 
 A preview Claude made in the chat, a page it wrote as an HTML file for you to look at, such as a mockup, on a card: a live thumbnail of the page, its title, the time Claude made it and when it last edited it, its file, from the chat's folder when it's in it, and Open. A click on the thumbnail opens it too.

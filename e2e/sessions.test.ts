@@ -13,6 +13,24 @@ import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
+// The centre panel beside the sidebar, with the chat or the page in its place.
+const CENTRE_PANEL = { selector: 'main' };
+
+// The sidebar, all of it.
+const SIDEBAR = { selector: 'nav[aria-label="Sidebar"]' };
+
+// A menu that's open, such as a right-click menu.
+const MENU = { selector: '[role="menu"]' };
+
+// The sidebar's Sessions section, its heading and its sessions.
+const SESSIONS_SECTION = { selector: 'section[aria-label="Sessions"]' };
+
+// The dialog that's open, the first of them when one is over another.
+const DIALOG = { selector: '[role="dialog"]' };
+
+// The sidebar's Projects section, its heading, its projects and their sessions.
+const PROJECTS_SECTION = { selector: 'section[aria-label="Projects"]' };
+
 // A turn in which Claude answers text at once.
 function answering(text: string) {
   return new Turn().thinking().reply(text).lines;
@@ -62,7 +80,7 @@ test("the Sessions heading's + opens a new session, ready for a message", { time
   await app.find(sessionRow('Session 2'));
 
   // Then
-  Screenshots.check({ 'sessions-new': await app.screenshot() });
+  Screenshots.check({ 'sessions-new': await app.screenshot({ crops: [{ component: 'claude-input/components/chat-side-panel', name: 'side-panel-toggle-closed', of: [{ name: 'Open side panel' }] }, { component: '', name: 'centre-panel-new-chat', of: [CENTRE_PANEL] }, { component: 'sidebar', name: 'sessions', of: [SIDEBAR] }, { component: 'sidebar', name: 'section-heading', of: [{ selector: '[data-section-heading]', pattern: /^Sessions/ }] }, { component: 'sidebar', name: 'tasks-row', of: [{ selector: 'nav button', name: 'Tasks' }] }, { component: 'sidebar', name: 'skills-row', of: [{ selector: 'nav button', name: 'Skills' }] }, { component: 'sidebar', name: 'performance-row', of: [{ selector: 'nav button', name: 'Performance' }] }, { component: 'sidebar', name: 'settings-row', of: [{ selector: 'nav button', name: 'Settings' }] }, { component: 'sidebar/components/sessions-section', name: 'two-sessions', of: [SESSIONS_SECTION] }, { component: 'sidebar/components/sessions-section', name: 'new-session-button', of: [{ name: 'New session' }] }, { component: 'sidebar/components/session-list', name: 'two-sessions', of: [sessionRow('Session 1'), sessionRow('Session 2')] }, { component: 'sidebar/components/session-list/components/sidebar-tab', name: 'selected', of: [sessionRow('Session 2')] }, { component: 'sidebar/components/session-list/components/sidebar-tab', name: 'idle', of: [sessionRow('Session 1')] }, { component: 'sidebar/components/projects-section', name: 'empty', of: [PROJECTS_SECTION] }] }) });
 });
 
 test("a session's right-click menu offers Rename and Delete session", { timeout: TIMEOUT }, async (t) => {
@@ -74,7 +92,7 @@ test("a session's right-click menu offers Rename and Delete session", { timeout:
   await app.find({ selector: '[role="menuitem"]', name: 'Delete session' });
 
   // Then
-  Screenshots.check({ 'sessions-menu': await app.screenshot({ pointing: true }) });
+  Screenshots.check({ 'sessions-menu': await app.screenshot({ pointing: true, crops: [{ component: 'sidebar', name: 'session-menu-open', of: [SIDEBAR, MENU] }, { component: 'sidebar/components/session-list/components/sidebar-tab', name: 'menu-open', of: [sessionRow('Session 1'), MENU] }, { component: 'sidebar/components/session-list/components/sidebar-tab', name: 'tab-menu', of: [MENU] }] }) });
 });
 
 test("Rename turns a session's title into a field, which keeps a new name on Enter", { timeout: TIMEOUT }, async (t) => {
@@ -103,7 +121,7 @@ test("a session's trash asks first before it deletes the session", { timeout: TI
   await app.find({ name: 'Are you sure you want to delete this session?' });
 
   // Then
-  Screenshots.check({ 'sessions-delete-asks': await app.screenshot() });
+  Screenshots.check({ 'sessions-delete-asks': await app.screenshot({ crops: [{ component: 'sidebar/components/session-list/components/sidebar-tab', name: 'delete-asks', of: [DIALOG] }] }) });
 });
 
 test('Delete in the dialog deletes the session', { timeout: TIMEOUT }, async (t) => {
@@ -130,7 +148,7 @@ test("a session Claude answers in while you're in another is marked unread, and 
   await app.find({ pattern: /^Sessions, 1 unread$/ });
 
   // Then
-  Screenshots.check({ 'sessions-unread': await app.screenshot() });
+  Screenshots.check({ 'sessions-unread': await app.screenshot({ crops: [{ component: 'status-indicator', name: 'unread-and-read', of: [sessionRow('Water the beds'), sessionRow('Session 2')] }, { component: 'sidebar', name: 'unread', of: [SIDEBAR] }, { component: 'sidebar', name: 'section-heading-unread', of: [{ selector: '[data-section-heading]', pattern: /^Sessions/ }] }, { component: 'sidebar', name: 'unread-count', of: [{ selector: '[data-section-heading] span', name: '1' }] }, { component: 'sidebar/components/sessions-section', name: 'unread', of: [SESSIONS_SECTION] }, { component: 'sidebar/components/session-list/components/sidebar-tab', name: 'unread-done', of: [sessionRow('Water the beds')] }, { component: 'sidebar/components/session-list/components/sidebar-tab', name: 'message-age', of: [{ selector: 'time', within: sessionRow('Water the beds') }] }] }) });
 });
 
 test("a notification says when Claude is done in a session while the window isn't focused", { timeout: TIMEOUT }, async (t) => {
@@ -195,7 +213,7 @@ test("the Sessions heading's chevron folds its list away", { timeout: TIMEOUT },
   await app.waitUntilGone(sessionRow('Session 1'));
 
   // Then
-  Screenshots.check({ 'sessions-folded': await app.screenshot() });
+  Screenshots.check({ 'sessions-folded': await app.screenshot({ crops: [{ component: 'sidebar', name: 'sessions-folded', of: [SIDEBAR] }, { component: 'sidebar', name: 'section-heading-folded', of: [{ selector: '[data-section-heading]', pattern: /^Sessions/ }] }, { component: 'sidebar/components/sessions-section', name: 'folded', of: [SESSIONS_SECTION] }] }) });
 });
 
 test('the sessions and their conversations come back when the app starts again', { timeout: TIMEOUT }, async (t) => {
@@ -235,7 +253,7 @@ test('a session the app closed on while Claude worked comes back marked failed, 
   await again.find({ pattern: /The messages you'd queued will go once Claude has answered your next message\.$/ });
 
   // Then
-  Screenshots.check({ 'sessions-cut-off': await again.screenshot() });
+  Screenshots.check({ 'sessions-cut-off': await again.screenshot({ crops: [{ component: 'sidebar/components/session-list/components/sidebar-tab', name: 'failed', of: [sessionRow('Check the build')] }] }) });
 });
 
 test("what's in the text box comes through a reload of the page", { timeout: TIMEOUT }, async (t) => {

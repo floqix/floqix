@@ -14,6 +14,9 @@ import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
+// The sidebar, all of it.
+const SIDEBAR = { selector: 'nav[aria-label="Sidebar"]' };
+
 // The row at the end of the conversation while Claude works, which never holds still: its
 // dots beat, a band of light sweeps its words, and its timer counts.
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
@@ -84,7 +87,7 @@ test('a session you send a message in waits its turn while its project runs as m
   await app.find({ name: 'Next in line' });
 
   // Then
-  Screenshots.check({ 'limit-waiting': await app.screenshot() });
+  Screenshots.check({ 'limit-waiting': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list', name: 'waiting-row-next-in-line', of: [{ selector: 'div:has(> span > span > span[role="status"])' }] }, { component: 'sidebar', name: 'sessions-waiting-their-turn', of: [SIDEBAR] }, { component: 'sidebar/components/session-list', name: 'in-a-project', of: [sessionRow('Watering rota'), sessionRow('Herb bed')] }, { component: 'sidebar/components/session-list/components/sidebar-tab', name: 'working', of: [sessionRow('Watering rota')] }, { component: 'sidebar/components/session-list/components/sidebar-tab', name: 'waiting-its-turn', of: [sessionRow('Harvest supper')] }, { component: 'sidebar/components/projects-section/components/project-item', name: 'session-waiting-its-turn', of: [{ selector: 'div:has(> [data-project-row])', pattern: /^Garden/ }] }] }) });
 });
 
 test("pointing at a waiting session's hourglass says where it is in line, and why it waits", { timeout: TIMEOUT }, async (t) => {
@@ -99,7 +102,7 @@ test("pointing at a waiting session's hourglass says where it is in line, and wh
   await app.find({ pattern: /^2nd in line · max 1 concurrent session/ });
 
   // Then
-  Screenshots.check({ 'limit-tooltip': await app.screenshot({ pointing: true }) });
+  Screenshots.check({ 'limit-tooltip': await app.screenshot({ pointing: true, crops: [{ component: 'status-indicator', name: 'working-and-waiting-pointed-at', of: [sessionRow('Watering rota'), sessionRow('Herb bed'), { selector: '[data-side]', pattern: /^2nd in line/ }] }, { component: 'sidebar/components/session-list/components/sidebar-tab', name: 'waiting-its-turn-tooltip', of: [sessionRow('Herb bed'), { selector: '[data-radix-popper-content-wrapper]' }] }, { component: 'sidebar/components/session-list/components/sidebar-tab', name: 'delete-button', of: [{ name: 'Delete session', within: sessionRow('Herb bed') }] }] }) });
 });
 
 test('a waiting session goes by itself once the one that runs is done', { timeout: TIMEOUT }, async (t) => {

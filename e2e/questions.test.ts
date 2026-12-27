@@ -12,6 +12,12 @@ import type { TurnLine } from './lib/interfaces/TurnLine.ts';
 
 const TIMEOUT = 300_000;
 
+// The card in the conversation that asks Claude's questions.
+const QUESTION_CARD = { selector: '[role="group"][aria-label="Questions from Claude"]' };
+
+// The chat: its conversation, its text box and its side panel.
+const CHAT = { selector: '[data-chat]' };
+
 // The row at the end of the conversation while Claude works, which never holds still: its
 // dots beat, and its timer counts.
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
@@ -95,7 +101,7 @@ test('Claude asks its questions in the conversation, one at a time, and the text
   await app.find({ name: 'How should the watering rota go out?' });
 
   // Then
-  Screenshots.check({ 'questions-asked': await app.screenshot({ mask: [THINKING_ROW] }) });
+  Screenshots.check({ 'questions-asked': await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: 'claude-input/components/message-list/components/question-step', name: 'asking', of: [QUESTION_CARD] }, { component: 'claude-input/components/message-list/components/question-step/components/question-card', name: 'first-question', of: [QUESTION_CARD] }, { component: 'claude-input/components/message-list/components/question-step/components/question-card/components/choice-list', name: 'options', of: [{ selector: '[role="radiogroup"]', within: QUESTION_CARD }] }, { component: 'claude-input', name: 'asking-questions', of: [CHAT] }] }) });
 });
 
 test("Next goes on to the next question, whose options' previews show beside them", { timeout: TIMEOUT }, async (t) => {
@@ -108,7 +114,7 @@ test("Next goes on to the next question, whose options' previews show beside the
   await app.find({ name: 'How should the rota look?' });
 
   // Then
-  Screenshots.check({ 'questions-preview': await app.screenshot({ mask: [THINKING_ROW] }) });
+  Screenshots.check({ 'questions-preview': await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: 'claude-input/components/message-list/components/question-step/components/question-card', name: 'preview', of: [QUESTION_CARD] }, { component: 'claude-input/components/message-list/components/question-step/components/question-card/components/choice-list', name: 'with-preview', of: [{ selector: 'div.\\@container', within: QUESTION_CARD }] }] }) });
 });
 
 test("in the narrowest window, an option's preview shows under the options", { timeout: TIMEOUT }, async (t) => {
@@ -122,7 +128,7 @@ test("in the narrowest window, an option's preview shows under the options", { t
   await app.resize(App.NARROWEST, 600);
 
   // Then
-  Screenshots.check({ 'questions-preview-narrow': await app.screenshot({ mask: [THINKING_ROW] }) });
+  Screenshots.check({ 'questions-preview-narrow': await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: 'claude-input/components/message-list/components/question-step/components/question-card', name: 'preview-narrow', of: [QUESTION_CARD] }] }) });
 });
 
 test('Other, under the options, takes an answer of your own', { timeout: TIMEOUT }, async (t) => {
@@ -135,7 +141,7 @@ test('Other, under the options, takes an answer of your own', { timeout: TIMEOUT
   await app.type('By email, with a sheet on the noticeboard for the gardeners who have none');
 
   // Then
-  Screenshots.check({ 'questions-own-answer': await app.screenshot({ mask: [THINKING_ROW] }) });
+  Screenshots.check({ 'questions-own-answer': await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: 'claude-input/components/message-list/components/question-step/components/question-card', name: 'own-answer', of: [QUESTION_CARD] }, { component: 'claude-input/components/message-list/components/question-step/components/question-card/components/choice-list', name: 'other-picked', of: [{ selector: '[role="radiogroup"]', within: QUESTION_CARD }] }] }) });
 });
 
 test('in the card, a number key picks an option and Enter goes on', { timeout: TIMEOUT }, async (t) => {
@@ -174,7 +180,7 @@ test('Send answers gives Claude your answers, which stay in the conversation und
   await app.find({ name: 'Vegetable beds, Herb spiral' });
 
   // Then
-  Screenshots.check({ 'questions-answered': await app.screenshot() });
+  Screenshots.check({ 'questions-answered': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/question-step', name: 'answered', of: [{ selector: 'button', name: 'Answered 3 questions' }, { selector: 'dl' }] }, { component: 'claude-input/components/message-list/components/question-step/components/answered-questions', name: 'answered-open', of: [{ selector: 'button', name: 'Answered 3 questions' }, { selector: 'dl' }] }] }) });
 });
 
 test('a message sent from the text box while Claude asks answers its questions in your own words', { timeout: TIMEOUT }, async (t) => {
@@ -187,7 +193,7 @@ test('a message sent from the text box while Claude asks answers its questions i
   await app.find({ name: "I'll put a list on the noticeboard." });
 
   // Then
-  Screenshots.check({ 'questions-replied': await app.screenshot() });
+  Screenshots.check({ 'questions-replied': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/question-step/components/answered-questions', name: 'own-words', of: [{ name: 'Answered in your own words' }, { selector: 'p', name: 'Neither, put a list on the noticeboard.' }] }] }) });
 });
 
 test("Skip tells Claude you'd rather not answer, and stops it", { timeout: TIMEOUT }, async (t) => {
@@ -200,5 +206,5 @@ test("Skip tells Claude you'd rather not answer, and stops it", { timeout: TIMEO
   await app.find({ name: 'You stopped Claude' });
 
   // Then
-  Screenshots.check({ 'questions-skipped': await app.screenshot() });
+  Screenshots.check({ 'questions-skipped': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/question-step/components/answered-questions', name: 'skipped', of: [{ selector: 'button', pattern: /^Skipped 3 questions/ }] }] }) });
 });

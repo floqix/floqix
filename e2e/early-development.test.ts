@@ -13,6 +13,15 @@ import { Screenshots } from './lib/screenshots/screenshots.ts';
 
 const TIMEOUT = 300_000;
 
+// The centre panel beside the sidebar, with the chat or the page in its place.
+const CENTRE_PANEL = { selector: 'main' };
+
+// The banner across the top of the centre panel, by what it says.
+const BANNER = { selector: '[role="status"]', pattern: /^Floqix is in early development/ };
+
+// The banner that says Floqix is in early development.
+const EARLY_BANNER = { selector: '[role="status"]', pattern: /^Floqix is in early development\./ };
+
 // A copy run from source shows the banner with this, as an installed copy does.
 const SHOW_BANNER = ['--early-development-banner'];
 
@@ -34,7 +43,7 @@ test('a banner says Floqix is in early development the first time the app starts
   await app.find({ name: BANNER_TEXT });
 
   // Then
-  Screenshots.check({ 'early-development-banner': await app.screenshot() });
+  Screenshots.check({ 'early-development-banner': await app.screenshot({ crops: [{ component: '', name: 'centre-panel-early-development-banner', of: [CENTRE_PANEL] }, { component: 'common', name: 'banner', of: [BANNER] }, { component: 'early-development-banner', name: 'shown', of: [EARLY_BANNER] }] }) });
 });
 
 test("in the narrowest window, the banner's Report a problem goes under its words", { timeout: TIMEOUT }, async (t) => {
@@ -46,7 +55,7 @@ test("in the narrowest window, the banner's Report a problem goes under its word
   await app.resize(App.NARROWEST, 600);
 
   // Then
-  Screenshots.check({ 'early-development-banner-narrow': await app.screenshot() });
+  Screenshots.check({ 'early-development-banner-narrow': await app.screenshot({ crops: [{ component: 'common', name: 'banner-narrow', of: [BANNER] }, { component: 'early-development-banner', name: 'narrowest', of: [EARLY_BANNER] }] }) });
 });
 
 test("the banner's Report a problem opens a new issue on GitHub, with the version and operating system filled in", { timeout: TIMEOUT }, async (t) => {

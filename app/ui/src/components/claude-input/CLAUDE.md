@@ -3,6 +3,7 @@
 A chat with Claude: the conversation, and the text box under it, which sits in the middle of the panel until the first message.
 
 - As the user asked, each message you send goes to Claude by way of the app's event bus, noted in "The app's event bus" in `src/lib/CLAUDE.md`.
+- What comes of Claude's work reaches the chat as run events (`RunEvents` in `lib/run-events/`), and one can come before the chat has rendered with the one before it: right after a click or a key, Chromium puts off what the page has to do, React's renders among it, until it has drawn a frame, for up to 50 ms, but not what the main process tells the page. So where one needs to know what another has changed, it takes that from a ref that the other sets as it comes, such as `permissionsNow` in `ClaudeInput.tsx`, rather than from the last render. A commit that a subagent reported as you allowed one change once took the place of the next in the side panel.
 - When Claude is done and waits for you, it says so, for the notifications noted in `src/components/sidebar/CLAUDE.md`.
 - In a session on a task, the chat asks Claude to pick the task up while it's at To do, as a message of yours that goes after those queued, whether you've opened the chat or not (see `src/components/tasks-page/CLAUDE.md`).
 - Forking the conversation at a reply, or where you stopped Claude, and rolling it back to before one, are noted in `components/message-list/components/turn/components/reply-actions/CLAUDE.md`.
@@ -126,5 +127,22 @@ The dialog a Roll back button opens before the chat rolls back (see `components/
 
 ## Screenshots
 
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `agent-dot-finished.png`: AgentDot: grey, once it has finished.
+- `agent-dot-working.png`: AgentDot: green, while a subagent works.
+- `asking-questions.png`: Claude asking its questions in the conversation, the text box under them for an answer in your own words.
 - `change-beside.png`: a change that Claude waits for your answer on, opened in the side panel beside the conversation (`e2e/screenshots/changes-beside-win32.png`).
 - `change-over-the-chat.png`: a change in the narrowest window, where it takes the chat's place (`e2e/screenshots/changes-narrow-win32.png`).
+- `command-indicator-done.png`: CommandIndicator: grey, once it's done.
+- `command-indicator-running.png`: CommandIndicator: green, while the command runs.
+- `conversation.png`: a chat with a message answered: the message, how long Claude worked, the reply and its buttons, and the text box under them.
+- `diff-edit.png`: Diff: an edit's lines, deleted in red and added in green, under its hunk's header.
+- `diff-long.png`: Diff: a long change, which scrolls both ways in its box.
+- `host-offline-banner.png`: HostOfflineBanner: build-box is offline, with Retry.
+- `host-offline-banner-not-set-up.png`: HostOfflineBanner for a host never set up: to add it again, without Retry.
+- `line-counts.png`: LineCounts: three added and three deleted.
+- `narrowest.png`: the narrowest window, with a subagent and a command at work in the background and the row of tools wrapped.
+- `new-chat.png`: a new chat: the text box in the middle of the panel, with its placeholder.
+- `rollback-dialog-files-unrestorable.png`: RollbackDialog: why no file can be restored, so only the conversation rolls back.
+- `working-with-a-queue.png`: Claude at work, with two messages queued over the text box and Stop.

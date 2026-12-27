@@ -9,6 +9,12 @@ import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
+// The dialog that's open, the first of them when one is over another.
+const DIALOG = { selector: '[role="dialog"]' };
+
+// The dialog on top, such as a card over the dialog that opened it.
+const TOP_DIALOG = { selector: '[role="dialog"]', nth: -1 };
+
 // What Read gave of the garden's notes.
 const NOTES = '1\tThe community garden on Elm Street opened in April with twenty-four raised beds.';
 
@@ -103,7 +109,7 @@ test('a subagent shows on a timeline, with its prompt and its calls, and one in 
   await app.waitUntilGone({ pattern: /^Working in the background/ });
 
   // Then
-  Screenshots.check({ 'agents-timeline': await app.screenshot() });
+  Screenshots.check({ 'agents-timeline': await app.screenshot({ crops: [{ component: 'claude-input', name: 'agent-dot-finished', of: [{ selector: 'p', name: 'Finished' }] }, { component: 'claude-input/components/text-box', name: 'agents-pill-none-working', of: [{ selector: 'button', pattern: /^0 agents · / }] }, { component: 'claude-input/components/agent-step', name: 'foreground-with-calls', of: [{ selector: 'div:has(> .timeline-step[data-first])', pattern: /^Agent: Count the beds/ }] }, { component: 'claude-input/components/agent-step', name: 'background-finished', of: [{ selector: 'div:has(> .timeline-step[data-first])', pattern: /^Agent: Check the hose rota/ }] }, { component: 'claude-input/components/agent-step/components/timeline-step', name: 'read', of: [{ selector: '.timeline-step', pattern: /^Read notes.txt/ }] }, { component: 'claude-input/components/agent-step/components/timeline-step/components/tool-call-box', name: 'in', of: [{ selector: 'div:has(> .col-span-full)', pattern: /^IN Read notes\.txt and count/ }] }] }) });
 });
 
 test('each kind of step a subagent takes shows on its timeline with what came of it', { timeout: TIMEOUT }, async (t) => {
@@ -118,7 +124,7 @@ test('each kind of step a subagent takes shows on its timeline with what came of
   await app.find({ pattern: /^Worked for \d+s$/ });
 
   // Then
-  Screenshots.check({ 'agents-steps': await app.screenshot() });
+  Screenshots.check({ 'agents-steps': await app.screenshot({ crops: [{ component: 'claude-input/components/agent-step', name: 'every-kind-of-step', of: [{ selector: 'div:has(> .timeline-step[data-first])', pattern: /^Agent: Put the hose rota right/ }] }, { component: 'claude-input/components/agent-step/components/timeline-step', name: 'todos', of: [{ selector: '.timeline-step', pattern: /^Update Todos/ }] }, { component: 'claude-input/components/agent-step/components/timeline-step', name: 'command', of: [{ selector: '.timeline-step', pattern: /^Bash npx csv-compare/ }] }, { component: 'claude-input/components/agent-step/components/timeline-step', name: 'web-fetch', of: [{ selector: '.timeline-step', pattern: /^Web Fetch/ }] }, { component: 'claude-input/components/agent-step/components/timeline-step', name: 'glob', of: [{ selector: '.timeline-step', pattern: /^Glob/ }] }, { component: 'claude-input/components/agent-step/components/timeline-step', name: 'edit', of: [{ selector: '.timeline-step', pattern: /^Edit rota.csv/ }] }, { component: 'claude-input/components/agent-step/components/timeline-step', name: 'failed', of: [{ selector: '.timeline-step', pattern: /^Garden Calendar/ }] }, { component: 'claude-input/components/agent-step/components/timeline-step/components/tool-call-box', name: 'in-and-out', of: [{ selector: 'div:has(> .col-span-full)', pattern: /^IN npx csv-compare/ }] }, { component: 'claude-input/components/agent-step/components/timeline-step/components/tool-call-box', name: 'error', of: [{ selector: 'div:has(> .col-span-full)', pattern: /^OUT Error: the calendar/ }] }] }) });
 });
 
 test('a subagent at work in the background says what it does, and the agents pill counts it', { timeout: TIMEOUT }, async (t) => {
@@ -130,7 +136,7 @@ test('a subagent at work in the background says what it does, and the agents pil
   await app.find({ name: 'Working in the background: Reading rota.md' });
 
   // Then
-  Screenshots.check({ 'agents-working': await app.screenshot() });
+  Screenshots.check({ 'agents-working': await app.screenshot({ crops: [{ component: 'claude-input', name: 'agent-dot-working', of: [{ selector: 'p', pattern: /^Working in the background/ }] }, { component: 'claude-input/components/text-box', name: 'agents-pill-working', of: [{ selector: 'button', pattern: /^1 agent · / }] }, { component: 'claude-input/components/agent-step', name: 'background-working', of: [{ selector: 'div:has(> .timeline-step[data-first])', pattern: /^Agent: Check the hose rota/ }] }] }) });
 });
 
 test('the agents pill opens the agent map, with a row for each subagent', { timeout: TIMEOUT }, async (t) => {
@@ -142,7 +148,7 @@ test('the agents pill opens the agent map, with a row for each subagent', { time
   await app.find({ name: 'Agent map' });
 
   // Then
-  Screenshots.check({ 'agents-map': await app.screenshot() });
+  Screenshots.check({ 'agents-map': await app.screenshot({ crops: [{ component: 'claude-input/components/agent-map', name: 'two-subagents', of: [DIALOG] }] }) });
 });
 
 test("a subagent's row opens its card over the agent map", { timeout: TIMEOUT }, async (t) => {
@@ -155,7 +161,7 @@ test("a subagent's row opens its card over the agent map", { timeout: TIMEOUT },
   await app.find({ name: 'Open transcript' });
 
   // Then
-  Screenshots.check({ 'agents-card': await app.screenshot() });
+  Screenshots.check({ 'agents-card': await app.screenshot({ crops: [{ component: 'claude-input/components/agent-map', name: 'agent-card-finished', of: [TOP_DIALOG] }] }) });
 });
 
 test("the session's row opens its card over the agent map, with how many subagents are in each state", { timeout: TIMEOUT }, async (t) => {
@@ -168,7 +174,7 @@ test("the session's row opens its card over the agent map, with how many subagen
   await app.find({ name: '2 finished' });
 
   // Then
-  Screenshots.check({ 'agents-session-card': await app.screenshot() });
+  Screenshots.check({ 'agents-session-card': await app.screenshot({ crops: [{ component: 'claude-input/components/agent-map', name: 'session-card', of: [TOP_DIALOG] }] }) });
 });
 
 test("Open transcript shows a subagent's steps, as the conversation draws them", { timeout: TIMEOUT }, async (t) => {
@@ -181,7 +187,7 @@ test("Open transcript shows a subagent's steps, as the conversation draws them",
   await app.click({ name: 'Open transcript' });
 
   // Then
-  Screenshots.check({ 'agents-transcript': await app.screenshot() });
+  Screenshots.check({ 'agents-transcript': await app.screenshot({ crops: [{ component: 'claude-input/components/agent-map', name: 'agent-card-transcript', of: [TOP_DIALOG] }] }) });
 });
 
 test("the back arrow on a subagent's card goes back to the agent map", { timeout: TIMEOUT }, async (t) => {

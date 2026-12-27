@@ -7,7 +7,6 @@ import { ProjectFolders } from '@/components/project-folder-field/lib/projectFol
 import { ProjectAdvancedSection } from '@/components/project-advanced-section/ProjectAdvancedSection';
 import { LimitDraft } from '@/components/project-advanced-section/lib/limitDraft';
 import type { Host, NewHost, NewProject } from '@/lib/bridge';
-import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
 import { AddHostStep } from './components/AddHostStep';
 import { HostKindList } from './components/host-kind-list/HostKindList';
 import type { NewProjectStep } from './lib/new-project-steps/newProjectStep';
@@ -36,12 +35,10 @@ const STEP_FADING_IN = 'flex min-h-0 flex-col animate-in fade-in-0 duration-150 
 // asks which kind to add (HostKindList), a container or an SSH host, either of which goes
 // straight on to setting it up at the address you give, as the user asked (AddHostStep). Once
 // that has reached the host and added it, it's picked, and the step goes on to the project
-// there. Picking a machine goes on to the project's name and the folder it's in. While there's nowhere to run it but the local machine, as no host
-// has been added and Containers and hosts is off (see FeaturesInDevelopment.HOSTS), it opens
-// straight on the name and folder, as it asks nothing
-// of the machine. It opens on the name on the host whose ID is initialHostId when it opens
-// from that host's row. As the Hosts page opens it, it starts on which kind of host to add,
-// or on the local machine's project (toAddHost, onLocalMachine), with no step before it to go back to.
+// there. Picking a machine goes on to the project's name and the folder it's in. It opens on
+// the name on the host whose ID is initialHostId when it opens from that host's row. As the
+// Hosts page opens it, it starts on which kind of host to add, or on the local machine's
+// project (toAddHost, onLocalMachine), with no step before it to go back to.
 //
 // The folder is its Folder field (ProjectFolderField), as Project settings has it: on the
 // local machine, typed in or picked with Browse…, which, while the name is empty, names the
@@ -90,11 +87,6 @@ interface NewProjectDialogProps {
 }
 
 export function NewProjectDialog({ open, hosts, initialHostId, toAddHost = false, onLocalMachine = false, focusOnHostAdded, onOpenChange, onCreate, onAddHost }: NewProjectDialogProps) {
-  const features = FeaturesInDevelopment.useFeaturesInDevelopment();
-  const canAddHost = features.isOn(FeaturesInDevelopment.HOSTS.id);
-  // Whether it asks where the project's sessions run: while there's anywhere to run them
-  // but the local machine.
-  const asksWhere = hosts.length > 0 || canAddHost;
   const [step, setStep] = useState<NewProjectStep>(NewProjectSteps.PROJECT);
   // Whether it has gone on from the step it opened on, which then fades in.
   const [stepped, setStepped] = useState(false);
@@ -132,8 +124,8 @@ export function NewProjectDialog({ open, hosts, initialHostId, toAddHost = false
   useLayoutEffect(() => {
     if (!open) return;
     const initialStep = toAddHost ? NewProjectSteps.KIND : onLocalMachine ? NewProjectSteps.PROJECT : undefined;
-    setStep(initialStep ?? (initialHostId === undefined && asksWhere ? NewProjectSteps.MACHINE : NewProjectSteps.PROJECT));
-    setStepsBefore(initialStep === undefined && initialHostId !== undefined && asksWhere ? [NewProjectSteps.MACHINE] : []);
+    setStep(initialStep ?? (initialHostId === undefined ? NewProjectSteps.MACHINE : NewProjectSteps.PROJECT));
+    setStepsBefore(initialStep === undefined && initialHostId !== undefined ? [NewProjectSteps.MACHINE] : []);
     setStepped(false);
     setHostId(initialHostId);
     setName('');
@@ -309,7 +301,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, toAddHost = false
     >
       {(step === NewProjectSteps.MACHINE || step === NewProjectSteps.KIND) && (
         <div key={step.key} className={stepLook}>
-          {step === NewProjectSteps.MACHINE && <MachineList hosts={hosts} canAddHost={canAddHost} firstRef={firstMachineRef} onPick={handlePick} onAddHost={handleAddHost} />}
+          {step === NewProjectSteps.MACHINE && <MachineList hosts={hosts} firstRef={firstMachineRef} onPick={handlePick} onAddHost={handleAddHost} />}
           {step === NewProjectSteps.KIND && <HostKindList firstRef={firstKindRef} onAddContainer={handleAddContainer} onAddSshHost={handleAddSshHost} />}
           <div className="flex shrink-0 items-center justify-end gap-2 p-4 pt-3">
             <button type="button" onClick={close} className={DIALOG_BUTTONS.secondary}>
