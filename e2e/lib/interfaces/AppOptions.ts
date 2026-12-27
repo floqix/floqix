@@ -19,6 +19,9 @@ import type { TurnLine } from './TurnLine.ts';
 //   (see ../../remote-hosts/CLAUDE.md).
 // - path: the app's PATH, in place of the tests' own without claude, such as one where Docker
 //   isn't installed.
+// - framesPerSecond: how many frames the app draws a second, in place of 60, as on a machine
+//   that's slow to draw (see "Writing a test" in ../../CLAUDE.md). Not for one whose window is
+//   shown.
 export interface AppOptions {
   claude?: TurnLine[][];
   summingClaude?: boolean;
@@ -29,4 +32,5 @@ export interface AppOptions {
   hostServer?: object;
   shown?: boolean;
   path?: string;
+  framesPerSecond?: number;
 }
