@@ -87,7 +87,7 @@ export class BusEventReadings {
       // It asks for 100 more than it lists, so those are there at once when you ask.
       const limit = (Math.ceil(this.wanted / BusEventReadings.STEP) + 1) * BusEventReadings.STEP;
       try {
-        const reading = await this.readEvents(limit, this.view.reading?.revision);
+        const { reading } = await this.readEvents(limit, this.view.reading?.revision);
         if (open) this.take(reading);
       } catch (error) {
         if (open) this.change({ failure: `Couldn't read the events: ${error instanceof Error ? error.message : String(error)}` });
@@ -101,8 +101,8 @@ export class BusEventReadings {
     };
   }
 
-  // The main process has answered, with null when nothing has changed.
-  private take(reading: BusEventsReading | null) {
+  // The main process has answered, without a reading when nothing has changed.
+  private take(reading?: BusEventsReading) {
     if (this.view.failure !== undefined) this.change({ failure: undefined });
     if (!reading) return;
     const oldest = this.view.listed.at(-1)?.id;
