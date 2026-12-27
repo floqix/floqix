@@ -12,7 +12,8 @@
 //   such as the latest release, is answered here. GitHub's latest release is
 //   E2E_LATEST_RELEASE, as GitHub's API gives one, in JSON, or when that's unset, none;
 //   the repository's releases are E2E_RELEASES, as GitHub's API lists them, in JSON, or
-//   when that's unset, none; anything else isn't there.
+//   when that's unset, none; the latest host server is E2E_HOST_SERVER, as floqix.com says
+//   it, in JSON, or when that's unset, none; anything else isn't there.
 // - The system clipboard: what the app copies is kept here rather than on yours.
 //
 // It's CommonJS, as --require loads it, and runs before Electron has set up its electron
@@ -38,6 +39,10 @@ const path: typeof import('node:path') = require('node:path');
 // it (see app/ui/src/lib/app-updates/appUpdates.main.ts).
 const LATEST_RELEASE = 'https://api.github.com/repos/floqix/floqix/releases/latest';
 const RELEASES = 'https://api.github.com/repos/floqix/floqix/releases?per_page=30';
+
+// Where floqix.com says which version of the host server is the latest, as the app asks it
+// (see app/ui/src/lib/latest-host-version/latestHostVersion.main.ts).
+const HOST_SERVER = 'https://floqix.com/host-server.json';
 
 // The time zone and the language the page works in.
 const TIME_ZONE = 'UTC';
@@ -76,15 +81,10 @@ function mockClipboard(clipboard: Clipboard) {
   if (clipboard.writeText !== writeText) console.error("Couldn't mock the clipboard, so what the app copies goes on the system's.");
 }
 
-// Answers whatever the app fetches from the internet: the repository's latest release
-// with release, and its releases with releases, when there are any, and anything else as
-// not there. It comes through here once Electron is ready, as protocol needs it to be,
-// which is before the app's first look for a release.
-function mockInternet(app: ElectronApp, protocol: Protocol, release: string | undefined, releases: string | undefined) {
-  const answers = new Map([
-    [LATEST_RELEASE, release],
-    [RELEASES, releases],
-  ]);
+// Answers whatever the app fetches from the internet: each URL that answers has some JSON
+// for with that, and anything else as not there. It comes through here once Electron is
+// ready, as protocol needs it to be, which is before the app's first look for a release.
+function mockInternet(app: ElectronApp, protocol: Protocol, answers: Map<string, string | undefined>) {
   app.whenReady().then(() => {
     protocol.handle('https', (request) => {
       const answer = answers.get(request.url);
@@ -133,7 +133,12 @@ if ('type' in process && process.type === 'browser') {
     // As the electron module is, for the parts used here (see above).
     const { app, protocol, clipboard } = require('electron') as Electron;
     mockClipboard(clipboard);
-    mockInternet(app, protocol, process.env.E2E_LATEST_RELEASE, process.env.E2E_RELEASES);
+    const answers = new Map([
+      [LATEST_RELEASE, process.env.E2E_LATEST_RELEASE],
+      [RELEASES, process.env.E2E_RELEASES],
+      [HOST_SERVER, process.env.E2E_HOST_SERVER],
+    ]);
+    mockInternet(app, protocol, answers);
     pinPageClockAndPlace(app, offset);
   });
 }

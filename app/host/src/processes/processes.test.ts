@@ -876,7 +876,7 @@ test('numbers the events of a process from 1 when its name is used again', async
   assert.equal(again.events[0].seq, 1);
 });
 
-test('ends every process as the server stops, and records how', async (t) => {
+test('ends every process as the server stops, and records that they ended with it', async (t) => {
   // Given
   const { processes } = mockClaudeProcesses(t);
   const one = new RecordingListener();
@@ -892,8 +892,8 @@ test('ends every process as the server stops, and records how', async (t) => {
 
   // Then
   const expected = [
-    { process: 'one', running: false, exit: { code: null, signal: 'SIGTERM' } },
-    { process: 'two', running: false, exit: { code: null, signal: 'SIGTERM' } },
+    { process: 'one', running: false, exit: { code: null, signal: 'SIGTERM', lost: true } },
+    { process: 'two', running: false, exit: { code: null, signal: 'SIGTERM', lost: true } },
   ];
   assert.deepEqual(ends, expected);
 });

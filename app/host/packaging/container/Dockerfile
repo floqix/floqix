@@ -1,5 +1,5 @@
 # The container that runs on a host, the machine that a project's sessions run on:
-# Debian, with git, and the host server, which runs claude for the app and keeps it
+# Debian, with git, the GitHub CLI, and the host server, which runs claude for the app and keeps it
 # running while the app is away. As the user asked, Claude Code itself isn't in the image:
 # the app has the host server install it in the container, with Anthropic's own installer,
 # before it signs Claude in (see "Installing Claude Code" in app/host/CLAUDE.md, which also says
@@ -19,6 +19,16 @@ FROM debian:trixie-slim
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl git libatomic1 openssh-server sudo tini zstd \
     && rm -f /etc/ssh/ssh_host_* \
+    && rm -rf /var/lib/apt/lists/*
+
+# The GitHub CLI, gh, for Claude to open pull requests and sign in to GitHub with. It comes
+# from GitHub's own package repository rather than Debian's, whose gh is too old to sign in
+# (its device sign-in fails with slow_down), and the repository stays listed, so
+# apt-get upgrade in the container brings the latest gh too.
+RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /usr/share/keyrings/githubcli-archive-keyring.gpg \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" > /etc/apt/sources.list.d/github-cli.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends gh \
     && rm -rf /var/lib/apt/lists/*
 
 # Node, which runs the host server: the program alone, from Docker's official Node image

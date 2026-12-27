@@ -2,6 +2,7 @@
 // host differ: what Setup, which sets up either, asks of it. In a container, Docker runs it
 // (ContainerSetup, in container/), and on an SSH host, systemd does (SshHostSetup, in
 // ssh-host/).
+import { SetupProblem } from '../setupProblem.ts';
 import type { AuthorizeResult } from './AuthorizeResult.ts';
 
 export abstract class HostServerSetup {
@@ -18,4 +19,10 @@ export abstract class HostServerSetup {
 
   // The port of this host that the SSH server is on, once it has started.
   abstract port(): Promise<number>;
+
+  // What to do when port is already in use on this host. The other port goes in the app, which
+  // looks for the host server on the one it has there.
+  static portInUse(port: number) {
+    return new SetupProblem(`Port ${port} is already in use on this host. Enter another port in the app, then run the command it shows.`);
+  }
 }
