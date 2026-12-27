@@ -10,11 +10,9 @@
 // several picks joined with ", ", or what you typed; or with response, a reply of your own
 // in place of answering them, which Claude reads as "The user responded: ...". It reports
 // the same beside the call's result (its tool_use_result).
-import type { AskedQuestion, QuestionOption, QuestionsAnswer, ToolStep } from '../../../lib/bridge.ts';
+import type { AskedQuestion, QuestionOption } from '../../../lib/bridge.ts';
 import type { ToolUseResult } from '../../../lib/claude-client/interfaces/ToolUseResult.main.ts';
-
-// Your answer to Claude's questions, as the page gives it (see QuestionsAnswer).
-export type QuestionsReply = Pick<QuestionsAnswer, 'answers' | 'reply'>;
+import type { QuestionsReply } from './interfaces/QuestionsReply.main.ts';
 
 export class AskedQuestions {
   // The tool that asks you questions.
@@ -58,8 +56,8 @@ export class AskedQuestions {
   // Your answers as claude reports them beside the call's result (details): what you
   // picked or typed for each question, by its text (answers), and the reply you wrote in
   // place of answering them (reply), when you did.
-  static answered(details?: ToolUseResult): Pick<ToolStep, 'answers' | 'reply'> {
-    const answered: Pick<ToolStep, 'answers' | 'reply'> = {};
+  static answered(details?: ToolUseResult): QuestionsReply {
+    const answered: QuestionsReply = {};
     const answers = details?.answers;
     if (answers && typeof answers === 'object' && !Array.isArray(answers)) {
       const kept = Object.entries(answers).flatMap(([question, answer]) => {

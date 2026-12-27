@@ -94,7 +94,7 @@ export class ClaudeStart {
   // the folders it may read without asking and the rest that depends on the local machine's
   // files (see localArgs), and one on a host without it (see hostArgs).
   private args() {
-    const { host, permissionMode, pick, sessionId, forkFrom, appServer } = this.options;
+    const { host, permissionMode, pick, appServer } = this.options;
     return [
       ...ClaudeClient.ARGS,
       '--replay-user-messages',
@@ -104,7 +104,7 @@ export class ClaudeStart {
       '--permission-prompt-tool', 'stdio',
       ...appServer.args(),
       ...(host ? this.hostArgs() : this.localArgs()),
-      ...ClaudeSession.args(sessionId, forkFrom),
+      ...ClaudeSession.args(this.options),
     ];
   }
 

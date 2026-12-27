@@ -2,7 +2,6 @@
 // Electron: finds out what Claude would have in a session that works on a task, for the
 // task's page (see TaskEditor), from a claude started only to say (see OneOffClaude), in
 // the folder of the task's project.
-import type { TaskCustomizations } from '../../../../../lib/bridge.ts';
 import type { ClaudeCli } from '../../../../../lib/claude-cli/claudeCli.main.ts';
 import type { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
 import { OneOffClaude } from '../../../../../lib/oneOffClaude.main.ts';
@@ -17,7 +16,7 @@ export class CustomizationsLookup {
     return answer;
   }
 
-  private static async ask(claude: ClaudeClient): Promise<TaskCustomizations | undefined> {
+  private static async ask(claude: ClaudeClient) {
     // Asked together, as claude answers them all at once, once it has started. It names its
     // MCP servers without waiting for them to connect.
     const [start, settings, mcpServers] = await Promise.all([claude.initializationResult(), claude.settings(), claude.mcpServerStatus()]);

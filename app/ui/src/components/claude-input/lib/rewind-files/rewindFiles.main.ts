@@ -13,7 +13,7 @@ import { RewindPreview } from './rewindPreview.main.ts';
 // Where in a conversation to restore the files to: how they were when claude took in the
 // message with the ID messageId, in the session sessionId, which works in the folder cwd, or
 // without one, where the app started. The IDs come from the page.
-type RewindPoint = { sessionId: string; messageId: string; cwd: string | undefined };
+type RewindPoint = { sessionId: string; messageId: string; cwd?: string };
 
 export class RewindFiles {
   // How long claude has to answer before it times out: it answers in a second or two,
@@ -28,7 +28,7 @@ export class RewindFiles {
 
   // Restores the files Claude changed to how they were at point, and resolves with why it
   // couldn't, or undefined once it has.
-  static async restore(point: RewindPoint): Promise<string | undefined> {
+  static async restore(point: RewindPoint) {
     return (await RewindFiles.rewind(point, false)).error;
   }
 

@@ -12,7 +12,7 @@ import type { ToolUseResult } from '../../../../../../lib/claude-client/interfac
 
 // A message of Claude's with these blocks, from the subagent started by the call with
 // the ID parent when there is one. Each has an ID of its own, as claude gives each.
-function assistant(content: ContentBlock[], parent: string | null = null): StreamMessage {
+function assistant(content: ContentBlock[], parent?: string): StreamMessage {
   return { type: 'assistant', uuid: crypto.randomUUID(), parent_tool_use_id: parent, message: { content } };
 }
 
@@ -24,8 +24,8 @@ function call(id: string, name: string, input: Record<string, unknown>): Content
 // What came of the call with this ID, as claude reports it.
 function result(
   id: string,
-  content: string | ContentBlock[],
-  { parent = null, isError = false, details }: { parent?: string | null; isError?: boolean; details?: ToolUseResult } = {},
+  content: Extract<ContentBlock, { type: 'tool_result' }>['content'],
+  { parent, isError = false, details }: { parent?: string; isError?: boolean; details?: ToolUseResult } = {},
 ): StreamMessage {
   return {
     type: 'user',

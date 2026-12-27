@@ -15,19 +15,19 @@ export class HostClaudeRecorder {
   private readonly tabId: number;
   private readonly cli: ClaudeCli;
   private readonly records: () => HostClaudeRecords;
-  private readonly currentRecord: () => HostClaudeRecord | undefined;
+  private readonly currentRecords: () => HostClaudeRecord[];
   // Writes the record once WAIT_MS has passed since claude changed.
   private timer?: NodeJS.Timeout;
   private ended = false;
 
   // For the claude cli of the tab with the ID tabId. records gives the records the app
-  // keeps, and currentRecord what it keeps of claude as it is now, or undefined while claude
-  // has nothing to do.
-  constructor(tabId: number, cli: ClaudeCli, records: () => HostClaudeRecords, currentRecord: () => HostClaudeRecord | undefined) {
+  // keeps, and currentRecords what it keeps of claude as it is now: its record, or none
+  // while claude has nothing to do.
+  constructor(tabId: number, cli: ClaudeCli, records: () => HostClaudeRecords, currentRecords: () => HostClaudeRecord[]) {
     this.tabId = tabId;
     this.cli = cli;
     this.records = records;
-    this.currentRecord = currentRecord;
+    this.currentRecords = currentRecords;
   }
 
   // Has the record written soon, as something of claude has changed.
@@ -41,7 +41,7 @@ export class HostClaudeRecorder {
   recordNow() {
     this.cancelTimer();
     if (this.ended || !this.cli.canOutliveApp()) return;
-    const record = this.currentRecord();
+    const [record] = this.currentRecords();
     this.cli.setOutlivesApp(record !== undefined);
     if (record) this.records().keep(record);
     else this.records().forget(this.tabId);

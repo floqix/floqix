@@ -8,7 +8,7 @@ import type { ToolPermission } from '../../../../../lib/app-mcp-server/interface
 import type { PermissionDecision, PermissionRequest } from '../../../../../lib/bridge.ts';
 import type { KeptGrants } from '../../interfaces/KeptGrants.main.ts';
 import type { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
-import type { QuestionsReply } from '../../askedQuestions.main.ts';
+import type { QuestionsReply } from '../../interfaces/QuestionsReply.main.ts';
 import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import type { HostClient } from '../../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { ToolKinds } from '../toolKinds.main.ts';

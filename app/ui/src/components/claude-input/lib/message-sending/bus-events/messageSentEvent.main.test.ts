@@ -9,8 +9,6 @@ const MESSAGE = {
   content: 'Water the beds',
   permissionMode: 'auto',
   pick: { model: null, effort: null },
-  sessionId: null,
-  forkFrom: null,
   cwd: '/workspace/garden',
 } as const;
 

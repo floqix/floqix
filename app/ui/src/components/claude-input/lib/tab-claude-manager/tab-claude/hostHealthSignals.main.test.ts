@@ -2,7 +2,9 @@
 // (hostHealthSignals.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HostHealthSignals, type SignalledMonitor, type SignalledSignIn } from './hostHealthSignals.main.ts';
+import { HostHealthSignals } from './hostHealthSignals.main.ts';
+import type { SignalledMonitor } from './interfaces/SignalledMonitor.main.ts';
+import type { SignalledSignIn } from './interfaces/SignalledSignIn.main.ts';
 
 // What watches a host, which records what it's told rather than act on it.
 class RecordingMonitor implements SignalledMonitor {
@@ -240,7 +242,7 @@ test('a claude that has exited by itself has the host checked', () => {
 
 test("nothing fails where the app doesn't watch the host", () => {
   // Given
-  const signals = new HostHealthSignals(() => undefined, () => undefined);
+  const signals = new HostHealthSignals(() => HostHealthSignals.UNWATCHED, () => HostHealthSignals.NO_SIGN_IN);
 
   // When
   const fail = () => signals.turnEnded(true);

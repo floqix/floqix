@@ -65,7 +65,7 @@ export class ChatRuns {
   // ID tabId) is saved with it, under its ID (answerId): the run forgets it then, and the
   // answers before it, which the page had first, including any it left out of the
   // conversation. A finished run is forgotten once its last answer is saved.
-  static forgetSaved(tabId: number, chat: Chat | null) {
+  static forgetSaved(tabId: number, chat?: Chat) {
     const saved = new Set((chat?.messages ?? []).flatMap((message) => message?.answerId ?? []));
     for (const run of ChatRuns.of(tabId)) {
       if (run.forgetSaved(saved)) ChatRuns.runs.delete(run.id);

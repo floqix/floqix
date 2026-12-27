@@ -6,7 +6,13 @@ export class EditedText {
   // text with each of edits made to what the one before it left, or undefined when one can't be, as
   // the text doesn't hold what it replaces.
   static of(text: string, edits: unknown[]) {
-    return edits.reduce<string | undefined>((edited, edit) => (edited === undefined ? undefined : EditedText.withEdit(edited, edit)), text);
+    let edited = text;
+    for (const edit of edits) {
+      const next = EditedText.withEdit(edited, edit);
+      if (next === undefined) return undefined;
+      edited = next;
+    }
+    return edited;
   }
 
   // text with edit made: what it says to replace (old_string), with what comes in its place

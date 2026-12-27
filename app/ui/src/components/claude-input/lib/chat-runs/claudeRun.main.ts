@@ -8,7 +8,7 @@
 // workedOnBy). A stop before that holds: the message then never goes to claude (see isStopping).
 import type { Answer, AnswerContent, PermissionDecision, PermissionRequest, Step } from '../../../../lib/bridge.ts';
 import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
-import type { QuestionsReply } from '../askedQuestions.main.ts';
+import type { QuestionsReply } from '../interfaces/QuestionsReply.main.ts';
 import type { ChatPage } from '../chat-page/chatPage.main.ts';
 import type { KeptRun } from '../interfaces/KeptRun.main.ts';
 import type { RunningClaude } from '../interfaces/RunningClaude.main.ts';
@@ -35,7 +35,7 @@ export class ClaudeRun {
   // The claude that works on it, while one does, and while it waits its turn, what takes it out
   // of the line.
   private claude?: RunningClaude;
-  private drop: (() => void) | undefined;
+  private drop?: () => void;
 
   // A run with the ID id, for the chat in page: one that claude hasn't started on yet, or the
   // one it worked on when the app last quit, as it was kept (kept).

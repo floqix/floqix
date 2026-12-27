@@ -134,12 +134,15 @@ export class PermissionRequests {
   // path, or else what the tool was called with. Its first StepPayloads.MAX_PAYLOAD
   // characters.
   private static subjectOf(ask: ToolPermissionAsk, tool: string) {
+    return PermissionRequests.wholeSubjectOf(ask, tool)?.slice(0, StepPayloads.MAX_PAYLOAD);
+  }
+
+  // What a call other than a write is about (see subjectOf), all of it.
+  private static wholeSubjectOf(ask: ToolPermissionAsk, tool: string) {
     const input = ask.input ?? {};
-    let subject: string | undefined;
-    if (ToolKinds.of(tool) === 'command' && typeof input.command === 'string') subject = input.command;
-    else if (typeof input.plan === 'string') subject = input.plan;
-    else subject = AskText.plain(ask.description) ?? (Object.keys(input).length > 0 ? JSON.stringify(input, null, 2) : undefined);
-    return subject?.slice(0, StepPayloads.MAX_PAYLOAD);
+    if (ToolKinds.of(tool) === 'command' && typeof input.command === 'string') return input.command;
+    if (typeof input.plan === 'string') return input.plan;
+    return AskText.plain(ask.description) ?? (Object.keys(input).length > 0 ? JSON.stringify(input, null, 2) : undefined);
   }
 
   // The permission mode that claude's changes (updates) switch Claude to, when the text

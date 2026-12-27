@@ -1,12 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no Electron:
 // what the files that a session's Claude names hold now, on the machine Claude works on. On the
 // local machine the app reads them itself (see TextFiles), and on a host its host server does.
-import { TextFiles, type TextFile } from '../../../../../../../../host/src/textFiles.ts';
+import { TextFiles } from '../../../../../../../../host/src/textFiles.ts';
 import type { HostClient } from '../../../../../../lib/host-clients/host-client/hostClient.main.ts';
-
-// What a file holds, or why that can't be said: as TextFiles gives it, or on a host, as
-// HostClient.readTextFile does.
-export type SessionFile = TextFile | { unavailable: 'outdated' | 'offline'; text?: undefined };
+import type { SessionFile } from './SessionFile.main.ts';
 
 export class SessionFiles {
   // How long a file is waited for, in ms, as Claude waits on you until it has been read: a host may

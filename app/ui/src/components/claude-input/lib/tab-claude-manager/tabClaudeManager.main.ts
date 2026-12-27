@@ -11,7 +11,6 @@
 // text box offers (commandsOf), and of a session on a task that has none yet (customizationsForTask).
 import path from 'node:path';
 import { app } from 'electron';
-import type { TaskCustomizations } from '../../../../lib/bridge.ts';
 import { AllSessions } from '../../../../lib/allSessions.main.ts';
 import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
@@ -156,7 +155,7 @@ export class TabClaudeManager {
   // TaskEditor), working in the folder cwd, on host when the task's project is on one, with no
   // skills installed in the session, as a new one has none (see TaskCustomizations). undefined
   // when claude couldn't say.
-  static customizationsForTask(cwd?: string, host?: HostClient): Promise<TaskCustomizations | undefined> {
+  static customizationsForTask(cwd?: string, host?: HostClient) {
     return CustomizationsLookup.read(ClaudeStart.startForLookup('task-skills', TabClaudeManager.taskSkillsFolder(), cwd, host));
   }
 
@@ -172,7 +171,7 @@ export class TabClaudeManager {
   private static takeUp(record: HostClaudeRecord, page: ChatPage, host: HostClient) {
     const { tabId, cwd, pick, session, grants } = record;
     SessionPermissions.takeUp(tabId, grants);
-    const options: ClaudeOptions = { cwd, host, permissionMode: 'manual', pick, sessionId: session ?? null, forkFrom: null };
+    const options: ClaudeOptions = { cwd, host, permissionMode: 'manual', pick, sessionId: session };
     TabClaudeManager.claudes.set(tabId, new TabClaude(page, options, { ...TabClaudeManager.setupOf(tabId), left: record }));
   }
 

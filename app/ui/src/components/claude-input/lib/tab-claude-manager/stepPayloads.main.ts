@@ -16,7 +16,7 @@ export class StepPayloads {
   // placeholder that says it wasn't kept and how big it was ({ cut: true, size }). An
   // input's placeholder keeps its short text fields, such as a file's path or a search's
   // pattern, so the chat can still name the step.
-  static of<T>(value: T): T | CutPayload {
+  static of<T>(value: T) {
     const size = typeof value === 'string' ? value.length : (JSON.stringify(value) ?? '').length;
     if (size <= StepPayloads.MAX_PAYLOAD) return value;
     const kept: Record<string, string> = {};
@@ -25,12 +25,13 @@ export class StepPayloads {
         if (typeof field === 'string' && field.length <= 300) kept[key] = field;
       }
     }
-    return { ...kept, cut: true, size };
+    const cut: CutPayload = { ...kept, cut: true, size };
+    return cut;
   }
 
   // The text of a tool's result, which claude gives as a string or as blocks of text and
   // images.
-  static resultText(content?: string | ContentBlock[]) {
+  static resultText(content: Extract<ContentBlock, { type: 'tool_result' }>['content']) {
     if (typeof content === 'string') return content;
     if (!Array.isArray(content)) return '';
     return content.map((block) => (block.type === 'text' ? block.text : block.type === 'image' ? '[image]' : '')).join('\n');

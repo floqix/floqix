@@ -2,12 +2,9 @@
 // level that the claude a chat works with (see TabClaude in tabClaude.main.ts) works with
 // now, and switching it, as it runs, to those each message goes with.
 import type { ModelPick, PermissionMode } from '../../../../../lib/bridge.ts';
-import type { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
-import type { HostClient } from '../../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { ModelSettings } from '../../model-settings/modelSettings.main.ts';
-
-// What the switcher has claude do.
-type SwitchableClaude = Pick<ClaudeClient, 'setPermissionMode' | 'setModel' | 'applyFlagSettings' | 'settings'>;
+import type { RootCheckedHost } from './interfaces/RootCheckedHost.main.ts';
+import type { SwitchableClaude } from './interfaces/SwitchableClaude.main.ts';
 
 export class SettingsSwitcher {
   // What the chat is told of a message that goes in Bypass Permissions, which claude
@@ -15,7 +12,7 @@ export class SettingsSwitcher {
   private static readonly NO_BYPASS_AS_ROOT = "Claude Code doesn't allow Bypass Permissions as root, which it runs as on this host. Pick another permission mode, then send the message again.";
 
   private readonly claude: SwitchableClaude;
-  private readonly host: Pick<HostClient, 'runsAsRoot'> | undefined;
+  private readonly host?: RootCheckedHost;
   // The permission mode as claude names it (see claudeMode), as it last said.
   private currentMode: string;
   // The model and effort level, as picked for the chat's messages, each null while it's left
@@ -24,7 +21,7 @@ export class SettingsSwitcher {
 
   // For claude, on host or on the local machine, which starts in the permission mode mode, as
   // claude names it, with the model and effort level picked (pick).
-  constructor(claude: SwitchableClaude, mode: string, pick: ModelPick, host?: Pick<HostClient, 'runsAsRoot'>) {
+  constructor(claude: SwitchableClaude, mode: string, pick: ModelPick, host?: RootCheckedHost) {
     this.claude = claude;
     this.host = host;
     this.currentMode = mode;
@@ -74,14 +71,14 @@ export class SettingsSwitcher {
   // works with now, and resolves with why it couldn't, if it couldn't, such as for a model
   // claude doesn't offer. Neither takes a call to the model.
   async switchPick(pick: ModelPick) {
-    const problem = pick.model === this.currentPick.model ? undefined : await this.switchModel(pick.model);
+    const problem = pick.model === this.currentPick.model ? undefined : await this.switchModel(pick);
     if (problem || pick.effort === this.currentPick.effort) return problem;
-    return this.switchEffort(pick.effort);
+    return this.switchEffort(pick);
   }
 
-  // Switches claude to the model picked (model), or, when it's null, back to the one a chat
-  // that has picked none works with.
-  private async switchModel(model: string | null) {
+  // Switches claude to the model picked (pick.model), or, when it's null, back to the one a
+  // chat that has picked none works with.
+  private async switchModel({ model }: ModelPick) {
     const name = model ?? (await ModelSettings.unpickedModel(this.claude));
     const problem = await this.claude.setModel(name);
     if (problem) return `Claude couldn't switch to ${model ?? 'the default model'}: ${problem}`;
@@ -89,10 +86,10 @@ export class SettingsSwitcher {
     return undefined;
   }
 
-  // Switches claude to the effort level picked (effort), or, when it's null, back to the
-  // one Claude Code's settings give, as a level picked in a session does, which claude
+  // Switches claude to the effort level picked (pick.effort), or, when it's null, back to
+  // the one Claude Code's settings give, as a level picked in a session does, which claude
   // keeps apart from its settings files.
-  private async switchEffort(effort: string | null) {
+  private async switchEffort({ effort }: ModelPick) {
     const problem = await this.claude.applyFlagSettings({ effortLevel: effort });
     if (problem) return `Claude couldn't switch effort levels: ${problem}`;
     this.currentPick = { ...this.currentPick, effort };
