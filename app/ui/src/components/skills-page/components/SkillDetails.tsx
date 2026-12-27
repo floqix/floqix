@@ -1,6 +1,7 @@
 import { Folder, Trash } from '@mynaui/icons-react';
 import { SidePanel, SidePanelSection } from '@/components/common/SidePanel';
 import type { Host, Project, Skill } from '@/lib/bridge';
+import { SkillScopes } from '@/components/skills-page/lib/skill-scope/skillScopes';
 import { UnavailableRemoveButton } from '@/components/skills-page/components/UnavailableRemoveButton';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 
@@ -14,10 +15,7 @@ function whereClaudeUsesIt(skill: Skill, project: SkillDetailsProps['project']) 
     const where = project.host ? ` on ${project.host.linux ? 'the host' : 'the container'} ${project.host.name}` : '';
     return `Claude loads it in every session in ${project.project.name}${where}, from that project's .claude/skills. It's part of the project, so whoever works on it has it too.`;
   }
-  if (skill.scope === 'system') return 'Claude loads it in every session, as it comes with Floqix.';
-  if (skill.scope === 'personal') return "Claude loads it in every session, as it's in your personal skills.";
-  if (skill.scope === 'project') return `Claude loads it in sessions in ${skill.place}, from that project's .claude/skills.`;
-  return 'Claude loads it in each session you install it in, from the + menu under the text box.';
+  return SkillScopes.of(skill.scope).whereClaudeLoadsIt(skill);
 }
 
 // The details of the skill picked in the Skills page's list, in a side panel beside it

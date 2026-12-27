@@ -20,8 +20,6 @@ import type { CommitArtifact } from './interfaces/CommitArtifact.ts';
 import type { PullRequestArtifact } from './interfaces/PullRequestArtifact.ts';
 import type { PreviewArtifact } from './interfaces/PreviewArtifact.ts';
 import type { ErrorMessage } from './interfaces/ErrorMessage.ts';
-import type { McpServer } from './interfaces/McpServer.ts';
-import type { Plugin } from './interfaces/Plugin.ts';
 import type { PermissionRequest } from './interfaces/PermissionRequest.ts';
 import type { StoppedMessage } from './interfaces/StoppedMessage.ts';
 import type { Tab } from './interfaces/Tab.ts';
@@ -398,13 +396,6 @@ export type SignInWay = 'browser' | 'code';
 // Ssh.publicKey), or what kept it from being made.
 export type AppKeyResult = { key: string; error?: undefined } | { error: string; key?: undefined };
 
-// Where a skill's folder is, which says where Claude loads it (see skillFolders.main.ts):
-// your personal skills, which Claude loads in every session; a project's .claude/skills,
-// which it loads in sessions in that project; any other folder, which it doesn't load
-// skills from; or the app's own plugin, whose skills, its system skills, come with the
-// app and are in every session (see AppPlugin in appPlugin.main.ts).
-export type SkillScope = 'personal' | 'project' | 'other' | 'system';
-
 export type { Skill } from './interfaces/Skill.ts';
 export type { FoundSkill } from './interfaces/FoundSkill.ts';
 export type { SkillSearch } from './interfaces/SkillSearch.ts';
@@ -418,36 +409,9 @@ export type { TaskCustomizations } from './interfaces/TaskCustomizations.ts';
 
 // ---- MCP servers, on the Skills page (see skills-page/lib/claude-mcp/) ----------
 
-// Whether Claude Code connects to an MCP server, as claude last said: connected; waiting
-// for you to sign in; failed; still connecting when the app stopped waiting for it; or
-// disabled in Claude Code's settings. Or, for one removed on the Skills page that Claude
-// Code's settings now block, such as a claude.ai connector, removed (see McpServerRemoval
-// in skills-page/lib/claude-mcp/real-claude-mcp/mcp-server-removal/).
-export type McpServerStatus = 'connected' | 'needs-sign-in' | 'failed' | 'connecting' | 'disabled' | 'removed';
-
-// Which of Claude Code's settings an MCP server of yours is in, as claude mcp remove takes
-// it (its --scope): your own, for every folder (user); yours for one folder (local); or
-// that folder's .mcp.json (project).
-export type McpConfigScope = 'user' | 'local' | 'project';
-
-// Where an MCP server comes from, which says where Claude has it: Claude Code's user,
-// local or project scope (see McpConfigScope); your claude.ai account, as a connector; a
-// plugin; your organization's managed settings; somewhere else; or the app itself, whose
-// servers, its system MCP servers, come with the app and are in every session (see
-// SystemMcpServers in skills-page/lib/systemMcpServers.main.ts).
-export type McpServerScope = 'user' | 'local' | 'project' | 'claude.ai' | 'plugin' | 'managed' | 'other' | 'system';
-
-// How Claude Code reaches an MCP server: a program it starts on the local machine
-// (stdio), a URL on the web (web), a connector on your claude.ai account
-// (claude.ai), or the app itself, which answers claude's messages for it (app).
-export type McpTransport = 'stdio' | 'web' | 'claude.ai' | 'app';
-
 export type { McpServer } from './interfaces/McpServer.ts';
 export type { McpTool } from './interfaces/McpTool.ts';
-
-// What asking claude for its MCP servers found: the servers, or why it couldn't say, in
-// a sentence, such as that Claude Code isn't installed.
-export type McpCheck = { servers: McpServer[]; problem?: undefined } | { problem: string; servers?: undefined };
+export type { McpCheck } from './interfaces/McpCheck.ts';
 
 // What came of removing an MCP server, or of putting a removed one back: nothing, once
 // it's done, or why it couldn't be, in a sentence.
@@ -455,19 +419,9 @@ export type McpServerChange = { problem?: string };
 
 // ---- Plugins, on the Skills page (see skills-page/lib/claude-plugins/) ------------
 
-// Which of Claude Code's settings install a plugin, as claude plugin enable, disable and
-// uninstall take it (their --scope): your own, for every folder (user); a folder's own,
-// shared with its repository (project), or yours for that folder alone (local), the folder
-// being your home folder, where the page asks claude; or your organization's managed
-// settings (managed), which Floqix can't change.
-export type PluginScope = 'user' | 'project' | 'local' | 'managed';
-
 export type { Plugin } from './interfaces/Plugin.ts';
 export type { PluginContents } from './interfaces/PluginContents.ts';
-
-// What asking claude for its plugins found: the plugins, or why it couldn't say, in a
-// sentence, such as that Claude Code isn't installed.
-export type PluginCheck = { plugins: Plugin[]; problem?: undefined } | { problem: string; plugins?: undefined };
+export type { PluginCheck } from './interfaces/PluginCheck.ts';
 
 // What came of enabling, disabling or uninstalling a plugin: nothing, once it's done, or
 // why it couldn't be, in a sentence.
