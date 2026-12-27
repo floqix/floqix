@@ -15,6 +15,6 @@ export class SlashCommandLookup {
   // claude couldn't say, as when it isn't installed or the host can't be reached in time.
   static async list(purpose: string, cwd: string | undefined, host: HostClient | undefined, skillsFolder: string): Promise<SlashCommand[] | undefined> {
     const { answer: start } = await OneOffClaude.ask(ClaudeStart.startForLookup(purpose, cwd, host, skillsFolder), (claude) => claude.initializationResult());
-    return start && SlashCommandReplies.commandsOf(start.commands);
+    return start && SlashCommandReplies.menuCommandsOf(start.commands);
   }
 }

@@ -1,7 +1,7 @@
 // Answers with the slash commands the mock claude has, as claude lists them as it
 // initializes, for the text box's menu to list (see SlashCommandLookup): some of Claude
-// Code's own, a skill, a plugin's skill, an MCP server's prompt, and the skills of the
-// project it works in.
+// Code's own, the task skill that comes with the app, a skill, a plugin's skill, an MCP
+// server's prompt, and the skills of the project it works in.
 import type { MockProject } from '../../mockProject.main.ts';
 import { ControlRequestHandler } from '../controlRequestHandler.main.ts';
 import type { ControlRequestInput } from '../controlRequestInput.main.ts';
@@ -10,6 +10,7 @@ import { ControlRequestOutput } from '../controlRequestOutput.main.ts';
 export class InitializeControlRequestHandler extends ControlRequestHandler {
   private static readonly COMMANDS = [
     { name: 'compact', description: 'Clear conversation history but keep a summary in context', argumentHint: '<optional custom summarization instructions>', builtin: true },
+    { name: 'floqix:task', description: '(floqix) Create, edit or delete tasks on your Tasks page.', argumentHint: '<what to do>', aliases: ['task'] },
     { name: 'context', description: 'Visualize current context usage as a colored grid', argumentHint: '', builtin: true },
     { name: 'usage', description: 'Show plan usage limits', argumentHint: '', aliases: ['cost', 'stats'], builtin: true },
     { name: 'model', description: 'Set the AI model for Claude Code', argumentHint: '<model>', builtin: true },
