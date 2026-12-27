@@ -258,6 +258,22 @@ test('the next turn opens in the permission mode the app switched to', async (t)
   assert.equal(cli.printed.at(-1)?.permissionMode, 'acceptEdits');
 });
 
+test('the model and effort level the app switches to are those it then says it applies, the model by its ID', async (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const cli = new RecordingMockClaudeCli();
+  cli.write(controlLine('model', { subtype: 'set_model', model: 'sonnet' }));
+  cli.write(controlLine('effort', { subtype: 'apply_flag_settings', settings: { effortLevel: 'low' } }));
+
+  // When
+  cli.write(controlLine('settings', { subtype: 'get_settings' }));
+  await settle();
+
+  // Then
+  const answer = { type: 'control_response', response: { subtype: 'success', request_id: 'settings', response: { sources: [], applied: { model: 'claude-sonnet-5-5', effort: 'low' } } } };
+  assert.deepEqual(cli.printed.map(withoutIds).at(-1), answer);
+});
+
 test('a stop ends the turn under way at once, opening it first if it had not', async (t) => {
   // Given
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
@@ -494,6 +510,24 @@ test("Claude is signed out from a turn on that says its sign-in doesn't work, as
 
   // Then
   assert.equal(account.isSignedIn(), false);
+});
+
+test('a turn that prints what /effort low printed switches it to low, as claude does once it has run it', async (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const ranCommand = { type: 'assistant', local_command_run: { command: 'effort', args: 'low' }, message: { role: 'assistant', content: [] }, parent_tool_use_id: null };
+  const turn: MockMessage[] = [{ at: 1800, line: JSON.stringify(ranCommand) }, ...saying('Set effort level to low', 1800)];
+  const cli = new RecordingMockClaudeCli([], { turns: [turn], outputs: {} });
+  cli.write(messageLine(FIRST, '/effort low'));
+  t.mock.timers.tick(2000);
+
+  // When
+  cli.write(controlLine('settings', { subtype: 'get_settings' }));
+  await settle();
+
+  // Then
+  const answer = { type: 'control_response', response: { subtype: 'success', request_id: 'settings', response: { sources: [], applied: { model: RecordedTurns.MODEL, effort: 'low' } } } };
+  assert.deepEqual(cli.printed.map(withoutIds).at(-1), answer);
 });
 
 // A turn that answers at 2000, then has the mock exit with code 1 at 3000, as claude

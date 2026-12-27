@@ -7,6 +7,7 @@ import type { ModelUsages } from './ModelUsages.main.ts';
 import type { ToolInput } from '../../interfaces/ToolInput.ts';
 import type { TaskUsage } from './TaskUsage.main.ts';
 import type { ToolResultBlock } from './ToolResultBlock.main.ts';
+import type { LocalCommandRun } from './LocalCommandRun.main.ts';
 
 // A block of a message's content: what Claude wrote, a summary of its thinking or a tool
 // call, in one of Claude's messages, and a tool's result, in one claude sends back to it.
@@ -44,7 +45,9 @@ export type ContentBlock =
 //   tool's result, with its details (tool_use_result), or the echo of a message written to
 //   claude (isReplay, with the message's uuid), or of one claude wrote itself to tell Claude
 //   that a task in the background ended (isReplay, with origin, which names the task's run).
-//   A subagent's have parent_tool_use_id.
+//   A subagent's have parent_tool_use_id. What one of claude's own commands, such as
+//   /effort max, printed is an assistant message too, which names the command
+//   (local_command_run; see LocalCommandRun).
 // - 'rate_limit_event': how close the account is to its usage limit.
 // - 'control_response': the answer to a control request of the app's (see
 //   ControlResponse).
@@ -82,6 +85,7 @@ export interface StreamMessage {
   title?: string;
   commands?: unknown;
   message?: { content?: string | ContentBlock[]; model?: string };
+  local_command_run?: LocalCommandRun;
   error?: string;
   error_status?: number | null;
   attempt?: number;
