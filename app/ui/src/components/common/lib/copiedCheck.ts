@@ -12,13 +12,13 @@ export class CopiedCheck {
   // Whether the check shows, the timer that hides it, and what has the button drawn again
   // when it shows or hides.
   private showing = false;
-  private timer: number | undefined;
+  private timer?: number;
   private readonly changes = new ChangeNotifier();
 
   // The check of the button that calls it, made once for it, which draws the button again
   // each time the check shows or hides. Its timer stops when the button goes.
   static useCopiedCheck() {
-    const made = useRef<CopiedCheck | null>(null);
+    const made = useRef<CopiedCheck>(null);
     made.current ??= new CopiedCheck();
     const check = made.current;
     ChangeNotifier.useChanges(check.changes);

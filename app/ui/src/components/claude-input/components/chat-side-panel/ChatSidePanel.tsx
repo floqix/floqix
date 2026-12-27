@@ -1,6 +1,7 @@
 import { useRef, useState, type RefObject } from 'react';
 import { Tabs } from 'radix-ui';
 import type { SidePanelState } from '@/components/claude-input/lib/kept-side-panel/sidePanelState';
+import { Edges } from '@/components/common/lib/edge/edges';
 import { ResizablePanel } from '@/components/common/resizable-panel/ResizablePanel';
 import type { Host, PermissionRequest, ReportedArtifact } from '@/lib/bridge';
 import { FocusUnderPanel } from '@/lib/focusUnderPanel';
@@ -128,7 +129,7 @@ export function ChatSidePanel({
 
   return (
     <>
-      <ResizablePanel edge="left" open={open} covering={covering} {...sizing()}>
+      <ResizablePanel edge={Edges.LEFT} open={open} covering={covering} {...sizing()}>
         <aside
           ref={panelRef}
           tabIndex={covering ? -1 : undefined}

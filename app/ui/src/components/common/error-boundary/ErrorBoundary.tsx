@@ -10,18 +10,18 @@ const GHOST_SMALL =
 
 // The error a crash threw, as its type and message, such as "TypeError: Cannot read
 // properties of undefined", in muted grey and monospace, under what says the app
-// crashed, so you can tell what went wrong. In a part's place (place="panel", see
-// CrashPanel) it's cut to four lines; across the window (place="page", see CrashPage) it
-// sits 8px under the line above it.
+// crashed, so you can tell what went wrong. In a part's place (inPanel, see CrashPanel)
+// it's cut to four lines; across the window (see CrashPage) it sits 8px under the line
+// above it.
 interface CrashErrorTextProps {
   error: unknown;
-  place: 'panel' | 'page';
+  inPanel: boolean;
 }
 
-function CrashErrorText({ error, place }: CrashErrorTextProps) {
+function CrashErrorText({ error, inPanel }: CrashErrorTextProps) {
   if (error === undefined) return null;
   return (
-    <p className={`max-w-full font-mono text-small break-words text-muted-foreground ${place === 'panel' ? 'line-clamp-4' : 'mt-2'}`}>
+    <p className={`max-w-full font-mono text-small break-words text-muted-foreground ${inPanel ? 'line-clamp-4' : 'mt-2'}`}>
       {String(error)}
     </p>
   );
@@ -45,7 +45,7 @@ export function CrashPanel({ onTryAgain, error, inSidebar = false }: CrashPanelP
       className={`flex h-full min-h-0 flex-col items-center justify-center gap-3 px-6 text-center ${inSidebar ? 'w-60 shrink-0' : ''}`}
     >
       <p className="text-label text-muted-foreground">The app hit an unexpected error.</p>
-      <CrashErrorText error={error} place="panel" />
+      <CrashErrorText error={error} inPanel />
       <div className="flex items-center gap-2">
         <button type="button" onClick={onTryAgain} className={DIALOG_BUTTONS_SMALL.secondary}>
           Try again
@@ -74,7 +74,7 @@ export function CrashPage({ error }: CrashPageProps) {
       <div className="max-w-xl">
         <h1 className="text-state-heading">The app hit an unexpected error.</h1>
         <p className="mt-2 text-label text-muted-foreground">Restart the app if this keeps happening.</p>
-        <CrashErrorText error={error} place="page" />
+        <CrashErrorText error={error} inPanel={false} />
       </div>
     </div>
   );

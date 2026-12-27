@@ -17,23 +17,24 @@ import type { AppRelease } from '@/lib/bridge';
 // there. Either way, onChosen hears when you choose the version, by starting its download
 // or opening its release.
 //
-// Its look is a dialog's button, the smaller one (size) in a banner or a row, the main
-// one or a grey one (emphasis), as the place it's in has it. While the version downloads,
+// Its look is a dialog's button, the smaller one (small) in a banner or a row, the main
+// one or a grey one (secondary), as the place it's in has it. While the version downloads,
 // it's disabled, faded to half, and its digits are all as wide as each other, so it keeps
 // its width as they change.
 interface UpdateButtonProps {
   release: AppRelease;
   label: string;
-  size: 'small' | 'regular';
-  emphasis: 'primary' | 'secondary';
+  small?: boolean;
+  secondary?: boolean;
   onChosen?: () => void;
 }
 
-export function UpdateButton({ release, label, size, emphasis, onChosen }: UpdateButtonProps) {
+export function UpdateButton({ release, label, small = false, secondary = false, onChosen }: UpdateButtonProps) {
   const updates = AppUpdates.useAppUpdates();
   const sessions = Sessions.useSessions();
   const [asking, setAsking] = useState(false);
-  const look = (size === 'small' ? DIALOG_BUTTONS_SMALL : DIALOG_BUTTONS)[emphasis];
+  const buttons = small ? DIALOG_BUTTONS_SMALL : DIALOG_BUTTONS;
+  const look = secondary ? buttons.secondary : buttons.primary;
   const install = updates.installOf(release);
   const onHosts = new Set(sessions.projects.filter((project) => project.hostId !== undefined).map((project) => project.id));
   const working = sessions.tabs.filter((tab) => tab.working && !(tab.projectId !== undefined && onHosts.has(tab.projectId))).length;
