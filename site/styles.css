@@ -217,7 +217,7 @@ picture { display: block; }
   .status .total, .status .answered { display: none; }
   .moment { grid-template-columns: minmax(0, 1fr); row-gap: 18px; padding: 0 0 72px 44px; }
   .moment .shot { width: min(var(--wn, var(--w, 100%)), 100%); }
-  .narrow-actions { display: block; width: 63.2%; margin-left: auto; border-top: 1px dashed #D5D7DE; }
+  .narrow-actions { display: block; width: 59.8%; margin-left: auto; border-top: 1px dashed #D5D7DE; }
   .facts { grid-template-columns: minmax(0, 1fr); }
   .facts > div, .facts > div + div { padding: 36px 0; border-left: 0; border-bottom: 0; }
   .facts > div:last-child { border-bottom: 1px solid var(--line); }

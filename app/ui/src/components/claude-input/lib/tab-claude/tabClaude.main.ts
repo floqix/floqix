@@ -312,7 +312,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
         : ClaudeStart.start({ ...options, tabId, appServer: this.appServer, skillsFolder: TabClaude.skillsFolderOf(tabId) });
     this.claude = new ClaudeClient(this.cli, this, { takenUp: left !== undefined });
     this.settings = new SettingsSwitcher(this.claude, host, left?.mode ?? SettingsSwitcher.claudeMode(permissionMode), pick);
-    this.permissions = new SessionPermissions(tabId, this.claude, this.appServer);
+    this.permissions = new SessionPermissions(tabId, this.claude, this.appServer, { folder: cwd ?? process.cwd(), host }, () => this.showPermissions());
     this.recorder = new HostClaudeRecorder(tabId, this.cli, TabClaude.records, () => this.record());
     this.problems = new ClaudeProblems(host);
     this.healthSignals = new HostHealthSignals(
@@ -1073,7 +1073,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // permissionRequests.main.ts): that waits on you, unless the app answers it itself, as for a
   // call you've allowed for the session.
   permissionAsked(id: string, ask: ToolPermissionAsk) {
-    if (this.permissions.add(id, ask)) this.showPermissions();
+    this.permissions.add(id, ask);
   }
 
   // An MCP message for the app's own server, whose tools Claude calls, which the server answers

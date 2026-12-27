@@ -730,6 +730,30 @@ test('rejects a new project’s folder that isn’t an absolute path', async (t)
   assert.ok(rejected(response, /folder has to be an absolute path/), JSON.stringify(response));
 });
 
+test('answers readTextFile with what the file Claude names holds, from the folder it works in', async (t) => {
+  // Given
+  const app = await greeted(t);
+  const folder = Testing.tempFolder();
+  fs.writeFileSync(path.join(folder, 'notes.txt'), 'Every bed tended.\n');
+
+  // When
+  const response = await app.request('readTextFile', { file: 'notes.txt', folder });
+
+  // Then
+  assert.deepEqual(response, { id: response.id, result: { text: 'Every bed tended.\n' } });
+});
+
+test('rejects reading a file from a folder that isn’t an absolute path', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.request('readTextFile', { file: 'notes.txt', folder: 'code/site' });
+
+  // Then
+  assert.ok(rejected(response, /folder has to be an absolute path/), JSON.stringify(response));
+});
+
 test('makes a worktree for a fork of a session in a git repository', { skip: !HAS_GIT }, async (t) => {
   // Given
   const app = await greeted(t);
