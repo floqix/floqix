@@ -56,7 +56,7 @@ export class SessionStore {
   // page's code was written, runs none.
   async load() {
     try {
-      const [saved, running] = await Promise.all([window.sessions.load(), window.claude.runningTabs().catch((): number[] => [])]);
+      const [{ saved }, running] = await Promise.all([window.sessions.load(), window.claude.runningTabs().catch((): number[] => [])]);
       const chats = saved?.chats ?? {};
       for (const [id, chat] of Object.entries(chats)) {
         if (chat) chats[Number(id)] = RestoredChats.opened(chat, running.includes(Number(id)));
