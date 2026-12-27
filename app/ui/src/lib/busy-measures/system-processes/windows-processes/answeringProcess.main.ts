@@ -16,8 +16,9 @@ export class AnsweringProcess<Answer> {
 
   private readonly child: ChildProcessWithoutNullStreams;
   private readonly lines = new JsonLines<Answer>();
-  // The answer to the question the program is answering now, while there is one.
-  private answer: PromiseWithResolvers<Answer | null> | undefined;
+  // The answer to the question the program is answering now, while there is one, which
+  // fails if the program ends before it answers.
+  private answer?: PromiseWithResolvers<Answer>;
   // The last question asked, which the next one waits for.
   private last: Promise<unknown> = Promise.resolve();
   // How long the program may take over the next question, in ms.
@@ -41,9 +42,9 @@ export class AnsweringProcess<Answer> {
   }
 
   // Asks the program question, a line, once the questions before it have their answers,
-  // and resolves with its answer, or with null once it has ended, or when it takes too long
-  // (see TIMEOUT_MS), which ends it.
-  ask(question: string): Promise<Answer | null> {
+  // and resolves with its answer, or with nothing once it has ended, or when it takes too
+  // long (see TIMEOUT_MS), which ends it.
+  ask(question: string) {
     const answered = this.last.then(() => this.askNow(question));
     this.last = answered;
     return answered;
@@ -55,17 +56,17 @@ export class AnsweringProcess<Answer> {
     this.end();
   }
 
-  private askNow(question: string): Promise<Answer | null> {
-    if (this.ended) return Promise.resolve(null);
-    const answer = Promise.withResolvers<Answer | null>();
+  private askNow(question: string) {
+    if (this.ended) return Promise.resolve(undefined);
+    const answer = Promise.withResolvers<Answer>();
     this.answer = answer;
     const timeout = setTimeout(() => this.stop(), this.timeoutMs);
     this.timeoutMs = AnsweringProcess.TIMEOUT_MS;
     this.child.stdin.write(`${question}\n`);
-    return answer.promise.finally(() => clearTimeout(timeout));
+    return answer.promise.catch(() => undefined).finally(() => clearTimeout(timeout));
   }
 
-  private answerWith(line: Answer | null) {
+  private answerWith(line: Answer) {
     const answer = this.answer;
     this.answer = undefined;
     answer?.resolve(line);
@@ -73,6 +74,8 @@ export class AnsweringProcess<Answer> {
 
   private end() {
     this.ended = true;
-    this.answerWith(null);
+    const answer = this.answer;
+    this.answer = undefined;
+    answer?.reject(new Error('The program ended before it answered.'));
   }
 }
