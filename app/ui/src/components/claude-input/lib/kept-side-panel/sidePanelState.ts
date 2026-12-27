@@ -38,7 +38,7 @@ export class SidePanelState {
 
   // The panel of a chat that starts, or starts over, as the chat last kept it (panel and tab),
   // or closed, on Artifacts. hasChange says whether there's a change for its Changes tab.
-  static ofKept(panel: ChatUiState['sidePanel'] | undefined, tab: PanelTab = 'artifacts', hasChange = false) {
+  static ofKept(panel?: ChatUiState['sidePanel'], tab: PanelTab = 'artifacts', hasChange = false) {
     return new SidePanelState({ open: panel === 'open', tab: tab === 'changes' && !hasChange ? 'artifacts' : tab, tooNarrow: false, news: false });
   }
 
