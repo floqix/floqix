@@ -21,7 +21,7 @@ import { StepLabelInput } from './step-label-handlers/stepLabelInput.ts';
 export class StepLabels {
   // The path a file Claude changes (step, a write) is named by: from the folder Claude
   // works in (cwd), as pathInFolder gives it.
-  static writePath(step: ToolStep, cwd: string | undefined) {
+  static writePath(step: ToolStep, cwd?: string) {
     const called = step.input?.file_path;
     return FilePaths.pathInFolder(step.file?.path ?? (typeof called === 'string' ? called : ''), cwd);
   }
@@ -58,7 +58,7 @@ export class StepLabels {
   // while it runs, and "Read a.ts" for the moment a finished one stays on the row. A file
   // Claude changes is named by its path from the folder Claude works in (cwd), as its
   // own row names it ("Editing src\a.ts").
-  static liveStepText(step: ToolStep, cwd: string | undefined) {
+  static liveStepText(step: ToolStep, cwd?: string) {
     const label = StepLabels.stepLabel(step);
     if (!label) return StepLabels.toolName(step).tool;
     const verb = StepLabels.stepVerb(step, label);
