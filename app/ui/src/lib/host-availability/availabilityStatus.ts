@@ -16,7 +16,7 @@ export class AvailabilityStatus {
   // Of a container or an SSH host: from how the app's connection to it is (connection), how it
   // says it is (health), once it has, and whether Claude is installed and signed in there
   // (canWork), which is all there is to go by where the host server can't say.
-  static of(connection: HostStatus, health: HostHealthStatus | undefined, canWork: boolean): Availability {
+  static of(connection: HostStatus, canWork: boolean, health?: HostHealthStatus): Availability {
     if (connection !== 'connected') return connection;
     if (health === 'unknown') return canWork ? 'connected' : 'unhealthy';
     return health === 'healthy' || health === 'unhealthy' ? health : 'checking';
@@ -25,6 +25,6 @@ export class AvailabilityStatus {
   // Of the local machine, from how it says it is (health), once it has. The app runs the host
   // server there itself, so there's no connection to it to speak of.
   static ofLocalMachine(health?: HostHealthStatus): Availability {
-    return health === 'offline' ? health : AvailabilityStatus.of('connected', health, true);
+    return health === 'offline' ? health : AvailabilityStatus.of('connected', true, health);
   }
 }
