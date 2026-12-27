@@ -10,7 +10,7 @@ export const TONE_TEXT: Record<Tone, string> = {
   bad: 'text-destructive',
 };
 
-// A row in a section's card on the Performance page (see MonitorSection): what it
+// A row in a section's card on the Performance page (see CardSection): what it
 // measures (label), with a line under it on what that means (detail), and on the right,
 // its figure (children), in near-black, or in orange or red when it's worth a look or
 // likely slows the app (tone).

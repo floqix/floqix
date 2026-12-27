@@ -14,9 +14,9 @@
 // server may be from before it could do what's asked, which each method here says what comes
 // of.
 import type { BusEventList } from '../../../../../host/src/interfaces/BusEventList.ts';
+import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
 import type { ProjectSkill } from '../../../../../host/src/interfaces/ProjectSkill.ts';
 import type { FolderFound } from '../../../../../host/src/projectFolder.ts';
-import type { HealthCheckName } from '../../../../../host/src/protocol.ts';
 import type { HostStatus, HostUpdateResult, InstallStage, MadeWorktree, PreviewPage } from '../../bridge.ts';
 import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
 import { HostServerConnection } from '../../hostServerConnection.main.ts';
@@ -63,9 +63,21 @@ export class HostClient {
     return this.connection.offlineSince();
   }
 
+  // Why the app couldn't reach the host the last time it tried, in the words of what kept it
+  // from doing so, such as ssh's. It's undefined while the app can, and until an attempt has
+  // failed.
+  whyOffline() {
+    return this.connection.whyOffline();
+  }
+
   // Calls listener with the status each time it changes.
   onStatus(listener: (status: HostStatus) => void) {
     this.connection.onStatus(listener);
+  }
+
+  // Calls listener each time an attempt to reach the host has failed (see whyOffline).
+  onUnreached(listener: () => void) {
+    this.connection.onUnreached(listener);
   }
 
   // Tries to reach the host now, rather than when the app next would by itself, unless it
@@ -134,13 +146,13 @@ export class HostClient {
     return (await this.connection.request('projectSkills', { folder })).skills;
   }
 
-  // The health checks that fail there, as they last ran, or undefined while they haven't yet;
+  // What the health checks there found as they last ran, or undefined while they haven't yet;
   // or with now, once they've run again. On the local machine, they check the claude the app
   // runs there. Rejects when the host server is from before it had any, and when the
   // connection drops before it has answered.
-  async failedChecks({ now = false } = {}): Promise<HealthCheckName[] | undefined> {
+  async healthReport({ now = false } = {}): Promise<HealthReport | undefined> {
     const { report } = await this.connection.request('health', { ...(now ? { now } : {}), ...(this.isLocal() ? { claude: ClaudeCommand.forHostServer() } : {}) });
-    return report?.failed;
+    return report;
   }
 
   // The newest events that the event bus there has received, up to limit of them, or undefined

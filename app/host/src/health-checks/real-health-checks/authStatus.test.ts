@@ -15,15 +15,29 @@ test('gives what claude says of its sign-in', async () => {
   assert.equal(said, 'Login method: Claude Max account\nEmail: someone@example.com\n');
 });
 
-test('rejects when claude isn’t signed in', async () => {
+test('gives nothing when claude isn’t signed in', async () => {
   // Given
   const status = new AuthStatus(new MockClaudeCli());
 
   // When
-  const reading = status.read();
+  const said = await status.read();
 
   // Then
-  await assert.rejects(reading, { message: "claude isn't signed in" });
+  assert.equal(said, undefined);
+});
+
+test('rejects when claude exits some other way than it should', async () => {
+  // Given
+  const status = new AuthStatus(new MockClaudeCli());
+  // Node, as a claude: it does what its environment has it import, and ends before it gets to its
+  // arguments.
+  const given = { program: process.execPath, env: { ...process.env, NODE_OPTIONS: '--import=data:text/javascript,process.exit(3)' } };
+
+  // When
+  const reading = status.read(given);
+
+  // Then
+  await assert.rejects(reading, { message: 'claude exited with code 3' });
 });
 
 test('rejects when claude isn’t installed', async () => {

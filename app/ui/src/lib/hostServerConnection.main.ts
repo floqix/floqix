@@ -72,7 +72,7 @@ export class HostServerConnection {
       this.heardAt = Date.now();
       for (const message of this.received.read(chunk)) this.handle(message);
     });
-    command.stdout.on('close', () => this.end(HostServerConnection.lastLine(this.errors) || 'The container closed the connection.'));
+    command.stdout.on('close', () => this.end(HostServerConnection.lastLine(this.errors) || 'The host server closed the connection.'));
     // A broken output closes too, which says the rest.
     command.stdout.on('error', () => {});
     command.stderr.setEncoding('utf8');
@@ -89,7 +89,7 @@ export class HostServerConnection {
   // WrongHostKind) or speaking another version of the protocol, or no answer within HELLO_MS.
   static async open(command: ConnectCommand, kind: HostKind): Promise<HostServerConnection> {
     const connection = new HostServerConnection(command);
-    const late = setTimeout(() => connection.endWith("The container didn't answer."), HostServerConnection.HELLO_MS);
+    const late = setTimeout(() => connection.endWith("The host server didn't answer."), HostServerConnection.HELLO_MS);
     try {
       const { version, updatesItself } = await connection.request('hello', { protocol: Protocol.VERSION, kind });
       connection.serverVersion = version ?? null;
@@ -161,7 +161,7 @@ export class HostServerConnection {
 
   // Ends the connection, and the command with it.
   close() {
-    this.endWith('The connection to the container was closed.');
+    this.endWith('The connection to the host server was closed.');
   }
 
   // Ends the connection because of why, and the command with it. Once the command's output has

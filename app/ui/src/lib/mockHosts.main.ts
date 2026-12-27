@@ -6,13 +6,16 @@
 // as a host that answers would, where Claude Code isn't installed yet, nor Claude signed in,
 // as on a new one. Any other stays offline, as a host that doesn't answer would.
 // One at an address from 198.51.100.1 to 198.51.100.254, which RFC 5737 keeps for examples,
-// can't be set up (fails), to see what the dialog says then.
+// can't be set up (fails), to see what the dialog says then. One whose hostname has the name of
+// one of the VARIANTS in it, such as nightly-full-disk, is that one, to see what the Hosts page
+// says of it.
 // Each runs the latest version of the host server (LATEST_VERSION), unless the app was
 // started with --mock-host-version=<version>, such as 1.6.3, which each runs until it's
 // updated: the app recreates the container on the local machine, and a remote host updates
 // itself, from version 1.6.5 on, as a real one does from the first version that could.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
+import { HostLine } from './hostLine.ts';
 import type { ConnectCommand } from './hostServerConnection.main.ts';
 import type { MockHost } from './interfaces/MockHost.main.ts';
 import { MockAccount } from './mockAccount.main.ts';
@@ -47,6 +50,18 @@ export class MockHosts {
   private static readonly UPDATE_MS = 2000;
   private static readonly RESTART_MS = 500;
 
+  // The mock hosts that have something wrong with them, or an older host server, by the name
+  // that each has in its hostname: one from before the health checks, or from before it said
+  // what each of them found.
+  private static readonly VARIANTS: Record<string, Partial<MockHost>> = {
+    'full-disk': { problem: 'low-space' },
+    'low-memory': { problem: 'low-memory' },
+    hanging: { problem: 'not-exiting' },
+    'no-internet': { noInternet: true },
+    'before-checks': { healthReport: 'none' },
+    'before-results': { healthReport: 'only-failed' },
+  };
+
   // The mock hosts reached since the app started, by the line that says how to reach each,
   // trimmed, as the app keeps it.
   private static readonly hosts = new Map<string, MockHost>();
@@ -64,16 +79,19 @@ export class MockHosts {
   static reached(line: string) {
     if (MockHosts.has(line)) return;
     const install = () => MockEvents.happens('installed', MockHosts.INSTALL_MS);
+    const variants = Object.entries(MockHosts.VARIANTS).filter(([name]) => line.includes(name));
     const update = VersionNumbers.isNewer(MockHosts.FIRST_TO_UPDATE_ITSELF, MockHosts.STARTING_VERSION) ? undefined : () => MockHosts.installUpdate(line);
-    MockHosts.hosts.set(line.trim(), { account: new MockAccount(), paceMs: MockHosts.PACE_MS, install, version: MockHosts.STARTING_VERSION, update });
+    const host: MockHost = { account: new MockAccount(), paceMs: MockHosts.PACE_MS, install, version: MockHosts.STARTING_VERSION, update };
+    MockHosts.hosts.set(line.trim(), Object.assign(host, ...variants.map(([, variant]) => variant)));
   }
 
   // The host line says how to reach has been updated, by recreating its container or by its
-  // host server itself, so it runs the latest version from now on, and its connections end,
-  // as either ends them, for the app to connect again.
+  // host server itself, so it runs the latest version from now on, which says all that its
+  // health checks found, and its connections end, as either ends them, for the app to connect
+  // again.
   static updated(line: string) {
     const host = MockHosts.hosts.get(line.trim());
-    if (host) host.version = MockHosts.LATEST_VERSION;
+    if (host) Object.assign(host, { version: MockHosts.LATEST_VERSION, healthReport: undefined });
     for (const server of MockHosts.servers.get(line.trim()) ?? []) server.kill();
     MockHosts.servers.delete(line.trim());
   }
@@ -108,7 +126,7 @@ export class MockHosts {
   static localMachine(): ConnectCommand {
     const account = new MockAccount();
     account.signIn();
-    return new MockHostServer({ account });
+    return new MockHostServer({ account, local: true });
   }
 
   // What joins the app to the mock host server of the host line says how to reach, in place
@@ -117,9 +135,18 @@ export class MockHosts {
   static async command(line: string): Promise<ConnectCommand> {
     await sleep(MockHosts.CONNECT_MS);
     const host = MockHosts.hosts.get(line.trim());
-    if (!host) throw new Error("A mock host doesn't answer until it has been set up.");
+    if (!host) throw new Error(MockHosts.noAnswerFrom(line));
     const server = new MockHostServer(host);
     MockHosts.servers.set(line.trim(), (MockHosts.servers.get(line.trim()) ?? new Set()).add(server));
     return server;
+  }
+
+  // Why the app can't reach the mock host that line says how to reach, which hasn't been set up
+  // since the app started, in the words of docker or ssh.
+  private static noAnswerFrom(line: string) {
+    const target = HostLine.read(line);
+    if (!('addresses' in target)) return 'Error response from daemon: No such container: floqix';
+    const { host, port } = target.addresses[0];
+    return `ssh: connect to host ${host} port ${port}: Connection refused`;
   }
 }

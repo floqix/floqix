@@ -4,13 +4,13 @@ import { ProcessEventLostEvent } from './bus-events/processEventLostEvent.ts';
 import { EventBus } from './event-bus/eventBus.ts';
 import { MockHealthChecks } from './health-checks/mockHealthChecks.ts';
 import { HostHealth } from './hostHealth.ts';
-import type { HealthProblem } from './interfaces/HealthProblem.ts';
+import type { HealthCheckResult } from './protocol.ts';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 
-const FULL_DISK: HealthProblem = { check: 'disk', why: 'under 1024 MB is free in /home/claude' };
-const SIGNED_OUT: HealthProblem = { check: 'claude', why: "claude isn't signed in" };
+const FULL_DISK: HealthCheckResult = { check: 'disk', problem: 'low-space', why: 'under 1024 MB is free in /home/claude' };
+const SIGNED_OUT: HealthCheckResult = { check: 'sign-in', problem: 'signed-out', why: "claude isn't signed in" };
 
 // Resolves once what has been started, and needs no more time to pass, has finished.
 function settled() {
@@ -76,14 +76,31 @@ test('says what the checks found', async (t) => {
   // Given
   const { health, checks } = newHealth(t);
   const app = {};
-  checks.found = [FULL_DISK, SIGNED_OUT];
+  checks.found = [{ check: 'process' }, FULL_DISK, { check: 'claude-code' }, SIGNED_OUT];
   await health.checkNow(app);
 
   // When
   const report = health.report(app);
 
   // Then
-  assert.deepEqual(report, { failed: ['disk', 'claude'], secondsAgo: 0 });
+  assert.deepEqual(report, { failed: ['disk', 'claude'], secondsAgo: 0, results: [{ check: 'process' }, FULL_DISK, { check: 'claude-code' }, SIGNED_OUT] });
+});
+
+test('names what fails as every app knows it, each once', async (t) => {
+  // Given
+  const { health, checks } = newHealth(t);
+  checks.found = [
+    { check: 'claude-code', problem: 'not-installed', why: "Claude Code isn't installed" },
+    SIGNED_OUT,
+    { check: 'api', hostname: 'api.anthropic.com', problem: 'no-connection', why: "couldn't connect to api.anthropic.com: ENOTFOUND" },
+    { check: 'process', problem: 'not-exiting', why: "a program didn't exit within 20 s" },
+  ];
+
+  // When
+  const report = await health.checkNow({});
+
+  // Then
+  assert.deepEqual(report?.failed, ['claude', 'process']);
 });
 
 test('says how long ago the checks ran', async (t) => {
@@ -95,7 +112,7 @@ test('says how long ago the checks ran', async (t) => {
   const report = health.report(app);
 
   // Then
-  assert.deepEqual(report, { failed: [], secondsAgo: 90 });
+  assert.deepEqual(report, { failed: [], secondsAgo: 90, results: [] });
 });
 
 test('runs no checks until it’s asked', async (t) => {
@@ -177,7 +194,7 @@ test('counts a failure at once when it’s to check now', async (t) => {
   const report = await health.checkNow(app);
 
   // Then
-  assert.deepEqual(report, { failed: ['claude'], secondsAgo: 0 });
+  assert.deepEqual(report, { failed: ['claude'], secondsAgo: 0, results: [SIGNED_OUT] });
 });
 
 test('runs the checks once a minute while the host is unhealthy', async (t) => {
@@ -195,13 +212,13 @@ test('runs the checks once a minute while the host is unhealthy', async (t) => {
 test('is healthy again as soon as a round passes', async (t) => {
   // Given
   const { health, checks, app } = await unhealthy(t);
-  checks.found = [];
+  checks.found = [{ check: 'disk' }];
 
   // When
   await pass(t, MINUTE);
 
   // Then
-  assert.deepEqual(health.report(app), { failed: [], secondsAgo: 0 });
+  assert.deepEqual(health.report(app), { failed: [], secondsAgo: 0, results: [{ check: 'disk' }] });
 });
 
 test('says at once when an unhealthy host fails another check', async (t) => {
@@ -213,7 +230,7 @@ test('says at once when an unhealthy host fails another check', async (t) => {
   await pass(t, MINUTE);
 
   // Then
-  assert.deepEqual(health.report(app), { failed: ['claude'], secondsAgo: 0 });
+  assert.deepEqual(health.report(app), { failed: ['claude'], secondsAgo: 0, results: [SIGNED_OUT] });
 });
 
 test('waits for a round that starts after it’s to check now', async (t) => {
@@ -234,7 +251,7 @@ test('waits for a round that starts after it’s to check now', async (t) => {
   const report = await checking;
 
   // Then
-  assert.deepEqual(report, { failed: [], secondsAgo: 0 });
+  assert.deepEqual(report, { failed: [], secondsAgo: 0, results: [] });
 });
 
 test('runs one round for all who have it check now while another runs', async (t) => {
@@ -376,7 +393,7 @@ test('logs what fails once, with why, and that all is well again', async (t) => 
   // Then
   const expected = [
     'the health check disk failed: under 1024 MB is free in /home/claude',
-    "the health check claude failed: claude isn't signed in",
+    "the health check sign-in failed: claude isn't signed in",
     'every health check passes again',
   ];
   assert.deepEqual(logged, expected);

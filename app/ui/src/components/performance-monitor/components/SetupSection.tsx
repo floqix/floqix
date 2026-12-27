@@ -1,5 +1,5 @@
+import { CardSection } from '@/components/common/CardSection';
 import { MonitorRow } from '@/components/performance-monitor/components/MonitorRow';
-import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
 import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
 import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
 import type { PerformanceReading } from '@/lib/bridge';
@@ -31,7 +31,7 @@ export function SetupSection({ latest }: SetupSectionProps) {
   const software = PerformanceStats.softwareRendering(setup.gpu, setup.hardwareAcceleration);
   const scale = FigureFormat.percent(100 * window.devicePixelRatio);
   return (
-    <MonitorSection title="Setup" description="How the app runs, and what of that costs it speed.">
+    <CardSection title="Setup" description="How the app runs, and what of that costs it speed.">
       <MonitorRow
         label="Page from"
         detail={
@@ -82,6 +82,6 @@ export function SetupSection({ latest }: SetupSectionProps) {
         Electron {setup.versions.electron} · Chromium {setup.versions.chrome.split('.')[0]} · Node {setup.versions.node}
       </MonitorRow>
       <MonitorRow label="Uptime">{FigureFormat.seconds(setup.uptime)}</MonitorRow>
-    </MonitorSection>
+    </CardSection>
   );
 }
