@@ -3,11 +3,11 @@
 // the server writes files anyway.
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import type { HealthCheckResult } from '../../protocol.ts';
+import { Disk } from './disk.ts';
 import { HealthCheck } from './healthCheck.ts';
 
 export class DiskCheck extends HealthCheck {
-  protected readonly name = 'disk';
-
   // The least that has to be free on a disk, in bytes: 1 GB, as claude and the commands it runs
   // can write that much within minutes.
   private static readonly LEAST_FREE = 2 ** 30;
@@ -31,29 +31,27 @@ export class DiskCheck extends HealthCheck {
     this.leastFree = leastFree;
   }
 
-  protected async run() {
-    await Promise.all([...this.folders.map((folder) => this.checkRoom(folder)), ...this.writable.map((folder) => DiskCheck.checkWriting(folder))]);
-  }
-
-  // Rejects when too little is free on the disk that folder is on.
-  private async checkRoom(folder: string) {
-    const disk = await DiskCheck.diskOf(folder);
-    // Some file systems, such as one that's another machine's, don't say how big they are, and
-    // some, such as Windows', have no inodes.
-    if (!disk || disk.blocks === 0) return;
-    if (disk.bavail * disk.bsize < this.leastFree) throw new Error(`under ${Math.round(this.leastFree / 2 ** 20)} MB is free in ${folder}`);
-    if (disk.files > 0 && disk.ffree / disk.files < DiskCheck.LEAST_FREE_INODES) throw new Error(`under 1% of the inodes are free in ${folder}`);
-  }
-
-  // The disk that folder is on, or undefined while there's no such folder, as claude makes its
-  // own the first time it runs.
-  private static async diskOf(folder: string) {
+  // Finds one thing for all the disks: what's wrong with one of them, or else how much is free on
+  // the one with the least.
+  async run(): Promise<HealthCheckResult[]> {
     try {
-      return await fs.statfs(folder);
+      const disks = (await Promise.all(this.folders.map((folder) => Disk.of(folder)))).filter((disk) => disk !== undefined);
+      const results = disks.toSorted((one, other) => one.free - other.free).map((disk) => this.resultOf(disk));
+      const lacking = results.find(({ problem }) => problem);
+      if (lacking) return [lacking];
+      await Promise.all(this.writable.map((folder) => DiskCheck.checkWriting(folder)));
+      return [results[0] ?? { check: 'disk' }];
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-      throw error;
+      return [{ check: 'disk', problem: 'not-working', why: HealthCheck.whyOf(error) }];
     }
+  }
+
+  // How much is free on a disk, and what it has too little of, if anything.
+  private resultOf({ folder, free, total, freeInodes }: Disk): HealthCheckResult {
+    const room = { check: 'disk', folder, free, total } as const;
+    if (free < this.leastFree) return { ...room, problem: 'low-space', why: `under ${Math.round(this.leastFree / 2 ** 20)} MB is free in ${folder}` };
+    if (freeInodes < DiskCheck.LEAST_FREE_INODES) return { ...room, problem: 'low-inodes', why: `under 1% of the inodes are free in ${folder}` };
+    return room;
   }
 
   // Rejects when a file can't be written to the disk in folder, or doesn't hold what was
@@ -65,8 +63,7 @@ export class DiskCheck extends HealthCheck {
       if ((await fs.readFile(file, 'utf8')) !== DiskCheck.TEXT) throw new Error('it holds something else');
     } catch (error) {
       // Node's own message has the file's name, which is another each time.
-      const { code, message } = error as NodeJS.ErrnoException;
-      throw new Error(`couldn't write a file in ${folder}: ${code ?? message}`);
+      throw new Error(`couldn't write a file in ${folder}: ${HealthCheck.codeOf(error)}`);
     } finally {
       await fs.rm(file, { force: true });
     }

@@ -84,6 +84,9 @@ export function MainPage({ saved }: MainPageProps) {
           onDeleteTasks={sessions.deleteTasks}
           onOpenTasks={() => sessions.openPage('tasks')}
           onOpenTab={sessions.selectTab}
+          openHostId={sessions.openHostId}
+          onOpenHost={sessions.openHost}
+          onOpenHosts={() => sessions.openPage('hosts')}
           onReconnectHost={sessions.reconnectHost}
           onRemoveHost={sessions.removeHost}
           onAddTab={sessions.addTab}

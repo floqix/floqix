@@ -1,5 +1,5 @@
+import { CardSection } from '@/components/common/CardSection';
 import { MeterBar } from '@/components/common/MeterBar';
-import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
 import type { ProcessRow } from '@/components/performance-monitor/lib/interfaces/ProcessRow';
@@ -47,7 +47,7 @@ export function ProcessesSection({ latest }: ProcessesSectionProps) {
   ];
 
   return (
-    <MonitorSection
+    <CardSection
       title="Processes"
       description="The app's own processes, and each claude it started with all of its child processes: how busy each was over the last 2 s, as a share of the whole system, and the memory it holds."
       action={
@@ -57,6 +57,6 @@ export function ProcessesSection({ latest }: ProcessesSectionProps) {
       }
     >
       <MonitorTable label="The app's processes" columns={columns} rows={rows} rowKey={(row) => row.key} />
-    </MonitorSection>
+    </CardSection>
   );
 }

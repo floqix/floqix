@@ -28,7 +28,8 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 // The panel beside the sidebar: the chat of the tab you're in (openTabId), or, in its
 // place, the page the sidebar opened (page), the Skills page (SkillsPage), which lists the
 // skills of the projects (projects) on the hosts there are (hosts), the Hosts page
-// (HostsPage), which lists those hosts, reconnects one through onReconnectHost and removes
+// (HostsPage), which lists those hosts, opens one's page in its place (openHostId, through
+// onOpenHost, and onOpenHosts to go back), reconnects one through onReconnectHost and removes
 // one through onRemoveHost, the Projects page (ProjectsPage), which lists the projects, starts
 // a session in one (onAddTab), and renames it, saves its settings or deletes it
 // (onRenameProject, onSaveProjectSettings and onDeleteProject), the Performance page
@@ -86,6 +87,9 @@ interface CentrePanelProps {
   onDeleteTasks: (ids: number[]) => void;
   onOpenTasks: () => void;
   onOpenTab: (id: number) => void;
+  openHostId: number | null;
+  onOpenHost: (id: number) => void;
+  onOpenHosts: () => void;
   onReconnectHost: (id: number, host: Pick<Host, 'address' | 'reach' | 'linux'>) => void;
   onRemoveHost: (id: number) => void;
   onAddTab: (projectId: number) => void;
@@ -140,6 +144,9 @@ export function CentrePanel({
   onDeleteTasks,
   onOpenTasks,
   onOpenTab,
+  openHostId,
+  onOpenHost,
+  onOpenHosts,
   onReconnectHost,
   onRemoveHost,
   onAddTab,
@@ -254,8 +261,9 @@ export function CentrePanel({
                 hosts={hosts}
                 projects={projects}
                 tabs={tabs}
-                positionInLineOf={positionInLineOf}
-                onOpenSession={onOpenTab}
+                openHostId={openHostId}
+                onOpenHost={onOpenHost}
+                onOpenHosts={onOpenHosts}
                 onReconnectHost={onReconnectHost}
                 onRemoveHost={onRemoveHost}
               />

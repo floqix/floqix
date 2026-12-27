@@ -87,7 +87,9 @@
 // project, and leaves the draft alone.
 //
 // The All projects row, over Tasks, opens the Projects page in the chat's place too (page
-// 'projects'), and the Hosts row, under Tasks, the Hosts page (page 'hosts').
+// 'projects'), and the Hosts row, under Tasks, the Hosts page (page 'hosts'). A click on a host
+// there opens the host's page in its table's place (openHost, openHostId), whose back button
+// goes back to the table, as the Hosts row does. Either stays open through a reload.
 //
 // Setting a task to To do has Claude pick it up, as the user asked: it gets a tab of its
 // own, in its project, named after it, whose chat asks Claude to work on it (taskId,
@@ -117,6 +119,7 @@ import { ChangeNotifier } from '@/lib/changeNotifier';
 import { SessionStore } from '@/services/session-store/sessionStore';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
+import { LocalMachine } from '@/lib/localMachine';
 import { TaskFields } from '@/lib/taskFields';
 import type { SettingsTab } from '@/components/settings-page/SettingsPage';
 import { ConcurrencyLimit } from './concurrencyLimit';
@@ -141,13 +144,15 @@ import type { Page } from '../../Sidebar';
 // The sessions as they are at one moment: the tabs, the projects, the hosts, the tasks and
 // the one you're writing (taskDraft), which projects' sessions you've let read those in
 // another (projectAccess), the ID of the tab selected (selectedId), what the panel shows
-// (page), the tab the Settings page shows (settingsTab), and the task whose page the panel
-// shows while page is 'task' (openTaskId). Each change makes a new one, with a new list for
-// each list that changed, so React tells one from the next.
+// (page), the tab the Settings page shows (settingsTab), the task whose page the panel shows
+// while page is 'task' (openTaskId), and the host whose page it shows while page is 'hosts'
+// (openHostId), or null for the table of them all. Each change makes a new one, with a new
+// list for each list that changed, so React tells one from the next.
 type SessionsNow = Pick<OpenTabs, 'tabs' | 'selectedId' | 'projects' | 'hosts' | 'tasks' | 'taskDraft' | 'projectAccess'> & {
   page: Page;
   settingsTab: SettingsTab;
   openTaskId: number | null;
+  openHostId: number | null;
 };
 
 export class Sessions {
@@ -182,6 +187,7 @@ export class Sessions {
       page,
       settingsTab: KeptPage.settingsTab(),
       openTaskId: page === 'task' ? keptTaskId : null,
+      openHostId: KeptPage.hostId(),
     };
     this.save();
     // A notification you click opens its tab, unless the tab has been deleted since. It
@@ -266,6 +272,12 @@ export class Sessions {
   get openTask() {
     const id = this.openTaskId;
     return this.now.tasks.find((task) => task.id === id);
+  }
+
+  // The host whose page the panel shows, by its ID, or the local machine's own (see
+  // LocalMachine), or null while it shows the Hosts page's table, a chat or another page.
+  get openHostId() {
+    return Sessions.openHostIdOf(this.now);
   }
 
   // The tab the Settings page shows.
@@ -387,11 +399,17 @@ export class Sessions {
   };
 
   // A page that opens in the chat's place: the Projects page, the Tasks page, the Hosts page,
-  // the Skills page, the Performance page or the Settings page, which opens on its Updates
-  // tab, from the sidebar; the Tasks page again, from a page it opened in its own place; or
-  // the page its New task opens, with what you've written there so far.
+  // on its table, the Skills page, the Performance page or the Settings page, which opens on
+  // its Updates tab, from the sidebar; the Tasks page or the Hosts page again, from a page it
+  // opened in its own place; or the page New task opens, with what you've written there so far.
   readonly openPage = (next: Exclude<Page, 'chat' | 'task'>) => {
-    this.change(next === 'settings' ? { page: next, settingsTab: 'updates' } : { page: next });
+    this.change(next === 'settings' ? { page: next, settingsTab: 'updates' } : { page: next, openHostId: null });
+  };
+
+  // The host you open from the Hosts page, by its ID, or the local machine by its own, whose page
+  // opens in its table's place.
+  readonly openHost = (id: number) => {
+    this.change({ page: 'hosts', openHostId: id });
   };
 
   // What you write or pick on the page New task opens.
@@ -718,6 +736,7 @@ export class Sessions {
     const openTabId = Sessions.openTabIdOf(now);
     if (openTabId !== null && openTabId !== Sessions.openTabIdOf(before)) now.tabs = TabList.withRead(now.tabs, openTabId);
     const openTaskId = Sessions.openTaskIdOf(now);
+    const openHostId = Sessions.openHostIdOf(now);
     const toSave =
       now.tabs !== before.tabs ||
       now.selectedId !== before.selectedId ||
@@ -726,11 +745,11 @@ export class Sessions {
       now.tasks !== before.tasks ||
       now.taskDraft !== before.taskDraft ||
       now.projectAccess !== before.projectAccess;
-    const pageChanged = now.page !== before.page || openTaskId !== Sessions.openTaskIdOf(before);
+    const pageChanged = now.page !== before.page || openTaskId !== Sessions.openTaskIdOf(before) || openHostId !== Sessions.openHostIdOf(before);
     if (!toSave && !pageChanged && now.settingsTab === before.settingsTab) return;
     this.now = now;
     if (toSave) this.save();
-    if (pageChanged) KeptPage.keepPage(now.page, openTaskId);
+    if (pageChanged) KeptPage.keepPage(now.page, openTaskId, openHostId);
     if (now.settingsTab !== before.settingsTab) KeptPage.keepSettingsTab(now.settingsTab);
     this.changes.notify();
   }
@@ -795,5 +814,12 @@ export class Sessions {
   // The task whose page is open, in now (see openTaskId).
   private static openTaskIdOf(now: SessionsNow) {
     return now.page === 'task' ? now.openTaskId : null;
+  }
+
+  // The host whose page is open in now, or null, as once you've removed it, which goes back to
+  // the table (see openHostId).
+  private static openHostIdOf({ page, openHostId, hosts }: SessionsNow) {
+    const isThere = openHostId === LocalMachine.ID || hosts.some((host) => host.id === openHostId);
+    return page === 'hosts' && isThere ? openHostId : null;
   }
 }

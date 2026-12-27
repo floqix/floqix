@@ -1,5 +1,5 @@
 import { DangerTriangle } from '@mynaui/icons-react';
-import type { HostListing } from '../../../lib/HostListing';
+import type { HostListing } from '../../../lib/interfaces/HostListing';
 
 // What updating a host (listing) stops, in amber while Claude is working there, and what it
 // keeps: whether it recreates the host's container (recreates), or only restarts the host

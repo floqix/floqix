@@ -1,5 +1,5 @@
+import { CardSection } from '@/components/common/CardSection';
 import { MonitorRow } from '@/components/performance-monitor/components/MonitorRow';
-import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
 import type { ScriptSummary } from '@/components/performance-monitor/lib/interfaces/ScriptSummary';
@@ -38,9 +38,9 @@ interface FramesSectionProps {
 export function FramesSection({ measures, now }: FramesSectionProps) {
   if (!measures.framesMeasured) {
     return (
-      <MonitorSection title="Long animation frames">
+      <CardSection title="Long animation frames">
         <MonitorRow label="This page's browser doesn't report long animation frames." />
-      </MonitorSection>
+      </CardSection>
     );
   }
 
@@ -49,7 +49,7 @@ export function FramesSection({ measures, now }: FramesSectionProps) {
   const scripts = PerformanceStats.topScripts(measures.frames).slice(0, 10);
 
   return (
-    <MonitorSection
+    <CardSection
       title="Long animation frames"
       description="The page runs the app's code and draws it on one thread, so while a frame takes more than 50 ms, your keys and clicks wait for it."
     >
@@ -70,6 +70,6 @@ export function FramesSection({ measures, now }: FramesSectionProps) {
           <MonitorTable label="The code that ran longest in long animation frames" columns={COLUMNS} rows={scripts} rowKey={(script) => script.source} />
         </>
       )}
-    </MonitorSection>
+    </CardSection>
   );
 }
