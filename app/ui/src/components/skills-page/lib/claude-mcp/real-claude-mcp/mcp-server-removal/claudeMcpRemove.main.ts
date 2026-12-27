@@ -16,8 +16,8 @@ export class ClaudeMcpRemove {
   // folder's. Resolves with what came of it, in claude's words when it couldn't.
   static async run(name: string, scope: string, cwd?: string): Promise<McpServerChange> {
     const outcome = await ClaudeCommand.run(ClaudeMcpRemove.args(name, scope), ClaudeMcpRemove.TIME_LIMIT_MS, cwd);
-    if (outcome.kind === 'late') return { problem: "Claude Code didn't remove it in time." };
-    if (outcome.kind === 'failed') return { problem: ClaudeMcpRemove.whyNotStarted(outcome.error) };
+    if (outcome.late) return { problem: "Claude Code didn't remove it in time." };
+    if (outcome.error) return { problem: ClaudeMcpRemove.whyNotStarted(outcome.error) };
     if (outcome.code === 0) return {};
     return { problem: outcome.said.trim() || `Claude Code couldn't remove it, and exited with code ${String(outcome.code)}.` };
   }

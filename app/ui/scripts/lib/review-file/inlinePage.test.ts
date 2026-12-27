@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { InlinePage } from './inlinePage.ts';
 
-// What html, a page, holds in its element of the kind tag, as a browser reads it: up to the
-// first closing tag.
-function heldBy(html: string, tag: 'script' | 'style') {
+// What html, a page, holds in its element of the kind tag, such as script or style, as a
+// browser reads it: up to the first closing tag.
+function heldBy(html: string, tag: string) {
   return new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}`, 'i').exec(html)?.[1];
 }
 

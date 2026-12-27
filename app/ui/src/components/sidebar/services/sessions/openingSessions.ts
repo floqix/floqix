@@ -3,6 +3,7 @@
 import type { Host, Project, ProjectAccess, SavedSessions, SavedTab, SavedTask, Tab, Task, TaskDraft, TaskImage } from '@/lib/bridge';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import { RestoredChats } from '@/lib/restoredChats';
+import { ClaudeConversation } from './claudeConversation';
 import { ProjectAccessList } from './projectAccessList';
 import { TaskProgress } from './task-progress/taskProgress';
 
@@ -21,7 +22,9 @@ export class OpeningSessions {
   // rather than popping in, as does one the app was closed on while Claude was at work
   // (cutShort, see RestoredChats.opened), which also starts unread, as the note saying so
   // is new. A tab whose session waited its turn is in line still, as it was, unless it was
-  // cut short, as an answer of yours that waits goes with what Claude asked. Tabs saved
+  // cut short, as an answer of yours that waits goes with what Claude asked. One that has no
+  // conversation yet works in its project's folder, though version 1.9.0 had it keep the one
+  // the project had before (projectFolder; see Sessions.saveProjectSettings). Tabs saved
   // before tabs kept unseen were unread while an answer had come since you last left them
   // (seenAt). One still named as new tabs once were, such as Tab 3, is named as they are
   // now, Session 3. A project on a host that's gone is gone too, and a tab or a task in a
@@ -51,6 +54,7 @@ export class OpeningSessions {
         failed: RestoredChats.messagesOf(chat).at(-1)?.role === 'error',
         unseen: Boolean(chat?.cutShort) || (tab.unseen ?? (tab.answeredAt ?? 0) > (seenAt ?? 0)),
         waiting: chat?.cutShort ? undefined : tab.waiting,
+        projectFolder: ClaudeConversation.isIn(chat) ? tab.projectFolder : undefined,
       };
     });
     const selectedId = saved && tabs.some((tab) => tab.id === saved.selectedId) ? saved.selectedId : tabs[0].id;

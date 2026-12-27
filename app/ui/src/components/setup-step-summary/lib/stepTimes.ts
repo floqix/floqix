@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { SetupStep } from '../../../lib/interfaces/SetupStep.ts';
+import { SetupStepStates } from '../../../lib/setup-step-state/setupStepStates.ts';
 
 // How long each step of a list took (see SetupStepSummary), from when it was seen to run to
 // when it was seen done, by its ID. Only a step seen to do both has a time: one found already
@@ -12,7 +13,7 @@ export class StepTimes {
   static useStepTimes(steps: SetupStep[]): StepTimes {
     const [times] = useState(() => new StepTimes());
     const [, setFinished] = useState(0);
-    const states = steps.map((step) => `${step.id}:${step.state}`).join(' ');
+    const states = steps.map((step) => `${step.id}:${step.state.text}`).join(' ');
 
     useEffect(() => {
       if (times.record(steps, Date.now())) setFinished((finished) => finished + 1);
@@ -26,17 +27,17 @@ export class StepTimes {
   record(steps: SetupStep[], now: number) {
     let finished = false;
     for (const step of steps) {
-      if (step.state === 'running' && !this.started.has(step.id)) {
+      if (step.state === SetupStepStates.RUNNING && !this.started.has(step.id)) {
         this.started.set(step.id, now);
         this.took.delete(step.id);
       }
       const start = this.started.get(step.id);
-      if (step.state === 'done' && start !== undefined) {
+      if (step.state === SetupStepStates.DONE && start !== undefined) {
         this.took.set(step.id, now - start);
         this.started.delete(step.id);
         finished = true;
       }
-      if (step.state === 'failed' || step.state === 'pending') this.started.delete(step.id);
+      if (step.state === SetupStepStates.FAILED || step.state === SetupStepStates.PENDING) this.started.delete(step.id);
     }
     return finished;
   }

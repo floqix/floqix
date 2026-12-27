@@ -12,7 +12,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import type { PluginContents } from '../../../../lib/bridge.ts';
-import type { ClaudeCommandOutcome } from '../../../../lib/claude-command/claudeCommandRun.main.ts';
+import type { ClaudeCommandOutcome } from '../../../../lib/claude-command/ClaudeCommandOutcome.main.ts';
 import { ClaudePlugins } from './claudePlugins.main.ts';
 import type { ClaudePluginEntry } from './interfaces/ClaudePluginEntry.main.ts';
 
@@ -126,6 +126,6 @@ export class MockClaudePlugins extends ClaudePlugins {
   // How claude ends: having done it, printing stdout, or, when it says why it couldn't
   // (said), with code 1.
   private static ended(stdout: string, said = ''): ClaudeCommandOutcome {
-    return { kind: 'ended', code: said ? 1 : 0, stdout, said: said || stdout };
+    return { stdout, said: said || stdout, code: said ? 1 : 0 };
   }
 }

@@ -19,26 +19,11 @@ import { SkillsPageTabs } from './components/SkillsPageTabs';
 import { SystemSkills } from './components/SystemSkills';
 import { UninstallPluginDialog } from './components/UninstallPluginDialog';
 import { ToolbarSearch } from '@/components/common/ToolbarSearch';
+import { CustomizationTabs } from './lib/customization-tab/customizationTabs';
 import { McpServerLists } from './lib/mcpServerLists';
 import { PluginLists } from './lib/pluginLists';
 import { SkillLists } from './lib/skillLists';
 import { PageButtons } from '@/components/common/lib/pageButtons';
-
-// What each tab has the page say under its title, and what its search says.
-const TABS = {
-  skills: {
-    line: "Skills you've found on your local machine, and those in your projects' own .claude/skills.",
-    search: 'Search skills',
-  },
-  servers: {
-    line: 'MCP servers Claude has in every session, from your Claude Code settings and your claude.ai account.',
-    search: 'Search MCP servers',
-  },
-  plugins: {
-    line: 'Plugins installed in Claude Code, each bringing Claude skills, commands, subagents, hooks or MCP servers.',
-    search: 'Search plugins',
-  },
-};
 
 // What removing skill does, for the dialog that asks first.
 function removalWords(skill: Skill) {
@@ -47,9 +32,9 @@ function removalWords(skill: Skill) {
 
 // The Skills page, which the sidebar's Skills row opens in the panel, in the chat's
 // place, with tabs across the top of its list, as the user picked from a design review
-// (SkillsPageTabs): Skills, which it opens on, MCP servers and Plugins. Each tab says what
-// it lists under the page's title, and has its own search (ToolbarSearch), which keeps its
-// words from one tab to the other.
+// (SkillsPageTabs): Skills, which it opens on, MCP servers and Plugins. Each tab (see
+// CustomizationTab) says what it lists under the page's title, and has its own search
+// (ToolbarSearch), which keeps its words from one tab to the other.
 //
 // Skills: the skills you've found on your local machine, each a folder with a SKILL.md in
 // it, kept in the app's data folder (see SkillsPage.main.ts) and read from their folders
@@ -111,7 +96,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   const mcp = McpServerLists.useMcpServerLists();
   // The plugins, which claude says as the page opens.
   const plugins = PluginLists.usePluginLists();
-  const [tab, setTab] = useState<keyof typeof TABS>('skills');
+  const [tab, setTab] = useState(CustomizationTabs.SKILLS);
   // Whether the system skills, the removed MCP servers and the system MCP servers are
   // unfolded: folded each time the page opens, until you ask for them.
   const [systemOpen, setSystemOpen] = useState(false);
@@ -148,12 +133,12 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   const systemShown = SkillLists.matching(system, query);
   // The details of what's picked stay open only while its tab is, and while it shows: a
   // system skill, or a removed or system MCP server, only while unfolded.
-  const selected = tab === 'skills' ? [...shown, ...(systemOpen ? systemShown : [])].find((skill) => SkillLists.keyOf(skill) === selectedKey) : undefined;
+  const selected = tab === CustomizationTabs.SKILLS ? [...shown, ...(systemOpen ? systemShown : [])].find((skill) => SkillLists.keyOf(skill) === selectedKey) : undefined;
   const serversShown = McpServerLists.matching(mcp.servers() ?? [], query);
   const removedServersShown = McpServerLists.matching(mcp.removed(), query);
   const systemServersShown = McpServerLists.matching(mcp.system(), query);
   const selectedServer =
-    tab === 'servers'
+    tab === CustomizationTabs.MCP_SERVERS
       ? [...serversShown, ...(removedServersOpen ? removedServersShown : []), ...(systemServersOpen ? systemServersShown : [])].find(
           (server) => McpServerLists.keyOf(server) === selectedServerKey,
         )
@@ -161,7 +146,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   const pluginsShown = PluginLists.matching(plugins.yours() ?? [], query);
   const builtInPluginsShown = PluginLists.matching(plugins.builtIn(), query);
   const selectedPlugin =
-    tab === 'plugins' ? [...pluginsShown, ...(builtInPluginsOpen ? builtInPluginsShown : [])].find((plugin) => PluginLists.keyOf(plugin) === selectedPluginKey) : undefined;
+    tab === CustomizationTabs.PLUGINS ? [...pluginsShown, ...(builtInPluginsOpen ? builtInPluginsShown : [])].find((plugin) => PluginLists.keyOf(plugin) === selectedPluginKey) : undefined;
 
   async function chooseFolder() {
     const { folder } = await window.skills.chooseFolder();
@@ -171,7 +156,8 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   }
 
   function handleTabChange(value: string) {
-    if (value === 'skills' || value === 'servers' || value === 'plugins') setTab(value);
+    const picked = CustomizationTabs.of(value);
+    if (picked) setTab(picked);
   }
 
   function handleAddClick() {
@@ -284,7 +270,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
     <>
       {/* The list and its details stay as you left them, hidden, while a skill's page shows
           in their place. */}
-      <Tabs.Root ref={pageRef} hidden={readSkill !== undefined} value={tab} onValueChange={handleTabChange} className="relative flex h-full min-h-0">
+      <Tabs.Root ref={pageRef} hidden={readSkill !== undefined} value={tab.value} onValueChange={handleTabChange} className="relative flex h-full min-h-0">
         {/* The list sits in a column that stays where it is in the window as the details
             beside it open, close or change width (see ColumnArea.ref). */}
         <div
@@ -297,21 +283,21 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1">
                 <h1 className="text-heading text-foreground">Skills</h1>
                 <div className="flex items-center gap-1 @md:row-span-2">
-                  {(tab !== 'skills' || list.length > 0 || projectSkills.length > 0 || system.length > 0) && (
-                    <ToolbarSearch label={TABS[tab].search} query={query} onQueryChange={setQuery} />
+                  {(tab !== CustomizationTabs.SKILLS || list.length > 0 || projectSkills.length > 0 || system.length > 0) && (
+                    <ToolbarSearch label={tab.searchLabel} query={query} onQueryChange={setQuery} />
                   )}
-                  {tab === 'skills' && (
+                  {tab === CustomizationTabs.SKILLS && (
                     <button type="button" onClick={handleAddClick} className={PageButtons.PRIMARY_SM}>
                       Add skills
                     </button>
                   )}
                 </div>
-                <p className="text-control text-pretty text-muted-foreground @max-md:col-span-2">{TABS[tab].line}</p>
+                <p className="text-control text-pretty text-muted-foreground @max-md:col-span-2">{tab.line}</p>
               </div>
             </header>
             <div className="flex flex-col gap-4">
               <SkillsPageTabs attention={mcp.attention()} />
-              <Tabs.Content value="skills" className="flex flex-col gap-6 outline-none">
+              <Tabs.Content value={CustomizationTabs.SKILLS.value} className="flex flex-col gap-6 outline-none">
                 {skills && skills.length === 0 && projectSkills.length === 0 && (
                   <div className="flex flex-col items-center gap-3 border-t border-border pt-12 pb-8 text-center">
                     <BookOpen size={20} aria-hidden="true" className="text-passive" />
@@ -354,7 +340,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
                   </div>
                 )}
               </Tabs.Content>
-              <Tabs.Content value="servers" className="flex flex-col gap-6 outline-none">
+              <Tabs.Content value={CustomizationTabs.MCP_SERVERS.value} className="flex flex-col gap-6 outline-none">
                 <McpServerList
                   servers={mcp.servers()}
                   removed={mcp.removed()}
@@ -370,7 +356,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
                   onClearSearch={handleClearSearch}
                 />
               </Tabs.Content>
-              <Tabs.Content value="plugins" className="flex flex-col gap-6 outline-none">
+              <Tabs.Content value={CustomizationTabs.PLUGINS.value} className="flex flex-col gap-6 outline-none">
                 <PluginList
                   plugins={plugins.yours()}
                   builtIn={plugins.builtIn()}

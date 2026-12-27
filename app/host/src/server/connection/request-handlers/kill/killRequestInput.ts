@@ -1,10 +1,9 @@
-// The process, and the signal to send it, if one is given.
-import type { Signal } from '../../../../protocol.ts';
+// The process, and the signal to send it, if one is given, one of Protocol.SIGNALS.
 import { RequestInput } from '../requestInput.ts';
 
 export class KillRequestInput extends RequestInput {
   readonly process: string;
-  readonly signal?: Signal;
+  readonly signal?: NodeJS.Signals;
 
   constructor(given: RequestInput) {
     super(given.method, given.params);

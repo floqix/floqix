@@ -17,7 +17,7 @@ interface TaskImageTileProps {
 export function TaskImageTile({ image, onRemove }: TaskImageTileProps) {
   const [open, setOpen] = useState(false);
   const tileRef = useRef<HTMLButtonElement>(null);
-  const url = ImagePreview.useImagePreview(image);
+  const { url } = ImagePreview.useImagePreview(image);
 
   function handleClick() {
     setOpen(true);

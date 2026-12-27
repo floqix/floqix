@@ -7,7 +7,7 @@ import { StatusIndicator } from '@/components/status-indicator/StatusIndicator';
 import { IdSource } from '@/lib/idSource';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import type { ReorderHandle } from '@/lib/interfaces/ReorderHandle';
-import { SessionStates } from '@/lib/sessionStates';
+import { SessionStates } from '@/lib/session-state/sessionStates';
 import { DeleteButton } from './components/DeleteButton';
 import { MarkUnreadButton } from './components/MarkUnreadButton';
 import { MessageAge } from './components/MessageAge';
@@ -222,7 +222,7 @@ export function SidebarTab({
           {!working && !waiting && !needsYou && (
             <span data-read-mark="" className="absolute top-1 left-1 flex">
               <MarkUnreadButton onMarkUnread={onMarkUnread}>
-                <StatusIndicator state={failed ? 'failed' : 'unread'} />
+                <StatusIndicator state={failed ? SessionStates.FAILED : SessionStates.UNREAD} />
               </MarkUnreadButton>
             </span>
           )}

@@ -29,7 +29,7 @@ function pluginFolder(t: TestContext, manifest: object) {
 
 // What claude ending with code 0, having printed list, comes to.
 function listed(list: unknown) {
-  return { kind: 'ended' as const, code: 0, stdout: JSON.stringify(list), said: '' };
+  return { stdout: JSON.stringify(list), said: '', code: 0 };
 }
 
 test("a plugin from a marketplace takes its name, what it's for and its author from its manifest", (t) => {
@@ -196,7 +196,7 @@ test("claude that isn't installed says so", () => {
   const error: NodeJS.ErrnoException = Object.assign(new Error('spawn claude ENOENT'), { code: 'ENOENT' });
 
   // When
-  const check = InstalledPlugins.checked({ kind: 'failed', error }, HOME, nothing);
+  const check = InstalledPlugins.checked({ stdout: '', said: '', error }, HOME, nothing);
 
   // Then
   assert.deepEqual(check, { problem: "Claude Code isn't installed, so Floqix can't ask it for its plugins." });
@@ -204,7 +204,7 @@ test("claude that isn't installed says so", () => {
 
 test('a list that is not JSON says it made no sense', () => {
   // Given
-  const outcome = { kind: 'ended' as const, code: 0, stdout: 'Installed plugins:', said: 'Installed plugins:' };
+  const outcome = { stdout: 'Installed plugins:', said: 'Installed plugins:', code: 0 };
 
   // When
   const check = InstalledPlugins.checked(outcome, HOME, nothing);
@@ -215,7 +215,7 @@ test('a list that is not JSON says it made no sense', () => {
 
 test('claude that fails says what it said', () => {
   // Given
-  const outcome = { kind: 'ended' as const, code: 1, stdout: '', said: 'Settings are broken\n' };
+  const outcome = { stdout: '', said: 'Settings are broken\n', code: 1 };
 
   // When
   const check = InstalledPlugins.checked(outcome, HOME, nothing);

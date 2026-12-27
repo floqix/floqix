@@ -1,3 +1,5 @@
+import type { RefCallback } from 'react';
+
 // The element a centre-column sits in, which keeps --column-area-left on it: where its
 // content starts, in px from the window's left edge, which the column needs to stay where
 // it is in the window (see src/styles/centreColumn.css).
@@ -11,13 +13,13 @@ export class ColumnArea {
   // that changes width leaves where the element starts as it was. React calls the ref
   // again each time the element is shown, such as a hidden tab's chat when you go back to
   // it, so it follows the element on screen.
-  static ref(element: HTMLElement | null) {
+  static readonly ref: RefCallback<HTMLElement> = (element) => {
     if (!element) return;
     ColumnArea.keepLeft(element);
     const observer = new ResizeObserver(() => ColumnArea.keepLeft(element));
     observer.observe(element);
     return () => observer.disconnect();
-  }
+  };
 
   // Keeps on element where its content starts, in px from the window's left edge.
   private static keepLeft(element: HTMLElement) {

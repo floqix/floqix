@@ -55,7 +55,7 @@ export class AppUpdates {
   private static failed = false;
 
   // The look under way, which a second ask waits for rather than looking again.
-  private static looking: Promise<void> | null = null;
+  private static looking?: Promise<void>;
 
   // Answers the page from the moment main.ts imports this file, and starts looking once
   // the app is ready, as net.fetch needs it to be.
@@ -106,7 +106,7 @@ export class AppUpdates {
   // once it has heard back or failed.
   private static look(): Promise<void> {
     AppUpdates.looking ??= AppUpdates.fetchLatest().finally(() => {
-      AppUpdates.looking = null;
+      AppUpdates.looking = undefined;
       AppUpdates.tellWindows();
     });
     return AppUpdates.looking;
@@ -127,7 +127,7 @@ export class AppUpdates {
   private static async fetchLatest() {
     try {
       const [latest, releases] = await Promise.all([GitHubReleases.latest(), GitHubReleases.list()]);
-      AppUpdates.found = ReleaseCheck.offeredUpdate(latest, AppUpdates.RUNNING) ?? undefined;
+      AppUpdates.found = ReleaseCheck.offeredUpdate(latest, AppUpdates.RUNNING);
       const latestVersion = ReleaseCheck.release(latest)?.version;
       if (releases !== undefined && latestVersion) AppUpdates.releases = RecentReleases.pick(releases, latestVersion, Date.now());
       AppUpdates.checkedAt = Date.now();

@@ -17,10 +17,11 @@ import { AppMcpServer } from './appMcpServer.main.ts';
 // first.
 const ANSWER_MS = 45_000;
 
-// What the tests read of the server's answer to a message, in JSON-RPC.
+// What the tests read of the server's answer to a message, in JSON-RPC, with the ID of the
+// message it answers as that message gave it.
 type Reply = {
   jsonrpc?: string;
-  id?: string | number | null;
+  id?: unknown;
   result?: {
     protocolVersion?: string;
     instructions?: string;
@@ -344,6 +345,10 @@ test("a message for a server the app doesn't run is an error, and calls no tool"
   assert.deepEqual({ code: reply?.error?.code, reported }, { code: -32601, reported: [] });
 });
 
+// What the tests read of claude's report of a server: how it is (status), and its tools, each
+// by its name.
+type ServerReport = { status?: string; tools?: { name?: string }[] };
+
 // How claude says the app's server is, once it has connected to it, or couldn't: until then, it
 // names no server or says it's still connecting, so it's asked again. Undefined when claude has
 // ended, or takes longer than ANSWER_MS.
@@ -352,9 +357,9 @@ async function connected(claude: ClaudeClient) {
   while (Date.now() < until) {
     const servers = await claude.mcpServerStatus();
     if (!servers) return undefined;
+    const server = servers.find(({ name }) => name === AppMcpServer.NAME);
     // claude's own report of a server, which the test only reads.
-    const server = servers.find(({ name }) => name === AppMcpServer.NAME) as { status?: string; tools?: { name?: string }[] } | undefined;
-    if (server && server.status !== 'pending') return server;
+    if (server && server.status !== 'pending') return server as ServerReport;
     await sleep(250);
   }
   return undefined;

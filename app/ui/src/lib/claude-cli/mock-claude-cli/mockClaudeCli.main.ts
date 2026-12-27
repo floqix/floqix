@@ -77,8 +77,8 @@ export class MockClaudeCli extends ClaudeCli {
   private readonly written = new JsonLines<AppLine>();
   // The messages it hasn't started on, the next first.
   private readonly queue: AppMessage[] = [];
-  // The turn under way, or null between turns.
-  private turn: PrintingTurn | null = null;
+  // The turn under way, left out between turns.
+  private turn?: PrintingTurn;
   // Whether the app has closed its stdin, and whether it has exited.
   private ending = false;
   private exited = false;
@@ -191,7 +191,7 @@ export class MockClaudeCli extends ClaudeCli {
   // Ends the turn under way with lines, a moment from now, then starts on the next
   // message.
   private endTurn(lines: object[]) {
-    this.turn = null;
+    this.turn = undefined;
     this.printSoon(lines, () => this.next());
   }
 
@@ -257,7 +257,7 @@ export class MockClaudeCli extends ClaudeCli {
       return;
     }
     this.turn?.stop();
-    this.turn = null;
+    this.turn = undefined;
     this.queue.splice(0);
     this.exit(code);
   }
@@ -288,7 +288,7 @@ export class MockClaudeCli extends ClaudeCli {
   // Ends the turn under way, which has printed its last line, and starts on the next
   // message.
   private turnPrinted() {
-    this.turn = null;
+    this.turn = undefined;
     this.next();
   }
 

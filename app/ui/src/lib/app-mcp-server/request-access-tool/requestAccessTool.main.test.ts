@@ -26,7 +26,7 @@ test("the chat asks you in the app's words, with Claude's reason marked as Claud
   const tool = toolIn(twoProjects());
 
   // When
-  const permission = tool.asks({ project: 'shop-api', reason: 'To see how the limit was chosen.' });
+  const { permission } = tool.asks({ project: 'shop-api', reason: 'To see how the limit was chosen.' });
 
   // Then
   const { question, reason, subject, allowLabel } = permission ?? {};
@@ -44,7 +44,7 @@ test("a session in a container has you told that what it reads goes there", () =
   const tool = toolIn(twoProjects(), 5);
 
   // When
-  const permission = tool.asks({ project: 'No project', reason: 'To see the plan.' });
+  const { permission } = tool.asks({ project: 'No project', reason: 'To see the plan.' });
 
   // Then
   assert.deepEqual([permission?.question, permission?.reason], [
@@ -56,7 +56,7 @@ test("a session in a container has you told that what it reads goes there", () =
 test('your Allow lets the sessions in the one project read those in the other', () => {
   // Given
   const saved = twoProjects();
-  const permission = toolIn(saved).asks({ project: 'shop-api', reason: 'To see how the limit was chosen.' });
+  const { permission } = toolIn(saved).asks({ project: 'shop-api', reason: 'To see how the limit was chosen.' });
 
   // When
   permission?.allowed();
@@ -68,7 +68,7 @@ test('your Allow lets the sessions in the one project read those in the other', 
 test('it holds for the project you were asked about, whatever takes its name before you answer', () => {
   // Given
   const saved = twoProjects();
-  const permission = toolIn(saved).asks({ project: 'shop-api', reason: 'To see how the limit was chosen.' });
+  const { permission } = toolIn(saved).asks({ project: 'shop-api', reason: 'To see how the limit was chosen.' });
   saved.saved = { ...saved.saved, projects: saved.saved.projects.map((project) => (project.id === 2 ? { ...project, name: 'shop' } : project)) };
   saved.addProject({ id: 3, name: 'shop-api' });
 
@@ -87,7 +87,7 @@ test("once you've allowed it, there's nothing to ask, and Claude is told it can 
   const tool = toolIn(saved);
 
   // When
-  const answer = { asks: tool.asks(input), ...tool.call(input) };
+  const answer = { asks: tool.asks(input).permission, ...tool.call(input) };
 
   // Then
   assert.deepEqual(answer, { asks: undefined, text: 'This session can read those in shop-api | container on build-box. read_session reads one by its ID.' });
@@ -113,7 +113,7 @@ test("you aren't asked for what can't be given, and Claude is told why", () => {
   const inputs = [{ reason: 'To see it.' }, { project: 'shop-api' }, { project: 'shop', reason: 'To see it.' }];
 
   // When
-  const answers = inputs.map((input) => ({ asks: tool.asks(input), ...tool.call(input) }));
+  const answers = inputs.map((input) => ({ asks: tool.asks(input).permission, ...tool.call(input) }));
 
   // Then
   assert.deepEqual(answers, [

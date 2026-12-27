@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
+import { ChevronTones } from '@/components/common/lib/chevron-tone/chevronTones';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { QueuedRow } from './components/QueuedRow';
 import { QueueReorder } from './lib/queueReorder';
@@ -117,7 +118,7 @@ export function QueuedMessages({
           onClick={handleToggle}
           className="group/queue-toggle flex w-full cursor-pointer items-center gap-2 bg-card px-3 py-2 text-left outline-none"
         >
-          <CollapseChevron open={open} tone="chat" />
+          <CollapseChevron open={open} tone={ChevronTones.CHAT} />
           <span className="text-small font-medium text-chat-muted group-hover/queue-toggle:text-foreground">
             {count} Queued {count === 1 ? 'Message' : 'Messages'}
             {editingId ? ' · editing' : ''}

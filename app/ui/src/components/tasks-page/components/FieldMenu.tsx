@@ -1,24 +1,15 @@
 import type { ReactNode, Ref } from 'react';
 import { DropdownMenu } from 'radix-ui';
 import { MenuStyles } from '@/components/common/lib/menuStyles';
-import { ToolbarButton } from '@/components/tasks-page/lib/toolbarButton';
-
-// How the button that opens the menu looks (look): a cell of a row, quiet until you point
-// at it, as Jira's list edits a field in its cell; a toolbar's button, with a grey fill; or
-// the end of a split button, whose fill it shares, an arrow in 20px that darkens on its own.
-const LOOKS = {
-  cell: 'flex h-7 max-w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-small text-foreground outline-none hover:bg-interactive-hover focus-visible:bg-interactive-hover data-[state=open]:bg-interactive-active',
-  toolbar: ToolbarButton.LOOK,
-  split:
-    'flex h-6 w-5 shrink-0 cursor-pointer items-center justify-center rounded-r-md text-muted-foreground outline-none hover:bg-interactive-active hover:text-foreground focus-visible:bg-interactive-active data-[state=open]:bg-interactive-active data-[state=open]:text-foreground',
-};
+import type { FieldMenuLook } from '@/components/tasks-page/lib/field-menu-look/fieldMenuLook';
 
 // A field of a task, or a choice of the Tasks page, picked from a dropdown: the button
 // (children) opens the app's menu of what it can be (options, each with its icon, and with
 // a note under its name when picking it does more than that), with the one picked (value)
 // checked, or none while it's left out, as for several tasks at once, and the one you pick
 // goes to onChange. label names the button for screen readers, such as "Status of T-3: To
-// do".
+// do", and look says how it looks: a cell of a row, a toolbar's button, or the end of a
+// split button (see FieldMenuLook).
 //
 // The menu is the app's (see menuStyles): white, from 176 to 320px wide, lined up with the
 // button's left end, 4px under it, a name too long for it truncated with an ellipsis. A
@@ -28,7 +19,7 @@ interface FieldMenuProps<V> {
   label: string;
   value?: V;
   options: { value: V; label: string; icon?: ReactNode; note?: string }[];
-  look: keyof typeof LOOKS;
+  look: FieldMenuLook;
   onChange: (value: V) => void;
   children: ReactNode;
 }
@@ -43,7 +34,7 @@ export function FieldMenu<V>({ ref, label, value, options, look, onChange, child
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <button ref={ref} type="button" aria-label={label} className={LOOKS[look]}>
+        <button ref={ref} type="button" aria-label={label} className={look.className}>
           {children}
         </button>
       </DropdownMenu.Trigger>

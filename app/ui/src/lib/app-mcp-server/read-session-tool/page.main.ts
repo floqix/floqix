@@ -13,7 +13,7 @@ export class Page {
   readonly shown: object[];
   // How many come before it, and the number of its first.
   private readonly earlier: number;
-  private readonly first: number | undefined;
+  private readonly first?: number;
 
   // The page that ends just before the item numbered before, or at the end of items for none.
   // It has one at least, whatever its size.

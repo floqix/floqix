@@ -20,6 +20,6 @@ export class InterruptControlRequestHandler extends ControlRequestHandler {
   handle(given: ControlRequestInput) {
     const { id, cancelQueued } = new InterruptControlRequestInput(given);
     this.stop(id, cancelQueued);
-    return new ControlRequestOutput(undefined);
+    return new ControlRequestOutput();
   }
 }
