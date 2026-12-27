@@ -3,7 +3,6 @@ import type { Target } from '../../lib/app/interfaces/Target.ts';
 import type { Browser } from './browser.ts';
 import { HostDialog } from './hostDialog.ts';
 import { SignInPanel } from './signInPanel.ts';
-import type { TestHost } from './test-hosts/testHost.ts';
 import { TextField } from './textField.ts';
 
 // The dialog that sets a host up, as you use it: New project's, as you add a container or an
@@ -17,10 +16,10 @@ export class HostSetupDialog extends HostDialog {
   static readonly SIGN_IN = 4;
 
   // What picks the kind of host to add, by what the kind is called.
-  private static readonly TILES = {
-    'SSH host': { selector: 'button', pattern: /^SSH host A Linux host/ },
-    container: { selector: 'button', pattern: /^Container The app's container/ },
-  };
+  private static readonly TILES = new Map([
+    ['SSH host', { selector: 'button', pattern: /^SSH host A Linux host/ }],
+    ['container', { selector: 'button', pattern: /^Container The app's container/ }],
+  ]);
   private static readonly ADDRESS = { selector: 'input', name: 'Hostname or IP address' };
   private static readonly PORT = { selector: 'input[inputmode="numeric"]' };
 
@@ -36,10 +35,12 @@ export class HostSetupDialog extends HostDialog {
   }
 
   // Opens New project's in app, on adding a host of the kind given.
-  static async add(app: App, kind: TestHost['kind']) {
+  static async add(app: App, kind: string) {
+    const tile = HostSetupDialog.TILES.get(kind);
+    if (!tile) throw new Error(`The app has no kind of host called ${kind}.`);
     await app.click({ name: 'New project' });
     await app.click({ selector: 'button', pattern: /^Add a container or host/ });
-    await app.click(HostSetupDialog.TILES[kind]);
+    await app.click(tile);
     await app.find(HostSetupDialog.ADDRESS);
     return new HostSetupDialog(app);
   }

@@ -14,7 +14,7 @@ export class CutOffDownload extends Fault {
 
   async answer(ask: () => Promise<Answer>) {
     const whole = await ask();
-    return new Answer(whole.status, whole.headers, Readable.from(this.start(whole.stream())));
+    return Answer.streaming(whole.status, whole.headers, Readable.from(this.start(whole.stream())));
   }
 
   // The start of body, as far as it comes, and then the error that takes the connection
