@@ -5,7 +5,7 @@ import type { SlashMatch } from '../../../../../../lib/interfaces/SlashMatch.ts'
 // be read, which it says only while nothing follows the slash yet.
 export interface SkillCompletion {
   matches: SlashMatch[];
-  picked: SlashMatch | undefined;
+  picked?: SlashMatch;
   loading: boolean;
   unreadable: boolean;
 }

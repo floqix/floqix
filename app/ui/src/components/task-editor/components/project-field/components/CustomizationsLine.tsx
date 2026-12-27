@@ -1,5 +1,7 @@
 import { CollapseChevron } from '@/components/common/CollapseChevron';
-import type { ProjectCustomizations } from '@/lib/bridge';
+import type { CustomizationsState } from '../../../lib/customizationsState';
+import { LoadingCustomizations } from '../../../lib/loadingCustomizations';
+import { ReadCustomizations } from '../../../lib/readCustomizations';
 import { CustomizationWords } from '../lib/customizationWords';
 
 // The line beside a task's project that says how many skills, MCP servers and plugins the
@@ -13,16 +15,16 @@ import { CustomizationWords } from '../lib/customizationWords';
 // of what folds before it, darker on a 4% fill as you point at it; what it says in its place
 // in light grey, as the list of the skills the description names says it (see SkillList).
 interface CustomizationsLineProps {
-  customizations: ProjectCustomizations | 'loading' | 'unreadable';
+  customizations: CustomizationsState;
   open: boolean;
   onToggle: () => void;
   onRetry: () => void;
 }
 
 export function CustomizationsLine({ customizations, open, onToggle, onRetry }: CustomizationsLineProps) {
-  if (customizations === 'loading') return <p className="pl-1 text-small text-passive">Loading…</p>;
+  if (customizations instanceof LoadingCustomizations) return <p className="pl-1 text-small text-passive">Loading…</p>;
 
-  if (customizations === 'unreadable') {
+  if (!(customizations instanceof ReadCustomizations)) {
     return (
       <p className="pl-1 text-small text-passive">
         Couldn't read its skills, MCP servers and plugins.{' '}
@@ -33,7 +35,7 @@ export function CustomizationsLine({ customizations, open, onToggle, onRetry }: 
     );
   }
 
-  const counts = CustomizationWords.counts(customizations);
+  const counts = CustomizationWords.counts(customizations.project);
   if (counts === '') return <p className="pl-1 text-small text-passive">No skills, MCP servers or plugins of its own</p>;
 
   return (
