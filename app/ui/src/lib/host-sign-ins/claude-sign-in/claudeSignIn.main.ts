@@ -44,12 +44,12 @@ export class ClaudeSignIn {
   private readonly onState: (state: SignInState) => void;
   private now: SignInState = { step: 'checking' };
   // Claude Code's installer there, while it runs.
-  private installer: ReturnType<HostClient['installClaudeCode']> | undefined;
+  private installer?: ReturnType<HostClient['installClaudeCode']>;
   // claude's sign-in there, while it runs, and what you pressed last.
-  private login: ClaudeLogin | undefined;
-  private pressed: SignInPress | undefined;
+  private login?: ClaudeLogin;
+  private pressed?: SignInPress;
   // What waits for the callback of claude's page, once that's to be opened.
-  private callbackServer: Promise<CallbackServer | undefined> | undefined;
+  private callbackServer?: ReturnType<typeof CallbackServer.from>;
 
   // Signs Claude in on the host of client, which refused has while its sign-in was refused in
   // a chat. openPage opens a page in the browser on the local machine, and onState
@@ -154,7 +154,7 @@ export class ClaudeSignIn {
     });
     this.installer = installer;
     this.tell({ step: 'installing', stage: installer.stage() });
-    const problem = await installer.outcome();
+    const { problem } = await installer.outcome();
     if (this.installer !== installer) return;
     this.installer = undefined;
     if (problem === undefined) await this.askClaude();
@@ -165,14 +165,14 @@ export class ClaudeSignIn {
     const login = new ClaudeLogin(this.client, (problem) => this.codeRejected(problem));
     this.login = login;
     this.tell({ step: 'opening' });
-    void login.outcome().then((problem) => this.ended(login, problem));
+    void login.outcome().then(({ problem }) => this.ended(login, problem));
     return login;
   }
 
   // Opens the page that redirects the browser back, once claude has opened it, or else
   // the one that shows a code, when there's none or the app can't wait for its callback.
   private async openForBrowser(press: SignInPress) {
-    const page = await press.login.browserPage();
+    const { page } = await press.login.browserPage();
     if (!this.isLatest(press)) return;
     const server = page && (await this.waitForCallback(press.login, page));
     if (!this.isLatest(press)) return;

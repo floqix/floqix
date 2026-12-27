@@ -17,7 +17,7 @@ export function UpdateCommand({ host, children }: UpdateCommandProps) {
   const appKey = AppKey.useAppKey();
   const [code] = useState(() => PairingCode.create());
   const target = HostLine.read(host.reach ?? '');
-  const port = host.linux?.port ?? ('addresses' in target ? target.addresses[0]?.port : undefined) ?? HostLine.DEFAULT_PORT;
+  const port = host.linux?.port ?? target.addresses[0]?.port ?? HostLine.DEFAULT_PORT;
 
   return (
     <>

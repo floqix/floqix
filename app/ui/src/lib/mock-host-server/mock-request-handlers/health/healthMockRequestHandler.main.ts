@@ -23,7 +23,7 @@ export class HealthMockRequestHandler extends MockRequestHandler {
 
   private readonly host: MockHost;
   // What the checks found when they last ran, and when that was, as a Date.now() time.
-  private found: { results: HealthCheckResult[]; at: number } | undefined;
+  private found?: { results: HealthCheckResult[]; at: number };
 
   constructor(host: MockHost) {
     super();

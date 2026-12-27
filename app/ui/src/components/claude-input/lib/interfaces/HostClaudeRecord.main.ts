@@ -1,4 +1,4 @@
-import type { HostClaudeProgress } from '../../../../lib/host-clients/host-client/host-claude-cli/HostClaudeProgress.main.ts';
+import type { HostClaudeProgress } from '../../../../lib/host-clients/host-client/host-claude-cli/interfaces/HostClaudeProgress.main.ts';
 import type { ModelPick } from '../../../../lib/bridge.ts';
 import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
 import type { HeldAnswer } from './HeldAnswer.main.ts';

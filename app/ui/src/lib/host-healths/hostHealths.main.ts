@@ -22,7 +22,7 @@ export class HostHealths {
   private static readonly monitors = new Map<number, HostHealthMonitor>();
   // The hosts where Claude's sign-in was refused, read the first time they're needed, once the
   // app's data folder is known (see refused).
-  private static refusedSignIns: RefusedSignIns | undefined;
+  private static refusedSignIns?: RefusedSignIns;
 
   // Answers the page, and watches each host, from the moment main.ts imports this file.
   // HostClients, imported above, hears of the page's hosts first, so a host that has gone has

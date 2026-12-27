@@ -3,7 +3,7 @@ import { PathLine } from '@/components/common/path-line/PathLine';
 import { RenameField } from '@/components/common/RenameField';
 import { ProjectActions } from '@/components/project-actions/ProjectActions';
 import type { ProjectFolderSettings } from '@/lib/bridge';
-import type { Availability } from '@/lib/host-availability/availabilityStatus';
+import type { Availability } from '@/lib/availability/availability';
 import { FolderColumn } from '../lib/folderColumn';
 import type { ProjectListing } from '../lib/ProjectListing';
 import { HostName } from './HostName';

@@ -9,6 +9,7 @@ import net, { type AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { SshTarget } from '../host-target/sshTarget.ts';
 import { Ssh } from './ssh.main.ts';
 
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X';
@@ -47,7 +48,7 @@ test('connects once to a host with one address', { skip: !hasSsh && 'ssh is not 
   });
 
   // When
-  const command = await new Ssh(folder).connect({ kind: 'ssh', user: Ssh.USER, addresses: [{ host: '127.0.0.1', port }], hostKey: KEY });
+  const command = await new Ssh(folder).connect(new SshTarget(Ssh.USER, [{ host: '127.0.0.1', port }], KEY));
   t.after(() => command.kill());
   await spoken.promise;
 

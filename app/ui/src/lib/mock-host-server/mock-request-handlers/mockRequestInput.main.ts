@@ -10,7 +10,7 @@ export type MockClaudeRequestInput = MockRequestInput & { readonly claude: MockH
 export class MockRequestInput {
   readonly method: string;
   readonly params: MockRequest['params'];
-  readonly claude: MockHostClaude | undefined;
+  readonly claude?: MockHostClaude;
 
   constructor(method: string, params: MockRequest['params'], claude?: MockHostClaude) {
     this.method = method;

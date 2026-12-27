@@ -1,6 +1,6 @@
 import type { ModelPick } from '@/lib/bridge';
 import { JsonStorage } from '@/lib/jsonStorage';
-import { SavedModelPick } from '../savedModelPick';
+import { SavedModelPick } from '@/lib/savedModelPick';
 
 // The model and effort level last picked, in any chat, kept between runs, which a new
 // chat starts with (see NextMessagePicks), as it starts in the permission mode last picked

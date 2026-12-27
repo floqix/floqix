@@ -7,6 +7,7 @@
 // each does say. One from before the health checks says nothing of them, and one from before it
 // said what each found says only which of them fail. Of both, Claude Code and Claude's sign-in
 // are as the app found them itself.
+import { Availabilities } from '../../../lib/availability/availabilities.ts';
 import type { ApiCheckResult, DiskCheckResult, HealthCheckResult, HostHealth, MemoryCheckResult } from '../../../lib/bridge.ts';
 import { FigureFormat } from '../../../lib/figureFormat.ts';
 import { HostLine } from '../../../lib/hostLine.ts';
@@ -80,8 +81,8 @@ export class HostChecks {
   private connection(): HostFinding {
     const { host, kind, status } = this.listing;
     const throughDocker = host?.reach !== undefined && HostLine.isLocalMachine(host.reach);
-    if (status === 'connecting') return { state: SetupStepStates.RUNNING, result: 'Connecting' };
-    if (status !== 'offline') return { state: SetupStepStates.FOUND, result: throughDocker ? 'Connected through Docker' : 'Connected over SSH' };
+    if (status === Availabilities.CONNECTING) return { state: SetupStepStates.RUNNING, result: 'Connecting' };
+    if (status !== Availabilities.OFFLINE) return { state: SetupStepStates.FOUND, result: throughDocker ? 'Connected through Docker' : 'Connected over SSH' };
     if (kind instanceof SshHostKind && host?.reach === undefined) {
       return { state: SetupStepStates.FAILED, result: 'Never set up', help: 'It was added before Floqix could set up an SSH host, which Reconnect does.', reconnects: true };
     }
@@ -258,12 +259,12 @@ export class HostChecks {
 
   // Whether the app can reach the host now, so that something there can be checked.
   private isReached() {
-    return this.listing.status !== 'offline' && this.listing.status !== 'connecting';
+    return this.listing.status !== Availabilities.OFFLINE && this.listing.status !== Availabilities.CONNECTING;
   }
 
   // Whether the first health checks since the app connected to the host haven't ended yet.
   private isFirstRound() {
-    return this.listing.status === 'checking' || (this.health?.checkedAt === undefined && this.health?.checking === true);
+    return this.listing.status === Availabilities.CHECKING || (this.health?.checkedAt === undefined && this.health?.checking === true);
   }
 
   // Where a terminal has to be to run something on the host, which on the local machine goes

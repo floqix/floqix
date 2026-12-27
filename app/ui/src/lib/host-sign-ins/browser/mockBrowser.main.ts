@@ -6,6 +6,7 @@
 // the app the code yourself, which can be any with a # in it (see MockClaudeAuth).
 import http from 'node:http';
 import { MockEvents } from '../../mockEvents.main.ts';
+import { OutsideEvents } from '../../outside-event/outsideEvents.main.ts';
 import { Browser } from './browser.main.ts';
 
 export class MockBrowser extends Browser {
@@ -21,7 +22,7 @@ export class MockBrowser extends Browser {
     const { searchParams } = new URL(url);
     const callback = new URL(searchParams.get('redirect_uri') ?? '');
     if (callback.hostname !== 'localhost') return;
-    await MockEvents.happens('signed-in', MockBrowser.SIGN_IN_MS);
+    await MockEvents.happens(OutsideEvents.SIGNED_IN, MockBrowser.SIGN_IN_MS);
     callback.search = new URLSearchParams({ code: 'mock', state: searchParams.get('state') ?? '' }).toString();
     // The app may have stopped waiting for the callback by now, as when you've given it a
     // code instead.

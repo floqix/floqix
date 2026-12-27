@@ -1,11 +1,17 @@
-// What a request is answered with, as every handler of one returns it: its result, nothing
-// unless one is given, or a promise of it, when it takes the mock a while.
-export type MockAnswer = { result: object } | { error: { message: string } };
+// What a request is answered with, as every handler of one returns it: its answer, which is
+// sent at once, nothing unless one is given; or, for a request that takes the mock a while, a
+// promise of it, which that request's own output gives.
+import type { MockAnswer } from './MockAnswer.main.ts';
 
 export class MockRequestOutput {
-  readonly answer: MockAnswer | Promise<MockAnswer>;
+  // The answer, which is sent at once.
+  readonly answer: MockAnswer;
 
-  constructor(answer: MockRequestOutput['answer'] = { result: {} }) {
+  // Or, for a request that takes the mock a while, a promise of the answer, which the requests
+  // after it don't wait for.
+  readonly later?: Promise<MockAnswer>;
+
+  constructor(answer: MockAnswer = { result: {} }) {
     this.answer = answer;
   }
 

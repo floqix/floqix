@@ -1,6 +1,6 @@
 import type { QueuedMessage } from '../../../../lib/interfaces/QueuedMessage.ts';
+import { SavedModelPick } from '../../../../lib/savedModelPick.ts';
 import { JoinedMessages } from '../joinedMessages.ts';
-import { SavedModelPick } from '../savedModelPick.ts';
 import { SlashCommand } from '../slashCommand.ts';
 
 // The messages of a chat's queue that go next, together, as one message (see MessageQueue):

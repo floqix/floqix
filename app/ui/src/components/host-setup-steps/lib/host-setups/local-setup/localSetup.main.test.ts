@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { LocalSetupState } from '../../../../../lib/bridge.ts';
+import { ContainerStates } from '../../../../../lib/container-state/containerStates.main.ts';
 import { SetupTestClock } from '../setupTestClock.main.ts';
 import { ToldStates } from '../toldStates.main.ts';
 import { LocalSetup } from './localSetup.main.ts';
@@ -57,7 +58,7 @@ test('says that the container on the local machine is reached as localhost, once
 test('starts a container that is stopped, rather than create another', async (t) => {
   // Given
   const docker = new ScriptedDocker();
-  docker.looks = [() => 'stopped'];
+  docker.looks = [() => ContainerStates.STOPPED];
   const { setup } = setupWith(t, docker);
 
   // When
@@ -70,7 +71,7 @@ test('starts a container that is stopped, rather than create another', async (t)
 test('downloads the image and creates the container where there is none', async (t) => {
   // Given
   const docker = new ScriptedDocker();
-  docker.looks = [() => 'missing'];
+  docker.looks = [() => ContainerStates.MISSING];
   const { setup } = setupWith(t, docker);
 
   // When
@@ -83,7 +84,7 @@ test('downloads the image and creates the container where there is none', async 
 test('says how big the image it downloaded is, from when the container starts', async (t) => {
   // Given
   const docker = new ScriptedDocker();
-  docker.looks = [() => 'missing'];
+  docker.looks = [() => ContainerStates.MISSING];
   docker.lines = WHOLE;
   const { setup, told } = setupWith(t, docker);
 
@@ -98,7 +99,7 @@ test('says why Docker does not answer, and goes on by itself once it does', asyn
   // Given
   const clock = new SetupTestClock(t);
   const docker = new ScriptedDocker();
-  docker.looks = [ScriptedDocker.failing(new Error(NOT_RUNNING)), ScriptedDocker.failing(new Error(NOT_RUNNING)), () => 'running'];
+  docker.looks = [ScriptedDocker.failing(new Error(NOT_RUNNING)), ScriptedDocker.failing(new Error(NOT_RUNNING)), () => ContainerStates.RUNNING];
   const { setup, told } = setupWith(t, docker);
 
   // When
@@ -115,7 +116,7 @@ test('says how much has come only once Docker has had a moment to say how big it
   // Given
   const clock = new SetupTestClock(t);
   const docker = new ScriptedDocker();
-  docker.looks = [() => 'missing'];
+  docker.looks = [() => ContainerStates.MISSING];
   docker.lines = [...WHOLE, ...HALF];
   docker.pullEnds = new Promise(() => {});
   const { setup, told } = setupWith(t, docker);
@@ -138,7 +139,7 @@ test('says it is extracting the image once every layer has come', async (t) => {
   // Given
   const clock = new SetupTestClock(t);
   const docker = new ScriptedDocker();
-  docker.looks = [() => 'missing'];
+  docker.looks = [() => ContainerStates.MISSING];
   docker.lines = WHOLE;
   docker.pullEnds = new Promise(() => {});
   const { setup, told } = setupWith(t, docker);
@@ -154,7 +155,7 @@ test('says it is extracting the image once every layer has come', async (t) => {
 test('starts the container from an image that is here already when the download fails', async (t) => {
   // Given
   const docker = new ScriptedDocker();
-  docker.looks = [() => 'missing'];
+  docker.looks = [() => ContainerStates.MISSING];
   docker.pullError = new Error(OFFLINE);
   const { setup, told } = setupWith(t, docker);
 
@@ -168,7 +169,7 @@ test('starts the container from an image that is here already when the download 
 test('says what kept the image from downloading when there is none here to create the container from', async (t) => {
   // Given
   const docker = new ScriptedDocker();
-  docker.looks = [() => 'missing'];
+  docker.looks = [() => ContainerStates.MISSING];
   docker.pullError = new Error(OFFLINE);
   docker.createError = new Error('Unable to find image locally');
   const { setup, told } = setupWith(t, docker);
@@ -184,7 +185,7 @@ test('says what kept the image from downloading when there is none here to creat
 test("says what Docker said when it can't create the container", async (t) => {
   // Given
   const docker = new ScriptedDocker();
-  docker.looks = [() => 'missing'];
+  docker.looks = [() => ContainerStates.MISSING];
   docker.lines = WHOLE;
   docker.createError = new Error("docker: Error response from daemon: mkdir /var/lib/docker/volumes/floqix-home: read-only file system\n\nRun 'docker run --help' for more information");
   const { setup, told } = setupWith(t, docker);
@@ -248,7 +249,7 @@ test('ends the download, and tells nothing more, once it is stopped', async (t) 
   // Given
   const clock = new SetupTestClock(t);
   const docker = new ScriptedDocker();
-  docker.looks = [() => 'missing'];
+  docker.looks = [() => ContainerStates.MISSING];
   docker.lines = WHOLE;
   docker.pullEnds = new Promise(() => {});
   const { setup, told } = setupWith(t, docker);
@@ -266,7 +267,7 @@ test('ends the download, and tells nothing more, once it is stopped', async (t) 
 test('creates no container once it is stopped while it downloads the image', async (t) => {
   // Given
   const docker = new ScriptedDocker();
-  docker.looks = [() => 'missing'];
+  docker.looks = [() => ContainerStates.MISSING];
   const pull = Promise.withResolvers<void>();
   docker.pullEnds = pull.promise;
   docker.pullError = new Error('The operation was aborted');
