@@ -37,6 +37,40 @@ test('Claude Code that is there already is the only step, found', () => {
   assert.deepEqual(steps, [{ id: 'look', command: 'claude auth status', state: 'found', title: 'Claude Code is already installed' }]);
 });
 
+test("the look for Claude Code fails when claude there couldn't answer, saying why", () => {
+  // Given
+  const problem = "Couldn't ask claude there whether it's signed in: it said nothing.";
+  const state = { step: 'signed-out', problem, unanswered: true } as const;
+
+  // When
+  const [look] = InstallSteps.of(state, false);
+
+  // Then
+  assert.deepEqual(look, { id: 'look', command: 'claude auth status', state: 'failed', title: "Couldn't ask claude there whether it's signed in: it said nothing" });
+});
+
+test("nothing is installed yet where claude couldn't answer", () => {
+  // Given
+  const state = { step: 'signed-out', problem: "Couldn't ask claude there whether it's signed in: it said nothing.", unanswered: true } as const;
+
+  // When
+  const installed = InstallSteps.installed(InstallSteps.of(state, false));
+
+  // Then
+  assert.equal(installed, false);
+});
+
+test("a sign-in that failed leaves Claude Code found, as it's claude that said why", () => {
+  // Given
+  const state = { step: 'signed-out', problem: 'The sign-in ended before you finished it.' } as const;
+
+  // When
+  const states = InstallSteps.of(state, false).map((step) => step.state);
+
+  // Then
+  assert.deepEqual(states, ['found']);
+});
+
 test('each stage the installer reaches ticks off the ones before it', () => {
   // Given
   const state = { step: 'installing', stage: 'claude-code' } as const;
