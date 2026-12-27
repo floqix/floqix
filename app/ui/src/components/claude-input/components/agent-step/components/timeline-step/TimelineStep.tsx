@@ -131,15 +131,15 @@ interface BodyProps {
 function Body({ step }: BodyProps) {
   const failed = step.status === 'failed';
   const result = typeof step.result === 'string' ? step.result : '';
-  const errorBox = failed ? <ToolCallBox rows={[ToolCallRows.output(step)]} /> : null;
+  const errorBox = failed ? <ToolCallBox rows={ToolCallRows.output(step)} /> : null;
 
   if (Subagents.isAgentCall(step)) {
     const prompt = step.input?.prompt;
     return (
       <ToolCallBox
         rows={[
-          typeof prompt === 'string' && prompt ? { label: 'IN', text: step.input.promptCut ? `${prompt}…` : prompt } : null,
-          failed ? ToolCallRows.output(step) : null,
+          ...(typeof prompt === 'string' && prompt ? [{ label: 'IN', text: step.input.promptCut ? `${prompt}…` : prompt }] : []),
+          ...(failed ? ToolCallRows.output(step) : []),
         ]}
       />
     );
@@ -149,7 +149,7 @@ function Body({ step }: BodyProps) {
       <ToolCallBox
         rows={[
           { label: 'IN', text: typeof step.input?.command === 'string' ? step.input.command : '' },
-          ToolCallRows.commandOutput(step),
+          ...ToolCallRows.commandOutput(step),
         ]}
       />
     );
@@ -190,7 +190,7 @@ function Body({ step }: BodyProps) {
       );
     default:
       // An MCP server's tool shows only what it answered, as in the extension.
-      return <ToolCallBox rows={[step.tool?.startsWith('mcp__') ? null : ToolCallRows.input(step), ToolCallRows.output(step)]} />;
+      return <ToolCallBox rows={[...(step.tool?.startsWith('mcp__') ? [] : ToolCallRows.input(step)), ...ToolCallRows.output(step)]} />;
   }
 }
 

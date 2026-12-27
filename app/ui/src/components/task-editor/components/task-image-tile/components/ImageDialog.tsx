@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { createRef } from 'react';
 import { Dialog } from '@/components/common/dialog/Dialog';
 
 // An image of a task's (src, its URL), whole and as wide as the app's wide dialog, titled
@@ -8,7 +8,7 @@ interface ImageDialogProps {
   open: boolean;
   name: string;
   src: string;
-  returnFocusTo: RefObject<HTMLElement | null>;
+  returnFocusTo: ReturnType<typeof createRef<HTMLElement>>;
   onOpenChange: (open: boolean) => void;
 }
 

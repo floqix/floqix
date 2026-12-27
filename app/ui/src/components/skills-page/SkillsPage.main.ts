@@ -61,7 +61,7 @@ Bridge.handle('skills:save', (_event, paths) => {
 });
 
 // Opens the system's folder picker over the window that asked, and resolves with the
-// folder picked, or null.
+// folder picked, if any (see FolderChoice).
 Bridge.handle('skills:choose-folder', (event) => Desktop.pickFolder(event.sender, 'Choose a folder to search for skills'));
 
 Bridge.handle('skills:search', async (_event, folder) =>

@@ -10,7 +10,7 @@ import type { AgentNode } from './interfaces/AgentNode.ts';
 
 // A subagent in the given state, started at startedAt and, when given, ended at endedAt,
 // by the subagent whose call is parent, or by Claude.
-function subagent(id: string, state: AgentState, details: Partial<AgentDetails> = {}, parent: string | null = null): Subagent {
+function subagent(id: string, state: AgentState, details: Partial<AgentDetails> = {}, parent?: string): Subagent {
   const call: AgentCall = {
     id,
     type: 'tool',
@@ -20,7 +20,7 @@ function subagent(id: string, state: AgentState, details: Partial<AgentDetails> 
     input: { description: id },
     agent: { startedAt: 0, ...details },
   };
-  return { call, steps: [], parent, live: true, state };
+  return { call, steps: [], parent: parent ?? null, live: true, state };
 }
 
 // The tree as the IDs of its subagents, each with those under it.

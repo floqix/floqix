@@ -3,7 +3,7 @@ import { SidePanelCorner } from '@/components/claude-input/components/chat-side-
 import type { Host } from '@/lib/bridge';
 import { FigureFormat } from '@/lib/figureFormat';
 import { SystemUsageBar } from './components/SystemUsageBar';
-import { SessionReadings } from './lib/sessionReadings';
+import { SessionReadings } from './lib/session-readings/sessionReadings';
 import { SystemUsage } from './lib/systemUsage';
 
 // The CPU and memory usage of the session whose ID is tabId, on the local machine, live,
@@ -31,22 +31,17 @@ interface ChatPerformanceProps {
 
 export function ChatPerformance({ tabId, host, shown }: ChatPerformanceProps) {
   const reading = SessionReadings.useSessionReading(tabId, shown && !host);
-  const usage = reading?.usage;
 
   // Why there's nothing to show, if there isn't.
   function unmeasured() {
     if (host) return `This session runs on ${host.name}. Floqix can’t measure its CPU and memory usage there yet.`;
-    if (reading && !usage) return 'Floqix couldn’t measure this session’s CPU and memory usage. It’s still trying.';
-    return undefined;
+    return reading.unmeasured;
   }
 
   // What the line under the title says.
   function processes() {
     if (unmeasured()) return 'Not measured';
-    if (!usage) return 'Measuring…';
-    const count = usage.session.processes;
-    if (count === 0) return 'Nothing running';
-    return `${count} ${count === 1 ? 'process' : 'processes'}`;
+    return reading.processesLine();
   }
 
   return (
@@ -62,8 +57,8 @@ export function ChatPerformance({ tabId, host, shown }: ChatPerformanceProps) {
         </div>
       ) : (
         <div className="mx-4 flex shrink-0 flex-col gap-4 rounded-[10px] border border-border bg-card p-3">
-          <SystemUsageBar title="CPU" usage={usage ? SystemUsage.cpu(usage) : undefined} format={FigureFormat.percent} />
-          <SystemUsageBar title="Memory" usage={usage ? SystemUsage.memory(usage) : undefined} format={FigureFormat.bytes} />
+          <SystemUsageBar title="CPU" usage={reading.usage && SystemUsage.cpu(reading.usage)} format={FigureFormat.percent} />
+          <SystemUsageBar title="Memory" usage={reading.usage && SystemUsage.memory(reading.usage)} format={FigureFormat.bytes} />
         </div>
       )}
     </div>

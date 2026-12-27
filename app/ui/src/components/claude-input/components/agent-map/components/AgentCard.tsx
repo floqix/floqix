@@ -2,7 +2,7 @@
 // Code extension for VS Code draws one, as the user asked. Our own code, written to work
 // as the extension's card does, in the app's dialog, with its colours and text styles.
 
-import { useState, type ReactNode, type RefObject } from 'react';
+import { useState, type createRef, type ReactNode } from 'react';
 import { AgentDot } from '@/components/claude-input/components/AgentDot';
 import { AgentStep } from '@/components/claude-input/components/agent-step/AgentStep';
 import { MapText } from '@/components/claude-input/lib/mapText';
@@ -43,11 +43,11 @@ function toolCalls(steps: Step[]) {
 interface AgentCardProps {
   open: boolean;
   subagent: Subagent;
-  parent: Subagent | undefined;
+  parent?: Subagent;
   now: number;
-  runId: string | null;
+  runId?: string;
   renderText: (step: WrittenStep) => ReactNode;
-  returnFocusTo: RefObject<HTMLElement | null>;
+  returnFocusTo: ReturnType<typeof createRef<HTMLElement>>;
   onBack: () => void;
   onClose: () => void;
 }
@@ -150,7 +150,7 @@ function ToolName({ step }: ToolNameProps) {
 interface NowLineProps {
   steps: Step[];
   live: boolean;
-  activity: string | undefined;
+  activity?: string;
 }
 
 function NowLine({ steps, live, activity }: NowLineProps) {
@@ -201,8 +201,8 @@ function Section({ title, defaultOpen, children }: SectionProps) {
 // asks claude to stop it, as the extension's does, and says "Stopping…" until claude
 // answers. When it couldn't, a line in red under them says so.
 interface ActionsProps {
-  taskId: string | undefined;
-  runId: string | null;
+  taskId?: string;
+  runId?: string;
   onOpenTranscript: () => void;
 }
 

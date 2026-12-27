@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, type createRef } from 'react';
 
 // Where the focus goes as the card that asks you before Claude acts (PermissionPrompt)
 // takes the text box's place, and as the box comes back once nothing waits on you, or what
@@ -17,7 +17,7 @@ export class PermissionPromptFocus {
   // Puts the cursor back in the box's text (textarea) once the card or the row, which shows
   // while showing, has gone, unless the focus went somewhere else meanwhile: what went had
   // it.
-  static useReturnToBox(showing: boolean, textarea: RefObject<HTMLTextAreaElement | null>) {
+  static useReturnToBox(showing: boolean, textarea: ReturnType<typeof createRef<HTMLTextAreaElement>>) {
     // Whether it showed as of the last render, to tell when it goes.
     const wasShowing = useRef(showing);
     useEffect(() => {
