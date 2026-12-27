@@ -15,7 +15,7 @@ export type ChangeableScope = Exclude<PluginScope, 'managed'>;
 export abstract class ClaudePlugins {
   // The check of the plugins under way, which a page that asks meanwhile shares, rather
   // than having Claude Code asked again.
-  private underWay: Promise<PluginCheck> | undefined;
+  private underWay?: Promise<PluginCheck>;
 
   // Which plugins are installed, and whether each is enabled, as the page lists them (see
   // InstalledPlugins).
@@ -63,7 +63,7 @@ export abstract class ClaudePlugins {
 
   // The scope whose settings claude plugin changes for plugin, or undefined when your
   // organization keeps it as it is.
-  private static changeableScope(plugin: Plugin): ChangeableScope | undefined {
+  private static changeableScope(plugin: Plugin) {
     if (plugin.locked || plugin.scope === 'managed') return undefined;
     return plugin.scope;
   }

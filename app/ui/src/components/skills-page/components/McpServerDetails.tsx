@@ -43,16 +43,16 @@ interface McpServerDetailsProps {
 export function McpServerDetails({ server, covering, checking, onCheckAgain, onRemove, onPutBack, onClose }: McpServerDetailsProps) {
   const [puttingBack, setPuttingBack] = useState(false);
   // Why putting the server back couldn't be done, once that's known.
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string>();
   const removed = server.status === 'removed';
   const notConnected = server.status === 'failed' || server.status === 'needs-sign-in' || server.status === 'connecting';
 
   async function putBack() {
     setPuttingBack(true);
-    setProblem(null);
+    setProblem(undefined);
     const change = await onPutBack();
     setPuttingBack(false);
-    setProblem(change.problem ?? null);
+    setProblem(change.problem);
   }
 
   function handleCheckAgain() {

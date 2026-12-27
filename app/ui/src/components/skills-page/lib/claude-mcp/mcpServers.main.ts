@@ -8,7 +8,7 @@
 import type { McpCheck, McpConfigScope, McpServer, McpServerScope, McpServerStatus, McpTransport } from '../../../../lib/bridge.ts';
 import type { ClaudeMcpServer } from '../../../../lib/claude-client/interfaces/ClaudeMcpServer.main.ts';
 import { McpServerConfig } from '../../../../lib/mcpServerConfig.main.ts';
-import type { McpStatusAnswer } from './mcpStatusCheck.main.ts';
+import type { McpStatusAnswer } from './McpStatusAnswer.main.ts';
 
 // Where a server comes from, in the page's words (see McpServers.SCOPES).
 type Source = { scope: McpServerScope; place: string; configScope?: McpConfigScope };
@@ -66,14 +66,15 @@ export class McpServers {
   // What a check came to (answer; see McpStatusAnswer), for the page: the servers claude
   // named, or why it couldn't say, in a sentence.
   static checked(answer: McpStatusAnswer): McpCheck {
-    if (answer.kind === 'answered') return { servers: McpServers.fromReport(answer.servers) };
-    if (answer.kind === 'late') return { problem: "Claude Code didn't say which MCP servers it has in time." };
-    if (answer.kind === 'failed' && answer.error.code === 'ENOENT') {
+    const { problem } = answer;
+    if (!problem) return { servers: McpServers.fromReport(answer.servers) };
+    if (problem.kind === 'late') return { problem: "Claude Code didn't say which MCP servers it has in time." };
+    if (problem.kind === 'failed' && problem.error.code === 'ENOENT') {
       return { problem: "Claude Code isn't installed, so Floqix can't ask it for its MCP servers." };
     }
-    if (answer.kind === 'failed') return { problem: `Claude Code couldn't start: ${answer.error.message}` };
-    const said = answer.stderr.trim();
-    return { problem: `Claude Code exited before it said which MCP servers it has${said ? `: ${said}` : `, with code ${String(answer.code)}.`}` };
+    if (problem.kind === 'failed') return { problem: `Claude Code couldn't start: ${problem.error.message}` };
+    const said = problem.stderr.trim();
+    return { problem: `Claude Code exited before it said which MCP servers it has${said ? `: ${said}` : `, with code ${String(problem.code)}.`}` };
   }
 
   // The servers claude reported (report), each as the page lists it, by name; a report
@@ -109,7 +110,7 @@ export class McpServers {
   // A server as claude reported it (server), as the page lists it, or undefined when it
   // has no name. A state the page doesn't know is taken as failed, saying what claude
   // called it.
-  private static serverOf(server: ClaudeMcpServer): McpServer | undefined {
+  private static serverOf(server: ClaudeMcpServer) {
     if (typeof server.name !== 'string' || !server.name) return undefined;
     const known = typeof server.status === 'string' ? McpServers.STATUSES[server.status] : undefined;
     const problem = McpServers.problemOf(server, known);

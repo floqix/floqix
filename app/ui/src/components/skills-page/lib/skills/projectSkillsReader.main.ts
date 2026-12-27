@@ -11,14 +11,14 @@ import type { Project, Skill } from '../../../../lib/bridge.ts';
 import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { SkillFolders } from '../../../../lib/skill-folders/skillFolders.main.ts';
 
-// What the reader asks of a project's host.
-type SkillsHost = Pick<HostClient, 'projectSkills'>;
+// What the reader asks of a project's host: nothing ({}) of a host the app doesn't have.
+type SkillsHost = Partial<Pick<HostClient, 'projectSkills'>>;
 
 export class ProjectSkillsReader {
   // The skills of every one of projects, project by project, given the host with each ID
-  // (hostOf). A project whose host the app can't reach now, or whose host server is from
-  // before it could read them, has none.
-  static async read(projects: Project[], hostOf: (hostId: number) => SkillsHost | undefined): Promise<Skill[]> {
+  // (hostOf). A project whose host the app doesn't have or can't reach now, or whose host
+  // server is from before it could read them, has none.
+  static async read(projects: Project[], hostOf: (hostId: number) => SkillsHost): Promise<Skill[]> {
     const read = await Promise.all(projects.map((project) => ProjectSkillsReader.readProject(project, hostOf)));
     return read.flat();
   }
@@ -31,7 +31,7 @@ export class ProjectSkillsReader {
     return { ...SkillFolders.toSkill(skill, folderName, { scope: 'project', place: project.name }), projectId: project.id };
   }
 
-  private static async readProject(project: Project, hostOf: (hostId: number) => SkillsHost | undefined) {
+  private static async readProject(project: Project, hostOf: (hostId: number) => SkillsHost) {
     try {
       const skills = await ProjectSkillsReader.listed(project, hostOf);
       return skills.map((skill) => ProjectSkillsReader.toSkill(project, skill));
@@ -41,8 +41,8 @@ export class ProjectSkillsReader {
   }
 
   // What the host server's code lists of project's skills, where the project is.
-  private static async listed(project: Project, hostOf: (hostId: number) => SkillsHost | undefined) {
+  private static async listed(project: Project, hostOf: (hostId: number) => SkillsHost) {
     if (project.hostId === undefined) return ProjectSkills.list(project.path);
-    return (await hostOf(project.hostId)?.projectSkills(project.path)) ?? [];
+    return (await hostOf(project.hostId).projectSkills?.(project.path)) ?? [];
   }
 }

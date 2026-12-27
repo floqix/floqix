@@ -29,7 +29,7 @@ const WIDTH_KEY = 'skill-details-width';
 // focused, as the list's rows are.
 interface SkillDetailsProps {
   skill: Skill;
-  project?: { project: Project; host: Host | undefined };
+  project?: { project: Project; host?: Host };
   shadowedBy?: Skill;
   covering: boolean;
   readButton: RefObject<HTMLButtonElement | null>;

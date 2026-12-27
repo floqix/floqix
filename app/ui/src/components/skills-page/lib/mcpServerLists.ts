@@ -2,16 +2,14 @@ import { useEffect, useRef } from 'react';
 import type { McpServer, McpServerChange } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import { IdSource } from '@/lib/idSource';
+import { FailedAttention } from './mcp-attention/failedAttention';
+import { SignInAttention } from './mcp-attention/signInAttention';
 
 // What the page knows of the MCP servers: yours, as claude last said them, or undefined
 // until it has; why claude couldn't say, when it couldn't; whether it's being asked now;
 // those removed, which Claude Code's settings now block; and the system MCP servers. The
 // removed and the system ones are none until they're read.
-type Lists = { yours: McpServer[] | undefined; problem: string | undefined; checking: boolean; removed: McpServer[]; system: McpServer[] };
-
-// How much a server of yours needs a look, for the indicator on the page's MCP servers
-// tab (see SkillsPageTabs): one failed to connect, or one waits for you to sign in.
-export type McpAttention = 'failed' | 'needs-sign-in';
+type Lists = { yours?: McpServer[]; problem?: string; checking: boolean; removed: McpServer[]; system: McpServer[] };
 
 // The Skills page's MCP servers: yours, which claude says it has, each connected, failed
 // or waiting for you to sign in, asked as the page opens and whenever you ask again (see
@@ -21,7 +19,7 @@ export type McpAttention = 'failed' | 'needs-sign-in';
 // yours, and puts a removed one back. One McpServerLists keeps them for the page, made
 // for it by useMcpServerLists.
 export class McpServerLists {
-  private lists: Lists = { yours: undefined, problem: undefined, checking: true, removed: [], system: [] };
+  private lists: Lists = { checking: true, removed: [], system: [] };
   private readonly changes = new ChangeNotifier();
   // Numbers each check, so that only the latest one's answer is taken (see check).
   private readonly checks = new IdSource();
@@ -32,7 +30,7 @@ export class McpServerLists {
   // The lists of the page that calls it, made once for it, read as it opens, which draws
   // the page again each time they change.
   static useMcpServerLists() {
-    const made = useRef<McpServerLists | null>(null);
+    const made = useRef<McpServerLists>(null);
     made.current ??= new McpServerLists();
     const lists = made.current;
     ChangeNotifier.useChanges(lists.changes);
@@ -119,11 +117,12 @@ export class McpServerLists {
     }
   }
 
-  // How much a server of yours needs a look, the worst first, or undefined when none does.
-  attention(): McpAttention | undefined {
+  // How much a server of yours needs a look (see McpAttention), the worst first, or
+  // undefined when none does.
+  attention() {
     const yours = this.lists.yours ?? [];
-    if (yours.some((server) => server.status === 'failed')) return 'failed';
-    if (yours.some((server) => server.status === 'needs-sign-in')) return 'needs-sign-in';
+    if (yours.some((server) => server.status === 'failed')) return new FailedAttention();
+    if (yours.some((server) => server.status === 'needs-sign-in')) return new SignInAttention();
     return undefined;
   }
 

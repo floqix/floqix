@@ -52,7 +52,7 @@ export class InstalledPlugins {
   // A plugin as claude listed it (listed), as the page lists it, or undefined when it has
   // no ID. Its name and what it's for come from its manifest, or else from what Claude
   // Code says of one built in.
-  private static pluginOf(listed: unknown, contentsOf: ContentsOf): Plugin | undefined {
+  private static pluginOf(listed: unknown, contentsOf: ContentsOf) {
     if (typeof listed !== 'object' || listed === null) return undefined;
     // What claude listed of the plugin: each field is checked below before use.
     const entry = listed as ClaudePluginEntry;
