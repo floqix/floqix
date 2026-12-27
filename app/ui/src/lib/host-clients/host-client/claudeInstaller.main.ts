@@ -15,10 +15,6 @@ import type { HostConnection } from './host-connection/hostConnection.main.ts';
 import { HostServerConnection } from '../../hostServerConnection.main.ts';
 import { HostUpdateWords } from '../../hostUpdateWords.ts';
 
-// How an install came out: undefined when Claude Code is installed, or else what went wrong,
-// in words for you.
-type InstallProblem = string | undefined;
-
 export class ClaudeInstaller extends HostClaudeCli {
   // What the installer prints when Claude Code can't be installed: a line that says so, and
   // why under it.
@@ -32,7 +28,9 @@ export class ClaudeInstaller extends HostClaudeCli {
   private static readonly DOWNLOADED = "Downloaded Anthropic's installer.";
   private static readonly SETTING_UP = 'Setting up Claude Code';
 
-  private readonly result = Promise.withResolvers<InstallProblem>();
+  // How the install came out: what went wrong, in words for you (problem), or nothing when
+  // Claude Code is installed.
+  private readonly result = Promise.withResolvers<{ problem?: string }>();
   // What the installer has printed, on stdout and on stderr.
   private printed = '';
   private errors = '';
@@ -51,9 +49,9 @@ export class ClaudeInstaller extends HostClaudeCli {
     });
     this.on('stderr', (text) => (this.errors += text));
     this.on('error', (error) => {
-      this.result.resolve(HostServerConnection.lacksMethod(error) ? HostUpdateWords.tooOld(connection.host, 'install Claude Code') : ClaudeInstaller.problemOf(error.message));
+      this.result.resolve({ problem: HostServerConnection.lacksMethod(error) ? HostUpdateWords.tooOld(connection.host, 'install Claude Code') : ClaudeInstaller.problemOf(error.message) });
     });
-    this.on('close', (code) => this.result.resolve(code === 0 ? undefined : ClaudeInstaller.problemOf(this.why())));
+    this.on('close', (code) => this.result.resolve(code === 0 ? {} : { problem: ClaudeInstaller.problemOf(this.why()) }));
   }
 
   // Where it has got to, by the stage's name (see InstallStage): downloading the installer until
@@ -62,7 +60,8 @@ export class ClaudeInstaller extends HostClaudeCli {
     return this.now;
   }
 
-  // What went wrong, or undefined when Claude Code is installed, once the installer has ended.
+  // What went wrong (problem), or nothing when Claude Code is installed, once the installer
+  // has ended.
   outcome() {
     return this.result.promise;
   }

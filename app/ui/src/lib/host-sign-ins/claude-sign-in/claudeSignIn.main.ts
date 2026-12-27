@@ -154,7 +154,7 @@ export class ClaudeSignIn {
     });
     this.installer = installer;
     this.tell({ step: 'installing', stage: installer.stage() });
-    const problem = await installer.outcome();
+    const { problem } = await installer.outcome();
     if (this.installer !== installer) return;
     this.installer = undefined;
     if (problem === undefined) await this.askClaude();
