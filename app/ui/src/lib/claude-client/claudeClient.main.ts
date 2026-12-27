@@ -13,12 +13,11 @@
 // ends is its ClaudeCli's (see claudeCli.main.ts).
 import type { TaskOutput } from '../bridge.ts';
 import type { ClaudeCli } from '../claude-cli/claudeCli.main.ts';
-import type { ClaudeMcpServer } from './interfaces/ClaudeMcpServer.main.ts';
 import { JsonLines } from '../jsonLines.main.ts';
 import { ControlAnswers } from './controlAnswers.main.ts';
 import { type ControlRequest, ControlRequests } from './controlRequests.main.ts';
 import type { ClaudeListener } from './interfaces/ClaudeListener.main.ts';
-import type { InitializeReply } from './interfaces/InitializeReply.main.ts';
+import type { ControlResponse } from './interfaces/ControlResponse.main.ts';
 import type { PermissionResult } from './interfaces/PermissionResult.main.ts';
 import type { Rewind } from './interfaces/Rewind.main.ts';
 import type { StreamMessage } from './interfaces/StreamMessage.main.ts';
@@ -44,8 +43,9 @@ export class ClaudeClient {
   private readonly printed = new JsonLines<StreamMessage>();
   // Whether what claude prints now is what it had printed before the app last quit.
   private readingEarlier: boolean;
-  // claude's answer to initialize, once it has been asked.
-  private initialized: Promise<InitializeReply | undefined> | undefined;
+  // claude's answer to initialize (see InitializeReply), once it has been asked, as claude
+  // answers a request of the app's (see ControlResponse): none when it couldn't say.
+  private initialized?: Promise<ControlResponse['response']>;
 
   // The client of the claude that cli runs, which was started with ARGS, for listener to hear of
   // what it does. takenUp is for a claude that the app left running when it last quit, which
@@ -115,7 +115,7 @@ export class ClaudeClient {
 
   // The MCP servers claude has, and how each is, or undefined when it couldn't say. claude names
   // each without waiting to connect to it.
-  async mcpServerStatus(): Promise<ClaudeMcpServer[] | undefined> {
+  async mcpServerStatus() {
     const reply = await this.answerTo({ subtype: 'mcp_status' });
     return reply && ReplyReader.mcpServers(reply);
   }
