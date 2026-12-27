@@ -7,14 +7,12 @@ import type { Task } from '../../bridge.ts';
 import type { SavedTasks } from '../../savedTasks.main.ts';
 import { TaskFields } from '../../taskFields.ts';
 import type { AppMcpTool } from '../interfaces/AppMcpTool.main.ts';
-import type { ToolPermission } from '../interfaces/ToolPermission.main.ts';
+import type { AskedPermission } from '../interfaces/AskedPermission.main.ts';
 import { ListTasksTool } from '../listTasksTool.main.ts';
 import { ToolInput } from '../toolInput.main.ts';
 import { UnaskedCall } from '../unaskedCall.main.ts';
+import type { AskedDeletion } from './AskedDeletion.main.ts';
 import { TaskDeletion } from './taskDeletion.main.ts';
-
-// What Claude asks to have deleted (tasks), or what's wrong with how it asked (problem).
-type Asked = { tasks: Task[] } | { problem: string };
 
 export class DeleteTasksTool implements AppMcpTool {
   // The tool, as the server names it.
@@ -64,10 +62,9 @@ export class DeleteTasksTool implements AppMcpTool {
   }
 
   // What the chat asks you, unless Claude asked wrongly, or what it asks for is gone already.
-  asks(input: unknown): ToolPermission | undefined {
-    const asked = this.askedFor(input);
-    const left = 'problem' in asked ? [] : asked.tasks.filter(this.isThere);
-    return left.length > 0 ? new TaskDeletion(left, this.delete) : undefined;
+  asks(input: unknown): AskedPermission {
+    const left = this.askedFor(input).tasks.filter(this.isThere);
+    return left.length > 0 ? { permission: new TaskDeletion(left, this.delete) } : {};
   }
 
   // Tells Claude which tasks are gone, now that you've allowed it (see TaskDeletion), and the
@@ -75,7 +72,7 @@ export class DeleteTasksTool implements AppMcpTool {
   // about deletes nothing.
   call(input: unknown): { text: string; isError?: boolean } {
     const asked = this.askedFor(input);
-    if ('problem' in asked) return { text: asked.problem, isError: true };
+    if (asked.problem !== undefined) return { text: asked.problem, isError: true };
     if (asked.tasks.some(this.isThere)) return UnaskedCall.ANSWER;
     const names = asked.tasks.map(TaskFields.idAndName);
     return { text: names.length === 1 ? `Deleted ${names[0]}.` : `Deleted ${names.length} tasks:\n${names.join('\n')}` };
@@ -84,13 +81,13 @@ export class DeleteTasksTool implements AppMcpTool {
   // The tasks Claude names with input, each once, those it has had deleted already too. An ID
   // that no task has is a mistake for Claude to fix first, so that you're asked once, about
   // the tasks it means.
-  private askedFor(input: unknown): Asked {
+  private askedFor(input: unknown): AskedDeletion {
     const ids = [...new Set(new ToolInput(input).texts('ids').map((id) => id.toUpperCase()))];
-    if (ids.length === 0) return { problem: `Give the IDs of the tasks to delete, such as T-12. ${ListTasksTool.NAME} lists them all.` };
-    if (ids.length > DeleteTasksTool.MOST) return { problem: `Give at most ${DeleteTasksTool.MOST} tasks at a time, so that the user can look them over.` };
+    if (ids.length === 0) return { tasks: [], problem: `Give the IDs of the tasks to delete, such as T-12. ${ListTasksTool.NAME} lists them all.` };
+    if (ids.length > DeleteTasksTool.MOST) return { tasks: [], problem: `Give at most ${DeleteTasksTool.MOST} tasks at a time, so that the user can look them over.` };
     const found = ids.map((id) => ({ id, task: this.tasks.withDisplayId(id) ?? this.deleted.find((task) => TaskFields.displayId(task) === id) }));
     const unknown = found.filter(({ task }) => !task).map(({ id }) => id);
-    if (unknown.length > 0) return { problem: `No task has the ID ${unknown.join(' or ')}, so nothing was deleted. ${ListTasksTool.NAME} lists them all.` };
+    if (unknown.length > 0) return { tasks: [], problem: `No task has the ID ${unknown.join(' or ')}, so nothing was deleted. ${ListTasksTool.NAME} lists them all.` };
     return { tasks: found.flatMap(({ task }) => task ?? []) };
   }
 

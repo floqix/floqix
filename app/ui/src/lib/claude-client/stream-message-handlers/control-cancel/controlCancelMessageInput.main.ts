@@ -2,7 +2,7 @@
 import { StreamMessageInput } from '../streamMessageInput.main.ts';
 
 export class ControlCancelMessageInput extends StreamMessageInput {
-  readonly id: string | undefined;
+  readonly id?: string;
 
   constructor(given: StreamMessageInput) {
     super(given.message);

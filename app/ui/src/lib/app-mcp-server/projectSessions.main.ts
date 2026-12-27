@@ -13,11 +13,11 @@ export class ProjectSessions {
   // What the sessions in no project go under, as a task in none has it.
   static readonly NO_PROJECT = TaskFields.projectName([]);
 
-  // The project's ID, left out for the sessions in none; its name; the host it's on, or
-  // undefined for the local machine; and its sessions.
+  // The project's ID, left out for the sessions in none; its name; the host it's on, left
+  // out for the local machine; and its sessions.
   readonly id?: number;
   readonly name: string;
-  readonly host: Host | undefined;
+  readonly host?: Host;
   readonly sessions: Tab[];
 
   private constructor(sessions: Tab[], project?: NamedProject, host?: Host) {

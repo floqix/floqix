@@ -96,7 +96,7 @@ test("Deny tells Claude you don't want to proceed", () => {
   const answer = PermissionAnswers.answer(ask, 'deny');
 
   // Then
-  assert.match(answer.behavior === 'deny' ? answer.message : '', /doesn't want to proceed/);
+  assert.match('message' in answer ? String(answer.message) : '', /doesn't want to proceed/);
 });
 
 test('your answers go to claude as what the tool was called with, with the answers beside the questions', () => {

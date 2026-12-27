@@ -5,10 +5,10 @@ import type { ToolPermissionAsk } from '../../interfaces/ToolPermissionAsk.main.
 import { StreamMessageInput } from '../streamMessageInput.main.ts';
 
 export class ControlRequestMessageInput extends StreamMessageInput {
-  readonly id: string | undefined;
-  readonly subtype: string | undefined;
-  readonly permission: ToolPermissionAsk | undefined;
-  readonly mcpMessage: McpMessageRequest | undefined;
+  readonly id?: string;
+  readonly subtype?: string;
+  readonly permission?: ToolPermissionAsk;
+  readonly mcpMessage?: McpMessageRequest;
 
   constructor(given: StreamMessageInput) {
     super(given.message);

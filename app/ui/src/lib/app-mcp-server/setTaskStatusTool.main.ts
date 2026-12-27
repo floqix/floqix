@@ -55,7 +55,7 @@ With id, it sets another task's. The user and the session that works on that tas
   readonly name = SetTaskStatusTool.NAME;
   readonly definition: typeof SetTaskStatusTool.DEFINITION & { description: string };
   private readonly tasks: SavedTasks;
-  private readonly sessionTask: SessionTask | undefined;
+  private readonly sessionTask?: SessionTask;
   private readonly finder: TaskFinder;
 
   // The tool for a session that may set the status of any of tasks, and works on

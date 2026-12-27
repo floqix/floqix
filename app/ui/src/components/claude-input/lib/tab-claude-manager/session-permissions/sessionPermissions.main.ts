@@ -90,7 +90,7 @@ export class SessionPermissions {
       this.claude.answerPermission(id, PermissionAnswers.allow(ask));
       return;
     }
-    const permission = this.appServer.toolThatAsks(ask.tool_name)?.asks?.(ask.input);
+    const permission = this.appServer.toolThatAsks(ask.tool_name)?.asks?.(ask.input).permission;
     const pending: PendingPermission = { ask, permission };
     this.asked.set(id, pending);
     if (!permission && ToolKinds.of(AskText.toolOf(ask)) === 'write') {
@@ -183,6 +183,6 @@ export class SessionPermissions {
   // once it's called.
   private needsYou(ask: ToolPermissionAsk) {
     const tool = this.appServer.toolThatAsks(ask.tool_name);
-    return tool ? Boolean(tool.asks?.(ask.input)) : !this.grants.allows(ask);
+    return tool ? Boolean(tool.asks?.(ask.input).permission) : !this.grants.allows(ask);
   }
 }

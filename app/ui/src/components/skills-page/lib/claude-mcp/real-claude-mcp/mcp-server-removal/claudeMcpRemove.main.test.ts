@@ -30,7 +30,7 @@ function ownClaudeSettings(t: TestContext) {
 // Adds a server named name to claude's user settings, as claude mcp add does, once it has.
 async function addServer(name: string, cwd: string) {
   const outcome = await ClaudeCommand.run(['mcp', 'add', '--scope', 'user', name, '--', 'node', 'tools/notes.js'], TIMEOUT, cwd);
-  if (outcome.kind !== 'ended' || outcome.code !== 0) throw new Error(`claude mcp add didn't work: ${JSON.stringify(outcome)}`);
+  if (outcome.code !== 0) throw new Error(`claude mcp add didn't work: ${JSON.stringify(outcome)}`);
 }
 
 test('claude is asked to remove the server from the settings by its name, after --, so a name starting with a dash is a name', () => {

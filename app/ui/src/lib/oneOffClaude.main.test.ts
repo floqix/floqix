@@ -42,7 +42,7 @@ test("a claude that couldn't start says why, and answers nothing", async () => {
   const came = await asked;
 
   // Then
-  assert.deepEqual(came, { answer: [undefined, undefined], problem: { kind: 'failed', error } });
+  assert.deepEqual(came, { answer: [undefined, undefined], problem: { error } });
 });
 
 test('a claude that ends first says how, with why its turn failed and what it said on stderr', async () => {
@@ -58,7 +58,7 @@ test('a claude that ends first says how, with why its turn failed and what it sa
   const came = await asked;
 
   // Then
-  const problem = { kind: 'ended', code: 1, stderr: 'No such session.\n', failure: 'No conversation found\nwith that ID' };
+  const problem = { code: 1, stderr: 'No such session.\n', failure: 'No conversation found\nwith that ID' };
   assert.deepEqual(came, { answer: undefined, problem });
 });
 
@@ -74,5 +74,5 @@ test("a claude that hasn't answered it all in time is given up on, with the answ
   const came = await asked;
 
   // Then
-  assert.deepEqual({ ...came, timesEnded: cli.timesEnded }, { answer: [undefined, { applied: { model: 'opus' } }], problem: { kind: 'late' }, timesEnded: 1 });
+  assert.deepEqual({ ...came, timesEnded: cli.timesEnded }, { answer: [undefined, { applied: { model: 'opus' } }], problem: { late: true }, timesEnded: 1 });
 });

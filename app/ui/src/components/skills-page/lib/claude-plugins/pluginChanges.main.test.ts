@@ -6,7 +6,7 @@ import { PluginChanges } from './pluginChanges.main.ts';
 
 test('claude that ends with code 0 has done it', () => {
   // Given
-  const outcome = { kind: 'ended' as const, code: 0, stdout: '', said: '✔ Successfully disabled plugin: code-review' };
+  const outcome = { stdout: '', said: '✔ Successfully disabled plugin: code-review', code: 0 };
 
   // When
   const change = PluginChanges.of(outcome, 'disable');
@@ -20,7 +20,7 @@ test("claude that fails says why in its words, without its mark", () => {
   const said = '✘ Failed to disable plugin "a@m": Plugin "a@m" is already disabled\n';
 
   // When
-  const change = PluginChanges.of({ kind: 'ended', code: 1, stdout: '', said }, 'disable');
+  const change = PluginChanges.of({ stdout: '', said, code: 1 }, 'disable');
 
   // Then
   assert.deepEqual(change, { problem: 'Failed to disable plugin "a@m": Plugin "a@m" is already disabled' });
@@ -28,7 +28,7 @@ test("claude that fails says why in its words, without its mark", () => {
 
 test("claude that doesn't end in time says so", () => {
   // When
-  const change = PluginChanges.of({ kind: 'late' }, 'uninstall');
+  const change = PluginChanges.of({ stdout: '', said: '', late: true }, 'uninstall');
 
   // Then
   assert.deepEqual(change, { problem: "Claude Code didn't uninstall it in time." });

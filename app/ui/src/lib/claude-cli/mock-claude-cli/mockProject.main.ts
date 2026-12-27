@@ -41,9 +41,10 @@ export class MockProject {
 
   // Its MCP servers, each as claude reports it before it has connected to it.
   mcpServers() {
-    // A .mcp.json holds its servers' configs by their names.
-    const file = JsonFile.read(path.join(this.folder, '.mcp.json')) as McpJson | undefined;
-    return Object.entries(file?.mcpServers ?? {}).map(([name, config]) => ({ name, status: 'pending', config: { type: 'stdio', ...config }, scope: 'project' }));
+    const file = JsonFile.read(path.join(this.folder, '.mcp.json'));
+    // A .mcp.json holds its servers' configs by their names, when the project has one.
+    const servers = typeof file === 'object' && file !== null ? (file as McpJson).mcpServers : undefined;
+    return Object.entries(servers ?? {}).map(([name, config]) => ({ name, status: 'pending', config: { type: 'stdio', ...config }, scope: 'project' }));
   }
 
   private static namesIn(folder: string) {
