@@ -122,7 +122,8 @@ import type { PanelPage } from '@/lib/panel-pages/panelPage';
 import { PanelPages } from '@/lib/panel-pages/panelPages';
 import { ServiceContext } from '@/lib/serviceContext';
 import { TaskFields } from '@/lib/taskFields';
-import type { SettingsTab } from '@/components/settings-page/SettingsPage';
+import type { SettingsTab } from '@/lib/settings-tabs/settingsTab';
+import { SettingsPageTabs } from '@/lib/settings-tabs/settingsPageTabs';
 import { ConcurrencyLimit } from './concurrencyLimit';
 import { DeletedSessions } from './deletedSessions';
 import { ForkWorktrees } from './forkWorktrees';
@@ -391,7 +392,7 @@ export class Sessions {
   // its Updates tab, from the sidebar; the Tasks page or the Hosts page again, from a page it
   // opened in its own place; or the page New task opens, with what you've written there so far.
   readonly openPage = (next: PanelPage) => {
-    this.change(next === PanelPages.SETTINGS ? { page: next, settingsTab: 'updates' } : { page: next, openHostId: undefined });
+    this.change(next === PanelPages.SETTINGS ? { page: next, settingsTab: SettingsPageTabs.UPDATES } : { page: next, openHostId: undefined });
   };
 
   // The host you open from the Hosts page, by its ID, or the local machine by its own, whose page

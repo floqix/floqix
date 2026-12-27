@@ -9,6 +9,7 @@ import { UsageLimitBanner } from '@/components/usage-limit-banner/UsageLimitBann
 import { WindowTitlebar } from '@/components/window-titlebar/WindowTitlebar';
 import type { SavedSessions } from '@/lib/bridge';
 import { PanelPages } from '@/lib/panel-pages/panelPages';
+import { SettingsPageTabs } from '@/lib/settings-tabs/settingsPageTabs';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 
 // The app's main page, which only lays out its parts: the sidebar of tabs (Sidebar), and
@@ -114,13 +115,13 @@ export function MainPage({ saved }: MainPageProps) {
           onTabAskingChange={sessions.updateAsking}
           onForkTab={sessions.forkTab}
           onOpenSkills={() => sessions.openPage(PanelPages.SKILLS)}
-          onOpenUsage={() => sessions.openSettings('usage')}
+          onOpenUsage={() => sessions.openSettings(SettingsPageTabs.USAGE)}
           onOpenSettings={sessions.openSettings}
           banner={
             <>
               <EarlyDevelopmentBanner />
               <UpdateBanner />
-              <UsageLimitBanner onOpenUsage={() => sessions.openSettings('usage')} />
+              <UsageLimitBanner onOpenUsage={() => sessions.openSettings(SettingsPageTabs.USAGE)} />
             </>
           }
         />
