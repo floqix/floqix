@@ -12,9 +12,9 @@ import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
-// The project's folder in its settings, an absolute path, which differs from one run to the
-// next.
-const FOLDER = { selector: '[role="dialog"] p', name: /garden$/ };
+// The project's Folder field in its settings, found by its example, as it holds an absolute
+// path, which differs from one run to the next.
+const FOLDER = { selector: '[role="dialog"] input', name: /my-project$/ };
 
 // A session's row in the sidebar, by its title, which the time since its last message,
 // such as "now", follows once it has one.
@@ -177,6 +177,22 @@ test("Save asks for the limit's number when there's none", { timeout: TIMEOUT },
 
   // Then
   Screenshots.check({ 'projects-settings-no-number': await app.screenshot({ mask: [FOLDER] }) });
+});
+
+test("Save in a project's settings says so when its new folder isn't there", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await garden(t);
+  await openGardenSettings(app);
+  await app.click(FOLDER);
+  await app.press('End');
+  await app.type('/gone');
+
+  // When
+  await app.click('Save');
+  await app.find("There's no folder at that path.");
+
+  // Then
+  Screenshots.check({ 'projects-settings-folder-gone': await app.screenshot({ mask: [FOLDER] }) });
 });
 
 test('deleting a project asks first', { timeout: TIMEOUT }, async (t) => {

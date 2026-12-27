@@ -1,4 +1,5 @@
-import type { SavedTab, SavedTask } from '../bridge.ts';
+import type { SavedTab } from './SavedTab.ts';
+import type { SavedTask } from './SavedTask.ts';
 import type { Project } from './Project.ts';
 import type { ProjectAccess } from './ProjectAccess.ts';
 import type { Host } from './Host.ts';

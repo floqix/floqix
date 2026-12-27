@@ -9,6 +9,10 @@ import type { PairingRequest } from '../../../../../lib/bridge.ts';
 import { TestHostServer } from '../../../../../lib/testHostServer.main.ts';
 import { ReconnectAttempt } from './reconnectAttempt.main.ts';
 import { ScriptedHostReach } from './scriptedHostReach.main.ts';
+import { DroppedOutcome } from './connect-outcome/droppedOutcome.main.ts';
+import { UnknownHostOutcome } from './connect-outcome/unknownHostOutcome.main.ts';
+import { ConnectedOutcome } from './connect-outcome/connectedOutcome.main.ts';
+import { FailedOutcome } from './connect-outcome/failedOutcome.main.ts';
 
 const REQUEST: PairingRequest = { kind: 'container', address: 'my-pc', port: 2222, code: '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5' };
 const LINE = 'floqix@my-pc:2222 ssh-ed25519 AAAA';
@@ -30,7 +34,7 @@ test('connects to a host that still knows the app, by the line the app keeps for
   const outcome = await new ReconnectAttempt(hostReach, 'data', REQUEST).run(LINE, new AbortController().signal);
 
   // Then
-  assert.deepEqual({ outcome, asked: hostReach.asked }, { outcome: { kind: 'connected' }, asked: LINE });
+  assert.deepEqual({ outcome, asked: hostReach.asked }, { outcome: new ConnectedOutcome(), asked: LINE });
 });
 
 test('says that the host key there is another than the one the app has, as ssh does', async () => {
@@ -41,7 +45,7 @@ test('says that the host key there is another than the one the app has, as ssh d
   const outcome = await new ReconnectAttempt(hostReach, 'data', REQUEST).run(LINE, new AbortController().signal);
 
   // Then
-  assert.deepEqual(outcome, { kind: 'unknown' });
+  assert.deepEqual(outcome, new UnknownHostOutcome());
 });
 
 test('ends as soon as it is stopped, as dropped', async () => {
@@ -56,7 +60,7 @@ test('ends as soon as it is stopped, as dropped', async () => {
   const outcome = await running;
 
   // Then
-  assert.deepEqual(outcome, { kind: 'dropped' });
+  assert.deepEqual(outcome, new DroppedOutcome());
 });
 
 test('says that ssh is missing where there is none', async () => {
@@ -68,5 +72,5 @@ test('says that ssh is missing where there is none', async () => {
   const outcome = await new ReconnectAttempt(hostReach, 'data', REQUEST).run(LINE, new AbortController().signal);
 
   // Then
-  assert.deepEqual(outcome, { kind: 'failed', problem: { what: "ssh isn't installed.", fix: 'Install the OpenSSH client, then try again.' } });
+  assert.deepEqual(outcome, new FailedOutcome({ what: "ssh isn't installed.", fix: 'Install the OpenSSH client, then try again.' }));
 });

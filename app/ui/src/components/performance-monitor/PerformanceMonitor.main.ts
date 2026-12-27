@@ -32,7 +32,10 @@ const busEventReader = new BusEventReader(AppEventBus.store, HostClients.all);
 
 Bridge.handle('performance:traffic', () => Bridge.traffic());
 
-Bridge.handle('performance:read-bus-events', (_event, limit, seen) => busEventReader.read(limit, seen));
+Bridge.handle('performance:read-bus-events', async (_event, limit, seen) => {
+  const reading = await busEventReader.read(limit, seen);
+  return reading ? { reading } : {};
+});
 
 Bridge.handle('performance:read', async (event) => {
   await BusyMeasures.keepMeasuring(claudes());

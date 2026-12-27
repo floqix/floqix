@@ -4,25 +4,22 @@
 // server (see RemoteHost). It connects to the host server as the app does to any, and asks it
 // to prove the pairing code that the command piped it (see app/host/src/pairing.ts), for a
 // nonce of the attempt's own, with a proof tied to the host key the login was shown. It ends
-// with how that went (PairingOutcome).
+// with how that went: the host server proved the code (ProvedOutcome), the code expired
+// (CodeExpiredOutcome), or it dropped, was refused or failed, as any attempt at connecting
+// may (see ConnectFailure). What doesn't know the code counts as refused too, as when the
+// command hasn't run there yet.
 import crypto from 'node:crypto';
 import { Pairing } from '../../../../../../../host/src/pairing.ts';
 import type { PairingRequest } from '../../../../../lib/bridge.ts';
 import { HostServerConnection } from '../../../../../lib/hostServerConnection.main.ts';
-import { Ssh, type FirstLogin } from '../../../../../lib/ssh/ssh.main.ts';
-import { ConnectFailures, type ConnectFailure } from './connectFailures.main.ts';
-
-// How an attempt at pairing ended:
-// - 'paired': the host server proved the code, with a proof tied to the key ssh was shown
-//   (hostKey), which nothing in its place could have made. Claude runs there as user, which a
-//   container from before it said so leaves out.
-// - 'code-expired': the host server no longer proves the code, as it kept it for 15 minutes.
-// - 'dropped', 'refused' or 'failed', as any attempt at connecting may (see ConnectFailure).
-//   What doesn't know the code counts as refused too, as when the command hasn't run there yet.
-export type PairingOutcome = { kind: 'paired'; hostKey: string; user?: string } | { kind: 'code-expired' } | ConnectFailure;
-
-// What an attempt needs of the login it goes through (see FirstLogin).
-export type PairingLogin = Pick<FirstLogin, 'command' | 'hostKey' | 'whatItSaid'>;
+import { Ssh } from '../../../../../lib/ssh/ssh.main.ts';
+import { CodeExpiredOutcome } from './connect-outcome/codeExpiredOutcome.main.ts';
+import type { ConnectOutcome } from './connect-outcome/connectOutcome.main.ts';
+import { DroppedOutcome } from './connect-outcome/droppedOutcome.main.ts';
+import { ProvedOutcome } from './connect-outcome/provedOutcome.main.ts';
+import { RefusedOutcome } from './connect-outcome/refusedOutcome.main.ts';
+import { ConnectFailures } from './connectFailures.main.ts';
+import type { PairingLogin } from './PairingLogin.main.ts';
 
 export class PairingAttempt {
   // How long an attempt may take, in ms, as something that isn't an SSH server may accept
@@ -43,7 +40,7 @@ export class PairingAttempt {
 
   // Pairs with the host server, lets go of the connection again, and says how that went.
   // signal ends the attempt, as dropped.
-  async run(signal: AbortSignal): Promise<PairingOutcome> {
+  async run(signal: AbortSignal): Promise<ConnectOutcome> {
     const stop = () => void this.login.command.kill();
     const late = setTimeout(stop, PairingAttempt.LONGEST_MS);
     signal.addEventListener('abort', stop, { once: true });
@@ -52,7 +49,7 @@ export class PairingAttempt {
       return await this.pairThrough(await HostServerConnection.open(this.login.command, this.request.kind));
     } catch (error) {
       // ssh may have more to say than it had as the connection ended.
-      return Ssh.refusedKey(await this.login.whatItSaid()) ? { kind: 'refused' } : ConnectFailures.of(error, this.request);
+      return Ssh.refusedKey(await this.login.whatItSaid()) ? new RefusedOutcome() : ConnectFailures.of(error, this.request);
     } finally {
       clearTimeout(late);
       signal.removeEventListener('abort', stop);
@@ -70,14 +67,14 @@ export class PairingAttempt {
 
   // Asks the host server at the other end of connection for the proof, checks it, and closes
   // the connection.
-  private async pairThrough(connection: HostServerConnection): Promise<PairingOutcome> {
+  private async pairThrough(connection: HostServerConnection): Promise<ConnectOutcome> {
     const nonce = crypto.randomBytes(16).toString('hex');
     try {
       const { proof, user } = await connection.request('pair', { key: this.appKey, nonce });
       const hostKey = this.login.hostKey();
-      return hostKey && PairingAttempt.proves(proof, this.request.code, nonce, hostKey) ? { kind: 'paired', hostKey, user } : { kind: 'refused' };
+      return hostKey && PairingAttempt.proves(proof, this.request.code, nonce, hostKey) ? new ProvedOutcome(hostKey, user) : new RefusedOutcome();
     } catch (error) {
-      return connection.isClosed() ? { kind: 'dropped' } : PairingAttempt.withoutProof(error);
+      return connection.isClosed() ? new DroppedOutcome() : PairingAttempt.withoutProof(error);
     } finally {
       connection.close();
     }
@@ -86,7 +83,7 @@ export class PairingAttempt {
   // How the attempt ends, by error, which the host server answered with rather than a proof:
   // the code has expired, or the host server has none for this app, or it's from before
   // pairing, and the command puts a newer one in its place.
-  private static withoutProof(error: unknown): PairingOutcome {
-    return { kind: error instanceof Error && error.message.includes('has expired') ? 'code-expired' : 'refused' };
+  private static withoutProof(error: unknown) {
+    return error instanceof Error && error.message.includes('has expired') ? new CodeExpiredOutcome() : new RefusedOutcome();
   }
 }

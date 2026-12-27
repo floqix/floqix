@@ -60,7 +60,7 @@ export function TaskPage({ task, session, author, projects, onChange, onOpenSess
     setSaved(true);
   }
 
-  function handleProjectChange(projectId: number | null) {
+  function handleProjectChange(projectId?: number) {
     handleChange({ projectId });
   }
 

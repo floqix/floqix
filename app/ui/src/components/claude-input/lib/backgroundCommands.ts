@@ -3,6 +3,7 @@
 // conversation (see BackgroundCommandStep). The types come by their path rather than
 // through @/, so the test beside this file, which Node runs, can check them too.
 import type { BackgroundCommand, ChatMessage, Step, ToolStep } from '../../../lib/bridge.ts';
+import { StepKinds } from '../../../lib/stepKinds.ts';
 import type { CommandsSummary } from './interfaces/CommandsSummary.ts';
 
 // A command's step that ran in the background (see BackgroundCommand).
@@ -15,7 +16,7 @@ export class BackgroundCommands {
 
   // Whether step is a command that ran in the background, typed as exactly that.
   static isBackgroundCommandCall(step: Step): step is BackgroundCommandCall {
-    return step.type === 'tool' && step.kind === 'command' && step.background !== undefined;
+    return StepKinds.isTool(step) && step.kind === 'command' && step.background !== undefined;
   }
 
   // The commands a conversation (messages, each answer with the steps taken on the way)
@@ -93,14 +94,15 @@ export class BackgroundCommands {
 
   // Whether step is a command running in the background.
   private static isRunning(step: Step) {
-    return step.type === 'tool' && step.background?.state === 'running';
+    return StepKinds.isTool(step) && step.background?.state === 'running';
   }
 
   // step as it is once the claude that ran it has ended: a command that was running in
   // the background is stopped.
   private static stopped(step: Step): Step {
-    if (step.type !== 'tool' || step.background?.state !== 'running') return step;
+    if (!StepKinds.isTool(step) || step.background?.state !== 'running') return step;
     const background: BackgroundCommand = { ...step.background, state: 'stopped' };
-    return { ...step, background };
+    const stopped: ToolStep = { ...step, background };
+    return stopped;
   }
 }
