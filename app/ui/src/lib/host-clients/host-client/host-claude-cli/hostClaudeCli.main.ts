@@ -51,14 +51,14 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   readonly name: string;
   private readonly connection: HostConnection;
   private readonly args: string[];
-  private readonly cwd: string | undefined;
+  private readonly cwd?: string;
   private readonly links: boolean;
-  private readonly plugin: FileTexts | undefined;
-  private readonly claude: ClaudeProgram | undefined;
+  private readonly plugin?: FileTexts;
+  private readonly claude?: ClaudeProgram;
   private readonly inputs: HostInputs;
   private readonly events = new ProcessEventHandlers(this, (exit) => this.ended(exit));
   // How far the app that ran before had got with claude, when that app started it.
-  private readonly left: HostClaudeProgress | undefined;
+  private readonly left?: HostClaudeProgress;
   // What's written to a claude that the app that ran before started, and whether each is a
   // message to Claude, until the host says which inputs it has, as only then does the app
   // know the sequence number of the next.
@@ -67,9 +67,9 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   // Whether it runs on as the app quits.
   private runsOn = false;
   // The ID of the process claude runs in, on the local machine, while it runs.
-  private processId: number | undefined;
+  private processId?: number;
   // The connection the app has to the host, which claude was last started or taken up on.
-  private server: HostServerConnection | undefined;
+  private server?: HostServerConnection;
   // Whether the app has asked the host server to start claude, and whether the server has
   // said it has.
   private startAsked = false;
@@ -117,7 +117,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
 
   // How far the app has got with claude, for the app to take it up when it opens again, or
   // undefined before claude has started, and once it has ended.
-  progress(): HostClaudeProgress | undefined {
+  progress() {
     if (!this.started || this.over) return undefined;
     return { process: this.name, seq: this.lastSeq, inputs: this.inputs.made(), unconfirmed: this.inputs.unconfirmedInputs() };
   }
