@@ -12,7 +12,7 @@ export class LocalEventStore {
 
   // The store in data, the app's data folder.
   constructor(data: string) {
-    this.store = new BusEventStore(path.join(data, 'host-server'), (problem) => {
+    this.store = new BusEventStore(() => path.join(data, 'host-server'), (problem) => {
       throw new Error(problem);
     });
   }

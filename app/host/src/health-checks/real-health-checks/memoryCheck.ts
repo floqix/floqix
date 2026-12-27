@@ -4,7 +4,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import type { HealthCheckResult } from '../../protocol.ts';
+import type { HealthCheckResult } from '../../interfaces/HealthCheckResult.ts';
 import { HealthCheck } from './healthCheck.ts';
 
 export class MemoryCheck extends HealthCheck {

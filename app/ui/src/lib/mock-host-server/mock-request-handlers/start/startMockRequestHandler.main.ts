@@ -2,7 +2,7 @@
 // MockClaudeUsage), or, while Claude Code isn't installed there, any claude, which then can't
 // start. A host server from before it could hand on the pages claude opens leaves links out
 // of its answer.
-import type { ProcessEvent } from '../../../../../../host/src/protocol.ts';
+import type { ProcessEvent } from '../../../../../../host/src/interfaces/ProcessEvent.ts';
 import type { MockHost } from '../../../interfaces/MockHost.main.ts';
 import { MockClaudeAuth } from '../../mockClaudeAuth.main.ts';
 import { MockClaudeUsage } from '../../mockClaudeUsage.main.ts';

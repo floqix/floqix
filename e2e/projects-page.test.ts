@@ -86,7 +86,7 @@ async function turnOnProjectsPage(app: App) {
 
 // A project's row in the page's table, by its name.
 function projectRow(name: string) {
-  return { selector: 'tbody tr', name: new RegExp(`^${name}`), within: PAGE };
+  return { selector: 'tbody tr', pattern: new RegExp(`^${name}`), within: PAGE };
 }
 
 // A column's name in its header, which sorts the table by it.
@@ -104,13 +104,13 @@ async function searchFor(app: App, words: string) {
 // Opens the menu of the project named name, from the ⋮ in its row on the page.
 async function openMenu(app: App, name: string) {
   await app.click({ selector: 'button', name: `Project actions for ${name}`, within: PAGE });
-  await app.find({ selector: '[role="menuitem"]', name: /^Delete project/ });
+  await app.find({ selector: '[role="menuitem"]', pattern: /^Delete project/ });
 }
 
 // Turns the name of the project named name into a field, from its menu.
 async function startRenaming(app: App, name: string) {
   await openMenu(app, name);
-  await app.click({ selector: '[role="menuitem"]', name: /^Rename/ });
+  await app.click({ selector: '[role="menuitem"]', pattern: /^Rename/ });
   await app.waitForFocus({ selector: 'input', within: PAGE });
 }
 
@@ -194,7 +194,7 @@ test('a search that finds nothing says so, and offers to clear it', { timeout: T
 
   // When
   await searchFor(app, 'compost');
-  await app.find('No projects match.');
+  await app.find({ name: 'No projects match.' });
 
   // Then
   Screenshots.check({ 'projects-page-no-match': await app.screenshot() });
@@ -223,7 +223,7 @@ test("the + in a project's row starts a session in it", { timeout: TIMEOUT }, as
 
   // When
   await app.click({ selector: 'button', name: 'New session in Allotment', within: PAGE });
-  await app.waitForFocus('Prompt');
+  await app.waitForFocus({ name: 'Prompt' });
 
   // Then
   Screenshots.check({ 'projects-page-new-session': await app.screenshot() });
@@ -270,7 +270,7 @@ test('Delete project in that menu, once you confirm it, takes the project off th
   // Given
   const app = await onProjectsPage(t, LOCAL_PROJECTS);
   await openMenu(app, 'Allotment');
-  await app.click({ selector: '[role="menuitem"]', name: /^Delete project/ });
+  await app.click({ selector: '[role="menuitem"]', pattern: /^Delete project/ });
 
   // When
   await app.click({ selector: '[role="dialog"] button', name: 'Delete' });
@@ -287,7 +287,7 @@ test('with no projects yet, the page says what one is', { timeout: TIMEOUT }, as
 
   // When
   const app = await onProjectsPage(t, projects);
-  await app.find('No projects yet.');
+  await app.find({ name: 'No projects yet.' });
 
   // Then
   Screenshots.check({ 'projects-page-empty': await app.screenshot() });
@@ -299,7 +299,7 @@ test("New project, on the page, opens the same dialog as the sidebar's +", { tim
 
   // When
   await app.click({ selector: 'button', name: 'New project', within: PAGE });
-  await app.find('Create project');
+  await app.find({ name: 'Create project' });
 
   // Then
   Screenshots.check({ 'projects-page-new-project': await app.screenshot() });

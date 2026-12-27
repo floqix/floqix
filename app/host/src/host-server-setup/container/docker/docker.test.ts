@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { Docker } from './docker.ts';
 
 // A frame of Docker's output for a container without a terminal: stream 1 or 2, then text.
-function frame(stream: 1 | 2, text: string) {
+function frame(stream: number, text: string) {
   const data = Buffer.from(text);
   const header = Buffer.alloc(8);
   header[0] = stream;

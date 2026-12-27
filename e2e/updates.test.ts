@@ -104,14 +104,14 @@ const TALL = { width: 800, height: 1240 };
 
 // The time the app last looked, which comes from the clock as the test runs, a few
 // seconds after the app's start.
-const LAST_CHECKED = { name: /^Last checked/ };
+const LAST_CHECKED = { pattern: /^Last checked/ };
 
 // An app with Settings open, on its Updates tab, with GitHub's latest release release, or
 // none, started with args, when given.
 async function settings(t: TestContext, release?: object, args: string[] = []) {
   const app = await AppFolders.make(t).startApp({ release, args });
   await app.click({ selector: 'button', name: 'Settings' });
-  await app.find('Check for updates');
+  await app.find({ name: 'Check for updates' });
   return app;
 }
 
@@ -120,9 +120,9 @@ async function settings(t: TestContext, release?: object, args: string[] = []) {
 // its Update has downloaded, so the banner offers Restart to update.
 async function readyToInstall(t: TestContext, claude?: TurnLine[][]) {
   const app = await AppFolders.make(t).startApp({ args: [...CHECK_UPDATES, ...MOCK_UPDATER], release: INSTALLABLE, claude });
-  await app.find('Floqix 1.2.0 is available.');
+  await app.find({ name: 'Floqix 1.2.0 is available.' });
   await app.click({ selector: 'button', name: 'Update' });
-  await app.find('Floqix 1.2.0 is ready to install.');
+  await app.find({ name: 'Floqix 1.2.0 is ready to install.' });
   return app;
 }
 
@@ -130,7 +130,7 @@ async function readyToInstall(t: TestContext, claude?: TurnLine[][]) {
 // RELEASE, which its banner offers, in folders.
 async function offered(folders: AppFolders) {
   const app = await folders.startApp({ args: CHECK_UPDATES, release: RELEASE });
-  await app.find('Floqix 1.2.0 is available.');
+  await app.find({ name: 'Floqix 1.2.0 is available.' });
   return app;
 }
 
@@ -141,7 +141,7 @@ async function settingsAs(folders: AppFolders, version = '1.4.0', args: string[]
   const app = await folders.startApp({ args: [...runningAs(version), ...args], release: releases[0], releases });
   await app.resize(TALL.width, TALL.height);
   await app.click({ selector: 'button', name: 'Settings' });
-  await app.find('Check for updates');
+  await app.find({ name: 'Check for updates' });
   return app;
 }
 
@@ -149,7 +149,7 @@ async function settingsAs(folders: AppFolders, version = '1.4.0', args: string[]
 async function listed(folders: AppFolders) {
   const app = await settingsAs(folders);
   await app.click({ selector: 'button', name: 'Check now' });
-  await app.find('Recent versions');
+  await app.find({ name: 'Recent versions' });
   return app;
 }
 
@@ -159,7 +159,7 @@ test("the sidebar's Settings row opens Settings, on its Updates tab, with the ve
 
   // When
   await app.click({ selector: 'button', name: 'Settings' });
-  await app.find('Check for updates');
+  await app.find({ name: 'Check for updates' });
 
   // Then
   Screenshots.check({ 'updates-settings': await app.screenshot() });
@@ -182,7 +182,7 @@ test('Check now says the app is up to date while GitHub has no other version', {
 
   // When
   await app.click({ selector: 'button', name: 'Check now' });
-  await app.find(/is up to date$/);
+  await app.find({ pattern: /is up to date$/ });
 
   // Then
   Screenshots.check({ 'updates-up-to-date': await app.screenshot({ mask: [LAST_CHECKED] }) });
@@ -194,7 +194,7 @@ test("Check now finds the latest version, with what it changed, when it isn't th
 
   // When
   await app.click({ selector: 'button', name: 'Check now' });
-  await app.find('Floqix 1.2.0 is available');
+  await app.find({ name: 'Floqix 1.2.0 is available' });
 
   // Then
   Screenshots.check({ 'updates-found': await app.screenshot({ mask: [LAST_CHECKED] }) });
@@ -207,7 +207,7 @@ test("Check now says it couldn't reach GitHub when GitHub has no latest release 
 
   // When
   await app.click({ selector: 'button', name: 'Check now' });
-  await app.find(/^Couldn't reach GitHub/);
+  await app.find({ pattern: /^Couldn't reach GitHub/ });
 
   // Then
   Screenshots.check({ 'updates-failed': await app.screenshot() });
@@ -229,8 +229,8 @@ test("the banner's What's new lists what the version changed", { timeout: TIMEOU
   const app = await offered(AppFolders.make(t));
 
   // When
-  await app.click("What's new");
-  await app.find('Later');
+  await app.click({ name: "What's new" });
+  await app.find({ name: 'Later' });
 
   // Then
   Screenshots.check({ 'updates-whats-new': await app.screenshot() });
@@ -253,15 +253,15 @@ test("the banner's ✕ hides it, and it stays hidden when the app starts again, 
   // Given
   const folders = AppFolders.make(t);
   const first = await offered(folders);
-  await first.click({ selector: 'button', name: 'Close', within: { selector: '[role="status"]', name: /is available/ } });
-  await first.waitUntilGone('Floqix 1.2.0 is available.');
+  await first.click({ selector: 'button', name: 'Close', within: { selector: '[role="status"]', pattern: /is available/ } });
+  await first.waitUntilGone({ name: 'Floqix 1.2.0 is available.' });
   await first.close();
 
   // When
   const app = await folders.startApp({ args: CHECK_UPDATES, release: RELEASE });
   await app.click({ selector: 'button', name: 'Settings' });
   // Once it has looked again.
-  await app.find('Floqix 1.2.0 is available');
+  await app.find({ name: 'Floqix 1.2.0 is available' });
 
   // Then
   Screenshots.check({ 'updates-dismissed': await app.screenshot({ mask: [LAST_CHECKED] }) });
@@ -273,7 +273,7 @@ test('Check now lists the recent versions, with Go back on each one older than t
 
   // When
   await app.click({ selector: 'button', name: 'Check now' });
-  await app.find('Recent versions');
+  await app.find({ name: 'Recent versions' });
 
   // Then
   Screenshots.check({ 'updates-versions': await app.screenshot({ mask: [LAST_CHECKED] }) });
@@ -286,7 +286,7 @@ test('Go back asks first, saying what going back to the earlier version does', {
   // When
   // 1.3.0's, the first of the list's.
   await app.click({ selector: 'button', name: 'Go back' });
-  await app.find('Go back to Floqix 1.3.0?');
+  await app.find({ name: 'Go back to Floqix 1.3.0?' });
 
   // Then
   Screenshots.check({ 'updates-go-back': await app.screenshot({ mask: [LAST_CHECKED] }) });
@@ -296,7 +296,7 @@ test("Go back opens the earlier version's release on GitHub, to download it ther
   // Given
   const app = await listed(AppFolders.make(t));
   await app.click({ selector: 'button', name: 'Go back' });
-  await app.find('Go back to Floqix 1.3.0?');
+  await app.find({ name: 'Go back to Floqix 1.3.0?' });
 
   // When
   await app.click({ selector: 'a', name: 'Go back' });
@@ -313,13 +313,13 @@ test("once you've gone back, the banner doesn't offer the version you left, and 
   const first = await listed(folders);
   await first.click({ selector: 'button', name: 'Go back' });
   await first.click({ selector: 'a', name: 'Go back' });
-  await first.waitUntilGone('Go back to Floqix 1.3.0?');
+  await first.waitUntilGone({ name: 'Go back to Floqix 1.3.0?' });
   await first.close();
 
   // When
   // As 1.3.0, once its installer has run, which looks for updates by itself.
   const app = await settingsAs(folders, '1.3.0', CHECK_UPDATES);
-  await app.find('Skipped');
+  await app.find({ name: 'Skipped' });
 
   // Then
   Screenshots.check({ 'updates-went-back': await app.screenshot({ mask: [LAST_CHECKED] }) });
@@ -328,11 +328,11 @@ test("once you've gone back, the banner doesn't offer the version you left, and 
 test("where the app installs a version itself, the banner's Update downloads it, then offers to restart into it", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp({ args: [...CHECK_UPDATES, ...MOCK_UPDATER], release: INSTALLABLE });
-  await app.find('Floqix 1.2.0 is available.');
+  await app.find({ name: 'Floqix 1.2.0 is available.' });
 
   // When
   await app.click({ selector: 'button', name: 'Update' });
-  await app.find('Floqix 1.2.0 is ready to install.');
+  await app.find({ name: 'Floqix 1.2.0 is ready to install.' });
 
   // Then
   Screenshots.check({ 'updates-banner-ready': await app.screenshot() });
@@ -358,11 +358,11 @@ test('Restart to update asks first while Claude works in a chat, as restarting s
   // which the screenshot masks.
   await app.resize(TALL.width, TALL.height);
   await app.send('Check the build');
-  await app.find(/^Run the tests/);
+  await app.find({ pattern: /^Run the tests/ });
 
   // When
   await app.click({ selector: 'button', name: 'Restart to update' });
-  await app.find('Restart to update?');
+  await app.find({ name: 'Restart to update?' });
 
   // Then
   Screenshots.check({ 'updates-restart-asks': await app.screenshot({ mask: [THINKING_ROW] }) });
@@ -372,11 +372,11 @@ test("where the app installs a version itself, Settings' Update downloads it, th
   // Given
   const app = await settings(t, INSTALLABLE, MOCK_UPDATER);
   await app.click({ selector: 'button', name: 'Check now' });
-  await app.find('Floqix 1.2.0 is available');
+  await app.find({ name: 'Floqix 1.2.0 is available' });
 
   // When
   await app.click({ selector: 'button', name: 'Update', within: IN_SETTINGS });
-  await app.find('Floqix 1.2.0 is ready to install');
+  await app.find({ name: 'Floqix 1.2.0 is ready to install' });
 
   // Then
   Screenshots.check({ 'updates-ready': await app.screenshot({ mask: [LAST_CHECKED] }) });
@@ -386,11 +386,11 @@ test('a download that fails says so, with Try again, and in Settings a link to d
   // Given
   const app = await settings(t, INSTALLABLE, MOCK_UPDATER_OFFLINE);
   await app.click({ selector: 'button', name: 'Check now' });
-  await app.find('Floqix 1.2.0 is available');
+  await app.find({ name: 'Floqix 1.2.0 is available' });
 
   // When
   await app.click({ selector: 'button', name: 'Update', within: IN_SETTINGS });
-  await app.find("Couldn't download Floqix 1.2.0");
+  await app.find({ name: "Couldn't download Floqix 1.2.0" });
 
   // Then
   Screenshots.check({ 'updates-download-failed': await app.screenshot({ mask: [LAST_CHECKED] }) });
@@ -400,12 +400,12 @@ test('where the app installs a version itself, Go back says it downloads the ear
   // Given
   const app = await settingsAs(AppFolders.make(t), '1.4.0', MOCK_UPDATER, INSTALLABLE_RELEASES);
   await app.click({ selector: 'button', name: 'Check now' });
-  await app.find('Recent versions');
+  await app.find({ name: 'Recent versions' });
 
   // When
   // 1.3.0's, the first of the list's.
   await app.click({ selector: 'button', name: 'Go back' });
-  await app.find('Go back to Floqix 1.3.0?');
+  await app.find({ name: 'Go back to Floqix 1.3.0?' });
 
   // Then
   Screenshots.check({ 'updates-go-back-in-place': await app.screenshot({ mask: [LAST_CHECKED] }) });

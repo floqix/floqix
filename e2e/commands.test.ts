@@ -31,14 +31,14 @@ function devServerExiting() {
 // What changes each second while the command runs: how long it has run, as its card says
 // it, on a line of its own. The card is the last dialog on the page, over the Background
 // commands dialog, whose own such line it hides.
-const RUN_TIME = { name: /^Running · (\d+m )?\d+s$/, within: { selector: '[role="dialog"]', nth: -1 } };
+const RUN_TIME = { pattern: /^Running · (\d+m )?\d+s$/, within: { selector: '[role="dialog"]', nth: -1 } };
 
 // An app in which Claude has started the dev server, which still runs and has printed
 // that it's ready, as the line under its step says.
 async function running(t: TestContext) {
   const app = await AppFolders.make(t).startApp({ claude: [devServer().lines], outputs: OUTPUT });
   await app.send('Start the dev server');
-  await app.find(/Local:\s+http:\/\/localhost:5173\//);
+  await app.find({ pattern: /Local:\s+http:\/\/localhost:5173\// });
   return app;
 }
 
@@ -48,7 +48,7 @@ test('a command running in the background shows the last line it printed, and th
 
   // When
   await app.send('Start the dev server');
-  await app.find(/Local:\s+http:\/\/localhost:5173\//);
+  await app.find({ pattern: /Local:\s+http:\/\/localhost:5173\// });
 
   // Then
   Screenshots.check({ 'commands-running': await app.screenshot() });
@@ -60,11 +60,11 @@ test('the commands pill opens a dialog that lists the commands Claude ran in the
   // end each second.
   const app = await AppFolders.make(t).startApp({ claude: [devServerExiting()], outputs: OUTPUT });
   await app.send('Start the dev server');
-  await app.find(/^Exited 0 after \d+s/);
+  await app.find({ pattern: /^Exited 0 after \d+s/ });
 
   // When
-  await app.click({ name: /^0 commands · / });
-  await app.find('Background commands');
+  await app.click({ pattern: /^0 commands · / });
+  await app.find({ name: 'Background commands' });
 
   // Then
   Screenshots.check({ 'commands-dialog': await app.screenshot() });
@@ -73,11 +73,11 @@ test('the commands pill opens a dialog that lists the commands Claude ran in the
 test("a command's row opens its card, with what it has printed", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await running(t);
-  await app.click({ name: /^1 command · / });
+  await app.click({ pattern: /^1 command · / });
 
   // When
   await app.click({ name: 'Start the dev server', within: { selector: '[role="dialog"]' } });
-  await app.find('Copy command');
+  await app.find({ name: 'Copy command' });
 
   // Then
   Screenshots.check({ 'commands-card': await app.screenshot({ mask: [RUN_TIME] }) });
@@ -89,7 +89,7 @@ test('a command that has ended says how, and after how long', { timeout: TIMEOUT
 
   // When
   await app.send('Start the dev server');
-  await app.find(/^Exited 0 after \d+s|^Done after \d+s|after \d+s$/);
+  await app.find({ pattern: /^Exited 0 after \d+s|^Done after \d+s|after \d+s$/ });
 
   // Then
   Screenshots.check({ 'commands-ended': await app.screenshot() });
@@ -103,7 +103,7 @@ test('claude ending while a command runs in the background says the command stop
 
   // When
   await app.send('Start the dev server');
-  await app.find(/Claude still had work running in the background, which stopped with it\.$/);
+  await app.find({ pattern: /Claude still had work running in the background, which stopped with it\.$/ });
 
   // Then
   Screenshots.check({ 'commands-cut-off': await app.screenshot() });
@@ -114,12 +114,12 @@ test('a chat the app closed on while a command ran in the background reopens say
   const folders = AppFolders.make(t);
   const first = await folders.startApp({ claude: [devServer().lines], outputs: OUTPUT });
   await first.send('Start the dev server');
-  await first.find(/Local:\s+http:\/\/localhost:5173\//);
+  await first.find({ pattern: /Local:\s+http:\/\/localhost:5173\// });
   await first.close();
 
   // When
   const again = await folders.startApp();
-  await again.find(/The app was closed before Claude had finished\.$/);
+  await again.find({ pattern: /The app was closed before Claude had finished\.$/ });
 
   // Then
   Screenshots.check({ 'commands-app-closed': await again.screenshot() });

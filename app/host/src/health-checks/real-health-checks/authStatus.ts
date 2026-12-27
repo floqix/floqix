@@ -17,7 +17,7 @@ export class AuthStatus {
   private readonly claude: ClaudeCli;
   private readonly limitMs: number;
   // What the claude that runs now will say, while one does.
-  private asking: Promise<string | undefined> | undefined;
+  private asking?: ReturnType<AuthStatus['ask']>;
 
   // Asks claude, unless the app gives another.
   constructor(claude: ClaudeCli, limitMs = AuthStatus.LIMIT_MS) {

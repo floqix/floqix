@@ -2,8 +2,8 @@
 // PageElements): its middle, x and y, its box, how far what it holds reaches from its
 // box's top left corner, past its edges where it lets that show, as a long path can
 // (contentWidth and contentHeight), its text as it shows, what's typed in it, for a
-// field, or null, whether it has the focus, and what's over its middle when that isn't
-// it, such as a dialog's backdrop, or null.
+// field, whether it has the focus, and what's over its middle when that isn't it,
+// such as a dialog's backdrop.
 export interface FoundElement {
   x: number;
   y: number;
@@ -14,7 +14,7 @@ export interface FoundElement {
   contentWidth: number;
   contentHeight: number;
   text: string;
-  value: string | null;
+  value?: string;
   focused: boolean;
-  covered: string | null;
+  covered?: string;
 }

@@ -39,12 +39,12 @@ export class SshHostSetup extends HostServerSetup {
     if (port < 1024) throw new SetupProblem(`The Floqix server can't listen on port ${port}, as it doesn't run as root. Enter a port from 1024 up in the app, then run the command it shows.`);
     this.asked = port;
     const unit = this.unitOn(port);
-    const before = this.service.isRunning() ? this.service.unit() : null;
+    const before = this.service.isRunning() ? this.service.unit() : undefined;
     const isUpToDate = before === unit;
     const hasPort = isUpToDate ? SshPidFile.exists(ServerSettings.DATA) : SshHostSetup.portOf(before) === port;
     if (!hasPort && !(await PortCheck.isFree(port))) throw HostServerSetup.portInUse(port);
     if (isUpToDate) return;
-    console.log(before === null ? 'Starting the Floqix server, now and each time this host boots…' : 'Restarting the Floqix server…');
+    console.log(before === undefined ? 'Starting the Floqix server, now and each time this host boots…' : 'Restarting the Floqix server…');
     this.service.install(unit);
     this.service.restart();
   }
@@ -54,21 +54,21 @@ export class SshHostSetup extends HostServerSetup {
   // it has told the app.
   installService() {
     const port = SshHostSetup.portOf(this.service.unit());
-    if (port === null) throw new SetupProblem("The Floqix server hasn't been set up on this host. Run the command that the app shows, which sets it up.");
+    if (port === undefined) throw new SetupProblem("The Floqix server hasn't been set up on this host. Run the command that the app shows, which sets it up.");
     this.service.install(this.unitOn(port));
   }
 
-  // The port that a service whose unit is unit has its SSH server on, or null when it has no
-  // unit (null).
-  static portOf(unit: string | null) {
+  // The port that a service whose unit is unit has its SSH server on, or undefined when it has
+  // no unit.
+  static portOf(unit?: string) {
     const port = unit && /\sHOST_SERVER_SSH_PORT=(\d+)\s/.exec(unit)?.[1];
-    return port ? Number(port) : null;
+    return port ? Number(port) : undefined;
   }
 
   // When the SSH server doesn't start because another program has its port, that's what's wrong.
   // start can't tell for a service of another version, which it takes to have the port that its
   // unit says.
-  async authorize(key: string, code: string | null) {
+  async authorize(key: string, code?: string) {
     const env = { ...process.env, HOST_SERVER_SSH_PORT: String(this.asked), ...(code && { FLOQIX_PAIRING: code }) };
     const ran = spawnSync(this.command, ['authorize', key], { env, encoding: 'utf8' });
     if (!SshPidFile.exists(ServerSettings.DATA) && !(await PortCheck.isFree(this.asked))) throw HostServerSetup.portInUse(this.asked);

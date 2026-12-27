@@ -246,7 +246,7 @@ interface ClaudeInputProps {
   onPermission?: (request: PermissionRequest) => void;
   onAskingChange?: (asking: boolean) => void;
   onConversationChange?: (conversation: Chat) => void;
-  onFork?: (conversation: Chat) => Promise<ForkResult | undefined>;
+  onFork?: (conversation: Chat) => Promise<ForkResult>;
   onOpenSkills?: () => void;
   onOpenUsage?: () => void;
 }
@@ -1047,7 +1047,7 @@ export function ClaudeInput({
   // Forks the conversation at the reply at index, as its Fork button asks (see
   // MessageList): hands onFork the new conversation (see ForkedChat), and resolves with what
   // the page says of it, for the button to show.
-  async function fork(index: number): Promise<ForkResult | undefined> {
+  async function fork(index: number): Promise<ForkResult> {
     const forked = ForkedChat.at(messages, index, { context, skills });
     if (!forked || !onFork) return {};
     return onFork(forked);
@@ -1119,10 +1119,10 @@ export function ClaudeInput({
                 <Profiler id={`conversation:${tabId}`} onRender={recordRender}>
                   <MessageList
                     messages={shown}
-                    workingSince={workingSince}
+                    workingSince={workingSince ?? undefined}
                     steps={steps}
                     questions={questionRequests}
-                    runId={runId}
+                    runId={runId ?? undefined}
                     waiting={waits && waiting}
                     projectName={project?.name}
                     cwd={cwd}
