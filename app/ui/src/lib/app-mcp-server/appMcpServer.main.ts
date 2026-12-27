@@ -176,7 +176,7 @@ export class AppMcpServer {
   // The tool of the server's that claude asks to use by the name it knows it by (name), when
   // it's one that needs your permission each time, and says what the chat asks you (see asks
   // in AppMcpTool), or undefined for any other, which the chat asks about in claude's words.
-  toolThatAsks(name: string | undefined) {
+  toolThatAsks(name?: string) {
     return this.tools.find((tool) => tool.asks && AppMcpServer.nameToClaude(tool) === name);
   }
 
