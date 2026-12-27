@@ -52,8 +52,10 @@ svg { flex: none; }
 .rule { flex: 1; height: 1px; position: relative; background: linear-gradient(90deg, rgb(142 156 230 / .35), rgb(142 156 230 / .12)); }
 .rule::after { content: ""; position: absolute; left: 50%; top: -6px; width: 1px; height: 13px; background: rgb(142 156 230 / .5); }
 .top nav { display: flex; align-items: center; gap: 32px; font: 500 12px/1 var(--text); letter-spacing: .26em; text-transform: uppercase; color: var(--mist); }
-.top nav a { transition: color .3s; }
+.top nav a { white-space: nowrap; transition: color .3s; }
 .top nav a:hover { color: var(--gold); }
+/* The page you're on, as the release notes' rail marks the version in view */
+.top nav a[aria-current] { color: var(--paper); text-decoration: underline 1px var(--peri); text-underline-offset: 9px; }
 .round { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgb(142 156 230 / .45); transition: border-color .3s, color .3s; }
 .round svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .round:hover { border-color: var(--gold); }
@@ -236,7 +238,8 @@ picture { display: block; }
 
 /* Narrower screens */
 @media (max-width: 1180px) {
-  .top nav { gap: 24px; }
+  /* 20px fits its five links beside the mark down to 901px, where they go */
+  .top nav { gap: 20px; }
   .for, .rule { display: none; }
   .top { justify-content: space-between; }
   .hero-in { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); padding-top: 150px; }

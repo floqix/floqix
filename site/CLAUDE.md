@@ -70,6 +70,7 @@ As the user asked, the website lists every version's pull requests, each as one 
 - **Summaries are written, not generated.** Each version's sentence or two in `releases/summaries.json` is written for it, from its pull requests, before its tag is pushed (see "Versions" in the repository's `CLAUDE.md`), as Google treats pages made by automation with no care as spam. A version without one shows its pull requests alone, and the script warns.
 - **A release publishes it.** `release.yml` starts the release on GitHub with the summary and a link to the version here, then has website.yml publish the site again, as the image it publishes first starts website.yml before the release exists.
 - Its words follow "Keeping it true" too: a summary says only what the version's pull requests did.
+- **One menu on both pages.** As the user asked, the header's menu has the same links on the home page and here, in the same order, and marks the page you're on (`aria-current`). Change one, change both. Below 1180px its gap is just enough for the five links beside the mark down to 901px, where they're hidden, so check that width after adding one.
 
 ## Downloads
 
