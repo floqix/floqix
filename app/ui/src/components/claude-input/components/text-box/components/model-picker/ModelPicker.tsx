@@ -14,7 +14,7 @@ import { PickerMenu } from '../picker-menu/PickerMenu';
 const DEFAULT = 'default';
 
 // The model picker after the context meter: which model Claude works with from the next
-// message on, model being the one picked, or null to leave it to Claude Code's settings.
+// message on, model being the one picked, or left out to leave it to Claude Code's settings.
 // Picking one hands it to onChange, and the text box keeps it; the pick is also saved,
 // for the next chat to start with (see NextMessagePicks).
 //
@@ -28,8 +28,8 @@ const DEFAULT = 'default';
 // ModelSettings in modelSettings.main.ts), so one shows up as soon as Claude Code offers
 // it; until claude has said, as where it isn't installed, the picker shows nothing.
 interface ModelPickerProps {
-  model: string | null;
-  onChange: (model: string | null) => void;
+  model?: string;
+  onChange: (model?: string) => void;
 }
 
 export function ModelPicker({ model, onChange }: ModelPickerProps) {
@@ -42,8 +42,8 @@ export function ModelPicker({ model, onChange }: ModelPickerProps) {
 
   // Radix hands back the value of the row picked: Default's, or a model's.
   function handleValueChange(value: string) {
-    const picked = value === DEFAULT ? null : value;
-    NextMessagePicks.rememberModel(picked);
+    const picked = value === DEFAULT ? undefined : value;
+    NextMessagePicks.rememberModel(picked ?? null);
     onChange(picked);
   }
 

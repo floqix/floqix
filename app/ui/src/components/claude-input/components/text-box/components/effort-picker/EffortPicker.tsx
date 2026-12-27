@@ -14,8 +14,8 @@ const PINNED_NOTE =
   "CLAUDE_CODE_EFFORT_LEVEL, in your Claude Code settings or the app's environment, sets the effort level for every session, so one picked here wouldn't take.";
 
 // The effort picker beside the model picker: how hard Claude works from the next message
-// on, effort being the level picked, or null to leave it to Claude Code's settings, for
-// the model picked (model, or null for the one those settings give). Picking a level
+// on, effort being the level picked, or left out to leave it to Claude Code's settings, for
+// the model picked (model, or left out for the one those settings give). Picking a level
 // hands it to onChange, and the text box keeps it; the pick is also saved, for the next
 // chat to start with (see NextMessagePicks). A model with no effort levels has no picker, and one
 // that claude doesn't describe, as before it has said what it offers, offers every level.
@@ -30,8 +30,8 @@ const PINNED_NOTE =
 // in use. While CLAUDE_CODE_EFFORT_LEVEL sets the level, the button shows that one, and
 // the menu says so over its rows, which can't be picked.
 interface EffortPickerProps {
-  model: string | null;
-  effort: string | null;
+  model?: string;
+  effort?: string;
   onChange: (effort: string) => void;
 }
 

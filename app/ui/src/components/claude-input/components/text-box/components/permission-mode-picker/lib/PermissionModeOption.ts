@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { AriaAttributes, ComponentType } from 'react';
 import type { PermissionMode } from '../../../../../../../lib/bridge.ts';
 
 // A permission mode as the button shows it: the name claude's --permission-mode flag
@@ -8,6 +8,6 @@ import type { PermissionMode } from '../../../../../../../lib/bridge.ts';
 export interface PermissionModeOption {
   value: PermissionMode;
   label: string;
-  icon: ComponentType<{ size?: number; className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+  icon: ComponentType<{ size?: number; className?: string; 'aria-hidden'?: AriaAttributes['aria-hidden'] }>;
   warning?: boolean;
 }

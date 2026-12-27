@@ -31,7 +31,7 @@ export class MessageFiles {
   // Saves an image pasted from the clipboard to disk (see window.files.savePasted), and
   // gives it as the box attaches it, from there, as a dropped file. When it can't be
   // saved, the console says why, and it gives undefined.
-  static async saveImage(image: File): Promise<AttachedFile | undefined> {
+  static async saveImage(image: File) {
     let saved: SavedPaste;
     try {
       saved = await window.files.savePasted(image);

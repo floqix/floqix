@@ -30,16 +30,16 @@ export class QueueSteering {
 
   // The steering of the queue (messages, the next first) that calls it, made once for it,
   // which draws the queue again each time a steer starts or ends. Claude works on the
-  // claude run with the ID runId, null while it works on none, and onSteered takes each
+  // claude run with the ID runId, left out while it works on none, and onSteered takes each
   // message once it's on its way. It steers the next message once for each press of
   // Ctrl/Cmd+Enter in the empty text box, which TextBox gives a new ID, in
   // steerNextRequest.
-  static useQueueSteering(messages: QueuedMessage[], runId: string | null, steerNextRequest: number, onSteered: OnSteered): QueueSteering {
-    const made = useRef<QueueSteering | null>(null);
+  static useQueueSteering(messages: QueuedMessage[], steerNextRequest: number, onSteered: OnSteered, runId?: string): QueueSteering {
+    const made = useRef<QueueSteering>(null);
     made.current ??= new QueueSteering(steerNextRequest);
     const steering = made.current;
     ChangeNotifier.useChanges(steering.changes);
-    const canSteer = runId !== null;
+    const canSteer = runId !== undefined;
 
     // Once Claude's turn ends, the queued messages go next, so why a steer failed no
     // longer matters.
@@ -50,7 +50,7 @@ export class QueueSteering {
     // Each new press steers the next message once: this runs again whenever the tab is
     // shown, which mustn't steer it again.
     useEffect(() => {
-      if (steering.isNewPress(steerNextRequest) && messages.length > 0) void steering.steer(messages[0], runId, onSteered);
+      if (steering.isNewPress(steerNextRequest) && messages.length > 0) void steering.steer(messages[0], onSteered, runId);
     }, [steerNextRequest]);
 
     return steering;
@@ -59,9 +59,9 @@ export class QueueSteering {
   // Steers a queued message (message) into the run with the ID runId, unless Claude works
   // on none, or it's on its way already. It leaves the queue once it's on its way, through
   // onSteered; if it can't go, it stays in its place with the reason.
-  async steer(message: QueuedMessage, runId: string | null, onSteered: OnSteered) {
+  async steer(message: QueuedMessage, onSteered: OnSteered, runId?: string) {
     const id = message.id;
-    if (runId === null || this.now.underWay.has(id)) return;
+    if (runId === undefined || this.now.underWay.has(id)) return;
     const { [id]: _, ...errors } = this.now.errors;
     this.change({ underWay: new Set(this.now.underWay).add(id), errors });
     const { error } = await SteerMessage.send(runId, message, onSteered);
@@ -76,7 +76,7 @@ export class QueueSteering {
   }
 
   // Why steering the message with the ID id failed, if it did.
-  errorOf(id: string): string | undefined {
+  errorOf(id: string) {
     return this.now.errors[id];
   }
 

@@ -70,6 +70,8 @@ import { RestoredChats } from '@/lib/restoredChats';
 import { SessionStore } from '@/services/session-store/sessionStore';
 import { SidePanelRoom } from '@/lib/sidePanelRoom';
 import { ColumnArea } from '@/lib/columnArea';
+import { AnswerWaits } from './lib/what-waits/answerWaits';
+import { MessageWaits } from './lib/what-waits/messageWaits';
 
 // How the text box glides from the middle of the chat to the bottom on the first send.
 const SETTLE: Transition = { duration: 0.5, ease: [0.22, 1, 0.36, 1] }; // ease-out-quint
@@ -421,7 +423,7 @@ export function ClaudeInput({
   const taskWaits = !working && !heldMessage && !resend && taskPrompt !== undefined && waiting?.answered === false;
   const messageWaits = heldMessage !== undefined || resend !== null || taskWaits;
   const waitingAnswers = useMemo(() => givenAnswers.waiting(permissions), [givenAnswers, permissions]);
-  const waits = waitingAnswers.length > 0 ? 'answer' : messageWaits ? 'message' : undefined;
+  const waits = waitingAnswers.length > 0 ? new AnswerWaits() : messageWaits ? new MessageWaits() : undefined;
   // The conversation as the chat shows it: with the message that waits at its end, as if it
   // had gone.
   const waitingSince = waiting?.since;
@@ -1156,15 +1158,15 @@ export function ClaudeInput({
                     working={working}
                     waiting={waits}
                     stopping={stopping}
-                    runId={runId}
+                    runId={runId ?? undefined}
                     queue={queued}
-                    editing={queue.edited()}
-                    takenBack={takenBack}
+                    editing={queue.edited() ?? undefined}
+                    takenBack={takenBack ?? undefined}
                     permissions={permissionRequests}
                     answering={askedFirst !== undefined && givenAnswers.isOnItsWay(askedFirst.id)}
                     answerError={askedFirst && givenAnswers.errorOf(askedFirst.id)}
                     diffOpen={sidePanel.now.shows('changes')}
-                    switchedMode={switchedMode}
+                    switchedMode={switchedMode ?? undefined}
                     signingIn={signInHost !== undefined}
                     covered={sidePanelCovers}
                     dictation={dictation}

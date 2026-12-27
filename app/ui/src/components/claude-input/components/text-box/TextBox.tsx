@@ -4,6 +4,7 @@ import type { CommandsSummary } from '@/components/claude-input/lib/interfaces/C
 import type { SubagentSummary } from '@/components/claude-input/lib/interfaces/SubagentSummary';
 import type { SwitchedMode } from '@/components/claude-input/lib/interfaces/SwitchedMode';
 import type { TakenBackMessage } from '@/components/claude-input/lib/interfaces/TakenBackMessage';
+import { WhatWaits } from '@/components/claude-input/lib/what-waits/whatWaits';
 import type {
   ContextReading,
   Host,
@@ -157,30 +158,30 @@ const DICTATION_HINTS = {
 // microphone off as it does.
 interface TextBoxProps {
   tabId: number;
-  folder: string | undefined;
-  host: Host | undefined;
+  folder?: string;
+  host?: Host;
   skills: string[];
   placeholder: string;
   unavailable?: string;
   working: boolean;
-  waiting?: 'message' | 'answer';
+  waiting?: WhatWaits;
   stopping: boolean;
-  runId: string | null;
+  runId?: string;
   queue: QueuedMessage[];
-  editing: QueuedMessage | null;
-  takenBack: TakenBackMessage | null;
+  editing?: QueuedMessage;
+  takenBack?: TakenBackMessage;
   permissions: PermissionRequest[];
   answering: boolean;
-  answerError: string | undefined;
+  answerError?: string;
   diffOpen: boolean;
-  switchedMode: SwitchedMode | null;
+  switchedMode?: SwitchedMode;
   signingIn: boolean;
   covered: boolean;
   dictation: Dictation;
-  context: ContextReading | undefined;
-  agents: SubagentSummary | undefined;
+  context?: ContextReading;
+  agents?: SubagentSummary;
   onOpenAgentMap: () => void;
-  commands: CommandsSummary | undefined;
+  commands?: CommandsSummary;
   onOpenCommands: () => void;
   onSend: (text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) => void;
   onStop: () => void;
@@ -253,7 +254,7 @@ export function TextBox({
   // What's in the box, as its chat last kept it, the text and files of a queued message
   // while you edit it, and those of a message you take back (see TextBoxContents). Each
   // puts the cursor in the box as it comes, and so does an edit ending.
-  const contents = TextBoxContents.useTextBoxContents(tabId, editing, takenBack, switchedMode, () => textareaRef.current?.focus());
+  const contents = TextBoxContents.useTextBoxContents(tabId, () => textareaRef.current?.focus(), editing, takenBack, switchedMode);
   const draft = contents.draft();
   const files = contents.files();
   const permissionMode = contents.permissionMode();
@@ -270,7 +271,7 @@ export function TextBox({
   const [steerNextRequest, setSteerNextRequest] = useState(0);
   // Whether the box sent a message too lately for Ctrl/Cmd+Enter to steer the next one.
   const recentSend = RecentSend.useRecentSend();
-  const slashCommands = SlashCommandList.useSlashCommandList(tabId, host?.id ?? null, skills, folder);
+  const slashCommands = SlashCommandList.useSlashCommandList(tabId, skills, folder, host?.id);
   const slashMenu = SlashMenuState.useSlashMenuState();
   const slashListId = useId();
   // What you dictate, which goes in the box once you finish.
@@ -287,11 +288,10 @@ export function TextBox({
   const queues = working || waiting !== undefined;
   const stops = queues && !sendable && !editing;
   const steers = working && modifierHeld && !editing;
-  const editingId = editing?.id ?? null;
+  const editingId = editing?.id;
   // What the button does, for screen readers.
   let buttonLabel = queues ? 'Queue message' : 'Send message';
-  if (stops && waiting === 'message') buttonLabel = 'Stop waiting';
-  else if (stops) buttonLabel = stopping ? 'Stopping turn' : 'Stop turn';
+  if (stops) buttonLabel = waiting ? waiting.stopLabel(stopping) : WhatWaits.turnStopLabel(stopping);
   else if (editing) buttonLabel = 'Save edit';
   else if (steers) buttonLabel = 'Steer message';
 
@@ -309,7 +309,7 @@ export function TextBox({
   }
 
   async function steer() {
-    if (!sendable || steering || runId === null || unavailable !== undefined) return;
+    if (!sendable || steering || runId === undefined || unavailable !== undefined) return;
     const steeredDraft = draft;
     const steeredFiles = files;
     setSteering(true);
@@ -423,7 +423,7 @@ export function TextBox({
     if (handleSlashKey(event)) return;
     // While you dictate, Escape is the bar's ✕, which the chat takes, from here as from
     // anywhere else in it.
-    const cancelsEdit = event.key === 'Escape' && editing !== null && !dictating;
+    const cancelsEdit = event.key === 'Escape' && editing !== undefined && !dictating;
     if (!cancelsEdit && !SendKeys.isSend(event)) return;
     event.preventDefault();
     // Held down, a key does one thing only: otherwise, an Enter still held from the
@@ -588,8 +588,8 @@ export function TextBox({
             <ContextMeter context={context} />
             <AgentsPill agents={agents} onOpen={onOpenAgentMap} />
             <CommandsPill commands={commands} onOpen={onOpenCommands} />
-            <ModelPicker model={pick.model} onChange={contents.setModel} />
-            <EffortPicker model={pick.model} effort={pick.effort} onChange={contents.setEffort} />
+            <ModelPicker model={pick.model ?? undefined} onChange={contents.setModel} />
+            <EffortPicker model={pick.model ?? undefined} effort={pick.effort ?? undefined} onChange={contents.setEffort} />
             <UsageLimitIndicator onOpenUsage={onOpenUsage} />
           </div>
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-1.5 gap-y-1">

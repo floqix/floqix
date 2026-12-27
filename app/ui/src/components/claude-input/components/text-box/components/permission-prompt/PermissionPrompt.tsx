@@ -45,7 +45,7 @@ interface PermissionPromptProps {
   request: PermissionRequest;
   more: number;
   answering: boolean;
-  error: string | undefined;
+  error?: string;
   diffOpen: boolean;
   onDiffToggle: () => void;
   onAnswer: (decision: PermissionDecision) => void;
