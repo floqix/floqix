@@ -146,9 +146,9 @@ export function UpdatesTab() {
 }
 
 // What the card's first row says of the version it offers (version), with the version on
-// its way to being installed (install), or null for none: that it's available, that it's
+// its way to being installed (install), left out for none: that it's available, that it's
 // ready to install, or that it couldn't be downloaded.
-function offeredLabel(version: string, install: UpdateInstall | null) {
+function offeredLabel(version: string, install?: UpdateInstall) {
   if (install?.state === 'ready') return `Floqix ${version} is ready to install`;
   if (install?.state === 'failed') return `Couldn't download Floqix ${version}`;
   return `Floqix ${version} is available`;

@@ -5,12 +5,13 @@
 // it's stopped (stop), and tells where it has got to each time that changes, as State says it.
 import timers from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
+import type { StoppableSetup } from './StoppableSetup.main.ts';
 
-export abstract class HostSetup<State> {
+export abstract class HostSetup<State> implements StoppableSetup {
   private readonly tell: (state: State) => void;
   private readonly stopping = new AbortController();
   // Where it last said it had got to.
-  private said: State | undefined;
+  private said?: State;
 
   constructor(tell: (state: State) => void) {
     this.tell = tell;

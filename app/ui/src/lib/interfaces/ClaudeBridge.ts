@@ -64,9 +64,9 @@ export interface ClaudeBridge {
   // an effort level says the model and effort level it works with.
   onSettings(listener: (settings: ClaudeSettings) => void): Unsubscribe;
   // The slash commands the chat of the tab with the ID tabId has (see SlashCommand), working
-  // in folder, or where the app started when it's undefined, on the host with the ID
-  // hostId, or null for the local machine; none when claude couldn't say.
-  slashCommands(tabId: number, hostId: number | null, folder?: string): Promise<SlashCommand[]>;
+  // in folder, or where the app started when it's left out, on the host with the ID hostId,
+  // or the local machine when it's left out; none when claude couldn't say.
+  slashCommands(tabId: number, folder?: string, hostId?: number): Promise<SlashCommand[]>;
   // Calls listener(tabId, commands) each time a chat's claude says its slash commands have
   // changed, as when it finds a skill.
   onSlashCommands(listener: (tabId: number, commands: SlashCommand[]) => void): Unsubscribe;

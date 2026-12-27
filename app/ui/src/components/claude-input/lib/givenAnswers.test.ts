@@ -2,9 +2,9 @@
 // until it's the session's turn to run (givenAnswers.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { PermissionRequest, ToolStep } from '../../../lib/bridge.ts';
+import type { PermissionAnswer, PermissionRequest, QuestionsAnswer, ToolStep } from '../../../lib/bridge.ts';
 import type { HeldAnswer } from '../../../lib/interfaces/HeldAnswer.ts';
-import type { QueuedMessage } from '../../../lib/interfaces/QueuedMessage.ts';
+import type { MessageToQueue } from '../../../lib/interfaces/MessageToQueue.ts';
 import { GivenAnswers } from './givenAnswers.ts';
 
 const COMMAND: PermissionRequest = { id: 'command', tool: 'Bash', question: 'Allow this bash command?', subject: 'npm test' };
@@ -14,14 +14,16 @@ const QUESTION: PermissionRequest = { id: 'question', tool: 'AskUserQuestion', q
 const ASKING: ToolStep = { id: 'asking', type: 'tool', tool: 'AskUserQuestion', kind: 'question', status: 'running', input: {} };
 const READING: ToolStep = { id: 'reading', type: 'tool', tool: 'Read', kind: 'tool', status: 'done', input: {} };
 
-const REPLY: Omit<QueuedMessage, 'id'> = { text: 'Use the first one', files: [], permissionMode: 'auto', pick: {} };
+const REPLY: MessageToQueue = { text: 'Use the first one', files: [], permissionMode: 'auto', pick: {} };
 
 function allowing(request: PermissionRequest): HeldAnswer {
-  return { answer: { runId: 'run', requestId: request.id, decision: 'allow' } };
+  const answer: PermissionAnswer = { runId: 'run', requestId: request.id, decision: 'allow' };
+  return { answer };
 }
 
 function replying(request: PermissionRequest): HeldAnswer {
-  return { answer: { runId: 'run', requestId: request.id, reply: REPLY.text }, message: REPLY };
+  const answer: QuestionsAnswer = { runId: 'run', requestId: request.id, reply: REPLY.text };
+  return { answer, message: REPLY };
 }
 
 test('a request you answered no longer waits on you, whether its answer is held or on its way', () => {
@@ -81,7 +83,8 @@ test("an answer doesn't wait once claude has dropped its request", () => {
 
 test('questions whose answer is held show with it, as they will once Claude has it', () => {
   // Given
-  const answers = new GivenAnswers().holding({ answer: { runId: 'run', requestId: QUESTION.id, answers: { 'Which bed?': 'By the gate' } } });
+  const answer: QuestionsAnswer = { runId: 'run', requestId: QUESTION.id, answers: { 'Which bed?': 'By the gate' } };
+  const answers = new GivenAnswers().holding({ answer });
 
   // When
   const steps = answers.inSteps([READING, ASKING], [QUESTION]);

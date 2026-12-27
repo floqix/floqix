@@ -2,7 +2,7 @@ import { useId, useRef, useState, type ChangeEvent, type FormEvent, type RefObje
 import { flushSync } from 'react-dom';
 import { DIALOG_BUTTONS, DialogClose } from '@/components/common/dialog/Dialog';
 import { FormStyles } from '@/components/common/lib/formStyles';
-import type { Host, Project } from '@/lib/bridge';
+import type { Host, ProjectFolderSettings } from '@/lib/bridge';
 import { ProjectFolderField } from '@/components/project-folder-field/ProjectFolderField';
 import { ProjectFolders } from '@/components/project-folder-field/lib/projectFolders';
 import { ProjectAdvancedSection } from '@/components/project-advanced-section/ProjectAdvancedSection';
@@ -24,15 +24,12 @@ const MAX_NAME = 100;
 // offline. While any of them can't be saved, it says how to fix it instead, in red, with the
 // cursor in the first of them and Advanced expanded for the limit. Cancel closes the dialog.
 interface ProjectSettingsFormProps {
-  project: Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>;
+  project: ProjectFolderSettings;
   host?: Pick<Host, 'id' | 'name' | 'linux'>;
   startsOnLimit: boolean;
   numberRef: RefObject<HTMLInputElement | null>;
-  onSave: (settings: ProjectSettings) => void;
+  onSave: (settings: ProjectFolderSettings) => void;
 }
-
-// What Save hands over.
-type ProjectSettings = Pick<Project, 'name' | 'path' | 'maxConcurrentSessions'>;
 
 export function ProjectSettingsForm({ project, host, startsOnLimit, numberRef, onSave }: ProjectSettingsFormProps) {
   const [name, setName] = useState(project.name);

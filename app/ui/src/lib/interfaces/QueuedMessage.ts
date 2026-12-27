@@ -1,21 +1,7 @@
-import type { ModelPick } from './ModelPick.ts';
-import type { SentFile } from './SentFile.ts';
+import type { MessageToQueue } from './MessageToQueue.ts';
 
-// A message waiting its turn in a chat's queue (see ClaudeInput), as the text box handed
-// it over: its text and files, the permission mode picked for it (see PermissionModes), and the model and
-// effort level picked for it (pick), which a message queued before the app had them goes
-// without, as if neither were picked. released says it was waiting when you stopped
-// Claude, so it goes at once with the others that were (see MessageQueue in
-// src/components/claude-input/lib/message-queue/). sentAt is on the first alone, once
-// Claude has nothing else to do in the session and the message waits for the session's
-// turn to run (see ConcurrencyLimit): when you sent it, or when it came first in the queue
-// (a Date.now() time). The conversation shows it from then on, rather than the queue.
-export interface QueuedMessage {
+// A message waiting its turn in a chat's queue (see ClaudeInput), with its ID there (id),
+// and the rest as the text box handed it over (see MessageToQueue).
+export interface QueuedMessage extends MessageToQueue {
   id: string;
-  text: string;
-  files: SentFile[];
-  permissionMode: string;
-  pick?: ModelPick;
-  released?: boolean;
-  sentAt?: number;
 }

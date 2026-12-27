@@ -5,7 +5,7 @@ import type { Task } from '../../../../lib/bridge.ts';
 import { TaskOrder } from './taskOrder.ts';
 
 // Tasks with the IDs 1 to 5, in that order.
-const TASKS = [1, 2, 3, 4, 5].map((id): Task => ({ id, name: `Task ${id}`, description: '', projectId: null, status: 'none', priority: 'none', createdAt: 0 }));
+const TASKS = [1, 2, 3, 4, 5].map((id): Task => ({ id, name: `Task ${id}`, description: '', status: 'none', priority: 'none', createdAt: 0 }));
 
 const ids = (tasks: Task[]) => tasks.map((task) => task.id);
 
