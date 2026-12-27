@@ -12,7 +12,6 @@
 // method says in its own way. How claude runs, on the local machine or on a host, and how it
 // ends is its ClaudeCli's (see claudeCli.main.ts).
 import type { TaskOutput } from '../bridge.ts';
-import type { ToolInput } from '../interfaces/ToolInput.ts';
 import type { ClaudeCli } from '../claude-cli/claudeCli.main.ts';
 import type { ClaudeMcpServer } from './interfaces/ClaudeMcpServer.main.ts';
 import { JsonLines } from '../jsonLines.main.ts';
@@ -21,7 +20,7 @@ import { type ControlRequest, ControlRequests } from './controlRequests.main.ts'
 import type { ClaudeListener } from './interfaces/ClaudeListener.main.ts';
 import type { ImageBlock } from './interfaces/ImageBlock.main.ts';
 import type { InitializeReply } from './interfaces/InitializeReply.main.ts';
-import type { PermissionUpdate } from './interfaces/PermissionUpdate.main.ts';
+import type { PermissionResult } from './interfaces/PermissionResult.main.ts';
 import type { Rewind } from './interfaces/Rewind.main.ts';
 import type { StreamMessage } from './interfaces/StreamMessage.main.ts';
 import { ReplyReader } from './replyReader.main.ts';
@@ -29,13 +28,6 @@ import { StreamMessageHandlers } from './stream-message-handlers/streamMessageHa
 
 // What a message to Claude says: its text, or its images and text.
 export type MessageContent = string | (ImageBlock | { type: 'text'; text: string })[];
-
-// The answer to claude's request to use a tool: the call goes ahead, called with updatedInput,
-// and what updatedPermissions change, if anything, holds from then on; or it doesn't, which
-// claude tells Claude with message, and with interrupt, claude ends its turn there.
-export type PermissionResult =
-  | { behavior: 'allow'; updatedInput: ToolInput; updatedPermissions?: PermissionUpdate[] }
-  | { behavior: 'deny'; message: string; interrupt: boolean };
 
 export class ClaudeClient {
   // claude's arguments that have it talk to the app so. stream-json needs --verbose in print
