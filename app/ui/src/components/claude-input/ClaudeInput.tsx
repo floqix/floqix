@@ -10,12 +10,16 @@ import { CommandsDialog } from './components/commands-dialog/CommandsDialog';
 import { HostOfflineBanner } from './components/HostOfflineBanner';
 import { MessageList } from './components/message-list/MessageList';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
+import type { ProjectSettings } from '@/lib/interfaces/ProjectSettings';
 import { StepText } from './components/step-text/StepText';
 import { RollbackDialog } from './components/RollbackDialog';
 import { TextBox } from './components/text-box/TextBox';
 import { ProjectSettingsDialog } from '@/components/project-settings-dialog/ProjectSettingsDialog';
 import type { SwitchedMode } from './lib/interfaces/SwitchedMode';
 import type { TakenBackMessage } from './lib/interfaces/TakenBackMessage';
+import type { OpenedCommandCard } from './lib/interfaces/OpenedCommandCard';
+import type { ResentMessage } from './lib/interfaces/ResentMessage';
+import type { WrittenMessage } from './lib/interfaces/WrittenMessage';
 import { BackgroundCalls } from './lib/backgroundCalls';
 import { BackgroundCommands, type BackgroundCommandCall } from './lib/backgroundCommands';
 import { BridgeRequest } from './lib/bridgeRequest';
@@ -224,7 +228,7 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 interface ClaudeInputProps {
   tabId: number;
   active?: boolean;
-  cwd: string | undefined;
+  cwd?: string;
   project?: Project;
   host?: Host;
   formerFolders?: string[];
@@ -233,7 +237,7 @@ interface ClaudeInputProps {
   onRunOrWait?: (answered: boolean) => boolean;
   onLeaveLine?: () => void;
   onStoppedWaiting?: () => void;
-  onSaveProjectSettings?: (settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
+  onSaveProjectSettings?: (settings: ProjectSettings) => void;
   taskPrompt?: string;
   taskImages?: SentFile[];
   onTaskPromptSent?: () => void;
@@ -245,7 +249,7 @@ interface ClaudeInputProps {
   onPermission?: (request: PermissionRequest) => void;
   onAskingChange?: (asking: boolean) => void;
   onConversationChange?: (conversation: Chat) => void;
-  onFork?: (conversation: Chat) => Promise<ForkResult | undefined>;
+  onFork?: (conversation: Chat) => Promise<ForkResult>;
   onOpenSkills?: () => void;
   onOpenUsage?: () => void;
 }
@@ -281,7 +285,7 @@ export function ClaudeInput({
   // Where the chat keeps its conversation and its queue (see SessionStore).
   const sessionStore = SessionStore.useSessionStore();
   // The conversation the chat starts from (see above).
-  const [opening] = useState<SavedChat | undefined>(() => sessionStore.keptChat(tabId) ?? restored);
+  const [opening] = useState(() => sessionStore.keptChat(tabId) ?? restored);
   // When the chat opened (a Date.now() time): what you sent before then is drawn in place.
   const [openedAt] = useState(() => Date.now());
   // Whether the app can reach the host the chat's session runs on, if it runs on one.
@@ -297,9 +301,9 @@ export function ClaudeInput({
   const [messages, setMessages] = useState(() =>
     BackgroundCommands.withStopped(Subagents.withBackgroundStopped(RestoredChats.messagesOf(opening))),
   );
-  // When Claude started on what it's working on (a Date.now() time), or null while it
+  // When Claude started on what it's working on (a Date.now() time), or undefined while it
   // isn't working.
-  const [workingSince, setWorkingSince] = useState<number | null>(null);
+  const [workingSince, setWorkingSince] = useState<number>();
   // Whether the tab's claude has work under way, as the main process says (see 'busy' in
   // RunEvent): a turn, or a command or subagent that works on in the background of an
   // answer.
@@ -336,8 +340,8 @@ export function ClaudeInput({
   // handleKeyDown).
   const dictation = Dictation.useDictation();
   // The ID of the claude run working now (see ClaudeInput.main.ts), which messages can
-  // be steered into (see QueuedMessages), or null.
-  const [runId, setRunId] = useState<string | null>(null);
+  // be steered into (see QueuedMessages), if any.
+  const [runId, setRunId] = useState<string>();
   // The steps Claude has taken on what it's answering now, as claude sends them, for the
   // conversation to show while it works, but for questions whose answer is held, which it
   // shows as answered (see GivenAnswers.inSteps). Each answer keeps its own.
@@ -356,16 +360,15 @@ export function ClaudeInput({
   // session's turn to run (see giveAnswer). A chat that starts over has the held ones still.
   const [givenAnswers, setGivenAnswers] = useState(() => new GivenAnswers(sessionStore.kept(tabId, 'heldAnswers')));
   // What you sent last, while it's to go again now that Claude is signed in on the chat's
-  // host (see sendAgain): the ID of its new run, and the account Claude is signed in as,
-  // when claude names one.
-  const [resend, setResend] = useState<{ id: string; account: string | undefined } | null>(null);
+  // host (see sendAgain and ResentMessage).
+  const [resend, setResend] = useState<ResentMessage>();
   // What stopping the session before it went gives back to the text box, the last time you
   // did, or null (see giveBack).
   const takenBackIds = IdSource.useIdSource();
-  const [takenBack, setTakenBack] = useState<TakenBackMessage | null>(null);
+  const [takenBack, setTakenBack] = useState<TakenBackMessage>();
   // The permission mode that allowing something for the session switched Claude to, the last
   // time it did, for the text box to take, or null (see answerPermission).
-  const [switchedMode, setSwitchedMode] = useState<SwitchedMode | null>(null);
+  const [switchedMode, setSwitchedMode] = useState<SwitchedMode>();
   // Whether the project's settings are open, to change its limit on concurrent sessions
   // (see WaitingRow).
   const [limitOpen, setLimitOpen] = useState(false);
@@ -389,7 +392,7 @@ export function ClaudeInput({
   const rollback = RollbackConfirmation.useRollbackConfirmation();
   // The run working now, the messages and the artifacts, as of the last change, for the
   // run events.
-  const runIdNow = useRef<string | null>(null);
+  const runIdNow = useRef<string>(null);
   const messagesNow = useRef(messages);
   useLayoutEffect(() => {
     messagesNow.current = messages;
@@ -409,7 +412,7 @@ export function ClaudeInput({
       onLeaveLine?.();
     };
   }, []);
-  const working = workingSince !== null;
+  const working = workingSince !== undefined;
   const failed = messages.at(-1)?.role === 'error';
   const messageToResend = useMemo(() => MessageToResend.in(messages), [messages]);
   // What waits for the session's turn to run, if anything does (see onRunOrWait above):
@@ -419,7 +422,7 @@ export function ClaudeInput({
   // Claude waits on you for (waitingAnswers), in the middle of its turn.
   const heldMessage = working ? undefined : queue.inLine();
   const taskWaits = !working && !heldMessage && !resend && taskPrompt !== undefined && waiting?.answered === false;
-  const messageWaits = heldMessage !== undefined || resend !== null || taskWaits;
+  const messageWaits = heldMessage !== undefined || resend !== undefined || taskWaits;
   const waitingAnswers = useMemo(() => givenAnswers.waiting(permissions), [givenAnswers, permissions]);
   const waits = waitingAnswers.length > 0 ? 'answer' : messageWaits ? 'message' : undefined;
   // The conversation as the chat shows it: with the message that waits at its end, as if it
@@ -477,7 +480,7 @@ export function ClaudeInput({
   const commands = useMemo(() => BackgroundCommands.ofChat(conversation, working ? steps : undefined), [conversation, steps, working]);
   const commandsSummary = useMemo(() => BackgroundCommands.summary(commands), [commands]);
   const [commandsOpen, setCommandsOpen] = useState(false);
-  const [commandCard, setCommandCard] = useState<{ id: string; open: boolean } | null>(null);
+  const [commandCard, setCommandCard] = useState<OpenedCommandCard>();
   const cardCommand = commandCard ? commands.find((command) => command.id === commandCard.id) : undefined;
 
   // The subagent that ran a command, by its name, when one did, rather than Claude.
@@ -588,10 +591,10 @@ export function ClaudeInput({
   // claude's session goes back to before it, so Claude gets it once. That takes another
   // claude, so while this one still has work in the background, which would end with it, the
   // session stays as it is.
-  function goAgain({ id, account }: { id: string; account: string | undefined }) {
+  function goAgain({ id, account }: ResentMessage) {
     const message = MessageToResend.in(messagesNow.current);
     const sent = sentWith.current ?? sessionStore.kept(tabId, 'draft');
-    setResend(null);
+    setResend(undefined);
     if (!message || !sent) return;
     if (message.knowsResumeAt && !claudeBusy) claudeSession.rolledBack(message.resumeAt);
     setMessages((list) => MessageToResend.in(list)?.sentAgain(id, account) ?? list);
@@ -642,8 +645,8 @@ export function ClaudeInput({
     const prompt = messagesNow.current.find((message) => message.runId === id);
     if (answer.title && SlashCommand.isRename(prompt?.text ?? '')) onRename?.(answer.title);
     runIdNow.current = null;
-    setRunId(null);
-    setWorkingSince(null);
+    setRunId(undefined);
+    setWorkingSince(undefined);
     // The sidebar learns the answer came once Claude is done (see above).
     workReport.answered(answer.at);
   }
@@ -784,7 +787,7 @@ export function ClaudeInput({
   const waitsAnswered = waiting?.answered;
   useLayoutEffect(() => {
     if (!caughtUp || waitsAnswered === undefined) return;
-    const stillWaits = waitsAnswered ? waitingAnswers.length > 0 : nextGoes || resend !== null || taskPrompt !== undefined;
+    const stillWaits = waitsAnswered ? waitingAnswers.length > 0 : nextGoes || resend !== undefined || taskPrompt !== undefined;
     if (!stillWaits) onLeaveLine?.();
   }, [caughtUp, waitsAnswered, waitingAnswers, nextGoes, resend, taskPrompt]);
 
@@ -860,7 +863,7 @@ export function ClaudeInput({
   // again from its card.
   function stopWaiting() {
     if (resend) {
-      setResend(null);
+      setResend(undefined);
       return;
     }
     if (taskWaits) onStoppedWaiting?.();
@@ -869,7 +872,7 @@ export function ClaudeInput({
   }
 
   // Puts messages you sent (messages) back in the text box, as one (see TextBox).
-  function giveBack(messages: Pick<QueuedMessage, 'text' | 'files'>[]) {
+  function giveBack(messages: WrittenMessage[]) {
     if (messages.length > 0) setTakenBack({ id: takenBackIds.newId(), ...JoinedMessages.of(messages) });
   }
 
@@ -1044,7 +1047,7 @@ export function ClaudeInput({
   // Forks the conversation at the reply at index, as its Fork button asks (see
   // MessageList): hands onFork the new conversation (see ForkedChat), and resolves with what
   // the page says of it, for the button to show.
-  async function fork(index: number): Promise<ForkResult | undefined> {
+  async function fork(index: number): Promise<ForkResult> {
     const forked = ForkedChat.at(messages, index, { context, skills });
     if (!forked || !onFork) return {};
     return onFork(forked);
@@ -1116,7 +1119,7 @@ export function ClaudeInput({
                 <Profiler id={`conversation:${tabId}`} onRender={recordRender}>
                   <MessageList
                     messages={shown}
-                    workingSince={workingSince}
+                    workingSince={workingSince ?? null}
                     steps={steps}
                     questions={questionRequests}
                     runId={runId}
@@ -1156,15 +1159,15 @@ export function ClaudeInput({
                     working={working}
                     waiting={waits}
                     stopping={stopping}
-                    runId={runId}
+                    runId={runId ?? null}
                     queue={queued}
                     editing={queue.edited() ?? null}
-                    takenBack={takenBack}
+                    takenBack={takenBack ?? null}
                     permissions={permissionRequests}
                     answering={askedFirst !== undefined && givenAnswers.isOnItsWay(askedFirst.id)}
                     answerError={askedFirst && givenAnswers.errorOf(askedFirst.id)}
                     diffOpen={sidePanel.now.shows('changes')}
-                    switchedMode={switchedMode}
+                    switchedMode={switchedMode ?? null}
                     signingIn={signInHost !== undefined}
                     covered={sidePanelCovers}
                     dictation={dictation}
@@ -1216,7 +1219,7 @@ export function ClaudeInput({
           onOpenChange={setMapOpen}
           subagents={subagents}
           session={mapSession}
-          runId={runId}
+          runId={runId ?? null}
           renderText={(step) => <StepText step={step} cwd={cwd} />}
         />
         <CommandsDialog open={commandsOpen && active} onOpenChange={setCommandsOpen} commands={commands} startedBy={startedBy} tabId={tabId} />
