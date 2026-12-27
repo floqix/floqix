@@ -18,7 +18,7 @@ import { TasksRow } from './components/TasksRow';
 // Hosts page. Those two show only while the feature in development that each belongs to is
 // turned on, the Projects page, and Containers and hosts (see FeaturesInDevelopment).
 // Sessions (SessionsSection) holds the sessions in no project, and its + asks for a new one
-// through onAddTab(null).
+// through onAddTab().
 // Projects (ProjectsSection) holds the projects (projects), each with its sessions under
 // it, and adds, folds, renames and deletes them, and saves their settings, through
 // onAddProject, onToggleProject, onRenameProject, onDeleteProject and
@@ -60,10 +60,10 @@ const MAX_WIDTH = 420;
 const ROOM_BESIDE = 440;
 const WIDTH_KEY = 'sidebar-width';
 
-// What Projects takes, but for all the tabs, and a new session's project, or null for
+// What Projects takes, but for all the tabs, and a new session's project, left out for
 // none; and what the panel shows, with what opens a page there.
-interface SidebarProps extends Omit<ComponentProps<typeof ProjectsSection>, 'onAddTab'> {
-  onAddTab: (projectId: number | null) => void;
+interface SidebarProps extends ComponentProps<typeof ProjectsSection> {
+  onAddTab: (projectId?: number) => void;
   page: PanelPage;
   onOpenPage: (page: PanelPage) => void;
 }
@@ -96,15 +96,15 @@ export function Sidebar({
       <nav aria-label="Sidebar" className="flex h-full flex-col bg-sidebar">
         <div className="flex min-h-0 flex-col overflow-y-auto [scrollbar-width:none]">
           <SessionsSection
-            tabs={tabs.filter((tab) => tab.projectId == null)}
+            tabs={tabs.filter((tab) => tab.projectId === undefined)}
             selectedId={selectedId}
-            onAddTab={() => onAddTab(null)}
+            onAddTab={() => onAddTab()}
             {...listProps}
           />
           <ProjectsSection
             projects={projects}
             hosts={hosts}
-            tabs={tabs.filter((tab) => tab.projectId != null)}
+            tabs={tabs.filter((tab) => tab.projectId !== undefined)}
             selectedId={selectedId}
             onAddTab={onAddTab}
             onAddProject={onAddProject}

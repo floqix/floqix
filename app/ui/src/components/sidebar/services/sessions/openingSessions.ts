@@ -1,6 +1,6 @@
 // The sessions the app opens with, from those it last closed with, as they were saved: each
 // checked to be what it should, as what's saved could be from an older version of the app.
-import type { Host, Project, ProjectAccess, SavedSessions, SavedTab, SavedTask, Task, TaskDraft, TaskImage } from '@/lib/bridge';
+import type { Host, Project, ProjectAccess, SavedSessions, SavedTab, SavedTask, Tab, Task, TaskDraft, TaskImage } from '@/lib/bridge';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import { RestoredChats } from '@/lib/restoredChats';
 import { ProjectAccessList } from './projectAccessList';
@@ -11,7 +11,7 @@ export class OpeningSessions {
   private static readonly FIRST_TAB: SavedTab = { id: 1, title: 'Session 1' };
 
   // The task you're writing before you've written any of it, or picked a project.
-  static readonly EMPTY_DRAFT: TaskDraft = { name: '', description: '', projectId: null };
+  static readonly EMPTY_DRAFT: TaskDraft = { name: '', description: '' };
 
   // The tabs, projects, hosts and tasks the app opens with: the ones it had when it last
   // closed (saved; see SessionStore), with the tab that was selected, or else one new tab
@@ -42,13 +42,12 @@ export class OpeningSessions {
       (project) => OpeningSessions.isProject(project) && (project.hostId === undefined || hostIds.has(project.hostId)),
     );
     const projectIds = new Set(projects.map((project) => project.id));
-    const projectIdOf = ({ projectId }: TaskDraft) => (projectId !== null && projectIds.has(projectId) ? projectId : null);
-    const tabs = (saved?.tabs?.length ? saved.tabs : [OpeningSessions.FIRST_TAB]).map(({ seenAt, ...tab }) => {
+    const tabs = (saved?.tabs?.length ? saved.tabs : [OpeningSessions.FIRST_TAB]).map(({ seenAt, projectId, ...tab }): Tab => {
       const chat = saved?.chats?.[tab.id];
       return {
         ...tab,
+        ...OpeningSessions.projectField(projectIds, projectId),
         title: tab.title === `Tab ${tab.id}` && !tab.renamed ? `Session ${tab.id}` : tab.title,
-        projectId: tab.projectId != null && projectIds.has(tab.projectId) ? tab.projectId : null,
         failed: RestoredChats.messagesOf(chat).at(-1)?.role === 'error',
         unseen: Boolean(chat?.cutShort) || (tab.unseen ?? (tab.answeredAt ?? 0) > (seenAt ?? 0)),
         waiting: chat?.cutShort ? undefined : tab.waiting,
@@ -60,9 +59,9 @@ export class OpeningSessions {
     const savedTasks = (saved?.tasks ?? [])
       .filter((task) => OpeningSessions.isTask(task) && `${task.name}${task.description}`.trim())
       .map(
-        (task): Task => ({
+        ({ projectId, ...task }): Task => ({
           ...task,
-          projectId: projectIdOf(task),
+          ...OpeningSessions.projectField(projectIds, projectId),
           status: task.status === undefined || (task.status === 'todo' && !withTab.has(task.id) && !task.sessionDeleted) ? 'none' : task.status,
           priority: task.priority ?? 'none',
           createdAt: task.createdAt ?? now,
@@ -71,7 +70,8 @@ export class OpeningSessions {
     const cutShort = tabs.filter((tab) => saved?.chats?.[tab.id]?.cutShort);
     const tasks = TaskProgress.after(TaskProgress.FAILED, cutShort, savedTasks);
     const draft = OpeningSessions.isTaskDraft(saved?.taskDraft) ? saved.taskDraft : OpeningSessions.EMPTY_DRAFT;
-    const taskDraft = { ...draft, projectId: projectIdOf(draft) };
+    const { projectId: draftProjectId, ...draftFields } = draft;
+    const taskDraft = { ...draftFields, ...OpeningSessions.projectField(projectIds, draftProjectId) };
     const nextId = Math.max(saved?.nextId ?? 0, ...tabs.map((tab) => tab.id + 1));
     const nextProjectId = Math.max(saved?.nextProjectId ?? 0, 1, ...projects.map((project) => project.id + 1));
     const nextHostId = Math.max(saved?.nextHostId ?? 0, 1, ...hosts.map((host) => host.id + 1));
@@ -116,14 +116,21 @@ export class OpeningSessions {
       typeof draft?.name === 'string' &&
       typeof draft.description === 'string' &&
       (draft.images === undefined || (Array.isArray(draft.images) && draft.images.every(OpeningSessions.isTaskImage))) &&
-      (draft.projectId === null || Number.isSafeInteger(draft.projectId))
+      (draft.projectId === undefined || Number.isSafeInteger(draft.projectId))
     );
   }
 
   // Whether something saved as what you've let a project's sessions read is that:
-  // { readerId, projectId }, each a project's ID, or null for the sessions in none.
+  // { readerId, projectId }, each a project's ID, or left out for the sessions in none.
   private static isProjectAccess(access: ProjectAccess) {
-    return [access?.readerId, access?.projectId].every((id) => id === null || Number.isSafeInteger(id));
+    return typeof access === 'object' && [access.readerId, access.projectId].every((id) => id === undefined || Number.isSafeInteger(id));
+  }
+
+  // The project of a tab, a task or the task you're writing, whose project's ID was
+  // projectId, as a field to spread into it: that project, when it's still among projectIds,
+  // and none, left out, when it isn't, as a project that's gone leaves what was in it in none.
+  private static projectField(projectIds: Set<number>, projectId?: number) {
+    return projectId !== undefined && projectIds.has(projectId) ? { projectId } : {};
   }
 
   // Whether something saved as a task's image is one: { name, size, path }.

@@ -3,13 +3,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Tab, Task } from '../../../../../lib/bridge.ts';
-import { TaskFields } from '../../../../../lib/taskFields.ts';
+import { TaskStatuses } from '../../../../../lib/task-status/taskStatuses.ts';
 import type { TaskEvent } from './taskEvent.ts';
 import { TaskProgress } from './taskProgress.ts';
 
 // A task at each status, in the order the status menu has them, and a session on each.
-const TASKS = TaskFields.STATUSES.map(({ value }, index): Task => ({ id: index + 1, name: value, description: '', projectId: null, status: value, priority: 'none', createdAt: 0 }));
-const TABS = TASKS.map((task): Tab => ({ id: task.id + 100, title: task.name, projectId: null, taskId: task.id }));
+const TASKS = TaskStatuses.ALL.map(({ text }, index): Task => ({ id: index + 1, name: text, description: '', status: text, priority: 'none', createdAt: 0 }));
+const TABS = TASKS.map((task): Tab => ({ id: task.id + 100, title: task.name, taskId: task.id }));
 
 // Where event leaves a task at each status, for those it moves.
 function moves(event: TaskEvent) {
@@ -97,7 +97,7 @@ test('an error blocks a task that Claude was working on, or waited on you for', 
 test('only the tasks of the sessions it happened in move', () => {
   // Given
   const doing = (id: number): Task => ({ ...TASKS[0], id, status: 'doing' });
-  const session: Tab = { id: 7, title: 'Session 7', projectId: null, taskId: 2 };
+  const session: Tab = { id: 7, title: 'Session 7', taskId: 2 };
 
   // When
   const after = TaskProgress.after(TaskProgress.DONE, [session], [doing(1), doing(2)]);
@@ -108,7 +108,7 @@ test('only the tasks of the sessions it happened in move', () => {
 
 test('the tasks are the same list when none of them moves, so nothing is saved again', () => {
   // Given
-  const onNoTask: Tab = { id: 7, title: 'Session 7', projectId: null };
+  const onNoTask: Tab = { id: 7, title: 'Session 7' };
 
   // When
   const after = TaskProgress.after(TaskProgress.DONE, [onNoTask], TASKS);
