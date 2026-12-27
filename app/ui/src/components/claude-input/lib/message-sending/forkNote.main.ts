@@ -35,7 +35,7 @@ export class ForkNote {
   // and in the conversation, every later turn has it. A slash command goes as it is, as
   // the note could keep claude from taking it for one, and so the fork goes without the
   // note then.
-  static withNote(content: MessageContent, prompt: string, note: string | undefined): MessageContent {
+  static withNote(content: MessageContent, prompt: string, note?: string): MessageContent {
     if (!note || ForkNote.SLASH_COMMAND.test(prompt.trim())) return content;
     const blocks = typeof content === 'string' ? [{ type: 'text' as const, text: content }] : content;
     return [...blocks, { type: 'text', text: note }];
