@@ -30,7 +30,7 @@ export class ForkPoints {
     if (message.type === 'assistant' || message.type === 'user') this.last = message.uuid;
   }
 
-  take(sessionId: string | undefined, unfinished = false): ForkPoint | undefined {
+  take(sessionId?: string, unfinished = false): ForkPoint | undefined {
     const at = unfinished ? this.last : this.written;
     this.written = undefined;
     this.last = undefined;
