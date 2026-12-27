@@ -354,7 +354,9 @@
      src/components/task-editor/components/project-field/components/: CustomizationsLine.tsx
      (how many skills, MCP servers and plugins the project gives Claude) and, in
      customization-rows/components/, CustomizationPill.tsx (the name of each) and
-     PillRow.tsx (how many more there are). */
+     PillRow.tsx (how many more there are), and on a host's page, in
+     src/components/hosts-page/components/host-page/components/: HostFacts.tsx (the names over
+     its status and its version) and CheckedLine.tsx (when it was last checked). */
   --text-small: 12px;
   --text-small--line-height: 16px;
 
@@ -405,7 +407,9 @@
      (a skill's instructions, in font-mono, as a code block in a reply), and in
      src/components/task-editor/components/: SkillDetails.tsx (what a skill does, on its
      card) and project-field/components/customization-rows/components/PluginPill.tsx (where
-     a plugin is from and what it gives Claude, on its card). */
+     a plugin is from and what it gives Claude, on its card), and on a host's page,
+     src/components/hosts-page/components/host-page/components/CheckLine.tsx (why a check
+     failed, and what to do about it). */
   --text-small-relaxed: 12px;
   --text-small-relaxed--line-height: 1.6;
 
@@ -478,7 +482,6 @@
      (a command's name on its row, medium), and on the Performance
      page, in muted grey, in src/components/performance-monitor/:
      PerformanceMonitor.tsx (the line under its title),
-     components/MonitorSection.tsx (the line under a section's heading),
      components/MonitorRow.tsx (the line under a row's label),
      components/MonitorTable.tsx (what an empty table says),
      components/events-section/EventsSection.tsx (what it says without events),
@@ -510,7 +513,11 @@
      medium), and in src/components/task-editor/components/: project-field/ProjectField.tsx
      ("Project", muted) and, in its components/customization-rows/components/, PillRow.tsx
      ("Skills", "MCP servers" and "Plugins" under it, muted), and SkillDetails.tsx,
-     McpServerPill.tsx and PluginPill.tsx (the name on each one's card). */
+     McpServerPill.tsx and PluginPill.tsx (the name on each one's card), and
+     src/components/common/CardSection.tsx (the line under a section's heading, muted), and on
+     a host's page, in src/components/hosts-page/components/host-page/: HostPage.tsx (its kind
+     and address, and what each group of checks is of, muted) and components/CheckLine.tsx (a
+     check, and what it found, muted). */
   --text-control: 13px;
   --text-control--line-height: 20px;
 
@@ -575,11 +582,11 @@
      Claude asks you, in
      src/components/claude-input/components/message-list/components/question-step/components/question-card/:
      QuestionCard.tsx (the question), and components/choice-list/components/ChoiceRow.tsx
-     and OtherRow.tsx (an option's label, and what you type as Other), and on the
-     Performance page, in
-     src/components/performance-monitor/components/: MonitorSection.tsx (a
-     section's heading, medium), MonitorRow.tsx (a row's label, and its figure
-     in tabular-nums) and TypingSection.tsx (the headings over its bars), and on
+     and OtherRow.tsx (an option's label, and what you type as Other), and
+     src/components/common/CardSection.tsx (the heading of a page's section, medium), and on
+     the Performance page, in
+     src/components/performance-monitor/components/: MonitorRow.tsx (a row's label, and its
+     figure in tabular-nums) and TypingSection.tsx (the headings over its bars), and on
      the Skills page, in src/components/skills-page/components/add-skills-dialog/AddSkillsDialog.tsx
      (the name of a skill a search found, medium), and on the Settings page, in
      src/components/settings-page/components/: SettingsTabs.tsx (a tab, medium),
@@ -688,8 +695,9 @@
      src/components/performance-monitor/PerformanceMonitor.tsx (the Performance
      page's title), src/components/skills-page/SkillsPage.tsx (the Skills
      page's title), src/components/settings-page/SettingsPage.tsx (the
-     Settings page's title) and src/components/projects-page/ProjectsPage.tsx
-     (the Projects page's title). */
+     Settings page's title), src/components/projects-page/ProjectsPage.tsx
+     (the Projects page's title) and, in src/components/hosts-page/, HostsPage.tsx (the Hosts
+     page's title) and components/host-page/HostPage.tsx (a host's name, over its page). */
   --text-heading: 21px;
   --text-heading--line-height: 1.25;
   --text-heading--letter-spacing: -0.025em;

@@ -10,8 +10,8 @@ import { ProcessEventLostEvent } from './bus-events/processEventLostEvent.ts';
 import { EventBus } from './event-bus/eventBus.ts';
 import type { HealthChecks } from './health-checks/healthChecks.ts';
 import type { ClaudeProgram } from './interfaces/ClaudeProgram.ts';
-import type { HealthProblem } from './interfaces/HealthProblem.ts';
 import type { HealthReport } from './interfaces/HealthReport.ts';
+import type { HealthCheckName, HealthCheckResult } from './protocol.ts';
 
 export class HostHealth {
   // How long after a round the next one starts, in ms: when all is well, when a round has
@@ -25,6 +25,16 @@ export class HostHealth {
 
   // How often at most it checks again for itself (see recheck), in ms.
   private static readonly RECHECK_MS = 60_000;
+
+  // The name that every app knows each check by (see HealthCheckName).
+  private static readonly NAMES: Record<HealthCheckResult['check'], HealthCheckName> = {
+    'claude-code': 'claude',
+    'sign-in': 'claude',
+    api: 'claude',
+    disk: 'disk',
+    memory: 'memory',
+    process: 'process',
+  };
 
   private readonly checks: HealthChecks;
   private readonly log: (message: string) => void;
@@ -40,7 +50,7 @@ export class HostHealth {
   // How many rounds have failed since the last one that passed.
   private failures = 0;
   // What the last round that counted found, and when, in ms since 1970.
-  private found: { problems: HealthProblem[]; at: number } | undefined;
+  private found: { results: HealthCheckResult[]; at: number } | undefined;
   // When it last checked again for itself, in ms since 1970.
   private recheckedAt = 0;
 
@@ -89,8 +99,9 @@ export class HostHealth {
 
   private latest(): HealthReport | undefined {
     if (!this.found) return undefined;
-    const { problems, at } = this.found;
-    return { failed: problems.map(({ check }) => check), secondsAgo: Math.max(0, Math.round((Date.now() - at) / 1000)) };
+    const { results, at } = this.found;
+    const failed = new Set(HostHealth.failedOf(results).map(({ check }) => HostHealth.NAMES[check]));
+    return { failed: [...failed], secondsAgo: Math.max(0, Math.round((Date.now() - at) / 1000)), results };
   }
 
   // Has the checks run again as an event of a process is lost, which an app can't see. That can
@@ -116,7 +127,7 @@ export class HostHealth {
     this.running = true;
     const waited = this.waiting;
     this.waiting = undefined;
-    this.take(await this.checks.problems(this.claude), waited !== undefined);
+    this.take(await this.checks.run(this.claude), waited !== undefined);
     this.running = false;
     waited?.resolve();
     if (this.waiting) void this.run();
@@ -131,16 +142,21 @@ export class HostHealth {
   // Takes what a round found, and keeps it if it counts: when it found nothing wrong, when it
   // counts by itself (alone), when the host is unhealthy already, or when enough before it
   // failed too.
-  private take(problems: HealthProblem[], alone: boolean) {
-    this.failures = problems.length === 0 ? 0 : this.failures + 1;
+  private take(results: HealthCheckResult[], alone: boolean) {
+    this.failures = HostHealth.failedOf(results).length === 0 ? 0 : this.failures + 1;
     const counts = this.failures === 0 || alone || this.isUnhealthy() || this.failures >= HostHealth.IN_A_ROW;
     if (!counts) return;
-    this.logChange(problems);
-    this.found = { problems, at: Date.now() };
+    this.logChange(results);
+    this.found = { results, at: Date.now() };
   }
 
   private isUnhealthy() {
-    return this.found !== undefined && this.found.problems.length > 0;
+    return this.found !== undefined && HostHealth.failedOf(this.found.results).length > 0;
+  }
+
+  // Those of results that found a problem.
+  private static failedOf(results: HealthCheckResult[]) {
+    return results.filter(({ problem }) => problem !== undefined);
   }
 
   // How long until the next round, in ms.
@@ -149,12 +165,13 @@ export class HostHealth {
     return this.failures > 0 ? HostHealth.AGAIN_MS : HostHealth.ROUND_MS;
   }
 
-  // Logs how problems, which were just found, differ from those found before: each that's new,
-  // with why, or that there are none any more.
-  private logChange(problems: HealthProblem[]) {
-    const before = this.found?.problems ?? [];
-    const added = problems.filter(({ check, why }) => !before.some((each) => each.check === check && each.why === why));
+  // Logs how the problems in results, which were just found, differ from those found before: each
+  // that's new, with why, or that there are none any more.
+  private logChange(results: HealthCheckResult[]) {
+    const before = HostHealth.failedOf(this.found?.results ?? []);
+    const failed = HostHealth.failedOf(results);
+    const added = failed.filter(({ check, why }) => !before.some((each) => each.check === check && each.why === why));
     for (const { check, why } of added) this.log(`the health check ${check} failed: ${why}`);
-    if (before.length > 0 && problems.length === 0) this.log('every health check passes again');
+    if (before.length > 0 && failed.length === 0) this.log('every health check passes again');
   }
 }

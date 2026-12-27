@@ -312,8 +312,9 @@
 
   /* The green of what's done: the check on a tab with an answer, the check after
      copying, the checks of a container's or a host's setup and of Claude being signed
-     in, lines a change added, the check by a change you allowed, and the icon of an open
-     pull request in a chat's side panel, as GitHub colours one. */
+     in, a healthy host's dot and what passed on its page, lines a change added, the check
+     by a change you allowed, and the icon of an open pull request in a chat's side panel,
+     as GitHub colours one. */
   --color-success: #16a34a;
 
   /* Orange, for what needs a look: Bypass Permissions in the permission mode menu,
@@ -330,9 +331,10 @@
 
   /* The heading of the usage-limit indicator's tooltip, the amber or, once the limit is
      reached, the red, with 20% of near-black; and in the red, the line of a step of a
-     container's or a host's setup that failed.
-     In this repo: src/components/claude-input/components/text-box/components/usage-limit-indicator/UsageLimitIndicator.css
-     and src/lib/setupStepStyles.ts. */
+     container's or a host's setup that failed, and of a check that failed on a host's page.
+     In this repo: src/components/claude-input/components/text-box/components/usage-limit-indicator/UsageLimitIndicator.css,
+     src/lib/setupStepStyles.ts and
+     src/components/hosts-page/components/host-page/components/CheckLine.tsx. */
   --color-caution-heading: color-mix(in srgb, var(--color-caution) 80%, var(--color-foreground));
   --color-destructive-heading: color-mix(in srgb, var(--color-destructive) 80%, var(--color-foreground));
 
@@ -376,14 +378,15 @@
   /* The dot of a tab with nothing new, the grey at 60%, of a subagent that finished or
      was stopped, and of the agents pill under the text box while no subagent works; and
      the square of a command in the background that finished or was stopped, and of the
-     commands pill while none runs; and the dot of a host the app is connecting to, on the
-     Projects page, and of an event that has left the event bus, on the Performance page.
+     commands pill while none runs; the dot of a host while the app can't tell how it is, such
+     as while it connects to it, on the Hosts page and the Projects page; and that of an event
+     that has left the event bus, on the Performance page.
      In this repo: src/components/status-indicator/StatusIndicator.tsx,
      src/components/claude-input/components/AgentDot.tsx,
      src/components/claude-input/components/CommandIndicator.tsx,
      src/components/claude-input/components/text-box/components/AgentsPill.tsx,
      src/components/claude-input/components/text-box/components/CommandsPill.tsx,
-     src/components/projects-page/components/HostName.tsx and
+     src/lib/host-availability/availabilityWords.ts and
      src/components/performance-monitor/components/events-section/components/EventStatus.tsx. */
   --color-status-quiet: color-mix(in oklch, var(--color-muted-foreground) 60%, transparent);
 

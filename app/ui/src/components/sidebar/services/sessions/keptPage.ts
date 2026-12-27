@@ -1,6 +1,6 @@
 // What the panel beside the sidebar shows, kept in the page's sessionStorage, for the
-// page to show again once it has reloaded: a page open in the chat's place, the task
-// whose page it is, and the Settings page's tab.
+// page to show again once it has reloaded: a page open in the chat's place, the task or
+// the host whose page it is, and the Settings page's tab.
 import type { SettingsTab } from '@/components/settings-page/SettingsPage';
 import type { Task } from '@/lib/bridge';
 import type { Page } from '../../Sidebar';
@@ -18,6 +18,9 @@ export class KeptPage {
   // stays open when the page reloads.
   private static readonly TASK_KEY = 'open-task';
 
+  // The ID of the host whose page is open, kept there too in the same way.
+  private static readonly HOST_KEY = 'open-host';
+
   // What the panel shows as the page starts: what it showed before a reload, or the chat.
   // A task's page shows again only while there's still a task with the ID taskId among
   // tasks, and the Tasks page in its place otherwise.
@@ -33,12 +36,19 @@ export class KeptPage {
     return Number.isSafeInteger(kept) && kept > 0 ? kept : null;
   }
 
-  // Keeps what the panel shows (page), with the ID of the task whose page it is (taskId),
-  // for page and taskId to find after a reload.
-  static keepPage(page: Page, taskId: number | null) {
+  // The ID of the host whose page was open before a reload, the local machine's own among
+  // them (see LocalMachine), or null.
+  static hostId() {
+    const kept = sessionStorage.getItem(KeptPage.HOST_KEY);
+    return kept !== null && /^\d+$/.test(kept) ? Number(kept) : null;
+  }
+
+  // Keeps what the panel shows (page), with the ID of the task (taskId) or the host (hostId)
+  // whose page it is, for page, taskId and hostId to find after a reload.
+  static keepPage(page: Page, taskId: number | null, hostId: number | null) {
     sessionStorage.setItem(KeptPage.PAGE_KEY, page);
-    if (taskId === null) sessionStorage.removeItem(KeptPage.TASK_KEY);
-    else sessionStorage.setItem(KeptPage.TASK_KEY, String(taskId));
+    KeptPage.keepId(KeptPage.TASK_KEY, taskId);
+    KeptPage.keepId(KeptPage.HOST_KEY, hostId);
   }
 
   // The tab the Settings page shows as the page starts: the one it showed before a
@@ -52,5 +62,11 @@ export class KeptPage {
   // reload.
   static keepSettingsTab(tab: SettingsTab) {
     sessionStorage.setItem(KeptPage.SETTINGS_TAB_KEY, tab);
+  }
+
+  // Keeps id under key, or nothing there for null.
+  private static keepId(key: string, id: number | null) {
+    if (id === null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, String(id));
   }
 }

@@ -839,7 +839,7 @@ test('says how its host is, as the health checks found', async (t) => {
   const response = await app.request('health', {});
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { report: { failed: [], secondsAgo: 0 } } });
+  assert.deepEqual(response, { id: response.id, result: { report: { failed: [], secondsAgo: 0, results: [] } } });
 });
 
 test('answers without a report while the health checks have found nothing yet', async (t) => {
@@ -856,14 +856,14 @@ test('answers without a report while the health checks have found nothing yet', 
 test('runs the health checks before it answers when the app has it check now', async (t) => {
   // Given
   const checks = new MockHealthChecks();
-  checks.found = [{ check: 'disk', why: 'under 1024 MB is free in /home/claude' }];
+  checks.found = [{ check: 'disk', problem: 'low-space', why: 'under 1024 MB is free in /home/claude' }];
   const app = await greetedWithHealth(t, new HostHealth(checks));
 
   // When
   const response = await app.request('health', { now: true });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { report: { failed: ['disk'], secondsAgo: 0 } } });
+  assert.deepEqual(response, { id: response.id, result: { report: { failed: ['disk'], secondsAgo: 0, results: checks.found } } });
 });
 
 test('goes on answering while the health checks run', async (t) => {

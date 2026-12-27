@@ -336,6 +336,19 @@ export type { HostHealth } from './interfaces/HostHealth.ts';
 //   the health checks. Updating the container or the SSH host puts that right.
 export type HostHealthStatus = 'healthy' | 'unhealthy' | 'connecting' | 'offline' | 'unknown';
 
+// What one health check found on a host, as its host server says it (HealthCheckResult in
+// app/host/src/protocol.ts): that all is well, or what's wrong (problem), and why, in words. Of a
+// disk and the memory, how much is left and how much there is, in bytes. A newer host server may
+// run a check, or find a problem, that isn't here.
+export type HealthCheckResult = { why?: string } & (
+  | { check: 'claude-code'; problem?: 'not-installed' | 'not-working' }
+  | { check: 'sign-in'; problem?: 'signed-out' }
+  | { check: 'api'; hostname: string; problem?: 'no-connection' }
+  | { check: 'disk'; folder?: string; free?: number; total?: number; problem?: 'low-space' | 'low-inodes' | 'not-working' }
+  | { check: 'memory'; available: number; total: number; problem?: 'low-memory' }
+  | { check: 'process'; problem?: 'not-exiting' | 'not-working' }
+);
+
 // The version of a host's host server, as it said as the app last connected to it (see
 // HostServerConnection.version): such as 1.6.7, the same for a container and an SSH host;
 // empty for one built by hand, which has none; or null for one from before hosts said.

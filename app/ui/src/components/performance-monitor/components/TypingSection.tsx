@@ -1,6 +1,6 @@
+import { CardSection } from '@/components/common/CardSection';
 import { METER_FILLS, MeterBar, type MeterTone } from '@/components/common/MeterBar';
 import { MonitorRow, TONE_TEXT } from '@/components/performance-monitor/components/MonitorRow';
-import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
 import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
@@ -102,14 +102,14 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
 
   if (!measures.interactionsMeasured) {
     return (
-      <MonitorSection title="Typing">
+      <CardSection title="Typing">
         <MonitorRow label="This page's browser doesn't time keys." />
-      </MonitorSection>
+      </CardSection>
     );
   }
 
   return (
-    <MonitorSection
+    <CardSection
       title="Typing"
       description="How long each key you pressed took to show on the screen. Under 50 ms feels immediate; from 100 ms you feel the lag."
     >
@@ -177,6 +177,6 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
           {slowClicks.length ? `slowest ${FigureFormat.ms(slowestClick)}` : 'all quick'}
         </MonitorRow>
       )}
-    </MonitorSection>
+    </CardSection>
   );
 }

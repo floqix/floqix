@@ -7,13 +7,13 @@ import { MenuFocus } from '@/components/common/lib/menuFocus';
 import { MenuStyles } from '@/components/common/lib/menuStyles';
 import { RemoveHostDialog } from '@/components/RemoveHostDialog';
 import { HostStatuses } from '@/services/hostStatuses';
-import type { HostListing } from '../lib/HostListing';
+import type { HostListing } from '../lib/interfaces/HostListing';
 
-// The ⋮ at the end of a host's row on the Hosts page (listing) and its menu: New project,
-// which starts one there (onNewProject), but on a host that was never set up, where a
-// project couldn't run, and, but on the local machine, Remove container or Remove host,
-// which asks first (RemoveHostDialog) and then calls onRemove. It looks and works as a
-// task's ⋮ does (TaskMenu).
+// The ⋮ at the end of a host's row on the Hosts page, and at the top of the host's own page
+// (listing), and its menu: New project, which starts one there (onNewProject), but on a host
+// that was never set up, where a project couldn't run, and, but on the local machine, Remove
+// container or Remove host, which asks first (RemoveHostDialog) and then calls onRemove. It
+// looks and works as a task's ⋮ does (TaskMenu).
 interface HostActionsMenuProps {
   listing: HostListing;
   onNewProject: () => void;
