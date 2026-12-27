@@ -186,7 +186,7 @@ test("says what Docker said when it can't create the container", async (t) => {
   const docker = new ScriptedDocker();
   docker.looks = ['missing'];
   docker.lines = WHOLE;
-  docker.createError = new Error('docker: Error response from daemon: mkdir /var/lib/docker/volumes/floqix-home: read-only file system');
+  docker.createError = new Error("docker: Error response from daemon: mkdir /var/lib/docker/volumes/floqix-home: read-only file system\n\nRun 'docker run --help' for more information");
   const { setup, told } = setupWith(t, docker);
 
   // When
