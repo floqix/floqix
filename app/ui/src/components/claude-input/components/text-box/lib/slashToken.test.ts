@@ -32,7 +32,18 @@ test('takes in the rest of the name after the cursor', () => {
   const token = SlashToken.at(text, 3);
 
   // Then
-  assert.deepEqual(token, { start: 0, end: 8, query: 'co', first: true });
+  assert.deepEqual(token, { start: 0, end: 8, query: 'compact', first: true });
+});
+
+test('takes a slash typed in front of a message as the start of its first word', () => {
+  // Given
+  const text = '/review my changes';
+
+  // When
+  const token = SlashToken.at(text, 1);
+
+  // Then
+  assert.deepEqual(token, { start: 0, end: 7, query: 'review', first: true });
 });
 
 test('finds none in a path, a word with a slash in it, or after a space', () => {

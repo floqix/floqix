@@ -1,5 +1,6 @@
 import type { Project, Task } from '../../../../lib/bridge.ts';
-import { SessionStates, type SessionState } from '../../../../lib/sessionStates.ts';
+import type { SessionState } from '../../../../lib/session-state/sessionState.ts';
+import { SessionStates } from '../../../../lib/session-state/sessionStates.ts';
 import { TaskColumn } from '../taskColumn.ts';
 import type { SessionOf } from '../taskRows.ts';
 
@@ -12,7 +13,14 @@ export class SessionColumn extends TaskColumn {
   readonly label = 'Session';
 
   // The states of a session in the order the column sorts them.
-  private static readonly SESSION_STATES: SessionState[] = ['asking', 'failed', 'unread', 'working', 'waiting', 'read'];
+  private static readonly SESSION_STATES: SessionState[] = [
+    SessionStates.ASKING,
+    SessionStates.FAILED,
+    SessionStates.UNREAD,
+    SessionStates.WORKING,
+    SessionStates.WAITING,
+    SessionStates.READ,
+  ];
 
   compare(a: Task, b: Task, _projects: Project[], sessionOf: SessionOf) {
     return SessionColumn.place(a, sessionOf) - SessionColumn.place(b, sessionOf);

@@ -7,19 +7,20 @@ import { useEffect, useState } from 'react';
 export class EarlyDevelopment {
   // Whether this copy shows the banner: false until the main process has answered.
   static useShowsBanner(): boolean {
-    return EarlyDevelopment.useAnswer(() => window.earlyDevelopment.showsBanner(), false);
+    return EarlyDevelopment.useAnswer(() => window.earlyDevelopment.showsBanner()) ?? false;
   }
 
   // The link that opens a new issue on GitHub to report a problem, with this copy's
-  // version and operating system filled in, or null until the main process has answered.
-  static useNewIssueLink(): string | null {
-    return EarlyDevelopment.useAnswer(() => window.earlyDevelopment.newIssueLink(), null);
+  // version and operating system filled in, or nothing until the main process has
+  // answered.
+  static useNewIssueLink() {
+    return EarlyDevelopment.useAnswer(() => window.earlyDevelopment.newIssueLink());
   }
 
-  // What ask resolves with, asked once, as the component first draws, or before until
-  // it has answered.
-  private static useAnswer<T>(ask: () => Promise<T>, before: T): T {
-    const [answer, setAnswer] = useState<T>(before);
+  // What ask resolves with, asked once, as the component first draws, or nothing until it
+  // has answered.
+  private static useAnswer<T>(ask: () => Promise<T>) {
+    const [answer, setAnswer] = useState<T>();
     useEffect(() => {
       let watching = true;
       void ask().then((now) => {

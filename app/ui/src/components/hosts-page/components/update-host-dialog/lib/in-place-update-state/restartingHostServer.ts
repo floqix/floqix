@@ -1,4 +1,5 @@
 import type { SetupStep } from '../../../../../../lib/interfaces/SetupStep.ts';
+import { SetupStepStates } from '../../../../../../lib/setup-step-state/setupStepStates.ts';
 import { InPlaceUpdateState } from './inPlaceUpdateState.ts';
 
 // The host server has installed version, and is restarting. It may have found a version that
@@ -12,11 +13,11 @@ export class RestartingHostServer extends InPlaceUpdateState {
   }
 
   installStep(): SetupStep {
-    return { id: 'install', state: 'done', title: `Installed version ${this.version}` };
+    return { id: 'install', state: SetupStepStates.DONE, title: `Installed version ${this.version}` };
   }
 
   restartStep(name: string, overdue: boolean): SetupStep {
-    if (overdue) return { id: 'restart', state: 'needs', title: `Still no answer from ${name}`, fix: 'The app keeps trying.' };
-    return { id: 'restart', state: 'running', title: 'Restarting the host server' };
+    if (overdue) return { id: 'restart', state: SetupStepStates.NEEDS_INPUT, title: `Still no answer from ${name}`, fix: 'The app keeps trying.' };
+    return { id: 'restart', state: SetupStepStates.RUNNING, title: 'Restarting the host server' };
   }
 }

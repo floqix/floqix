@@ -13,7 +13,8 @@ export class ChipCaret {
   // A skill's /name, then the space or line break just typed after it, at the cursor.
   private static readonly ENDED_NAME = /(^|\s)\/([A-Za-z0-9][\w:.-]*)\s$/;
 
-  // The /name typed at the cursor in root, or undefined.
+  // The /name typed at the cursor in root, all of it, on both sides of the cursor, as the
+  // skill picked takes its place, or undefined.
   static tokenAt(root: HTMLElement) {
     const at = ChipCaret.textAt(root);
     if (!at) return undefined;
@@ -21,7 +22,7 @@ export class ChipCaret {
     if (!found) return undefined;
     const after = ChipCaret.AFTER_CURSOR.exec(at.node.data.slice(at.offset))?.[0] ?? '';
     if (after.includes('/')) return undefined;
-    return { node: at.node, start: found.index + found[1].length, end: at.offset + after.length, query: found[2] };
+    return { node: at.node, start: found.index + found[1].length, end: at.offset + after.length, query: found[2] + after };
   }
 
   // The /name of a skill in skills that was just ended with a space or a line break at

@@ -43,7 +43,7 @@ test('a program that has ended answers nothing', async () => {
   const answer = await program.ask('anything');
 
   // Then
-  assert.equal(answer, null);
+  assert.equal(answer, undefined);
 });
 
 test('a program that was stopped answers nothing more', async () => {
@@ -56,7 +56,7 @@ test('a program that was stopped answers nothing more', async () => {
   const answer = await program.ask('second');
 
   // Then
-  assert.equal(answer, null);
+  assert.equal(answer, undefined);
 });
 
 test('the program may take over ten seconds to give its first answer, as it has to start first', async (t) => {
@@ -87,5 +87,5 @@ test('a program that has answered before is ended once it takes ten seconds to a
   t.mock.timers.tick(10_000);
 
   // Then
-  assert.equal(await answer, null);
+  assert.equal(await answer, undefined);
 });

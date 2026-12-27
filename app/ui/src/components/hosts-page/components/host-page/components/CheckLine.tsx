@@ -2,6 +2,7 @@ import { MeterBar } from '@/components/common/MeterBar';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import type { HostCheck } from '@/components/hosts-page/lib/interfaces/HostCheck';
 import { StepStatusIcon } from '@/components/StepStatusIcon';
+import { SetupStepStates } from '@/lib/setup-step-state/setupStepStates';
 
 // What a screen reader hears of each check before what it found, as its icon says it.
 const STATES = new Map([
@@ -26,7 +27,7 @@ interface CheckLineProps {
 
 export function CheckLine({ check, onReconnect }: CheckLineProps) {
   const { name, state, result, room, why, help, reconnects } = check;
-  const failed = state === 'failed';
+  const failed = state === SetupStepStates.FAILED;
 
   function handleReconnect() {
     onReconnect();
@@ -41,7 +42,7 @@ export function CheckLine({ check, onReconnect }: CheckLineProps) {
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex min-w-0 gap-x-3 text-control @max-2xs:flex-col">
             <span className={`w-22 shrink-0 ${failed ? 'font-medium text-destructive-heading' : 'text-foreground'}`}>{name}</span>
-            <span className="sr-only">{STATES.get(state)}: </span>
+            <span className="sr-only">{STATES.get(state.text)}: </span>
             <span className={`min-w-0 flex-1 [overflow-wrap:anywhere] tabular-nums ${failed ? 'text-destructive' : 'text-muted-foreground'}`}>{result}</span>
             {room && (
               <span className="flex h-5 w-24 shrink-0 items-center @max-md:hidden">
