@@ -6,6 +6,7 @@
 // the fields it reads (see TimedInteraction, Frame and Render below), as that file needs
 // the page's types, which Node's checks don't have.
 import type { ChannelTraffic } from '../../../../lib/bridge.ts';
+import type { GpuFeatureStatus } from '../../../../lib/interfaces/GpuFeatureStatus.ts';
 import type { TimedInteraction } from './interfaces/TimedInteraction.ts';
 import type { Frame } from './interfaces/Frame.ts';
 import type { Render } from './interfaces/Render.ts';
@@ -134,7 +135,7 @@ export class PerformanceStats {
   // Whether the GPU renders the page, from Chromium's word for each GPU feature (see
   // PerformanceReading in src/lib/bridge.ts): undefined when it does, or the features rendered
   // in software or not at all, such as ['gpu_compositing'].
-  static softwareRendering(gpu: Record<string, string>, hardwareAcceleration: boolean) {
+  static softwareRendering(gpu: GpuFeatureStatus, hardwareAcceleration: boolean) {
     const features = ['gpu_compositing', 'rasterization'].filter((feature) => !gpu[feature]?.startsWith('enabled'));
     if (!hardwareAcceleration && features.length === 0) return ['hardware acceleration'];
     return features.length ? features : undefined;

@@ -16,9 +16,6 @@ const TIMEOUT = 300_000;
 // dots beat, and its timer counts.
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
-// How long Claude worked, once it has, which takes in how long the test took to answer.
-const WORKED_TIME = { pattern: /^\d+s$/, within: { pattern: /^Worked for \d+s$/ } };
-
 // The questions Claude asks: one with an option it recommends, one whose options have
 // previews, and one where you may pick more than one.
 const QUESTIONS = [
@@ -177,7 +174,7 @@ test('Send answers gives Claude your answers, which stay in the conversation und
   await app.find({ name: 'Vegetable beds, Herb spiral' });
 
   // Then
-  Screenshots.check({ 'questions-answered': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'questions-answered': await app.screenshot() });
 });
 
 test('a message sent from the text box while Claude asks answers its questions in your own words', { timeout: TIMEOUT }, async (t) => {
@@ -190,7 +187,7 @@ test('a message sent from the text box while Claude asks answers its questions i
   await app.find({ name: "I'll put a list on the noticeboard." });
 
   // Then
-  Screenshots.check({ 'questions-replied': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'questions-replied': await app.screenshot() });
 });
 
 test("Skip tells Claude you'd rather not answer, and stops it", { timeout: TIMEOUT }, async (t) => {
@@ -203,5 +200,5 @@ test("Skip tells Claude you'd rather not answer, and stops it", { timeout: TIMEO
   await app.find({ name: 'You stopped Claude' });
 
   // Then
-  Screenshots.check({ 'questions-skipped': await app.screenshot({ mask: [WORKED_TIME] }) });
+  Screenshots.check({ 'questions-skipped': await app.screenshot() });
 });

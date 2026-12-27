@@ -6,7 +6,8 @@ import { PageButtons } from '@/components/common/lib/pageButtons';
 import { PriorityMenu } from '@/components/tasks-page/components/PriorityMenu';
 import { ProjectMenu } from '@/components/tasks-page/components/ProjectMenu';
 import { StatusMenu } from '@/components/tasks-page/components/StatusMenu';
-import type { Project, Task } from '@/lib/bridge';
+import type { Project } from '@/lib/bridge';
+import type { TaskContents } from '@/lib/interfaces/TaskContents';
 
 // The bar that comes up while rows of the Tasks page's table are selected (count), as
 // Jira's list and NN/g's guidelines for bulk actions put one: how many are selected; Start,
@@ -25,7 +26,7 @@ interface SelectionBarProps {
   toDoNote: string;
   projects: Project[];
   onStart: () => void;
-  onChange: (changes: Partial<Omit<Task, 'id'>>) => void;
+  onChange: (changes: Partial<TaskContents>) => void;
   onDelete: () => void;
   onClear: () => void;
 }

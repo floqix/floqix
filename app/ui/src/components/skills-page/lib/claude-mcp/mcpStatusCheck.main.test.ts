@@ -29,9 +29,10 @@ lines.on('line', (line) => {
 });
 `;
 
-// The claude that's installed, started with only the servers in servers, as an MCP config gives
-// them.
-function claudeWithOnly(servers: Record<string, unknown>) {
+// The claude that's installed, started with only one MCP server, named name, which Node runs
+// script for, as an MCP config gives it.
+function claudeWithOnly(name: string, script: string) {
+  const servers = { [name]: { command: process.execPath, args: ['-e', script] } };
   return new ChildProcessClaudeCli([...ClaudeClient.ARGS, '--strict-mcp-config', '--mcp-config', JSON.stringify({ mcpServers: servers })], os.tmpdir());
 }
 
@@ -99,7 +100,7 @@ test('claude names a server once it has connected to it, with its tools', { time
     t.skip('claude is not installed');
     return;
   }
-  const cli = claudeWithOnly({ tiny: { command: process.execPath, args: ['-e', TINY_SERVER] } });
+  const cli = claudeWithOnly('tiny', TINY_SERVER);
 
   // When
   const answer = await McpStatusCheck.run(cli, CHECK_MS);
@@ -118,7 +119,7 @@ test('claude names a server it couldn\'t start as failed, once it has given up o
     t.skip('claude is not installed');
     return;
   }
-  const cli = claudeWithOnly({ broken: { command: process.execPath, args: ['-e', 'process.exit(1)'] } });
+  const cli = claudeWithOnly('broken', 'process.exit(1)');
 
   // When
   const answer = await McpStatusCheck.run(cli, CHECK_MS);

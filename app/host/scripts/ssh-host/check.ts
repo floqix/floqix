@@ -46,7 +46,11 @@ async function main(name: string, distribution: string) {
   let keyA = '';
   let hostKey = '';
 
-  await CheckStep.run(`starts a host that runs ${distribution}`, () => host.start(CheckSshHost.DISTRIBUTIONS[distribution]));
+  await CheckStep.run(`starts a host that runs ${distribution}`, () => {
+    const known = CheckSshHost.DISTRIBUTIONS.get(distribution);
+    if (!known) throw new Error(`There's no distribution called ${distribution}.`);
+    host.start(known);
+  });
 
   await CheckStep.run('replaces the user that an earlier version created for the app', () => {
     host.root("useradd --system --create-home --home-dir /home/floqix --shell /bin/sh --password '*' --comment 'The Floqix app' floqix && touch /etc/sudoers.d/floqix");
@@ -176,7 +180,7 @@ async function main(name: string, distribution: string) {
 }
 
 const asked = process.argv.slice(2);
-for (const distribution of asked.length > 0 ? asked : Object.keys(CheckSshHost.DISTRIBUTIONS)) {
+for (const distribution of asked.length > 0 ? asked : [...CheckSshHost.DISTRIBUTIONS.keys()]) {
   const name = CheckResources.newName();
   console.log(`Checking an SSH host that runs ${distribution}, as ${name}.`);
   try {

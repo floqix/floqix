@@ -1,7 +1,8 @@
-import { createContext, useContext, type CSSProperties, type DOMAttributes, type MouseEvent } from 'react';
+import { createContext, useContext, type CSSProperties, type MouseEvent } from 'react';
 import type { UniqueIdentifier } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
 import type { ReorderHandle } from '@/lib/interfaces/ReorderHandle';
+import type { ReorderListeners } from '@/lib/interfaces/ReorderListeners';
 import type { ReorderState } from './ReorderState';
 
 // How an item of a ReorderList moves as it's dragged to another position, or slides aside
@@ -13,7 +14,7 @@ import type { ReorderState } from './ReorderState';
 // FieldCells).
 export class ItemReorder {
   // What the ReorderList around an item tells it.
-  static readonly Context = createContext<ReorderState>({ reorderable: false, droppedId: null, takeDropClick: () => false });
+  static readonly Context = createContext<ReorderState>({ reorderable: false, takeDropClick: () => false });
 
   // How the other items slide aside when dnd-kit doesn't say.
   private static readonly SLIDE = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
@@ -38,9 +39,9 @@ export class ItemReorder {
       ? {
           ref: setActivatorNodeRef,
           // dnd-kit types its listeners only as functions by event prop name. They're its
-          // sensors' activators, which take React's events: onPointerDown for the pointer
-          // and onKeyDown for the keyboard.
-          ...(listeners as Pick<DOMAttributes<HTMLElement>, 'onPointerDown' | 'onKeyDown'> | undefined),
+          // sensors' activators, which take React's events (see ReorderListeners), and
+          // there while the item is reorderable, as dnd-kit leaves them out while it's disabled.
+          ...(listeners as ReorderListeners),
           'aria-describedby': attributes['aria-describedby'],
           onClickCapture: handleClickCapture,
         }
