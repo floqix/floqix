@@ -21,6 +21,9 @@ const NEEDS_HOST = { skip: process.platform === 'win32' || Boolean(spawnSync('cu
 const ANSWERS = "console.log('{\"id\":1,\"result\":{\"protocol\":1}}');";
 const REJECTS = "console.log('{\"id\":1,\"error\":{\"message\":\"Update the app.\"}}');";
 
+// One that answers it too, and writes to its data folder as it starts.
+const WRITES = `require('node:fs').writeFileSync(\`\${process.env.HOST_SERVER_DATA}/written\`, ''); ${ANSWERS}`;
+
 // The URL of an archive with version of the host server, whose main program (main) and installers,
 // one for each kind of host, are mocks. Each installer leaves a file named for its kind beside
 // the archive, holding the version it installed, and then does what fails says, in sh.
@@ -51,14 +54,15 @@ function updateTo(archive: string, kind: HostKind = 'container', stop = () => {}
   return new RealHostServerUpdate({ archive, kind, version: '1.6.7', stop, log: () => {} });
 }
 
-// Has this program's temporary folder be one of the test t's own, and gives it.
-function ownTempFolder(t: TestContext) {
-  const { TMPDIR } = process.env;
+// Has the folder that this program's environment variable names, its temporary folder or its data
+// folder, be one of the test t's own, and gives it.
+function ownFolder(t: TestContext, variable: 'TMPDIR' | 'HOST_SERVER_DATA') {
+  const before = process.env[variable];
   const folder = Testing.tempFolder();
-  process.env.TMPDIR = folder;
+  process.env[variable] = folder;
   t.after(() => {
-    if (TMPDIR === undefined) delete process.env.TMPDIR;
-    else process.env.TMPDIR = TMPDIR;
+    if (before === undefined) delete process.env[variable];
+    else process.env[variable] = before;
   });
   return folder;
 }
@@ -173,6 +177,18 @@ test('says what a version that the app can’t talk to says of it', NEEDS_HOST, 
   await assert.rejects(installing, { message: 'Update the app.' });
 });
 
+test('tries out a version with a data folder of its own, and leaves alone the one in use', NEEDS_HOST, async (t) => {
+  // Given
+  const update = updateTo(archiveOf('1.7.0', { main: WRITES }));
+  const data = ownFolder(t, 'HOST_SERVER_DATA');
+
+  // When
+  await update.install();
+
+  // Then
+  assert.deepEqual(fs.readdirSync(data), []);
+});
+
 test('says why the latest version couldn’t be installed, by the last line its installer wrote to stderr', NEEDS_HOST, async () => {
   // Given
   const update = updateTo(archiveOf('1.7.0', { fails: 'echo "Downloading…" >&2; echo "Floqix: No space left on device" >&2; exit 1' }));
@@ -187,7 +203,7 @@ test('says why the latest version couldn’t be installed, by the last line its 
 test('deletes what it downloaded once it’s installed', NEEDS_HOST, async (t) => {
   // Given
   const update = updateTo(archiveOf('1.7.0'));
-  const temporary = ownTempFolder(t);
+  const temporary = ownFolder(t, 'TMPDIR');
 
   // When
   await update.install();
@@ -199,7 +215,7 @@ test('deletes what it downloaded once it’s installed', NEEDS_HOST, async (t) =
 test('deletes what it downloaded when it couldn’t be installed', NEEDS_HOST, async (t) => {
   // Given
   const update = updateTo(archiveOf('1.7.0', { fails: 'exit 1' }));
-  const temporary = ownTempFolder(t);
+  const temporary = ownFolder(t, 'TMPDIR');
 
   // When
   await update.install().catch(() => {});

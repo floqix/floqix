@@ -220,6 +220,21 @@ test('host-server stdio answers what came in before its input ended, as an updat
   assert.deepEqual(JSON.parse(server.output()), { id: 1, result: { protocol: Protocol.VERSION, version: '' } });
 });
 
+// Version 1.7.11 tries a newer one out with the data folder that it's using itself (see "Updating
+// itself" in CLAUDE.md, beside src/).
+test('host-server stdio leaves its data folder alone as it says hello, as an update that tries it out can be using that', async () => {
+  // Given
+  const where = place();
+  const server = new HostServerCommand(['stdio'], where);
+
+  // When
+  server.child.stdin.end(`${JSON.stringify(REQUESTS[0])}\n`);
+  await server.ended();
+
+  // Then
+  assert.deepEqual(fs.readdirSync(where.data), []);
+});
+
 test('host-server stdio ends its claude, and then itself, once the app has gone', async () => {
   // Given
   const server = new HostServerCommand(['stdio'], place(), { HOST_SERVER_KIND: 'local-machine' });
