@@ -4,7 +4,9 @@ Deny and Allow once, with the menu of more ways to allow, under what Claude asks
 
 ## Screenshots
 
-- `in-prompt.png`: on the permission prompt, where Escape denies too, so Deny shows its key (`e2e/screenshots/changes-prompt-win32.png`).
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
 - `in-panel.png`: in the Changes tab, where Escape gives the chat back instead (`e2e/screenshots/changes-narrow-win32.png`).
+- `in-prompt.png`: on the permission prompt, where Escape denies too, so Deny shows its key (`e2e/screenshots/changes-prompt-win32.png`).
 - `menu-open.png`: the menu of more ways to allow, open (`e2e/screenshots/permissions-more-win32.png`).
 - `one-way-to-allow.png`: a request that has no more ways to allow it, so no menu (`e2e/screenshots/permissions-access-win32.png`).

@@ -7,3 +7,9 @@ Settings' In development tab: the features merged before they're finished, each 
 - As the user asked, these are features still being built, not experiments for people to try, so the tab is called In development. It says they're in early development and may not fully work yet, with no link to report a problem.
 - While nothing is in development, the card says so. A feature goes behind the tab when it's added to `FeaturesInDevelopment.ALL`, and what draws it asks `isOn` first.
 - In development now, as the user asked: Projects page, which shows the sidebar's All projects row, which opens it (see `src/components/projects-page/CLAUDE.md`).
+
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `projects-page-on.png`: the features in development, with Projects page turned on.

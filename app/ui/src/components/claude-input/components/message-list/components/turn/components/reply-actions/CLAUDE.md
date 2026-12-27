@@ -2,6 +2,13 @@
 
 The row a turn ends on: under each of Claude's replies, its copy button, its Roll back and Fork buttons, and the time it came, which shows while you point at the reply; and under a turn you stopped (`TurnStopped`), its Roll back and Fork buttons alone.
 
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `after-a-stop.png`: under a turn you stopped: Roll back and Fork, with nothing to copy.
+- `under-a-reply.png`: under a reply: Copy, Roll back and Fork.
+
 ## RollbackButton: rolling the conversation back to before a turn
 
 As the user asked, a small Roll back icon sits beside Fork, before it. It asks first, in a dialog (`RollbackDialog`, see `src/components/claude-input/CLAUDE.md`), "Roll back to this point?", which lists the files it will restore. Confirmed, Claude forgets the turn, your message and its answer, and everything after it; the files it changed in them are restored to how they were before it, from the copies Claude Code keeps of a file before Claude first changes it after each message you send (its file checkpoints, which the app has claude keep); and your next message carries on from the answer before it. Rolling back the first turn leaves the chat empty. It can't be undone.

@@ -1,11 +1,12 @@
 // Starts a claude that's asked about its sign-in (see MockClaudeAuth) or its plan's usage (see
-// MockClaudeUsage), or, while Claude Code isn't installed there, any claude, which then can't
-// start. A host server from before it could hand on the pages claude opens leaves links out
-// of its answer.
+// MockClaudeUsage), each of which crashes instead where claude does (see MockCrashingClaude),
+// or, while Claude Code isn't installed there, any claude, which then can't start. A host server
+// from before it could hand on the pages claude opens leaves links out of its answer.
 import type { ProcessEvent } from '../../../../../../host/src/interfaces/ProcessEvent.ts';
 import type { MockHost } from '../../../interfaces/MockHost.main.ts';
 import { MockClaudeAuth } from '../../mockClaudeAuth.main.ts';
 import { MockClaudeUsage } from '../../mockClaudeUsage.main.ts';
+import { MockCrashingClaude } from '../../mockCrashingClaude.main.ts';
 import type { MockHostClaude } from '../../mockHostClaude.main.ts';
 import { MockRequestHandler } from '../mockRequestHandler.main.ts';
 import type { MockRequestInput } from '../mockRequestInput.main.ts';
@@ -33,8 +34,14 @@ export class StartMockRequestHandler extends MockRequestHandler {
   handle(given: MockRequestInput) {
     const { process, args, links } = new StartMockRequestInput(given);
     if (this.host.install) return new FailedStartMockRequestOutput(process, this.tell);
-    const claude = MockClaudeAuth.takes(args) ? new MockClaudeAuth(process, this.host, this.tell) : new MockClaudeUsage(process, this.host, this.tell);
+    const claude = this.claudeFor(process, args);
     this.claudes.set(process, claude);
     return new StartMockRequestOutput(claude, args, links && !this.host.old);
+  }
+
+  // The claude asked for with args, as the process named process.
+  private claudeFor(process: string, args: string[]) {
+    if (this.host.crashing) return new MockCrashingClaude(process, this.host, this.tell);
+    return MockClaudeAuth.takes(args) ? new MockClaudeAuth(process, this.host, this.tell) : new MockClaudeUsage(process, this.host, this.tell);
   }
 }

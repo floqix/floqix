@@ -14,6 +14,7 @@ import type { Target } from './interfaces/Target.ts';
 import { PageElements } from './pageElements.ts';
 import { PageLayout } from './page-layout/pageLayout.ts';
 import { PageScreenshots } from './pageScreenshots.ts';
+import { ComponentCrops } from '../screenshots/componentCrops.ts';
 import { Screenshots } from '../screenshots/screenshots.ts';
 import { Wait, type Check } from './wait.ts';
 
@@ -40,6 +41,10 @@ export class App {
   // MeasuredTime and WorkedFor in the app).
   private static readonly MEASURED_TIMES: Target = { selector: '[data-measured-time]' };
   private static readonly REST = { x: 400, y: 1 };
+  // What counts as a long wait of the page's, in ms, and how many times sooner it's over once a
+  // test has shortened them (see shortenLongWaits).
+  private static readonly LONG_WAIT_MS = 60_000;
+  private static readonly SHORTENED = 100;
 
   // Whether React has mounted the page: its root element has its container's key. A page
   // that's reloading is marked first (see reload), so it's never taken for the new one.
@@ -100,7 +105,9 @@ export class App {
     if (!pointing) await this.moveMouseAway();
     const png = await this.waitFor('the page to stop changing', 500, this.screenshots.stillScreenshot(mask, withoutScrollbars));
     const problems = await this.layout.problems();
-    const crops = await Promise.all(askedCrops.map(async ({ component, name, of }) => ({ component, name, box: await this.boxAround(of) })));
+    // Measured only where they're cut (see ComponentCrops).
+    const measure = ComponentCrops.cutHere();
+    const crops = await Promise.all(askedCrops.map(async ({ component, name, of }) => ({ component, name, ...(measure ? { box: await this.boxAround(of) } : {}) })));
     const { width, height } = this.size;
     if (width === App.NARROWEST) return { png, problems, crops };
     await this.resize(App.NARROWEST, height);
@@ -267,6 +274,15 @@ export class App {
   // files there, each by its path (see FilePicker).
   async chooseFiles(files: string[], open: () => Promise<void>) {
     await FilePicker.pick(this.page, files, open);
+  }
+
+  // Has each wait of a minute or more that the page starts from now on be over a hundred times
+  // sooner, for what the app says only after minutes, such as that a host still doesn't answer.
+  async shortenLongWaits() {
+    await this.page.evaluate(`(() => {
+      const wait = window.setTimeout;
+      window.setTimeout = (done, ms, ...args) => wait(done, ms >= ${App.LONG_WAIT_MS} ? ms / ${App.SHORTENED} : ms, ...args);
+    })()`);
   }
 
   // Reloads the page, as the crash panel's Reload does, and waits until React has

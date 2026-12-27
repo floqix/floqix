@@ -15,6 +15,7 @@
 // itself, from version 1.6.5 on, as a real one does from the first version that could.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
+import type { InstallStage } from './bridge.ts';
 import { HostLine } from './hostLine.ts';
 import type { ConnectCommand } from './hostServerConnection.main.ts';
 import type { MockHost } from './interfaces/MockHost.main.ts';
@@ -41,9 +42,13 @@ export class MockHosts {
   private static readonly CONNECT_MS = 1200;
   private static readonly PACE_MS = 400;
 
-  // How long Claude Code's installer takes, in ms, a good deal less than the real one, which
-  // downloads Claude Code.
-  private static readonly INSTALL_MS = 4000;
+  // What happens as each stage of Claude Code's installer is done, and how long the stage
+  // takes, in ms, a good deal less than the real one's, which downloads Claude Code.
+  private static readonly INSTALL = {
+    installer: { event: 'installer-downloaded', ms: 600 },
+    'claude-code': { event: 'claude-code-downloaded', ms: 2600 },
+    'set-up': { event: 'claude-code-set-up', ms: 800 },
+  } as const;
 
   // How long a host server takes to install its latest version, and then until it restarts,
   // in ms.
@@ -52,12 +57,13 @@ export class MockHosts {
 
   // The mock hosts that have something wrong with them, or an older host server, by the name
   // that each has in its hostname: one from before the health checks, or from before it said
-  // what each of them found.
+  // what each of them found. Where claude crashes, Claude Code is installed already.
   private static readonly VARIANTS = new Map<string, Partial<MockHost>>([
     ['full-disk', { problem: 'low-space' }],
     ['low-memory', { problem: 'low-memory' }],
     ['hanging', { problem: 'not-exiting' }],
     ['no-internet', { noInternet: true }],
+    ['crashing-claude', { install: undefined, crashing: true }],
     ['before-checks', { healthReport: 'none' }],
     ['before-results', { healthReport: 'only-failed' }],
   ]);
@@ -67,6 +73,9 @@ export class MockHosts {
   private static readonly hosts = new Map<string, MockHost>();
   // The connections to each mock host's host server, by its line, which updating it ends.
   private static readonly servers = new Map<string, Set<MockHostServer>>();
+  // The lines of the mock hosts whose host server has gone to start again, which answers once it
+  // has (see restarted in MockEvent).
+  private static readonly restarting = new Set<string>();
 
   // Whether the host line says how to reach has been set up since the app started.
   static has(line: string) {
@@ -75,10 +84,10 @@ export class MockHosts {
 
   // The host line says how to reach has just been set up, so it answers from now on, unless it
   // did before. It comes without Claude Code, whose install a test can hold back, or have
-  // fail (see MockEvents), as it can the update of its host server.
+  // fail, at each of its stages (see MockEvents), as it can the update of its host server.
   static reached(line: string) {
     if (MockHosts.has(line)) return;
-    const install = () => MockEvents.happens('installed', MockHosts.INSTALL_MS);
+    const install = (stage: InstallStage) => MockEvents.happens(MockHosts.INSTALL[stage].event, MockHosts.INSTALL[stage].ms);
     const variants = [...MockHosts.VARIANTS].filter(([name]) => line.includes(name));
     const update = VersionNumbers.isNewer(MockHosts.FIRST_TO_UPDATE_ITSELF, MockHosts.STARTING_VERSION) ? undefined : () => MockHosts.installUpdate(line);
     const host: MockHost = { account: new MockAccount(), paceMs: MockHosts.PACE_MS, install, version: MockHosts.STARTING_VERSION, update };
@@ -100,7 +109,10 @@ export class MockHosts {
   // the host server there restarts as that, as a real one does once it has answered.
   private static async installUpdate(line: string) {
     await MockEvents.happens('updated', MockHosts.UPDATE_MS);
-    setTimeout(() => MockHosts.updated(line), MockHosts.RESTART_MS);
+    setTimeout(() => {
+      MockHosts.restarting.add(line.trim());
+      MockHosts.updated(line);
+    }, MockHosts.RESTART_MS);
     return MockHosts.LATEST_VERSION;
   }
 
@@ -131,11 +143,13 @@ export class MockHosts {
 
   // What joins the app to the mock host server of the host line says how to reach, in place
   // of docker or ssh, after a moment, when it has been set up since the app started, or else
-  // a rejection, as for a host that doesn't answer.
+  // a rejection, as for a host that doesn't answer. Where the host server is restarting, it
+  // comes once that has started again.
   static async command(line: string): Promise<ConnectCommand> {
     await sleep(MockHosts.CONNECT_MS);
     const host = MockHosts.hosts.get(line.trim());
     if (!host) throw new Error(MockHosts.noAnswerFrom(line));
+    if (MockHosts.restarting.has(line.trim())) await MockEvents.happens('restarted', 0);
     const server = new MockHostServer(host);
     MockHosts.servers.set(line.trim(), (MockHosts.servers.get(line.trim()) ?? new Set()).add(server));
     return server;

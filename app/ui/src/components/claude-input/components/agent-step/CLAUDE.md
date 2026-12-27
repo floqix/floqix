@@ -6,3 +6,12 @@ A subagent in the background has a line under its box, with its dot, saying it's
 
 - The Claude Code extension for VS Code: it isn't open source, so we take only its look, never its code. Its page is `webview/index.js` and `webview/index.css` in its folder under `~/.vscode/extensions/` (read at version 2.1.332): the Agent tool's renderer (`name="Agent"`) and the base class it extends, `.timelineMessage` for the dots and line, `.toolBody` for the box, and `.secondaryLine` for the line under a title.
 - Where we differ from the extension: a subagent's calls sit together under it, where the extension shows each call where it comes in the conversation, so two subagents' calls mix there; a cut-off box opens in place, where the extension opens it in an editor tab; and the colours, fonts, text sizes and diff are the chat's own. There's no "Run in background" under a subagent at work, which the extension has.
+
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `background-finished.png`: a subagent in the background that has finished, saying so under its prompt.
+- `background-working.png`: a subagent at work in the background, saying what it does, its dot green.
+- `every-kind-of-step.png`: a subagent's timeline with each kind of step it can take, the last one failed.
+- `foreground-with-calls.png`: a subagent in the foreground: its call with its prompt under IN, then the two calls it made.

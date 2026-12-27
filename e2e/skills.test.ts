@@ -20,6 +20,27 @@ import { Screenshots } from './lib/screenshots/screenshots.ts';
 
 const TIMEOUT = 300_000;
 
+// A menu that something in the chat has open.
+const MENU = { selector: '[role="menu"]' };
+
+// The centre panel beside the sidebar, with the chat or the page in its place.
+const CENTRE_PANEL = { selector: 'main' };
+
+// The centre panel, with the page or chat in it and any banner over it.
+const MAIN = { selector: 'main' };
+
+// The dialog open over the page.
+const DIALOG = { selector: '[role="dialog"]' };
+
+// The compost skill's details, in their side panel.
+const COMPOST_DETAILS = { selector: 'aside', name: 'compost' };
+
+// The rota skill's details, in their side panel.
+const ROTA_DETAILS = { selector: 'aside', name: 'rota' };
+
+// The compost skill's own page, with its Skills back button, instructions and outline.
+const SKILL_PAGE_VIEW = { selector: '[aria-label="compost"]:has(h1)' };
+
 // The width of a window with room for the details beside the list, which the app's default
 // one, 800 wide, hasn't: there, they cover the list.
 const BESIDE = 1100;
@@ -132,7 +153,7 @@ test("the sidebar's Skills row opens the Skills page, which says how to add skil
   await app.find({ pattern: /^No skills yet\./ });
 
   // Then
-  Screenshots.check({ 'skills-empty': await app.screenshot() });
+  Screenshots.check({ 'skills-empty': await app.screenshot({ crops: [{ component: '', name: 'centre-panel-skills', of: [CENTRE_PANEL] }, { component: 'sidebar', name: 'skills-row-selected', of: [{ selector: 'nav button', name: 'Skills' }] }, { component: 'skills-page', name: 'empty', of: [MAIN] }] }) });
 });
 
 test('the line under your skills unfolds the system skills, which come with Floqix', { timeout: TIMEOUT }, async (t) => {
@@ -144,7 +165,7 @@ test('the line under your skills unfolds the system skills, which come with Floq
   await app.find({ name: 'They come with Floqix, and Claude has them in every session.' });
 
   // Then
-  Screenshots.check({ 'skills-system': await app.screenshot() });
+  Screenshots.check({ 'skills-system': await app.screenshot({ crops: [{ component: 'skills-page', name: 'system-skills-open', of: [MAIN] }] }) });
 });
 
 test("a system skill's Remove is disabled, and pointing at it says why", { timeout: TIMEOUT }, async (t) => {
@@ -163,7 +184,7 @@ test("a system skill's Remove is disabled, and pointing at it says why", { timeo
 
   // Then
   // How long the scrollbar is changes with what's below.
-  Screenshots.check({ 'skills-system-remove': await app.screenshot({ pointing: true, withoutScrollbars: true }) });
+  Screenshots.check({ 'skills-system-remove': await app.screenshot({ pointing: true, withoutScrollbars: true, crops: [{ component: 'skills-page', name: 'system-skill-remove-disabled', of: [MAIN] }] }) });
 });
 
 test('Add skills searches the folder picked, and lists each skill it finds once, checked', { timeout: TIMEOUT }, async (t) => {
@@ -175,7 +196,7 @@ test('Add skills searches the folder picked, and lists each skill it finds once,
   await app.find({ name: 'Add skills from library' });
 
   // Then
-  Screenshots.check({ 'skills-found': await app.screenshot({ mask: [PATHS] }) });
+  Screenshots.check({ 'skills-found': await app.screenshot({ mask: [PATHS], crops: [{ component: 'skills-page', name: 'add-skills-open', of: [MAIN, DIALOG] }, { component: 'skills-page/components/add-skills-dialog', name: 'found', of: [DIALOG] }] }) });
 });
 
 test("a skill found in several folders lists its copies, Claude Code's picked", { timeout: TIMEOUT }, async (t) => {
@@ -188,7 +209,7 @@ test("a skill found in several folders lists its copies, Claude Code's picked", 
   await app.find({ name: "Claude Code's" });
 
   // Then
-  Screenshots.check({ 'skills-copies': await app.screenshot({ mask: [PATHS] }) });
+  Screenshots.check({ 'skills-copies': await app.screenshot({ mask: [PATHS], crops: [{ component: 'skills-page/components/add-skills-dialog', name: 'copies-open', of: [DIALOG] }] }) });
 });
 
 test('Add puts the skills checked on the Skills page, by name', { timeout: TIMEOUT }, async (t) => {
@@ -201,7 +222,7 @@ test('Add puts the skills checked on the Skills page, by name', { timeout: TIMEO
   await app.waitUntilGone({ selector: 'button', name: 'Add 3 skills' });
 
   // Then
-  Screenshots.check({ 'skills-added': await app.screenshot() });
+  Screenshots.check({ 'skills-added': await app.screenshot({ crops: [{ component: 'skills-page', name: 'skills-list', of: [MAIN] }] }) });
 });
 
 test("a skill already on the page is disabled the next time Add skills finds it", { timeout: TIMEOUT }, async (t) => {
@@ -214,7 +235,7 @@ test("a skill already on the page is disabled the next time Add skills finds it"
   await app.find({ name: 'In your list', nth: 2 });
 
   // Then
-  Screenshots.check({ 'skills-in-list': await app.screenshot({ mask: [PATHS] }) });
+  Screenshots.check({ 'skills-in-list': await app.screenshot({ mask: [PATHS], crops: [{ component: 'skills-page/components/add-skills-dialog', name: 'in-list', of: [DIALOG] }] }) });
 });
 
 test("a skill's row opens its details beside the list", { timeout: TIMEOUT }, async (t) => {
@@ -228,7 +249,7 @@ test("a skill's row opens its details beside the list", { timeout: TIMEOUT }, as
   await app.find(READ);
 
   // Then
-  Screenshots.check({ 'skills-details': await app.screenshot({ mask: [PATHS] }) });
+  Screenshots.check({ 'skills-details': await app.screenshot({ mask: [PATHS], crops: [{ component: 'common', name: 'side-panel-beside', of: [{ selector: 'aside', name: 'compost' }] }, { component: 'skills-page', name: 'skill-details', of: [COMPOST_DETAILS] }] }) });
 });
 
 test("in a window too narrow for both, a skill's details cover the list", { timeout: TIMEOUT }, async (t) => {
@@ -242,8 +263,7 @@ test("in a window too narrow for both, a skill's details cover the list", { time
   await app.find(READ);
 
   // Then
-  const covering = { component: 'skills-page', name: 'skill-details-covering', of: [{ selector: 'aside' }] };
-  Screenshots.check({ 'skills-details-narrow': await app.screenshot({ mask: [PATHS], crops: [covering] }) });
+  Screenshots.check({ 'skills-details-narrow': await app.screenshot({ mask: [PATHS], crops: [{ component: 'common', name: 'side-panel-covering', of: [{ selector: 'aside', name: 'compost' }] }, { component: 'skills-page', name: 'skill-details-covering', of: [COMPOST_DETAILS] }] }) });
 });
 
 test("Escape closes a skill's details that cover the list, with the focus back on the skill's row", { timeout: TIMEOUT }, async (t) => {
@@ -290,7 +310,7 @@ test("Read SKILL.md opens a skill's instructions on a page of their own, in the 
   await app.find(SKILL_PAGE);
 
   // Then
-  Screenshots.check({ 'skills-skill-page': await app.screenshot({ mask: [PATHS] }) });
+  Screenshots.check({ 'skills-skill-page': await app.screenshot({ mask: [PATHS], crops: [{ component: 'skills-page/components/skill-page', name: 'skill-page', of: [SKILL_PAGE_VIEW] }] }) });
 });
 
 test("Escape goes back from a skill's page to its details, with the focus on Read SKILL.md", { timeout: TIMEOUT }, async (t) => {
@@ -319,7 +339,7 @@ test('in the narrowest window, what the page says of its skills goes under its s
   await app.resize(App.NARROWEST, 600);
 
   // Then
-  Screenshots.check({ 'skills-page-narrow': await app.screenshot() });
+  Screenshots.check({ 'skills-page-narrow': await app.screenshot({ crops: [{ component: 'skills-page', name: 'narrowest', of: [MAIN] }] }) });
 });
 
 test("the search finds the skills whose name or what they're for has the words typed", { timeout: TIMEOUT }, async (t) => {
@@ -333,7 +353,7 @@ test("the search finds the skills whose name or what they're for has the words t
   await app.waitUntilGone({ selector: 'button', pattern: /^compost/ });
 
   // Then
-  Screenshots.check({ 'skills-search': await app.screenshot() });
+  Screenshots.check({ 'skills-search': await app.screenshot({ crops: [{ component: 'skills-page', name: 'search', of: [MAIN] }] }) });
 });
 
 test("a skill's Remove asks first, saying its folder stays where it is", { timeout: TIMEOUT }, async (t) => {
@@ -348,7 +368,7 @@ test("a skill's Remove asks first, saying its folder stays where it is", { timeo
   await app.find({ name: 'Remove compost from Skills?' });
 
   // Then
-  Screenshots.check({ 'skills-remove-asks': await app.screenshot({ mask: [PATHS] }) });
+  Screenshots.check({ 'skills-remove-asks': await app.screenshot({ mask: [PATHS], crops: [{ component: 'skills-page', name: 'remove-skill-asks', of: [DIALOG] }] }) });
 });
 
 test('Remove takes the skill off the page', { timeout: TIMEOUT }, async (t) => {
@@ -374,7 +394,7 @@ test("a project's own skills are listed beside yours, by name, each ending with 
   await app.find({ selector: 'button', pattern: /^beds/ });
 
   // Then
-  Screenshots.check({ 'skills-project-skills': await app.screenshot() });
+  Screenshots.check({ 'skills-project-skills': await app.screenshot({ crops: [{ component: 'skills-page', name: 'project-skills', of: [MAIN] }] }) });
 });
 
 test("a project skill's details say which project it's in, and its Remove says to delete its folder instead", { timeout: TIMEOUT }, async (t) => {
@@ -387,7 +407,7 @@ test("a project skill's details say which project it's in, and its Remove says t
   await app.find({ name: 'Project skill in Garden' });
 
   // Then
-  Screenshots.check({ 'skills-project-skill-details': await app.screenshot({ mask: [PATHS], withoutScrollbars: true }) });
+  Screenshots.check({ 'skills-project-skill-details': await app.screenshot({ mask: [PATHS], withoutScrollbars: true, crops: [{ component: 'skills-page', name: 'skill-details-project-skill', of: [ROTA_DETAILS] }] }) });
 });
 
 test("the MCP servers tab says it can't ask Claude Code for its servers where it isn't installed", { timeout: TIMEOUT }, async (t) => {
@@ -400,7 +420,7 @@ test("the MCP servers tab says it can't ask Claude Code for its servers where it
   await app.find({ name: "Claude Code isn't installed, so Floqix can't ask it for its MCP servers." });
 
   // Then
-  Screenshots.check({ 'skills-mcp-no-claude': await app.screenshot() });
+  Screenshots.check({ 'skills-mcp-no-claude': await app.screenshot({ crops: [{ component: 'skills-page', name: 'mcp-servers-no-claude', of: [MAIN] }] }) });
 });
 
 test('the MCP servers tab lists the servers Claude Code has, each with its tools or what stops it, and marks the tab', { timeout: TIMEOUT }, async (t) => {
@@ -413,7 +433,7 @@ test('the MCP servers tab lists the servers Claude Code has, each with its tools
   await app.find({ selector: 'button', pattern: /^notes-db/ });
 
   // Then
-  Screenshots.check({ 'skills-mcp-servers': await app.screenshot() });
+  Screenshots.check({ 'skills-mcp-servers': await app.screenshot({ crops: [{ component: 'skills-page', name: 'mcp-servers', of: [MAIN] }] }) });
 });
 
 test("an MCP server's row opens its details, with Check again for one that failed to connect", { timeout: TIMEOUT }, async (t) => {
@@ -426,7 +446,7 @@ test("an MCP server's row opens its details, with Check again for one that faile
   await app.find({ name: 'Check again' });
 
   // Then
-  Screenshots.check({ 'skills-mcp-details': await app.screenshot() });
+  Screenshots.check({ 'skills-mcp-details': await app.screenshot({ crops: [{ component: 'skills-page', name: 'mcp-server-details', of: [MAIN] }] }) });
 });
 
 test("an MCP server's Remove asks first, saying what removing a claude.ai connector does", { timeout: TIMEOUT }, async (t) => {
@@ -439,7 +459,7 @@ test("an MCP server's Remove asks first, saying what removing a claude.ai connec
   await app.find({ name: 'Remove claude.ai Linear from Claude Code?' });
 
   // Then
-  Screenshots.check({ 'skills-mcp-remove-asks': await app.screenshot() });
+  Screenshots.check({ 'skills-mcp-remove-asks': await app.screenshot({ crops: [{ component: 'skills-page', name: 'remove-mcp-server-asks', of: [DIALOG] }] }) });
 });
 
 test('a claude.ai connector removed folds away under a line after your MCP servers, where its details have Put back', { timeout: TIMEOUT }, async (t) => {
@@ -457,7 +477,7 @@ test('a claude.ai connector removed folds away under a line after your MCP serve
   await app.find({ name: 'Put back' });
 
   // Then
-  Screenshots.check({ 'skills-mcp-removed': await app.screenshot() });
+  Screenshots.check({ 'skills-mcp-removed': await app.screenshot({ crops: [{ component: 'skills-page', name: 'mcp-server-removed', of: [MAIN] }] }) });
 });
 
 test("the line under your MCP servers unfolds those that come with Floqix, and floqix's details say what it's for", { timeout: TIMEOUT }, async (t) => {
@@ -471,7 +491,7 @@ test("the line under your MCP servers unfolds those that come with Floqix, and f
   await app.find({ name: 'Description' });
 
   // Then
-  Screenshots.check({ 'skills-mcp-system': await app.screenshot() });
+  Screenshots.check({ 'skills-mcp-system': await app.screenshot({ crops: [{ component: 'skills-page', name: 'mcp-servers-system', of: [MAIN] }] }) });
 });
 
 test("the Plugins tab says it can't ask Claude Code for its plugins where it isn't installed", { timeout: TIMEOUT }, async (t) => {
@@ -484,7 +504,7 @@ test("the Plugins tab says it can't ask Claude Code for its plugins where it isn
   await app.find({ name: "Claude Code isn't installed, so Floqix can't ask it for its plugins." });
 
   // Then
-  Screenshots.check({ 'skills-plugins-no-claude': await app.screenshot() });
+  Screenshots.check({ 'skills-plugins-no-claude': await app.screenshot({ crops: [{ component: 'skills-page', name: 'plugins-no-claude', of: [MAIN] }] }) });
 });
 
 test('the Plugins tab lists the plugins installed in Claude Code, each enabled or disabled, with the built-in ones folded away', { timeout: TIMEOUT }, async (t) => {
@@ -497,7 +517,7 @@ test('the Plugins tab lists the plugins installed in Claude Code, each enabled o
   await app.find({ selector: 'button', pattern: /^release-notes/ });
 
   // Then
-  Screenshots.check({ 'skills-plugins': await app.screenshot() });
+  Screenshots.check({ 'skills-plugins': await app.screenshot({ crops: [{ component: 'skills-page', name: 'plugins', of: [MAIN] }] }) });
 });
 
 test("a plugin's row opens its details, with what it gives Claude, and a managed one can't be changed", { timeout: TIMEOUT }, async (t) => {
@@ -510,7 +530,7 @@ test("a plugin's row opens its details, with what it gives Claude, and a managed
   await app.find({ name: 'Subagents (1)' });
 
   // Then
-  Screenshots.check({ 'skills-plugin-details': await app.screenshot() });
+  Screenshots.check({ 'skills-plugin-details': await app.screenshot({ crops: [{ component: 'skills-page', name: 'plugin-details', of: [MAIN] }] }) });
 });
 
 test("a plugin's Disable has Claude Code no longer load it, and its row says Disabled", { timeout: TIMEOUT }, async (t) => {
@@ -524,7 +544,7 @@ test("a plugin's Disable has Claude Code no longer load it, and its row says Dis
   await app.find({ selector: 'button', name: 'Enable' });
 
   // Then
-  Screenshots.check({ 'skills-plugin-disabled': await app.screenshot() });
+  Screenshots.check({ 'skills-plugin-disabled': await app.screenshot({ crops: [{ component: 'skills-page', name: 'plugin-disabled', of: [MAIN] }] }) });
 });
 
 test("a plugin's Uninstall asks first, and then takes it off the list", { timeout: TIMEOUT }, async (t) => {
@@ -552,7 +572,7 @@ test("the line under your plugins unfolds those built into Claude Code, whose de
   await app.find({ name: 'Built into Claude Code' });
 
   // Then
-  Screenshots.check({ 'skills-plugin-built-in': await app.screenshot() });
+  Screenshots.check({ 'skills-plugin-built-in': await app.screenshot({ crops: [{ component: 'skills-page', name: 'plugins-built-in', of: [MAIN] }] }) });
 });
 
 test("the + menu's Skills lists the Skills page's skills, to install in the chat's session", { timeout: TIMEOUT }, async (t) => {
@@ -567,7 +587,7 @@ test("the + menu's Skills lists the Skills page's skills, to install in the chat
   await app.find({ selector: '[role="option"]', pattern: /^compost/ });
 
   // Then
-  Screenshots.check({ 'skills-menu': await app.screenshot() });
+  Screenshots.check({ 'skills-menu': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/add-menu/components/skill-list', name: 'all-skills', of: [MENU] }] }) });
 });
 
 test('a skill picked in the + menu is installed in the session, and a pill after the + counts it', { timeout: TIMEOUT }, async (t) => {
@@ -587,5 +607,5 @@ test('a skill picked in the + menu is installed in the session, and a pill after
   await app.find({ name: '1 skill installed in this session' });
 
   // Then
-  Screenshots.check({ 'skills-installed': await app.screenshot() });
+  Screenshots.check({ 'skills-installed': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/add-menu', name: 'skills-pill-one', of: [{ selector: 'button', name: '1 skill installed in this session' }] }] }) });
 });

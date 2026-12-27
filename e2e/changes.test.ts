@@ -14,6 +14,39 @@ import type { FilesByPath } from './lib/interfaces/FilesByPath.ts';
 
 const TIMEOUT = 300_000;
 
+// The chat: its conversation, its text box and its side panel.
+const CHAT = { selector: '[data-chat]' };
+
+// The permission prompt, in the text box's place.
+const PERMISSION_PROMPT = { selector: '[aria-label="Permission prompt"]:not(aside *)' };
+
+// The question at the foot of the side panel's Changes tab, where it covers the prompt.
+const PANEL_PROMPT = { selector: 'aside footer[aria-label="Permission prompt"]' };
+
+// The conversation, above the text box.
+const CONVERSATION = { selector: '[role="log"][aria-label="Conversation"]' };
+
+// The side panel's tabs, the icons beside its button.
+const PANEL_TABS = { selector: '[aria-label="Side panel tabs"]' };
+
+// What came of the change, beside the Changes tab's title.
+const ANSWER_NOTE = { selector: 'aside[aria-label="Side panel"] h2 + span' };
+
+// How many lines a change adds and deletes, after the permission prompt's question.
+const LINE_COUNTS = { selector: 'span:has(> .sr-only)', within: PERMISSION_PROMPT };
+
+// What a change would do to its file, on the permission prompt, with its notes.
+const PROMPT_DIFF = { selector: 'div:has(> [role="group"][aria-label^="Change to "]), div:has(> [role="group"][aria-label^="Claude"])', within: PERMISSION_PROMPT };
+
+// Deny and Allow once, with the chevron of more ways to allow, on the permission prompt.
+const PROMPT_BUTTONS = { selector: 'div:has(> button + div > button)', within: PERMISSION_PROMPT };
+
+// Deny and Allow once at the foot of the Changes tab.
+const PANEL_BUTTONS = { selector: 'div:has(> button + div > button)', within: PANEL_PROMPT };
+
+// The diff under a file Claude changed, in the conversation.
+const DIFF = { selector: 'div.overflow-hidden.rounded-lg:has(> .font-mono)', within: CONVERSATION };
+
 // The width of a window with room for the side panel beside the chat, which the app's
 // default one, 800 wide, hasn't.
 const BESIDE = 1100;
@@ -24,6 +57,9 @@ const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
 // The side panel, for what the permission prompt in the chat has too.
 const SIDE_PANEL = { selector: 'aside[aria-label="Side panel"]' };
+
+// What a change would do to its file, all of it, in the side panel's Changes tab, with its notes.
+const PANEL_DIFF = { selector: 'div:has(> [role="group"][aria-label^="Change to "]), div:has(> [role="group"][aria-label^="Claude"])', within: SIDE_PANEL };
 
 // The row of the session Claude works in, which its first message names.
 const SESSION_ROW = { selector: '[data-tab-row]', pattern: /^Water the beds/ };
@@ -136,7 +172,7 @@ test('Claude asks before it writes a file again, showing only what would change 
   await app.find({ name: 'Do you want to make this edit to rota.md?' });
 
   // Then
-  Screenshots.check({ 'changes-prompt': await app.screenshot({ mask: [THINKING_ROW] }) });
+  Screenshots.check({ 'changes-prompt': await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: 'claude-input', name: 'line-counts', of: [LINE_COUNTS] }, { component: 'claude-input/components/text-box/components/permission-prompt', name: 'change', of: [PERMISSION_PROMPT] }, { component: 'claude-input/components/proposed-diff', name: 'in-prompt', of: [PROMPT_DIFF] }, { component: 'claude-input/components/permission-buttons', name: 'in-prompt', of: [PROMPT_BUTTONS] }] }) });
 });
 
 test("a change to text that isn't in the file says so, and shows what Claude replaces", { timeout: TIMEOUT }, async (t) => {
@@ -149,7 +185,7 @@ test("a change to text that isn't in the file says so, and shows what Claude rep
   await app.find({ pattern: /^notes\.txt doesn't have the text that Claude replaces/ });
 
   // Then
-  Screenshots.check({ 'changes-uncompared': await app.screenshot({ mask: [THINKING_ROW] }) });
+  Screenshots.check({ 'changes-uncompared': await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: 'claude-input/components/text-box/components/permission-prompt', name: 'uncompared-edit', of: [PERMISSION_PROMPT] }, { component: 'claude-input/components/proposed-diff', name: 'uncompared-edit', of: [PROMPT_DIFF] }] }) });
 });
 
 test("a file that isn't text can't be compared, so the prompt shows Claude's whole version of it", { timeout: TIMEOUT }, async (t) => {
@@ -160,7 +196,7 @@ test("a file that isn't text can't be compared, so the prompt shows Claude's who
   await app.find({ pattern: /^rota\.md isn't a text file now/ });
 
   // Then
-  Screenshots.check({ 'changes-whole-file': await app.screenshot({ mask: [THINKING_ROW] }) });
+  Screenshots.check({ 'changes-whole-file': await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: 'claude-input/components/text-box/components/permission-prompt', name: 'uncompared-file', of: [PERMISSION_PROMPT] }, { component: 'claude-input/components/proposed-diff', name: 'uncompared-file', of: [PROMPT_DIFF] }] }) });
 });
 
 test('with more requests waiting, the prompt says how many beside Open diff', { timeout: TIMEOUT }, async (t) => {
@@ -180,7 +216,7 @@ test('with more requests waiting, the prompt says how many beside Open diff', { 
   await app.find({ name: '2 more waiting' });
 
   // Then
-  Screenshots.check({ 'changes-several': await app.screenshot({ mask: [THINKING_ROW] }) });
+  Screenshots.check({ 'changes-several': await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: 'claude-input/components/text-box/components/permission-prompt', name: 'more-waiting', of: [PERMISSION_PROMPT] }, { component: 'claude-input/components/message-list/components/turn-steps', name: 'write-step-running', of: [{ selector: 'div.flex-col:has(> div > svg + span)', pattern: /^Writing rota\.md/, within: CONVERSATION }, { selector: 'div.flex-col:has(> div > svg + span)', pattern: /^Editing notes\.txt/, within: CONVERSATION }] }] }) });
 });
 
 test('Open diff opens all of the change in the side panel, beside the chat', { timeout: TIMEOUT }, async (t) => {
@@ -192,7 +228,7 @@ test('Open diff opens all of the change in the side panel, beside the chat', { t
   await app.find({ name: 'Close diff' });
 
   // Then
-  Screenshots.check({ 'changes-beside': await app.screenshot({ mask: [THINKING_ROW] }) });
+  Screenshots.check({ 'changes-beside': await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: 'claude-input', name: 'change-beside', of: [CHAT] }, { component: 'claude-input/components/text-box/components/permission-prompt', name: 'diff-open', of: [PERMISSION_PROMPT] }, { component: 'claude-input/components/proposed-diff', name: 'in-panel', of: [PANEL_DIFF] }, { component: 'claude-input/components/chat-side-panel', name: 'side-panel-tabs-changes', of: [PANEL_TABS] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'waiting', of: [SIDE_PANEL] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'answer-note-waiting', of: [ANSWER_NOTE] }, { component: 'common/path-line', name: 'whole', of: [{ selector: 'span.grid[title="rota.md"]', within: SIDE_PANEL }] }] }) });
 });
 
 test("once you've answered, the change stays there with your answer", { timeout: TIMEOUT }, async (t) => {
@@ -206,7 +242,7 @@ test("once you've answered, the change stays there with your answer", { timeout:
   await app.find({ name: REPLY });
 
   // Then
-  Screenshots.check({ 'changes-allowed': await app.screenshot() });
+  Screenshots.check({ 'changes-allowed': await app.screenshot({ crops: [{ component: 'claude-input', name: 'diff-long', of: [DIFF] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'allowed', of: [SIDE_PANEL] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'answer-note-allowed', of: [ANSWER_NOTE] }] }) });
 });
 
 test('Escape in the diff denies the change, as on the prompt', { timeout: TIMEOUT }, async (t) => {
@@ -218,7 +254,7 @@ test('Escape in the diff denies the change, as on the prompt', { timeout: TIMEOU
   await app.find({ name: 'You stopped Claude' });
 
   // Then
-  Screenshots.check({ 'changes-denied': await app.screenshot() });
+  Screenshots.check({ 'changes-denied': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn-steps', name: 'write-step-stopped', of: [{ selector: 'div.flex-col:has(> div > svg + span)', pattern: /^Writing rota\.md/, within: CONVERSATION }] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'denied', of: [SIDE_PANEL] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'answer-note-denied', of: [ANSWER_NOTE] }] }) });
 });
 
 test("once you've stopped Claude without answering, the change stays there as Stopped", { timeout: TIMEOUT }, async (t) => {
@@ -233,7 +269,7 @@ test("once you've stopped Claude without answering, the change stays there as St
   await app.find({ name: 'You stopped Claude' });
 
   // Then
-  Screenshots.check({ 'changes-stopped': await app.screenshot() });
+  Screenshots.check({ 'changes-stopped': await app.screenshot({ crops: [{ component: 'claude-input/components/proposed-diff', name: 'uncompared-file-in-panel', of: [PANEL_DIFF] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'stopped', of: [SIDE_PANEL] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'answer-note-stopped', of: [ANSWER_NOTE] }] }) });
 });
 
 test('the next change comes in its place, and a commit reported meanwhile only marks Artifacts', { timeout: TIMEOUT }, async (t) => {
@@ -255,7 +291,7 @@ test('the next change comes in its place, and a commit reported meanwhile only m
   await app.find({ name: 'Artifacts, with something new' });
 
   // Then
-  Screenshots.check({ 'changes-next': await app.screenshot({ mask: [THINKING_ROW] }) });
+  Screenshots.check({ 'changes-next': await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: 'claude-input/components/chat-side-panel', name: 'changes-open', of: [SIDE_PANEL] }, { component: 'claude-input/components/chat-side-panel', name: 'side-panel-tabs-something-new', of: [PANEL_TABS] }, { component: 'sidebar/components/session-list/components/sidebar-tab', name: 'waits-on-you', of: [SESSION_ROW] }] }) });
 });
 
 test("in a window too narrow for both, the diff takes the chat's place, with the question at its foot", { timeout: TIMEOUT }, async (t) => {
@@ -272,7 +308,7 @@ test("in a window too narrow for both, the diff takes the chat's place, with the
   await app.find({ name: 'Allow once', within: SIDE_PANEL });
 
   // Then
-  Screenshots.check({ 'changes-narrow': await app.screenshot() });
+  Screenshots.check({ 'changes-narrow': await app.screenshot({ crops: [{ component: 'claude-input', name: 'change-over-the-chat', of: [CHAT] }, { component: 'claude-input/components/proposed-diff', name: 'truncated', of: [PANEL_DIFF] }, { component: 'claude-input/components/permission-buttons', name: 'in-panel', of: [PANEL_BUTTONS] }, { component: 'claude-input/components/chat-side-panel/components/change-view', name: 'over-the-chat', of: [SIDE_PANEL] }, { component: 'common/path-line', name: 'shortened', of: [{ selector: 'span.grid[title$="every-raised-bed.csv"]', within: SIDE_PANEL }] }] }) });
 });
 
 test('your answer there gives the chat back', { timeout: TIMEOUT }, async (t) => {

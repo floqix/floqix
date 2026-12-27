@@ -18,6 +18,39 @@ import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
+// The centre panel beside the sidebar, with the chat or the page in its place.
+const CENTRE_PANEL = { selector: 'main' };
+
+// The centre panel, with the page or chat in it and any banner over it.
+const MAIN = { selector: 'main' };
+
+// The Updates tab's heading and what it does.
+const UPDATES_INTRO = { selector: 'section[aria-label="Updates"] > div:first-child' };
+
+// The Updates tab's card: the version, Early development and Check for updates.
+const UPDATES_CARD = { selector: 'section[aria-label="Updates"] > .rounded-md' };
+
+// The first row of the Updates tab's card, which says what the version is and offers Update.
+const UPDATES_STATUS = { selector: 'section[aria-label="Updates"] > .rounded-md > div', nth: 0 };
+
+// The second row of the Updates tab's card: What's new, while a version is offered.
+const UPDATES_WHATS_NEW = { selector: 'section[aria-label="Updates"] > .rounded-md > div', nth: 1 };
+
+// The Updates tab's list of recent versions.
+const RECENT_VERSIONS = { selector: 'section', name: 'Recent versions' };
+
+// The dialog open over the page.
+const DIALOG = { selector: '[role="dialog"]' };
+
+// The update banner at the top of the centre panel.
+const UPDATE_BANNER = { selector: '[role="status"]', pattern: /Floqix 1\.2\.0/ };
+
+// The title bar the page draws on Windows.
+const TITLEBAR = { selector: 'header:has([aria-label="Window"])' };
+
+// The title bar's minimize, maximize and close buttons.
+const WINDOW_CONTROLS = { selector: '[role="group"][aria-label="Window"]' };
+
 // The repository's latest release, as GitHub's API gives it: version 1.2.0, with what
 // changed in its notes.
 const RELEASE = {
@@ -162,7 +195,7 @@ test("the sidebar's Settings row opens Settings, on its Updates tab, with the ve
   await app.find({ name: 'Check for updates' });
 
   // Then
-  Screenshots.check({ 'updates-settings': await app.screenshot() });
+  Screenshots.check({ 'updates-settings': await app.screenshot({ crops: [{ component: '', name: 'centre-panel-settings', of: [CENTRE_PANEL] }, { component: 'sidebar', name: 'settings-row-selected', of: [{ selector: 'nav button', name: 'Settings' }] }, { component: 'settings-page', name: 'updates-tab', of: [MAIN] }, { component: 'settings-page/components/updates-tab', name: 'not-checked', of: [UPDATES_INTRO, UPDATES_CARD] }, { component: 'window-titlebar', name: 'default', of: [TITLEBAR] }, { component: 'window-titlebar/components/window-controls', name: 'default', of: [WINDOW_CONTROLS] }] }) });
 });
 
 test("in the narrowest window, Settings' open tab goes under the list of tabs", { timeout: TIMEOUT }, async (t) => {
@@ -173,7 +206,7 @@ test("in the narrowest window, Settings' open tab goes under the list of tabs", 
   await app.resize(App.NARROWEST, 600);
 
   // Then
-  Screenshots.check({ 'updates-settings-narrow': await app.screenshot() });
+  Screenshots.check({ 'updates-settings-narrow': await app.screenshot({ crops: [{ component: 'settings-page', name: 'narrowest', of: [MAIN] }] }) });
 });
 
 test('Check now says the app is up to date while GitHub has no other version', { timeout: TIMEOUT }, async (t) => {
@@ -185,7 +218,7 @@ test('Check now says the app is up to date while GitHub has no other version', {
   await app.find({ pattern: /is up to date$/ });
 
   // Then
-  Screenshots.check({ 'updates-up-to-date': await app.screenshot({ mask: [LAST_CHECKED] }) });
+  Screenshots.check({ 'updates-up-to-date': await app.screenshot({ mask: [LAST_CHECKED], crops: [{ component: 'settings-page/components/updates-tab', name: 'up-to-date', of: [UPDATES_INTRO, UPDATES_CARD] }] }) });
 });
 
 test("Check now finds the latest version, with what it changed, when it isn't the one running", { timeout: TIMEOUT }, async (t) => {
@@ -197,7 +230,7 @@ test("Check now finds the latest version, with what it changed, when it isn't th
   await app.find({ name: 'Floqix 1.2.0 is available' });
 
   // Then
-  Screenshots.check({ 'updates-found': await app.screenshot({ mask: [LAST_CHECKED] }) });
+  Screenshots.check({ 'updates-found': await app.screenshot({ mask: [LAST_CHECKED], crops: [{ component: 'settings-page/components/updates-tab', name: 'update-available', of: [UPDATES_INTRO, UPDATES_STATUS, UPDATES_WHATS_NEW] }] }) });
 });
 
 test("Check now says it couldn't reach GitHub when GitHub has no latest release to give", { timeout: TIMEOUT }, async (t) => {
@@ -210,7 +243,7 @@ test("Check now says it couldn't reach GitHub when GitHub has no latest release 
   await app.find({ pattern: /^Couldn't reach GitHub/ });
 
   // Then
-  Screenshots.check({ 'updates-failed': await app.screenshot() });
+  Screenshots.check({ 'updates-failed': await app.screenshot({ crops: [{ component: 'settings-page/components/updates-tab', name: 'check-failed', of: [UPDATES_INTRO, UPDATES_CARD] }] }) });
 });
 
 test('a banner offers the latest version a little after the app starts, when it looks by itself', { timeout: TIMEOUT }, async (t) => {
@@ -221,7 +254,7 @@ test('a banner offers the latest version a little after the app starts, when it 
   const app = await offered(folders);
 
   // Then
-  Screenshots.check({ 'updates-banner': await app.screenshot() });
+  Screenshots.check({ 'updates-banner': await app.screenshot({ crops: [{ component: '', name: 'centre-panel-update-banner', of: [CENTRE_PANEL] }, { component: 'update-banner', name: 'available', of: [UPDATE_BANNER] }, { component: '', name: 'update-button-link', of: [{ selector: 'a', name: 'Update', within: UPDATE_BANNER }] }] }) });
 });
 
 test("the banner's What's new lists what the version changed", { timeout: TIMEOUT }, async (t) => {
@@ -233,7 +266,7 @@ test("the banner's What's new lists what the version changed", { timeout: TIMEOU
   await app.find({ name: 'Later' });
 
   // Then
-  Screenshots.check({ 'updates-whats-new': await app.screenshot() });
+  Screenshots.check({ 'updates-whats-new': await app.screenshot({ crops: [{ component: 'update-banner', name: 'whats-new-open', of: [DIALOG] }] }) });
 });
 
 test("the banner's Update opens the release on GitHub, to download it there", { timeout: TIMEOUT }, async (t) => {
@@ -276,7 +309,7 @@ test('Check now lists the recent versions, with Go back on each one older than t
   await app.find({ name: 'Recent versions' });
 
   // Then
-  Screenshots.check({ 'updates-versions': await app.screenshot({ mask: [LAST_CHECKED] }) });
+  Screenshots.check({ 'updates-versions': await app.screenshot({ mask: [LAST_CHECKED], crops: [{ component: 'settings-page/components/updates-tab/components/recent-versions', name: 'listed', of: [RECENT_VERSIONS] }] }) });
 });
 
 test('Go back asks first, saying what going back to the earlier version does', { timeout: TIMEOUT }, async (t) => {
@@ -289,7 +322,7 @@ test('Go back asks first, saying what going back to the earlier version does', {
   await app.find({ name: 'Go back to Floqix 1.3.0?' });
 
   // Then
-  Screenshots.check({ 'updates-go-back': await app.screenshot({ mask: [LAST_CHECKED] }) });
+  Screenshots.check({ 'updates-go-back': await app.screenshot({ mask: [LAST_CHECKED], crops: [{ component: 'settings-page/components/updates-tab/components/recent-versions', name: 'go-back-asks', of: [DIALOG] }] }) });
 });
 
 test("Go back opens the earlier version's release on GitHub, to download it there", { timeout: TIMEOUT }, async (t) => {
@@ -322,7 +355,7 @@ test("once you've gone back, the banner doesn't offer the version you left, and 
   await app.find({ name: 'Skipped' });
 
   // Then
-  Screenshots.check({ 'updates-went-back': await app.screenshot({ mask: [LAST_CHECKED] }) });
+  Screenshots.check({ 'updates-went-back': await app.screenshot({ mask: [LAST_CHECKED], crops: [{ component: 'settings-page/components/updates-tab/components/recent-versions', name: 'skipped', of: [RECENT_VERSIONS] }] }) });
 });
 
 test("where the app installs a version itself, the banner's Update downloads it, then offers to restart into it", { timeout: TIMEOUT }, async (t) => {
@@ -335,7 +368,7 @@ test("where the app installs a version itself, the banner's Update downloads it,
   await app.find({ name: 'Floqix 1.2.0 is ready to install.' });
 
   // Then
-  Screenshots.check({ 'updates-banner-ready': await app.screenshot() });
+  Screenshots.check({ 'updates-banner-ready': await app.screenshot({ crops: [{ component: 'update-banner', name: 'ready-to-install', of: [UPDATE_BANNER] }, { component: '', name: 'update-button-restart', of: [{ selector: 'button', name: 'Restart to update', within: UPDATE_BANNER }] }] }) });
 });
 
 test('Restart to update installs the version it downloaded, from its release on GitHub, and starts the app again', { timeout: TIMEOUT }, async (t) => {
@@ -365,7 +398,7 @@ test('Restart to update asks first while Claude works in a chat, as restarting s
   await app.find({ name: 'Restart to update?' });
 
   // Then
-  Screenshots.check({ 'updates-restart-asks': await app.screenshot({ mask: [THINKING_ROW] }) });
+  Screenshots.check({ 'updates-restart-asks': await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: '', name: 'update-button-restart-asks', of: [DIALOG] }] }) });
 });
 
 test("where the app installs a version itself, Settings' Update downloads it, then offers Restart to update", { timeout: TIMEOUT }, async (t) => {
@@ -379,7 +412,7 @@ test("where the app installs a version itself, Settings' Update downloads it, th
   await app.find({ name: 'Floqix 1.2.0 is ready to install' });
 
   // Then
-  Screenshots.check({ 'updates-ready': await app.screenshot({ mask: [LAST_CHECKED] }) });
+  Screenshots.check({ 'updates-ready': await app.screenshot({ mask: [LAST_CHECKED], crops: [{ component: 'settings-page/components/updates-tab', name: 'ready-to-install', of: [UPDATES_INTRO, UPDATES_STATUS, UPDATES_WHATS_NEW] }] }) });
 });
 
 test('a download that fails says so, with Try again, and in Settings a link to download the version from GitHub', { timeout: TIMEOUT }, async (t) => {
@@ -393,7 +426,7 @@ test('a download that fails says so, with Try again, and in Settings a link to d
   await app.find({ name: "Couldn't download Floqix 1.2.0" });
 
   // Then
-  Screenshots.check({ 'updates-download-failed': await app.screenshot({ mask: [LAST_CHECKED] }) });
+  Screenshots.check({ 'updates-download-failed': await app.screenshot({ mask: [LAST_CHECKED], crops: [{ component: 'settings-page/components/updates-tab', name: 'download-failed', of: [UPDATES_INTRO, UPDATES_STATUS, UPDATES_WHATS_NEW] }, { component: 'update-banner', name: 'download-failed', of: [UPDATE_BANNER] }, { component: '', name: 'update-button-try-again', of: [{ selector: 'button', name: 'Try again', within: IN_SETTINGS }] }] }) });
 });
 
 test('where the app installs a version itself, Go back says it downloads the earlier version, to restart into', { timeout: TIMEOUT }, async (t) => {
@@ -408,5 +441,5 @@ test('where the app installs a version itself, Go back says it downloads the ear
   await app.find({ name: 'Go back to Floqix 1.3.0?' });
 
   // Then
-  Screenshots.check({ 'updates-go-back-in-place': await app.screenshot({ mask: [LAST_CHECKED] }) });
+  Screenshots.check({ 'updates-go-back-in-place': await app.screenshot({ mask: [LAST_CHECKED], crops: [{ component: 'settings-page/components/updates-tab/components/recent-versions', name: 'go-back-asks-in-place', of: [DIALOG] }] }) });
 });
