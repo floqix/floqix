@@ -1,7 +1,7 @@
 // The rows of the Hosts page's table (see HostListing), from what the app keeps of its hosts,
 // projects and sessions, and what the page says of them all. Its tests run it in Node, which
 // finds our files by their paths, with .ts.
-import type { Host, Project, Tab } from '../../../lib/bridge.ts';
+import type { Host, HostServerVersion, Project, Tab } from '../../../lib/bridge.ts';
 import type { Availability } from '../../../lib/host-availability/availabilityStatus.ts';
 import { HostLine } from '../../../lib/hostLine.ts';
 import { LocalMachine } from '../../../lib/localMachine.ts';
@@ -13,13 +13,13 @@ import { SshHostKind } from './listing-kind/sshHostKind.ts';
 
 export class HostListings {
   // The local machine, then each host in the order they were added, with what's on it, how it is
-  // (statusOf, see HostAvailability), and its version and the version it has an update to
-  // (versionOf and updateOf, see HostVersions).
+  // (statusOf, see HostAvailability), and what its host server said of itself, by its ID, and
+  // the version it has an update to (said and updateOf, see HostVersions).
   static of(
     { hosts, projects, tabs }: { hosts: Host[]; projects: Project[]; tabs: Tab[] },
     statusOf: (id: number) => Availability,
-    { versionOf, updateOf }: { versionOf: (id: number) => HostListing['version']; updateOf: (id: number) => HostListing['update'] } = {
-      versionOf: () => undefined,
+    { said, updateOf }: { said: ReadonlyMap<number, HostServerVersion>; updateOf: (id: number) => HostListing['update'] } = {
+      said: new Map(),
       updateOf: () => undefined,
     },
   ): HostListing[] {
@@ -44,7 +44,7 @@ export class HostListings {
           kind: host.linux ? SshHostKind.KIND : ContainerKind.KIND,
           where: HostListings.whereOf(host),
           status: statusOf(host.id),
-          version: versionOf(host.id),
+          said: said.get(host.id),
           update: updateOf(host.id),
           projects: its,
           sessions: tabs.filter((tab) => its.some((project) => project.id === tab.projectId)),

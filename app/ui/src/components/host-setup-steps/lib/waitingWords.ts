@@ -1,5 +1,5 @@
 import { HostLine } from '../../../lib/hostLine.ts';
-import { HostKindWords } from '../../../lib/hostKindWords.ts';
+import { HostKinds } from '../../../lib/host-kind/hostKinds.ts';
 import type { HostSetupView } from './HostSetupView.ts';
 import { HostFound } from './host-lookup/hostFound.ts';
 import { HostnameUnresolved } from './host-lookup/hostnameUnresolved.ts';
@@ -36,7 +36,7 @@ export class WaitingWords {
   static line(host: HostSetupView) {
     const name = WaitingWords.nameOf(host);
     const { port, remoteSetup, overdue } = host;
-    const { noun } = HostKindWords.of(host.kind);
+    const { noun } = HostKinds.of(host.kind);
     if (host.problem) return `The app starts looking for the ${noun} once the address and the port are valid.`;
     if (remoteSetup?.step !== 'look') return `Enter the host's address, and the app starts looking for the ${noun}.`;
     if (remoteSetup.found === 'unresolved') return `Couldn't resolve the hostname ${name}. Check the address.`;
@@ -54,7 +54,7 @@ export class WaitingWords {
     if (!overdue || remoteSetup.found === 'unresolved' || remoteSetup.found === 'code-expired') return [];
     if (remoteSetup.found === 'port-closed') {
       return [
-        `If the command is still running there, give it time: the first time, it downloads ${HostKindWords.of(kind).download}.`,
+        `If the command is still running there, give it time: the first time, it downloads ${HostKinds.of(kind).download}.`,
         'If it has finished, check that it ended without an error.',
       ];
     }
