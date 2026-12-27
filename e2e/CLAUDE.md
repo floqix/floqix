@@ -103,7 +103,7 @@ The workflow uploads each system's `results/` from a failed run as an artifact, 
 1. Push your branch and open its pull request, which runs the tests on it. macOS starts once Windows and Linux have found the screenshots that changed (see "On GitHub").
 2. Wait for the run to end: `gh run watch <run>`, with the run's ID from `gh run list --workflow e2e.yml`. If it ended because GitHub had no macOS runner for it, it re-runs by itself within a minute or so (see "On GitHub"), so watch it again.
 3. Download the failed systems' artifacts: `gh run download <run> --pattern 'e2e-*' --dir <a folder outside the repository>`.
-4. Look at each new screenshot, and if the app looks as it should, copy it into `screenshots/`, commit and push, which runs the tests on the pull request again.
+4. Look at each new screenshot, and if the app looks as it should, copy it into `screenshots/`, cut again the components' crops listed as cut from each new Windows one (see "A component's screenshots" in `app/ui/CLAUDE.md`), commit and push, which runs the tests on the pull request again.
 5. Wait to see them pass before you merge.
 
 ## On GitHub
