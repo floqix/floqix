@@ -4,8 +4,8 @@
 // works for, for the app to take each up when it opens again (see TabClaudeManager.takeUp).
 import path from 'node:path';
 import { JsonFile } from '../../../../lib/jsonFile.main.ts';
+import { SavedModelPick } from '../../../../lib/savedModelPick.ts';
 import type { HostClaudeRecord } from '../interfaces/HostClaudeRecord.main.ts';
-import { SavedModelPick } from '../savedModelPick.ts';
 
 export class HostClaudeRecords {
   // The file the records are kept in, in the app's data folder.

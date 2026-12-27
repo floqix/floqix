@@ -1,4 +1,4 @@
-import type { ModelPick } from '../../../lib/interfaces/ModelPick.ts';
+import type { ModelPick } from './interfaces/ModelPick.ts';
 
 // A model and effort level picked (see ModelPick) as the page or the app saved it: in the
 // page's storage, or with a queued message in a saved conversation. One saved before a pick

@@ -1,8 +1,8 @@
 import type { Draft } from '@/lib/interfaces/Draft';
 import type { MessagePicks } from '@/lib/interfaces/MessagePicks';
+import { SavedModelPick } from '@/lib/savedModelPick';
 import { LastPermissionMode } from './lastPermissionMode';
 import { LastPick } from './lastPick';
-import { SavedModelPick } from '../savedModelPick';
 
 // What a chat's next message goes with: the permission mode, and the model and effort
 // level (pick), which the text box shows and lets you pick, and which a message the chat
