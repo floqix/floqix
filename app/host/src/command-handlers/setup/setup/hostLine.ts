@@ -34,7 +34,7 @@ export class HostLine {
 
   // The host's hostname (FLOQIX_NAME), as an address in the line the app takes, or null
   // when it isn't one the app would take.
-  static nameOf(text: string | undefined) {
+  static nameOf(text?: string) {
     const name = text?.trim();
     return name && /^(?!-)[A-Za-z0-9.-]+$/.test(name) && name.toLowerCase() !== 'localhost' ? name : null;
   }
