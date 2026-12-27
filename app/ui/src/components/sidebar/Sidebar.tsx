@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
 import { ResizablePanel } from '@/components/common/resizable-panel/ResizablePanel';
+import type { PanelPage } from '@/lib/panel-pages/panelPage';
+import { PanelPages } from '@/lib/panel-pages/panelPages';
 import { AllProjectsRow } from './components/AllProjectsRow';
 import { HostsRow } from './components/HostsRow';
 import { PerformanceRow } from './components/PerformanceRow';
@@ -9,13 +11,8 @@ import { SettingsRow } from './components/SettingsRow';
 import { SkillsRow } from './components/SkillsRow';
 import { TasksRow } from './components/TasksRow';
 
-// What the panel beside the sidebar shows: the chat of the session you're in, a page
-// that one of the sidebar's rows opened in its place, or a page the Tasks page opened in
-// its own place: a task's page, or the one New task opens to write a task on.
-export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'projects' | 'tasks' | 'task' | 'new-task' | 'hosts';
-
 // The sidebar: its two sections, Sessions, then Projects, and under them the Tasks row
-// (TasksRow), which opens the Tasks page through onOpenPage('tasks'), and is selected
+// (TasksRow), which opens the Tasks page through onOpenPage(PanelPages.TASKS), and is selected
 // while it or a page it opened is open. The All projects row (AllProjectsRow), over it,
 // opens the Projects page in the same way, and the Hosts row (HostsRow), under it, the
 // Hosts page. Those two show only while the feature in development that each belongs to is
@@ -33,7 +30,7 @@ export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'projects' |
 // sidebar's right edge to resize it (see ResizablePanel).
 //
 // Each tab in tabs is a session, in the project with the ID projectId or in none (see
-// SessionList for the rest); selectedId is the one you're in, or null while a page is
+// SessionList for the rest); selectedId is the one you're in, or undefined while a page is
 // open in the chat's place (page), so no session's row is selected then. The sections
 // scroll as one list, with no scrollbar: Windows draws it as a grey bar along the
 // sidebar's edge. It still scrolls with the wheel and the keyboard. The list is only as
@@ -67,8 +64,8 @@ const WIDTH_KEY = 'sidebar-width';
 // none; and what the panel shows, with what opens a page there.
 interface SidebarProps extends ComponentProps<typeof ProjectsSection> {
   onAddTab: (projectId?: number) => void;
-  page: Page;
-  onOpenPage: (page: Exclude<Page, 'chat' | 'task'>) => void;
+  page: PanelPage;
+  onOpenPage: (page: PanelPage) => void;
 }
 
 export function Sidebar({
@@ -121,14 +118,14 @@ export function Sidebar({
           />
         </div>
         <div className="flex shrink-0 flex-col gap-0.5 pt-2">
-          <AllProjectsRow selected={page === 'projects'} onOpen={() => onOpenPage('projects')} />
-          <TasksRow selected={page === 'tasks' || page === 'task' || page === 'new-task'} onOpen={() => onOpenPage('tasks')} />
-          <HostsRow hosts={hosts} selected={page === 'hosts'} onOpen={() => onOpenPage('hosts')} />
+          <AllProjectsRow selected={page === PanelPages.PROJECTS} onOpen={() => onOpenPage(PanelPages.PROJECTS)} />
+          <TasksRow selected={page.onTasks()} onOpen={() => onOpenPage(PanelPages.TASKS)} />
+          <HostsRow hosts={hosts} selected={page === PanelPages.HOSTS} onOpen={() => onOpenPage(PanelPages.HOSTS)} />
         </div>
         <div className="mt-auto flex shrink-0 flex-col pt-2">
-          <SkillsRow selected={page === 'skills'} onOpen={() => onOpenPage('skills')} />
-          <PerformanceRow selected={page === 'performance'} onOpen={() => onOpenPage('performance')} />
-          <SettingsRow selected={page === 'settings'} onOpen={() => onOpenPage('settings')} />
+          <SkillsRow selected={page === PanelPages.SKILLS} onOpen={() => onOpenPage(PanelPages.SKILLS)} />
+          <PerformanceRow selected={page === PanelPages.PERFORMANCE} onOpen={() => onOpenPage(PanelPages.PERFORMANCE)} />
+          <SettingsRow selected={page === PanelPages.SETTINGS} onOpen={() => onOpenPage(PanelPages.SETTINGS)} />
         </div>
       </nav>
     </ResizablePanel>

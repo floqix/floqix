@@ -12,20 +12,20 @@ import type { SlashMenuView } from './interfaces/SlashMenuView';
 // closed until you type. One SlashMenuState is made by useSlashMenuState for the text box
 // that calls it.
 export class SlashMenuState {
-  private static readonly CLOSED: SlashMenuView = { token: undefined, matches: [], picked: undefined, open: false, loading: false };
+  private static readonly CLOSED: SlashMenuView = { matches: [], open: false, loading: false };
 
   private cursor = 0;
   private focused = false;
-  // Where the command starts whose menu Escape closed, or null.
-  private closedAt: number | null = null;
+  // Where the command starts whose menu Escape closed, if it's closed.
+  private closedAt?: number;
   // The command picked for what was typed then (query), by its name.
-  private chosen: { query: string; name: string } | undefined;
+  private chosen?: { query: string; name: string };
   private readonly changes = new ChangeNotifier();
 
   // The state for the text box that calls it, made once for it, which draws the text box
   // again each time it changes.
   static useSlashMenuState(): SlashMenuState {
-    const made = useRef<SlashMenuState | null>(null);
+    const made = useRef<SlashMenuState>(null);
     made.current ??= new SlashMenuState();
     const state = made.current;
     ChangeNotifier.useChanges(state.changes);
@@ -58,7 +58,7 @@ export class SlashMenuState {
 
   // Something was typed, which opens a menu Escape closed.
   typed() {
-    this.closedAt = null;
+    this.closedAt = undefined;
   }
 
   // Picks the command step rows down the menu (view), or up for a negative step, going round
@@ -78,7 +78,7 @@ export class SlashMenuState {
 
   // Closes the menu (view) until something is typed.
   close(view: SlashMenuView) {
-    this.closedAt = view.token?.start ?? null;
+    this.closedAt = view.token?.start;
     this.changes.notify();
   }
 

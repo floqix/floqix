@@ -4,7 +4,7 @@ import { ChangeNotifier } from '@/lib/changeNotifier';
 
 // What a read of the skills left: the skills, undefined until they're read, and whether
 // reading them last failed.
-type Reading = { skills: SessionSkill[] | undefined; failed: boolean };
+type Reading = { skills?: SessionSkill[]; failed: boolean };
 
 // The skills on the Skills page, as the add menu lists them for a chat's session (see
 // AddMenu and SessionSkill): read for the folder the session works in as the chat opens,
@@ -12,18 +12,18 @@ type Reading = { skills: SessionSkill[] | undefined; failed: boolean };
 // SkillLibrary is made by useSkillLibrary for the menu that calls it.
 export class SkillLibrary {
   // What the last read left, and what has the menu drawn again when that changes.
-  private now: Reading = { skills: undefined, failed: false };
+  private now: Reading = { failed: false };
   private readonly changes = new ChangeNotifier();
   // The folder the session works in, which the skills are read for, and whether it's on a
   // host.
-  private folder: string | undefined;
+  private folder?: string;
   private onHost = false;
 
   // The library for the menu that calls it, made once for it, which draws the menu again
   // each time a read changes what it has. It reads the skills for folder as the chat
   // opens, and again whenever folder changes. onHost says whether folder is on a host.
   static useSkillLibrary(onHost: boolean, folder?: string): SkillLibrary {
-    const made = useRef<SkillLibrary | null>(null);
+    const made = useRef<SkillLibrary>(null);
     made.current ??= new SkillLibrary();
     const library = made.current;
     ChangeNotifier.useChanges(library.changes);
@@ -32,7 +32,7 @@ export class SkillLibrary {
   }
 
   // The skills, undefined until they're read.
-  skills(): SessionSkill[] | undefined {
+  skills() {
     return this.now.skills;
   }
 

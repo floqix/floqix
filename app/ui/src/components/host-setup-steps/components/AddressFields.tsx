@@ -1,6 +1,9 @@
 import { useId, type ChangeEvent, type Ref } from 'react';
 import { Check, Spinner } from '@mynaui/icons-react';
-import type { HostLookup } from '@/components/host-setup-steps/lib/waitingWords';
+import { HostFound } from '@/components/host-setup-steps/lib/host-lookup/hostFound';
+import type { HostLookup } from '@/components/host-setup-steps/lib/host-lookup/hostLookup';
+import { StillLooking } from '@/components/host-setup-steps/lib/host-lookup/stillLooking';
+import type { HostSetupView } from '@/components/host-setup-steps/lib/HostSetupView';
 import { FormStyles } from '@/components/common/lib/formStyles';
 import { LoopAnimation } from '@/lib/loopAnimation';
 
@@ -16,8 +19,8 @@ interface AddressFieldsProps {
   ref?: Ref<HTMLInputElement>;
   address: string;
   port: string;
-  problem?: { field: 'address' | 'port'; text: string };
-  lookup: HostLookup | undefined;
+  problem?: HostSetupView['problem'];
+  lookup?: HostLookup;
   connected: boolean;
   onAddressChange: (address: string) => void;
   onPortChange: (port: string) => void;
@@ -52,8 +55,8 @@ export function AddressFields({ ref, address, port, problem, lookup, connected, 
               autoComplete="off"
               spellCheck={false}
               placeholder="Hostname or IP address"
-              aria-invalid={problem?.field === 'address' ? true : undefined}
-              aria-describedby={problem?.field === 'address' ? problemId : undefined}
+              aria-invalid={problem && !problem.onPort ? true : undefined}
+              aria-describedby={problem && !problem.onPort ? problemId : undefined}
               className={`${FormStyles.FIELD_SHAPE} pr-28 pl-3`}
             />
             <span role="status" className="pointer-events-none absolute inset-y-0 right-3 flex items-center gap-1 text-caption text-muted-foreground">
@@ -73,8 +76,8 @@ export function AddressFields({ ref, address, port, problem, lookup, connected, 
             inputMode="numeric"
             autoComplete="off"
             spellCheck={false}
-            aria-invalid={problem?.field === 'port' ? true : undefined}
-            aria-describedby={problem?.field === 'port' ? problemId : undefined}
+            aria-invalid={problem?.onPort ? true : undefined}
+            aria-describedby={problem?.onPort ? problemId : undefined}
             className={FormStyles.FIELD}
           />
         </div>
@@ -92,29 +95,28 @@ export function AddressFields({ ref, address, port, problem, lookup, connected, 
 // spinner while it looks; Found after a green check once the host is reachable; and that
 // there's no answer yet, or that its hostname doesn't resolve.
 interface LookupStatusProps {
-  lookup: HostLookup | undefined;
+  lookup?: HostLookup;
 }
 
 function LookupStatus({ lookup }: LookupStatusProps) {
   const spin = LoopAnimation.useSpin<SVGSVGElement>();
 
-  if (lookup === 'looking') {
+  if (!lookup) return null;
+  if (lookup instanceof StillLooking) {
     return (
       <>
         <Spinner ref={spin} size={14} viewBox="1.2 1.2 21.6 21.6" stroke={1.5} aria-hidden="true" className="shrink-0" />
-        <span className="sr-only">Looking for it</span>
+        <span className="sr-only">{lookup.words()}</span>
       </>
     );
   }
-  if (lookup === 'found') {
+  if (lookup instanceof HostFound) {
     return (
       <>
         <Check size={12} stroke={2} aria-hidden="true" className="shrink-0 text-success" />
-        Found
+        {lookup.words()}
       </>
     );
   }
-  if (lookup === 'no-answer') return 'No answer yet';
-  if (lookup === 'unresolved') return 'Not found';
-  return null;
+  return lookup.words();
 }

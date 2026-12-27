@@ -17,7 +17,7 @@ export class CustomizationsFold {
   // The fold of the page that calls it, made once for it, folded or not as it was left,
   // which draws the page again each time it folds or opens.
   static useCustomizationsFold() {
-    const made = useRef<CustomizationsFold | null>(null);
+    const made = useRef<CustomizationsFold>(null);
     made.current ??= new CustomizationsFold();
     const fold = made.current;
     ChangeNotifier.useChanges(fold.changes);

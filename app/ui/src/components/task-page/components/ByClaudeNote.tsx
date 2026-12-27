@@ -1,7 +1,7 @@
 import type { Tab, TaskAuthor } from '@/lib/bridge';
 
 // Says that a task isn't in your words alone, as Claude created it, or changed what one of
-// yours says (did), and in which session (author), after the word Task over its name on its
+// yours says (did, "created" or "changed"), and in which session (author), after the word Task over its name on its
 // page: "Task created by Claude in Water the beds". The title opens that session's chat
 // (session, onOpenSession), to see what the words came from. Once you've deleted the session,
 // the note gives the title it had then, with nothing to open, and says so in the words of
@@ -11,9 +11,9 @@ import type { Tab, TaskAuthor } from '@/lib/bridge';
 // link as the app's others are. A title too long for the line is truncated, and pointing at it
 // shows it whole.
 interface ByClaudeNoteProps {
-  did: 'created' | 'changed';
+  did: string;
   author: TaskAuthor;
-  session: Tab | undefined;
+  session?: Tab;
   onOpenSession: (id: number) => void;
 }
 

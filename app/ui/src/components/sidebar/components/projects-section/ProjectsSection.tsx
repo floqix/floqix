@@ -5,7 +5,7 @@ import { SectionHeading } from '@/components/sidebar/components/SectionHeading';
 import { SessionList } from '@/components/sidebar/components/session-list/SessionList';
 import { LatestTaskStart } from '@/components/sidebar/lib/latestTaskStart';
 import { SectionFold } from '@/components/sidebar/lib/sectionFold';
-import type { Host, NewHost, NewProject, Project, ProjectFolderSettings, Tab } from '@/lib/bridge';
+import type { Host, NewHost, NewProject, Project, ProjectFolderSettings } from '@/lib/bridge';
 import { HostStatuses } from '@/services/hostStatuses';
 import { NewProjectOpener } from '@/services/newProjectOpener';
 import type { NewProjectStart } from '@/services/NewProjectStart';
@@ -47,11 +47,9 @@ import { ProjectItem } from './components/project-item/ProjectItem';
 // project in it. Should the dialog close without a project, the host's row lights up,
 // with focus on it, as the user asked. The Hosts page opens the same dialog, to add a
 // host or for a project on one (see NewProjectOpener).
-interface ProjectsSectionProps extends Omit<ComponentProps<typeof SessionList>, 'tabs' | 'selectedId'> {
+interface ProjectsSectionProps extends ComponentProps<typeof SessionList> {
   projects: Project[];
   hosts: Host[];
-  tabs: Tab[];
-  selectedId: number | null;
   onAddTab: (projectId: number) => void;
   onAddProject: (project: NewProject) => void;
   onToggleProject: (id: number) => void;
@@ -77,16 +75,16 @@ export function ProjectsSection({
   onRemoveHost,
   ...listProps
 }: ProjectsSectionProps) {
-  const fold = SectionFold.useSectionFold('projects', tabs, selectedId);
+  const fold = SectionFold.useSectionFold(SectionFold.PROJECTS, tabs, selectedId);
   const open = fold.isOpen();
   const [creating, setCreating] = useState(false);
   // Where the New project dialog starts, when it opens from a host's row or the Hosts page.
   const [newProjectStart, setNewProjectStart] = useState<NewProjectStart>({});
   // The host the New project dialog added while it was open, if any.
-  const [addedInDialogId, setAddedInDialogId] = useState<number | null>(null);
+  const [addedInDialogId, setAddedInDialogId] = useState<number>();
   // The host just added, whose row lights up, and that row's button, which the dialog
   // that added it gives focus to as it closes.
-  const [justAddedId, setJustAddedId] = useState<number | null>(null);
+  const [justAddedId, setJustAddedId] = useState<number>();
   const justAddedRow = useRef<HTMLButtonElement>(null);
   const hostStatuses = HostStatuses.useHostStatuses();
   NewProjectOpener.useOnOpen(openNewProject);
@@ -97,7 +95,7 @@ export function ProjectsSection({
 
   function openNewProject(start: NewProjectStart) {
     setNewProjectStart(start);
-    setAddedInDialogId(null);
+    setAddedInDialogId(undefined);
     setCreating(true);
   }
 
@@ -188,7 +186,7 @@ export function ProjectsSection({
                     onRetry={() => hostStatuses.retry(host.id)}
                     onNewProject={() => handleNewProjectOn(host.id)}
                     onRemove={() => onRemoveHost(host.id)}
-                    onGlowEnd={() => setJustAddedId(null)}
+                    onGlowEnd={() => setJustAddedId(undefined)}
                   />
                 )}
                 {hostProjects.map((project) => projectItem(project, host))}
@@ -201,7 +199,8 @@ export function ProjectsSection({
         open={creating}
         hosts={hosts}
         initialHostId={newProjectStart.hostId}
-        initialStep={newProjectStart.addHost ? 'kind' : newProjectStart.localProject ? 'project' : undefined}
+        toAddHost={newProjectStart.addHost}
+        onLocalMachine={newProjectStart.localProject}
         focusOnHostAdded={justAddedRow}
         onOpenChange={handleCreatingChange}
         onCreate={handleCreate}

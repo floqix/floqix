@@ -10,7 +10,7 @@ import type { Host, Project } from '@/lib/bridge';
 // grey, 4px apart, truncated past 40% of the row.
 interface ProjectLabelProps {
   project: Project;
-  host: Host | undefined;
+  host?: Host;
 }
 
 export function ProjectLabel({ project, host }: ProjectLabelProps) {

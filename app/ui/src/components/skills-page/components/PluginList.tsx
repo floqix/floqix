@@ -21,11 +21,11 @@ const NONE = 'No plugins installed yet. Install one with claude plugin install i
 // Its look is the MCP servers tab's: with no list, a faint icon over a grey line, under a
 // hairline; the rows 2px apart, and the folded line 24px under them.
 interface PluginListProps {
-  plugins: Plugin[] | undefined;
+  plugins?: Plugin[];
   builtIn: Plugin[];
-  problem: string | undefined;
+  problem?: string;
   query: string;
-  selectedId: string | undefined;
+  selectedId?: string;
   builtInOpen: boolean;
   onBuiltInOpenChange: (open: boolean) => void;
   onSelect: (plugin: Plugin) => void;

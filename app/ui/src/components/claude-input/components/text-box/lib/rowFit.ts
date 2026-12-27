@@ -1,4 +1,4 @@
-import { useLayoutEffect, type RefObject } from 'react';
+import { useLayoutEffect, type createRef } from 'react';
 
 // Fits the row under the text box's text (see TextBox) into the width it has, however
 // narrow the box and whatever is in the row. The row wraps, so nothing in it is ever drawn
@@ -16,7 +16,7 @@ export class RowFit {
   // loaded. It takes the width from the box's text (text), which is as wide as the row, as
   // the row itself grows taller when it wraps, and a ResizeObserver reports an error when
   // what it calls resizes the element it observes.
-  static useRowFit(row: RefObject<HTMLElement | null>, text: RefObject<HTMLElement | null>) {
+  static useRowFit(row: ReturnType<typeof createRef<HTMLElement>>, text: ReturnType<typeof createRef<HTMLElement>>) {
     useLayoutEffect(() => {
       const fitted = row.current;
       if (!fitted || !text.current) return;

@@ -3,7 +3,7 @@
 // code, written to work as the extension's card does, in the app's dialog, with its
 // colours and text styles.
 
-import type { RefObject } from 'react';
+import type { createRef } from 'react';
 import { AgentDot } from '@/components/claude-input/components/AgentDot';
 import type { MapSession } from '@/components/claude-input/components/agent-map/lib/interfaces/MapSession';
 import { MapText } from '@/components/claude-input/lib/mapText';
@@ -24,7 +24,7 @@ interface SessionCardProps {
   open: boolean;
   session: MapSession;
   subagents: Subagent[];
-  returnFocusTo: RefObject<HTMLElement | null>;
+  returnFocusTo: ReturnType<typeof createRef<HTMLElement>>;
   onBack: () => void;
   onClose: () => void;
 }

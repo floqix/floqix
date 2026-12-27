@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { AriaAttributes, ComponentType } from 'react';
 
 // A permission mode as the button shows it: the name claude's --permission-mode flag
 // takes (value), its name for people (label), its icon, and whether it's a risk
@@ -7,6 +7,6 @@ import type { ComponentType } from 'react';
 export interface PermissionModeOption {
   value: string;
   label: string;
-  icon: ComponentType<{ size?: number; className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+  icon: ComponentType<{ size?: number; className?: string; 'aria-hidden'?: AriaAttributes['aria-hidden'] }>;
   warning?: boolean;
 }

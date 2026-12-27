@@ -49,17 +49,18 @@ export class SpeechModel {
 
   private static readonly TOTAL_BYTES = SpeechModel.FILES.reduce((total, file) => total + file.bytes, 0);
 
-  // The download under way, or null for none, and how the model is without one until it's
-  // there: still to be downloaded, or what came of the last download.
-  private static current: ModelDownload | null = null;
-  private static absent: 'missing' | 'failed' | 'no-space' = 'missing';
+  // The download under way, if there's one, and how the model is without one until it's
+  // there: still to be downloaded ('missing'), or what came of the last download ('failed'
+  // or 'no-space').
+  private static current?: ModelDownload;
+  private static absent: SpeechModelStatus['state'] = 'missing';
 
   // Settles once the last download has ended, which a cancelled one takes a moment to do:
   // the next one waits for it, as both would write the same file.
   private static ended: Promise<void> = Promise.resolve();
 
   // What the page was last told.
-  private static told: SpeechModelStatus | null = null;
+  private static told?: SpeechModelStatus;
 
   // Where it's kept: the app's data folder is known only once main.ts has run.
   static folder() {
@@ -85,7 +86,7 @@ export class SpeechModel {
   // Stops the download under way. The next one starts with the file it had got to.
   static cancelDownload() {
     SpeechModel.current?.cancel();
-    SpeechModel.follow(null);
+    SpeechModel.endDownload();
   }
 
   // Whether all of it is there, as it was downloaded, which takes a few tenths of a second
@@ -107,7 +108,7 @@ export class SpeechModel {
     const error = await download.run().catch((reason: NodeJS.ErrnoException) => reason);
     if (SpeechModel.current !== download) return;
     if (error) console.error("Couldn't download the speech model:", error);
-    SpeechModel.follow(null, error ? SpeechModel.absentAfter(error) : 'missing');
+    SpeechModel.endDownload(error ? SpeechModel.absentAfter(error) : 'missing');
   }
 
   // What a download that ended in error leaves: a full disk says so by this code on every
@@ -116,10 +117,16 @@ export class SpeechModel {
     return error.code === 'ENOSPC' ? 'no-space' : 'failed';
   }
 
-  // Has download be the one under way, or none for null, and absent how the model is
-  // without one.
-  private static follow(download: ModelDownload | null, absent: typeof SpeechModel.absent = 'missing') {
+  // Has download be the one under way.
+  private static follow(download: ModelDownload) {
     SpeechModel.current = download;
+    SpeechModel.absent = 'missing';
+    SpeechModel.tellWindows();
+  }
+
+  // Has no download be under way, and absent how the model is without one.
+  private static endDownload(absent: SpeechModelStatus['state'] = 'missing') {
+    SpeechModel.current = undefined;
     SpeechModel.absent = absent;
     SpeechModel.tellWindows();
   }

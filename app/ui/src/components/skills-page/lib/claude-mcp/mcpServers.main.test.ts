@@ -173,7 +173,7 @@ test("a check where claude isn't installed says so", () => {
   const error: NodeJS.ErrnoException = Object.assign(new Error('spawn claude ENOENT'), { code: 'ENOENT' });
 
   // When
-  const check = McpServers.checked({ kind: 'failed', error });
+  const check = McpServers.checked({ servers: [], settled: false, problem: { kind: 'failed', error } });
 
   // Then
   assert.deepEqual(check, { problem: "Claude Code isn't installed, so Floqix can't ask it for its MCP servers." });
@@ -181,7 +181,7 @@ test("a check where claude isn't installed says so", () => {
 
 test('a check where claude ends before it says gives what it said on stderr', () => {
   // Given
-  const answer = { kind: 'ended' as const, code: 1, stderr: 'Invalid API key\n', failure: undefined };
+  const answer = { servers: [], settled: false, problem: { kind: 'ended' as const, code: 1, stderr: 'Invalid API key\n', failure: undefined } };
 
   // When
   const check = McpServers.checked(answer);
@@ -192,7 +192,7 @@ test('a check where claude ends before it says gives what it said on stderr', ()
 
 test('a check where claude never answers says it ran out of time', () => {
   // Given
-  const answer = { kind: 'late' as const };
+  const answer = { servers: [], settled: false, problem: { kind: 'late' as const } };
 
   // When
   const check = McpServers.checked(answer);

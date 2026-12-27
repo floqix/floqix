@@ -1,3 +1,4 @@
+import type { RefCallback } from 'react';
 import { Layout } from '@mynaui/icons-react';
 import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
@@ -26,11 +27,11 @@ import { PreviewFrame } from './PreviewFrame';
 // button.
 interface PreviewCardProps {
   preview: PreviewArtifact & { reportedAt: number; editedAt?: number };
-  folder: string | undefined;
+  folder?: string;
   host?: Host;
   shown: boolean;
   arrived: boolean;
-  openerRef: (opener: HTMLButtonElement | null) => void;
+  openerRef: RefCallback<HTMLButtonElement>;
   onOpen: () => void;
 }
 

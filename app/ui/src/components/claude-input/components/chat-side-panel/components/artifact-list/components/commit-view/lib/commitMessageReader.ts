@@ -7,16 +7,16 @@ import { ChangeNotifier } from '@/lib/changeNotifier';
 // made by useCommitMessageReader, which draws the view again as each comes. A commit's
 // message never changes, so each is read once, the first time the view shows its commit.
 export class CommitMessageReader {
-  // What was read of each commit, by its hash, and the answer to come for each being read
-  // now, undefined if reading it fails.
+  // What was read of each commit, by its hash, and, for each being read now, what settles
+  // once git has answered or reading it has failed.
   private readonly results = new Map<string, CommitMessageResult>();
-  private readonly reading = new Map<string, Promise<CommitMessageResult | undefined>>();
+  private readonly reading = new Map<string, Promise<void>>();
   private readonly changes = new ChangeNotifier();
 
   // The reader of the view that calls it, made once for it, which draws the view again as
   // each message comes.
   static useCommitMessageReader() {
-    const made = useRef<CommitMessageReader | null>(null);
+    const made = useRef<CommitMessageReader>(null);
     made.current ??= new CommitMessageReader();
     const reader = made.current;
     ChangeNotifier.useChanges(reader.changes);
@@ -31,7 +31,8 @@ export class CommitMessageReader {
   // What was read of the commit whose hash is sha, once git has answered, or undefined
   // when it isn't being read, or reading it failed.
   async onceRead(sha: string) {
-    return this.results.get(sha) ?? (await this.reading.get(sha));
+    await this.reading.get(sha);
+    return this.results.get(sha);
   }
 
   // Asks the main process for the whole message of the commit (request), unless it's read
@@ -43,17 +44,16 @@ export class CommitMessageReader {
       .commitMessage(request)
       .then(
         (result) => this.take(sha, result),
-        () => undefined,
+        () => {},
       )
       .finally(() => this.reading.delete(sha));
     this.reading.set(sha, answer);
   }
 
-  // Takes in what the main process read of the commit whose hash is sha (result), draws
-  // the view again, and gives it back.
+  // Takes in what the main process read of the commit whose hash is sha (result), and
+  // draws the view again.
   private take(sha: string, result: CommitMessageResult) {
     this.results.set(sha, result);
     this.changes.notify();
-    return result;
   }
 }
