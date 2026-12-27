@@ -1,11 +1,11 @@
 import { memo, type MouseEvent } from 'react';
 import { ArrivalGlow } from '@/components/common/ArrivalGlow';
-import type { BusEventListing } from '@/lib/bridge';
+import type { BusEventSummary } from '@/lib/interfaces/BusEventSummary';
 import { EventTime } from '../../../lib/eventTime';
 import { EventDate } from './EventDate';
 import { EventStatus } from './EventStatus';
 
-// An event's row in the table (see BusEventListing): its type, its status, and when it was received
+// An event's row in the table (see BusEventSummary): its type, its status, and when it was received
 // and removed. Its button is its type, whose hit target is the whole row, and which opens the
 // event's metadata in the panel beside the table, or closes it while it's open (open); onToggle
 // gets the event's ID and its row. The row lights up as the event comes in.
@@ -16,7 +16,7 @@ import { EventStatus } from './EventStatus';
 // it, tinted 4% as you point at it and 7% while it's open. In a narrow table, its type and its
 // status share the first line, and its dates follow on the next, or on one each, under the type's
 // first letter.
-interface EventRowProps extends Omit<BusEventListing, 'metadata'> {
+interface EventRowProps extends BusEventSummary {
   open: boolean;
   onToggle: (id: string, row: Element) => void;
 }

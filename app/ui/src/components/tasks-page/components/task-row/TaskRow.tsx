@@ -6,6 +6,7 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { ItemReorder } from '@/components/common/lib/itemReorder';
 import { ReorderGrip } from '@/components/common/reorder-list/ReorderList';
 import type { Project, Tab, Task } from '@/lib/bridge';
+import type { TaskContents } from '@/lib/interfaces/TaskContents';
 import { ConcurrencyLimitWords } from '@/lib/concurrencyLimitWords';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { TaskFields } from '@/lib/taskFields';
@@ -69,7 +70,7 @@ interface TaskRowProps {
   onSelectRange: (id: number) => void;
   onOpen: (id: number) => void;
   onOpenSession: (id: number) => void;
-  onChange: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
+  onChange: (ids: number[], changes: Partial<TaskContents>) => void;
   onDelete: (ids: number[]) => void;
 }
 

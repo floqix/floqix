@@ -1,17 +1,21 @@
-import type { ComponentProps } from 'react';
 import { RadioGroup } from 'radix-ui';
 
 // A radio button, one of the choices in a Radix RadioGroup.Root, such as each copy of a
-// skill in the Add skills dialog. It takes what Radix's RadioGroup.Item takes, such as
-// value, disabled and aria-label; wrapped in a label, a click anywhere on the label
-// picks it.
+// skill in the Add skills dialog. It takes its value, disabled and aria-label, which it hands
+// Radix's RadioGroup.Item; wrapped in a label, a click anywhere on the label picks it.
 //
 // Its look: the Checkbox's, round: a 16px circle with a faint 4% edge and a fill as near
 // as the palette has to 4% at 90%, that turns near-black with a 6px near-white dot when
 // picked, its colours easing over 150ms. Pointing at it darkens its edge while it's
 // enabled; keyboard focus shows the app's grey outline 2px out. While disabled it fades
 // to 60%.
-export function RadioItem(props: Omit<ComponentProps<typeof RadioGroup.Item>, 'className' | 'style'>) {
+interface RadioItemProps {
+  value: string;
+  disabled?: boolean;
+  'aria-label'?: string;
+}
+
+export function RadioItem(props: RadioItemProps) {
   return (
     <RadioGroup.Item
       {...props}
