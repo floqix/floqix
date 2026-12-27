@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { BookOpen, Check, ChevronLeft, CornerDownLeft, Search } from '@mynaui/icons-react';
 import type { SessionSkill } from '@/lib/bridge';
-import { SearchSkills, type SkillListEntry } from './lib/searchSkills';
+import { SearchSkills } from './lib/searchSkills';
+import { SkillListHeading } from './lib/skillListHeading';
+import { SkillListSkill } from './lib/skillListSkill';
 
 // n skills, as "1 skill" or "120 skills".
 function skillCount(n: number) {
@@ -28,7 +30,7 @@ const INSTALL_WORDS = { on: 'Install', off: 'Uninstall', picked: 'Installed' };
 // the return key's icon. The list is 300px tall at most and scrolls. The groups are
 // headed as the add menu heads its rows, in 10px widely spaced faint grey.
 interface SkillListProps {
-  library: SessionSkill[] | undefined;
+  library?: SessionSkill[];
   failed: boolean;
   installed: string[];
   recent: string[];
@@ -47,7 +49,7 @@ export function SkillList({ library, failed, installed, recent, onToggle, onBack
   // The rows for what's typed, with the session's and the recent skills as they were
   // when the list opened (see SearchSkills.entries).
   const entries = SearchSkills.entries(library ?? [], query, installedAtOpen, recentAtOpen);
-  const pickable = entries.filter((entry) => entry.kind === 'skill' && !entry.skill.always);
+  const pickable = entries.filter((entry): entry is SkillListSkill => entry instanceof SkillListSkill && entry.isPickable());
   const active = pickable.find((entry) => entry.key === activeKey) ?? pickable[0];
   const optionId = (key: string) => `${listId}-${entries.findIndex((entry) => entry.key === key)}`;
 
@@ -71,7 +73,7 @@ export function SkillList({ library, failed, installed, recent, onToggle, onBack
       move(event.key === 'ArrowDown' ? 1 : -1);
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      if (active?.kind === 'skill') onToggle(active.skill);
+      if (active) onToggle(active.skill);
     } else if (event.key === 'Escape') {
       event.preventDefault();
       if (query) setQuery('');
@@ -84,8 +86,7 @@ export function SkillList({ library, failed, installed, recent, onToggle, onBack
     setActiveKey(undefined);
   }
 
-  function handlePick(entry: SkillListEntry) {
-    if (entry.kind !== 'skill') return;
+  function handlePick(entry: SkillListSkill) {
     setActiveKey(entry.key);
     onToggle(entry.skill);
     inputRef.current?.focus();
@@ -152,23 +153,25 @@ export function SkillList({ library, failed, installed, recent, onToggle, onBack
           className="flex max-h-[300px] scroll-py-2 flex-col overflow-y-auto overscroll-contain [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]"
         >
           {entries.map((entry) =>
-            entry.kind === 'heading' ? (
+            entry instanceof SkillListHeading ? (
               <li key={entry.key} role="presentation" className="shrink-0 px-2 pt-2 pb-1 text-micro-wide text-passive first:pt-1">
                 {entry.label}
               </li>
             ) : (
-              <SkillOption
-                key={entry.key}
-                id={optionId(entry.key)}
-                skill={entry.skill}
-                installed={installed.includes(entry.skill.path)}
-                words={INSTALL_WORDS}
-                active={entry.key === active?.key}
-                onPick={() => handlePick(entry)}
-                onPoint={() => {
-                  if (!entry.skill.always) setActiveKey(entry.key);
-                }}
-              />
+              entry instanceof SkillListSkill && (
+                <SkillOption
+                  key={entry.key}
+                  id={optionId(entry.key)}
+                  skill={entry.skill}
+                  installed={installed.includes(entry.skill.path)}
+                  words={INSTALL_WORDS}
+                  active={entry.key === active?.key}
+                  onPick={() => handlePick(entry)}
+                  onPoint={() => {
+                    if (!entry.skill.always) setActiveKey(entry.key);
+                  }}
+                />
+              )
             ),
           )}
         </ul>

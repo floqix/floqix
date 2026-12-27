@@ -8,7 +8,7 @@ import { useEffect, useRef } from 'react';
 export class SelectedRowInView {
   // A ref for the list, whose selected row, when it's in the list, is scrolled into view
   // as the list shows and each time the session selected (selectedId) changes.
-  static useSelectedRowInView<T extends HTMLElement>(selectedId: number | null) {
+  static useSelectedRowInView<T extends HTMLElement>(selectedId?: number) {
     const listRef = useRef<T>(null);
 
     useEffect(() => {

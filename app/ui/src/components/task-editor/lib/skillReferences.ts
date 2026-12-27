@@ -27,14 +27,15 @@ export class SkillReferences {
   }
 
   // What a card says of the skill named name, which a chip holds, against skills: the
-  // skill, a typo of one, or neither, whatever the name looks like, as a chip was a skill.
-  static of(name: string, skills: SlashCommand[]): Pick<SkillReference, 'status' | 'skill' | 'suggestion'> | undefined {
+  // skill, a typo of one, or neither, whatever the name looks like, as a chip was a skill
+  // (see SkillMatch).
+  static of(name: string, skills: SlashCommand[]) {
     const lower = name.toLowerCase();
     const skill = skills.find((each) => each.name.toLowerCase() === lower);
-    if (skill) return { status: 'skill', skill };
+    if (skill) return { skill };
     const suggestion = SkillReferences.closest(lower, skills);
-    if (suggestion) return { status: 'typo', suggestion };
-    return SkillReferences.SKILL_LIKE.test(name) ? { status: 'unknown' } : undefined;
+    if (suggestion) return { suggestion };
+    return SkillReferences.SKILL_LIKE.test(name) ? {} : undefined;
   }
 
   private static closest(name: string, skills: SlashCommand[]) {

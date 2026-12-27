@@ -1,8 +1,8 @@
 import { Copy, ExternalLink, Github, Link } from '@mynaui/icons-react';
-import type { ContextMenu, DropdownMenu } from 'radix-ui';
 import { MenuStyles } from '@/components/common/lib/menuStyles';
 import { CommitPageNote } from '@/components/claude-input/components/chat-side-panel/components/artifact-list/lib/commitPageNote';
 import type { CommitPage } from '@/lib/bridge';
+import type { CommitMenuParts } from '@/components/claude-input/components/chat-side-panel/components/artifact-list/components/commit-row/lib/CommitMenuParts';
 
 // The rows of the menu of a commit's line in the chat's side panel (see CommitRow), in
 // either kind of menu it opens in (menu), the ⋮'s or a right-click's: Open on GitHub, which
@@ -17,9 +17,9 @@ import type { CommitPage } from '@/lib/bridge';
 // 13px words, the disabled rows in light grey, and the note in 11px light grey on snug
 // lines, as it may wrap, lined up with the words.
 interface CommitMenuItemsProps {
-  menu: typeof ContextMenu | typeof DropdownMenu;
+  menu: CommitMenuParts;
   sha: string;
-  page: CommitPage | undefined;
+  page?: CommitPage;
   host?: string;
 }
 

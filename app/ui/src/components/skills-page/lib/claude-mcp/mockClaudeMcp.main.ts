@@ -15,7 +15,7 @@
 import type { McpServer, McpServerChange } from '../../../../lib/bridge.ts';
 import { ClaudeMcp } from './claudeMcp.main.ts';
 import type { ClaudeMcpServer } from '../../../../lib/claude-client/interfaces/ClaudeMcpServer.main.ts';
-import type { McpStatusAnswer } from './mcpStatusCheck.main.ts';
+import type { McpStatusAnswer } from './McpStatusAnswer.main.ts';
 
 export class MockClaudeMcp extends ClaudeMcp {
   // The mock's servers, as claude reports each.
@@ -71,7 +71,7 @@ export class MockClaudeMcp extends ClaudeMcp {
   // servers but those removed.
   protected async ask(): Promise<McpStatusAnswer> {
     const servers = MockClaudeMcp.SERVERS.filter((server) => !this.gone.has(server.name) && !this.blocked.has(server.name));
-    return { kind: 'answered', settled: true, servers };
+    return { settled: true, servers };
   }
 
   protected blockedNames() {

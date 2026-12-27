@@ -1,10 +1,9 @@
 // How the + menu's list of skills (SkillList) orders them, and finds the ones you type.
 // Its tests run it in Node, which finds our files by their paths, with .ts.
 import type { SessionSkill } from '../../../../../../../../../lib/bridge.ts';
-
-// What the list shows: a group's heading, or a skill (key tells the same skill apart in
-// two groups, such as Recently used and All skills).
-export type SkillListEntry = { kind: 'heading'; key: string; label: string } | { kind: 'skill'; key: string; skill: SessionSkill };
+import type { SkillListEntry } from './skillListEntry.ts';
+import { SkillListHeading } from './skillListHeading.ts';
+import { SkillListSkill } from './skillListSkill.ts';
 
 export class SearchSkills {
   // How many skills used lately the list shows.
@@ -18,7 +17,7 @@ export class SearchSkills {
   // Z; and last the ones Claude has in the session anyway, your personal skills and the
   // project's own. Each group but the search's comes under its heading.
   static entries(library: SessionSkill[], query: string, installedAtOpen: string[], recentAtOpen: string[]): SkillListEntry[] {
-    if (query.trim()) return SearchSkills.search(library, query).map((skill) => ({ kind: 'skill', key: `found:${skill.path}`, skill }));
+    if (query.trim()) return SearchSkills.search(library, query).map((skill) => new SkillListSkill(`found:${skill.path}`, skill));
     const installable = library.filter((skill) => !skill.always);
     const pick = (paths: string[]) => paths.flatMap((path) => installable.filter((skill) => skill.path === path));
     return [
@@ -52,8 +51,7 @@ export class SearchSkills {
   // has none.
   private static group(label: string, skills: SessionSkill[]): SkillListEntry[] {
     if (skills.length === 0) return [];
-    const heading: SkillListEntry = { kind: 'heading', key: `heading:${label}`, label };
-    return [heading, ...skills.map((skill): SkillListEntry => ({ kind: 'skill', key: `${label}:${skill.path}`, skill }))];
+    return [new SkillListHeading(`heading:${label}`, label), ...skills.map((skill) => new SkillListSkill(`${label}:${skill.path}`, skill))];
   }
 
   // How well a skill matches what was typed (query, in lower case and trimmed): lower is
@@ -63,7 +61,7 @@ export class SearchSkills {
   // start of a part (after a -, _, : or .), then one with it anywhere; then a skill whose
   // description has every word typed. Spaces typed count as hyphens in a name, so "pdf
   // forms" finds pdf-forms.
-  private static score(skill: SessionSkill, query: string): number | undefined {
+  private static score(skill: SessionSkill, query: string) {
     const name = skill.name.toLowerCase();
     const typed = query.replace(/\s+/g, '-');
     if (name === typed) return 0;

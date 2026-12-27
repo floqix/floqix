@@ -6,10 +6,6 @@ import { GoBackDialog } from './components/GoBackDialog';
 import { ReleaseNotesDialog } from './components/ReleaseNotesDialog';
 import { VersionRow } from './components/VersionRow';
 
-// The dialog open over the list: what's in a release, or the question before going back
-// to one.
-type OpenDialog = 'notes' | 'go-back' | null;
-
 // The Updates tab's list of recent versions (releases), newest first, to go back to an
 // earlier one when a newer one has a problem: as the user asked, GitHub's latest release
 // and the releases before it from the last two weeks, or the two before it, whichever
@@ -31,30 +27,38 @@ type OpenDialog = 'notes' | 'go-back' | null;
 interface RecentVersionsProps {
   releases: AppRelease[];
   running: string;
-  installing: string | null;
+  installing?: string;
 }
 
 export function RecentVersions({ releases, running, installing }: RecentVersionsProps) {
   const [skipped, setSkipped] = useState(DismissedUpdate.version);
-  const [picked, setPicked] = useState<AppRelease | null>(null);
-  const [open, setOpen] = useState<OpenDialog>(null);
+  const [picked, setPicked] = useState<AppRelease>();
+  // The dialog open over the list, if any: what's in a release (notesOpen), or the question
+  // before going back to one (goBackOpen).
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [goBackOpen, setGoBackOpen] = useState(false);
 
   function showNotes(release: AppRelease) {
     setPicked(release);
-    setOpen('notes');
+    setNotesOpen(true);
+    setGoBackOpen(false);
   }
 
   function askToGoBack(release: AppRelease) {
     setPicked(release);
-    setOpen('go-back');
+    setNotesOpen(false);
+    setGoBackOpen(true);
   }
 
   function askToGoBackFromNotes() {
-    setOpen('go-back');
+    setNotesOpen(false);
+    setGoBackOpen(true);
   }
 
   function closeIfClosing(next: boolean) {
-    if (!next) setOpen(null);
+    if (next) return;
+    setNotesOpen(false);
+    setGoBackOpen(false);
   }
 
   function skipRunning() {
@@ -79,7 +83,7 @@ export function RecentVersions({ releases, running, installing }: RecentVersions
             mine={VersionNumbers.isSame(release.version, running)}
             skipped={skipped !== null && VersionNumbers.isSame(release.version, skipped)}
             older={VersionNumbers.isNewer(running, release.version)}
-            installing={installing !== null && VersionNumbers.isSame(release.version, installing)}
+            installing={installing !== undefined && VersionNumbers.isSame(release.version, installing)}
             onNotes={showNotes}
             onGoBack={askToGoBack}
           />
@@ -98,16 +102,16 @@ export function RecentVersions({ releases, running, installing }: RecentVersions
       {picked && (
         <>
           <ReleaseNotesDialog
-            open={open === 'notes'}
+            open={notesOpen}
             onOpenChange={closeIfClosing}
             release={picked}
             mine={VersionNumbers.isSame(picked.version, running)}
             older={VersionNumbers.isNewer(running, picked.version)}
-            installing={installing !== null && VersionNumbers.isSame(picked.version, installing)}
+            installing={installing !== undefined && VersionNumbers.isSame(picked.version, installing)}
             onGoBack={askToGoBackFromNotes}
           />
           <GoBackDialog
-            open={open === 'go-back'}
+            open={goBackOpen}
             onOpenChange={closeIfClosing}
             release={picked}
             running={running}

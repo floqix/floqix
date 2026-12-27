@@ -8,6 +8,7 @@ import { UpdateBanner } from '@/components/update-banner/UpdateBanner';
 import { UsageLimitBanner } from '@/components/usage-limit-banner/UsageLimitBanner';
 import { WindowTitlebar } from '@/components/window-titlebar/WindowTitlebar';
 import type { SavedSessions } from '@/lib/bridge';
+import { PanelPages } from '@/lib/panel-pages/panelPages';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 
 // The app's main page, which only lays out its parts: the sidebar of tabs (Sidebar), and
@@ -20,7 +21,7 @@ import { PagePerformance } from '@/services/page-performance/pagePerformance';
 // and banner open Settings' Usage tab. React's Profiler times the sidebar for the
 // Performance page (see recordRender), as the panel times its chats and pages.
 interface MainPageProps {
-  saved: SavedSessions | undefined;
+  saved?: SavedSessions;
 }
 
 export function MainPage({ saved }: MainPageProps) {
@@ -72,7 +73,7 @@ export function MainPage({ saved }: MainPageProps) {
           projects={sessions.projects}
           hosts={sessions.hosts}
           sessionOf={sessions.sessionOf}
-          onNewTask={() => sessions.openPage('new-task')}
+          onNewTask={() => sessions.openPage(PanelPages.NEW_TASK)}
           onChangeTaskDraft={sessions.changeTaskDraft}
           onDiscardTaskDraft={sessions.discardTaskDraft}
           onCreateTask={sessions.createTask}
@@ -82,11 +83,11 @@ export function MainPage({ saved }: MainPageProps) {
           onChangeTasks={sessions.changeTasks}
           onMoveTask={sessions.moveTask}
           onDeleteTasks={sessions.deleteTasks}
-          onOpenTasks={() => sessions.openPage('tasks')}
+          onOpenTasks={() => sessions.openPage(PanelPages.TASKS)}
           onOpenTab={sessions.selectTab}
           openHostId={sessions.openHostId}
           onOpenHost={sessions.openHost}
-          onOpenHosts={() => sessions.openPage('hosts')}
+          onOpenHosts={() => sessions.openPage(PanelPages.HOSTS)}
           onReconnectHost={sessions.reconnectHost}
           onRemoveHost={sessions.removeHost}
           onAddTab={sessions.addTab}
@@ -112,7 +113,7 @@ export function MainPage({ saved }: MainPageProps) {
           onTabPermission={sessions.notifyTabPermission}
           onTabAskingChange={sessions.updateAsking}
           onForkTab={sessions.forkTab}
-          onOpenSkills={() => sessions.openPage('skills')}
+          onOpenSkills={() => sessions.openPage(PanelPages.SKILLS)}
           onOpenUsage={() => sessions.openSettings('usage')}
           onOpenSettings={sessions.openSettings}
           banner={

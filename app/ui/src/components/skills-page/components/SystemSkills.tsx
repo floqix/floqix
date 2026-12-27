@@ -26,7 +26,7 @@ const WHAT = 'They come with Floqix, and Claude has them in every session.';
 interface SystemSkillsProps {
   skills: Skill[];
   open: boolean;
-  selectedPath: string | undefined;
+  selectedPath?: string;
   onOpenChange: (open: boolean) => void;
   onSelect: (path: string) => void;
 }

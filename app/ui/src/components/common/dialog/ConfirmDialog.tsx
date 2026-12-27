@@ -1,4 +1,4 @@
-import { useRef, type ReactNode, type RefObject } from 'react';
+import { useRef, type createRef, type ReactNode } from 'react';
 import { Dialog, DialogClose, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 
 // A confirmation dialog, which asks before something can't be undone, such as deleting a
@@ -27,12 +27,12 @@ interface ConfirmDialogProps {
   description?: ReactNode;
   confirmLabel: ReactNode;
   onConfirm: () => void;
-  returnFocusTo?: RefObject<HTMLElement | null>;
+  returnFocusTo?: ReturnType<typeof createRef<HTMLElement>>;
   children?: ReactNode;
   busy?: boolean;
   busyLabel?: string;
   confirmDisabled?: boolean;
-  error?: string | null;
+  error?: string;
 }
 
 export function ConfirmDialog({

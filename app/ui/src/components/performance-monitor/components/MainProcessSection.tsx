@@ -1,6 +1,8 @@
 import { CardSection } from '@/components/common/CardSection';
 import { MonitorRow } from '@/components/performance-monitor/components/MonitorRow';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
+import { ColumnWidth72 } from '@/components/performance-monitor/lib/column-width/columnWidth72';
+import { ColumnWidth96 } from '@/components/performance-monitor/lib/column-width/columnWidth96';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
 import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
 import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
@@ -24,10 +26,10 @@ const COLUMNS: MonitorColumn<ChannelRow>[] = [
       </>
     ),
   },
-  { header: 'Per second', width: 96, cell: (row) => formatRate(row.perSecond) },
-  { header: 'Total', width: 72, cell: (row) => FigureFormat.count(row.count) },
-  { header: 'Busy', width: 72, cell: (row) => <span className="font-medium">{FigureFormat.ms(row.busyMs)}</span> },
-  { header: 'To answer', width: 96, cell: (row) => (row.direction === 'request' ? FigureFormat.ms(row.answerMs) : '—') },
+  { header: 'Per second', width: new ColumnWidth96(), cell: (row) => formatRate(row.perSecond) },
+  { header: 'Total', width: new ColumnWidth72(), cell: (row) => FigureFormat.count(row.count) },
+  { header: 'Busy', width: new ColumnWidth72(), cell: (row) => <span className="font-medium">{FigureFormat.ms(row.busyMs)}</span> },
+  { header: 'To answer', width: new ColumnWidth96(), cell: (row) => (row.direction === 'request' ? FigureFormat.ms(row.answerMs) : '—') },
 ];
 
 // The Main process section of the Performance page: the process that runs Node, which
@@ -39,7 +41,7 @@ const COLUMNS: MonitorColumn<ChannelRow>[] = [
 // and until it answered, the busiest first.
 interface MainProcessSectionProps {
   latest: PerformanceReading;
-  previous: PerformanceReading | undefined;
+  previous?: PerformanceReading;
   trafficStart: ChannelTraffic[];
 }
 
@@ -60,7 +62,7 @@ export function MainProcessSection({ latest, previous, trafficStart }: MainProce
             ? `How late it ran its work over the last ${Math.round(seconds) || 2} s, at the 99th percentile. At worst ${FigureFormat.ms(delay.max)}.`
             : 'How late it ran its work. Measuring…'
         }
-        tone={delay ? MonitorTones.eventLoopDelay(delay.p99) : 'normal'}
+        tone={delay ? MonitorTones.eventLoopDelay(delay.p99) : MonitorTones.NORMAL}
       >
         {delay ? FigureFormat.ms(delay.p99) : '—'}
       </MonitorRow>

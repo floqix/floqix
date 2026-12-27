@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { Spinner } from '@mynaui/icons-react';
-import { RadioGroup } from 'radix-ui';
+import { RadioGroup, type Checkbox as RadixCheckbox } from 'radix-ui';
 import { Checkbox } from '@/components/common/Checkbox';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { Dialog, DialogClose, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
@@ -9,7 +9,7 @@ import { PageButtons } from '@/components/common/lib/pageButtons';
 import type { FoundSkill, Skill, SkillSearch } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
 import { FolderSearch } from './lib/folderSearch';
-import { FoundSkills, type FoundGroup, type Holdback } from './lib/foundSkills';
+import { FoundSkills, type FoundGroup } from './lib/foundSkills';
 
 // n of something, such as "1 skill" or "4 copies".
 function count(n: number, one: string, many = `${one}s`) {
@@ -24,12 +24,6 @@ function leftOut({ leftOutForOtherTools: otherTools, leftOutAsTests: tests }: Sk
   if (tests > 0) return `, leaving out ${count(tests, 'skill folder')} in tests`;
   return '';
 }
-
-// What a row says holds its skill back (see Holdback).
-const NOTES: Record<Exclude<Holdback, undefined>, string> = {
-  'in-list': 'In your list',
-  'same-name': 'Same name as one in your list',
-};
 
 // The dialog that adds skills from a folder, while open is set: first it searches the
 // folder picked (folder) and says so, then lists the skills found in it, one row for
@@ -64,11 +58,11 @@ export function AddSkillsDialog({ open, folder, added, onClose, onAdd, onChooseA
   const { search, failed } = FolderSearch.useFolderSearch(folder);
   // The skills checked, by name, once you've changed any; until then, the ones that
   // nothing holds back.
-  const [picked, setPicked] = useState<Set<string> | undefined>(undefined);
+  const [picked, setPicked] = useState<Set<string>>();
   // The copy picked for each skill whose copy you've changed, by name, and the skill
   // whose copies are open.
   const [copies, setCopies] = useState<ReadonlyMap<string, string>>(() => new Map());
-  const [openCopies, setOpenCopies] = useState<string | null>(null);
+  const [openCopies, setOpenCopies] = useState<string>();
   const spin = LoopAnimation.useSpin<SVGSVGElement>();
 
   const found = new FoundSkills(search?.skills ?? [], added, copies, picked);
@@ -84,7 +78,7 @@ export function AddSkillsDialog({ open, folder, added, onClose, onAdd, onChooseA
   }
 
   function handleCopiesOpen(name: string, on: boolean) {
-    setOpenCopies(on ? name : null);
+    setOpenCopies(on ? name : undefined);
   }
 
   function handleChooseCopy(name: string, path: string) {
@@ -203,12 +197,12 @@ interface FoundRowProps {
 }
 
 function FoundRow({ group, chosen, checked, open, onCheckedChange, onOpenChange, onChoose }: FoundRowProps) {
-  const inList = group.holdback === 'in-list';
+  const inList = group.holdback.keepsOut();
   const many = group.copies.length > 1 && !inList;
   const where = FoundSkills.folderOf(chosen);
   const copiesId = useId();
 
-  function handleCheckedChange(next: boolean | 'indeterminate') {
+  function handleCheckedChange(next: RadixCheckbox.CheckedState) {
     onCheckedChange(next === true);
   }
 
@@ -241,7 +235,7 @@ function FoundRow({ group, chosen, checked, open, onCheckedChange, onOpenChange,
             {chosen.description && <span className="block truncate text-small text-muted-foreground">{chosen.description}</span>}
           </span>
         </label>
-        {group.holdback && <span className="shrink-0 text-small text-muted-foreground">{NOTES[group.holdback]}</span>}
+        {group.holdback.note && <span className="shrink-0 text-small text-muted-foreground">{group.holdback.note}</span>}
         {many && (
           <button type="button" aria-expanded={open} aria-controls={copiesId} onClick={handleCopiesClick} className={PageButtons.QUIET_SM}>
             <CollapseChevron open={open} animated />

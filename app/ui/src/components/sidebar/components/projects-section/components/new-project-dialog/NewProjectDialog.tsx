@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type createRef } from 'react';
 import { flushSync } from 'react-dom';
 import { Dialog, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import { FormStyles } from '@/components/common/lib/formStyles';
@@ -6,9 +6,11 @@ import { ProjectFolderField } from '@/components/project-folder-field/ProjectFol
 import { ProjectFolders } from '@/components/project-folder-field/lib/projectFolders';
 import { ProjectAdvancedSection } from '@/components/project-advanced-section/ProjectAdvancedSection';
 import { LimitDraft } from '@/components/project-advanced-section/lib/limitDraft';
-import type { Host, HostKind, NewHost, NewProject } from '@/lib/bridge';
+import type { Host, NewHost, NewProject } from '@/lib/bridge';
 import { AddHostStep } from './components/AddHostStep';
 import { HostKindList } from './components/host-kind-list/HostKindList';
+import type { NewProjectStep } from './lib/new-project-steps/newProjectStep';
+import { NewProjectSteps } from './lib/new-project-steps/newProjectSteps';
 import { MachineList } from './components/MachineList';
 import type { Problems } from './lib/Problems';
 
@@ -26,13 +28,6 @@ function folderName(folder: string) {
 const STEP = 'flex min-h-0 flex-col';
 const STEP_FADING_IN = 'flex min-h-0 flex-col animate-in fade-in-0 duration-150 motion-reduce:animate-none';
 
-// Where the dialog is: where the project's sessions run (machine), which kind of host to
-// add for them (kind), adding a host of that kind (container or ssh-host), or the project's
-// name and its folder (project).
-type Step = 'machine' | 'kind' | HostKind | 'project';
-
-// The kinds of host it can add.
-const HOST_KINDS: readonly HostKind[] = ['container', 'ssh-host'];
 
 // The dialog the Projects heading's + opens, while open is set, to add a project, in steps,
 // as the user picked in design reviews. It starts with where the project's sessions run
@@ -40,9 +35,10 @@ const HOST_KINDS: readonly HostKind[] = ['container', 'ssh-host'];
 // asks which kind to add (HostKindList), a container or an SSH host, either of which goes
 // straight on to setting it up at the address you give, as the user asked (AddHostStep). Once
 // that has reached the host and added it, it's picked, and the step goes on to the project
-// there. Picking a machine goes on to the project's name and the folder it's in. It opens on the name on the host whose ID is initialHostId when it opens
-// from that host's row. As the Hosts page opens it, it starts on which kind of host to add,
-// or on the local machine's project (initialStep), with no step before it to go back to.
+// there. Picking a machine goes on to the project's name and the folder it's in. It opens on
+// the name on the host whose ID is initialHostId when it opens from that host's row. As the
+// Hosts page opens it, it starts on which kind of host to add, or on the local machine's
+// project (toAddHost, onLocalMachine), with no step before it to go back to.
 //
 // The folder is its Folder field (ProjectFolderField), as Project settings has it: on the
 // local machine, typed in or picked with Browse…, which, while the name is empty, names the
@@ -82,21 +78,22 @@ interface NewProjectDialogProps {
   open: boolean;
   hosts: Host[];
   initialHostId?: number;
-  initialStep?: 'kind' | 'project';
-  focusOnHostAdded?: RefObject<HTMLElement | null>;
+  toAddHost?: boolean;
+  onLocalMachine?: boolean;
+  focusOnHostAdded?: ReturnType<typeof createRef<HTMLElement>>;
   onOpenChange: (open: boolean) => void;
   onCreate: (project: NewProject) => void;
   onAddHost: (host: NewHost) => Host;
 }
 
-export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focusOnHostAdded, onOpenChange, onCreate, onAddHost }: NewProjectDialogProps) {
-  const [step, setStep] = useState<Step>('project');
+export function NewProjectDialog({ open, hosts, initialHostId, toAddHost = false, onLocalMachine = false, focusOnHostAdded, onOpenChange, onCreate, onAddHost }: NewProjectDialogProps) {
+  const [step, setStep] = useState<NewProjectStep>(NewProjectSteps.PROJECT);
   // Whether it has gone on from the step it opened on, which then fades in.
   const [stepped, setStepped] = useState(false);
   // The steps it came through to the one it's on, the latest last, which it goes back through.
-  const [stepsBefore, setStepsBefore] = useState<Step[]>([]);
+  const [stepsBefore, setStepsBefore] = useState<NewProjectStep[]>([]);
   // The host the project is on, by its ID, or undefined for the local machine.
-  const [hostId, setHostId] = useState<number | undefined>(undefined);
+  const [hostId, setHostId] = useState<number>();
   const [name, setName] = useState('');
   const [folder, setFolder] = useState('');
   // What's wrong with what was given, by field: { name, folder }, either one or neither.
@@ -111,7 +108,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
   const [created, setCreated] = useState(false);
   // The host Add a container or Add a host added while it was open, if any, which focus
   // goes to should it close without a project.
-  const [addedHostId, setAddedHostId] = useState<number | undefined>(undefined);
+  const [addedHostId, setAddedHostId] = useState<number>();
   const firstMachineRef = useRef<HTMLButtonElement>(null);
   const firstKindRef = useRef<HTMLButtonElement>(null);
   const addressRef = useRef<HTMLInputElement>(null);
@@ -121,13 +118,14 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
   const nameId = useId();
   const host = hosts.find((each) => each.id === hostId);
   // Whether the step it's on goes back to one before it (see above).
-  const goesBack = stepsBefore.length > 0 && (step === 'project' || addedHostId === undefined);
+  const goesBack = stepsBefore.length > 0 && (step === NewProjectSteps.PROJECT || addedHostId === undefined);
 
   // Empty each time it opens, before it shows.
   useLayoutEffect(() => {
     if (!open) return;
-    setStep(initialStep ?? (initialHostId === undefined ? 'machine' : 'project'));
-    setStepsBefore(initialStep === undefined && initialHostId !== undefined ? ['machine'] : []);
+    const initialStep = toAddHost ? NewProjectSteps.KIND : onLocalMachine ? NewProjectSteps.PROJECT : undefined;
+    setStep(initialStep ?? (initialHostId === undefined ? NewProjectSteps.MACHINE : NewProjectSteps.PROJECT));
+    setStepsBefore(initialStep === undefined && initialHostId !== undefined ? [NewProjectSteps.MACHINE] : []);
     setStepped(false);
     setHostId(initialHostId);
     setName('');
@@ -148,20 +146,20 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
 
   // The first row, tile or field of the step it's on: Local machine, Container, the address
   // of the host being added, or the name.
-  function firstOfStep(): RefObject<HTMLElement | null> {
-    if (step === 'machine') return firstMachineRef;
-    if (step === 'kind') return firstKindRef;
-    if (step === 'project') return nameRef;
+  function firstOfStep(): ReturnType<typeof createRef<HTMLElement>> {
+    if (step === NewProjectSteps.MACHINE) return firstMachineRef;
+    if (step === NewProjectSteps.KIND) return firstKindRef;
+    if (step === NewProjectSteps.PROJECT) return nameRef;
     return addressRef;
   }
 
   // Whether it's on the step given, or came through it to the one it's on, and so can go
   // back to it.
-  function isOpen(each: Step) {
+  function isOpen(each: NewProjectStep) {
     return step === each || stepsBefore.includes(each);
   }
 
-  function goTo(next: Step) {
+  function goTo(next: NewProjectStep) {
     setStepsBefore([...stepsBefore, step]);
     setStep(next);
     setStepped(true);
@@ -197,19 +195,19 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
 
   function handlePick(next?: number) {
     pickMachine(next);
-    goTo('project');
+    goTo(NewProjectSteps.PROJECT);
   }
 
   function handleAddHost() {
-    goTo('kind');
+    goTo(NewProjectSteps.KIND);
   }
 
   function handleAddContainer() {
-    goTo('container');
+    goTo(NewProjectSteps.CONTAINER);
   }
 
   function handleAddSshHost() {
-    goTo('ssh-host');
+    goTo(NewProjectSteps.SSH_HOST);
   }
 
   function handleBack() {
@@ -226,7 +224,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
   }
 
   function handleHostContinue() {
-    goTo('project');
+    goTo(NewProjectSteps.PROJECT);
   }
 
   function handleNameChange(event: ChangeEvent<HTMLInputElement>) {
@@ -282,25 +280,10 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
     field?.select();
   }
 
-  let title = host ? `New project on ${host.name}` : 'New project';
-  let description = 'Its sessions work in its folder, as if Claude Code were started there.';
-  if (host?.linux) description = `Its sessions run on ${host.name}, as ${host.linux.user}, in its folder there.`;
-  else if (host) description = `Its sessions run in the container on ${host.name}, in its folder there.`;
-  if (step === 'machine') {
-    title = 'New project';
-    description = 'Its sessions run in Floqix on your local machine, or in a container or on a host.';
-  } else if (step === 'kind') {
-    title = 'Add a container or host';
-    description = 'How the app runs Claude there. You pick once, for each one you add.';
-  } else if (step === 'container') {
-    title = 'Add a container';
-    description = 'For your local machine, enter localhost. On a remote host, you run one command.';
-  } else if (step === 'ssh-host') {
-    title = 'Add a host';
-    description = 'A Linux host, where Claude runs directly, as you, with its tools and files.';
-  }
+  const title = step.title(host);
+  const description = step.description(host);
   // The kind of host being added, or just added, if any.
-  const adding = HOST_KINDS.find(isOpen);
+  const adding = NewProjectSteps.ADDING_HOST.find(isOpen);
   const stepLook = stepped ? STEP_FADING_IN : STEP;
 
   return (
@@ -316,10 +299,10 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
       focusPromptOnClose={created}
       focusOnClose={addedHostId !== undefined && !created ? focusOnHostAdded : undefined}
     >
-      {(step === 'machine' || step === 'kind') && (
-        <div key={step} className={stepLook}>
-          {step === 'machine' && <MachineList hosts={hosts} firstRef={firstMachineRef} onPick={handlePick} onAddHost={handleAddHost} />}
-          {step === 'kind' && <HostKindList firstRef={firstKindRef} onAddContainer={handleAddContainer} onAddSshHost={handleAddSshHost} />}
+      {(step === NewProjectSteps.MACHINE || step === NewProjectSteps.KIND) && (
+        <div key={step.key} className={stepLook}>
+          {step === NewProjectSteps.MACHINE && <MachineList hosts={hosts} firstRef={firstMachineRef} onPick={handlePick} onAddHost={handleAddHost} />}
+          {step === NewProjectSteps.KIND && <HostKindList firstRef={firstKindRef} onAddContainer={handleAddContainer} onAddSshHost={handleAddSshHost} />}
           <div className="flex shrink-0 items-center justify-end gap-2 p-4 pt-3">
             <button type="button" onClick={close} className={DIALOG_BUTTONS.secondary}>
               Cancel
@@ -330,11 +313,11 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
       {/* Adding a container or host stays, hidden, while the project's step after it shows, so
           going back finds it as you left it. */}
       {adding && (
-        <div key={adding} hidden={step !== adding} className={stepLook}>
-          <AddHostStep kind={adding} addressRef={addressRef} onBack={handleBack} onAdd={handleHostAdded} onContinue={handleHostContinue} />
+        <div key={adding.key} hidden={step !== adding} className={stepLook}>
+          <AddHostStep kind={adding.kind} addressRef={addressRef} onBack={handleBack} onAdd={handleHostAdded} onContinue={handleHostContinue} />
         </div>
       )}
-      {step === 'project' && (
+      {step === NewProjectSteps.PROJECT && (
         <form key="project" onSubmit={handleSubmit} noValidate className={stepLook}>
           <div className="flex min-h-0 flex-col gap-5 overflow-y-auto px-5 pt-1 pb-2">
             <div className="flex flex-col gap-2">

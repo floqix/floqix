@@ -1,13 +1,10 @@
 // Creates the new tabs, projects, hosts and tasks, each with an ID of its own. IDs aren't
 // reused, so a new tab never takes the place of one you deleted.
 import type { Host, NewHost, NewProject, Project, Tab, Task, TaskDraft } from '@/lib/bridge';
-import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import { IdSource } from '@/lib/idSource';
+import type { UpcomingIds } from './interfaces/UpcomingIds';
 import { ItemName } from './itemName';
 import { ProjectList } from './projectList';
-
-// The IDs the next new tab, project, host and task get.
-type UpcomingIds = Pick<OpenTabs, 'nextId' | 'nextProjectId' | 'nextHostId' | 'nextTaskId'>;
 
 export class ItemFactory {
   private readonly tabIdSource: IdSource;

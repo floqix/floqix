@@ -1,4 +1,4 @@
-import { Activity, useEffect, useState, type RefObject } from 'react';
+import { Activity, useEffect, useState, type createRef } from 'react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { ToolbarSearch } from '@/components/common/ToolbarSearch';
 import type { Host, HostAddress, Project, Tab } from '@/lib/bridge';
@@ -48,7 +48,7 @@ interface HostsPageProps {
   hosts: Host[];
   projects: Project[];
   tabs: Tab[];
-  openHostId: number | null;
+  openHostId?: number;
   onOpenHost: (id: number) => void;
   onOpenHosts: () => void;
   onReconnectHost: (id: number, host: HostAddress) => void;
@@ -65,13 +65,13 @@ export function HostsPage({ hosts, projects, tabs, openHostId, onOpenHost, onOpe
   const [query, setQuery] = useState('');
   // The host whose page you've just come back from, whose name takes the focus, until the search
   // changes which rows there are.
-  const [returnedId, setReturnedId] = useState<number | null>(null);
+  const [returnedId, setReturnedId] = useState<number>();
   // The host whose Reconnect was pressed, as it was then, while its dialog is open, with what
   // takes the focus once Reconnect has gone.
-  const [reconnecting, setReconnecting] = useState<{ host: Host; returnFocusTo: RefObject<HTMLElement | null> } | null>(null);
+  const [reconnecting, setReconnecting] = useState<{ host: Host; returnFocusTo: ReturnType<typeof createRef<HTMLElement>> }>();
   // The host whose Update to was pressed, while its dialog is open, with what takes the focus
   // once Update to has gone.
-  const [updating, setUpdating] = useState<{ id: number; returnFocusTo: RefObject<HTMLElement | null> } | null>(null);
+  const [updating, setUpdating] = useState<{ id: number; returnFocusTo: ReturnType<typeof createRef<HTMLElement>> }>();
   const latest = versions.latest();
   const listings = HostListings.of(
     { hosts, projects, tabs },
@@ -110,12 +110,12 @@ export function HostsPage({ hosts, projects, tabs, openHostId, onOpenHost, onOpe
     onOpenHosts();
   }
 
-  function handleReconnect({ host }: HostListing, returnFocusTo: RefObject<HTMLElement | null>) {
+  function handleReconnect({ host }: HostListing, returnFocusTo: ReturnType<typeof createRef<HTMLElement>>) {
     if (host) setReconnecting({ host, returnFocusTo });
   }
 
   function handleReconnectOpenChange(isOpen: boolean) {
-    if (!isOpen) setReconnecting(null);
+    if (!isOpen) setReconnecting(undefined);
   }
 
   // The app has connected to the host with the ID id, in the way host gives.
@@ -124,12 +124,12 @@ export function HostsPage({ hosts, projects, tabs, openHostId, onOpenHost, onOpe
     statuses.reached(id);
   }
 
-  function handleUpdate({ id }: HostListing, returnFocusTo: RefObject<HTMLElement | null>) {
+  function handleUpdate({ id }: HostListing, returnFocusTo: ReturnType<typeof createRef<HTMLElement>>) {
     setUpdating({ id, returnFocusTo });
   }
 
   function handleUpdateOpenChange(isOpen: boolean) {
-    if (!isOpen) setUpdating(null);
+    if (!isOpen) setUpdating(undefined);
   }
 
   function handleRemove({ host }: HostListing) {
@@ -137,7 +137,7 @@ export function HostsPage({ hosts, projects, tabs, openHostId, onOpenHost, onOpe
   }
 
   function handleQueryChange(next: string) {
-    setReturnedId(null);
+    setReturnedId(undefined);
     setQuery(next);
   }
 
@@ -237,7 +237,7 @@ export function HostsPage({ hosts, projects, tabs, openHostId, onOpenHost, onOpe
           onOpenChange={handleReconnectOpenChange}
         />
       )}
-      {updating && outdated?.host && latest !== null && (
+      {updating && outdated?.host && latest !== undefined && (
         <UpdateHostDialog
           key={outdated.id}
           listing={{ ...outdated, host: outdated.host }}

@@ -4,7 +4,7 @@ import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { RenameField } from '@/components/common/RenameField';
 import { ProjectActions } from '@/components/project-actions/ProjectActions';
 import { UnreadCount } from '@/components/sidebar/components/UnreadCount';
-import type { Host, ProjectFolderSettings } from '@/lib/bridge';
+import type { ProjectFolderSettings, ProjectHost } from '@/lib/bridge';
 
 // A project in the sidebar's Projects section: its row, and under it while it's open
 // (open) its sessions (children), rows as in the Sessions section, 14px in. A click on the
@@ -40,7 +40,7 @@ import type { Host, ProjectFolderSettings } from '@/lib/bridge';
 interface ProjectItemProps {
   name: string;
   path: string;
-  host?: Pick<Host, 'id' | 'name' | 'linux'>;
+  host?: ProjectHost;
   maxConcurrentSessions?: number;
   open: boolean;
   unread?: number;

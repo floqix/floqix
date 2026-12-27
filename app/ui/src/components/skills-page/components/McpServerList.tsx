@@ -25,12 +25,12 @@ const NONE = 'No MCP servers yet. Add one with claude mcp add in a terminal, or 
 // hairline, as with no skills yet; the rows 2px apart, and each folded line 24px under
 // what's over it.
 interface McpServerListProps {
-  servers: McpServer[] | undefined;
+  servers?: McpServer[];
   removed: McpServer[];
   system: McpServer[];
-  problem: string | undefined;
+  problem?: string;
   query: string;
-  selectedKey: string | undefined;
+  selectedKey?: string;
   removedOpen: boolean;
   systemOpen: boolean;
   onRemovedOpenChange: (open: boolean) => void;
