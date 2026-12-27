@@ -1,6 +1,7 @@
 // Its imports come by their path rather than through @/, and with their extension, so the
 // test beside this file, which Node runs, can load it.
 import type { QueuedMessage } from '../../../../lib/interfaces/QueuedMessage.ts';
+import type { WrittenMessage } from '../../../../lib/interfaces/WrittenMessage.ts';
 import { NextBatch } from './nextBatch.ts';
 
 // The messages you sent in a chat that wait their turn, the next first, and which of them
@@ -123,7 +124,7 @@ export class MessageQueue {
   }
 
   // Once you've saved the edit: the message has the text and files the text box had (edit).
-  withSavedEdit(edit: Pick<QueuedMessage, 'text' | 'files'>): MessageQueue {
+  withSavedEdit(edit: WrittenMessage): MessageQueue {
     return new MessageQueue(this.list.map((message) => (message.id === this.editingId ? { ...message, ...edit } : message)));
   }
 

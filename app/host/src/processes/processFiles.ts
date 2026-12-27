@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Exit } from '../interfaces/Exit.ts';
+import type { FileTexts } from '../interfaces/FileTexts.ts';
 import type { StartInfo } from './interfaces/StartInfo.ts';
 import type { EventMessage } from '../interfaces/EventMessage.ts';
 import type { ExitEventBody } from '../interfaces/ExitEventBody.ts';
@@ -45,7 +46,7 @@ export class ProcessFiles {
   // Writes the plugin that the process named name starts with, in place of any that a
   // process of the same name left, and gives its folder. files has the text of each of the
   // plugin's files, by its path in the folder (see RequestParams.filesIfAny).
-  writePlugin(name: string, files: Record<string, string>) {
+  writePlugin(name: string, files: FileTexts) {
     const folder = this.fileOf(name, '.plugin');
     fs.rmSync(folder, { recursive: true, force: true });
     for (const [file, text] of Object.entries(files)) {

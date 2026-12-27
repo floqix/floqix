@@ -20,6 +20,7 @@ import type { ClaudeInstaller } from '../claude-installer/claudeInstaller.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
 import { InputOrder } from './inputOrder.ts';
 import type { ClaudeProgram } from '../interfaces/ClaudeProgram.ts';
+import type { FileTexts } from '../interfaces/FileTexts.ts';
 import type { Listener } from '../interfaces/Listener.ts';
 import type { Process } from './interfaces/Process.ts';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
@@ -150,7 +151,7 @@ export class Processes {
     args: string[],
     cwd: string,
     listener: Listener,
-    { links = false, plugin, claude }: { links?: boolean; plugin?: Record<string, string>; claude?: ClaudeProgram } = {},
+    { links = false, plugin, claude }: { links?: boolean; plugin?: FileTexts; claude?: ClaudeProgram } = {},
   ): StartedProcess {
     const proc = this.add(name, args, cwd, listener);
     if (links) proc.links = new BrowserLinks();
