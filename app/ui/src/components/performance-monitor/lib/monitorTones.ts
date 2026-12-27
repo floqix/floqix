@@ -79,7 +79,7 @@ export class MonitorTones {
 
   // The Processes tab: how late the main process runs, at the latest reading (latest),
   // once there is one that says.
-  static processes(latest: PerformanceReading | undefined): Tone {
+  static processes(latest?: PerformanceReading): Tone {
     const delay = latest?.main.delay;
     return delay ? MonitorTones.eventLoopDelay(delay.p99) : 'normal';
   }
