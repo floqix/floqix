@@ -10,10 +10,10 @@
 // NewProjectOpener.useOnOpen tells it to.
 import { createContext, useContext, useEffect, useLayoutEffect, useRef } from 'react';
 
-// Where the dialog starts: on the project on the host whose ID is hostId, on the step given,
-// which kind of host to add (kind) or the local machine's project (project), or, with
-// neither, where it starts from the sidebar's +.
-export type NewProjectStart = { hostId?: number; step?: 'kind' | 'project' };
+// Where the dialog starts: on the project on the host whose ID is hostId, on which kind of
+// host to add (toAddHost), on the local machine's project (onLocalMachine), or, with none of
+// them, where it starts from the sidebar's +.
+export type NewProjectStart = { hostId?: number; toAddHost?: boolean; onLocalMachine?: boolean };
 
 export class NewProjectOpener {
   // Hands the one NewProjectOpener down from renderer.tsx to every part of the page. It
@@ -53,13 +53,13 @@ export class NewProjectOpener {
 
   // Opens the dialog on the page that adds a container or a host.
   openToAddHost() {
-    this.open({ step: 'kind' });
+    this.open({ toAddHost: true });
   }
 
   // Opens the dialog on a new project's name, on the host whose ID is hostId, or without one,
   // on the local machine.
   openOn(hostId?: number) {
-    this.open(hostId === undefined ? { step: 'project' } : { hostId });
+    this.open(hostId === undefined ? { onLocalMachine: true } : { hostId });
   }
 
   private open(start: NewProjectStart) {

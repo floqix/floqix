@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ChangeEvent, type FormEvent, type RefObject } from 'react';
+import { useId, useRef, useState, type ChangeEvent, type FormEvent, type createRef } from 'react';
 import { flushSync } from 'react-dom';
 import { DIALOG_BUTTONS, DialogClose } from '@/components/common/dialog/Dialog';
 import { FormStyles } from '@/components/common/lib/formStyles';
@@ -23,7 +23,7 @@ interface ProjectSettingsFormProps {
   project: ProjectFolderSettings;
   host?: string;
   startsOnLimit: boolean;
-  numberRef: RefObject<HTMLInputElement | null>;
+  numberRef: ReturnType<typeof createRef<HTMLInputElement>>;
   onSave: (settings: ProjectSettings) => void;
 }
 

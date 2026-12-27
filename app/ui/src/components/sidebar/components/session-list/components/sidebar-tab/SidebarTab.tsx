@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, type RefCallback } from 'react';
 import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import { RenameField } from '@/components/common/RenameField';
@@ -112,14 +112,14 @@ export function SidebarTab({
   // The glow of the latest name the tab was given here, until it fades, with an ID of its
   // own, so each new one lights the row up again (glowIdSource).
   const glowIdSource = IdSource.useIdSource();
-  const [glowId, setGlowId] = useState<number | null>(null);
+  const [glowId, setGlowId] = useState<number>();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const selectRef = useRef<HTMLButtonElement>(null);
   const { ref: dragRef, ...dragProps } = dragHandle;
   // The row's button is both where the delete dialog returns focus and where a drag
   // starts.
-  const setSelectRef = useCallback(
-    (node: HTMLButtonElement | null) => {
+  const setSelectRef = useCallback<RefCallback<HTMLButtonElement>>(
+    (node) => {
       selectRef.current = node;
       dragRef?.(node);
     },
@@ -151,7 +151,7 @@ export function SidebarTab({
   }
 
   function handleGlowEnd() {
-    setGlowId(null);
+    setGlowId(undefined);
   }
 
   function handleDeleteRequest() {
@@ -195,7 +195,7 @@ export function SidebarTab({
           className={`group/tab relative flex h-8 w-full shrink-0 rounded-lg ${tint}`}
         >
           {/* Under the row's button, which is placed over them, so the title stays as it is. */}
-          {glowId !== null && <span key={glowId} aria-hidden="true" className="tab-renamed-glow" onAnimationEnd={handleGlowEnd} />}
+          {glowId !== undefined && <span key={glowId} aria-hidden="true" className="tab-renamed-glow" onAnimationEnd={handleGlowEnd} />}
           <ArrivalGlow at={taskStartedAt} intoView />
           <button
             ref={setSelectRef}

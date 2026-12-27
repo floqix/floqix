@@ -40,7 +40,7 @@ export function LimitRadioGroup({ draft, wrong, numberRef, onChange }: LimitRadi
     onChange(draft.withTyped(typed));
   }
 
-  function handleNumberStep(by: 1 | -1) {
+  function handleNumberStep(by: number) {
     onChange(draft.withStep(by));
   }
 

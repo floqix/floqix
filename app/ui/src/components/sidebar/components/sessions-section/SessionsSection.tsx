@@ -25,7 +25,7 @@ interface SessionsSectionProps extends Omit<ComponentProps<typeof SessionList>, 
 }
 
 export function SessionsSection({ tabs, selectedId, onAddTab, ...listProps }: SessionsSectionProps) {
-  const fold = SectionFold.useSectionFold('sessions', tabs, selectedId);
+  const fold = SectionFold.useSectionFold(SectionFold.SESSIONS, tabs, selectedId ?? undefined);
   const open = fold.isOpen();
 
   function handleToggle() {

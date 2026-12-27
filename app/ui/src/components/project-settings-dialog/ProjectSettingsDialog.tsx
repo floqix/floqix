@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react';
+import { useRef, type createRef } from 'react';
 import { Dialog } from '@/components/common/dialog/Dialog';
 import type { ProjectFolderSettings, ProjectSettings } from '@/lib/bridge';
 import { ProjectSettingsForm } from './components/project-settings-form/ProjectSettingsForm';
@@ -16,7 +16,7 @@ interface ProjectSettingsDialogProps {
   project: ProjectFolderSettings;
   host?: string;
   forLimit?: boolean;
-  returnFocusTo?: RefObject<HTMLElement | null>;
+  returnFocusTo?: ReturnType<typeof createRef<HTMLElement>>;
   onSave: (settings: ProjectSettings) => void;
 }
 

@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Host, Project, Tab } from '../../../lib/bridge.ts';
 import type { ProjectListing } from './ProjectListing.ts';
+import { LastActiveColumn } from './project-column/lastActiveColumn.ts';
+import { ProjectFolderColumn } from './project-column/projectFolderColumn.ts';
+import { ProjectHostColumn } from './project-column/projectHostColumn.ts';
+import { ProjectNameColumn } from './project-column/projectNameColumn.ts';
 import { ProjectListings, type ProjectSort } from './projectListings.ts';
 
 const CONTAINER: Host = { id: 1, name: 'devbox', address: 'devbox' };
@@ -95,11 +99,11 @@ test('each column sorts the projects one way and the other', () => {
   // Given
   const listings = rows([WEB_SHOP, NEVER_USED, BILLING]);
   const sorts: ProjectSort[] = [
-    { column: 'name', ascending: true },
-    { column: 'name', ascending: false },
-    { column: 'folder', ascending: true },
-    { column: 'folder', ascending: false },
-    { column: 'active', ascending: true },
+    { column: new ProjectNameColumn(), ascending: true },
+    { column: new ProjectNameColumn(), ascending: false },
+    { column: new ProjectFolderColumn(), ascending: true },
+    { column: new ProjectFolderColumn(), ascending: false },
+    { column: new LastActiveColumn(), ascending: true },
   ];
 
   // When
@@ -121,7 +125,7 @@ test('sorted by host, the local machine comes first, then the hosts by name, the
   const listings = rows([BILLING, NEVER_USED, WEB_SHOP, DOCS, RANKING]);
 
   // When
-  const sorted = [true, false].map((ascending) => names(ProjectListings.sorted(listings, { column: 'host', ascending })));
+  const sorted = [true, false].map((ascending) => names(ProjectListings.sorted(listings, { column: new ProjectHostColumn(), ascending })));
 
   // Then
   const expected = [

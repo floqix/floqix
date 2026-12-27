@@ -76,7 +76,7 @@ export function ProjectsSection({
   onRemoveHost,
   ...listProps
 }: ProjectsSectionProps) {
-  const fold = SectionFold.useSectionFold('projects', tabs, selectedId);
+  const fold = SectionFold.useSectionFold(SectionFold.PROJECTS, tabs, selectedId ?? undefined);
   const open = fold.isOpen();
   const [creating, setCreating] = useState(false);
   // Where the New project dialog starts, when it opens from a host's row or the Hosts page.
@@ -200,7 +200,8 @@ export function ProjectsSection({
         open={creating}
         hosts={hosts}
         initialHostId={newProjectStart.hostId}
-        initialStep={newProjectStart.step}
+        toAddHost={newProjectStart.toAddHost}
+        onLocalMachine={newProjectStart.onLocalMachine}
         focusOnHostAdded={justAddedRow}
         onOpenChange={handleCreatingChange}
         onCreate={handleCreate}

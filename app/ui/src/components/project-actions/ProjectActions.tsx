@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from 'react';
+import { useRef, useState, type createRef } from 'react';
 import { Plus } from '@mynaui/icons-react';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import { IconButton } from '@/components/common/IconButton';
@@ -23,7 +23,7 @@ interface ProjectActionsProps {
   host?: string;
   hasWorktrees: boolean;
   inTable?: boolean;
-  returnFocusTo?: RefObject<HTMLElement | null>;
+  returnFocusTo?: ReturnType<typeof createRef<HTMLElement>>;
   onNewSession: () => void;
   onRename: () => void;
   onSaveSettings: (settings: ProjectSettings) => void;

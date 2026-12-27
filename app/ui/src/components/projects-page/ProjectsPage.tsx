@@ -8,15 +8,8 @@ import { HostAvailability } from '@/lib/host-availability/hostAvailability';
 import { NewProjectOpener } from '@/services/newProjectOpener';
 import { ProjectTableRow } from './components/ProjectTableRow';
 import { FolderColumn } from './lib/folderColumn';
-import { ProjectListings, type ProjectColumn } from './lib/projectListings';
-
-// The table's columns, in order, with each one's name in its header.
-const COLUMNS: { column: ProjectColumn; label: string }[] = [
-  { column: 'name', label: 'Name' },
-  { column: 'host', label: 'Host' },
-  { column: 'folder', label: 'Folder' },
-  { column: 'active', label: 'Last active' },
-];
+import type { ProjectColumn } from './lib/project-column/projectColumn';
+import { ProjectListings } from './lib/projectListings';
 
 // The Projects page, which the sidebar's All projects row opens in the chat's place, as the user
 // picked from a design review: every project (projects) in a table, a line to each
@@ -61,9 +54,9 @@ export function ProjectsPage({
   const [picked, setPicked] = useState(ProjectListings.LATEST_FIRST);
   const listings = ProjectListings.of({ projects, hosts, tabs });
   const showsHosts = ProjectListings.onHosts(listings);
-  const columns = COLUMNS.filter(({ column }) => column !== 'host' || showsHosts);
+  const columns = ProjectListings.COLUMNS.filter((column) => !column.needsHosts() || showsHosts);
   // The Host column takes its sorting with it as it goes, with the last project on a host.
-  const sort = columns.some(({ column }) => column === picked.column) ? picked : ProjectListings.LATEST_FIRST;
+  const sort = columns.includes(picked.column) ? picked : ProjectListings.LATEST_FIRST;
   const shown = ProjectListings.sorted(ProjectListings.matching(listings, query), sort);
 
   function handleNewProject() {
@@ -73,7 +66,7 @@ export function ProjectsPage({
   // The first click on a column header sorts from A to Z, or by when you were last in each, from
   // the latest.
   function handleSort(column: ProjectColumn) {
-    setPicked({ column, ascending: column === sort.column ? !sort.ascending : column !== 'active' });
+    setPicked({ column, ascending: column === sort.column ? !sort.ascending : column.ascendingFirst() });
   }
 
   function handleClearSearch() {
@@ -112,13 +105,13 @@ export function ProjectsPage({
             </colgroup>
             <thead className="sticky top-0 z-10 bg-background">
               <tr className="h-9 border-b border-border">
-                {columns.map(({ column, label }) => (
+                {columns.map((column) => (
                   <th
-                    key={column}
+                    key={column.label}
                     aria-sort={sort.column === column ? (sort.ascending ? 'ascending' : 'descending') : undefined}
-                    className={`overflow-hidden font-normal ${column === 'folder' ? FolderColumn.cell(showsHosts) : ''}`}
+                    className={`overflow-hidden font-normal ${column.headerClasses(showsHosts)}`}
                   >
-                    <SortButton label={label} sorted={sort.column === column} ascending={sort.ascending} onSort={() => handleSort(column)} />
+                    <SortButton label={column.label} sorted={sort.column === column} ascending={sort.ascending} onSort={() => handleSort(column)} />
                   </th>
                 ))}
                 <th className="font-normal">
