@@ -14,6 +14,6 @@ export class PublishedHostVersion {
     if (!published || typeof published !== 'object' || !('version' in published) || !('protocol' in published)) return null;
     const { version } = published;
     if (typeof version !== 'string' || published.protocol !== protocol) return null;
-    return VersionNumbers.plain(version);
+    return VersionNumbers.plain(version) ?? null;
   }
 }

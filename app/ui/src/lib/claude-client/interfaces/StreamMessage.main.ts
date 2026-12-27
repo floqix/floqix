@@ -1,21 +1,10 @@
-import type { ToolPermissionAsk } from './ToolPermissionAsk.main.ts';
+import type { ClaudeControlRequest } from './ClaudeControlRequest.main.ts';
 import type { ToolUseResult } from './ToolUseResult.main.ts';
 import type { RateLimitInfo } from './RateLimitInfo.main.ts';
 import type { ControlResponse } from './ControlResponse.main.ts';
 import type { TurnUsage } from './TurnUsage.main.ts';
 import type { ModelUsages } from './ModelUsages.main.ts';
-import type { ToolInput } from '../../interfaces/ToolInput.ts';
 import type { TaskUsage } from './TaskUsage.main.ts';
-import type { ToolResultBlock } from './ToolResultBlock.main.ts';
-
-// A block of a message's content: what Claude wrote, a summary of its thinking or a tool
-// call, in one of Claude's messages, and a tool's result, in one claude sends back to it.
-export type ContentBlock =
-  | { type: 'text'; text?: string }
-  | { type: 'thinking'; thinking?: string }
-  | { type: 'tool_use'; id: string; name: string; input?: ToolInput }
-  | ToolResultBlock
-  | { type: 'image' };
 
 // What claude prints as it works with --output-format stream-json, one message to a line,
 // with the fields the app reads. Which of them a message has depends on its type and
@@ -44,14 +33,15 @@ export type ContentBlock =
 //   tool's result, with its details (tool_use_result), or the echo of a message written to
 //   claude (isReplay, with the message's uuid), or of one claude wrote itself to tell Claude
 //   that a task in the background ended (isReplay, with origin, which names the task's run).
-//   A subagent's have parent_tool_use_id.
+//   Its content is text, or blocks (see ContentBlock). A subagent's have parent_tool_use_id,
+//   which is null in the main agent's, and read as missing.
 // - 'rate_limit_event': how close the account is to its usage limit.
 // - 'control_response': the answer to a control request of the app's (see
 //   ControlResponse).
-// - 'control_request': a request claude makes of the app (request), by its ID
-//   (request_id), such as one to use a tool, which waits on you (see
-//   permissionRequests.main.ts); 'control_cancel_request': claude no longer needs the
-//   answer to the request with that ID.
+// - 'control_request': a request claude makes of the app (request, see
+//   ClaudeControlRequest), by its ID (request_id), such as one to use a tool, which waits on
+//   you (see permissionRequests.main.ts); 'control_cancel_request': claude no longer needs
+//   the answer to the request with that ID.
 // - 'result': the end of an answer: its text (result), whether it's an error, what went
 //   wrong when claude couldn't start the turn (errors), such as a session to resume that
 //   isn't there, the session's ID, and the tokens it used; and for a turn claude started
@@ -60,11 +50,11 @@ export interface StreamMessage {
   type?: string;
   subtype?: string;
   request_id?: string;
-  request?: ToolPermissionAsk | { subtype?: string };
+  request?: ClaudeControlRequest;
   uuid?: string;
   isReplay?: boolean;
   origin?: { kind?: string; runId?: string };
-  parent_tool_use_id?: string | null;
+  parent_tool_use_id?: string;
   tool_use_id?: string;
   task_id?: string;
   run_id?: string;
@@ -81,9 +71,9 @@ export interface StreamMessage {
   tasks?: unknown[];
   title?: string;
   commands?: unknown;
-  message?: { content?: string | ContentBlock[]; model?: string };
+  message?: { content?: unknown; model?: string };
   error?: string;
-  error_status?: number | null;
+  error_status?: unknown;
   attempt?: number;
   tool_use_result?: ToolUseResult;
   rate_limit_info?: RateLimitInfo;

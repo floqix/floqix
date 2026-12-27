@@ -1,4 +1,5 @@
 import type { SetupStep } from '../../../../../../lib/interfaces/SetupStep.ts';
+import { SetupStepStates } from '../../../../../../lib/setup-step-state/setupStepStates.ts';
 
 // Where a host server that updates itself has got to (see HostServerUpdate): installing the
 // latest version (InstallingVersion); restarting, with the version it installed
@@ -18,6 +19,6 @@ export abstract class InPlaceUpdateState {
   // the version is installed. With overdue, the host has been away for longer than a restart
   // takes.
   restartStep(_name: string, _overdue: boolean): SetupStep {
-    return { id: 'restart', state: 'pending', title: 'Restart the host server' };
+    return { id: 'restart', state: SetupStepStates.PENDING, title: 'Restart the host server' };
   }
 }

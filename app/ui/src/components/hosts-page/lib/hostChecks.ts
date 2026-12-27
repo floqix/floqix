@@ -10,6 +10,7 @@
 import type { ApiCheckResult, DiskCheckResult, HealthCheckResult, HostHealth, MemoryCheckResult } from '../../../lib/bridge.ts';
 import { FigureFormat } from '../../../lib/figureFormat.ts';
 import { HostLine } from '../../../lib/hostLine.ts';
+import { SetupStepStates } from '../../../lib/setup-step-state/setupStepStates.ts';
 import { ClaudeGroup } from './check-group/claudeGroup.ts';
 import { FloqixGroup } from './check-group/floqixGroup.ts';
 import { MachineGroup } from './check-group/machineGroup.ts';
@@ -28,8 +29,8 @@ type SignIn = { step?: string; account?: string };
 
 export class HostChecks {
   // What's said of a check that wasn't run, and of one that runs for the first time.
-  private static readonly NOT_CHECKED: HostFinding = { state: 'pending', result: 'Not checked' };
-  private static readonly CHECKING: HostFinding = { state: 'running', result: 'Checking' };
+  private static readonly NOT_CHECKED: HostFinding = { state: SetupStepStates.PENDING, result: 'Not checked' };
+  private static readonly CHECKING: HostFinding = { state: SetupStepStates.RUNNING, result: 'Checking' };
 
   // The checks whose results this app has a line for.
   private static readonly KNOWN: string[] = ['claude-code', 'sign-in', 'api', 'disk', 'memory', 'process'];
@@ -79,12 +80,12 @@ export class HostChecks {
   private connection(): HostFinding {
     const { host, kind, status } = this.listing;
     const throughDocker = host?.reach !== undefined && HostLine.isLocalMachine(host.reach);
-    if (status === 'connecting') return { state: 'running', result: 'Connecting' };
-    if (status !== 'offline') return { state: 'found', result: throughDocker ? 'Connected through Docker' : 'Connected over SSH' };
+    if (status === 'connecting') return { state: SetupStepStates.RUNNING, result: 'Connecting' };
+    if (status !== 'offline') return { state: SetupStepStates.FOUND, result: throughDocker ? 'Connected through Docker' : 'Connected over SSH' };
     if (kind instanceof SshHostKind && host?.reach === undefined) {
-      return { state: 'failed', result: 'Never set up', help: 'It was added before Floqix could set up an SSH host, which Reconnect does.', reconnects: true };
+      return { state: SetupStepStates.FAILED, result: 'Never set up', help: 'It was added before Floqix could set up an SSH host, which Reconnect does.', reconnects: true };
     }
-    const failed = { state: 'failed', why: this.health?.whyOffline, reconnects: true } as const;
+    const failed = { state: SetupStepStates.FAILED, why: this.health?.whyOffline, reconnects: true };
     if (throughDocker) {
       return { ...failed, result: "Can't connect through Docker", help: 'Check that Docker is running. Floqix keeps trying. If the container is stopped or gone, Reconnect starts it again.' };
     }
@@ -98,11 +99,11 @@ export class HostChecks {
   private hostServer(): HostFinding {
     const { said } = this.listing;
     if (this.isLocal()) {
-      if (this.isReached()) return { state: 'found', result: 'Runs as part of Floqix' };
-      return { state: 'failed', result: 'No answer', why: this.health?.whyOffline, help: 'It runs as part of Floqix. If this goes on, restart Floqix.' };
+      if (this.isReached()) return { state: SetupStepStates.FOUND, result: 'Runs as part of Floqix' };
+      return { state: SetupStepStates.FAILED, result: 'No answer', why: this.health?.whyOffline, help: 'It runs as part of Floqix. If this goes on, restart Floqix.' };
     }
     if (!this.isReached()) return HostChecks.NOT_CHECKED;
-    return { state: 'found', result: said?.version ? `Version ${said.version}, answering` : 'Answering' };
+    return { state: SetupStepStates.FOUND, result: said?.version ? `Version ${said.version}, answering` : 'Answering' };
   }
 
   private claudeCode(): HostFinding {
@@ -110,13 +111,13 @@ export class HostChecks {
     if (this.lacksClaudeCode()) return this.notInstalled();
     const result = this.resultOf('claude-code');
     if (result?.problem) return { ...HostChecks.failedAs(result), help: `To see more, run claude auth status in a terminal${this.there()}.` };
-    if (result) return { state: 'found', result: 'Installed' };
+    if (result) return { state: SetupStepStates.FOUND, result: 'Installed' };
     if (this.health?.results) return HostChecks.NOT_CHECKED;
-    return this.isSignInKnown() ? { state: 'found', result: 'Installed' } : HostChecks.CHECKING;
+    return this.isSignInKnown() ? { state: SetupStepStates.FOUND, result: 'Installed' } : HostChecks.CHECKING;
   }
 
   private notInstalled(): HostFinding {
-    const missing = { state: 'failed', result: 'Not installed' } as const;
+    const missing = { state: SetupStepStates.FAILED, result: 'Not installed' };
     if (this.isLocal()) return { ...missing, help: 'Install Claude Code on your local machine, and Floqix finds it by itself.' };
     return { ...missing, help: 'Reconnect installs it, and then signs Claude in.', reconnects: true };
   }
@@ -134,17 +135,17 @@ export class HostChecks {
 
   private signedIn(): HostFinding {
     const { account } = this.signInNow;
-    return { state: 'found', result: account ? `Signed in as ${account}` : 'Signed in' };
+    return { state: SetupStepStates.FOUND, result: account ? `Signed in as ${account}` : 'Signed in' };
   }
 
   private signedOut(): HostFinding {
-    const signedOut = { state: 'failed', result: 'Signed out' } as const;
+    const signedOut = { state: SetupStepStates.FAILED, result: 'Signed out' };
     if (this.isLocal()) return { ...signedOut, help: 'Run claude in a terminal, and sign in with /login.' };
     return { ...signedOut, help: 'Reconnect signs Claude in, in your browser.', reconnects: true };
   }
 
   private signInRefused(): HostFinding {
-    const refused = { state: 'failed', result: 'Refused by Anthropic' } as const;
+    const refused = { state: SetupStepStates.FAILED, result: 'Refused by Anthropic' };
     if (this.isLocal()) return { ...refused, help: "Claude can't answer here until it's signed in again. Run claude in a terminal, and sign in with /login." };
     return { ...refused, help: "Claude can't answer here until it's signed in again. Reconnect does that, in your browser.", reconnects: true };
   }
@@ -159,12 +160,12 @@ export class HostChecks {
       const its = this.isLocal() ? 'your' : 'its';
       return { ...HostChecks.failedAs(result), help: `Check ${its} internet connection, and any firewall or proxy between it and ${result.hostname}.` };
     }
-    if (result) return { state: 'found', result: `${result.hostname} accepts connections` };
+    if (result) return { state: SetupStepStates.FOUND, result: `${result.hostname} accepts connections` };
     const signIn = this.signIn();
-    if (this.health?.results) return signIn.state === 'found' ? { state: 'pending', result: "Not checked, as Claude doesn't connect to Anthropic directly" } : HostChecks.NOT_CHECKED;
+    if (this.health?.results) return signIn.state === SetupStepStates.FOUND ? { state: SetupStepStates.PENDING, result: "Not checked, as Claude doesn't connect to Anthropic directly" } : HostChecks.NOT_CHECKED;
     // Where the host server says only that something of Claude's fails, it's this one while the
     // rest of it is well.
-    return this.isFailing('claude') && signIn.state !== 'found' ? HostChecks.NOT_CHECKED : this.verdictOn('claude');
+    return this.isFailing('claude') && signIn.state !== SetupStepStates.FOUND ? HostChecks.NOT_CHECKED : this.verdictOn('claude');
   }
 
   private disk(): HostFinding {
@@ -173,9 +174,9 @@ export class HostChecks {
     const { folder, free, total, problem } = result;
     const room = free !== undefined && total !== undefined ? { free, total } : undefined;
     const howFull = room ? `${FigureFormat.bytes(room.free)} free of ${FigureFormat.bytes(room.total)}` : 'Has room';
-    if (!problem) return { state: 'found', result: howFull, room };
+    if (!problem) return { state: SetupStepStates.FOUND, result: howFull, room };
     if (problem === 'low-space' && room) {
-      return { state: 'failed', result: howFull, room, help: `Claude needs at least 1 GB free in ${folder}. Free some space on that disk: it's checked again every minute.` };
+      return { state: SetupStepStates.FAILED, result: howFull, room, help: `Claude needs at least 1 GB free in ${folder}. Free some space on that disk: it's checked again every minute.` };
     }
     if (problem === 'low-inodes') {
       return { ...HostChecks.failedAs(result), help: "That disk has room, but can't hold many more files. Delete some that you don't need: it's checked again every minute." };
@@ -188,15 +189,15 @@ export class HostChecks {
     if (!result) return this.verdictOn('memory');
     const { available, total, problem } = result;
     const howFull = { result: `${FigureFormat.bytes(available)} available of ${FigureFormat.bytes(total)}`, room: { free: available, total } };
-    if (!problem) return { state: 'found', ...howFull };
+    if (!problem) return { state: SetupStepStates.FOUND, ...howFull };
     const more = this.listing.kind instanceof ContainerKind ? ', or give the container more memory' : '';
-    return { state: 'failed', ...howFull, help: `Claude needs at least 256 MB. Stop something that runs there${more}.` };
+    return { state: SetupStepStates.FAILED, ...howFull, help: `Claude needs at least 256 MB. Stop something that runs there${more}.` };
   }
 
   private processes(): HostFinding {
     const result = this.resultOf('process');
     if (!result) return this.verdictOn('process');
-    if (!result.problem) return { state: 'found', result: 'New ones start and exit' };
+    if (!result.problem) return { state: SetupStepStates.FOUND, result: 'New ones start and exit' };
     const machine = this.listing.kind.machineWords();
     return { ...HostChecks.failedAs(result), help: `${machine} may be overloaded, or one of its disks may not respond. If this goes on, restart it, which stops the sessions there.` };
   }
@@ -234,7 +235,7 @@ export class HostChecks {
     if (!this.isReached() || this.health?.results) return HostChecks.NOT_CHECKED;
     if (this.isFirstRound()) return HostChecks.CHECKING;
     if (this.health?.checkedAt === undefined) return HostChecks.NOT_CHECKED;
-    return this.isFailing(name) ? { state: 'failed', result: 'Failed' } : { state: 'found', result: 'Passed' };
+    return this.isFailing(name) ? { state: SetupStepStates.FAILED, result: 'Failed' } : { state: SetupStepStates.FOUND, result: 'Passed' };
   }
 
   private isFailing(name: string) {
@@ -278,7 +279,7 @@ export class HostChecks {
 
   // What a check that failed comes to, with why in the host server's words.
   private static failedAs({ why }: HealthCheckResult): HostFinding {
-    return { state: 'failed', result: HostChecks.sentence(why ?? 'failed') };
+    return { state: SetupStepStates.FAILED, result: HostChecks.sentence(why ?? 'failed') };
   }
 
   // text with its first letter capitalized.

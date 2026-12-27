@@ -4,6 +4,7 @@
 // delete (see ListTasksTool, GetTaskTool, SetTaskStatusTool, CreateTaskTool, UpdateTaskTool and
 // DeleteTasksTool in app-mcp-server/). They're read from the saved sessions each time, as you
 // may change a task, or delete it, while Claude works.
+import type { SessionStore } from '../services/session-store/sessionStore.main.ts';
 import type { ClaudeTaskDraft, SavedTabs, Task, TaskAuthor } from './bridge.ts';
 import type { ClaudeTaskFields } from './interfaces/ClaudeTaskFields.ts';
 import type { TaskContents } from './interfaces/TaskContents.ts';
@@ -18,13 +19,13 @@ export type ClaudeTaskChanges = Partial<ClaudeTaskFields>;
 export class SavedTasks {
   // How the saved sessions are read, and how a task is changed there, by its ID, a new one
   // added, and tasks deleted, by their IDs (see SessionStore in sessionStore.main.ts).
-  private readonly savedTabs: () => SavedTabs | undefined;
+  private readonly savedTabs: typeof SessionStore.savedTabs;
   private readonly saveChanges: (taskId: number, changes: TaskChanges) => void;
   private readonly saveNew: (task: Task) => void;
   private readonly saveWithout: (taskIds: number[]) => void;
 
   constructor(
-    savedTabs: () => SavedTabs | undefined,
+    savedTabs: typeof SessionStore.savedTabs,
     saveChanges: (taskId: number, changes: TaskChanges) => void,
     saveNew: (task: Task) => void,
     saveWithout: (taskIds: number[]) => void,

@@ -103,9 +103,9 @@ export class ReportArtifactTool implements AppMcpTool {
   // and Claude is told it's listed; or, when it can't be shown, Claude is told why, to fix
   // it and report it again.
   call(input: unknown) {
-    const artifact = ArtifactReport.read(input);
-    if (typeof artifact === 'string') return { text: artifact, isError: true };
-    this.report(artifact);
+    const { artifact, problem } = ArtifactReport.read(input);
+    if (problem !== undefined) return { text: problem, isError: true };
+    if (artifact) this.report(artifact);
     return { text: ReportArtifactTool.SHOWN };
   }
 }

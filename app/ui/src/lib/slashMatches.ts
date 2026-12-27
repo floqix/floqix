@@ -30,7 +30,7 @@ export class SlashMatches {
     return first && (query === '' || first.tier < 2) ? first : undefined;
   }
 
-  private static matchOf(command: SlashCommand, wanted: string): SlashMatch | undefined {
+  private static matchOf(command: SlashCommand, wanted: string) {
     if (!wanted || SlashMatches.plain(command.name).startsWith(wanted)) return { command, tier: 0 };
     if (SlashMatches.wordStarts(command.name).some((rest) => SlashMatches.plain(rest).startsWith(wanted))) return { command, tier: 1 };
     const alias = command.aliases.find((name) => SlashMatches.plain(name).startsWith(wanted));

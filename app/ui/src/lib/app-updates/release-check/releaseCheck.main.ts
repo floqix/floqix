@@ -14,34 +14,36 @@ export class ReleaseCheck {
 
   // The version in release, the latest release as GitHub's REST API gives it, when it
   // isn't running, the version of the app running: as the user asked, an older version
-  // is offered as a newer one is. Otherwise, or when release isn't one, null. A draft or
-  // a pre-release is never offered, though GitHub's latest release is neither.
-  static offeredUpdate(release: unknown, running: string): AppUpdate | null {
+  // is offered as a newer one is. Otherwise, or when release isn't one, nothing. A draft
+  // or a pre-release is never offered, though GitHub's latest release is neither.
+  static offeredUpdate(release: unknown, running: string) {
     const offered = ReleaseCheck.release(release);
-    if (!offered || VersionNumbers.isSame(offered.version, running)) return null;
-    return { ...offered, runningVersion: running };
+    if (!offered || VersionNumbers.isSame(offered.version, running)) return undefined;
+    const update: AppUpdate = { ...offered, runningVersion: running };
+    return update;
   }
 
   // release, a release as GitHub's REST API gives it, as the app shows it: its version,
   // such as 1.2.0 for the tag v1.2.0, what its notes say changed, its page on GitHub,
   // when it was published, or '' when GitHub doesn't say, and whether it carries update
-  // files. null when it's a draft or a pre-release, or no release of the app's: one whose
-  // tag hasn't three numbers, or whose page isn't on GitHub. It's JSON from GitHub, so
-  // each field is checked before it's used.
-  static release(release: unknown): AppRelease | null {
-    if (typeof release !== 'object' || release === null) return null;
+  // files. Nothing when it's a draft or a pre-release, or no release of the app's: one
+  // whose tag hasn't three numbers, or whose page isn't on GitHub. It's JSON from GitHub,
+  // so each field is checked before it's used.
+  static release(release: unknown) {
+    if (typeof release !== 'object' || release === null) return undefined;
     const { tag_name: tag, html_url: url, published_at: publishedAt, body, draft, prerelease, assets } = release as GitHubRelease;
-    if (typeof tag !== 'string' || typeof url !== 'string' || draft === true || prerelease === true) return null;
-    if (!url.startsWith('https://github.com/')) return null;
+    if (typeof tag !== 'string' || typeof url !== 'string' || draft === true || prerelease === true) return undefined;
+    if (!url.startsWith('https://github.com/')) return undefined;
     const version = VersionNumbers.plain(tag);
-    if (!version) return null;
-    return {
+    if (!version) return undefined;
+    const shown: AppRelease = {
       version,
       changes: typeof body === 'string' ? ReleaseNotes.changes(body) : [],
       url,
       publishedAt: typeof publishedAt === 'string' ? publishedAt : '',
       hasUpdateFiles: ReleaseCheck.hasUpdateFiles(assets),
     };
+    return shown;
   }
 
   // Whether assets, a release's files as GitHub's REST API lists them, has an update file.

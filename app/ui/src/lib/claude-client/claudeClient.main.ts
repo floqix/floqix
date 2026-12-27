@@ -12,33 +12,22 @@
 // method says in its own way. How claude runs, on the local machine or on a host, and how it
 // ends is its ClaudeCli's (see claudeCli.main.ts).
 import type { TaskOutput } from '../bridge.ts';
-import type { ToolInput } from '../interfaces/ToolInput.ts';
 import type { ClaudeCli } from '../claude-cli/claudeCli.main.ts';
-import type { ClaudeMcpServer } from './interfaces/ClaudeMcpServer.main.ts';
 import { JsonLines } from '../jsonLines.main.ts';
 import { ControlAnswers } from './controlAnswers.main.ts';
 import { type ControlRequest, ControlRequests } from './controlRequests.main.ts';
 import type { ClaudeListener } from './interfaces/ClaudeListener.main.ts';
-import type { ImageBlock } from './interfaces/ImageBlock.main.ts';
-import type { InitializeReply } from './interfaces/InitializeReply.main.ts';
-import type { PermissionUpdate } from './interfaces/PermissionUpdate.main.ts';
+import type { ControlResponse } from './interfaces/ControlResponse.main.ts';
+import type { PermissionResult } from './interfaces/PermissionResult.main.ts';
+import type { Rewind } from './interfaces/Rewind.main.ts';
 import type { StreamMessage } from './interfaces/StreamMessage.main.ts';
 import { ReplyReader } from './replyReader.main.ts';
 import { StreamMessageHandlers } from './stream-message-handlers/streamMessageHandlers.main.ts';
 
-// What a message to Claude says: its text, or its images and text.
-export type MessageContent = string | (ImageBlock | { type: 'text'; text: string })[];
-
-// The answer to claude's request to use a tool: the call goes ahead, called with updatedInput,
-// and what updatedPermissions change, if anything, holds from then on; or it doesn't, which
-// claude tells Claude with message, and with interrupt, claude ends its turn there.
-export type PermissionResult =
-  | { behavior: 'allow'; updatedInput: ToolInput; updatedPermissions?: PermissionUpdate[] }
-  | { behavior: 'deny'; message: string; interrupt: boolean };
-
-// What came of having claude restore the files Claude changed: those it changes, or would, by
-// their absolute paths (files), or why it can't (error).
-export type Rewind = { files: string[]; error?: undefined } | { error: string; files?: undefined };
+// What a message to Claude says, as claude's stream-json takes it: its text, as a string, or its
+// images and text, as an array of blocks (see ImageBlock and TextBlock). It's one or the other,
+// so it's unknown to TypeScript, and what reads it tells which.
+export type MessageContent = unknown;
 
 export class ClaudeClient {
   // claude's arguments that have it talk to the app so. stream-json needs --verbose in print
@@ -54,8 +43,9 @@ export class ClaudeClient {
   private readonly printed = new JsonLines<StreamMessage>();
   // Whether what claude prints now is what it had printed before the app last quit.
   private readingEarlier: boolean;
-  // claude's answer to initialize, once it has been asked.
-  private initialized: Promise<InitializeReply | undefined> | undefined;
+  // claude's answer to initialize (see InitializeReply), once it has been asked, as claude
+  // answers a request of the app's (see ControlResponse): none when it couldn't say.
+  private initialized?: Promise<ControlResponse['response']>;
 
   // The client of the claude that cli runs, which was started with ARGS, for listener to hear of
   // what it does. takenUp is for a claude that the app left running when it last quit, which
@@ -125,7 +115,7 @@ export class ClaudeClient {
 
   // The MCP servers claude has, and how each is, or undefined when it couldn't say. claude names
   // each without waiting to connect to it.
-  async mcpServerStatus(): Promise<ClaudeMcpServer[] | undefined> {
+  async mcpServerStatus() {
     const reply = await this.answerTo({ subtype: 'mcp_status' });
     return reply && ReplyReader.mcpServers(reply);
   }

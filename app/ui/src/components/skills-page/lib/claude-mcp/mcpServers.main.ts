@@ -68,12 +68,12 @@ export class McpServers {
   static checked(answer: McpStatusAnswer): McpCheck {
     const { problem } = answer;
     if (!problem) return { servers: McpServers.fromReport(answer.servers) };
-    if (problem.kind === 'late') return { problem: "Claude Code didn't say which MCP servers it has in time." };
-    if (problem.kind === 'failed' && problem.error.code === 'ENOENT') {
+    if (problem.late) return { problem: "Claude Code didn't say which MCP servers it has in time." };
+    if (problem.error?.code === 'ENOENT') {
       return { problem: "Claude Code isn't installed, so Floqix can't ask it for its MCP servers." };
     }
-    if (problem.kind === 'failed') return { problem: `Claude Code couldn't start: ${problem.error.message}` };
-    const said = problem.stderr.trim();
+    if (problem.error) return { problem: `Claude Code couldn't start: ${problem.error.message}` };
+    const said = problem.stderr?.trim();
     return { problem: `Claude Code exited before it said which MCP servers it has${said ? `: ${said}` : `, with code ${String(problem.code)}.`}` };
   }
 

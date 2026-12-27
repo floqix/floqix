@@ -2,7 +2,8 @@ import { CheckCircle, DangerCircle, QuestionCircle, Spinner } from '@mynaui/icon
 import { Hourglass } from 'lucide-react';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { LoopAnimation } from '@/lib/loopAnimation';
-import type { SessionState } from '@/lib/sessionStates';
+import type { SessionState } from '@/lib/session-state/sessionState';
+import { SessionStates } from '@/lib/session-state/sessionStates';
 import { WaitingTooltip } from './components/WaitingTooltip';
 import { IndicatorPopIn } from './lib/indicatorPopIn';
 
@@ -77,23 +78,23 @@ export function StatusIndicator({ state, positionInLine }: StatusIndicatorProps)
 
   return (
     <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center px-1.5">
-      {state === 'working' ? (
+      {state === SessionStates.WORKING ? (
         <Spinner {...ICON} ref={spin} className="-mx-0.5 shrink-0 text-working" />
-      ) : state === 'asking' ? (
+      ) : state === SessionStates.ASKING ? (
         <QuestionCircle
           {...ICON}
           onAnimationEnd={handleAnimationEnd}
           className={`-mx-0.5 shrink-0 text-needs-input ${popping ? POP : ''}`}
         />
-      ) : state === 'waiting' ? (
+      ) : state === SessionStates.WAITING ? (
         positionInLine ? <WaitingTooltip waiting={positionInLine}>{hourglass}</WaitingTooltip> : hourglass
-      ) : state === 'failed' ? (
+      ) : state === SessionStates.FAILED ? (
         <DangerCircle
           {...ICON}
           onAnimationEnd={handleAnimationEnd}
           className={`-mx-0.5 shrink-0 text-destructive ${popping ? POP : ''}`}
         />
-      ) : state === 'unread' ? (
+      ) : state === SessionStates.UNREAD ? (
         <CheckCircle
           {...ICON}
           onAnimationEnd={handleAnimationEnd}

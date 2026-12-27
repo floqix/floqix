@@ -333,7 +333,7 @@
      reached, the red, with 20% of near-black; and in the red, the line of a step of a
      container's or a host's setup that failed, and of a check that failed on a host's page.
      In this repo: src/components/claude-input/components/text-box/components/usage-limit-indicator/UsageLimitIndicator.css,
-     src/lib/setupStepStyles.ts and
+     src/lib/setup-step-state/failedStepState.ts and
      src/components/hosts-page/components/host-page/components/CheckLine.tsx. */
   --color-caution-heading: color-mix(in srgb, var(--color-caution) 80%, var(--color-foreground));
   --color-destructive-heading: color-mix(in srgb, var(--color-destructive) 80%, var(--color-foreground));
@@ -372,7 +372,7 @@
      up that waits on you, with its words, and the icons of a task that needs your input or your review.
      In this repo: src/components/status-indicator/StatusIndicator.tsx,
      src/components/tasks-page/components/StatusIcon.tsx,
-     src/components/StepStatusIcon.tsx and src/lib/setupStepStyles.ts. */
+     src/components/StepStatusIcon.tsx and src/lib/setup-step-state/needsInputStepState.ts. */
   --color-needs-input: color-mix(in srgb, var(--color-caution) 80%, var(--color-foreground));
 
   /* The dot of a tab with nothing new, the grey at 60%, of a subagent that finished or

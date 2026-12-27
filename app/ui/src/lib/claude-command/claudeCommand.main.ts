@@ -8,7 +8,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { ClaudeProgram } from '../../../../host/src/interfaces/ClaudeProgram.ts';
-import { type ClaudeCommandOutcome, ClaudeCommandRun } from './claudeCommandRun.main.ts';
+import type { ClaudeCommandOutcome } from './ClaudeCommandOutcome.main.ts';
+import { ClaudeCommandRun } from './claudeCommandRun.main.ts';
 
 export class ClaudeCommand {
   // Claude Code's installer puts claude in ~/.local/bin, which isn't always on PATH.

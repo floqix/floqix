@@ -1,7 +1,9 @@
 // Runs in the main process (see the top of main.ts): the answers claude gets to its requests to
 // use a tool (see PermissionRequests in permissionRequests.main.ts): yours to one of them, or to
 // the questions Claude asks you through one (see askedQuestions.main.ts).
-import type { PermissionResult } from '../../../../../lib/claude-client/claudeClient.main.ts';
+import type { AllowPermissionResult } from '../../../../../lib/claude-client/interfaces/AllowPermissionResult.main.ts';
+import type { DenyPermissionResult } from '../../../../../lib/claude-client/interfaces/DenyPermissionResult.main.ts';
+import type { PermissionResult } from '../../../../../lib/claude-client/interfaces/PermissionResult.main.ts';
 import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import { AskedQuestions } from '../../askedQuestions.main.ts';
 import type { QuestionsReply } from '../../../../../lib/bridge.ts';
@@ -23,21 +25,25 @@ export class PermissionAnswers {
   // - 'deny': claude tells Claude you didn't want the call, as Claude Code does, and stops
   //   it there, as No does in Claude Code, ending its turn.
   static answer(ask: ToolPermissionAsk, decision: string): PermissionResult {
-    if (decision === 'deny') return { behavior: 'deny', message: PermissionAnswers.DENIED, interrupt: true };
+    if (decision === 'deny') {
+      const deny: DenyPermissionResult = { behavior: 'deny', message: PermissionAnswers.DENIED, interrupt: true };
+      return deny;
+    }
     const updates = PermissionOffers.changesOf(ask, decision);
-    return { ...PermissionAnswers.allow(ask), ...(updates && { updatedPermissions: updates }) };
+    const allow: AllowPermissionResult = { ...PermissionAnswers.allow(ask), ...(updates && { updatedPermissions: updates }) };
+    return allow;
   }
 
   // The answer that allows claude's request (ask), with nothing more: the call goes ahead as
   // Claude made it.
-  static allow(ask: ToolPermissionAsk): PermissionResult {
+  static allow(ask: ToolPermissionAsk): AllowPermissionResult {
     return { behavior: 'allow', updatedInput: ask.input ?? {} };
   }
 
   // Your answer (reply) to the questions claude asks in its request (ask), which lets the call
   // go ahead: what the tool was called with, with your answers beside the questions, or your
   // reply in place of them (see AskedQuestions.withAnswer).
-  static answerQuestions(ask: ToolPermissionAsk, reply: QuestionsReply): PermissionResult {
+  static answerQuestions(ask: ToolPermissionAsk, reply: QuestionsReply): AllowPermissionResult {
     return { behavior: 'allow', updatedInput: AskedQuestions.withAnswer(reply, ask.input) };
   }
 }

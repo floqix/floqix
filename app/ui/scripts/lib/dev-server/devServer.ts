@@ -15,7 +15,7 @@
 // main process that doesn't have it, can't even start.
 import fs from 'node:fs';
 import path from 'node:path';
-import { createServer, type HotPayload, type Logger, type Plugin, type UserConfig, type ViteDevServer } from 'vite';
+import { createServer, type Logger, type Plugin, type UserConfig, type ViteDevServer } from 'vite';
 
 // One DevServer watches the code of one server's root, made by DevServer.create.
 export class DevServer {
@@ -29,7 +29,7 @@ export class DevServer {
   private readonly startedWith: string;
   // Whether it has changed since, which is said once.
   private outdated = false;
-  private logger: Logger | undefined;
+  private logger?: Logger;
 
   private constructor(root: string) {
     this.root = root;
@@ -150,8 +150,9 @@ export class DevServer {
       .join('\n');
   }
 
+  // Whether what send was handed first (payload) is Vite's own payload for a reload of the
+  // page, rather than another payload, or an event's name, a string, which has no type.
   private static isFullReload(payload: unknown) {
-    // Vite's own payload, or an event's name, which has no type, as a string has none.
-    return (payload as HotPayload | undefined)?.type === 'full-reload';
+    return typeof payload === 'object' && payload !== null && 'type' in payload && payload.type === 'full-reload';
   }
 }

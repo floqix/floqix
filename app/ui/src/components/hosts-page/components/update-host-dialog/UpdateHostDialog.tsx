@@ -3,6 +3,7 @@ import { Dialog, DialogClose, DIALOG_BUTTONS } from '@/components/common/dialog/
 import { StepLine } from '@/components/StepLine';
 import type { Host, LocalSetupState } from '@/lib/bridge';
 import { HostLine } from '@/lib/hostLine';
+import { SetupStepStates } from '@/lib/setup-step-state/setupStepStates';
 import { HostStatuses } from '@/services/hostStatuses';
 import { HostVersions } from '@/services/host-versions/hostVersions';
 import type { HostListing } from '../../lib/interfaces/HostListing';
@@ -63,7 +64,7 @@ export function UpdateHostDialog({ listing, latest, returnFocusTo, onOpenChange 
       <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-5 pt-0 pb-3 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
         {upToDate ? (
           <div role="status" className="flex flex-col">
-            <StepLine state="done" title={`${name} is up to date`} detail={`Version ${version}`} />
+            <StepLine state={SetupStepStates.DONE} title={`${name} is up to date`} detail={`Version ${version}`} />
           </div>
         ) : (
           <>

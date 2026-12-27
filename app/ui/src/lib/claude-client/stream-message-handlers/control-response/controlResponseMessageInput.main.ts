@@ -3,7 +3,7 @@ import type { ControlResponse } from '../../interfaces/ControlResponse.main.ts';
 import { StreamMessageInput } from '../streamMessageInput.main.ts';
 
 export class ControlResponseMessageInput extends StreamMessageInput {
-  readonly response: ControlResponse | undefined;
+  readonly response?: ControlResponse;
 
   constructor(given: StreamMessageInput) {
     super(given.message);

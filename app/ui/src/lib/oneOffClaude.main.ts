@@ -7,15 +7,7 @@ import type { ClaudeCli } from './claude-cli/claudeCli.main.ts';
 import { ClaudeClient } from './claude-client/claudeClient.main.ts';
 import type { StreamMessage } from './claude-client/interfaces/StreamMessage.main.ts';
 import type { TurnEndListener } from './claude-client/interfaces/TurnEndListener.main.ts';
-
-// Why a one-off claude didn't answer all it was asked: it had no more time (late); it couldn't
-// start (failed, with the error, whose code is ENOENT when claude isn't installed); or it ended
-// first (ended, with its exit code, the end of what it said on stderr, and why it said a turn
-// failed, if it did, such as for a session to resume that isn't there).
-export type OneOffProblem =
-  | { kind: 'late' }
-  | { kind: 'failed'; error: NodeJS.ErrnoException }
-  | { kind: 'ended'; code: number | null; stderr: string; failure: string | undefined };
+import type { OneOffProblem } from './interfaces/OneOffProblem.main.ts';
 
 export class OneOffClaude implements TurnEndListener {
   // How long claude has to answer, in ms, unless it's given another time: it answers at once,
@@ -30,9 +22,9 @@ export class OneOffClaude implements TurnEndListener {
   private readonly timer: NodeJS.Timeout;
   private stderr = '';
   // Why claude said a turn failed, if it did.
-  private failure: string | undefined;
+  private failure?: string;
   // What went wrong first, if anything has.
-  private problem: OneOffProblem | undefined;
+  private problem?: OneOffProblem;
 
   private constructor(cli: ClaudeCli, ms: number) {
     this.cli = cli;
@@ -42,19 +34,20 @@ export class OneOffClaude implements TurnEndListener {
     cli.on('stderr', (text) => {
       this.stderr = (this.stderr + text).slice(-OneOffClaude.MAX_STDERR);
     });
-    cli.on('error', (error) => this.wentWrong({ kind: 'failed', error }));
-    cli.on('close', (code) => this.wentWrong({ kind: 'ended', code, stderr: this.stderr, failure: this.failure }));
+    cli.on('error', (error) => this.wentWrong({ error }));
+    cli.on('close', (code) => this.wentWrong({ code, stderr: this.stderr, failure: this.failure }));
     this.timer = setTimeout(() => {
-      this.wentWrong({ kind: 'late' });
+      this.wentWrong({ late: true });
       this.claude.giveUp();
     }, ms);
   }
 
   // Has ask ask the claude that cli runs, which was started for this alone, with
   // ClaudeClient.ARGS, through its client. Resolves with what ask came to (answer), and when
-  // claude didn't answer it all within ms milliseconds, with why (problem). ask then went on as
-  // it does once claude has ended, so answer is what it made of the answers that came.
-  static async ask<Answer>(cli: ClaudeCli, ask: (claude: ClaudeClient) => Promise<Answer>, ms = OneOffClaude.ANSWER_MS): Promise<{ answer: Answer; problem: OneOffProblem | undefined }> {
+  // claude didn't answer it all within ms milliseconds, with why (problem, see OneOffProblem).
+  // ask then went on as it does once claude has ended, so answer is what it made of the answers
+  // that came.
+  static async ask<Answer>(cli: ClaudeCli, ask: (claude: ClaudeClient) => Promise<Answer>, ms = OneOffClaude.ANSWER_MS) {
     const oneOff = new OneOffClaude(cli, ms);
     const answer = await ask(oneOff.claude);
     oneOff.finish();

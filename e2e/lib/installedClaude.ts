@@ -13,11 +13,21 @@ export class InstalledClaude {
 
   private static readonly PROGRAM = path.join(import.meta.dirname, 'claudeProgram.ts');
 
-  // Installs a claude in folders that answers with turns, one for each message.
+  // Installs a claude in folders that answers with turns, one for each message, in place of
+  // any that's there.
   static install(folders: AppFolders, turns: TurnLine[][]) {
     const script = folders.write(['claude-turns.json'], JSON.stringify({ turns }));
     const command = [process.execPath, InstalledClaude.PROGRAM, script].map((each) => `'${each}'`).join(' ');
-    const file = folders.write(['home', '.local', 'bin', 'claude'], `#!/bin/sh\nexec ${command} "$@"\n`);
+    InstalledClaude.put(folders, `exec ${command} "$@"`);
+  }
+
+  // Installs one in folders that exits as it starts, so the app gets no answer from it.
+  static installFailing(folders: AppFolders) {
+    InstalledClaude.put(folders, 'exit 1');
+  }
+
+  private static put(folders: AppFolders, command: string) {
+    const file = folders.write(['home', '.local', 'bin', 'claude'], `#!/bin/sh\n${command}\n`);
     fs.chmodSync(file, 0o755);
   }
 }
