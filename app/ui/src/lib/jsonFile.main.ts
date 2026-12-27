@@ -6,10 +6,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export class JsonFile {
-  // What the file holds, or undefined when it's missing or can't be read.
-  static read(file: string): unknown {
+  // What the file holds, or undefined when it's missing or can't be read, each value passed
+  // through reviver first when there's one, as JSON.parse does, which leaves out a value it
+  // turns into undefined.
+  static read(file: string, reviver?: (key: string, value: unknown) => unknown): unknown {
     try {
-      return JSON.parse(fs.readFileSync(file, 'utf8'));
+      return JSON.parse(fs.readFileSync(file, 'utf8'), reviver);
     } catch {
       return undefined;
     }

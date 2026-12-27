@@ -1,6 +1,7 @@
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { ToolbarSearch } from '@/components/common/ToolbarSearch';
 import { StatusIcon } from '@/components/tasks-page/components/StatusIcon';
+import { ToDoStatus } from '@/lib/task-status/toDoStatus';
 
 // The top of the Tasks page, drawn as the Skills page's is: "Tasks" in the pages' 21px
 // heading, with how many tasks there are under it in 13px grey (count), and that setting
@@ -41,7 +42,7 @@ export function TasksHeader({ count, query, onQueryChange, onNewTask }: TasksHea
             <>
               {count === 1 ? '1 task. Set it to ' : `${count} tasks. Set one to `}
               <span className="inline-flex items-center gap-1 align-bottom whitespace-nowrap text-foreground">
-                <StatusIcon status="todo" />
+                <StatusIcon status={new ToDoStatus()} />
                 To do
               </span>{' '}
               and Claude starts on it in a new session.
