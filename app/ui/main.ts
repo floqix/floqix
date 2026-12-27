@@ -59,6 +59,12 @@ import * as titlebar from './src/components/window-titlebar/WindowTitlebar.main.
 // maximize do nothing (see WindowTitlebar.main.ts).
 const HIDDEN = app.commandLine.hasSwitch('hidden');
 
+// Chromium lowers a renderer process's priority while its page doesn't show, as no page does
+// until it has loaded, and Windows then gives it no time to load the page while other programs
+// keep the CPU busy: beside another session's tests, a hidden copy's page took up to 45 seconds
+// to load.
+if (HIDDEN) app.commandLine.appendSwitch('disable-renderer-backgrounding');
+
 // Before anything reads it: a copy started with --instance has a data folder of its own.
 AppInstance.setDataFolder();
 
