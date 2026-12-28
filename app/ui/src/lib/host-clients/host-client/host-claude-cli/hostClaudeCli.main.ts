@@ -330,8 +330,8 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     this.over = true;
     this.connection.drop(this);
     if (exit.lost) this.emit('error', new Error(this.whyStopped()));
-    // The host server names the signal as Node names it there, and leaves out what it hasn't
-    // got, which a server from before that said as null.
+    // The host server names the signal as Node names it there, and says null for what it hasn't
+    // got, which a 1.9.0 server leaves out.
     this.emit('close', exit.code ?? null, exit.signal ? (exit.signal as NodeJS.Signals) : null);
     void this.server?.request('forget', { process: this.name }).catch(() => {});
   }

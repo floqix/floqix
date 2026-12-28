@@ -1,29 +1,44 @@
-# Publishes the website, site/, with GitHub Pages at https://floqix.com/ (see "Publishing"
-# in site/CLAUDE.md). It deploys what the page loads, and what the app's command for an SSH
-# host runs there: host.sh, and the host server that it downloads, host-server.tar.gz, packed
-# from app/host/ as it was for the latest image of the container, with that image's version,
-# so a container and an SSH host have one version between them, and which the server on either
-# downloads too, to update itself; and host-server.json, which says that version, for the app
-# to tell whether a host has an update. It fills in the release notes (releases/), the feed
-# and the sitemap from the releases on GitHub, and the newest version on the home page (see
-# "Release notes" in site/CLAUDE.md). Once it has deployed, it tells the search engines that
-# take part in IndexNow, Bing among them, which pages changed (see "IndexNow" in
-# site/CLAUDE.md). The notes, the images' provenance files, the summaries and the script that
-# fills them in stay in the repository. A pull request that changes any of it has the setup of
-# an SSH host checked, and the release notes filled in, and deploys nothing.
+# Publishes the website with GitHub Pages at https://floqix.com/ (see "Publishing" in
+# site/CLAUDE.md). It has two parts, which are published apart:
+#
+# - The pages, site/, with the release notes (releases/), the feed and the sitemap filled in
+#   from the releases on GitHub, and the newest version on the home page (see "Release notes"
+#   in site/CLAUDE.md). As the user asked, they're published only with a release, once
+#   release.yml has published it, or when the user says so, and never because a merge changed
+#   them. The website branch holds them as they were last published.
+# - What a host downloads, which is published with each merge that changes it, beside the
+#   pages as they were last published: host.sh, which the app's command for an SSH host runs;
+#   the host server that it downloads, host-server.tar.gz, packed from app/host/ as it was for
+#   the latest image of the container, with that image's version, so a container and an SSH
+#   host have one version between them, and which the server on either downloads too, to update
+#   itself; and host-server.json, which says that version, for the app to tell whether a host
+#   has an update.
+#
+# Once it has deployed, it tells the search engines that take part in IndexNow, Bing among
+# them, which pages changed (see "IndexNow" in site/CLAUDE.md). The notes, the images'
+# provenance files, the summaries and the script that fills them in stay in the repository. A
+# pull request that changes any of it has the setup of an SSH host checked, and the pages
+# built, and deploys nothing.
 name: website
 
 on:
-  # Each merge that changes the site or this workflow. One that changes the host server
-  # publishes an image first, and host-image.yml then starts this, by hand.
+  # Each merge that changes host.sh, but not one that changes only the pages. One that changes
+  # the host server publishes an image first, and host-image.yml then starts this, by hand.
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/website.yml']
+    paths: ['site/host.sh']
   pull_request:
     paths: ['site/**', 'app/host/**', '!app/host/**/*.md', '!app/host/toolbox/**', '.github/workflows/website.yml']
-  # And by hand, from its Actions page or with gh workflow run website.yml, as host-image.yml
-  # does once it has published an image, and release.yml once it has published a release.
+  # And by hand, from its Actions page or with gh workflow run website.yml. That publishes
+  # only what a host downloads, as host-image.yml has it do once it has published an image,
+  # unless it's asked for the pages too, with -f pages=true, as release.yml asks once it has
+  # published a release.
   workflow_dispatch:
+    inputs:
+      pages:
+        description: Publish the website's pages too, as they are on main
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -52,11 +67,20 @@ jobs:
       - name: Check setting an SSH host up
         run: node app/host/scripts/ssh-host/check.ts ${{ matrix.distribution }}
 
-  # Fills the release notes in on a copy of the site, so a mistake in the script shows on its
-  # pull request rather than once it's merged.
-  release-notes:
+  # Builds the website's pages, when they're to be published, and keeps them in the website
+  # branch, which every deploy takes them from, so that one for what a host downloads leaves
+  # them as they were last published. On a pull request, it only builds them, so a mistake in
+  # the script that fills the release notes in shows there rather than once they're published.
+  pages:
+    if: github.event_name == 'pull_request' || inputs.pages
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    # One at a time on main, so the branch never ends up with the older of two.
+    concurrency:
+      group: website-pages-${{ github.ref }}
+    # Enough to push the website branch, with the token GitHub gives each run.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
 
@@ -64,19 +88,48 @@ jobs:
         with:
           node-version: 24
 
+      # The pages' own files, without the notes (*.md), the images' provenance and the release
+      # notes' summaries (*.json), the script that fills the release notes in, or host.sh,
+      # which each deploy takes from main.
+      - name: Gather the pages
+        run: |
+          cp -r site _site
+          find _site \( -name '*.md' -o -name '*.json' \) -delete
+          rm -r _site/scripts _site/host.sh
+
+      # Each version and its pull requests, the feed and the sitemap, and the newest version
+      # on the home page, from the releases on GitHub. When GitHub's API doesn't answer, this
+      # fails, and nothing is published: floqix.com and the website branch keep what they have.
       - name: Fill in the release notes
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          cp -r site "$RUNNER_TEMP/site"
-          node site/scripts/releaseNotes.mjs "$RUNNER_TEMP/site"
+        run: node site/scripts/releaseNotes.mjs _site
 
+      # The branch is made afresh each time, one commit, which names the one on main that the
+      # pages are from, so it never grows.
+      - name: Keep the pages in the website branch
+        if: inputs.pages && github.ref == 'refs/heads/main'
+        working-directory: _site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --quiet --initial-branch website
+          git add --all
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --quiet --message "Publish the website's pages as of $GITHUB_SHA"
+          git push --quiet --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" website
+
+  # Deploys the pages in the website branch, and beside them what a host downloads, as it is
+  # now. It runs whether or not the pages job did, but not for a pull request's run, which
+  # GitHub gives main's ref when the pull request merged before the run began.
   deploy:
-    needs: [check, release-notes]
-    if: github.ref == 'refs/heads/main'
+    needs: [check, pages]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    # One deployment at a time: a newer one waits for the one before it to finish.
+    # One deployment at a time: a newer one waits for the one before it to finish, and takes
+    # the place of another that waits. That loses nothing, as it deploys what that one would
+    # have, the pages too, as they're in the website branch by then.
     concurrency:
       group: pages
       cancel-in-progress: false
@@ -93,27 +146,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The page's own files, without the notes (*.md), the images' provenance and the
-      # release notes' summaries (*.json), or the script that fills the release notes in, and
-      # with the key file that IndexNow checks a submission against, which holds the key alone.
-      - name: Gather the page
+      # The pages as they were last published, which site/ can be ahead of, and beside them
+      # host.sh, and the key file that IndexNow checks a submission against, which holds the
+      # key alone.
+      - name: Gather the site
+        shell: bash
         run: |
-          cp -r site _site
-          find _site \( -name '*.md' -o -name '*.json' \) -delete
-          rm -r _site/scripts
+          git fetch --depth=1 origin website
+          mkdir _site
+          git archive FETCH_HEAD | tar -x -C _site
+          cp site/host.sh _site/
           printf '%s' "$INDEXNOW_KEY" > "_site/$INDEXNOW_KEY.txt"
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-
-      # Each version and its pull requests, the feed and the sitemap, and the newest version
-      # on the home page, from the releases on GitHub. When GitHub's API doesn't answer, this
-      # fails and nothing is published, so floqix.com keeps what it has.
-      - name: Fill in the release notes
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node site/scripts/releaseNotes.mjs _site
 
       # The latest image's version, which its environment holds (HOST_SERVER_VERSION), or
       # for one from before that, its label, and the commit it was built from, from the
@@ -197,10 +240,11 @@ jobs:
   # Submits the pages that the deploy changed to IndexNow, once they're published, so the
   # search engines that take part, Bing among them, crawl them again within minutes rather
   # than whenever they next come by. They share what one of them is told, so one request
-  # reaches them all (see "IndexNow" in site/CLAUDE.md).
+  # reaches them all (see "IndexNow" in site/CLAUDE.md). As deploy does, it runs whether or
+  # not the pages job did: GitHub otherwise skips every job that comes after a skipped one.
   indexnow:
     needs: deploy
-    if: needs.deploy.outputs.pages != '' && needs.deploy.outputs.pages != '[]'
+    if: ${{ !cancelled() && needs.deploy.result == 'success' && needs.deploy.outputs.pages != '' && needs.deploy.outputs.pages != '[]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

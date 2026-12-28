@@ -112,6 +112,20 @@ test("a chat that no longer picks a model goes back to the one Claude Code's set
   assert.deepEqual(claudes.map((claude) => claude.asked), [[{ model: 'opus[1m]' }], [{ model: 'default' }]]);
 });
 
+// claude resets the level only for null. For a level that's left out, it answers that it did as
+// asked, and keeps the one it had.
+test("a chat that no longer picks an effort level goes back to the one Claude Code's settings give, which claude takes as null", async () => {
+  // Given
+  const claude = new SwitchedClaude();
+  const settings = new SettingsSwitcher(claude, 'default', { effort: 'high' });
+
+  // When
+  await settings.switchPick(NO_PICK);
+
+  // Then
+  assert.deepEqual(claude.asked, [{ effortLevel: null }]);
+});
+
 test("a model claude couldn't switch to says why, and the effort level isn't switched either", async () => {
   // Given
   const claude = new SwitchedClaude({ problem: 'it gave no reason.' });

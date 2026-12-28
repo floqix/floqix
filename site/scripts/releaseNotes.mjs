@@ -11,8 +11,9 @@
 //
 // Run it with Node: node site/scripts/releaseNotes.mjs <copy of site/>. It reads the
 // releases and pull requests from GitHub's API, with GITHUB_TOKEN or GH_TOKEN if one is set.
-// If GitHub still doesn't answer after a few tries, it fails, and so does the deploy, so
-// floqix.com keeps the release notes, feed and sitemap it has rather than losing them.
+// If GitHub still doesn't answer after a few tries, it fails, and none of the pages are
+// published, so floqix.com keeps those it has, rather than losing its release notes, feed
+// and sitemap.
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';

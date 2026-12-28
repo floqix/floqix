@@ -136,7 +136,9 @@ jobs:
       # The host server for SSH hosts, as this image's version, from the same files, which
       # website.yml reads from the image it finds latest. It runs on main, where GitHub Pages
       # deploys from, a version's too, as its tag is on main. A run that GitHub's own token
-      # starts by hand is the one kind it lets that token start.
+      # starts by hand is the one kind it lets that token start. It isn't asked for the
+      # website's pages, so they stay as they were last published (see "Publishing" in
+      # site/CLAUDE.md).
       - name: Publish the host server for SSH hosts
         env:
           GH_TOKEN: ${{ github.token }}
