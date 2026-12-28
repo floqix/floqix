@@ -164,6 +164,20 @@ test("a chat that no longer picks a model goes to the one that a claude which st
   assert.deepEqual(claude.asked, [{ model: 'claude-opus-4-8' }]);
 });
 
+// claude resets the level only for null. For a level that's left out, it answers that it did as
+// asked, and keeps the one it had.
+test("a chat that no longer picks an effort level goes to the model's own default, which claude takes as null", async () => {
+  // Given
+  const claude = new SwitchedClaude();
+  const settings = new SettingsSwitcher(claude, 'default', { effort: 'high' });
+
+  // When
+  await settings.switchPick(NO_PICK);
+
+  // Then
+  assert.deepEqual(claude.asked, [{ effortLevel: null }]);
+});
+
 test("claude that takes a session up on another model than Claude Code's settings give is switched to theirs, once", async () => {
   // Given
   const claude = new SwitchedClaude({ effective: { model: 'sonnet' } });

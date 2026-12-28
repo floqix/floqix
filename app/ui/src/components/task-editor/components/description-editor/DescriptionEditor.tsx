@@ -172,9 +172,10 @@ export function DescriptionEditor({ description, customizations, whereLabel, cur
   }
 
   // Has the browser put html where the cursor is, or in place of what's selected, as it
-  // does what you type, so it can undo it.
+  // does what you type, so it can undo it, with the cursor after it, for you to type on.
   function insert(html: string) {
     document.execCommand('insertHTML', false, html);
+    if (rootRef.current) ChipCaret.leaveChip(rootRef.current);
   }
 
   function chipHtml(skill: SlashCommand) {
@@ -209,16 +210,17 @@ export function DescriptionEditor({ description, customizations, whereLabel, cur
     changed();
   }
 
-  // A skill's whole name that you've just ended with a space or a line break becomes a
-  // chip, and the cursor goes on after what you typed.
+  // A skill's whole name at the cursor becomes a chip once you've typed a space after it, or
+  // as a line break goes in there, and the cursor stays where it was in the text.
   function chipEndedName() {
     const root = rootRef.current;
     const ended = root && ChipCaret.endedNameAt(root, known);
     const skill = ended && known.find((each) => each.name.toLowerCase() === ended.query.toLowerCase());
     if (!ended || !skill) return;
+    const offset = ChipCaret.offsetIn(root);
     ChipCaret.select(ended.node, ended.start, ended.end);
     insert(chipHtml(skill));
-    window.getSelection()?.modify('move', 'forward', 'character');
+    if (offset !== undefined) ChipCaret.placeAt(root, offset);
   }
 
   function replace(name: string) {
@@ -245,7 +247,7 @@ export function DescriptionEditor({ description, customizations, whereLabel, cur
 
   function handleInput(event: FormEvent<HTMLDivElement>) {
     const typed = event.nativeEvent instanceof InputEvent ? event.nativeEvent : undefined;
-    if ((typed?.inputType === 'insertText' && typed.data === ' ') || typed?.inputType === 'insertLineBreak') chipEndedName();
+    if (typed?.inputType === 'insertText' && typed.data === ' ') chipEndedName();
     changed();
     setDismissedAt(undefined);
   }
@@ -266,6 +268,9 @@ export function DescriptionEditor({ description, customizations, whereLabel, cur
       setDismissedAt(shown);
     } else if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
+      // Before the line break, not once it's in, as the browser inserts nothing more while it
+      // tells of what one command inserted.
+      chipEndedName();
       document.execCommand('insertLineBreak');
     }
   }
