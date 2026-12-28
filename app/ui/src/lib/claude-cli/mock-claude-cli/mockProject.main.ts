@@ -1,14 +1,16 @@
 // What the folder the mock claude works in gives it, which it reads there as claude does: the
 // skills in its .claude/skills, the MCP servers in its .mcp.json, and its settings, in its
-// .claude/settings.json, which say which plugins it enables. So an app started with
-// --mock-claude shows what a task's project gives Claude (see ProjectField in
-// src/components/task-editor/), as the e2e tests check. A file it can't read is as if it
-// weren't there. It needs nothing of Electron's, so the tests can load it.
+// .claude/settings.json, which say which plugins it enables, and may name the model and the
+// effort level to work with. So an app started with --mock-claude shows what a task's project
+// gives Claude (see ProjectField in src/components/task-editor/), as the e2e tests check. A
+// file it can't read is as if it weren't there. It needs nothing of Electron's, so the tests
+// can load it.
 import fs from 'node:fs';
 import path from 'node:path';
 import { JsonFile } from '../../jsonFile.main.ts';
 import { SkillFolders } from '../../skill-folders/skillFolders.main.ts';
 import type { McpJson } from './interfaces/McpJson.main.ts';
+import type { ProjectModelSettings } from './interfaces/ProjectModelSettings.main.ts';
 
 export class MockProject {
   // What claude ends the description of a project's skill with, for its own menu to show.
@@ -37,6 +39,15 @@ export class MockProject {
   // Its settings, or undefined when it has none.
   settings() {
     return JsonFile.read(path.join(this.folder, '.claude', 'settings.json'));
+  }
+
+  // What its settings say of the model and the effort level to work with.
+  modelSettings(): ProjectModelSettings {
+    const settings = this.settings();
+    if (typeof settings !== 'object' || settings === null) return {};
+    // A settings file holds the two by these names, when it says anything of them.
+    const { model, effortLevel } = settings as ProjectModelSettings;
+    return { model, effortLevel };
   }
 
   // Its MCP servers, each as claude reports it before it has connected to it.

@@ -39,6 +39,12 @@ function withoutIds({ uuid, session_id, ...rest }: PrintedLine) {
   return rest;
 }
 
+// The models that the messages of Claude's it printed name, in order.
+function writers(printed: PrintedLine[]) {
+  // Each of Claude's messages names the model that wrote it, or none.
+  return printed.filter((line) => line.type === 'assistant').map((line) => (line.message as { model?: string }).model);
+}
+
 // Lets what it does a moment later happen.
 function settle() {
   return new Promise((resolve) => setImmediate(resolve));
@@ -161,10 +167,38 @@ test('a message is answered with the messages, after the turn opens', (t) => {
 
   // Then
   const [, , ...messages] = cli.printed;
-  assert.deepEqual(
-    messages.map(withoutIds),
-    RecordedTurns.MESSAGES.map((message) => JSON.parse(message.line)),
+  const asPrinted = RecordedTurns.MESSAGES.map((message) => JSON.parse(message.line)).map((line) =>
+    line.type === 'assistant' ? { ...line, message: { model: RecordedTurns.MODEL, ...line.message } } : line,
   );
+  assert.deepEqual(messages.map(withoutIds), asPrinted);
+});
+
+test("Claude's messages name the model it works with", (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const cli = new RecordingMockClaudeCli(['--model', 'sonnet'], { turns: [saying('One', 2000)], outputs: {} });
+
+  // When
+  cli.write(messageLine(FIRST, 'First'));
+  t.mock.timers.tick(2000);
+
+  // Then
+  assert.deepEqual(writers(cli.printed), ['claude-sonnet-5-5']);
+});
+
+test('a message whose turn names another model, as one that claude has fallen back to, keeps it', (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const message = { model: 'claude-opus-4-8', role: 'assistant', content: [{ type: 'text', text: 'One' }] };
+  const turn: MockMessage[] = [{ at: 1800, line: JSON.stringify({ type: 'assistant', message, parent_tool_use_id: null }) }];
+  const cli = new RecordingMockClaudeCli([], { turns: [turn], outputs: {} });
+
+  // When
+  cli.write(messageLine(FIRST, 'First'));
+  t.mock.timers.tick(2000);
+
+  // Then
+  assert.deepEqual(writers(cli.printed), ['claude-opus-4-8']);
 });
 
 test('every line of a turn is in the session it opened in', (t) => {
@@ -222,7 +256,7 @@ test("the app's control requests are answered as claude answers them", async (t)
 
   // Then
   assert.deepEqual(cli.printed.map(withoutIds), [
-    { type: 'control_response', response: { subtype: 'success', request_id: 'settings', response: { sources: [], applied: { model: RecordedTurns.MODEL, effort: MockClaudeCli.EFFORT } } } },
+    { type: 'control_response', response: { subtype: 'success', request_id: 'settings', response: { effective: {}, sources: [], applied: { model: RecordedTurns.MODEL, effort: MockClaudeCli.EFFORT } } } },
     { type: 'control_response', response: { subtype: 'success', request_id: 'mode-1', response: { mode: 'acceptEdits' } } },
     { type: 'system', subtype: 'status', status: null, permissionMode: 'acceptEdits' },
     { type: 'control_response', response: { subtype: 'success', request_id: 'stop-1', response: {} } },
@@ -270,7 +304,7 @@ test('the model and effort level the app switches to are those it then says it a
   await settle();
 
   // Then
-  const answer = { type: 'control_response', response: { subtype: 'success', request_id: 'settings', response: { sources: [], applied: { model: 'claude-sonnet-5-5', effort: 'low' } } } };
+  const answer = { type: 'control_response', response: { subtype: 'success', request_id: 'settings', response: { effective: {}, sources: [], applied: { model: 'claude-sonnet-5-5', effort: 'low' } } } };
   assert.deepEqual(cli.printed.map(withoutIds).at(-1), answer);
 });
 
@@ -526,8 +560,23 @@ test('a turn that prints what /effort low printed switches it to low, as claude 
   await settle();
 
   // Then
-  const answer = { type: 'control_response', response: { subtype: 'success', request_id: 'settings', response: { sources: [], applied: { model: RecordedTurns.MODEL, effort: 'low' } } } };
+  const answer = { type: 'control_response', response: { subtype: 'success', request_id: 'settings', response: { effective: {}, sources: [], applied: { model: RecordedTurns.MODEL, effort: 'low' } } } };
   assert.deepEqual(cli.printed.map(withoutIds).at(-1), answer);
+});
+
+test('it offers the models its script says when it initializes', async () => {
+  // Given
+  const models = [{ value: 'opus', displayName: 'Opus', resolvedModel: 'claude-opus-5-5' }];
+  const cli = new RecordingMockClaudeCli([], { turns: [saying('One', 2000)], outputs: {}, models });
+
+  // When
+  cli.write(controlLine('start', { subtype: 'initialize' }));
+  await settle();
+
+  // Then
+  // The answer to the control request holds what claude offers, among it the models.
+  const { response } = cli.printed.at(0)?.response as { response: { models?: object[] } };
+  assert.deepEqual(response.models, models);
 });
 
 // A turn that answers at 2000, then has the mock exit with code 1 at 3000, as claude

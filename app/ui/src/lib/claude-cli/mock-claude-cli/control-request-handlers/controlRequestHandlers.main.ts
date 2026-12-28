@@ -1,6 +1,6 @@
 // The control requests of the app's that the mock claude does something for, as claude does,
 // each with a handler in a folder of its own. It says of any other that it did as asked.
-import type { CommandOutputs } from '../interfaces/CommandOutputs.main.ts';
+import type { MockScript } from '../interfaces/MockScript.main.ts';
 import type { MockModelSettings } from '../mockModelSettings.main.ts';
 import type { MockProject } from '../mockProject.main.ts';
 import type { ControlRequestHandler } from './controlRequestHandler.main.ts';
@@ -20,20 +20,21 @@ export class ControlRequestHandlers {
   private readonly handlers: ControlRequestHandler[];
 
   // For a mock claude that works in project with the model and effort level that
-  // modelSettings keeps, whose commands in the background printed outputs, by their task
-  // IDs. stop stops its turn, answering the request with the ID it's given, and setMode has
-  // it work in the permission mode it's given, if any, and says which it's in.
+  // modelSettings keeps, whose script says which models it offers and what its commands in
+  // the background printed. stop stops its turn, answering the request with the ID it's
+  // given, and setMode has it work in the permission mode it's given, if any, and says which
+  // it's in.
   constructor(
     project: MockProject,
     modelSettings: MockModelSettings,
-    outputs: CommandOutputs,
+    { outputs, models }: MockScript,
     stop: (id: string, cancelQueued: boolean) => void,
     setMode: (mode?: string) => string,
   ) {
     this.handlers = [
       new InterruptControlRequestHandler(stop),
       new GetSettingsControlRequestHandler(project, modelSettings),
-      new InitializeControlRequestHandler(project),
+      new InitializeControlRequestHandler(project, models),
       new McpStatusControlRequestHandler(project),
       new ReloadPluginsControlRequestHandler(),
       new GetTaskOutputControlRequestHandler(outputs),

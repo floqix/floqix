@@ -1,5 +1,6 @@
 // Answers with the mock claude's settings, as claude does: those it has from the project it
-// works in, and what it applies, its model and its effort level (see MockModelSettings).
+// works in, which are all it has, and what it applies, its model and its effort level (see
+// MockModelSettings).
 import type { MockModelSettings } from '../../mockModelSettings.main.ts';
 import type { MockProject } from '../../mockProject.main.ts';
 import { ControlRequestHandler } from '../controlRequestHandler.main.ts';
@@ -23,6 +24,6 @@ export class GetSettingsControlRequestHandler extends ControlRequestHandler {
   handle() {
     const settings = this.project.settings();
     const sources = settings === undefined ? [] : [{ source: 'projectSettings', settings }];
-    return new ControlRequestOutput({ sources, applied: this.modelSettings.applied() });
+    return new ControlRequestOutput({ effective: settings ?? {}, sources, applied: this.modelSettings.applied() });
   }
 }

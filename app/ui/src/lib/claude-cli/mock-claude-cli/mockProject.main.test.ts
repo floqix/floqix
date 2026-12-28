@@ -64,13 +64,35 @@ test('its settings are those in its .claude/settings.json', (t) => {
   assert.deepEqual(settings, { enabledPlugins: { 'garden@community': true } });
 });
 
+test('the model and effort level to work with are those its settings give', (t) => {
+  // Given
+  const project = projectWith(t, { '.claude/settings.json': '{ "model": "sonnet", "effortLevel": "low" }' });
+
+  // When
+  const settings = project.modelSettings();
+
+  // Then
+  assert.deepEqual(settings, { model: 'sonnet', effortLevel: 'low' });
+});
+
+test('settings that say nothing of the model give neither', (t) => {
+  // Given
+  const project = projectWith(t, { '.claude/settings.json': '{ "enabledPlugins": {} }' });
+
+  // When
+  const settings = project.modelSettings();
+
+  // Then
+  assert.deepEqual(settings, { model: undefined, effortLevel: undefined });
+});
+
 test("a folder that isn't there gives nothing", () => {
   // Given
   const project = new MockProject(path.join(os.tmpdir(), 'floqix-no-such-project'));
 
   // When
-  const given = [project.skills(), project.mcpServers(), project.settings()];
+  const given = [project.skills(), project.mcpServers(), project.settings(), project.modelSettings()];
 
   // Then
-  assert.deepEqual(given, [[], [], undefined]);
+  assert.deepEqual(given, [[], [], undefined, {}]);
 });

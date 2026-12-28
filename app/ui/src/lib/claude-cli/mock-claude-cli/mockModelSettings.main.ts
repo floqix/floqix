@@ -1,11 +1,13 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the model and effort level the mock claude applies (see MockClaudeCli), as
 // claude says them when asked (see GetSettingsControlRequestHandler): those it was started
-// with, by --model and --effort, or else claude's own default and the level it was given,
-// as claude said them in the run its turns come from; then those that the app switched it
-// to, or one of claude's own commands that a turn of the mock's prints, such as /effort low,
-// as claude switches when it runs one.
+// with, by --model and --effort, or else those that its project's settings gave as it
+// started, or else claude's own default and the level it was given, as claude said them in
+// the run its turns come from; then those that the app switched it to, or one of claude's
+// own commands that a turn of the mock's prints, such as /effort low, as claude switches
+// when it runs one.
 import type { LocalCommandRun } from '../../claude-client/interfaces/LocalCommandRun.main.ts';
+import type { ProjectModelSettings } from './interfaces/ProjectModelSettings.main.ts';
 import { RecordedTurns } from './recordedTurns.main.ts';
 
 export class MockModelSettings {
@@ -30,11 +32,12 @@ export class MockModelSettings {
   private model: string;
   private effort: string;
 
-  // For a mock claude started with args, which works at effort when they set none.
-  constructor(args: string[], effort: string) {
-    this.settingsEffort = effort;
-    this.model = MockModelSettings.idOf(MockModelSettings.valueOf(args, '--model') ?? 'default');
-    this.effort = MockModelSettings.valueOf(args, '--effort') ?? effort;
+  // For a mock claude started with args in a project whose settings say project, which works
+  // at effort when neither sets a level.
+  constructor(args: string[], project: ProjectModelSettings, effort: string) {
+    this.settingsEffort = project.effortLevel ?? effort;
+    this.model = MockModelSettings.idOf(MockModelSettings.valueOf(args, '--model') ?? project.model ?? 'default');
+    this.effort = MockModelSettings.valueOf(args, '--effort') ?? this.settingsEffort;
   }
 
   // What it applies, as claude's answer to get_settings says it: the model by its ID, and
