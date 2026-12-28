@@ -1,8 +1,9 @@
 // A chat with Claude, with a mock claude that calls no model (see AppOptions in
-// lib/interfaces/): a message and its reply, the steps Claude took, stopping Claude,
-// steering a message into its turn, a long message folded, the conversation's scrollbar,
-// and the bar over it that keeps your last message in view (see
-// app/ui/src/components/claude-input/ and the notes in its folders).
+// lib/interfaces/): a message and its reply, with when each came, what the row at the end
+// says Claude is doing meanwhile, the steps Claude took, stopping Claude, steering a message
+// into its turn, a long message folded, the conversation's scrollbar, and the bar over it
+// that keeps your last message in view (see app/ui/src/components/claude-input/ and the notes
+// in its folders).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -60,6 +61,16 @@ const RUNNING_TESTS = new Turn()
   .result('bash-1', 'All 12 tests passed.')
   .reply('All 12 tests pass.').lines;
 
+// A turn in which Claude thinks for half a minute, then runs the tests for as long as a test
+// looks: long enough for both screenshots of the row that says so, on the slowest machine.
+const THINKING_THEN_TESTING = new Turn().wait(30_000).call('bash-1', 'Bash', { command: 'npm test', description: 'Run the tests' }).wait(TIMEOUT).reply('All 12 tests pass.').lines;
+
+// The row at the end of the conversation while Claude works, and how long it has worked, at
+// the row's end, which counts up, and is as wide for as long as it has two digits.
+const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
+const THINKING_TIME = { selector: '.thinking-label ~ .tabular-nums' };
+const TWO_DIGIT_TIME = { ...THINKING_TIME, pattern: /^\d\ds$/ };
+
 // An app whose Claude is running the tests (see RUNNING_TESTS) for the message it was
 // sent, as the row at the end of the conversation says.
 async function runningTests(t: TestContext) {
@@ -107,6 +118,37 @@ test("a message gets Claude's reply, under how long Claude worked, and the sessi
   // Then
   // How long the mock took is its own, five seconds or six.
   Screenshots.check({ 'chat-reply': await app.screenshot({ crops: [{ component: 'claude-input', name: 'conversation', of: [CHAT] }, { component: 'claude-input/components/message-list', name: 'reply', of: [CONVERSATION] }, { component: 'claude-input/components/message-list/components/turn/components/reply-actions', name: 'under-a-reply', of: [LAST_COPY, LAST_FORK] }, { component: 'claude-input/components/message-list/components/last-prompt-bar', name: 'one-message', of: [LAST_PROMPT_BAR] }, { component: 'claude-input/components/text-box', name: 'send-button-nothing-to-send', of: [SEND_BUTTON] }, { component: 'claude-input/components/text-box', name: 'mic-button', of: [{ name: 'Dictate your prompt' }] }, { component: 'claude-input/components/text-box/components/model-picker', name: 'closed', of: [MODEL_PICKER] }, { component: 'claude-input/components/text-box/components/effort-picker', name: 'closed-max-warning', of: [EFFORT_PICKER] }, { component: 'common/copy-button', name: 'idle', of: [{ selector: 'button', name: 'Copy message as Markdown' }] }] }) });
+});
+
+test("pointing at your message shows when you sent it, and at Claude's reply, when it came", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [answering('The beds are watered.')] });
+  await app.send('How are the beds?');
+  await app.find(WORKED_FOR);
+
+  // When
+  await app.hover({ selector: '[data-turn-start] p' });
+  const message = await app.screenshot({ pointing: true, crops: [{ component: 'claude-input/components/message-list/components/turn/components/user-message', name: 'hovered', of: [USER_MESSAGE] }] });
+  await app.hover({ selector: 'p', name: 'The beds are watered.' });
+  const reply = await app.screenshot({ pointing: true, crops: [{ component: 'claude-input/components/message-list/components/turn/components/reply-actions', name: 'hovered', of: [LAST_COPY, { selector: 'time', nth: -1 }] }] });
+
+  // Then
+  Screenshots.check({ 'chat-message-hovered': message, 'chat-reply-hovered': reply });
+});
+
+test("while Claude works, the conversation ends in a row that says what it's doing, and for how long", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [THINKING_THEN_TESTING] });
+  await app.send('Check the build');
+
+  // When
+  await app.find(TWO_DIGIT_TIME);
+  const thinking = await app.screenshot({ mask: [THINKING_TIME], crops: [{ component: 'claude-input/components/message-list/components/thinking-row', name: 'thinking', of: [THINKING_ROW] }] });
+  await app.find({ ...THINKING_ROW, pattern: /^Run the tests/ });
+  const testing = await app.screenshot({ mask: [THINKING_TIME], crops: [{ component: 'claude-input/components/message-list/components/thinking-row', name: 'running-a-command', of: [THINKING_ROW] }] });
+
+  // Then
+  Screenshots.check({ 'chat-thinking': thinking, 'chat-running-a-command': testing });
 });
 
 test('the steps Claude took open under how long it worked, each onto what it did', { timeout: TIMEOUT }, async (t) => {

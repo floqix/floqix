@@ -101,6 +101,18 @@ test('deleting a queued message takes it out of the queue', { timeout: TIMEOUT }
   Screenshots.check({ 'queue-deleted': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
 
+test("a queued message follows the pointer while it's dragged by its drag handle", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await queued(t, ['Then build it', 'And update the docs']);
+  await app.hover({ name: 'And update the docs' });
+
+  // When
+  await app.startDrag({ name: 'Drag to reorder queued message', nth: 1 }, { x: 0, y: -30 });
+
+  // Then
+  Screenshots.check({ 'queue-dragging': await app.screenshot({ pointing: true, mask: [THINKING_ROW], crops: [{ component: 'claude-input/components/text-box/components/queued-messages', name: 'dragged', of: [QUEUE] }] }) });
+});
+
 test('dragging a queued message by its drag handle moves it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await queued(t, ['Then build it', 'And update the docs']);

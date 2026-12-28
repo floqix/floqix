@@ -92,6 +92,20 @@ async function asking(t: TestContext, turn: TurnLine[] = ANSWERED) {
   return app;
 }
 
+// Picks an answer to the first two of Claude's questions in app, and goes on to the last, where
+// it ticks the first two options of three.
+async function answerEach(app: App) {
+  await app.click({ selector: '[role="radio"]', name: 'By email' });
+  await app.click({ selector: 'button', name: 'Next' });
+  await app.click({ selector: '[role="radio"]', name: 'A table' });
+  await app.click({ selector: 'button', name: 'Next' });
+  // The card grows for the last question, and the conversation glides to keep its end in
+  // view, which can start a moment late on a slow machine: wait for it to stop.
+  await app.waitUntilStill({ selector: '[role="checkbox"]', name: 'Vegetable beds' });
+  await app.click({ selector: '[role="checkbox"]', name: 'Vegetable beds' });
+  await app.click({ selector: '[role="checkbox"]', name: 'Herb spiral' });
+}
+
 test('Claude asks its questions in the conversation, one at a time, and the text box stays under it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp({ claude: [ANSWERED] });
@@ -158,18 +172,21 @@ test('in the card, a number key picks an option and Enter goes on', { timeout: T
   Screenshots.check({ 'questions-preview': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
 
+test('a question where you may pick more than one has a checkbox for each option', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await asking(t);
+
+  // When
+  await answerEach(app);
+
+  // Then
+  Screenshots.check({ 'questions-checkboxes': await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: 'claude-input/components/message-list/components/question-step/components/question-card', name: 'several-picked', of: [QUESTION_CARD] }, { component: 'claude-input/components/message-list/components/question-step/components/question-card/components/choice-list', name: 'checkboxes', of: [{ selector: '[role="group"]', name: 'Which beds go on it?' }] }, { component: 'common', name: 'checkbox-unchecked', of: [{ selector: '[role="checkbox"]', name: 'Orchard' }] }] }) });
+});
+
 test('Send answers gives Claude your answers, which stay in the conversation under a line that opens onto them', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await asking(t);
-  await app.click({ selector: '[role="radio"]', name: 'By email' });
-  await app.click({ selector: 'button', name: 'Next' });
-  await app.click({ selector: '[role="radio"]', name: 'A table' });
-  await app.click({ selector: 'button', name: 'Next' });
-  // The card grows for the last question, and the conversation glides to keep its end in
-  // view, which can start a moment late on a slow machine: wait for it to stop.
-  await app.waitUntilStill({ selector: '[role="checkbox"]', name: 'Vegetable beds' });
-  await app.click({ selector: '[role="checkbox"]', name: 'Vegetable beds' });
-  await app.click({ selector: '[role="checkbox"]', name: 'Herb spiral' });
+  await answerEach(app);
   await app.click({ selector: 'button', name: 'Send answers' });
   // Claude's turn has ended once its answer has its "Worked for", and the line has moved
   // into the answer with the rest of the turn's steps.

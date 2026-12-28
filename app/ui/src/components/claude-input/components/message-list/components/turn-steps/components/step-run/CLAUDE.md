@@ -10,3 +10,4 @@ Back-to-back tool calls folded into one line that sums them up, such as "Read 3 
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
 - `folded.png`: a run of calls folded into one line that sums them up.
+- `open.png`: a run of calls open onto a line for each, saying how many exited with an error code, and which.

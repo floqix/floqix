@@ -12,11 +12,13 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
 - `add-host-step-container.png`: AddHostStep for a container: its address and port, and the command to run on the host (masked).
 - `add-host-step-ssh-host.png`: AddHostStep for an SSH host: its address and port, the command to run there (masked), and installing Claude Code.
+- `advanced-expanded.png`: Advanced expanded, with the limit on the project's concurrent sessions, Unlimited at first.
 - `container-or-ssh-host.png`: Add a container or host: a container or an SSH host.
 - `folder-missing.png`: a folder that isn't there, saying so.
 - `local-machine.png`: a project on the local machine, empty: its name, its folder with Browse… and Advanced, folded.
 - `machine-list.png`: MachineList: the local machine, and Add a container or host.
 - `machine-list-host-offline.png`: MachineList with an SSH host that's offline.
+- `name-missing.png`: Create project with neither a name nor a folder, each field red and asking for it.
 - `where.png`: the first step, where its sessions run: the local machine, or a container or host to add.
 - `where-host-offline.png`: the same step with an SSH host that's offline.
 

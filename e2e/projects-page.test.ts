@@ -138,6 +138,19 @@ async function startRenaming(app: App, name: string) {
   await app.waitForFocus({ selector: 'input', within: PAGE });
 }
 
+test("a feature in development is off until you turn it on in Settings' In development tab", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp();
+  await app.click({ selector: 'button', name: 'Settings' });
+
+  // When
+  await app.click({ selector: 'button', name: 'In development' });
+  await app.find({ selector: '[role="switch"][aria-checked="false"]', name: 'Projects page' });
+
+  // Then
+  Screenshots.check({ 'projects-page-turned-off': await app.screenshot({ crops: [{ component: 'common', name: 'switch-off', of: [{ selector: '[role="switch"]', name: 'Projects page' }] }, { component: 'settings-page/components/in-development-tab', name: 'projects-page-off', of: [IN_DEVELOPMENT_TAB] }] }) });
+});
+
 test("Projects page, in Settings' In development tab, shows All projects in the sidebar", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp();
@@ -147,7 +160,7 @@ test("Projects page, in Settings' In development tab, shows All projects in the 
   await app.find(ALL_PROJECTS);
 
   // Then
-  Screenshots.check({ 'projects-page-turned-on': await app.screenshot({ crops: [{ component: 'common', name: 'switch-on', of: [{ selector: '[role="switch"]', name: 'Projects page' }] }, { component: 'settings-page', name: 'in-development-tab', of: [MAIN] }, { component: 'settings-page/components/in-development-tab', name: 'projects-page-on', of: [IN_DEVELOPMENT_TAB] }] }) });
+  Screenshots.check({ 'projects-page-turned-on': await app.screenshot({ crops: [{ component: 'common', name: 'switch-on', of: [{ selector: '[role="switch"]', name: 'Projects page' }] }, { component: 'settings-page', name: 'in-development-tab', of: [MAIN] }, { component: 'settings-page/components/in-development-tab', name: 'projects-page-on', of: [IN_DEVELOPMENT_TAB] }, { component: 'sidebar', name: 'all-projects-row', of: [ALL_PROJECTS] }] }) });
 });
 
 test("All projects opens a page with a row to each project, the one you were last in first, with its host, its folder and how long ago that was", { timeout: TIMEOUT }, async (t) => {

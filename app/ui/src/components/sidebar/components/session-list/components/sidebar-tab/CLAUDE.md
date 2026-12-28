@@ -9,10 +9,14 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `delete-asks.png`: the dialog its trash opens, asking before it deletes the session.
 - `delete-button.png`: DeleteButton: the trash on a row you point at.
 - `delete-fork-asks.png`: the same dialog for a fork, saying its worktree goes too.
+- `dragged.png`: a session's row while you drag it, with its grip.
 - `failed.png`: a session that ran into a problem, with the red alert.
+- `hovered.png`: a session pointed at, showing its trash.
 - `idle.png`: a session that isn't open, with nothing new.
+- `mark-unread-button.png`: MarkUnreadButton: a read session's indicator pointed at, turned into the check of an unread one, with its tooltip.
 - `menu-open.png`: its right-click menu open, with Rename and Delete session.
 - `message-age.png`: MessageAge: now.
+- `renaming.png`: its title turned into a field, the title selected.
 - `selected.png`: the open session.
 - `tab-menu.png`: TabMenu: Rename, and Delete session in red.
 - `unread-done.png`: a session Claude has answered in, unread: semibold, with the done check and the time of its last message.

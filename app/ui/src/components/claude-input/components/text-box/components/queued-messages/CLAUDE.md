@@ -10,6 +10,7 @@ Messages you send while Claude works wait over the text box, and go in order onc
 
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
+- `dragged.png`: the second message on its way to the first place, dragged by its handle.
 - `editing.png`: while the first is edited in the text box, which it says.
 - `folded.png`: folded to how many wait.
 - `held-after-a-problem.png`: a message held after Claude ran into a problem, with no Steer.

@@ -366,7 +366,7 @@ test("dragging the side panel's left edge resizes it", { timeout: TIMEOUT }, asy
   await app.drag(EDGE, { x: -80, y: 0 });
 
   // Then
-  Screenshots.check({ 'side-panel-wider': await app.screenshot() });
+  Screenshots.check({ 'side-panel-wider': await app.screenshot({ crops: [{ component: 'common/resizable-panel', name: 'dragged-wider', of: [SIDE_PANEL] }] }) });
 });
 
 test("double-clicking the side panel's edge takes it back to its default width", { timeout: TIMEOUT }, async (t) => {
@@ -378,7 +378,7 @@ test("double-clicking the side panel's edge takes it back to its default width",
   await app.click(EDGE, { count: 2 });
 
   // Then
-  Screenshots.check({ 'side-panel-reset': await app.screenshot() });
+  Screenshots.check({ 'side-panel-reset': await app.screenshot({ crops: [{ component: 'common/resizable-panel', name: 'default-width', of: [SIDE_PANEL] }] }) });
 });
 
 test('a page Claude reports as a preview shows on a card in the side panel, with a thumbnail of it', { timeout: TIMEOUT }, async (t) => {

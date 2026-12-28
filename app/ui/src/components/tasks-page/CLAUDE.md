@@ -42,16 +42,25 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `claude-picked-up.png`: T-1 picked up by Claude: at Review, with Open in its Session cell.
 - `create-task-row.png`: CreateTaskRow: the table's last row, Add a task by name.
 - `create-task-row-typing.png`: CreateTaskRow as a field, a name typed, with its Create task.
+- `empty.png`: no tasks yet, as the line under the title says, over the row that adds one by name.
+- `field-menu-open.png`: FieldMenu open: what the rows can be grouped by, set to None.
 - `field-menu-toolbar.png`: FieldMenu as a toolbar button: Group by, set to Status.
 - `full-width.png`: the Tasks page with three tasks in a wide window, every column showing, T-1 with Start.
 - `group-heading-row.png`: GroupHeadingRow: a group's heading, In progress with its icon and count.
 - `grouped-by-status.png`: Group by Status: the rows under No status, In progress and Review, each with its count.
 - `narrowest.png`: the narrowest window: ID and Priority hidden, Status as icons, long names on two lines, one task with Open.
 - `no-tasks-row-hidden-by-status.png`: NoTasksRow: no tasks at the statuses shown, with Show all statuses.
+- `no-tasks-row-search.png`: NoTasksRow: no tasks match the search, with Clear search.
 - `priority-icon-high-medium-low.png`: PriorityIcon: High, Medium and Low, with their words.
+- `priority-menu-open.png`: PriorityMenu open from T-1's cell.
+- `project-menu-open.png`: ProjectMenu open from T-1's cell.
 - `rows-selected.png`: two rows selected, set to Urgent, with the bar for them at the foot.
+- `search-no-match.png`: a search that finds no task, the table saying so with Clear search.
 - `selection-bar.png`: SelectionBar: 2 selected, with Start, Status, Priority, Project, Delete and its ✕.
 - `selection-bar-delete-asks.png`: SelectionBar's Delete asking before it deletes 2 tasks.
+- `selection-bar-priority-menu.png`: SelectionBar's Priority open over it.
+- `selection-bar-project-menu.png`: SelectionBar's Project open over it.
+- `selection-bar-status-menu.png`: SelectionBar's Status open over it.
 - `sorted-by-name.png`: the rows sorted by Name, its arrow up, and the line saying how to get back to dragging.
 - `status-filter-menu-open.png`: StatusFilterMenu open: every status checked, with how many tasks are at each.
 - `status-filter-menu-some-shown.png`: StatusFilterMenu closed, showing 3 statuses.
