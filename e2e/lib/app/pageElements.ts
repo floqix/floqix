@@ -16,18 +16,20 @@ export class PageElements {
   // it's out of view. It runs in the page, so it's sent as its source, and uses nothing from
   // outside itself. What it leaves undefined, the page leaves out of what it sends back.
   private static readonly PAGE_FIND = (query: PageQuery, scroll: boolean, count: boolean) => {
-    // Whether element shows: it has a size, and nothing hides it or makes it see-through.
-    const shows = (element: Element) => {
-      const box = element.getBoundingClientRect();
-      if (box.width === 0 || box.height === 0) return false;
-      const hides = (node: Element) => {
-        const style = getComputedStyle(node);
-        return style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0';
-      };
-      if (hides(element)) return false;
-      for (let node = element.parentElement; node; node = node.parentElement) if (hides(node)) return false;
-      return true;
+    // The styles of element, and of each element that holds it.
+    const stylesOf = (element: Element) => {
+      const styles = [getComputedStyle(element)];
+      for (let node = element.parentElement; node; node = node.parentElement) styles.push(getComputedStyle(node));
+      return styles;
     };
+    // Whether element is on the page as it's drawn, if only see-through: it has a size, and
+    // nothing hides it.
+    const isDrawn = (element: Element) => {
+      const box = element.getBoundingClientRect();
+      return box.width > 0 && box.height > 0 && stylesOf(element).every(({ display, visibility }) => display !== 'none' && visibility !== 'hidden');
+    };
+    // Whether element is see-through, as every row of a menu is when the menu starts to fade in.
+    const isSeeThrough = (element: Element) => stylesOf(element).some(({ opacity }) => opacity === '0');
     // The names element goes by: its text as it shows, and its aria-label, title,
     // placeholder and alt.
     const namesOf = (element: Element) => {
@@ -46,11 +48,14 @@ export class PageElements {
       return namesOf(element).some((each) => pattern.test(each));
     };
     // The elements under root that query points at, in the page's order, the innermost
-    // of those that hold one another.
+    // of those that hold one another. While that one is see-through, it doesn't show yet, and
+    // what's around it, whose text has its text in it, isn't found in its place: a click in the
+    // middle of a menu that starts to fade in picks whichever row is there.
     const all = (each: PageQuery, root: ParentNode): Element[] => {
       const roots = each.within ? pick(all(each.within, root), each.within.nth) : [root];
-      const found = roots.flatMap((inside) => [...inside.querySelectorAll(each.selector ?? '*')].filter((element) => named(element, each) && shows(element)));
-      return found.filter((element) => !found.some((other) => other !== element && element.contains(other)));
+      const found = roots.flatMap((inside) => [...inside.querySelectorAll(each.selector ?? '*')].filter((element) => named(element, each) && isDrawn(element)));
+      const innermost = found.filter((element) => !found.some((other) => other !== element && element.contains(other)));
+      return innermost.filter((element) => !isSeeThrough(element));
     };
     const pick = (elements: Element[], nth = 0) => {
       const element = elements.at(nth);

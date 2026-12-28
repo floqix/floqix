@@ -4,6 +4,7 @@
 // that's installed do it, and MockClaudePlugins does it on plugins of its own, for
 // --mock-claude and the tests. What each claude answers is read here, the same for both
 // (see InstalledPlugins and PluginChanges).
+import os from 'node:os';
 import type { Plugin, PluginCheck, PluginChange, PluginContents } from '../../../../lib/bridge.ts';
 import type { ClaudeCommandOutcome } from '../../../../lib/claude-command/ClaudeCommandOutcome.main.ts';
 import { InstalledPlugins } from './installedPlugins.main.ts';
@@ -42,7 +43,8 @@ export abstract class ClaudePlugins {
     return PluginChanges.of(await this.remove(plugin.id, scope), 'uninstall');
   }
 
-  // What claude plugin list --json comes to.
+  // What claude plugin list --json comes to in your home folder, as every command here is
+  // run there (see ClaudeCommand.run).
   protected abstract list(): Promise<ClaudeCommandOutcome>;
 
   // What claude plugin enable or disable (enabled) comes to, for the plugin with the ID id,
@@ -67,6 +69,6 @@ export abstract class ClaudePlugins {
   }
 
   private async checked() {
-    return InstalledPlugins.checked(await this.list(), (id, named, installPath) => this.contents(id, named, installPath));
+    return InstalledPlugins.checked(await this.list(), os.homedir(), (id, named, installPath) => this.contents(id, named, installPath));
   }
 }

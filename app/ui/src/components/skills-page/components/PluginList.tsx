@@ -16,7 +16,7 @@ const NONE = 'No plugins installed yet. Install one with claude plugin install i
 // Claude Code (builtIn), folded away until you unfold them (builtInOpen, said through
 // onBuiltInOpenChange). A search (query) narrows them all, and says when it finds none,
 // with Clear search (onClearSearch). A click on a row opens its details (onSelect;
-// selectedId is the plugin whose details are open).
+// selectedKey is the key of the plugin whose details are open, see PluginLists.keyOf).
 //
 // Its look is the MCP servers tab's: with no list, a faint icon over a grey line, under a
 // hairline; the rows 2px apart, and the folded line 24px under them.
@@ -25,14 +25,14 @@ interface PluginListProps {
   builtIn: Plugin[];
   problem?: string;
   query: string;
-  selectedId?: string;
+  selectedKey?: string;
   builtInOpen: boolean;
   onBuiltInOpenChange: (open: boolean) => void;
   onSelect: (plugin: Plugin) => void;
   onClearSearch: () => void;
 }
 
-export function PluginList({ plugins, builtIn, problem, query, selectedId, builtInOpen, onBuiltInOpenChange, onSelect, onClearSearch }: PluginListProps) {
+export function PluginList({ plugins, builtIn, problem, query, selectedKey, builtInOpen, onBuiltInOpenChange, onSelect, onClearSearch }: PluginListProps) {
   const shown = PluginLists.matching(plugins ?? [], query);
   const builtInShown = PluginLists.matching(builtIn, query);
   const without = problem ?? (plugins === undefined ? ASKING : plugins.length === 0 ? NONE : undefined);
@@ -52,12 +52,12 @@ export function PluginList({ plugins, builtIn, problem, query, selectedId, built
       {shown.length > 0 && (
         <section aria-label="Your plugins" className="-mx-2 flex flex-col gap-0.5">
           {shown.map((plugin) => (
-            <PluginRow key={plugin.id} plugin={plugin} selected={plugin.id === selectedId} onSelect={() => onSelect(plugin)} />
+            <PluginRow key={PluginLists.keyOf(plugin)} plugin={plugin} selected={PluginLists.keyOf(plugin) === selectedKey} onSelect={() => onSelect(plugin)} />
           ))}
         </section>
       )}
       {builtInShown.length > 0 && (
-        <BuiltInPlugins plugins={builtInShown} open={builtInOpen} selectedId={selectedId} onOpenChange={onBuiltInOpenChange} onSelect={onSelect} />
+        <BuiltInPlugins plugins={builtInShown} open={builtInOpen} selectedKey={selectedKey} onOpenChange={onBuiltInOpenChange} onSelect={onSelect} />
       )}
       {query.trim() !== '' && plugins !== undefined && plugins.length + builtIn.length > 0 && shown.length === 0 && builtInShown.length === 0 && (
         <div className="flex flex-col items-center gap-1 py-12 text-center">

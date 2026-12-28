@@ -32,6 +32,13 @@ export class PluginLists {
     return lists;
   }
 
+  // A name for a plugin that tells it from every other on the page, such as for the one
+  // whose details are open: its ID, after the settings that install it, as both your own and
+  // your home folder's may install the same one.
+  static keyOf(plugin: Plugin) {
+    return `${plugin.scope}:${plugin.id}`;
+  }
+
   // The plugins in list that match a search (query: the words looked for in their names,
   // IDs, what they're for and where they come from), in their order.
   static matching(list: Plugin[], query: string) {
@@ -65,7 +72,8 @@ export class PluginLists {
   async setEnabled(plugin: Plugin, enabled: boolean): Promise<PluginChange> {
     const change = await PluginLists.asked(() => window.skills.setPluginEnabled(plugin, enabled), enabled ? "Floqix couldn't enable it." : "Floqix couldn't disable it.");
     if (change.problem || !this.open) return change;
-    this.change({ plugins: this.lists.plugins?.map((each) => (each.id === plugin.id ? { ...each, enabled } : each)) });
+    const key = PluginLists.keyOf(plugin);
+    this.change({ plugins: this.lists.plugins?.map((each) => (PluginLists.keyOf(each) === key ? { ...each, enabled } : each)) });
     this.check();
     return change;
   }
@@ -75,7 +83,8 @@ export class PluginLists {
   async uninstall(plugin: Plugin): Promise<PluginChange> {
     const change = await PluginLists.asked(() => window.skills.uninstallPlugin(plugin), "Floqix couldn't uninstall it.");
     if (change.problem || !this.open) return change;
-    this.change({ plugins: this.lists.plugins?.filter((each) => each.id !== plugin.id) });
+    const key = PluginLists.keyOf(plugin);
+    this.change({ plugins: this.lists.plugins?.filter((each) => PluginLists.keyOf(each) !== key) });
     this.check();
     return change;
   }

@@ -278,8 +278,14 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TITLE: The end-to-end tests fail on main
         run: |
-          gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
-            --jq '.jobs[] | select(.name | startswith("e2e (")) | select(.conclusion == "failure" or .conclusion == "cancelled") | "\(.id) \(.name)"' > jobs.txt
+          # Only the jobs that ran in this attempt. When mac-shortage-retry.yml re-runs the macOS
+          # job, this one runs again after it, and GitHub lists the other jobs in the new attempt
+          # too, as they ended in the one before, which has reported them already.
+          attempt="repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          BEGAN=$(gh api "$attempt" --jq '.run_started_at')
+          export BEGAN
+          gh api "$attempt/jobs" \
+            --jq '.jobs[] | select(.name | startswith("e2e (")) | select(.started_at >= env.BEGAN) | select(.conclusion == "failure" or .conclusion == "cancelled") | "\(.id) \(.name)"' > jobs.txt
           while read -r job name; do
             reason=$(gh api "repos/$GH_REPO/check-runs/$job/annotations" --jq '.[].message')
             if [[ "$reason" == *"not acquired by Runner"* ]]; then

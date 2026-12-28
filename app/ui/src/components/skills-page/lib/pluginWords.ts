@@ -2,9 +2,10 @@ import type { Plugin, PluginContents } from '@/lib/bridge';
 import { PluginScopes } from '@/components/skills-page/lib/plugin-scope/pluginScopes';
 
 // What the Skills page says of a plugin, in words: on its row, what it's for and whether
-// it's enabled; in its details, what its state means, where Claude has it and what it
-// gives Claude; in the dialog that asks before it's uninstalled, what that does; and on the
-// line that folds away the plugins built into Claude Code, how many there are.
+// it's enabled, disabled or failed to load; in its details, what its state means, where
+// Claude has it and what it gives Claude; in the dialog that asks before it's uninstalled,
+// what that does; and on the line that folds away the plugins built into Claude Code, how
+// many there are.
 export class PluginWords {
   // What the plugins built into Claude Code are, said over them once they're unfolded.
   static readonly BUILT_IN = "They're built into Claude Code. Each can be enabled or disabled, but not uninstalled.";
@@ -26,14 +27,29 @@ export class PluginWords {
     return plugin.description || plugin.id;
   }
 
-  // What a plugin's row says at its right: whether Claude Code loads it.
+  // Why Claude Code couldn't load a plugin, or part of it, each reason in claude's words:
+  // none when it could, or while the plugin is disabled, as Claude Code doesn't load it then.
+  static loadErrors(plugin: Plugin) {
+    return plugin.enabled ? (plugin.loadErrors ?? []) : [];
+  }
+
+  // Whether Claude Code couldn't load a plugin, or part of it. claude doesn't say which.
+  static failed(plugin: Plugin) {
+    return PluginWords.loadErrors(plugin).length > 0;
+  }
+
+  // What a plugin's row says at its right: whether Claude Code loads it, or, in the word an
+  // MCP server's row has for one that doesn't connect, that it couldn't.
   static status(plugin: Plugin) {
+    if (PluginWords.failed(plugin)) return 'Failed';
     return plugin.enabled ? 'Enabled' : 'Disabled';
   }
 
-  // What a plugin's state means, as its details say it.
+  // What a plugin's state means, as its details say it, over why Claude Code couldn't load
+  // it when it failed (see loadErrors).
   static state(plugin: Plugin) {
     const managed = plugin.locked ? " Your organization manages it, so it can't be changed here." : '';
+    if (PluginWords.failed(plugin)) return `Enabled, but Claude Code couldn't load it, or part of it.${managed}`;
     if (plugin.enabled) return `Enabled, so Claude Code loads it.${managed}`;
     return `Disabled, so Claude Code doesn't load it.${managed}`;
   }
