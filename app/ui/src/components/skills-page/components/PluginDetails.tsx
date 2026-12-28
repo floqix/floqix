@@ -12,9 +12,9 @@ const WIDTH_KEY = 'skill-details-width';
 // The details of the plugin picked in the Plugins tab's list, laid out as an MCP server's
 // are (see McpServerDetails), in a side panel beside the list, whose left edge you drag to
 // resize it, or over it where there isn't room for both (covering), with its ✕ (onClose):
-// its name and where it comes from; what it's for; whether Claude Code loads it, and when
-// a change reaches Claude; where Claude has it; what it gives Claude, kind by kind; and its
-// version, author and ID.
+// its name and where it comes from; what it's for; whether Claude Code loads it, with why
+// it couldn't when it failed to, in claude's words, and when a change reaches Claude; where
+// Claude has it; what it gives Claude, kind by kind; and its version, author and ID.
 //
 // Its buttons: Disable or Enable (onEnabledChange), which says Disabling… or Enabling…
 // while it's under way, and, when it couldn't be done, why, in red, over the rest; and,
@@ -95,6 +95,11 @@ export function PluginDetails({ plugin, covering, onEnabledChange, onUninstall, 
       )}
       <SidePanelSection title="Status">
         <p className="text-body text-foreground">{PluginWords.state(plugin)}</p>
+        {PluginWords.loadErrors(plugin).map((error) => (
+          <p key={error} className="text-body break-words text-foreground">
+            {error}
+          </p>
+        ))}
         <p className="text-caption text-muted-foreground">{PluginWords.WHEN_CHANGES_APPLY}</p>
       </SidePanelSection>
       <SidePanelSection title="Where Claude uses it">

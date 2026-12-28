@@ -75,7 +75,7 @@ The page's MCP servers tab lists the MCP servers Claude has in every session, fr
 
 A server's details remove it from Claude Code, for every session, after asking: one in your Claude Code settings is removed from them, and a claude.ai connector, which stays on your account, is blocked in your settings until you put it back. The servers that come with Floqix can't be removed.
 
-The Plugins tab lists the plugins installed in Claude Code, each enabled or disabled, with the ones built into Claude Code folded away. A plugin's details say what it's for and what it gives Claude: its skills, commands, subagents, hooks and MCP servers. From there you can disable or enable it, or uninstall it after Floqix asks, for every session Claude Code starts from then on. A plugin your organization manages can't be changed, and one built into Claude Code can't be uninstalled.
+The Plugins tab lists the plugins installed in Claude Code, saying which are enabled, disabled or failed to load, with the ones built into Claude Code folded away. A plugin's details say what it's for, why it failed to load if it did, and what it gives Claude: its skills, commands, subagents, hooks and MCP servers. From there you can disable or enable it, or uninstall it after Floqix asks, for every session Claude Code starts from then on. A plugin your organization manages can't be changed, and one built into Claude Code can't be uninstalled.
 
 ![The Skills page on its Skills tab, beside the MCP servers and Plugins tabs: five skills in a list, and the details of one, write-tests, with Read SKILL.md, its description, the sections of its instructions, and its folder and files.](docs/images/skills.png)
 
