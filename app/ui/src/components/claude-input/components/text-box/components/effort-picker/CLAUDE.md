@@ -11,3 +11,4 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
 - `closed-max-warning.png`: the effort picker, closed on Max, with Max's warning.
 - `levels-open.png`: the menu of effort levels, each with what it's for, open on Max.
+- `levels-pinned.png`: the menu while `CLAUDE_CODE_EFFORT_LEVEL` sets the level, High, which it says over levels that can't be picked.

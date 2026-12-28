@@ -63,9 +63,9 @@ test('switched to a model by its alias, it says the model by its ID', () => {
   assert.equal(model, 'claude-haiku-5-5');
 });
 
-test('switched to no effort level, it goes back to the default one', () => {
+test("switched to no effort level, it goes to the default one, whatever its project's settings give", () => {
   // Given
-  const settings = new MockModelSettings(['--effort', 'low'], {}, DEFAULT_EFFORT);
+  const settings = new MockModelSettings(['--effort', 'low'], { effortLevel: 'medium' }, DEFAULT_EFFORT);
 
   // When
   settings.setEffort();
@@ -74,15 +74,16 @@ test('switched to no effort level, it goes back to the default one', () => {
   assert.equal(settings.applied().effort, DEFAULT_EFFORT);
 });
 
-test("switched to no effort level, it goes back to the one its project's settings give", () => {
+test("while its project's settings set CLAUDE_CODE_EFFORT_LEVEL, it works at that level, whichever it's started with or switched to", () => {
   // Given
-  const settings = new MockModelSettings(['--effort', 'low'], { effortLevel: 'medium' }, DEFAULT_EFFORT);
+  const settings = new MockModelSettings(['--effort', 'low'], { pinnedEffort: 'high' }, DEFAULT_EFFORT);
+  const started = settings.applied().effort;
 
   // When
-  settings.setEffort();
+  settings.setEffort('medium');
 
   // Then
-  assert.equal(settings.applied().effort, 'medium');
+  assert.deepEqual([started, settings.applied().effort], ['high', 'high']);
 });
 
 test('/effort low printed in a turn switches it to low', () => {
@@ -96,7 +97,7 @@ test('/effort low printed in a turn switches it to low', () => {
   assert.equal(settings.applied().effort, 'low');
 });
 
-test("/effort auto printed in a turn takes it back to the level its project's settings give", () => {
+test("/effort auto printed in a turn takes it to the default level, whatever its project's settings give", () => {
   // Given
   const settings = new MockModelSettings(['--effort', 'low'], { effortLevel: 'medium' }, DEFAULT_EFFORT);
 
@@ -104,7 +105,7 @@ test("/effort auto printed in a turn takes it back to the level its project's se
   settings.commandRan({ command: 'effort', args: 'auto' });
 
   // Then
-  assert.equal(settings.applied().effort, 'medium');
+  assert.equal(settings.applied().effort, DEFAULT_EFFORT);
 });
 
 test('/model sonnet printed in a turn switches it to Sonnet, by its ID', () => {

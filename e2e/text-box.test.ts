@@ -1,7 +1,8 @@
 // The text box under the chat, as the user picks, drops and pastes files into it, sends
 // them with a message, dictates a message instead of typing it, and picks the permission
-// mode Claude works in and its effort level, or switches the level with /effort, and its row
-// of tools in the narrowest window
+// mode Claude works in, its model and its effort level, or switches the level with /effort;
+// the model and effort level that its pickers show, which are those Claude works with; and
+// its row of tools in the narrowest window
 // (see app/ui/src/components/claude-input/components/text-box/ and the notes in its folders).
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
@@ -23,6 +24,9 @@ const QUEUE = { selector: '.queued-messages' };
 
 // The permission mode picker in the text box's row of tools.
 const MODE_PICKER = { selector: 'button', pattern: /^Permission mode: / };
+
+// The model picker in the text box's row of tools.
+const MODEL_PICKER = { selector: 'button', pattern: /^Model: / };
 
 // The effort picker in the text box's row of tools.
 const EFFORT_PICKER = { selector: 'button', pattern: /^Effort: / };
@@ -61,7 +65,22 @@ const RECORDING = { selector: '[aria-label="Dictation"] canvas, [aria-label="Dic
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
 // Claude's turn as it runs the tests, which take a minute.
-const RUNNING_TESTS = new Turn().call('bash-1', 'Bash', { command: 'npm test', description: 'Run the tests' }).wait(60_000).result('bash-1', 'All 12 tests passed.').lines;
+const RUNNING_TESTS = runningTests(new Turn());
+
+// The effort levels that claude's current models have, low to high.
+const LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'];
+
+// The models Claude Code offers, as claude describes them: its default, the current ones by
+// their aliases, then two older ones, which it marks to be folded away (overflow).
+const MODELS = [
+  { value: 'default', resolvedModel: 'claude-opus-5-5', displayName: 'Default (recommended)', description: 'Use the default model (currently Opus 5.5)', supportedEffortLevels: LEVELS },
+  { value: 'opus', resolvedModel: 'claude-opus-5-5', displayName: 'Opus', description: 'Opus 5.5 · For complex work and everyday tasks', supportedEffortLevels: LEVELS },
+  { value: 'fable', resolvedModel: 'claude-fable-5-2', displayName: 'Fable', description: 'Fable 5.2 · For your toughest challenges', supportedEffortLevels: LEVELS },
+  { value: 'sonnet', resolvedModel: 'claude-sonnet-5-5', displayName: 'Sonnet', description: 'Sonnet 5.5 · Most efficient for simpler tasks', supportedEffortLevels: LEVELS },
+  { value: 'haiku', resolvedModel: 'claude-haiku-5-5', displayName: 'Haiku', description: 'Haiku 5.5 · Fastest for quick answers', supportedEffortLevels: LEVELS },
+  { value: 'claude-opus-4-6', resolvedModel: 'claude-opus-4-6', displayName: 'Opus 4.6', description: 'For complex work and everyday tasks', supportedEffortLevels: ['low', 'medium', 'high', 'max'], overflow: true },
+  { value: 'claude-haiku-4-5', resolvedModel: 'claude-haiku-4-5-20251001', displayName: 'Haiku 4.5', description: 'Fastest for quick answers', overflow: true },
+];
 
 // A turn that leaves all it can in the row under the text box: a usage limit that's nearly
 // reached, and a subagent and a command that work on in the background.
@@ -74,6 +93,11 @@ const FILLING_THE_ROW = new Turn()
   .system('task_started', { task_id: 'b1', tool_use_id: 'bash-1', description: 'Start the dev server', task_type: 'local_bash', is_backgrounded: true })
   .result('bash-1', 'Command running in background with ID: b1.', { details: { backgroundTaskId: 'b1' } })
   .reply('A subagent is checking the rota, and the dev server is starting.').lines;
+
+// The rest of turn, in which Claude runs the tests, which take a minute.
+function runningTests(turn: Turn) {
+  return turn.call('bash-1', 'Bash', { command: 'npm test', description: 'Run the tests' }).wait(60_000).result('bash-1', 'All 12 tests passed.').lines;
+}
 
 // An app, and the files a test attaches in it: an image, the garden's hose rota and its
 // list of beds.
@@ -360,6 +384,115 @@ test('/effort typed in the chat switches the effort level, and the effort picker
 
   // Then
   Screenshots.check({ 'text-box-effort-command': await app.screenshot() });
+});
+
+// Claude Code's settings that give Sonnet at Low.
+const SONNET_AT_LOW = { model: 'sonnet', effortLevel: 'low' };
+
+// Has Claude Code's settings in Garden's folder, a project's, be settings.
+function settle(folders: AppFolders, settings: object) {
+  folders.write(['garden', '.claude', 'settings.json'], JSON.stringify(settings));
+}
+
+// An app whose claude offers MODELS, with a project, Garden, whose Claude Code settings are
+// settings, and two new sessions in it, the first of them open.
+async function settledGarden(t: TestContext, settings: object = SONNET_AT_LOW) {
+  const folders = AppFolders.make(t);
+  settle(folders, settings);
+  const tabs = [1, 2].map((id) => ({ id, title: `Session ${id}`, projectId: 1 }));
+  folders.sessions({ tabs, selectedId: 1, nextId: 3, projects: [{ id: 1, name: 'Garden', path: folders.folder('garden'), open: true }], nextProjectId: 2 });
+  const app = await folders.startApp({ claude: [new Turn().thinking().reply('The notes are tidy.').lines], models: MODELS });
+  return { app, folders };
+}
+
+// The same app once Claude has answered in the session that's open, whose text box is then at
+// the foot of the panel, in a window high enough for a whole menu to show under the answer.
+async function answeredGarden(t: TestContext, settings?: object) {
+  const { app } = await settledGarden(t, settings);
+  await app.resize(800, 800);
+  await app.send('Tidy the notes');
+  await app.find({ name: 'The notes are tidy.' });
+  return app;
+}
+
+test("before its first message, a chat shows the model and effort level that Claude Code's settings give in its project", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await settledGarden(t);
+
+  // When
+  await app.find({ name: 'Model: Sonnet 5.5' });
+  await app.find({ name: 'Effort: Low' });
+
+  // Then
+  Screenshots.check({ 'text-box-project-settings': await app.screenshot() });
+});
+
+test("a chat you open shows what Claude Code's settings give in its project now", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app, folders } = await settledGarden(t);
+  await app.click({ selector: '[data-tab-row]', pattern: /^Session 2/ });
+  await app.find({ name: 'Model: Sonnet 5.5' });
+  settle(folders, { model: 'fable', effortLevel: 'high' });
+
+  // When
+  await app.click({ selector: '[data-tab-row]', pattern: /^Session 1/ });
+  await app.find({ name: 'Model: Fable 5.2' });
+  await app.find({ name: 'Effort: High' });
+
+  // Then
+  Screenshots.check({ 'text-box-settings-changed': await app.screenshot() });
+});
+
+test('the model picker lists the models Claude Code offers, with the older ones folded under More models', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await answeredGarden(t);
+
+  // When
+  await app.click({ name: 'Model: Sonnet 5.5' });
+  await app.find({ name: 'More models' });
+
+  // Then
+  Screenshots.check({ 'text-box-models': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/model-picker', name: 'models-open', of: [MODEL_PICKER, MENU] }, textBoxCrop('models-open', MENU)] }) });
+});
+
+test('More models unfolds the older models', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await answeredGarden(t);
+  await app.click({ name: 'Model: Sonnet 5.5' });
+
+  // When
+  await app.click({ name: 'More models' });
+  await app.find({ name: 'Haiku 4.5' });
+
+  // Then
+  Screenshots.check({ 'text-box-older-models': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/model-picker', name: 'older-models-open', of: [MODEL_PICKER, MENU] }] }) });
+});
+
+test('while CLAUDE_CODE_EFFORT_LEVEL sets the effort level, the effort picker shows that one, and says why none can be picked', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await answeredGarden(t, { ...SONNET_AT_LOW, env: { CLAUDE_CODE_EFFORT_LEVEL: 'high' } });
+
+  // When
+  await app.click({ name: 'Effort: High' });
+  await app.find({ pattern: /^CLAUDE_CODE_EFFORT_LEVEL, in your Claude Code settings/ });
+
+  // Then
+  Screenshots.check({ 'text-box-effort-pinned': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/effort-picker', name: 'levels-pinned', of: [EFFORT_PICKER, MENU] }] }) });
+});
+
+test('while claude has fallen back to another model for its answer, the model picker shows that one', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const fallenBack = runningTests(new Turn().fallBack('claude-opus-5-5', 'claude-sonnet-5-5'));
+  const app = await AppFolders.make(t).startApp({ claude: [fallenBack], models: MODELS });
+  await app.find({ name: 'Model: Opus 5.5' });
+
+  // When
+  await app.send('Check the build');
+  await app.find({ pattern: /^Run the tests/ });
+  await app.find({ name: 'Model: Sonnet 5.5' });
+
+  // Then
+  Screenshots.check({ 'text-box-fallen-back': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
 
 test('in the narrowest window, the row under the text box leaves out words, then wraps when it holds too much for that', { timeout: TIMEOUT }, async (t) => {

@@ -17,3 +17,5 @@ The button after the context meter that picks the model Claude works with, with 
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
 - `closed.png`: the model picker, closed on Opus 5.5.
+- `models-open.png`: the menu of models, open on Default, each with what it's for, and More models folded.
+- `older-models-open.png`: the menu with More models unfolded, the older models by their names alone.

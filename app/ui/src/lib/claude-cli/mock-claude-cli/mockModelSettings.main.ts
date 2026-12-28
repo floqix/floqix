@@ -5,7 +5,8 @@
 // started, or else claude's own default and the level it was given, as claude said them in
 // the run its turns come from; then those that the app switched it to, or one of claude's
 // own commands that a turn of the mock's prints, such as /effort low, as claude switches
-// when it runs one.
+// when it runs one. While its project's settings set CLAUDE_CODE_EFFORT_LEVEL, it applies
+// that level, whichever it was started with or switched to.
 import type { LocalCommandRun } from '../../claude-client/interfaces/LocalCommandRun.main.ts';
 import type { ProjectModelSettings } from './interfaces/ProjectModelSettings.main.ts';
 import { RecordedTurns } from './recordedTurns.main.ts';
@@ -22,28 +23,31 @@ export class MockModelSettings {
   ]);
 
   // The commands of claude's own that switch the model and the effort level, and what
-  // follows /effort to go back to the level Claude Code's settings give.
+  // follows /effort to go to the model's default level.
   private static readonly MODEL_COMMAND = 'model';
   private static readonly EFFORT_COMMAND = 'effort';
-  private static readonly SETTINGS_EFFORT = 'auto';
+  private static readonly DEFAULT_EFFORT = 'auto';
 
-  // The level it works at when none is set, as Claude Code's settings would give one.
-  private readonly settingsEffort: string;
+  // The level it works at when none is set, as the default of the model it runs, and the one
+  // that CLAUDE_CODE_EFFORT_LEVEL sets.
+  private readonly defaultEffort: string;
+  private readonly pinnedEffort?: string;
   private model: string;
   private effort: string;
 
   // For a mock claude started with args in a project whose settings say project, which works
   // at effort when neither sets a level.
   constructor(args: string[], project: ProjectModelSettings, effort: string) {
-    this.settingsEffort = project.effortLevel ?? effort;
+    this.defaultEffort = effort;
+    this.pinnedEffort = project.pinnedEffort;
     this.model = MockModelSettings.idOf(MockModelSettings.valueOf(args, '--model') ?? project.model ?? 'default');
-    this.effort = MockModelSettings.valueOf(args, '--effort') ?? this.settingsEffort;
+    this.effort = MockModelSettings.valueOf(args, '--effort') ?? project.effortLevel ?? effort;
   }
 
   // What it applies, as claude's answer to get_settings says it: the model by its ID, and
   // the effort level.
   applied() {
-    return { model: this.model, effort: this.effort };
+    return { model: this.model, effort: this.pinnedEffort ?? this.effort };
   }
 
   // Switches to the model named name, as set_model does, and resolves with its ID, as
@@ -53,10 +57,10 @@ export class MockModelSettings {
     return this.model;
   }
 
-  // Switches to the effort level effort, as apply_flag_settings does, or with none, back to
-  // the one Claude Code's settings give.
+  // Switches to the effort level effort, as apply_flag_settings does, or with none, to the
+  // model's default, whatever Claude Code's settings give.
   setEffort(effort?: string) {
-    this.effort = effort ?? this.settingsEffort;
+    this.effort = effort ?? this.defaultEffort;
   }
 
   // A turn has printed what one of claude's own commands (command) printed, such as
@@ -65,7 +69,7 @@ export class MockModelSettings {
     const value = args.trim();
     if (value === '') return;
     if (command === MockModelSettings.MODEL_COMMAND) this.setModel(value);
-    if (command === MockModelSettings.EFFORT_COMMAND) this.setEffort(value === MockModelSettings.SETTINGS_EFFORT ? undefined : value);
+    if (command === MockModelSettings.EFFORT_COMMAND) this.setEffort(value === MockModelSettings.DEFAULT_EFFORT ? undefined : value);
   }
 
   // The value that follows option in args, such as --effort's, or undefined when it isn't

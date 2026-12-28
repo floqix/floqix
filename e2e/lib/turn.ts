@@ -17,12 +17,15 @@ export class Turn {
   private static readonly STEP = 50;
   private static readonly LEEWAY = 300;
 
-  // The model the mock works with, as it names it (see RecordedTurns.MODEL), which a
-  // turn's usage is reported under.
+  // The model the mock works with unless the test has it work with another, as it names it
+  // (see RecordedTurns.MODEL), which a turn's usage is reported under.
   private static readonly MODEL = 'claude-opus-5-5';
 
   readonly lines: TurnLine[] = [];
   private at = Turn.START;
+  // The model that writes what Claude says from here on, once claude has fallen back to
+  // another than the one it works with (see fallBack).
+  private fallback?: string;
 
   // Moves the time on by ms before the next step.
   wait(ms: number) {
@@ -62,6 +65,15 @@ export class Turn {
   // call parent that started it.
   prompt(text: string, parent: string) {
     return this.add({ type: 'user', message: { role: 'user', content: [{ type: 'text', text }] }, parent_tool_use_id: parent });
+  }
+
+  // claude falling back, for the rest of the turn, from the model it works with (from) to
+  // another (to), each by its ID, as when a request to the first failed. It goes on saying
+  // that it works with the first, and what Claude says names the second as the model that
+  // wrote it.
+  fallBack(from: string, to: string) {
+    this.fallback = to;
+    return this.system('model_fallback', { trigger: 'last_resort', original_model: from, fallback_model: to });
   }
 
   // One of claude's system messages, of the subtype given, with fields, such as what it
@@ -202,9 +214,11 @@ export class Turn {
   }
 
   // A message of Claude's with content, from the subagent started by the call parent
-  // when there is one.
+  // when there is one. The mock names the model it works with in it, as the one that wrote it
+  // (see MockClaudeCli.byItsModel), unless claude has fallen back to another.
   private assistant(content: object[], parent?: string) {
-    return this.add({ type: 'assistant', message: { model: Turn.MODEL, role: 'assistant', content }, parent_tool_use_id: parent ?? null });
+    const writer = this.fallback === undefined ? {} : { model: this.fallback };
+    return this.add({ type: 'assistant', message: { ...writer, role: 'assistant', content }, parent_tool_use_id: parent ?? null });
   }
 
   // A result (see result), with content, text or blocks, as claude prints it.

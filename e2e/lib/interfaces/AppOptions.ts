@@ -8,6 +8,9 @@ import type { CommandOutputs } from './CommandOutputs.ts';
 //   it up for every message.
 // - outputs: with turns, what each command Claude runs in the background in them has
 //   printed, by its task's ID, for the app to read as it runs.
+// - models: with turns, the models the mock claude offers, each as claude describes it when
+//   the app asks, for the pickers under the text box to show from the start. Without them,
+//   they show from a chat's first message on, once its claude says what it works with.
 // - args: more of the app's command line, such as --mock-hosts.
 // - release: the repository's latest release, as GitHub's API gives it, for the app's
 //   look for a new version (see mocks.cts); without it, GitHub has none.
@@ -27,6 +30,7 @@ export interface AppOptions {
   claude?: TurnLine[][];
   summingClaude?: boolean;
   outputs?: CommandOutputs;
+  models?: object[];
   args?: string[];
   release?: object;
   releases?: object[];
