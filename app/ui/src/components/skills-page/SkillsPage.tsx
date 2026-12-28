@@ -183,9 +183,11 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   }
 
   // One of your personal skills with the same name as the project skill skill, which
-  // Claude Code loads in its place, as a personal skill comes before a project's.
+  // Claude Code loads in its place, as a personal skill comes before a project's. None for
+  // a project in a container or on an SSH host, as your skills aren't there.
   function shadowing(skill: Skill) {
-    if (skill.projectId === undefined) return undefined;
+    const from = projectOf(skill);
+    if (!from || from.project.hostId !== undefined) return undefined;
     return list.find((each) => each.scope === 'personal' && each.name === skill.name);
   }
 
