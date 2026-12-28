@@ -17,12 +17,15 @@ export class Turn {
   private static readonly STEP = 50;
   private static readonly LEEWAY = 300;
 
-  // The model the mock works with, as it names it (see RecordedTurns.MODEL), which a
-  // turn's usage is reported under.
+  // The model the mock works with unless the test has it work with another, as it names it
+  // (see RecordedTurns.MODEL), which a turn's usage is reported under.
   private static readonly MODEL = 'claude-opus-5-5';
 
   readonly lines: TurnLine[] = [];
   private at = Turn.START;
+  // The model that writes what Claude says from here on, once claude has fallen back to
+  // another than the one it works with (see fallBack).
+  private fallback?: string;
 
   // Moves the time on by ms before the next step.
   wait(ms: number) {
@@ -62,6 +65,15 @@ export class Turn {
   // call parent that started it.
   prompt(text: string, parent: string) {
     return this.add({ type: 'user', message: { role: 'user', content: [{ type: 'text', text }] }, parent_tool_use_id: parent });
+  }
+
+  // claude falling back, for the rest of the turn, from the model it works with (from) to
+  // another (to), each by its ID, as when a request to the first failed. It goes on saying
+  // that it works with the first, and what Claude says names the second as the model that
+  // wrote it.
+  fallBack(from: string, to: string) {
+    this.fallback = to;
+    return this.system('model_fallback', { trigger: 'last_resort', original_model: from, fallback_model: to });
   }
 
   // One of claude's system messages, of the subtype given, with fields, such as what it
@@ -168,6 +180,17 @@ export class Turn {
     });
   }
 
+  // One of claude's own commands, which it runs itself, without the model, as the message
+  // /command args: what the command printed (output), which ends the turn. A turn of
+  // /model or /effort switches the mock's model or effort level too, as claude switches (see
+  // MockClaudeCli.play).
+  command(command: string, args: string, output: string) {
+    const said = { model: '<synthetic>', role: 'assistant', content: [{ type: 'text', text: output }] };
+    this.add({ type: 'assistant', message: said, parent_tool_use_id: null, local_command_run: { command, args } });
+    const usage = { input_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 0 };
+    return this.toEnd().add({ type: 'result', subtype: 'success', is_error: false, result: output, num_turns: 0, usage, modelUsage: {}, permission_denials: [], local_command: command });
+  }
+
   // claude exiting with code, as when it fails, rather than printing the rest of the turn,
   // whether its answer has come or not: the mock's own line, which it prints nothing
   // for (see MockClaudeCli.play).
@@ -191,9 +214,11 @@ export class Turn {
   }
 
   // A message of Claude's with content, from the subagent started by the call parent
-  // when there is one.
+  // when there is one. The mock names the model it works with in it, as the one that wrote it
+  // (see MockClaudeCli.byItsModel), unless claude has fallen back to another.
   private assistant(content: object[], parent?: string) {
-    return this.add({ type: 'assistant', message: { model: Turn.MODEL, role: 'assistant', content }, parent_tool_use_id: parent ?? null });
+    const writer = this.fallback === undefined ? {} : { model: this.fallback };
+    return this.add({ type: 'assistant', message: { ...writer, role: 'assistant', content }, parent_tool_use_id: parent ?? null });
   }
 
   // A result (see result), with content, text or blocks, as claude prints it.
@@ -207,10 +232,17 @@ export class Turn {
     return this.add(line);
   }
 
-  // The turn's result, with fields, and its usage: used tokens of the context window. It
-  // comes at the next whole second and LEEWAY after the step before it (see above).
-  private end(fields: object, used: number) {
+  // Moves the time on to when the turn ends: the next whole second and LEEWAY after the step
+  // before (see above).
+  private toEnd() {
     this.at = Math.ceil((this.at - Turn.LEEWAY) / 1000) * 1000 + Turn.LEEWAY;
+    return this;
+  }
+
+  // The turn's result, with fields, and its usage: used tokens of the context window. It
+  // comes when the turn ends (see toEnd).
+  private end(fields: object, used: number) {
+    this.toEnd();
     const usage = { input_tokens: 4, cache_creation_input_tokens: 2_000, cache_read_input_tokens: used - 2_004, output_tokens: 800 };
     return this.add({
       type: 'result',

@@ -82,6 +82,8 @@ export type { ModelOptions } from './interfaces/ModelOptions.ts';
 export type { ModelPick } from './interfaces/ModelPick.ts';
 export type { MessagePicks } from './interfaces/MessagePicks.ts';
 export type { ModelOptionsAnswer } from './interfaces/ModelOptionsAnswer.ts';
+export type { PickSwitch } from './interfaces/PickSwitch.ts';
+export type { SettingsInUse } from './interfaces/SettingsInUse.ts';
 
 export type { AnswerDetails } from './interfaces/AnswerDetails.ts';
 export type { AnswerContent } from './interfaces/AnswerContent.ts';

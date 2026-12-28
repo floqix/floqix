@@ -1163,6 +1163,7 @@ export function ClaudeInput({
                   <TextBox
                     tabId={tabId}
                     folder={cwd}
+                    forkedFrom={formerFolders?.at(-1)}
                     host={host}
                     skills={skills}
                     placeholder={

@@ -12,6 +12,8 @@ export class Chat {
   private static readonly OFFLINE = { selector: '[role="status"] p', pattern: /is offline/ };
   // What asks you to allow what Claude is about to do.
   private static readonly PERMISSION_PROMPT = { selector: '[aria-label="Permission prompt"]' };
+  // The effort picker under the text box.
+  private static readonly EFFORT_PICKER = { selector: 'button', pattern: /^Effort: / };
 
   readonly signInPanel: SignInPanel;
   private readonly app: App;
@@ -73,6 +75,18 @@ export class Chat {
   // Allows what Claude asks for, this once.
   async allowOnce() {
     await this.app.click({ selector: 'button', name: 'Allow once', within: Chat.PERMISSION_PROMPT });
+  }
+
+  // Waits until the pickers under the text box show that Claude works with model at the effort
+  // level effort, each by its name there, such as Opus 5.5 and High.
+  async worksWith(model: string, effort: string) {
+    for (const name of [`Model: ${model}`, `Effort: ${effort}`]) await this.app.find({ selector: 'button', name }, { limit: Chat.LONGEST_MS });
+  }
+
+  // Picks the effort level called name in the menu of its picker.
+  async pickEffort(name: string) {
+    await this.app.click(Chat.EFFORT_PICKER);
+    await this.app.click({ selector: '[role="menuitemradio"]', pattern: new RegExp(`^${name}`) });
   }
 
   // Goes back to it from another page, by the session's row in the sidebar.

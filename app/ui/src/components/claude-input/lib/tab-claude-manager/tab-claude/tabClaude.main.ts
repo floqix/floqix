@@ -88,17 +88,20 @@
 // limit along the way, and it ends each answer with a result. It says which messages it has
 // taken in (--replay-user-messages), which is how the run knows what it has taken. It gives
 // the session's name when /rename sets one, and again at the start of each later turn; title
-// is the last it gave. Asked first for each run (see tellSettings), it says the model and
-// effort level it works with, which go to the page as a 'claude:settings' event, so it shows
-// them as they are.
+// is the last it gave. Asked as each run starts, and after each turn, it says the model and
+// effort level it works with, which go to the page as a 'claude:settings' event, so the
+// pickers under the text box show them as they are, on the local machine as on a host, and a
+// turn that ran /model or /effort switches what the chat's later messages go with too (see
+// SettingsSwitcher.inUse). So does the model that writes Claude's answer, while that's
+// another, and that this claude has ended, as the chat's next message starts another, which
+// may work with others (see SettingsReporter).
 //
 // A chat whose session is on a host works with a claude there, which the app's client of
 // the host (host) starts, and which runs as one here does, but for what
 // needs the local machine's files: it starts without the skills installed in the session
 // and the folders of the attached files, gets the files of the app's plugin sent to it, as
 // it can't reach the plugin's folder, and isn't asked to link the files it names, which the
-// chat can't open (see ClaudeStart); and isn't asked for the model it works with, as the
-// text box shows the local machine's (see begin). When it says it isn't signed in, its
+// chat can't open (see ClaudeStart). When it says it isn't signed in, its
 // answer is marked (signIn), for the chat to sign it in there (see ClaudeProblems). It reads
 // its sign-in afresh for each message, so the same claude answers the next one after that.
 // The run's answer is marked in the same way where Claude Code isn't installed, for the
@@ -147,6 +150,7 @@ import { HostHealthSignals } from './hostHealthSignals.main.ts';
 import { SessionPermissions } from '../session-permissions/sessionPermissions.main.ts';
 import { ReportedArtifacts } from '../reportedArtifacts.main.ts';
 import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
+import { SettingsReporter } from './settingsReporter.main.ts';
 import { SettingsSwitcher } from './settingsSwitcher.main.ts';
 import { SlashCommandReplies } from '../slashCommandReplies.main.ts';
 import { BackgroundTaskTracker } from './backgroundTaskTracker.main.ts';
@@ -201,8 +205,10 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // this what it does.
   private readonly cli: ClaudeCli;
   private readonly claude: ClaudeClient;
-  // The permission mode, model and effort level it works with.
+  // The permission mode, model and effort level it works with, and what tells the page of
+  // the last two.
   private readonly settings: SettingsSwitcher;
+  private readonly reporter: SettingsReporter;
   // What it waits on you to allow or deny, and what you've allowed for the session.
   private readonly permissions: SessionPermissions;
   // Keeps its record while it's at work on a host.
@@ -290,7 +296,10 @@ export class TabClaude implements ClaudeListener, RunningClaude {
         ? host.takeUpClaude(left.progress)
         : ClaudeStart.start({ ...options, tabId, appServer: this.appServer, skillsFolder: setup.skillsFolder });
     this.claude = new ClaudeClient(this.cli, this, { takenUp: left !== undefined });
-    this.settings = new SettingsSwitcher(this.claude, left?.mode ?? SettingsSwitcher.claudeMode(permissionMode), pick, host);
+    const resumes = !left && (sessionId !== undefined || options.forkFrom !== undefined);
+    const startingModel = () => ModelSettings.appliedModel(ClaudeStart.startForModels(cwd, host));
+    this.settings = new SettingsSwitcher(this.claude, left?.mode ?? SettingsSwitcher.claudeMode(permissionMode), pick, { host, resumes, startingModel });
+    this.reporter = new SettingsReporter(this.settings, (inUse) => this.page.tellSettings(inUse));
     this.permissions = new SessionPermissions(tabId, this.claude, this.appServer, { folder: cwd ?? process.cwd(), host }, () => this.showPermissions());
     this.recorder = new HostClaudeRecorder(tabId, this.cli, setup.records, () => this.records());
     this.problems = new ClaudeProblems(host);
@@ -322,9 +331,12 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   }
 
   // Tells page, whose chat has started over, each subagent and command it runs in the
-  // background of an answer it has given, as claude last said of it (see TabClaudeManager.replay).
+  // background of an answer it has given, as claude last said of it (see TabClaudeManager.replay),
+  // and the model and effort level it works with, as it last said.
   replayTo(page: ChatPage) {
     for (const call of this.steps.inBackground()) TabClaude.tellBackground(page, call);
+    const inUse = this.reporter.inUse();
+    if (inUse) page.tellSettings(inUse);
   }
 
   // Tells page how a subagent or command in the background is doing now (call).
@@ -442,9 +454,8 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // without sending it, rather than stopping claude, which isn't working on it yet. The
   // message goes with the run's ID as its own, which claude keeps as the message's ID in
   // the session, so the page knows the file checkpoint it starts (see rewindFiles.main.ts)
-  // by the run it sent. A claude on a host isn't asked for the model it works with, as
-  // the text box shows what's picked, or else what Claude Code's settings give here (see
-  // ModelPicker).
+  // by the run it sent. claude says the model and effort level it works with as it gets
+  // the message, so the pickers under the text box show those it answers with.
   private async begin(entry: WaitingRun, waited: boolean) {
     const { run, content, wanted, pick } = entry;
     this.page = run.page;
@@ -461,16 +472,8 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     if (problem) return this.finishRun({ error: problem });
     if (run.isStopping()) return this.finishRun({ stopped: true });
     run.workedOnBy(this);
-    if (!this.host) void this.tellSettings();
+    void this.reporter.report();
     this.write(run.id, content);
-  }
-
-  // Has claude say the model and effort level it works with, which go to the page when the chat
-  // has picked neither, as they're then what Claude Code's settings give, which the page shows
-  // for every chat that hasn't picked them; a chat that has shows its picks.
-  private async tellSettings() {
-    const settings = await ModelSettings.inUse(this.claude);
-    if (settings && this.settings.hasNoPick()) this.page.tellSettings(settings);
   }
 
   // Drops a run that waits its turn (entry), as you've stopped it before claude has it: it
@@ -574,6 +577,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     this.ending = true;
     clearTimeout(this.idle);
     this.leaveTab();
+    this.reporter.end();
     this.recorder.end();
     this.cli.setOutlivesApp(false);
     this.cli.end();
@@ -653,6 +657,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // answers.
   messageReadEarlier(message: StreamMessage) {
     this.keepSession(message);
+    this.reporter.read(message);
     this.steps.read(message);
     this.forkPoints.read(message);
     this.backgroundTasks.read(message);
@@ -683,6 +688,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     const left = this.catchingUp;
     if (!left) return;
     this.catchingUp = undefined;
+    void this.reporter.report();
     this.steps.setTimes(left.times);
     this.usageLimits.setReportedAt(left.rateLimitAt);
     for (const call of this.steps.inBackground()) TabClaude.tellBackground(this.page, call);
@@ -720,6 +726,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     this.leaveTab();
     if (this.quitting) return;
     if (byItself) this.healthSignals.claudeExited();
+    this.reporter.end();
     this.catchingUp = undefined;
     const run = this.current;
     if (run) {
@@ -790,14 +797,17 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     if (this.held) this.release();
   }
 
-  // Takes in what a message of claude's (message) says of the session, of the steps Claude
-  // takes, of where the conversation can be forked, and of what claude runs in the background.
-  // What else it says comes through the methods below.
+  // Takes in what a message of claude's (message) says of the session, of the model that
+  // writes Claude's answer, of the steps Claude takes, of where the conversation can be forked,
+  // of what claude runs in the background, and of the commands of its own it runs, such as
+  // /effort max. What else it says comes through the methods below.
   messageRead(message: StreamMessage) {
     this.keepSession(message);
+    this.reporter.read(message);
     this.showSteps(this.steps.read(message));
     this.forkPoints.read(message);
     this.backgroundTasks.read(message);
+    if (message.local_command_run) this.settings.commandRan(message.local_command_run);
   }
 
   // What claude has said so far may have changed whether it has work under way, or what the app
@@ -865,12 +875,14 @@ export class TabClaude implements ClaudeListener, RunningClaude {
 
   // claude has ended its turn on the run it works on with result: the run ends with its
   // answer, unless claude goes on, to the messages steered into the run that it hasn't taken
-  // in, or to tell Claude that a task in the background ended.
+  // in, or to tell Claude that a task in the background ended. claude then says what it works
+  // with, which a command in the turn, such as /effort max, may have switched.
   turnEnded(result: StreamMessage) {
     const run = this.current;
     if (!run) return;
     const answer = this.answerOf(run, result);
     this.healthSignals.turnEnded(answer.error !== undefined);
+    void this.reporter.report();
     if (!this.started) {
       // claude ends after a turn it couldn't start.
       this.close();

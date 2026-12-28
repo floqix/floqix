@@ -4,6 +4,7 @@
 import { app } from 'electron';
 import { AppPlugin } from '../../../../../lib/appPlugin.main.ts';
 import type { ClaudeCli } from '../../../../../lib/claude-cli/claudeCli.main.ts';
+import { ChildProcessClaudeCli } from '../../../../../lib/claude-cli/childProcessClaudeCli.main.ts';
 import { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
 import type { HostClient } from '../../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { HostClients } from '../../../../../lib/host-clients/hostClients.main.ts';
@@ -22,16 +23,23 @@ export class ClaudeStart {
   // (MockClaudeCli, in mockClaudeCli.main.ts) in place of the claude that's installed, so
   // the chat can be tried and checked at no cost: it answers every message with the same
   // fixed messages, at the pace claude printed them. Only the chat's claude is mocked:
-  // the models the text box offers to pick from, and a rollback, still ask the claude
-  // that's installed (see modelSettings.main.ts and rewindFiles.main.ts).
+  // the models the text box offers to pick from, unless the mock is given some to offer, and
+  // a rollback, still ask the claude that's installed (see startForModels and
+  // rewindFiles.main.ts).
   private static readonly MOCK_CLAUDE = app.commandLine.hasSwitch('mock-claude');
 
   // --mock-claude=<file> has the mock answer with the turns in file instead, a turn for
-  // each message, and give what the commands in them printed (see MockClaudeCli.scriptIn),
-  // as the e2e tests give it, to have Claude ask before an edit, start subagents or run a
-  // command in the background. A file it can't read leaves it answering as without one, and
-  // says why.
+  // each message, give what the commands in them printed, and offer the models it names (see
+  // MockClaudeCli.scriptIn), as the e2e tests give it, to have Claude ask before an edit,
+  // start subagents or run a command in the background. A file it can't read leaves it
+  // answering as without one, and says why.
   private static readonly MOCK_SCRIPT = ClaudeStart.mockScript();
+
+  // What a claude that only says which models it offers and what Claude Code's settings give
+  // starts with (see startForModels): neither your MCP servers nor your hooks, such as those
+  // for a session's start, which it needs for neither, and which would otherwise start and
+  // run each time you open a chat that hasn't started yet (see ClaudeModels).
+  private static readonly MODELS_ARGS = [...ClaudeClient.ARGS, '--strict-mcp-config', '--settings', JSON.stringify({ disableAllHooks: true })];
 
   private readonly options: ClaudeStartOptions;
 
@@ -54,6 +62,20 @@ export class ClaudeStart {
   // local machine, as it then has the same. It calls no model, as it's sent no message.
   static startForLookup(purpose: string, skillsFolder: string, cwd?: string, host?: HostClient) {
     return ClaudeStart.startCli(purpose, [...ClaudeClient.ARGS, ...ClaudeStart.skillArgs(skillsFolder, host)], cwd, host);
+  }
+
+  // Starts a claude only to say which models it offers and what Claude Code's settings give
+  // (see ModelSettings.options), where a chat's claude would work: in the folder cwd, on
+  // host when the session is on one, or else on the local machine, where the app runs the
+  // claude that's installed itself; with the model picked for the chat (model), when it's to
+  // say what it works with then. With --mock-claude, it's the mock only when the mock is given
+  // models to offer (see MockScript), and otherwise the one that's installed all the same, so
+  // on a mock host, which has no other, it says nothing. It calls no model, as it's sent no
+  // message.
+  static startForModels(cwd?: string, host?: HostClient, model?: string): ClaudeCli {
+    const args = [...ClaudeStart.MODELS_ARGS, ...ModelPicks.args({ model })];
+    if (ClaudeStart.MOCK_SCRIPT?.models) return ClaudeStart.startCli('models', args, cwd, host);
+    return host ? host.startClaude('models', args, { cwd }) : new ChildProcessClaudeCli(args, cwd);
   }
 
   // The arguments that give claude its skills and plugins, beyond those Claude Code finds
@@ -84,11 +106,12 @@ export class ClaudeStart {
   // the message's is that. As root, claude refuses to start with it, so it's left out on
   // a host where it runs as root. It starts with the model and effort level picked for
   // the message, when either is (see ModelPicks.args), which holds for a session it
-  // resumes too, as claude would otherwise resume it on the model it was saved on. Every
-  // claude starts with the app's own MCP server, whose tools Claude reports what it made
-  // with, such as a commit, for the chat's side panel, lists and reads your sessions with,
-  // and reads the tasks on the Tasks page, sets their statuses and creates new ones with,
-  // allowed without asking you, but for those that need your permission each time (see
+  // resumes too. With no model picked, claude resumes one on the model it was saved on, so
+  // the chat then switches it to the one it works with (see SettingsSwitcher.switchPick).
+  // Every claude starts with the app's own MCP server, whose tools Claude reports what it
+  // made with, such as a commit, for the chat's side panel, lists and reads your sessions
+  // with, and reads the tasks on the Tasks page, sets their statuses and creates new ones
+  // with, allowed without asking you, but for those that need your permission each time (see
   // AppMcpServer in appMcpServer.main.ts). The app answers it through claude's own input and
   // output, so a claude on a host has it too. claude on the local machine also starts with
   // the folders it may read without asking and the rest that depends on the local machine's

@@ -123,6 +123,19 @@ test('a message queued with another model picked goes together with those after 
   assert.deepEqual(texts, ['Plan it', 'Build it\n\nTest it']);
 });
 
+test('messages queued before and after one of claude\'s own commands switched its effort level go apart, whatever level was picked for them', () => {
+  // Given
+  const before = { effort: 'high' };
+  const after = { effort: 'high', afterSwitch: 'to-max' };
+  const queue = new MessageQueue([queued('a', 'Plan it', { pick: before }), queued('b', 'Build it', { pick: after }), queued('c', 'Test it', { pick: after })]);
+
+  // When
+  const texts = turns(queue);
+
+  // Then
+  assert.deepEqual(texts, ['Plan it', 'Build it\n\nTest it']);
+});
+
 test('messages going together go with the model and effort level they were queued with', () => {
   // Given
   const pick = { model: 'sonnet', effort: 'low' };
