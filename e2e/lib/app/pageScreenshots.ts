@@ -35,6 +35,36 @@ export class PageScreenshots {
     }
   })`;
 
+  // Finds the pixels at which the times that the app measured show, such as how long a step of
+  // setting a host up took, or "Worked for" over a reply, which differ from one run to the
+  // next (see MeasuredTime and WorkedFor in the app): all of each one's box, but where
+  // something opaque is in front of it, such as a dialog, or it's scrolled out of sight.
+  private static readonly MEASURED_TIMES = `(() => {
+    // What the pointer goes through, as all that's behind a dialog is, isn't found otherwise.
+    const pointedAt = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '* { pointer-events: auto !important; }' }));
+    const isOpaque = (element) => !/rgba|\\//.test(getComputedStyle(element).backgroundColor);
+    const shows = (time, x, y) => {
+      const stack = document.elementsFromPoint(x, y);
+      const depth = stack.indexOf(time);
+      return depth !== -1 && !stack.slice(0, depth).some(isOpaque);
+    };
+    const pixels = [...document.querySelectorAll('[data-measured-time]')].flatMap((time) => {
+      const box = time.getBoundingClientRect();
+      const [right, bottom] = [box.left + Math.max(box.width, time.scrollWidth), box.top + Math.max(box.height, time.scrollHeight)];
+      const found = [];
+      for (let top = Math.floor(box.top); top < bottom; top += 1) {
+        for (let left = Math.floor(box.left); left < right; left += 1) {
+          // Within the box, as a pixel at its edge is only partly in it.
+          const [x, y] = [Math.max(left + 0.5, box.left), Math.max(top + 0.5, box.top)];
+          if (shows(time, Math.min(x, box.right - 0.01), Math.min(y, box.bottom - 0.01))) found.push({ left, top });
+        }
+      }
+      return found;
+    });
+    pointedAt.remove();
+    return pixels;
+  })()`;
+
   private readonly page: DevTools;
   private readonly elements: PageElements;
 
@@ -51,10 +81,10 @@ export class PageScreenshots {
   }
 
   // A check for a wait (see Wait.until), which takes a screenshot of the page each time,
-  // with the caret hidden, what moves stilled and the boxes of what mask points at
-  // painted over, and the scrollbars left out, when withoutScrollbars asks, and finds the
-  // screenshot once the page has stopped changing: the last few have looked alike, as
-  // Screenshots compares them.
+  // with the caret hidden, what moves stilled, the boxes of what mask points at and the
+  // times the app measured painted over, and the scrollbars left out, when
+  // withoutScrollbars asks, and finds the screenshot once the page has stopped changing:
+  // the last few have looked alike, as Screenshots compares them.
   stillScreenshot(mask: Target[], withoutScrollbars: boolean) {
     const stillness = new Stillness(PageScreenshots.STILL_LOOKS, Screenshots.same);
     return async () => {
@@ -64,8 +94,9 @@ export class PageScreenshots {
     };
   }
 
-  // The page now, with the caret hidden, what moves stilled, what mask points at painted
-  // over, and the scrollbars left out, when withoutScrollbars asks.
+  // The page now, with the caret hidden, what moves stilled, what mask points at and the
+  // times the app measured painted over, and the scrollbars left out, when
+  // withoutScrollbars asks.
   private async stilled(mask: Target[], withoutScrollbars: boolean) {
     await this.page.evaluate(PageScreenshots.HIDE_CARET);
     await this.page.evaluate(withoutScrollbars ? PageScreenshots.HIDE_SCROLLBARS : PageScreenshots.SHOW_SCROLLBARS);
@@ -74,13 +105,16 @@ export class PageScreenshots {
   }
 
   // screenshot with each thing that mask points at painted over, what it holds that shows
-  // past its edges included, such as a path too long for its line, or as it is when mask
-  // points at nothing.
+  // past its edges included, such as a path too long for its line, and the times the app
+  // measured, or as it is when there's none of either.
   private async masked(screenshot: Buffer, mask: Target[]) {
     const found = (await Promise.all(mask.map((target) => this.elements.locateAll(target)))).flat();
-    if (found.length === 0) return screenshot;
+    // As MEASURED_TIMES answers.
+    const times = (await this.page.evaluate(PageScreenshots.MEASURED_TIMES)) as { left: number; top: number }[];
+    if (found.length === 0 && times.length === 0) return screenshot;
     const image = Png.decode(screenshot);
     for (const each of found) Png.fill(image, { left: each.left, top: each.top, width: each.contentWidth, height: each.contentHeight }, PageScreenshots.MASK);
+    for (const pixel of times) Png.fill(image, { ...pixel, width: 1, height: 1 }, PageScreenshots.MASK);
     return Png.encode(image);
   }
 }

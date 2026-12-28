@@ -36,10 +36,6 @@ export class App {
   // of the title bar's buttons, even in the narrowest window, where nothing shows a tooltip
   // or lights up.
   private static readonly SIZE = { width: 800, height: 600 };
-  // How long something the app did took, such as a step of setting a host up or "Worked for"
-  // over a reply, which it measures, so it differs from one run to the next (see
-  // MeasuredTime and WorkedFor in the app).
-  private static readonly MEASURED_TIMES: Target = { selector: '[data-measured-time]' };
   private static readonly REST = { x: 400, y: 1 };
   // What counts as a long wait of the page's, in ms, and how many times sooner it's over once a
   // test has shortened them (see shortenLongWaits).
@@ -92,16 +88,15 @@ export class App {
   // mouse moved out of the way first, unless pointing says it's pointing at what the
   // screenshot is of, such as a tooltip, and what's wrong with the page's layout. What mask
   // points at is painted over, in every screenshot taken while waiting too, such as a figure
-  // that changes from one run to the next, as is every time the app measured and marks so
-  // (MEASURED_TIMES). withoutScrollbars leaves the scrollbars out,
-  // where how long one is depends on what differs from one machine to the next, such as a
-  // path below what shows. crops says what the test cuts from it for the components'
-  // screenshots/ folders (see Crop), which it measures here, as the page shows it.
+  // that changes from one run to the next, as is every time the app measured and marks so.
+  // withoutScrollbars leaves the scrollbars out, where how long one is depends on what
+  // differs from one machine to the next, such as a path below what shows. crops says what
+  // the test cuts from it for the components' screenshots/ folders (see Crop), which it
+  // measures here, as the page shows it.
   //
   // The page is then drawn in the narrowest window too, as high as this one, for the same of
   // it there, so every screen a test reaches is checked at that width, and then as it was.
-  async screenshot({ mask: asked = [], pointing = false, withoutScrollbars = false, crops: askedCrops = [] }: { mask?: Target[]; pointing?: boolean; withoutScrollbars?: boolean; crops?: Crop[] } = {}): Promise<Screenshot> {
-    const mask = [...asked, App.MEASURED_TIMES];
+  async screenshot({ mask = [], pointing = false, withoutScrollbars = false, crops: askedCrops = [] }: { mask?: Target[]; pointing?: boolean; withoutScrollbars?: boolean; crops?: Crop[] } = {}): Promise<Screenshot> {
     if (!pointing) await this.moveMouseAway();
     const png = await this.waitFor('the page to stop changing', 500, this.screenshots.stillScreenshot(mask, withoutScrollbars));
     const problems = await this.layout.problems();
