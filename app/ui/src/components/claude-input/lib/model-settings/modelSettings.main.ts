@@ -4,7 +4,6 @@
 // ModelSettings, as ClaudeSettings is the type of what it gives (see src/lib/bridge.ts).
 import type { ModelOptionsAnswer } from '../../../../lib/bridge.ts';
 import type { ClaudeCli } from '../../../../lib/claude-cli/claudeCli.main.ts';
-import type { SettingsReportingClaude } from '../interfaces/SettingsReportingClaude.main.ts';
 import { OneOffClaude } from '../../../../lib/oneOffClaude.main.ts';
 import { ModelReplies } from './modelReplies.main.ts';
 
@@ -18,11 +17,11 @@ export class ModelSettings {
     return onHost ? {} : process.env;
   }
 
-  // The name of the model that a chat works with when it has picked none, as claude's
-  // setModel takes it: the one Claude Code's settings name, which claude says when asked, or
-  // else claude's own default.
-  static async unpickedModel(claude: SettingsReportingClaude) {
-    return ModelReplies.settingsModelOf(await claude.settings()) ?? 'default';
+  // The model that the claude which cli runs works with, by its ID, or undefined when it
+  // doesn't say in time.
+  static async appliedModel(cli: ClaudeCli) {
+    const { answer } = await OneOffClaude.ask(cli, (claude) => claude.settings());
+    return ModelReplies.appliedOf(answer).model;
   }
 
   // The model and effort level Claude Code's settings give, and the models claude offers, as

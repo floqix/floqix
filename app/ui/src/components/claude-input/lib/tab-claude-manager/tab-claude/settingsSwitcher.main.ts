@@ -6,6 +6,7 @@
 import crypto from 'node:crypto';
 import type { ModelPick, PickSwitch } from '../../../../../lib/bridge.ts';
 import type { LocalCommandRun } from '../../../../../lib/claude-client/interfaces/LocalCommandRun.main.ts';
+import type { SettingsSwitcherOptions } from './interfaces/SettingsSwitcherOptions.main.ts';
 import type { SwitchableClaude } from './interfaces/SwitchableClaude.main.ts';
 import type { RootReportingHost } from './interfaces/RootReportingHost.main.ts';
 import { ModelReplies } from '../../model-settings/modelReplies.main.ts';
@@ -29,6 +30,13 @@ export class SettingsSwitcher {
 
   private readonly claude: SwitchableClaude;
   private readonly host?: RootReportingHost;
+  // Says which model a claude that starts there now works with, with none picked (see
+  // SettingsSwitcherOptions).
+  private readonly startingModel?: () => ReturnType<typeof ModelSettings.appliedModel>;
+  // Whether claude goes on in a session that was there already, with no model picked, until
+  // the model it has taken that up on has been looked at, and switched if it has to be (see
+  // leaveSavedModel).
+  private resumesUnpicked: boolean;
   // The permission mode as claude names it (see claudeMode), as it last said.
   private currentMode: string;
   // The model and effort level, as picked for the chat's messages, each left out while it's
@@ -46,11 +54,13 @@ export class SettingsSwitcher {
   // which a switch for a message waits for (see switchPick).
   private reading?: Promise<unknown>;
 
-  // For claude, on host or on the local machine, which starts in the permission mode mode, as
-  // claude names it, with the model and effort level picked (pick).
-  constructor(claude: SwitchableClaude, mode: string, pick: ModelPick, host?: RootReportingHost) {
+  // For claude, which starts in the permission mode mode, as claude names it, with the model
+  // and effort level picked (pick). SettingsSwitcherOptions says what else it takes.
+  constructor(claude: SwitchableClaude, mode: string, pick: ModelPick, { host, resumes = false, startingModel }: SettingsSwitcherOptions = {}) {
     this.claude = claude;
     this.host = host;
+    this.startingModel = startingModel;
+    this.resumesUnpicked = resumes && pick.model === undefined;
     this.currentMode = mode;
     this.currentPick = pick;
   }
@@ -128,21 +138,57 @@ export class SettingsSwitcher {
 
   // Switches claude to the model and effort level a message goes with (pick), from those it
   // works with now, and resolves with why it couldn't, if it couldn't, such as for a model
-  // claude doesn't offer. Neither takes a call to the model. Once one of claude's own commands
-  // has run, it first waits to know what the command switched claude to, so a message queued
-  // behind the command goes with that, however soon it goes (see SwitchedPick).
+  // claude doesn't offer. claude first tries a model given by its full ID, such as
+  // claude-opus-4-8, with a request of a single token, so switching to one fails while the
+  // API can't be reached. An alias, such as opus, and an effort level take no request. Once
+  // one of claude's own commands has run, it first waits to know what the command switched
+  // claude to, so a message queued behind the command goes with that, however soon it goes
+  // (see SwitchedPick).
   async switchPick(picked: ModelPick) {
     await this.reading;
     const pick = SwitchedPick.afterAll(picked, this.switches);
-    const problem = pick.model === this.currentPick.model ? undefined : await this.switchModel(pick.model);
-    if (problem || pick.effort === this.currentPick.effort) return problem;
-    return this.switchEffort(pick.effort);
+    const problem = pick.model === this.currentPick.model ? await this.leaveSavedModel() : await this.switchModel(pick.model);
+    if (problem) return problem;
+    this.resumesUnpicked = false;
+    return pick.effort === this.currentPick.effort ? undefined : this.switchEffort(pick.effort);
   }
 
-  // Switches claude to the model picked (model), or, when it's left out, back to the one a
-  // chat that has picked none works with.
+  // Switches claude, which was started with no model picked, from the model it has taken up
+  // the session it goes on in on, when that's another than a chat that has picked none works
+  // with: claude goes back to the one the conversation was saved on, such as Claude Code's
+  // default before a newer model took its place, whatever its settings give now, which is
+  // what the chat's pickers show. That's done for claude's first message, and tried again for
+  // the next one when claude couldn't switch. On the one that Claude Code's settings name, it
+  // stays. On any other, it stays unless a claude that starts there now works with another, as
+  // the environment there may name the model that this one works with.
+  private async leaveSavedModel() {
+    if (!this.resumesUnpicked) return undefined;
+    const [start, reply] = await Promise.all([this.claude.initializationResult(), this.claude.settings()]);
+    const { model } = ModelReplies.appliedOf(reply);
+    if (model === ModelReplies.idOf(ModelReplies.settingsModelOf(reply), start)) return undefined;
+    const starting = await this.startingModel?.();
+    return starting === undefined || starting === model ? undefined : this.setModel(await this.unpickedName(starting));
+  }
+
+  // Switches claude to the model picked (model), or, when it's left out, to the one that a
+  // chat which has picked none works with.
   private async switchModel(model?: string) {
-    const name = model ?? (await ModelSettings.unpickedModel(this.claude));
+    return this.setModel(model ?? (await this.unpickedName(await this.startingModel?.())), model);
+  }
+
+  // The name that claude's setModel takes for the model that a chat which has picked none
+  // works with, when a claude that starts there now works with the one with the ID starting:
+  // the one Claude Code's settings give it, when they name it, or when that claude didn't say,
+  // or else its ID.
+  private async unpickedName(starting?: string) {
+    const [start, reply] = await Promise.all([this.claude.initializationResult(), this.claude.settings()]);
+    const name = ModelReplies.settingsModelOf(reply);
+    return starting === undefined || starting === ModelReplies.idOf(name, start) ? name : starting;
+  }
+
+  // Has claude switch to the model with the name name, which was picked as model, or left out
+  // when none is.
+  private async setModel(name: string, model?: string) {
     const problem = await this.claude.setModel(name);
     if (problem) return `Claude couldn't switch to ${model ?? 'the default model'}: ${problem}`;
     this.currentPick = { ...this.currentPick, model };

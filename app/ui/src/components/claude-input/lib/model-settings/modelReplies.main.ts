@@ -13,6 +13,13 @@ export class ModelReplies {
   // session, as Claude Code says of it.
   private static readonly EFFORT_VARIABLE = 'CLAUDE_CODE_EFFORT_LEVEL';
 
+  // The environment variable that names the model, which outranks the one that Claude Code's
+  // settings files name, but not one picked in a session.
+  private static readonly MODEL_VARIABLE = 'ANTHROPIC_MODEL';
+
+  // claude's own name for its default model.
+  private static readonly DEFAULT_MODEL = 'default';
+
   // The model and effort level from claude's answer to get_settings (reply): { model,
   // effort, effortPinned }, the model by its name (see ModelName.of), the effort as claude
   // names it ('low', 'medium', 'high', 'xhigh' or 'max'), or left out when the model has
@@ -23,8 +30,7 @@ export class ModelReplies {
   static settingsOf(reply?: SettingsReply, env: NodeJS.ProcessEnv = process.env) {
     const applied = reply?.applied;
     if (typeof applied?.model !== 'string') return undefined;
-    const inSettings = reply?.effective?.env?.[ModelReplies.EFFORT_VARIABLE];
-    const effortPinned = Boolean(env[ModelReplies.EFFORT_VARIABLE]) || (typeof inSettings === 'string' && inSettings !== '');
+    const effortPinned = Boolean(env[ModelReplies.EFFORT_VARIABLE]) || ModelReplies.variableOf(ModelReplies.EFFORT_VARIABLE, reply) !== undefined;
     const settings: ClaudeSettings = { model: ModelName.of(applied.model), ...(applied.effort ? { effort: applied.effort } : {}), effortPinned };
     return settings;
   }
@@ -39,12 +45,29 @@ export class ModelReplies {
     return { ...(typeof model === 'string' ? { model } : {}), ...(typeof effort === 'string' ? { effort } : {}) };
   }
 
-  // The model Claude Code's settings files name, from claude's answer to get_settings
-  // (reply), such as 'opus[1m]', or undefined when they name none, for a chat going back
-  // to the model they give (see TabClaude).
+  // The model that Claude Code's settings give a chat that has picked none, by the name
+  // claude's setModel takes, such as 'opus[1m]', from claude's answer to get_settings (reply):
+  // the one that ANTHROPIC_MODEL names there, or else the one they name themselves, or else
+  // claude's own default. Of an ANTHROPIC_MODEL that only the environment claude runs in sets,
+  // which outranks the one they name themselves, the answer says nothing (see
+  // SettingsSwitcher.leaveSavedModel).
   static settingsModelOf(reply?: SettingsReply) {
     const model = reply?.effective?.model;
-    return typeof model === 'string' ? model : undefined;
+    return ModelReplies.variableOf(ModelReplies.MODEL_VARIABLE, reply) ?? (typeof model === 'string' ? model : ModelReplies.DEFAULT_MODEL);
+  }
+
+  // The ID of the model that claude runs for name, as its --model takes one, such as
+  // 'claude-opus-5-5' for opus, as its answer to initialize (reply) says, or name itself when
+  // claude doesn't offer it by that name, such as an ID.
+  static idOf(name: string, reply?: InitializeReply) {
+    return ModelReplies.choicesOf(reply).find((choice) => choice.value === name)?.resolvedModel ?? name;
+  }
+
+  // What Claude Code's settings set the environment variable name to, from claude's answer to
+  // get_settings (reply), or undefined when they don't set it, or set it to nothing.
+  private static variableOf(name: string, reply?: SettingsReply) {
+    const value = reply?.effective?.env?.[name];
+    return typeof value === 'string' && value !== '' ? value : undefined;
   }
 
   // The models claude offers, from its answer to initialize (reply), each as a ModelChoice,

@@ -108,6 +108,39 @@ test('the model Claude Code\'s settings files name is read as they name it', () 
   assert.equal(model, 'opus[1m]');
 });
 
+test("ANTHROPIC_MODEL in Claude Code's settings outranks the model they name", () => {
+  // Given
+  const reply = { applied: { model: 'claude-haiku-5-5' }, effective: { model: 'sonnet', env: { ANTHROPIC_MODEL: 'haiku' } } };
+
+  // When
+  const model = ModelReplies.settingsModelOf(reply);
+
+  // Then
+  assert.equal(model, 'haiku');
+});
+
+test("settings that name no model give claude's own default", () => {
+  // Given
+  const reply = { applied: { model: 'claude-opus-5-5' }, effective: {} };
+
+  // When
+  const model = ModelReplies.settingsModelOf(reply);
+
+  // Then
+  assert.equal(model, 'default');
+});
+
+test('a model claude offers has the ID of the one it runs, and any other the name it was given', () => {
+  // Given
+  const reply = { models: models(true) };
+
+  // When
+  const ids = ['default', 'sonnet', 'claude-opus-4-8', 'opus[1m]'].map((name) => ModelReplies.idOf(name, reply));
+
+  // Then
+  assert.deepEqual(ids, ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-opus-4-8', 'opus[1m]']);
+});
+
 test('each model claude offers comes with the model it runs and its effort levels', () => {
   // Given
   const reply = { models: models(true) };

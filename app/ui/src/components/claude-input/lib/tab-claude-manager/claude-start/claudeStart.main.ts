@@ -98,11 +98,12 @@ export class ClaudeStart {
   // the message's is that. As root, claude refuses to start with it, so it's left out on
   // a host where it runs as root. It starts with the model and effort level picked for
   // the message, when either is (see ModelPicks.args), which holds for a session it
-  // resumes too, as claude would otherwise resume it on the model it was saved on. Every
-  // claude starts with the app's own MCP server, whose tools Claude reports what it made
-  // with, such as a commit, for the chat's side panel, lists and reads your sessions with,
-  // and reads the tasks on the Tasks page, sets their statuses and creates new ones with,
-  // allowed without asking you, but for those that need your permission each time (see
+  // resumes too. With no model picked, claude resumes one on the model it was saved on, so
+  // the chat then switches it to the one it works with (see SettingsSwitcher.switchPick).
+  // Every claude starts with the app's own MCP server, whose tools Claude reports what it
+  // made with, such as a commit, for the chat's side panel, lists and reads your sessions
+  // with, and reads the tasks on the Tasks page, sets their statuses and creates new ones
+  // with, allowed without asking you, but for those that need your permission each time (see
   // AppMcpServer in appMcpServer.main.ts). The app answers it through claude's own input and
   // output, so a claude on a host has it too. claude on the local machine also starts with
   // the folders it may read without asking and the rest that depends on the local machine's

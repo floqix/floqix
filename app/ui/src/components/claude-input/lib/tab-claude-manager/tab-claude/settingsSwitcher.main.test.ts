@@ -3,13 +3,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ModelPick } from '../../../../../lib/bridge.ts';
+import type { InitializeReply } from '../../../../../lib/claude-client/interfaces/InitializeReply.main.ts';
 import type { SettingsReply } from '../../../../../lib/claude-client/interfaces/SettingsReply.main.ts';
 import { SettingsSwitcher } from './settingsSwitcher.main.ts';
 
-// A claude that keeps what it's asked to switch to, in order (asked), whose settings say what
-// effective gives, and the model and effort level it applies (applied), as one of its own
-// commands may switch them, and which can't switch, saying why (problem), when it's given.
+// A claude that offers two models, keeps what it's asked to switch to, in order (asked), whose
+// settings say what effective gives, and the model and effort level it applies (applied), as
+// one of its own commands may switch them, and which can't switch, saying why (problem), when
+// it's given.
 class SwitchedClaude {
+  private static readonly START: InitializeReply = {
+    models: [
+      { value: 'default', displayName: 'Default', resolvedModel: 'claude-opus-5-5' },
+      { value: 'sonnet', displayName: 'Sonnet 5.5', resolvedModel: 'claude-sonnet-5-5' },
+    ],
+  };
+
   readonly asked: unknown[] = [];
   applied: { model?: string; effort?: string } = { model: 'claude-opus-5-5', effort: 'high' };
   private readonly effective: SettingsReply['effective'];
@@ -38,6 +47,21 @@ class SwitchedClaude {
   async settings() {
     return { effective: this.effective, applied: this.applied };
   }
+
+  async initializationResult() {
+    return SwitchedClaude.START;
+  }
+}
+
+// What claude is asked to switch to for the first two messages in a session that it goes on in,
+// with neither a model nor an effort level picked, when it has taken the session up on model,
+// and a claude that starts there now works with starting, or doesn't say.
+async function resumed(claude: SwitchedClaude, model: string, starting?: string) {
+  claude.applied = { ...claude.applied, model };
+  const settings = new SettingsSwitcher(claude, 'default', NO_PICK, { resumes: true, startingModel: async () => starting });
+  await settings.switchPick(NO_PICK);
+  await settings.switchPick(NO_PICK);
+  return claude.asked;
 }
 
 // A chat's settings as claude says them when it's asked before a message whose command,
@@ -95,7 +119,7 @@ test("a mode claude couldn't switch to says why, and claude still works in the o
 test("claude that runs as root isn't asked for Bypass Permissions, which it doesn't allow then", async () => {
   // Given
   const claude = new SwitchedClaude();
-  const settings = new SettingsSwitcher(claude, 'default', NO_PICK, { runsAsRoot: () => true });
+  const settings = new SettingsSwitcher(claude, 'default', NO_PICK, { host: { runsAsRoot: () => true } });
 
   // When
   const problem = await settings.switchMode('bypassPermissions');
@@ -126,6 +150,84 @@ test("a chat that no longer picks a model goes back to the one Claude Code's set
 
   // Then
   assert.deepEqual(claudes.map((claude) => claude.asked), [[{ model: 'opus[1m]' }], [{ model: 'default' }]]);
+});
+
+test("a chat that no longer picks a model goes to the one that a claude which starts there now works with, as the environment there names it", async () => {
+  // Given
+  const claude = new SwitchedClaude({ effective: { model: 'opus' } });
+  const settings = new SettingsSwitcher(claude, 'default', { model: 'sonnet' }, { startingModel: async () => 'claude-opus-4-8' });
+
+  // When
+  await settings.switchPick(NO_PICK);
+
+  // Then
+  assert.deepEqual(claude.asked, [{ model: 'claude-opus-4-8' }]);
+});
+
+test("claude that takes a session up on another model than Claude Code's settings give is switched to theirs, once", async () => {
+  // Given
+  const claude = new SwitchedClaude({ effective: { model: 'sonnet' } });
+
+  // When
+  const asked = await resumed(claude, 'claude-opus-4-8', 'claude-sonnet-5-5');
+
+  // Then
+  assert.deepEqual(asked, [{ model: 'sonnet' }]);
+});
+
+test("claude that couldn't be switched from the model it takes a session up on is asked again for the next message", async () => {
+  // Given
+  const claude = new SwitchedClaude({ effective: { model: 'sonnet' }, problem: 'Network error.' });
+
+  // When
+  const asked = await resumed(claude, 'claude-opus-4-8', 'claude-sonnet-5-5');
+
+  // Then
+  assert.deepEqual(asked, [{ model: 'sonnet' }, { model: 'sonnet' }]);
+});
+
+test("claude that takes a session up on the model Claude Code's settings give isn't switched", async () => {
+  // Given
+  const claude = new SwitchedClaude({ effective: { model: 'sonnet' } });
+
+  // When
+  const asked = await resumed(claude, 'claude-sonnet-5-5', 'claude-sonnet-5-5');
+
+  // Then
+  assert.deepEqual(asked, []);
+});
+
+test('claude that takes a session up on the model that the environment there names keeps it, whatever the settings name', async () => {
+  // Given
+  const claude = new SwitchedClaude({ effective: { model: 'sonnet' } });
+
+  // When
+  const asked = await resumed(claude, 'claude-opus-4-8', 'claude-opus-4-8');
+
+  // Then
+  assert.deepEqual(asked, []);
+});
+
+test("claude keeps the model it takes a session up on where no claude says what it would start with", async () => {
+  // Given
+  const claude = new SwitchedClaude({ effective: { model: 'sonnet' } });
+
+  // When
+  const asked = await resumed(claude, 'claude-opus-4-8');
+
+  // Then
+  assert.deepEqual(asked, []);
+});
+
+test("where Claude Code's settings name no model, claude that takes a session up on another is switched to its own default", async () => {
+  // Given
+  const claude = new SwitchedClaude();
+
+  // When
+  const asked = await resumed(claude, 'claude-sonnet-5-5', 'claude-opus-5-5');
+
+  // Then
+  assert.deepEqual(asked, [{ model: 'default' }]);
 });
 
 test("a model claude couldn't switch to says why, and the effort level isn't switched either", async () => {
