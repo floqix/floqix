@@ -471,7 +471,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // Has claude say the model and effort level it works with, with the pick it works with,
   // which may be what a command it ran switched it to, such as /effort max (see
   // SettingsSwitcher.inUse), and tells the page. It's kept for a chat that starts over (see
-  // replayTo), without the ID of any switch, which the text box has taken by then.
+  // replayTo), without any switch, which the text box has taken by then.
   private async tellSettings() {
     const inUse = await this.settings.inUse();
     if (!inUse) return;

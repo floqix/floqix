@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { SwitchedMode } from '@/components/claude-input/lib/interfaces/SwitchedMode';
 import type { TakenBackMessage } from '@/components/claude-input/lib/interfaces/TakenBackMessage';
 import { NextMessagePicks } from '@/components/claude-input/lib/next-message-picks/nextMessagePicks';
-import type { ModelPick } from '@/lib/bridge';
+import { SwitchedPick } from '@/components/claude-input/lib/switchedPick';
+import type { ModelPick, PickSwitch } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import type { AttachedFile } from '@/lib/interfaces/AttachedFile';
 import type { Draft } from '@/lib/interfaces/Draft';
@@ -31,7 +32,7 @@ type Writing = { text: string; files: AttachedFile[] };
 // something for the session switches Claude to another permission mode, such as Accept Edits
 // for every edit, the box takes that mode too, as it takes the model or effort level that
 // one of claude's own commands, such as /effort max, switched the chat's claude to (see
-// takePick); unlike a pick, neither is saved for the next chat.
+// takeSwitch); unlike a pick, neither is saved for the next chat.
 //
 // One TextBoxContents is made by useTextBoxContents for the text box that calls it.
 export class TextBoxContents {
@@ -166,11 +167,12 @@ export class TextBoxContents {
     if (effort !== this.now.pick.effort) this.change({ ...this.now, pick: { ...this.now.pick, effort } });
   };
 
-  // Takes the model and effort level that one of claude's own commands in the chat, such as
-  // /effort max, switched its claude to (pick), for the chat's later messages, as claude
-  // keeps them for the session (see ClaudeModels.useChatModels).
-  readonly takePick = (pick: ModelPick) => {
-    if (pick.model !== this.now.pick.model || pick.effort !== this.now.pick.effort) this.change({ ...this.now, pick });
+  // Takes the model or effort level that one of claude's own commands in the chat, such as
+  // /effort max, switched its claude to (switched), for the chat's later messages, as claude
+  // keeps them for the session, unless you've picked another since you sent the command (see
+  // SwitchedPick, and ClaudeModels.useChatModels).
+  readonly takeSwitch = (switched: PickSwitch) => {
+    this.change({ ...this.now, pick: SwitchedPick.of(this.now.pick, switched) });
   };
 
   // Swaps what the box holds as an edit begins or ends, when the queued message you're

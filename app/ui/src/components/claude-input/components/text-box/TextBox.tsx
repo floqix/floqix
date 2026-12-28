@@ -264,7 +264,7 @@ export function TextBox({
   const files = contents.files();
   const permissionMode = contents.permissionMode();
   const pick = contents.pick();
-  const models = ClaudeModels.useChatModels(tabId, pick, contents.takePick, folder, host?.id);
+  const models = ClaudeModels.useChatModels(tabId, pick, contents.takeSwitch, folder, host?.id);
   const [dragging, setDragging] = useState(false);
   // Whether Ctrl/Cmd is held down in the box, which makes the button steer.
   const [modifierHeld, setModifierHeld] = useState(false);

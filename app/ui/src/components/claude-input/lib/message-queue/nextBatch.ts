@@ -58,7 +58,8 @@ export class NextBatch {
   // same model and effort level, so they can go as one.
   private static goTheSameWay(one: QueuedMessage, other: QueuedMessage) {
     const [onePick, otherPick] = [NextBatch.pickOf(one), NextBatch.pickOf(other)];
-    return one.permissionMode === other.permissionMode && onePick.model === otherPick.model && onePick.effort === otherPick.effort;
+    const samePick = onePick.model === otherPick.model && onePick.effort === otherPick.effort && onePick.afterSwitch === otherPick.afterSwitch;
+    return one.permissionMode === other.permissionMode && samePick;
   }
 
   // The model and effort level a queued message (message) goes with: for one queued before

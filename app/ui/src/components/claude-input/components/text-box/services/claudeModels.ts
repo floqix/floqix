@@ -12,7 +12,7 @@
 // than import: renderer.tsx makes it as the page loads and provides it (ClaudeModels.Context),
 // and a chat's text box gets what its pickers show with ClaudeModels.useChatModels.
 import { useContext, useEffect, useLayoutEffect } from 'react';
-import type { ModelOptions, ModelPick, SettingsInUse } from '@/lib/bridge';
+import type { ModelOptions, ModelPick, PickSwitch, SettingsInUse } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import { ServiceContext } from '@/lib/serviceContext';
 import { ChatModels } from '../lib/chatModels';
@@ -30,8 +30,9 @@ export class ClaudeModels {
   private readonly placeOfTab = new Map<number, string>();
   // What each chat's claude last said it works with, by its tab's ID.
   private readonly inUse = new Map<number, SettingsInUse>();
-  // The IDs of the switches that chats' text boxes have taken (see takeSwitch).
-  private readonly taken = new Set<string>();
+  // The switches that a chat's claude has made with its own commands, in order, by its tab's
+  // ID, until the chat's text box has taken them (see takeSwitches).
+  private readonly switches = new Map<number, PickSwitch[]>();
   // Whether it follows what chats' claudes say they work with (see ask).
   private following = false;
   private readonly changes = new ChangeNotifier();
@@ -42,15 +43,15 @@ export class ClaudeModels {
   // machine when it's left out. The text box is drawn again each time that changes. The first
   // to ask for a place has claude asked there. When the chat's claude has switched to another
   // model or effort level with one of its own commands, such as /effort max, onSwitch is
-  // called with the pick it switched to, once, for the text box to take.
-  static useChatModels(tabId: number, pick: ModelPick, onSwitch: (pick: ModelPick) => void, folder?: string, hostId?: number): ChatModels {
+  // called with the switch, once, for the text box to take.
+  static useChatModels(tabId: number, pick: ModelPick, onSwitch: (switched: PickSwitch) => void, folder?: string, hostId?: number): ChatModels {
     const models = useContext(ClaudeModels.Context);
     if (!models) throw new Error('useChatModels found no ClaudeModels.Context above it (see renderer.tsx).');
     ChangeNotifier.useChanges(models.changes);
     const place = ClaudeModels.placeOf(folder, hostId);
     useEffect(() => models.ask(tabId, place, folder, hostId), [models, tabId, place]);
-    const switchId = models.inUse.get(tabId)?.switchId;
-    useLayoutEffect(() => models.takeSwitch(tabId, onSwitch), [models, tabId, switchId]);
+    const switches = models.switches.get(tabId);
+    useLayoutEffect(() => models.takeSwitches(tabId, onSwitch), [models, tabId, switches]);
     return models.chatModels(tabId, place, pick);
   }
 
@@ -96,6 +97,7 @@ export class ClaudeModels {
   // settings give where it works, for every chat there.
   private readonly takeInUse = (tabId: number, inUse: SettingsInUse) => {
     this.inUse.set(tabId, inUse);
+    if (inUse.switched) this.switches.set(tabId, [...(this.switches.get(tabId) ?? []), inUse.switched]);
     const place = this.placeOfTab.get(tabId);
     if (place !== undefined && inUse.pick.model === undefined && inUse.pick.effort === undefined) {
       this.places.set(place, { settings: inUse.settings, choices: this.places.get(place)?.choices ?? [] });
@@ -103,13 +105,11 @@ export class ClaudeModels {
     this.changes.notify();
   };
 
-  // Hands onSwitch the pick that the claude of the chat of the tab with the ID tabId switched
-  // to with one of its own commands, if it has, unless the chat's text box has taken it
-  // already, as before it was drawn again.
-  private takeSwitch(tabId: number, onSwitch: (pick: ModelPick) => void) {
-    const inUse = this.inUse.get(tabId);
-    if (!inUse?.switchId || this.taken.has(inUse.switchId)) return;
-    this.taken.add(inUse.switchId);
-    onSwitch(inUse.pick);
+  // Hands onSwitch each switch that the claude of the chat of the tab with the ID tabId has
+  // made with one of its own commands since the chat's text box last took one.
+  private takeSwitches(tabId: number, onSwitch: (switched: PickSwitch) => void) {
+    const switches = this.switches.get(tabId) ?? [];
+    this.switches.delete(tabId);
+    for (const each of switches) onSwitch(each);
   }
 }

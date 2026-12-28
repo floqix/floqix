@@ -161,7 +161,7 @@ test('what claude says it works with before a command has switched anything is n
   const inUse = await settings.inUse();
 
   // Then
-  assert.equal(inUse?.switchId, undefined);
+  assert.equal(inUse?.switched, undefined);
 });
 
 test('/effort that switches the effort level makes it the pick, as a switch of its own', async () => {
@@ -172,10 +172,11 @@ test('/effort that switches the effort level makes it the pick, as a switch of i
   const { inUse } = await afterCommand('effort', 'max', applied);
 
   // Then
-  assert.deepEqual({ pick: inUse?.pick, switched: typeof inUse?.switchId }, { pick: { effort: 'max' }, switched: 'string' });
+  const { pick, switched } = inUse ?? {};
+  assert.deepEqual({ pick, from: switched?.from, to: switched?.to }, { pick: { effort: 'max' }, from: NO_PICK, to: { effort: 'max' } });
 });
 
-test('/effort auto leaves the effort level to Claude Code\'s settings again', async () => {
+test('/effort auto leaves no effort level picked', async () => {
   // Given
   const applied = { model: 'claude-opus-5-5', effort: 'medium' };
 
@@ -197,7 +198,7 @@ test('/model keeps the name of the model it was given, as the model picker would
   assert.deepEqual(inUse?.pick, { model: 'sonnet' });
 });
 
-test('/model default leaves the model to Claude Code\'s settings again', async () => {
+test('/model default leaves no model picked', async () => {
   // Given
   const applied = { model: 'claude-opus-5-5', effort: 'high' };
 
@@ -216,21 +217,32 @@ test('a command that switches nothing, such as /model with a model claude doesn\
   const { inUse } = await afterCommand('model', 'opus5.6', applied, { model: 'opus' });
 
   // Then
-  assert.deepEqual({ pick: inUse?.pick, switchId: inUse?.switchId }, { pick: { model: 'opus' }, switchId: undefined });
+  assert.deepEqual({ pick: inUse?.pick, switched: inUse?.switched }, { pick: { model: 'opus' }, switched: undefined });
 });
 
-test('a message that goes with the level picked before switches claude back from the one a command switched it to', async () => {
+test('a message queued behind a command goes with the level picked for it since the command was sent', async () => {
   // Given
   const { settings, claude } = await afterCommand('effort', 'low', { model: 'claude-opus-5-5', effort: 'low' }, { effort: 'high' });
 
   // When
-  await settings.switchPick({ effort: 'high' });
+  await settings.switchPick({ effort: 'medium' });
+
+  // Then
+  assert.deepEqual(claude.asked, [{ effortLevel: 'medium' }]);
+});
+
+test('a message that goes with the level from before a command, picked again since, switches claude back to it', async () => {
+  // Given
+  const { inUse, settings, claude } = await afterCommand('effort', 'low', { model: 'claude-opus-5-5', effort: 'low' }, { effort: 'high' });
+
+  // When
+  await settings.switchPick({ effort: 'high', afterSwitch: inUse?.switched?.id });
 
   // Then
   assert.deepEqual(claude.asked, [{ effortLevel: 'high' }]);
 });
 
-test('a message queued before a command ran goes with its own pick, even when it goes before claude has said what the command switched', async () => {
+test('a message queued behind a command goes with what the command switched claude to, even when it goes before claude has said what that is', async () => {
   // Given
   const claude = new SwitchedClaude();
   const settings = new SettingsSwitcher(claude, 'default', { effort: 'high' });
@@ -243,5 +255,5 @@ test('a message queued before a command ran goes with its own pick, even when it
   await settings.switchPick({ effort: 'high' });
 
   // Then
-  assert.deepEqual(claude.asked, [{ effortLevel: 'high' }]);
+  assert.deepEqual({ asked: claude.asked, pick: settings.pick() }, { asked: [], pick: { effort: 'low' } });
 });
