@@ -3,6 +3,7 @@ import type { SiteRequest } from '../../web-server/siteRequest.ts';
 import { Site } from '../site.ts';
 import { ClaudeAccount } from './claudeAccount.ts';
 import { ModelReplies } from './model-replies/modelReplies.ts';
+import { ModelRequests } from './modelRequests.ts';
 import { AuthorizePageRequestHandler } from './request-handlers/authorize-page/authorizePageRequestHandler.ts';
 import type { ClaudeRequestHandler } from './request-handlers/claudeRequestHandler.ts';
 import { CodePageRequestHandler } from './request-handlers/code-page/codePageRequestHandler.ts';
@@ -16,15 +17,17 @@ import { UsageRequestHandler } from './request-handlers/usage/usageRequestHandle
 // A mock of Anthropic's side of Claude Code: the page to sign in on, for the browser, and
 // what the claude on a host asks for, as itself, the claude that Anthropic publishes, which
 // reaches it by Anthropic's own names. It has one account to sign in to (account), and a
-// model that only repeats what it's told (replies). It answers what the claude that hosts
-// get needs to sign in and to work in a session (see ClaudeCodeSite), and that nothing else is
-// there, such as what claude reports of its own use.
+// model that only repeats what it's told (replies), and it keeps which model claude asked, and
+// at which effort level (requests). It answers what the claude that hosts get needs to sign in
+// and to work in a session (see ClaudeCodeSite), and that nothing else is there, such as what
+// claude reports of its own use.
 export class MockClaudeServer extends Site {
   private static readonly API = 'api.anthropic.com';
 
   readonly names = ['claude.com', 'claude.ai', 'platform.claude.com', MockClaudeServer.API];
   readonly account = new ClaudeAccount();
   readonly replies = new ModelReplies();
+  readonly requests = new ModelRequests();
 
   private readonly handlers: ClaudeRequestHandler[] = [
     new AuthorizePageRequestHandler(this.account),
@@ -34,7 +37,7 @@ export class MockClaudeServer extends Site {
     new ProfileRequestHandler(),
     new RolesRequestHandler(),
     new UsageRequestHandler(),
-    new MessagesRequestHandler(this.replies),
+    new MessagesRequestHandler(this.replies, this.requests),
   ];
 
   // Whatever has to know who asks needs an access token, as Anthropic's API does.

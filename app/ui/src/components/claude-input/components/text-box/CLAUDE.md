@@ -28,6 +28,7 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `empty.png`: the box in a new chat, with its placeholder, the model and effort pickers, and the permission mode last picked.
 - `files-attached.png`: an image and a file attached, as tiles above the text.
 - `mic-button.png`: MicButton: the microphone beside the send button.
+- `models-open.png`: the model picker's menu, open on Default, over the box.
 - `narrowest-row-wrapped.png`: the row of tools in the narrowest window, full, with the agents and commands pills and the usage limit, its words left out and wrapped onto a second line.
 - `nothing-heard.png`: the note after a dictation in which nothing was said.
 - `permission-modes-open.png`: the permission mode picker's menu, open on Manual.

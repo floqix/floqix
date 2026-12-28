@@ -75,6 +75,7 @@ export class App {
     const process = await AppProcess.start(folders, options, App.NOW);
     try {
       const app = new App(process, await process.connectToPage(), folders.test);
+      if (options.shown) await app.keepFocus();
       await app.waitUntilReady();
       return app;
     } catch (error) {
@@ -337,6 +338,14 @@ export class App {
     await this.page.send('Page.enable');
     await this.until('React to mount the page', App.MOUNTED);
     await this.page.evaluate('document.fonts.ready.then(() => true)');
+  }
+
+  // Has the page take its window to have the focus, whichever window has it. The apps of the
+  // tests that run side by side show their windows on one display, so each one that opens or
+  // closes there moves the focus, and a page closes the menu it has open once its window loses
+  // it. A hidden app's page never loses it, as its window isn't on the display.
+  private async keepFocus() {
+    await this.page.send('Emulation.setFocusEmulationEnabled', { enabled: true });
   }
 
   // Has the page draw at width by height from its next frame on.

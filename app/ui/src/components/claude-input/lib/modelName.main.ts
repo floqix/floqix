@@ -12,4 +12,10 @@ export class ModelName {
     const [, family, version] = parts;
     return `${family[0].toUpperCase()}${family.slice(1)} ${version.replace('-', '.')}`;
   }
+
+  // Whether text is a model's name as of gives it, such as "Opus 5.5", rather than an ID of
+  // another form, which of leaves as it is, such as the one a gateway has for a model.
+  static isName(text: string) {
+    return /^[A-Z][a-z]+ \d+(?:\.\d+)?$/.test(text);
+  }
 }

@@ -72,6 +72,29 @@ test("read throws at a file that holds no turns, or turns that aren't lists of {
   assert.deepEqual(errors, [true, true, true, true, true]);
 });
 
+test('read reads the models a file has claude offer', (t) => {
+  // Given
+  const models = [{ value: 'opus', displayName: 'Opus' }];
+  const file = scriptFile(t, { turns: [[{ at: 2000, line: REPLY }]], models });
+
+  // When
+  const script = MockScriptFile.read(file);
+
+  // Then
+  assert.deepEqual(script.models, models);
+});
+
+test("read throws at models that aren't a list of objects", (t) => {
+  // Given
+  const file = scriptFile(t, { turns: [[{ at: 2000, line: REPLY }]], models: ['opus'] });
+
+  // When
+  const reading = () => MockScriptFile.read(file);
+
+  // Then
+  assert.throws(reading, /models/);
+});
+
 test("read throws at outputs that aren't each a command's text", (t) => {
   // Given
   const file = scriptFile(t, { turns: [[{ at: 2000, line: REPLY }]], outputs: { b1: 3 } });

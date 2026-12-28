@@ -1,7 +1,8 @@
-// Answers with the slash commands the mock claude has, as claude lists them as it
-// initializes, for the text box's menu to list (see SlashCommandLookup): some of Claude
-// Code's own, the task skill that comes with the app, a skill, a plugin's skill, an MCP
-// server's prompt, and the skills of the project it works in.
+// Answers with what the mock claude has, as claude lists it as it initializes: the slash
+// commands, for the text box's menu to list (see SlashCommandLookup), some of Claude Code's
+// own, the task skill that comes with the app, a skill, a plugin's skill, an MCP server's
+// prompt, and the skills of the project it works in; and the models it offers, when it was
+// given any (see MockScript).
 import type { MockProject } from '../../mockProject.main.ts';
 import { ControlRequestHandler } from '../controlRequestHandler.main.ts';
 import type { ControlRequestInput } from '../controlRequestInput.main.ts';
@@ -23,10 +24,12 @@ export class InitializeControlRequestHandler extends ControlRequestHandler {
   ];
 
   private readonly project: MockProject;
+  private readonly models?: object[];
 
-  constructor(project: MockProject) {
+  constructor(project: MockProject, models?: object[]) {
     super();
     this.project = project;
+    this.models = models;
   }
 
   isMatch(given: ControlRequestInput) {
@@ -34,6 +37,7 @@ export class InitializeControlRequestHandler extends ControlRequestHandler {
   }
 
   handle() {
-    return new ControlRequestOutput({ commands: [...InitializeControlRequestHandler.COMMANDS, ...this.project.skills()] });
+    const commands = [...InitializeControlRequestHandler.COMMANDS, ...this.project.skills()];
+    return new ControlRequestOutput({ commands, ...(this.models ? { models: this.models } : {}) });
   }
 }
