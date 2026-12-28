@@ -34,7 +34,7 @@ It runs on the developer's local machine, beside their editor and terminal, and 
 - The Windows installer is signed, and so is the Mac app in each version after v1.9.0, which Apple has notarized too, so both open as any other app does. macOS opens v1.9.0 and earlier once they're allowed under System Settings → Privacy & Security. *(inferred, from `app/ui/CLAUDE.md`)*
 - It's in early development. It's built on Windows, and the end-to-end tests run on Windows, macOS and Linux. *(inferred)*
 - Features: sessions side by side, with which are working, which have answered and which are waiting for you, and a system notification when one needs you; every step in view, folding under "Worked for 12m" once Claude answers, with each changed file's diff and each subagent's timeline; Manual mode's question (deny, allow once, allow for the session, allow from now on) and the other permission modes (Accept Edits, Auto, Bypass Permissions, Don't Ask); fork and roll back; the agent map; the Skills page, with Claude given the skills installed in a chat's session; files pasted or dropped into a message; the context meter, model and effort level, a usage-limit warning, and Settings' Usage tab with how much of your plan is used; a Performance page; and Tasks, a page of the tasks you write down for Claude, which picks up each one you set to To do in a session of its own and keeps its status up to date. *(inferred, from the README)*
-- In development, so off until it's turned on in Settings: running a project's sessions away from the app, in a container, on the local machine or a remote host, or directly on a Linux machine the app reaches over SSH, an SSH host. *(inferred, from the README)*
+- A project's sessions can also run away from the app: in a container, on the local machine or a remote host, or directly on a Linux machine the app reaches over SSH, an SSH host. *(inferred, from the README)*
 - Not built yet: tabs beside each chat for terminals and files; a board of sessions by status. *(inferred)*
 - Name: the app, the repository and the GitHub organization are all Floqix now. The latest release, v1.1.0, came out before the rename, so its installers are still named `agentic-ide-1.1.0-…` and the app they install still says Agentic IDE until the next release. *(inferred, from the README and the release)*
 
@@ -54,6 +54,6 @@ It runs on the developer's local machine, beside their editor and terminal, and 
 ## Product Principles
 
 1. Show the app working. Real screenshots, and the app shown in motion, carry the case; adjectives don't. *(user)*
-2. Say what's true today: early, containers and SSH hosts still in development. A developer who finds an overclaim stops trusting the rest.
+2. Say what's true today: in early development, and what isn't built yet. A developer who finds an overclaim stops trusting the rest.
 3. Speak to someone who already runs Claude Code. Don't explain what an AI agent is.
 4. The way to try it is always one step away: the download for your system, or the source.
