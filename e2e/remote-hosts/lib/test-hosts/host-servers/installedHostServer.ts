@@ -39,6 +39,12 @@ export abstract class InstalledHostServer {
     await Wait.until(`version ${version} of the host server to be installed`, async () => (await this.run(`cat ${this.files}/version`)) === version, { interval: 500 });
   }
 
+  // Has Claude Code's settings for the user that it runs as be settings, in place of any that
+  // are there, for a claude that starts from then on.
+  async configureClaude(settings: object) {
+    await this.run(`mkdir -p ~/.claude && cat >~/.claude/settings.json <<'END'\n${JSON.stringify(settings)}\nEND`);
+  }
+
   // Resolves once a claude there has saved text in its session's history, as it does with a
   // reply once all of it has come.
   async untilSaved(text: string) {

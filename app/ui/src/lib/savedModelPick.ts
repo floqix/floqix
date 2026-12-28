@@ -10,13 +10,18 @@ export class SavedModelPick {
   static of(saved: unknown): ModelPick {
     if (typeof saved !== 'object' || saved === null) return {};
     // What's kept may be anything, so each field is checked below before it's used.
-    const { model, effort } = saved as { model?: unknown; effort?: unknown };
-    return { ...(SavedModelPick.isName(model) ? { model } : {}), ...(SavedModelPick.isName(effort) ? { effort } : {}) };
+    const { model, effort, afterSwitch } = saved as { model?: unknown; effort?: unknown; afterSwitch?: unknown };
+    return {
+      ...(SavedModelPick.isName(model) ? { model } : {}),
+      ...(SavedModelPick.isName(effort) ? { effort } : {}),
+      ...(SavedModelPick.isName(afterSwitch) ? { afterSwitch } : {}),
+    };
   }
 
   // What a file holds of pick: the same, with null for what it leaves to Claude Code's
   // settings, as 1.8.0 wrote it. Go back (see RecentVersions) has 1.8.0 open the files this
-  // version wrote, and it refuses to send a queued message whose pick leaves out either.
+  // version wrote, and it refuses to send a queued message whose pick leaves out either. The
+  // switch that it takes in is left out, as the app remembers none once it has quit.
   static withNulls(pick: ModelPick) {
     return { model: pick.model ?? null, effort: pick.effort ?? null };
   }

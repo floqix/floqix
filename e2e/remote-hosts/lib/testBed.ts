@@ -92,9 +92,11 @@ export class TestBed {
     return { host, app, dialog };
   }
 
-  // The same, with Claude signed in there too, and a session open in a project on it.
-  async openSession(kind: HostClass) {
+  // The same, with Claude signed in there too, and a session open in a project on it. With
+  // settings, Claude Code's settings there are those from before the session opens.
+  async openSession(kind: HostClass, settings?: object) {
     const { host, app, dialog } = await this.connectHost(kind);
+    if (settings) await host.server.configureClaude(settings);
     await dialog.signIn(this.browser);
     await this.createProject(host, dialog);
     return { host, app };

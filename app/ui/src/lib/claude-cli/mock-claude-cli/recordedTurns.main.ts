@@ -41,15 +41,14 @@ export class RecordedTurns {
   // The messages it answers every message with, for now: what claude printed in a run in
   // December 2026, when asked to read notes.txt and sum it up, at the times it printed
   // each, but with the 89 seconds it thought before its reply cut to 3.5. Each is one line
-  // of stream-json, without the session's ID or an ID of its own, which it gets as it's
-  // printed (see ofSession).
+  // of stream-json, without the session's ID, an ID of its own or the model that wrote it,
+  // which it gets as it's printed (see ofSession and byItsModel in MockClaudeCli).
   static readonly MESSAGES: MockMessage[] = [
     {
       at: 1695,
       line: JSON.stringify({
         type: 'assistant',
         message: {
-          model: RecordedTurns.MODEL,
           id: 'msg_mock_1',
           type: 'message',
           role: 'assistant',
@@ -64,7 +63,6 @@ export class RecordedTurns {
       line: JSON.stringify({
         type: 'assistant',
         message: {
-          model: RecordedTurns.MODEL,
           id: 'msg_mock_1',
           type: 'message',
           role: 'assistant',
@@ -102,7 +100,6 @@ export class RecordedTurns {
       line: JSON.stringify({
         type: 'assistant',
         message: {
-          model: RecordedTurns.MODEL,
           id: 'msg_mock_2',
           type: 'message',
           role: 'assistant',
@@ -117,7 +114,6 @@ export class RecordedTurns {
       line: JSON.stringify({
         type: 'assistant',
         message: {
-          model: RecordedTurns.MODEL,
           id: 'msg_mock_2',
           type: 'message',
           role: 'assistant',
