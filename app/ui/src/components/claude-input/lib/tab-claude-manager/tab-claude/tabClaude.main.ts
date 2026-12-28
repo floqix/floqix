@@ -92,8 +92,9 @@
 // effort level it works with, which go to the page as a 'claude:settings' event, so the
 // pickers under the text box show them as they are, on the local machine as on a host, and a
 // turn that ran /model or /effort switches what the chat's later messages go with too (see
-// SettingsSwitcher.inUse). So does that this claude has ended, as the chat's next message
-// starts another, which may work with others (see SettingsReporter).
+// SettingsSwitcher.inUse). So does the model that writes Claude's answer, while that's
+// another, and that this claude has ended, as the chat's next message starts another, which
+// may work with others (see SettingsReporter).
 //
 // A chat whose session is on a host works with a claude there, which the app's client of
 // the host (host) starts, and which runs as one here does, but for what
@@ -656,6 +657,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // answers.
   messageReadEarlier(message: StreamMessage) {
     this.keepSession(message);
+    this.reporter.read(message);
     this.steps.read(message);
     this.forkPoints.read(message);
     this.backgroundTasks.read(message);
@@ -795,12 +797,13 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     if (this.held) this.release();
   }
 
-  // Takes in what a message of claude's (message) says of the session, of the steps Claude
-  // takes, of where the conversation can be forked, of what claude runs in the background, and
-  // of the commands of its own it runs, such as /effort max. What else it says comes through
-  // the methods below.
+  // Takes in what a message of claude's (message) says of the session, of the model that
+  // writes Claude's answer, of the steps Claude takes, of where the conversation can be forked,
+  // of what claude runs in the background, and of the commands of its own it runs, such as
+  // /effort max. What else it says comes through the methods below.
   messageRead(message: StreamMessage) {
     this.keepSession(message);
+    this.reporter.read(message);
     this.showSteps(this.steps.read(message));
     this.forkPoints.read(message);
     this.backgroundTasks.read(message);

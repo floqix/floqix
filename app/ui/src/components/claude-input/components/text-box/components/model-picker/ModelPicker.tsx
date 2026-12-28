@@ -19,11 +19,12 @@ const DEFAULT = 'default';
 // also saved, for the next chat to start with (see NextMessagePicks).
 //
 // The button says the model the chat works with, such as "Opus 5.5", as the chat's claude
-// says it works with it (see ChatModels.model), and opens the model menu, drawn as the
-// permission mode menu is (see PickerMenu), under a small grey heading: Default, which
-// follows Claude Code's settings as the chat did before anything was picked, then the
-// current models claude offers, each with what it's for, and a check on the one in use;
-// then, past a hairline, More models, which opens the older ones in place, each on one
+// says it works with it (see ChatModels.model), or while another writes Claude's answer, as
+// once claude has fallen back to one, that one (see ChatModels.writer). It opens the model
+// menu, drawn as the permission mode menu is (see PickerMenu), under a small grey heading:
+// Default, which follows Claude Code's settings as the chat did before anything was picked,
+// then the current models claude offers, each with what it's for, and a check on the one in
+// use; then, past a hairline, More models, which opens the older ones in place, each on one
 // line, and folds them again. The menu opens with them open while one of them is picked.
 // The models are claude's own list, where the chat's claude works (see ModelSettings in
 // modelSettings.main.ts), so one shows up as soon as Claude Code offers it; until claude
@@ -38,7 +39,8 @@ export function ModelPicker({ models, onChange }: ModelPickerProps) {
   if (!models.known()) return null;
   const model = models.picked();
   const olderShown = olderOpen || models.isOlder(model);
-  const runs = models.model();
+  const writer = models.writer();
+  const shown = writer ?? models.model();
   const defaultModel = models.defaultModel();
 
   // Radix hands back the value of the row picked: Default's, or a model's.
@@ -56,7 +58,7 @@ export function ModelPicker({ models, onChange }: ModelPickerProps) {
   }
 
   return (
-    <PickerMenu button={<span className="min-w-0 truncate">{runs}</span>} label={`Model: ${runs}`} title={`Model for the next message: ${runs}`}>
+    <PickerMenu button={<span className="min-w-0 truncate">{shown}</span>} label={`Model: ${shown}`} title={`Model for ${writer ? 'this answer' : 'the next message'}: ${shown}`}>
       <DropdownMenu.Label className={PickerStyles.HEADING}>Model</DropdownMenu.Label>
       <DropdownMenu.RadioGroup value={model ?? DEFAULT} onValueChange={handleValueChange} className="flex flex-col gap-px">
         <DropdownMenu.RadioItem value={DEFAULT} textValue="Default" className={PickerStyles.ROW}>

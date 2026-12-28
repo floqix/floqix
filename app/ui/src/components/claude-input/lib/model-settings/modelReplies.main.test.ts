@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SettingsReply } from '../../../../lib/claude-client/interfaces/SettingsReply.main.ts';
+import type { StreamMessage } from '../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
 import { ModelReplies } from './modelReplies.main.ts';
 
 // Models as claude lists them in its answer to initialize: the aliases first, then older
@@ -128,6 +129,49 @@ test('a model claude offers has the ID of the one it runs, and any other the nam
 
   // Then
   assert.deepEqual(ids, ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-opus-4-8', 'opus[1m]']);
+});
+
+test('a turn runs on the model that claude names as it starts it, and then on the one it falls back to', () => {
+  // Given
+  const messages: StreamMessage[] = [
+    { type: 'system', subtype: 'init', model: 'claude-opus-5-5' },
+    { type: 'system', subtype: 'model_fallback', fallback_model: 'claude-sonnet-5-5' },
+    { type: 'system', subtype: 'model_refusal_fallback', fallback_model: 'claude-opus-4-8' },
+    { type: 'system', subtype: 'status' },
+    { type: 'assistant', message: { model: 'claude-opus-5-5', content: [] } },
+  ];
+
+  // When
+  const models = messages.map((message) => ModelReplies.turnModelOf(message));
+
+  // Then
+  assert.deepEqual(models, ['Opus 5.5', 'Sonnet 5.5', 'Opus 4.8', undefined, undefined]);
+});
+
+test("one of Claude's own messages was written by the model it names", () => {
+  // Given
+  const message: StreamMessage = { type: 'assistant', message: { model: 'claude-opus-4-8', content: [] } };
+
+  // When
+  const writer = ModelReplies.writerOf(message);
+
+  // Then
+  assert.equal(writer, 'Opus 4.8');
+});
+
+test("a subagent's message, a command's output and your own message have no writer", () => {
+  // Given
+  const messages: StreamMessage[] = [
+    { type: 'assistant', parent_tool_use_id: 'agent-1', message: { model: 'claude-haiku-5-5', content: [] } },
+    { type: 'assistant', message: { model: '<synthetic>', content: [] } },
+    { type: 'user', message: { content: 'Hello' } },
+  ];
+
+  // When
+  const writers = messages.map((message) => ModelReplies.writerOf(message));
+
+  // Then
+  assert.deepEqual(writers, [undefined, undefined, undefined]);
 });
 
 test('each model claude offers comes with the model it runs and its effort levels', () => {

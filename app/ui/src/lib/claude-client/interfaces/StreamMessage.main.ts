@@ -18,10 +18,12 @@ import type { LocalCommandRun } from './LocalCommandRun.main.ts';
 //   request to the API has failed, which claude is to send again, with the HTTP status the
 //   API answered with (error_status), null when nothing came from it, the kind of error it
 //   was (error), such as authentication_failed, and which retry of it this is (attempt),
-//   from 1. Then what claude says of a task, a subagent or a command in the background
-//   (task_id, with its run, run_id), as it works: 'task_started' as it starts, with the ID
-//   of the call that started it (tool_use_id), its type (subagent_type) and whether it runs
-//   in the background;
+//   from 1; 'model_fallback' and 'model_refusal_fallback' as claude goes on with another
+//   model (fallback_model), once a request to the one it works with has failed for good, or
+//   that one has refused the message. Then what claude says of a task, a subagent or a
+//   command in the background (task_id, with its run, run_id), as it works: 'task_started'
+//   as it starts, with the ID of the call that started it (tool_use_id), its type
+//   (subagent_type) and whether it runs in the background;
 //   'task_progress' with the tokens and tool calls it has used so far (usage) and what
 //   it's doing (description); 'task_updated' with a change to it (patch), such as its
 //   end; and 'task_notification' as it ends, with how it ended (status), its usage,
@@ -70,6 +72,7 @@ export interface StreamMessage {
   patch?: { status?: string; end_time?: number; is_backgrounded?: boolean };
   is_backgrounded?: boolean;
   model?: string;
+  fallback_model?: string;
   permissionMode?: string;
   tasks?: unknown[];
   title?: string;

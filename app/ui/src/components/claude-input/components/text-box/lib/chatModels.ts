@@ -59,6 +59,13 @@ export class ChatModels {
     return this.choiceOf(this.pick.model)?.runs ?? this.pick.model;
   }
 
+  // The name of the model that writes Claude's answer now, while that's another than the one
+  // the chat works with, as once claude has fallen back to another for the answer because the
+  // one it works with failed; or else undefined.
+  writer() {
+    return this.said() ? this.inUse?.writer : undefined;
+  }
+
   // The name of the model that Claude Code's settings give where the chat's claude works, for
   // Default: as claude said there, or else as the chat's claude says while it has none picked;
   // undefined until either has.

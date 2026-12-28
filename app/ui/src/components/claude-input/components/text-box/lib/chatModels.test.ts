@@ -100,6 +100,30 @@ test("until claude has said what the settings give, Default is the model the cha
   assert.equal(model, 'Opus 5.6');
 });
 
+test("while another model writes Claude's answer, it's the writer", () => {
+  // Given
+  const inUse = { settings: { model: 'Opus 5.5', effort: 'medium', effortPinned: false }, pick: {}, writer: 'Opus 4.8' };
+  const models = new ChatModels({}, CHOICES, DEFAULTS, inUse);
+
+  // When
+  const writer = models.writer();
+
+  // Then
+  assert.equal(writer, 'Opus 4.8');
+});
+
+test("once another model is picked, there's no writer, as the model that shows is the next message's", () => {
+  // Given
+  const inUse = { settings: { model: 'Opus 5.5', effort: 'medium', effortPinned: false }, pick: {}, writer: 'Opus 4.8' };
+  const models = new ChatModels({ model: 'sonnet' }, CHOICES, DEFAULTS, inUse);
+
+  // When
+  const writer = models.writer();
+
+  // Then
+  assert.equal(writer, undefined);
+});
+
 test("the effort levels are those of the model the chat's claude says it works with", () => {
   // Given
   const inUse = { settings: { model: 'Opus 4.8', effort: 'high', effortPinned: false }, pick: {} };
