@@ -10,6 +10,7 @@
 //   is overloaded, or refuses the message;
 // - each of Claude's messages names the model that wrote it, which is another once Claude has
 //   entered Plan mode where claude plans with another, as it does with Sonnet for haiku.
+// None of it names an effort level, so one that a skill sets for its own turn doesn't show.
 import type { SettingsInUse } from '../../../../../lib/bridge.ts';
 import type { StreamMessage } from '../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
 import { ModelReplies } from '../../model-settings/modelReplies.main.ts';
