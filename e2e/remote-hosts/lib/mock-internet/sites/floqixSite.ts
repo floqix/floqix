@@ -6,8 +6,8 @@ import type { SiteRequest } from '../web-server/siteRequest.ts';
 import { Site } from './site.ts';
 
 // floqix.com, as the app's command for an SSH host reaches it, and a host server that updates
-// itself, which publishes this checkout's own script and host server, as merging them would
-// (see "Publishing" in site/CLAUDE.md).
+// itself, which publishes this checkout's own script and host server, as a release would (see
+// "Publishing" in site/CLAUDE.md).
 export class FloqixSite extends Site {
   private static readonly SCRIPT = path.join(import.meta.dirname, '..', '..', '..', '..', '..', 'site', 'host.sh');
 

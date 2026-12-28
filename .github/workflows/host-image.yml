@@ -1,28 +1,18 @@
 # Publishes the host's container image to GitHub's container registry, named after the
 # repository, as ghcr.io/floqix/floqix (see "Versions" in app/host/CLAUDE.md). As the user
-# asked, each merge that changes the host publishes it as a release of the container
-# alone, with the newest version's number and its patch version incremented each time:
-# 1.4.1, then 1.4.2, after v1.4.0, and so does a run started by hand on main, when the
-# user asks for a release of the container. Each version's tag has release.yml publish it
-# too, as that version, 1.5.0 for v1.5.0, before it makes the version's release, so an
+# asked, that's only with a version, or when they ask for a release of the container, and
+# never because a merge changed the host. A version's tag has release.yml publish it as that
+# version, 1.5.0 for v1.5.0, before it makes the version's release. A release of the
+# container alone, which a run started by hand on main makes, has the newest version's
+# number with its patch version incremented each time: 1.5.1, then 1.5.2, after v1.5.0. So an
 # image's major and minor versions are always those of the app's version it goes with.
 # Once the image is published, it has website.yml publish the host server for SSH hosts
 # as the same version, so a container and an SSH host have one version between them.
 name: Host image
 
 on:
-  # Each merge that changes the host, but not one that changes only notes (*.md) or the
-  # toolbox (toolbox/), which neither kind of host gets: a new image has the app's command
-  # recreate a host's container the next time it runs there, which ends the claude processes
-  # running in it. One that changes only what an SSH host gets (packaging/ssh-host/) publishes
-  # an image too, as a container and an SSH host have one version, and the server for SSH
-  # hosts goes out as the image's. Nor one that changes only this workflow, so that changing
-  # how images are published doesn't publish one.
-  push:
-    branches: [main]
-    paths: ['app/host/**', '!app/host/**/*.md', '!app/host/toolbox/**']
   # A release of the container alone, started by hand on main, from the workflow's Actions
-  # page or with gh workflow run host-image.yml --ref main, when the user asks for one.
+  # page or with gh workflow run host-image.yml --ref main, only when the user asks for one.
   workflow_dispatch:
   # A version's, from release.yml.
   workflow_call:
@@ -42,9 +32,8 @@ jobs:
     # Started by hand, it publishes only from main, so no branch's image becomes latest.
     if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # A newer run on main, a merge's or one started by hand, cancels the one before it, so
-    # an older image can't end up as latest by finishing last. Each version's run is on
-    # its own.
+    # A newer run on main cancels the one before it, so an older image can't end up as latest
+    # by finishing last. Each version's run is on its own.
     concurrency:
       group: host-image-${{ github.ref }}
       cancel-in-progress: true
@@ -72,13 +61,13 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
 
-      # The image's version. A version's tag gives its own, 1.5.0 for v1.5.0. A merge's,
-      # and a run's started by hand, has the newest version's major and minor versions,
-      # then a patch version one more than the highest among the images published with
-      # them, or than the version's, if there are none. The versions already published are
-      # the image's tags in the registry, which lists them a page at a time, each page's
-      # Link header naming the next. The newest version is the highest of the repository's
-      # version tags (see "Versions" in CLAUDE.md).
+      # The image's version. A version's tag gives its own, 1.5.0 for v1.5.0. A run started
+      # by hand has the newest version's major and minor versions, then a patch version one
+      # more than the highest among the images published with them, or than the version's, if
+      # there are none. The versions already published are the image's tags in the registry,
+      # which lists them a page at a time, each page's Link header naming the next. The
+      # newest version is the highest of the repository's version tags (see "Versions" in
+      # CLAUDE.md).
       - id: version
         name: Work out the image's version
         shell: bash
@@ -133,12 +122,12 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           build-args: HOST_SERVER_VERSION=${{ steps.version.outputs.version }}
 
-      # The host server for SSH hosts, as this image's version, from the same files, which
-      # website.yml reads from the image it finds latest. It runs on main, where GitHub Pages
-      # deploys from, a version's too, as its tag is on main. A run that GitHub's own token
-      # starts by hand is the one kind it lets that token start. It isn't asked for the
-      # website's pages, so they stay as they were last published (see "Publishing" in
-      # site/CLAUDE.md).
+      # The host server for SSH hosts, as this image's version, and the script that installs it
+      # there, host.sh, both of which website.yml takes from the commit that the image it finds
+      # latest was built from. It runs on main, where GitHub Pages deploys from, a version's
+      # too, as its tag is on main. A run that GitHub's own token starts by hand is the one kind
+      # it lets that token start. It isn't asked for the website's pages, so they stay as they
+      # were last published (see "Publishing" in site/CLAUDE.md).
       - name: Publish the host server for SSH hosts
         env:
           GH_TOKEN: ${{ github.token }}
