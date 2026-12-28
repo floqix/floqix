@@ -18,9 +18,10 @@ import type { CommandOutputs } from './CommandOutputs.ts';
 //   versions Settings lists; without them, GitHub has none.
 // - hostServer: the latest version of the host server, as floqix.com says it, for the app's
 //   look for an update of its containers and SSH hosts; without it, floqix.com has none.
-// - shown: shows the app's window, so it opens links, which a hidden one only logs. Only for
-//   a test that runs where nobody sees it, as those of remote hosts do, on GitHub's runners
-//   (see ../../remote-hosts/CLAUDE.md).
+// - shown: shows the app's window, so it opens links, which a hidden one only logs. Its page
+//   takes the window to have the focus, whichever has it (see App.start). Only for a test
+//   that runs where nobody sees it, as those of remote hosts do, on GitHub's runners (see
+//   ../../remote-hosts/CLAUDE.md).
 // - path: the app's PATH, in place of the tests' own without claude, such as one where Docker
 //   isn't installed.
 // - framesPerSecond: how many frames the app draws a second, in place of 60, as on a machine

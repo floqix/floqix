@@ -13,7 +13,7 @@ They take ports, change `/etc/hosts`, create and remove containers and networks,
 
 ## What's real, and what's a mock
 
-- **The app** is the one that `npm run build` built, with its window shown, on a virtual display, as a hidden one opens no links. It finds the runner's own programs, such as ssh, but on a PATH of the test's (`LocalPrograms`), so that a test can uninstall one.
+- **The app** is the one that `npm run build` built, with its window shown, on a virtual display, as a hidden one opens no links. Its page takes the window to have the focus, whichever window has it, as a menu closes once its window loses the focus, and the apps of the tests that run side by side take it from each other. It finds the runner's own programs, such as ssh, but on a PATH of the test's (`LocalPrograms`), so that a test can uninstall one.
 - **A host** is a Linux host with systemd, OpenSSH's server and a user, `dev`, who may use `sudo` (`TestHost`): a container in the runner's Docker, on a network of the test's own, which for the app's container has a Docker of its own inside. The test does there what you do: it logs in over SSH and runs the command that it copied from the app, in a terminal.
 - **What the command downloads**, and the host server as it updates itself, is this checkout's own, as a merge would publish it: `site/host.sh`, the host server's archive, and the container's image. The last two are there in two versions, which differ in their number alone (`HostServerVersions`), so that a test can have a newer one come out (`TestBed.publishNewer`).
 - **Claude Code** is the one that Anthropic publishes, unchanged, installed with Anthropic's own installer.
