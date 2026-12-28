@@ -201,13 +201,14 @@ export class TabClaudeManager {
     return TabClaudeManager.keptRecords;
   };
 
-  // What Claude is doing in the chat of the tab with the ID tabId, as the page has it (see
-  // Tab): whether it's at work, on a message of yours, on a turn it started by itself or on
-  // something in the background, and whether it waits on you there.
-  private static readonly activityOf = (tabId: number) => ({
-    working: ChatRuns.atWork(tabId) || (TabClaudeManager.of(tabId)?.busy() ?? false),
-    asking: ChatRuns.asking(tabId),
-  });
+  // What Claude is doing in the chat of the tab with the ID tabId (see ClaudeActivity):
+  // whether it works on a message of yours or on a turn it started by itself, whether it only
+  // has work in the background there, and whether it waits on you.
+  private static readonly activityOf = (tabId: number) => {
+    const working = ChatRuns.atWork(tabId);
+    const hasBackgroundWork = !working && (TabClaudeManager.of(tabId)?.busy() ?? false);
+    return { working, hasBackgroundWork, asking: ChatRuns.asking(tabId) };
+  };
 
   // What has been said in the chat of the tab with the ID tabId, as it is now.
   private static readonly conversationOf = (tabId: number) => ChatRuns.conversationNow(tabId, SessionStore.savedChat(tabId)?.messages ?? []);

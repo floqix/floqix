@@ -12,10 +12,11 @@ import type { AppRelease } from '@/lib/bridge';
 // installs the version in place of the one running: the button starts its download, says
 // how much has come while it downloads, then turns into Restart to update, which quits
 // the app, installs the version and starts the app again, or into Try again when the
-// download failed. While Claude works in a chat on the local machine, Restart to update
-// asks first, as restarting stops it, where Claude on a host works on. Otherwise the button opens the release on GitHub, to download it
-// there. Either way, onChosen hears when you choose the version, by starting its download
-// or opening its release.
+// download failed. While Claude works in a chat on the local machine, or a command or
+// subagent runs on in the background of one that stopped on an error, Restart to update
+// asks first, as restarting stops it, where Claude on a host works on. Otherwise the button
+// opens the release on GitHub, to download it there. Either way, onChosen hears when you
+// choose the version, by starting its download or opening its release.
 //
 // Its look is a dialog's button, the smaller one (small) in a banner or a row, the main
 // one or a grey one (secondary), as the place it's in has it. While the version downloads,
@@ -37,7 +38,17 @@ export function UpdateButton({ release, label, small = false, secondary = false,
   const look = secondary ? buttons.secondary : buttons.primary;
   const install = updates.installOf(release);
   const onHosts = new Set(sessions.projects.filter((project) => project.hostId !== undefined).map((project) => project.id));
-  const working = sessions.tabs.filter((tab) => tab.working && !(tab.projectId !== undefined && onHosts.has(tab.projectId))).length;
+  const local = sessions.tabs.filter((tab) => !(tab.projectId !== undefined && onHosts.has(tab.projectId)));
+  const working = local.filter((tab) => tab.working).length;
+  // What restarting stops, if anything, in the words of the dialog that asks first.
+  const stops =
+    working > 1
+      ? `Claude is working in ${working} sessions, and restarting stops them. `
+      : working === 1
+        ? 'Claude is working in a session, and restarting stops it. '
+        : local.some((tab) => tab.hasBackgroundWork)
+          ? 'A command or subagent that Claude started is still running in the background, and restarting stops it. '
+          : '';
 
   function handleOpen() {
     onChosen?.();
@@ -49,7 +60,7 @@ export function UpdateButton({ release, label, small = false, secondary = false,
   }
 
   function handleRestart() {
-    if (working > 0) setAsking(true);
+    if (stops) setAsking(true);
     else updates.restart();
   }
 
@@ -82,7 +93,7 @@ export function UpdateButton({ release, label, small = false, secondary = false,
           open={asking}
           onOpenChange={setAsking}
           title="Restart to update?"
-          description={`${working === 1 ? 'Claude is working in a session, and restarting stops it.' : `Claude is working in ${working} sessions, and restarting stops them.`} Floqix then opens again as ${release.version}.`}
+          description={`${stops}Floqix then opens again as ${release.version}.`}
           confirmLabel="Restart"
           onConfirm={handleConfirmRestart}
         />

@@ -124,6 +124,14 @@ const RUNNING_TESTS = new Turn()
   .result('bash-1', 'All 12 tests passed.')
   .reply('All 12 tests pass.').lines;
 
+// A turn in which Claude starts the dev server in the background, where it runs on, and that
+// then ends in an error, as when the API can't be reached.
+const DEV_SERVER_THEN_ERROR = new Turn()
+  .call('bash-1', 'Bash', { command: 'npm run dev', description: 'Start the dev server', run_in_background: true })
+  .system('task_started', { task_id: 'b1', tool_use_id: 'bash-1', description: 'Start the dev server', task_type: 'local_bash', is_backgrounded: true })
+  .result('bash-1', 'Command running in background with ID: b1. Output is being written to: /tmp/claude/tasks/b1.output', { details: { backgroundTaskId: 'b1' } })
+  .error('API Error: Unable to connect to API (ENOTFOUND)').lines;
+
 // A copy run from source takes itself to run version with this, so it has earlier
 // versions to go back to, as no release is older than package.json's 0.1.0.
 function runningAs(version: string) {
@@ -399,6 +407,22 @@ test('Restart to update asks first while Claude works in a chat, as restarting s
 
   // Then
   Screenshots.check({ 'updates-restart-asks': await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: '', name: 'update-button-restart-asks', of: [DIALOG] }] }) });
+});
+
+test('Restart to update asks first while a command runs on in a chat that stopped on an error, as restarting stops it too', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await readyToInstall(t, [DEV_SERVER_THEN_ERROR]);
+  // Drawn TALL, so that the dialog sits below the chat, whose "Worked for" is masked.
+  await app.resize(TALL.width, TALL.height);
+  await app.send('Start the dev server');
+  await app.find({ name: 'Claude ran into a problem' });
+
+  // When
+  await app.click({ selector: 'button', name: 'Restart to update' });
+  await app.find({ name: 'Restart to update?' });
+
+  // Then
+  Screenshots.check({ 'updates-restart-asks-after-an-error': await app.screenshot() });
 });
 
 test("where the app installs a version itself, Settings' Update downloads it, then offers Restart to update", { timeout: TIMEOUT }, async (t) => {

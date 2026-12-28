@@ -115,6 +115,7 @@ interface CentrePanelProps {
   onTabMessage: (id: number, text: string) => void;
   onRenameTab: (id: number, name: string) => void;
   onTabWorkingChange: (id: number, working: boolean, at: number) => void;
+  onTabBackgroundWorkChange: (id: number, hasBackgroundWork: boolean) => void;
   onTabFailedChange: (id: number, failed: boolean) => void;
   onTabDone: (id: number, failed: boolean) => void;
   onTabPermission: (id: number, request: PermissionRequest) => void;
@@ -172,6 +173,7 @@ export function CentrePanel({
   onTabMessage,
   onRenameTab,
   onTabWorkingChange,
+  onTabBackgroundWorkChange,
   onTabFailedChange,
   onTabDone,
   onTabPermission,
@@ -225,6 +227,7 @@ export function CentrePanel({
                   onMessage={(text) => onTabMessage(tab.id, text)}
                   onRename={(name) => onRenameTab(tab.id, name)}
                   onWorkingChange={(working, at) => onTabWorkingChange(tab.id, working, at)}
+                  onBackgroundWorkChange={(hasBackgroundWork) => onTabBackgroundWorkChange(tab.id, hasBackgroundWork)}
                   onFailedChange={(failed) => onTabFailedChange(tab.id, failed)}
                   onDone={(failed) => onTabDone(tab.id, failed)}
                   onPermission={(request) => onTabPermission(tab.id, request)}

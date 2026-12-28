@@ -708,6 +708,14 @@ export class Sessions {
     });
   };
 
+  // Whether a command or subagent that Claude started in a tab works on in the background of
+  // its answer, as its chat reports it, whether that answer was an error or not.
+  readonly updateBackgroundWork = (id: number, hasBackgroundWork: boolean) => {
+    const { tabs } = this.now;
+    if (!tabs.some((tab) => tab.id === id && Boolean(tab.hasBackgroundWork) !== hasBackgroundWork)) return;
+    this.change({ tabs: tabs.map((tab) => (tab.id === id ? { ...tab, hasBackgroundWork } : tab)) });
+  };
+
   // Tells you, with a notification from the system, that Claude is done in a tab and
   // waits for you, as its chat reports it: it answered, or it ran into a problem
   // (failed).

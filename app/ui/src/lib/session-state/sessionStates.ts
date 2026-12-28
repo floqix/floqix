@@ -28,12 +28,16 @@ export class SessionStates {
 
   // The state of a session, where several may hold at once, such as Claude working in one
   // whose last answer you haven't opened: what it needs of you comes first, then what
-  // Claude is doing in it, and then what came of it.
-  static of({ asking, waiting, working, failed, unseen }: SessionActivity): SessionState {
+  // Claude is doing in it, and then what came of it. As the user asked, a command or
+  // subagent that works on in the background keeps a session at work, but never hides that
+  // it stopped on an error: Claude may not go on there until you pick it up, as when what
+  // works on is a dev server, which never ends.
+  static of({ asking, waiting, working, hasBackgroundWork, failed, unseen }: SessionActivity): SessionState {
     if (asking) return SessionStates.ASKING;
     if (waiting) return SessionStates.WAITING;
     if (working) return SessionStates.WORKING;
     if (failed) return SessionStates.FAILED;
+    if (hasBackgroundWork) return SessionStates.WORKING;
     return unseen ? SessionStates.UNREAD : SessionStates.READ;
   }
 }

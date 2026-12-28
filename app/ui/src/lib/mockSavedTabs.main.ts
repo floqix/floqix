@@ -19,10 +19,12 @@ export class MockSavedTabs {
   // The saved sessions as they are now, which a test may change, as you do in the app.
   saved: SavedTabs;
 
-  // What isn't saved with them: the IDs of the sessions Claude works in, and of those it
-  // waits on you in, what has been said in a session, by its ID, and the app's connection to
-  // each host it keeps one to, by the host's ID (see addHost).
+  // What isn't saved with them: the IDs of the sessions Claude works in, of those where only
+  // a command or subagent works on in the background, and of those it waits on you in, what
+  // has been said in a session, by its ID, and the app's connection to each host it keeps one
+  // to, by the host's ID (see addHost).
   working: number[] = [];
+  withBackgroundWork: number[] = [];
   asking: number[] = [];
   readonly conversations = new Map<number, ConversationNow>();
   private readonly connections = new Map<number, ReturnType<AllSessions['connectionTo']>>();
@@ -70,7 +72,11 @@ export class MockSavedTabs {
 
   // Every session, as any session has them.
   allSessions() {
-    const activityOf = (tabId: number) => ({ working: this.working.includes(tabId), asking: this.asking.includes(tabId) });
+    const activityOf = (tabId: number) => ({
+      working: this.working.includes(tabId),
+      hasBackgroundWork: this.withBackgroundWork.includes(tabId),
+      asking: this.asking.includes(tabId),
+    });
     return new AllSessions(
       () => this.saved,
       activityOf,
