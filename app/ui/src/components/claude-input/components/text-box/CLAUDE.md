@@ -16,8 +16,10 @@ The box you type a message into, with the row of tools under it. It starts one l
 
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
+- `agents-pill-failed.png`: AgentsPill: none at work and one failed, its dot red.
 - `agents-pill-none-working.png`: AgentsPill: none at work, its dot grey.
 - `agents-pill-working.png`: AgentsPill: one subagent at work, its dot green.
+- `commands-pill-failed.png`: CommandsPill: none running and one failed, its square red.
 - `commands-pill-none-running.png`: CommandsPill: none running, its square grey.
 - `commands-pill-running.png`: CommandsPill: one command running, its square green.
 - `dictating.png`: the bar that takes the tools' place while you dictate, with its waveform and time masked.

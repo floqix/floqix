@@ -11,7 +11,11 @@ Clicking a row opens its card over the map, with a back arrow before its title, 
 
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
+- `agent-card-failed.png`: AgentCard over the map: a subagent that failed, saying why, its prompt folded and its tool calls open.
 - `agent-card-finished.png`: AgentCard over the map: a finished subagent's facts, its prompt folded and its tool calls open, and Open transcript.
 - `agent-card-transcript.png`: AgentCard showing the subagent's transcript, its steps as the conversation draws them.
+- `agent-card-working.png`: AgentCard over the map: a subagent at work, its figures masked, with the call it waits on, its prompt and its tool calls open, and Open transcript and Stop agent.
+- `one-working.png`: the conversation's row and the subagent it started, both at work, their dots green and the subagent's figures masked.
 - `session-card.png`: SessionCard over the map: the conversation's state and context, and how many subagents are in each state.
+- `two-failed.png`: the conversation's row and the two subagents it started, both failed, their dots red.
 - `two-subagents.png`: the conversation's row and the two subagents it started, both finished.

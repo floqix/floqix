@@ -20,6 +20,7 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
 - `add-open.png`: Add, open on Add a container or host: Container or SSH host.
 - `all-healthy.png`: the local machine and a container, both Healthy, the container on the latest version.
+- `host-actions-menu-open.png`: HostActionsMenu: an SSH host's ⋮ menu open on its row, with New project and Remove host.
 - `local-machine-alone.png`: the Hosts page with the local machine alone, Healthy, and Add.
 - `narrowest.png`: in the narrowest window: a long name cut short, Reconnect under Offline, Version and Sessions left out.
 - `offline.png`: a container Offline, with Reconnect, and no version.
@@ -27,7 +28,9 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `reconnect-host-dialog-installed.png`: Reconnect once it has installed Claude Code by itself, waiting for the sign-in.
 - `reconnect-host-dialog-sign-in.png`: Reconnect (ReconnectHostDialog) on a container where Claude is signed out: the steps done again, down to Sign Claude in.
 - `reconnect-host-dialog-signed-in.png`: Reconnect once Claude is signed in again, with Done.
+- `search-no-match.png`: a search that finds no host, saying so, with Clear search.
 - `searched.png`: the table searched for "build", down to an offline SSH host.
+- `sessions-counted.png`: in a wide window, Sessions counting the local machine's: one that stopped on an error and two unread.
 - `unhealthy-with-update.png`: a container Unhealthy, with Reconnect, and Update to 1.6.7 under its older version; the search button beside Add.
 
 ## A host's page

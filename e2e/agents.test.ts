@@ -15,6 +15,17 @@ const DIALOG = { selector: '[role="dialog"]' };
 // The dialog on top, such as a card over the dialog that opened it.
 const TOP_DIALOG = { selector: '[role="dialog"]', nth: -1 };
 
+// The row at the end of the conversation while Claude works, which never holds still.
+const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
+
+// The agents pill under the text box, which counts the subagents at work.
+const AGENTS_PILL = { selector: 'button', pattern: /^\d+ agents? · / };
+
+// The figures of a subagent at work, on the agent map and on its card, once how long it has
+// worked, which counts up each second, has the two digits that it keeps for the rest of a test:
+// a mask hides them, but not how wide they are.
+const COUNTING_FIGURES = { selector: '.tabular-nums', pattern: /^\d\ds · 1\.2k tokens$/ };
+
 // What Read gave of the garden's notes.
 const NOTES = '1\tThe community garden on Elm Street opened in April with twenty-four raised beds.';
 
@@ -89,6 +100,33 @@ const EVERY_STEP = new Turn()
   .resultBlocks('agent-1', [{ type: 'text', text: 'Bed 7 is on the rota.' }], { details: { totalTokens: 21_300, totalToolUseCount: 7 } })
   .reply('Bed 7 was missing from the rota, and is on it now.').lines;
 
+// A turn in which a subagent has read the notes, and searches them for as long as a test takes.
+const SEARCHING = new Turn()
+  .call('agent-1', 'Agent', { description: 'Count the beds', prompt: 'Read notes.txt and count the raised beds. Report the number.', subagent_type: 'general-purpose' })
+  .system('task_started', { task_id: 'task-1', tool_use_id: 'agent-1', subagent_type: 'general-purpose', is_backgrounded: false, description: 'Count the beds' })
+  .prompt('Read notes.txt and count the raised beds. Report the number.', 'agent-1')
+  .call('a1-read', 'Read', { file_path: 'notes.txt' }, 'agent-1')
+  .result('a1-read', NOTES, { parent: 'agent-1' })
+  .system('task_progress', { task_id: 'task-1', tool_use_id: 'agent-1', description: 'Counting the beds', usage: { total_tokens: 1_200, tool_uses: 1 } })
+  .call('a1-grep', 'Grep', { pattern: 'raised beds', path: 'notes.txt', output_mode: 'count' }, 'agent-1')
+  .wait(TIMEOUT)
+  .reply('There are 24 raised beds.').lines;
+
+// A turn in which a subagent fails as the request to its model does, once it has read the notes,
+// and one in the background fails after Claude's answer.
+const FAILING = new Turn()
+  .call('agent-1', 'Agent', { description: 'Count the beds', prompt: 'Read notes.txt and count the raised beds. Report the number.', subagent_type: 'general-purpose' })
+  .system('task_started', { task_id: 'task-1', tool_use_id: 'agent-1', subagent_type: 'general-purpose', is_backgrounded: false, description: 'Count the beds' })
+  .prompt('Read notes.txt and count the raised beds. Report the number.', 'agent-1')
+  .call('a1-read', 'Read', { file_path: 'notes.txt' }, 'agent-1')
+  .result('a1-read', NOTES, { parent: 'agent-1' })
+  .result('agent-1', 'API Error: 529 Overloaded', { isError: true })
+  .call('agent-2', 'Agent', { description: 'Check the hose rota', prompt: 'Check that the hose rota covers every weekend in May.', run_in_background: true })
+  .system('task_started', { task_id: 'task-2', tool_use_id: 'agent-2', is_backgrounded: true, description: 'Check the hose rota' })
+  .result('agent-2', 'Async agent launched successfully.')
+  .reply('There are 24 raised beds: the subagent failed, so I counted them. Another is checking the hose rota.')
+  .system('task_notification', { task_id: 'task-2', tool_use_id: 'agent-2', status: 'failed', usage: { total_tokens: 900 } }).lines;
+
 // An app in which Claude has answered with its subagents' work (see AGENTS), and its
 // subagent in the background has ended since.
 async function agentsDone(t: TestContext) {
@@ -151,6 +189,28 @@ test('the agents pill opens the agent map, with a row for each subagent', { time
   Screenshots.check({ 'agents-map': await app.screenshot({ crops: [{ component: 'claude-input/components/agent-map', name: 'two-subagents', of: [DIALOG] }] }) });
 });
 
+test("a subagent at work shows the call it waits on, and the agent map and its card, which has Stop agent, count up how long", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [SEARCHING] });
+  // High enough for the row that says what Claude's doing to end well over the dialogs, as its
+  // mask would paint over them.
+  await app.resize(800, 1200);
+  await app.send('How many beds are there?');
+
+  // When
+  await app.find({ selector: '.timeline-step', pattern: /^Grep/ });
+  const timeline = await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: 'claude-input/components/agent-step', name: 'foreground-working', of: [{ selector: 'div:has(> .timeline-step[data-first])', pattern: /^Agent: Count the beds/ }] }] });
+  await app.click(AGENTS_PILL);
+  await app.find(COUNTING_FIGURES);
+  const map = await app.screenshot({ mask: [THINKING_ROW, COUNTING_FIGURES], crops: [{ component: 'claude-input/components/agent-map', name: 'one-working', of: [DIALOG] }] });
+  await app.click({ name: 'Count the beds', within: DIALOG });
+  await app.find({ name: 'Stop agent' });
+  const card = await app.screenshot({ mask: [THINKING_ROW, { ...COUNTING_FIGURES, within: TOP_DIALOG }], crops: [{ component: 'claude-input/components/agent-map', name: 'agent-card-working', of: [TOP_DIALOG] }] });
+
+  // Then
+  Screenshots.check({ 'agents-searching': timeline, 'agents-searching-map': map, 'agents-searching-card': card });
+});
+
 test("a subagent's row opens its card over the agent map", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await agentsDone(t);
@@ -162,6 +222,25 @@ test("a subagent's row opens its card over the agent map", { timeout: TIMEOUT },
 
   // Then
   Screenshots.check({ 'agents-card': await app.screenshot({ crops: [{ component: 'claude-input/components/agent-map', name: 'agent-card-finished', of: [TOP_DIALOG] }] }) });
+});
+
+test('a subagent that failed is red on its timeline, in the agents pill and on the agent map, and its card says why', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [FAILING] });
+  await app.send('How many beds are there, and is the rota right?');
+
+  // When
+  await app.find({ selector: 'p', name: 'Failed' });
+  const timeline = await app.screenshot({ crops: [{ component: 'claude-input', name: 'agent-dot-failed', of: [{ selector: 'p', name: 'Failed' }] }, { component: 'claude-input/components/text-box', name: 'agents-pill-failed', of: [AGENTS_PILL] }, { component: 'claude-input/components/agent-step', name: 'foreground-failed', of: [{ selector: 'div:has(> .timeline-step[data-first])', pattern: /^Agent: Count the beds/ }] }, { component: 'claude-input/components/agent-step', name: 'background-failed', of: [{ selector: 'div:has(> .timeline-step[data-first])', pattern: /^Agent: Check the hose rota/ }] }] });
+  await app.click(AGENTS_PILL);
+  await app.find({ name: 'Agent map' });
+  const map = await app.screenshot({ crops: [{ component: 'claude-input/components/agent-map', name: 'two-failed', of: [DIALOG] }] });
+  await app.click({ name: 'Count the beds', within: DIALOG });
+  await app.find({ name: 'Open transcript' });
+  const card = await app.screenshot({ crops: [{ component: 'claude-input/components/agent-map', name: 'agent-card-failed', of: [TOP_DIALOG] }] });
+
+  // Then
+  Screenshots.check({ 'agents-failed': timeline, 'agents-failed-map': map, 'agents-failed-card': card });
 });
 
 test("the session's row opens its card over the agent map, with how many subagents are in each state", { timeout: TIMEOUT }, async (t) => {

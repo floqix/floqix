@@ -1,11 +1,12 @@
 // What a chat shows of Claude's work and of how a turn ended, with turns scripted for
-// the mock claude (see lib/turn.ts): a run of calls folded into one line, a call that
-// failed, a command open on what it printed, a summary of Claude's thinking, an edit's
-// diff, a reply drawn from its Markdown with links that open outside the app, a turn that
-// went wrong, a project whose folder has gone, and the context meter and usage-limit
-// indicator under the text box (see app/ui/src/components/claude-input/components/message-list/
-// and text-box/), with the banner over the chat once a limit is reached and Settings'
-// Usage tab, which show how much of the plan is used.
+// the mock claude (see lib/turn.ts): a run of calls folded into one line, and open, a
+// call that failed, a command open on what it printed, a summary of Claude's thinking,
+// an edit's diff, a file it created, a reply drawn from its Markdown with links that
+// open outside the app, a turn that went wrong, a project whose folder has gone, and
+// the context meter and usage-limit indicator under the text box (see
+// app/ui/src/components/claude-input/components/message-list/ and text-box/), with the
+// banner over the chat once a limit is reached and Settings' Usage tab, which show how
+// much of the plan is used.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
@@ -18,6 +19,9 @@ const TIMEOUT = 300_000;
 
 // The line over each of Claude's answers, a fold when it took steps on the way.
 const WORKED_FOR_LINE = { pattern: /^Worked for \d+s$/ };
+
+// The line that sums up a run of calls, and opens onto a line for each.
+const RUN = { selector: 'button', pattern: /^Ran 3 tool calls/ };
 
 // The Copy button under the last reply, the start of its row of buttons.
 const LAST_COPY = { name: 'Copy message as Markdown', nth: -1 };
@@ -128,6 +132,27 @@ test('a run of calls folds into one line that sums them up, under how long Claud
   Screenshots.check({ 'steps-run': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn', name: 'worked-for-open', of: [WORKED_FOR_LINE, { selector: 'button', pattern: /^Read 2 files/ }] }, { component: 'claude-input/components/message-list/components/turn-steps/components/step-run', name: 'folded', of: [{ selector: 'button', pattern: /^Read 2 files/ }] }, { component: 'claude-input/components/message-list/components/turn/components/user-message', name: 'short', of: [USER_MESSAGE] }] }) });
 });
 
+test('a run of calls opens onto a line for each, and says how many exited with an error code', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const turn = new Turn()
+    .call('read-1', 'Read', { file_path: 'notes.txt' })
+    .result('read-1', NOTES)
+    .call('bash-1', 'Bash', { command: 'npx cspell notes.txt', description: 'Check the spelling' })
+    .result('bash-1', 'Exit code 1\nnotes.txt:2:18 - Unknown word (rentted)', { isError: true })
+    .call('grep-1', 'Grep', { pattern: 'hose', path: '.' })
+    .result('grep-1', 'Found 2 files\nnotes.txt\nrota.md')
+    .reply('One word in the notes is misspelled.').lines;
+  const app = await answered(t, turn);
+  await app.click({ selector: 'button', pattern: /^Worked for/ });
+
+  // When
+  await app.click(RUN);
+  await app.find({ selector: 'button', pattern: /^Check the spelling/ });
+
+  // Then
+  Screenshots.check({ 'steps-run-opened': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn-steps/components/step-run', name: 'open', of: [RUN, { selector: 'button', pattern: /^Check the spelling/ }, { selector: 'button', pattern: /^(Searched|Grep)/ }] }] }) });
+});
+
 test('a call that failed stays in view under how long Claude worked', { timeout: TIMEOUT }, async (t) => {
   // Given
   const turn = new Turn()
@@ -204,6 +229,23 @@ test('each file Claude changes shows its diff, open, under how long it worked', 
 
   // Then
   Screenshots.check({ 'steps-edit': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn', name: 'worked-for-plain', of: [WORKED_FOR_LINE] }, { component: 'claude-input/components/message-list/components/turn-steps', name: 'write-step-diff', of: [{ selector: 'div.flex-col:has(> div > svg + span)', pattern: /^Edited notes\.txt/, within: CONVERSATION }] }, { component: 'claude-input', name: 'diff-edit', of: [DIFF] }] }) });
+});
+
+test('a file Claude creates shows its lines, and a change that failed says why', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const content = '# Beds\n\nTwenty-four raised beds, each rented for a season.\n';
+  const turn = new Turn()
+    .call('write-1', 'Write', { file_path: 'beds.md', content })
+    .result('write-1', 'File created successfully at: beds.md', { details: { type: 'create', filePath: 'beds.md', content, structuredPatch: [] } })
+    .call('edit-1', 'Edit', { file_path: 'notes.txt', old_string: 'thirty beds', new_string: 'twenty-four beds' })
+    .result('edit-1', '<tool_use_error>String to replace not found in file.</tool_use_error>', { isError: true })
+    .reply('The beds have a page of their own now.').lines;
+
+  // When
+  const app = await answered(t, turn);
+
+  // Then
+  Screenshots.check({ 'steps-file-created': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn-steps', name: 'write-step-created', of: [{ selector: 'div.flex-col:has(> div > svg + span)', pattern: /^Created beds\.md/, within: CONVERSATION }] }, { component: 'claude-input/components/message-list/components/turn-steps', name: 'write-step-failed', of: [{ selector: 'div.flex-col:has(> div > svg + span)', pattern: /^(Edit|Edited|Editing) notes\.txt/, within: CONVERSATION }] }] }) });
 });
 
 test("Claude's reply is drawn from its Markdown, with syntax highlighting in its code", { timeout: TIMEOUT }, async (t) => {
@@ -320,6 +362,23 @@ test("the usage-limit indicator opens Settings' Usage tab, with each limit claud
   Screenshots.check({ 'steps-usage-settings': await app.screenshot({ crops: [{ component: 'settings-page', name: 'usage-tab', of: [MAIN] }, { component: 'settings-page/components/usage-tab', name: 'limits', of: [USAGE_TAB] }] }) });
 });
 
+test("a limit that's reached is red in Settings' Usage tab", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  // Each resets 20 seconds past a whole minute from the clock's start, as above.
+  const windows = {
+    five_hour: { percent: 100, resetsAt: App.NOW + 3.5 * HOUR + 20_000 },
+    seven_day: { percent: 62, resetsAt: App.NOW + 46 * HOUR + 20_000 },
+  };
+  const app = await answered(t, new Turn().limits(windows, 'five_hour', 'rejected').reply('Done.').lines);
+
+  // When
+  await app.click(USAGE_INDICATOR);
+  await app.find({ name: 'Weekly limit' });
+
+  // Then
+  Screenshots.check({ 'steps-usage-settings-reached': await app.screenshot({ crops: [{ component: 'settings-page/components/usage-tab', name: 'limit-reached', of: [USAGE_TAB] }] }) });
+});
+
 test("Settings' Usage tab says when no answer has said how much of the plan is used yet", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp();
@@ -342,4 +401,24 @@ test('pointing at the context meter says how full the context window is', { time
 
   // Then
   Screenshots.check({ 'steps-context': await app.screenshot({ pointing: true, crops: [{ component: 'claude-input/components/text-box/components/context-meter', name: 'tooltip', of: [CONTEXT_METER, POPPER] }] }) });
+});
+
+test('the context meter turns amber, then red, as the context window fills up, and says what that means for your next message', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [new Turn().reply('The beds are listed.', 150_000).lines, new Turn().reply('The hoses are listed too.', 190_000).lines] });
+
+  // When
+  await app.send('List the beds');
+  await app.find({ name: 'The beds are listed.' });
+  await app.hover({ name: 'Context window used' });
+  await app.find({ pattern: /^The context window is almost full/ });
+  const amber = await app.screenshot({ pointing: true, crops: [{ component: 'claude-input/components/text-box/components/context-meter', name: 'almost-full', of: [CONTEXT_METER, POPPER] }] });
+  await app.send('List the hoses');
+  await app.find({ name: 'The hoses are listed too.' });
+  await app.hover({ name: 'Context window used' });
+  await app.find({ pattern: /^The next turn may not fit/ });
+  const red = await app.screenshot({ pointing: true, crops: [{ component: 'claude-input/components/text-box/components/context-meter', name: 'full', of: [CONTEXT_METER, POPPER] }] });
+
+  // Then
+  Screenshots.check({ 'steps-context-almost-full': amber, 'steps-context-full': red });
 });

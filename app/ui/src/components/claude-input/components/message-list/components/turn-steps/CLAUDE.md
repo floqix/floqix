@@ -7,8 +7,11 @@ The steps Claude takes on the way to its answer, in the turn under way and in ea
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
 - `background-command-step-exited.png`: BackgroundCommandStep: the same once it has exited.
+- `background-command-step-failed.png`: BackgroundCommandStep: the same once it has failed, its square red.
 - `background-command-step-running.png`: BackgroundCommandStep: a command running in the background, with the last line it printed.
+- `write-step-created.png`: WriteStep: a file Claude created, with how many lines it has, and its lines open.
 - `write-step-diff.png`: WriteStep: a file Claude edited, with how many lines it added and deleted, and its diff open.
+- `write-step-failed.png`: WriteStep: a change that failed, in red, with why.
 - `write-step-running.png`: WriteStep: two changes waiting on your answer, each with its spinner.
 - `write-step-stopped.png`: WriteStep: a write you denied, stopped.
 

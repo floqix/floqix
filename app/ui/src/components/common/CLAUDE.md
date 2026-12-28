@@ -35,6 +35,7 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `card-section.png`: CardSection: the Health heading with what you can do at its end, over a card of rows parted by hairlines.
 - `checkbox-checked.png`: Checkbox, checked.
 - `checkbox-indeterminate.png`: Checkbox, indeterminate: a dash, as only some rows are selected.
+- `checkbox-unchecked.png`: Checkbox, unchecked.
 - `delete-button.png`: DeleteButton, on a queued message.
 - `edit-button.png`: EditButton, on a queued message.
 - `meter-bar-small.png`: MeterBar, small, a part of it filled in grey, as a host's disk.
@@ -46,6 +47,7 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `side-panel-covering.png`: SidePanel in the narrowest window, covering what it's about.
 - `sort-button-ascending.png`: SortButton in a table's header: Name sorted A to Z with its arrow up, the others unsorted.
 - `sort-button-descending.png`: SortButton in a table's header: Last active sorted latest first with its arrow down.
+- `switch-off.png`: Switch off: light grey, its thumb at the left.
 - `switch-on.png`: Switch on: near-black, its thumb at the right.
 - `toolbar-search-closed.png`: ToolbarSearch closed: its quiet search icon.
 - `toolbar-search-open.png`: ToolbarSearch open, with words typed in.

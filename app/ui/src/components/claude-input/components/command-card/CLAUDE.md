@@ -9,5 +9,6 @@ A command Claude ran in the background, in a dialog, as a subagent's card is dra
 
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
+- `failed.png`: a command that failed, over the commands dialog, with its exit code, how long it ran and what it printed.
 - `output-tail.png`: OutputTail: the command line, over the end of what it printed.
 - `running.png`: a command at work over the commands dialog, with what it has printed, Copy command and Stop command (its time masked).

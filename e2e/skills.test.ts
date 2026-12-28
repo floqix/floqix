@@ -32,6 +32,9 @@ const MAIN = { selector: 'main' };
 // The dialog open over the page.
 const DIALOG = { selector: '[role="dialog"]' };
 
+// The text box, with everything in it.
+const TEXT_BOX = { selector: 'form:has([aria-label="Prompt"])' };
+
 // The compost skill's details, in their side panel.
 const COMPOST_DETAILS = { selector: 'aside', name: 'compost' };
 
@@ -356,6 +359,20 @@ test("the search finds the skills whose name or what they're for has the words t
   Screenshots.check({ 'skills-search': await app.screenshot({ crops: [{ component: 'skills-page', name: 'search', of: [MAIN] }] }) });
 });
 
+test('a search that finds no skill says so and offers to clear it', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await addLibrary(app);
+  await app.click({ selector: 'button', name: 'Search skills' });
+
+  // When
+  await app.type('tractor');
+  await app.find({ name: 'No skills match.' });
+
+  // Then
+  Screenshots.check({ 'skills-search-no-match': await app.screenshot({ crops: [{ component: 'skills-page', name: 'search-no-match', of: [MAIN] }] }) });
+});
+
 test("a skill's Remove asks first, saying its folder stays where it is", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await skillsPage(t);
@@ -575,6 +592,33 @@ test("the line under your plugins unfolds those built into Claude Code, whose de
   Screenshots.check({ 'skills-plugin-built-in': await app.screenshot({ crops: [{ component: 'skills-page', name: 'plugins-built-in', of: [MAIN] }] }) });
 });
 
+test("the + opens a menu that attaches files or installs skills, on the local machine", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp();
+  await app.waitForFocus({ name: 'Prompt' });
+
+  // When
+  await app.click({ name: 'Add files or skills' });
+  await app.find({ selector: '[role="menuitem"]', pattern: /^Skills/ });
+
+  // Then
+  Screenshots.check({ 'skills-add-menu': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/add-menu', name: 'open', of: [MENU, TEXT_BOX] }] }) });
+});
+
+test("the + menu's Skills says to add some while the Skills page has none", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp();
+  await app.waitForFocus({ name: 'Prompt' });
+  await app.click({ name: 'Add files or skills' });
+
+  // When
+  await app.click({ selector: '[role="menuitem"]', pattern: /^Skills/ });
+  await app.find({ selector: 'button', name: 'Open Skills' });
+
+  // Then
+  Screenshots.check({ 'skills-menu-empty': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/add-menu/components/skill-list', name: 'empty', of: [MENU] }] }) });
+});
+
 test("the + menu's Skills lists the Skills page's skills, to install in the chat's session", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await skillsPage(t);
@@ -588,6 +632,42 @@ test("the + menu's Skills lists the Skills page's skills, to install in the chat
 
   // Then
   Screenshots.check({ 'skills-menu': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/add-menu/components/skill-list', name: 'all-skills', of: [MENU] }] }) });
+});
+
+test("a search in the + menu's Skills that finds none says so", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await addLibrary(app);
+  await newChat(app);
+  await app.click({ name: 'Add files or skills' });
+  await app.click({ selector: '[role="menuitem"]', pattern: /^Skills/ });
+  await app.find({ selector: '[role="option"]', pattern: /^compost/ });
+
+  // When
+  await app.type('tractor');
+  await app.find({ pattern: /^No skills match/ });
+
+  // Then
+  Screenshots.check({ 'skills-menu-no-match': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/add-menu/components/skill-list', name: 'search-no-match', of: [MENU] }] }) });
+});
+
+test("a skill picked in the + menu's list is checked there, and the list stays open to pick another", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await addLibrary(app);
+  await newChat(app);
+  await app.click({ name: 'Add files or skills' });
+  await app.click({ selector: '[role="menuitem"]', pattern: /^Skills/ });
+
+  // When
+  await app.click({ selector: '[role="option"]', pattern: /^compost/ });
+  await app.find({ selector: '[role="option"][aria-checked="true"]', pattern: /^compost/ });
+  // On to the next skill, as the row under the keyboard says Uninstall in place of its check.
+  await app.press('ArrowDown');
+  await app.find({ selector: '[role="option"][aria-selected="true"]', pattern: /^rota/ });
+
+  // Then
+  Screenshots.check({ 'skills-menu-installed': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/add-menu/components/skill-list', name: 'one-installed', of: [MENU] }] }) });
 });
 
 test('a skill picked in the + menu is installed in the session, and a pill after the + counts it', { timeout: TIMEOUT }, async (t) => {

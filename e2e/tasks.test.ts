@@ -62,6 +62,15 @@ const DIALOG = { selector: '[role="dialog"]' };
 // The button in T-1's Status cell that opens its menu of statuses.
 const STATUS_T1 = { selector: 'button', pattern: /^Status of T-1:/ };
 
+// The buttons in T-1's Priority and Project cells that open their menus.
+const PRIORITY_T1 = { selector: 'button', pattern: /^Priority of T-1:/ };
+const PROJECT_T1 = { selector: 'button', pattern: /^Project of T-1:/ };
+
+// The bar's Status, Priority and Project, whose menus change every task selected.
+const BAR_STATUS = { selector: 'button', name: 'Set the status of the selected tasks' };
+const BAR_PRIORITY = { selector: 'button', name: 'Set the priority of the selected tasks' };
+const BAR_PROJECT = { selector: 'button', name: 'Move the selected tasks to a project' };
+
 // The table's column headers.
 const COLUMN_HEADERS = { selector: 'thead' };
 
@@ -147,6 +156,9 @@ const RESIZE_BY = { x: 30, y: 0 };
 // How far the tests drag the last of three rows, two rows up, which is to the top.
 const TO_THE_TOP = { x: 0, y: -80 };
 
+// How far a drag takes a row to a place between two others.
+const HALFWAY_UP = { x: 0, y: -50 };
+
 // Name's column header, which sorts the tasks by their names: neither from A to Z nor from
 // Z to A are they in the order they were created.
 const NAME_HEADER = { selector: 'th button', name: 'Name' };
@@ -155,6 +167,11 @@ const NAME_HEADER = { selector: 'th button', name: 'Name' };
 const ROW_MENU = { selector: 'button', name: 'Actions for T-1' };
 function menuItem(name: string) {
   return { selector: '[role="menuitem"]', name };
+}
+
+// One of the choices in a menu that picks one, such as a cell's, by its words.
+function choice(name: string) {
+  return { selector: '[role="menuitemradio"]', name };
 }
 
 // Show, over the table, and one of the statuses in the menu it opens, whose name goes on to
@@ -431,6 +448,18 @@ test('Tasks opens a page with a row to each task, its project, status and priori
   Screenshots.check({ 'tasks-page': await app.screenshot({ crops: [{ component: 'tasks-page', name: 'full-width', of: [WHOLE_TASKS_PAGE] }, { component: 'tasks-page', name: 'tasks-header', of: [TASKS_HEADER] }, { component: 'tasks-page', name: 'create-task-row', of: [{ selector: 'tr', pattern: /Add a task by name/ }] }, { component: 'tasks-page', name: 'priority-icon-high-medium-low', of: [{ selector: 'td', name: 'High' }, { selector: 'td', name: 'Medium' }, { selector: 'td', name: 'Low' }] }, { component: 'tasks-page/components/column-headers', name: 'default', of: [COLUMN_HEADERS] }, { component: 'tasks-page/components/task-row', name: 'no-status', of: [taskRow('Water the new beds')] }, { component: 'tasks-page/components/task-row/components/field-cells', name: 'with-words', of: [{ selector: 'td', name: 'Garden', within: taskRow('Water the new beds') }, { selector: 'td', name: 'High', within: taskRow('Water the new beds') }] }, { component: 'tasks-page/components/task-row/components/field-cells', name: 'status-cell-start', of: [{ selector: 'td:has(button[aria-label="Start T-1"])' }] }, { component: 'tasks-page/components/task-row/components/field-cells', name: 'status-cell-in-progress', of: [{ selector: 'td:has(button[aria-label="Status of T-2: In progress"])' }] }] }) });
 });
 
+test('with no tasks yet, the Tasks page says so, over the row that adds one by name', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await garden(t).startApp();
+
+  // When
+  await app.click(TASKS_ROW);
+  await app.find(ADD_BY_NAME);
+
+  // Then
+  Screenshots.check({ 'tasks-empty': await app.screenshot({ crops: [{ component: 'tasks-page', name: 'empty', of: [WHOLE_TASKS_PAGE] }] }) });
+});
+
 test('in the narrowest window, a long name goes onto a second line beside its project, its status and its session', { timeout: TIMEOUT }, async (t) => {
   // Given
   const name = "Ask the council for a second tap by the garden's gate";
@@ -490,6 +519,17 @@ test('the columns are as wide as you left them when the app starts again', { tim
   // Then
   // The page looks as it did once the columns were resized.
   Screenshots.check({ 'tasks-columns-resized': await again.screenshot() });
+});
+
+test("a task's row follows the pointer while it's dragged, and the others make room for it", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+
+  // When
+  await app.startDrag(taskName("Fix the shed's door"), HALFWAY_UP);
+
+  // Then
+  Screenshots.check({ 'tasks-dragging': await app.screenshot({ pointing: true, crops: [{ component: 'tasks-page/components/task-row', name: 'dragged', of: [taskRow("Fix the shed's door")] }] }) });
 });
 
 test("a task's row dragged into another position stays there", { timeout: TIMEOUT }, async (t) => {
@@ -577,6 +617,24 @@ test("picking a status in a task's menu changes it", { timeout: TIMEOUT }, async
   Screenshots.check({ 'tasks-status-changed': await app.screenshot() });
 });
 
+test("a task's priority and its project open menus in their cells too", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+
+  // When
+  await app.click(PRIORITY_T1);
+  await app.find(choice('Urgent'));
+  const priority = await app.screenshot({ crops: [{ component: 'tasks-page', name: 'priority-menu-open', of: [PRIORITY_T1, MENU] }] });
+  await app.press('Escape');
+  await app.waitUntilGone(MENU);
+  await app.click(PROJECT_T1);
+  await app.find(choice('No project'));
+  const project = await app.screenshot({ crops: [{ component: 'tasks-page', name: 'project-menu-open', of: [PROJECT_T1, MENU] }] });
+
+  // Then
+  Screenshots.check({ 'tasks-priority-menu': priority, 'tasks-project-menu': project });
+});
+
 test("a task's ⋮ opens a menu that edits it, marks it as done or deletes it", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t);
@@ -636,6 +694,19 @@ test('with every task hidden by its status, the table says so and offers to show
   Screenshots.check({ 'tasks-all-hidden': await app.screenshot({ crops: [{ component: 'tasks-page', name: 'all-hidden-by-status', of: [WHOLE_TASKS_PAGE] }, { component: 'tasks-page', name: 'status-filter-menu-some-shown', of: [{ selector: 'button', pattern: /^Show statuses:/ }] }, { component: 'tasks-page', name: 'no-tasks-row-hidden-by-status', of: [{ selector: 'tr', pattern: /^No tasks at the statuses shown/ }] }] }) });
 });
 
+test('a search that finds no task says so and offers to clear it', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await app.click({ selector: 'button', name: 'Search tasks' });
+
+  // When
+  await app.type('greenhouse');
+  await app.find({ name: 'Clear search' });
+
+  // Then
+  Screenshots.check({ 'tasks-search-no-match': await app.screenshot({ crops: [{ component: 'tasks-page', name: 'search-no-match', of: [WHOLE_TASKS_PAGE] }, { component: 'tasks-page', name: 'no-tasks-row-search', of: [{ selector: 'tr', pattern: /^No tasks match/ }] }] }) });
+});
+
 test("Delete task in a task's menu asks before it deletes the task", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t);
@@ -647,6 +718,18 @@ test("Delete task in a task's menu asks before it deletes the task", { timeout: 
 
   // Then
   Screenshots.check({ 'tasks-row-delete-asks': await app.screenshot({ crops: [{ component: 'tasks-page/components/task-row', name: 'task-menu-delete-asks', of: [DIALOG] }] }) });
+});
+
+test('Group by opens a menu of what the rows can be grouped by', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+
+  // When
+  await app.click(GROUP_BY);
+  await app.find(choice('Status'));
+
+  // Then
+  Screenshots.check({ 'tasks-group-by-menu': await app.screenshot({ crops: [{ component: 'tasks-page', name: 'field-menu-open', of: [GROUP_BY, MENU] }] }) });
 });
 
 test('Group by Status puts the rows under their statuses', { timeout: TIMEOUT }, async (t) => {
@@ -677,6 +760,31 @@ test('selecting rows brings up a bar, whose Priority changes them all', { timeou
 
   // Then
   Screenshots.check({ 'tasks-selected': await app.screenshot({ crops: [{ component: 'tasks-page', name: 'rows-selected', of: [WHOLE_TASKS_PAGE] }, { component: 'tasks-page', name: 'selection-bar', of: [SELECTION_BAR] }, { component: 'tasks-page/components/column-headers', name: 'some-selected', of: [COLUMN_HEADERS] }, { component: 'tasks-page/components/task-row', name: 'selected', of: [taskRow('Water the new beds')] }, { component: 'common', name: 'checkbox-checked', of: [{ selector: '[role="checkbox"]', name: 'Select T-1' }] }, { component: 'common', name: 'checkbox-indeterminate', of: [{ selector: '[role="checkbox"]', name: 'Select every task shown' }] }] }) });
+});
+
+test("the bar's Status, Priority and Project open menus over it", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await selectTask(app, 'Water the new beds', 'T-1');
+  await selectTask(app, 'Find a compost supplier', 'T-2');
+
+  // When
+  await app.click(BAR_STATUS);
+  await app.find(choice('In progress'));
+  const status = await app.screenshot({ crops: [{ component: 'tasks-page', name: 'selection-bar-status-menu', of: [SELECTION_BAR, MENU] }] });
+  await app.press('Escape');
+  await app.waitUntilGone(MENU);
+  await app.click(BAR_PRIORITY);
+  await app.find(choice('Urgent'));
+  const priority = await app.screenshot({ crops: [{ component: 'tasks-page', name: 'selection-bar-priority-menu', of: [SELECTION_BAR, MENU] }] });
+  await app.press('Escape');
+  await app.waitUntilGone(MENU);
+  await app.click(BAR_PROJECT);
+  await app.find(choice('No project'));
+  const project = await app.screenshot({ crops: [{ component: 'tasks-page', name: 'selection-bar-project-menu', of: [SELECTION_BAR, MENU] }] });
+
+  // Then
+  Screenshots.check({ 'tasks-bar-status-menu': status, 'tasks-bar-priority-menu': priority, 'tasks-bar-project-menu': project });
 });
 
 test("a click on the empty space in a task's row opens its page, as its name does", { timeout: TIMEOUT }, async (t) => {
@@ -1180,6 +1288,22 @@ test("Open session on a task's page opens the session Claude picked it up in", {
   // Then
   // The chat looks as it does when you open it from the sidebar.
   Screenshots.check({ 'tasks-picked-up-chat': await app.screenshot() });
+});
+
+test("a new task's project opens a menu of your projects", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await garden(t).startApp();
+  await app.click(TASKS_ROW);
+  await app.click(NEW_TASK);
+  await app.waitForFocus(NAME);
+
+  // When
+  await app.click({ selector: 'button', name: 'No project' });
+  await app.find(choice('Garden'));
+  await app.find({ pattern: SKILLS_READ });
+
+  // Then
+  Screenshots.check({ 'tasks-new-project-menu': await app.screenshot({ crops: [{ component: 'task-editor/components/project-field', name: 'project-select-open', of: [PROJECT_FIELD, MENU] }] }) });
 });
 
 test("picking a new task's project names the skills, MCP servers and plugins it gives Claude", { timeout: TIMEOUT }, async (t) => {

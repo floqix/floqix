@@ -12,4 +12,5 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `no-project.png`: No project picked, nothing under it.
 - `nothing-of-its-own.png`: a project with no skills, MCP servers or plugins of its own.
 - `project-select-no-project.png`: ProjectSelect: the raised button, on No project.
+- `project-select-open.png`: ProjectSelect open: No project, then your projects.
 - `unreadable.png`: a project whose skills, MCP servers and plugins couldn't be read, with Try again.

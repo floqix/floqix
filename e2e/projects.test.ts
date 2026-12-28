@@ -32,8 +32,15 @@ const ADVANCED = { selector: '[role="dialog"] div:has(> button[aria-expanded])' 
 // The Folder field in a project's dialog: its label, the path, Browse… where there is one, and its hint or what is wrong.
 const FOLDER_FIELD = { selector: '[role="dialog"] div:has(> label)', pattern: /^Folder/ };
 
-// The radio buttons that set a project's limit: Unlimited, and At most with its number.
+// The limit on a project's concurrent sessions: its name, its radio buttons and what the one
+// selected does, or what's wrong.
+const LIMIT = { selector: 'div:has(> [role="radiogroup"])' };
+
+// Its radio buttons: Unlimited, and At most with its number.
 const LIMIT_RADIOS = { selector: '[role="radiogroup"]' };
+
+// The fields and buttons of a project's settings, under the dialog's title.
+const SETTINGS_FORM = { selector: '[role="dialog"] form' };
 
 // The project's Folder field in its settings, found by its example, as it holds an absolute
 // path, which differs from one run to the next.
@@ -116,6 +123,34 @@ test("Local machine, on New project's first step, goes on to the project's name 
   Screenshots.check({ 'projects-new': await app.screenshot({ crops: [{ component: 'sidebar/components/projects-section/components/new-project-dialog', name: 'local-machine', of: [DIALOG] }, { component: 'project-folder-field', name: 'folder-empty', of: [FOLDER_FIELD] }] }) });
 });
 
+test("Advanced in New project has the limit on the project's concurrent sessions, Unlimited until you set one", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp();
+  await app.click({ name: 'New project' });
+  await app.click({ name: 'Local machine' });
+
+  // When
+  await app.click({ name: 'Advanced' });
+  await app.find({ name: 'Any number can run at the same time.' });
+
+  // Then
+  Screenshots.check({ 'projects-new-advanced': await app.screenshot({ crops: [{ component: 'sidebar/components/projects-section/components/new-project-dialog', name: 'advanced-expanded', of: [DIALOG] }, { component: 'project-advanced-section', name: 'unlimited', of: [ADVANCED] }, { component: 'project-advanced-section/components/limit-radio-group', name: 'unlimited', of: [LIMIT] }] }) });
+});
+
+test('Create project asks for a name and a folder when the project has neither', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp();
+  await app.click({ name: 'New project' });
+  await app.click({ name: 'Local machine' });
+
+  // When
+  await app.click({ selector: 'button', name: 'Create project' });
+  await app.find({ name: 'Give the project a name.' });
+
+  // Then
+  Screenshots.check({ 'projects-no-name': await app.screenshot({ crops: [{ component: 'sidebar/components/projects-section/components/new-project-dialog', name: 'name-missing', of: [DIALOG] }] }) });
+});
+
 test('New project says so when no folder is at the path typed in', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp();
@@ -166,6 +201,19 @@ test("a project's menu offers Rename, Project settings and Delete project", { ti
   Screenshots.check({ 'projects-menu': await app.screenshot({ pointing: true, crops: [{ component: 'sidebar/components/projects-section/components/project-item', name: 'menu-open', of: [{ selector: 'div:has(> [data-project-row])', pattern: /^Garden/ }, MENU] }, { component: 'project-actions', name: 'menu-open-sidebar', of: [GARDEN_ACTIONS, MENU] }] }) });
 });
 
+test("Rename in a project's menu turns its name into a field, the name selected", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await garden(t);
+  await openGardenMenu(app);
+
+  // When
+  await app.click({ selector: '[role="menuitem"]', pattern: /^Rename/ });
+  await app.waitForFocus({ selector: 'nav input' });
+
+  // Then
+  Screenshots.check({ 'projects-renaming': await app.screenshot({ crops: [{ component: 'sidebar/components/projects-section/components/project-item', name: 'renaming', of: [{ selector: 'nav div:has(> input)' }] }] }) });
+});
+
 test("Rename in a project's menu renames it in place", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await garden(t);
@@ -190,7 +238,7 @@ test("Project settings in a project's menu opens its settings, with Advanced col
   await openGardenSettings(app);
 
   // Then
-  Screenshots.check({ 'projects-settings': await app.screenshot({ mask: [FOLDER], crops: [{ component: 'project-actions', name: 'project-settings-open', of: [DIALOG] }, { component: 'project-settings-dialog', name: 'advanced-collapsed', of: [DIALOG] }, { component: 'project-advanced-section', name: 'collapsed', of: [ADVANCED] }, { component: 'project-folder-field', name: 'folder-local', of: [FOLDER_FIELD] }, { component: 'common/dialog', name: 'form', of: [DIALOG] }] }) });
+  Screenshots.check({ 'projects-settings': await app.screenshot({ mask: [FOLDER], crops: [{ component: 'project-actions', name: 'project-settings-open', of: [DIALOG] }, { component: 'project-settings-dialog', name: 'advanced-collapsed', of: [DIALOG] }, { component: 'project-advanced-section', name: 'collapsed', of: [ADVANCED] }, { component: 'project-folder-field', name: 'folder-local', of: [FOLDER_FIELD] }, { component: 'common/dialog', name: 'form', of: [DIALOG] }, { component: 'project-settings-dialog/components/project-settings-form', name: 'advanced-collapsed', of: [SETTINGS_FORM] }] }) });
 });
 
 test("Advanced in a project's settings has the limit on its concurrent sessions, which typing a number sets", { timeout: TIMEOUT }, async (t) => {
@@ -204,7 +252,7 @@ test("Advanced in a project's settings has the limit on its concurrent sessions,
   await app.type('2');
 
   // Then
-  Screenshots.check({ 'projects-settings-limit': await app.screenshot({ mask: [FOLDER], crops: [{ component: 'project-settings-dialog', name: 'limit-typed', of: [DIALOG] }, { component: 'project-advanced-section', name: 'at-most', of: [ADVANCED] }, { component: 'common', name: 'radio-item', of: [LIMIT_RADIOS] }] }) });
+  Screenshots.check({ 'projects-settings-limit': await app.screenshot({ mask: [FOLDER], crops: [{ component: 'project-settings-dialog', name: 'limit-typed', of: [DIALOG] }, { component: 'project-advanced-section', name: 'at-most', of: [ADVANCED] }, { component: 'project-advanced-section/components/limit-radio-group', name: 'at-most', of: [LIMIT] }, { component: 'common', name: 'radio-item', of: [LIMIT_RADIOS] }] }) });
 });
 
 test("once it's saved, a project's limit shows beside Advanced in its settings", { timeout: TIMEOUT }, async (t) => {
@@ -238,7 +286,7 @@ test("Save asks for the limit's number when there's none", { timeout: TIMEOUT },
   await app.find({ name: 'Enter a number, 1 or more.' });
 
   // Then
-  Screenshots.check({ 'projects-settings-no-number': await app.screenshot({ mask: [FOLDER], crops: [{ component: 'project-settings-dialog', name: 'no-number', of: [DIALOG] }, { component: 'project-advanced-section', name: 'no-number', of: [ADVANCED] }] }) });
+  Screenshots.check({ 'projects-settings-no-number': await app.screenshot({ mask: [FOLDER], crops: [{ component: 'project-settings-dialog', name: 'no-number', of: [DIALOG] }, { component: 'project-advanced-section', name: 'no-number', of: [ADVANCED] }, { component: 'project-advanced-section/components/limit-radio-group', name: 'no-number', of: [LIMIT] }] }) });
 });
 
 test("Save in a project's settings says so when its new folder isn't there", { timeout: TIMEOUT }, async (t) => {

@@ -18,6 +18,7 @@ From a design review, the user picked this page, with every step there from the 
 
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
+- `address-wrong.png`: Add a container with an address that isn't valid, its field red and saying so.
 - `code.png`: Use a code instead: the field for the code, with Sign in.
 - `code-rejected.png`: a code Claude didn't accept: why, with both ways to sign in again.
 - `container-empty.png`: Add a container before an address: the field empty, the command with Linux and macOS or Windows (masked), the steps waiting.

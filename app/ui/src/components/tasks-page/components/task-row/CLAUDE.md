@@ -4,6 +4,7 @@
 
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
+- `dragged.png`: a row while you drag it, faded, with its grip.
 - `hovered.png`: a row pointed at, showing its checkbox, with Open in its Session cell.
 - `narrowest-long-name.png`: a long name on two lines in the narrowest window, status as an icon, with Open.
 - `no-status.png`: a task with no status: its ID, name, project, Start with its arrow, priority and ⋮.
