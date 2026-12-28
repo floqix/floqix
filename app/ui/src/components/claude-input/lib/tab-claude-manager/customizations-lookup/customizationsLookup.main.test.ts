@@ -67,5 +67,5 @@ test("the skills a task can name are all those Claude has, the project's among t
   const customizations = await CustomizationsLookup.read(claude);
 
   // Then
-  assert.deepEqual(customizations?.skills.map((skill) => skill.name), ['floqix:task', 'summarize-notes', 'garden:plan-beds', 'water-beds']);
+  assert.deepEqual(customizations?.skills.map((skill) => skill.name), ['floqix:task', 'code-review', 'init', 'summarize-notes', 'garden:plan-beds', 'water-beds']);
 });

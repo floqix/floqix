@@ -5,7 +5,7 @@ import type { JsonObject } from '../../../../lib/interfaces/JsonObject.ts';
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the slash commands claude says it has, in its answer to the initialize request
 // (see SlashCommandLookup) or as they change (see TabClaude), as the text box's menu lists
-// them (see menuCommandsOf), and as a task's page does (see CustomizationReplies).
+// them (see menuCommandsOf), and as a task's page lists its skills (see skillsOf).
 export class SlashCommandReplies {
   // Claude Code's own commands that do nothing in a window, as they draw in a terminal or
   // change what only a terminal shows, such as /color, or that the app does its own way,
@@ -14,6 +14,14 @@ export class SlashCommandReplies {
 
   // What claude puts after the name of an MCP server's prompt, for its own menu to show.
   private static readonly MCP_SUFFIX = ' (MCP)';
+
+  // Where claude says one of its own commands comes from when it runs a workflow, such as
+  // /deep-research, which it counts among its skills.
+  private static readonly WORKFLOW = 'workflow';
+
+  // Claude Code's own commands that aren't skills, but that Claude can run as it does one
+  // (see "Restrict Claude's skill access" in Claude Code's docs on skills).
+  private static readonly RUN_AS_SKILLS = new Set(['init', 'security-review']);
 
   // A name you can type after the slash: letters, digits and _ . : -, not starting with _,
   // which claude's internal commands do.
@@ -44,6 +52,25 @@ export class SlashCommandReplies {
     return SlashCommandReplies.commandsOf(commands).map(SlashCommandReplies.withShortName);
   }
 
+  // The commands in claude's list (commands), as commandsOf gives them, that Claude can run
+  // when a message only names them in its text, for a task's page (see CustomizationReplies):
+  // your skills, a project's, plugins' and those that come with Claude Code, such as
+  // /code-review, but not its other commands, such as /compact, or MCP servers' prompts.
+  static skillsOf(commands: unknown): SlashCommand[] {
+    return Array.isArray(commands) ? SlashCommandReplies.commandsOf(commands.filter(SlashCommandReplies.isSkill)) : [];
+  }
+
+  // Whether an entry of claude's list (given) is one that skillsOf gives. claude doesn't say
+  // which of its own commands are skills, but it gives those a description for menus
+  // (menuDescription), as their other one tells Claude when to use them. Claude Code 2.1.352
+  // does, but 2.1.325 doesn't, so of that one's own commands, only RUN_AS_SKILLS count.
+  private static isSkill(given: unknown) {
+    if (typeof given !== 'object' || given === null) return false;
+    const { name, builtin, menuDescription, source } = given as JsonObject;
+    if (typeof name !== 'string' || name.endsWith(SlashCommandReplies.MCP_SUFFIX)) return false;
+    return builtin !== true || typeof menuDescription === 'string' || source === SlashCommandReplies.WORKFLOW || SlashCommandReplies.RUN_AS_SKILLS.has(name);
+  }
+
   // command by its short name, with its full name as an alias, when it's a skill that comes
   // with the app, in the app's own plugin. claude gives the short name as an alias of the full
   // one, unless another command has it, such as a skill of yours: the full name then stays.
@@ -54,10 +81,11 @@ export class SlashCommandReplies {
   }
 
   // One entry of claude's list (given) as a command, or undefined when it isn't one the
-  // menu lists. Nothing promises the entry's shape, so each field is read with care.
+  // menu lists, with the description claude has for menus, when it has one. Nothing promises
+  // the entry's shape, so each field is read with care.
   private static commandOf(given: unknown) {
     if (typeof given !== 'object' || given === null) return undefined;
-    const { name, description, argumentHint, aliases, builtin } = given as JsonObject;
+    const { name, description, menuDescription, argumentHint, aliases, builtin } = given as JsonObject;
     if (typeof name !== 'string') return undefined;
     const mcp = name.endsWith(SlashCommandReplies.MCP_SUFFIX);
     const typed = mcp ? name.slice(0, -SlashCommandReplies.MCP_SUFFIX.length) : name;
@@ -68,7 +96,7 @@ export class SlashCommandReplies {
     else if (typed.includes(':')) kind = 'plugin';
     return {
       name: typed,
-      description: typeof description === 'string' ? description : '',
+      description: [menuDescription, description].find((text): text is string => typeof text === 'string') ?? '',
       argumentHint: typeof argumentHint === 'string' ? argumentHint.trim() : '',
       aliases: Array.isArray(aliases) ? aliases.filter((alias): alias is string => typeof alias === 'string') : [],
       kind,
