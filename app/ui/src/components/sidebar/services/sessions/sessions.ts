@@ -695,7 +695,7 @@ export class Sessions {
   readonly updateWorking = (id: number, working: boolean, at: number) => {
     const { tabs } = this.now;
     const openTabId = this.openTabId;
-    const failed = tabs.find((tab) => tab.id === id)?.failed;
+    const failed = Boolean(tabs.find((tab) => tab.id === id)?.failed);
     this.change({
       tabs: tabs.map((tab) => {
         if (tab.id !== id) return tab;
@@ -704,7 +704,7 @@ export class Sessions {
           ? { ...tab, working, waiting, lastMessageAt: at }
           : { ...tab, working, waiting, answeredAt: at, unseen: id !== openTabId };
       }),
-      tasks: this.tasksAfter(working ? TaskProgress.WORKING : failed ? TaskProgress.FAILED : TaskProgress.DONE, id),
+      tasks: this.tasksAfter(Sessions.workEvent(working, failed), id),
     });
   };
 
@@ -778,6 +778,13 @@ export class Sessions {
   // the machine it runs on, but those another tab still works in (see ForkWorktrees).
   private removeWorktreesOf(gone: Tab[], tabs: Tab[]) {
     for (const tab of ForkWorktrees.unusedOf(gone, tabs)) ForkWorktrees.removeOf(tab, this.hostIdOf(tab));
+  }
+
+  // What it is for a tab's task that Claude starts working in the tab (working), or is done
+  // there, while its latest answer there is an error (failed) or isn't.
+  private static workEvent(working: boolean, failed: boolean) {
+    if (working) return failed ? TaskProgress.WORKING_AGAIN : TaskProgress.WORKING;
+    return failed ? TaskProgress.FAILED : TaskProgress.DONE;
   }
 
   // The tasks, once event has happened in the tab whose ID is id (see TaskProgress).
