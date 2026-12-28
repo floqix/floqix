@@ -23,6 +23,19 @@ test('a plugin disabled is listed as disabled', async () => {
   assert.equal((await listed(mock, 'code-review@claude-plugins-official')).enabled, false);
 });
 
+test("a plugin that couldn't be loaded no longer says why once it's disabled", async () => {
+  // Given
+  const mock = new MockClaudePlugins();
+  const failed = await listed(mock, 'changelog@acme-tools');
+
+  // When
+  await mock.setEnabled(failed, false);
+
+  // Then
+  const { loadErrors, ...rest } = failed;
+  assert.deepEqual([loadErrors, await listed(mock, 'changelog@acme-tools')], [['Hook load failed: JSON Parse error: Unexpected EOF'], { ...rest, enabled: false }]);
+});
+
 test('a plugin uninstalled is gone from the list', async () => {
   // Given
   const mock = new MockClaudePlugins();
@@ -32,7 +45,7 @@ test('a plugin uninstalled is gone from the list', async () => {
 
   // Then
   const ids = (await mock.check()).plugins?.map((plugin) => plugin.id);
-  assert.deepEqual(ids, ['code-review@claude-plugins-official', 'release-notes@acme-tools', 'cc-plugin-verbs@builtin', 'cc-plugin-you-should-know@builtin']);
+  assert.deepEqual(ids, ['changelog@acme-tools', 'code-review@claude-plugins-official', 'release-notes@acme-tools', 'cc-plugin-verbs@builtin', 'cc-plugin-you-should-know@builtin']);
 });
 
 test("a plugin built into Claude Code isn't uninstalled", async () => {

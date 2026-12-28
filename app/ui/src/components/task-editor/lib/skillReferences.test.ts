@@ -7,9 +7,12 @@ import type { SkillReference } from './interfaces/SkillReference.ts';
 import { SkillReferences } from './skillReferences.ts';
 
 const SKILLS: SlashCommand[] = [
-  { name: 'code-review', description: 'Review the diff', argumentHint: '', aliases: [], kind: 'skill' },
+  { name: 'write-tests', description: 'Write tests', argumentHint: '', aliases: [], kind: 'skill' },
   { name: 'ui_ux_design', description: 'Design options', argumentHint: '', aliases: [], kind: 'skill' },
+  { name: 'deploy', description: 'Deploy the app', argumentHint: '', aliases: [], kind: 'skill' },
   { name: 'kit:mockup', description: 'Draw a mockup', argumentHint: '', aliases: [], kind: 'plugin' },
+  { name: 'code-review', description: 'Review the diff', argumentHint: '', aliases: [], kind: 'builtin' },
+  { name: 'verify', description: 'Try the change', argumentHint: '', aliases: [], kind: 'builtin' },
 ];
 
 // Each reference found in text, as its name and what it is.
@@ -25,13 +28,13 @@ function kindOf(reference: SkillReference) {
 
 test('a skill the project has is found at the start of the text, after a space, a line break or a bracket', () => {
   // Given
-  const text = '/code-review first, then\n/ui_ux_design and (/kit:mockup)';
+  const text = '/write-tests first, then\n/ui_ux_design and (/kit:mockup), and /code-review';
 
   // When
   const names = found(text);
 
   // Then
-  assert.deepEqual(names, ['code-review skill', 'ui_ux_design skill', 'kit:mockup skill']);
+  assert.deepEqual(names, ['write-tests skill', 'ui_ux_design skill', 'kit:mockup skill', 'code-review skill']);
 });
 
 test('where a skill is found starts at its slash and ends before the punctuation after it', () => {
@@ -65,6 +68,17 @@ test("a name within two letters of a skill's is a typo of it", () => {
 
   // Then
   assert.deepEqual([kindOf(reference), reference.suggestion?.name], ['typo', 'code-review']);
+});
+
+test("a plain word is a typo of one of your skills or the project's, but not of one that comes with Claude Code", () => {
+  // Given
+  const text = 'Read /deploys and /verifys.';
+
+  // When
+  const names = found(text);
+
+  // Then
+  assert.deepEqual(names, ['deploys typo']);
 });
 
 test("a name written as a skill's, that the project has no skill for, is unknown", () => {

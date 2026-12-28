@@ -1,8 +1,8 @@
 // Answers with what the mock claude has, as claude lists it as it initializes: the slash
 // commands, for the text box's menu to list (see SlashCommandLookup), some of Claude Code's
-// own, the task skill that comes with the app, a skill, a plugin's skill, an MCP server's
-// prompt, and the skills of the project it works in; and the models it offers, when it was
-// given any (see MockScript).
+// own, one of the skills that come with it, the task skill that comes with the app, a skill, a
+// plugin's skill, an MCP server's prompt, and the skills of the project it works in; and the
+// models it offers, when it was given any (see MockScript).
 import type { MockProject } from '../../mockProject.main.ts';
 import { ControlRequestHandler } from '../controlRequestHandler.main.ts';
 import type { ControlRequestInput } from '../controlRequestInput.main.ts';
@@ -14,6 +14,14 @@ export class InitializeControlRequestHandler extends ControlRequestHandler {
     { name: 'floqix:task', description: '(floqix) Create, edit or delete tasks on your Tasks page.', argumentHint: '<what to do>', aliases: ['task'] },
     { name: 'context', description: 'Visualize current context usage as a colored grid', argumentHint: '', builtin: true },
     { name: 'usage', description: 'Show plan usage limits', argumentHint: '', aliases: ['cost', 'stats'], builtin: true },
+    {
+      name: 'code-review',
+      description: 'Use when the user asks for a review of a change: finds the bugs in the current diff or a PR.',
+      menuDescription: 'Review the current diff or a PR for bugs',
+      argumentHint: '[low|medium|high|xhigh|max] [--fix] [--comment]',
+      aliases: ['review'],
+      builtin: true,
+    },
     { name: 'model', description: 'Set the AI model for Claude Code', argumentHint: '<model>', builtin: true },
     { name: 'rename', description: 'Rename the current conversation', argumentHint: '[name]', aliases: ['name'], builtin: true },
     { name: 'init', description: 'Initialize a new CLAUDE.md file with codebase documentation', argumentHint: '', builtin: true },

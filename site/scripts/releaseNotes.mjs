@@ -11,11 +11,13 @@
 //
 // Run it with Node: node site/scripts/releaseNotes.mjs <copy of site/>. It reads the
 // releases and pull requests from GitHub's API, with GITHUB_TOKEN or GH_TOKEN if one is set.
-// If GitHub can't be reached, it leaves the page as it is, which links to the releases on
-// GitHub, and warns, so the rest of the site still publishes.
+// If GitHub still doesn't answer after a few tries, it fails, and none of the pages are
+// published, so floqix.com keeps those it has, rather than losing its release notes, feed
+// and sitemap.
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
 
 const REPOSITORY = 'floqix/floqix';
 const SITE = 'https://floqix.com/';
@@ -39,6 +41,11 @@ const PULL_REQUEST_LINE = /^\s*[*-]\s+(.+?)\s+by\s+@[\w-]+(?:\[bot\])?\s+in\s+ht
 const NEW_CONTRIBUTORS = /^#+\s*new contributors/i;
 
 class GitHub {
+  // How many times it asks for a page of a list before it gives up, and how many
+  // milliseconds longer it waits before each new try: 2 seconds, then 4, 6 and 8.
+  static TRIES = 5;
+  static WAIT = 2000;
+
   constructor(token) {
     this.headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'floqix-website' };
     if (token) this.headers.Authorization = `Bearer ${token}`;
@@ -48,11 +55,24 @@ class GitHub {
   async all(path) {
     const items = [];
     for (let page = 1; ; page++) {
-      const response = await fetch(`https://api.github.com/repos/${REPOSITORY}/${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`, { headers: this.headers });
-      if (!response.ok) throw new Error(`GitHub answered ${response.status} for ${path}`);
-      const batch = await response.json();
+      const batch = await this.page(`${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`);
       items.push(...batch);
       if (batch.length < 100) return items;
+    }
+  }
+
+  // One page of a list, asked for again when GitHub can't be reached or answers with an
+  // error, as most of those pass within seconds.
+  async page(path) {
+    for (let tries = 1; ; tries++) {
+      try {
+        const response = await fetch(`https://api.github.com/repos/${REPOSITORY}/${path}`, { headers: this.headers });
+        if (!response.ok) throw new Error(`GitHub answered ${response.status} for ${path}`);
+        return await response.json();
+      } catch (error) {
+        if (tries === GitHub.TRIES) throw error;
+        await wait(tries * GitHub.WAIT);
+      }
     }
   }
 
@@ -228,11 +248,12 @@ class ReleaseNotes {
     let releases, labels;
     try {
       [releases, labels] = await Promise.all([github.releases(), github.labels()]);
+      if (!releases.length) throw new Error('it listed no releases');
     } catch (error) {
-      console.warn(`::warning::The release notes weren't filled in, as GitHub couldn't be reached: ${error.message}`);
+      console.error(`::error::The release notes weren't filled in, as GitHub couldn't be read: ${error.message}`);
+      process.exitCode = 1;
       return;
     }
-    if (!releases.length) return;
     const versions = releases.map(release => new Version(release, summaries[release.tag_name], labels));
     ReleaseNotes.warn(versions);
 

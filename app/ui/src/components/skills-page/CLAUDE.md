@@ -28,7 +28,7 @@ Add skills opens the system's folder picker, searches the folder picked and the 
 
 ### Project skills
 
-Claude Code loads every skill in a project's own `.claude/skills` in that project's sessions, so the list has them too, for every project in the sidebar, on the local machine, in a container or on an SSH host, read where the project is each time the page opens (see "Project skills" in `app/host/CLAUDE.md`). They're listed among yours, by name, and each row ends with a grey label: the project's name after the icon the sidebar gives where it is, a folder, a box for a container or a rack for an SSH host. Their details say "Project skill in" the project, and, when one of your personal skills has the same name, that Claude Code loads yours in its place, as a personal skill comes before a project's.
+Claude Code loads every skill in a project's own `.claude/skills` in that project's sessions, so the list has them too, for every project in the sidebar, on the local machine, in a container or on an SSH host, read where the project is each time the page opens (see "Project skills" in `app/host/CLAUDE.md`). They're listed among yours, by name, and each row ends with a grey label: the project's name after the icon the sidebar gives where it is, a folder, a box for a container or a rack for an SSH host. Their details say "Project skill in" the project, and, for a project on the local machine, when one of your personal skills has the same name, that Claude Code loads yours in its place, as a personal skill comes before a project's.
 
 - The user picked the label on the row from a design review, over a section for each project, a switch between yours and the projects' skills, and a project picker that showed what Claude has in one project. It sets aside, for project skills alone, the rule that a row doesn't say where its skill is.
 - A project skill can't be taken off the list, as it's listed because it's in the project: its Remove is disabled, and pointing at it says to delete its folder there instead. Show in folder is there only for a project on the local machine.
@@ -55,11 +55,13 @@ A server's details have Remove, as a skill's do, which asks first, saying what r
 
 ## Plugins
 
-The plugins installed in Claude Code, which the app asks claude for each time the page opens (`claude plugin list --json`), each read from its folder for what it's for and what it gives Claude. A row has the plugin's name, what it's for under it, and at its right Enabled or Disabled. After yours, the plugins built into Claude Code fold away under a quiet line, such as "9 built-in plugins", as the system skills do. A click opens its details: where it comes from (its marketplace, Built into Claude Code, or Managed by your organization), what it's for, whether Claude Code loads it, where Claude has it, its skills, commands, subagents, hooks and MCP servers, and its version, author and ID.
+The plugins installed in Claude Code, which the app asks claude for each time the page opens (`claude plugin list --json`), each read from its folder for what it's for and what it gives Claude. A row has the plugin's name, what it's for under it, and at its right Enabled, Disabled, or Failed, in red as an MCP server's, for one Claude Code couldn't load. After yours, the plugins built into Claude Code fold away under a quiet line, such as "9 built-in plugins", as the system skills do. A click opens its details: where it comes from (its marketplace, Built into Claude Code, or Managed by your organization), what it's for, whether Claude Code loads it, and why it couldn't when it failed to, where Claude has it, its skills, commands, subagents, hooks and MCP servers, and its version, author and ID.
 
 - Its details have Disable or Enable, which changes it at once, and Uninstall, which asks first, as an MCP server's Remove does (`claude plugin disable`, `enable` and `uninstall`, in the settings that install it). A change applies to the sessions Claude Code starts from then on, in Floqix and in a terminal, which the details say.
 - One built into Claude Code has no Uninstall, and one your organization manages has neither button, and its state says why.
-- As with the MCP servers, claude is asked in your home folder, so a project's own plugins don't show, and the tab lists the local machine's plugins only, not those of Claude in a container or on an SSH host.
+- As with the MCP servers, the tab lists what Claude has in every session, so a project's own plugins don't show, though a task's page names those its project has. claude is asked in your home folder, and lists the plugins that projects' own settings install too, as disabled, so the app leaves those out: Enable there would turn one on in every session, not in its project, and Uninstall would fail.
+- The tab lists the local machine's plugins only, not those of Claude in a container or on an SSH host.
+- claude gives the same reasons for a plugin that didn't load at all as for one that loaded without a part, such as its hooks, and doesn't say which it was, so the details say "couldn't load it, or part of it".
 - The page doesn't install plugins or add marketplaces yet: Claude Code's `claude plugin` and `/plugin` do.
 - No design review picked this: it follows the MCP servers tab, its rows, details and fold, so it reads as the same page.
 - With `--mock-claude`, the tab lists the mock's plugins, of each kind, and changes them in the mock alone, touching no settings (see `lib/claude-plugins/mockClaudePlugins.main.ts`).
@@ -78,7 +80,8 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`). A ski
 - `narrowest.png`: the Skills tab in the narrowest window, the line under the title below the search and Add skills.
 - `plugin-details.png`: a managed plugin's details beside the list, with what it gives Claude and no buttons.
 - `plugin-disabled.png`: a plugin just disabled, its row saying Disabled and its details offering Enable.
-- `plugins.png`: the Plugins tab, each plugin Enabled or Disabled, the built-in ones folded under a line.
+- `plugin-failed.png`: a plugin Claude Code couldn't load, its row saying Failed and its details saying why.
+- `plugins.png`: the Plugins tab, each plugin Enabled, Disabled or Failed, the built-in ones folded under a line.
 - `plugins-built-in.png`: the built-in plugins unfolded, one's details with no Uninstall.
 - `plugins-no-claude.png`: the Plugins tab saying it can't ask Claude Code, which isn't installed.
 - `project-skills.png`: a project's own skills listed among yours, each ending with its project's name.

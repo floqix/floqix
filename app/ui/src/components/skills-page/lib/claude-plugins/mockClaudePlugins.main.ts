@@ -2,12 +2,15 @@
 // Electron: the mock of ClaudePlugins, with the plugins that the mock claude has (see
 // --mock-claude in SkillsPage.main.ts), so the Skills page's Plugins tab can be tried and
 // checked at no cost, as each chat works with a mock claude. It answers as claude plugin
-// list --json does, with plugins of each kind: two from a marketplace, one of them
-// disabled, one your organization installs and keeps as it is, and two built into Claude
-// Code, one of them disabled.
+// list --json does, with plugins of each kind: three from marketplaces, one of them
+// disabled, and one that claude couldn't load part of; one that a project's own settings
+// install, which the tab leaves out; one your organization installs and keeps as it is;
+// and two built into Claude Code, one of them disabled.
 //
 // Its plugins can be enabled, disabled and uninstalled as Claude Code's can, in the mock
 // alone, for the app's run, touching no settings. The app makes one for its run.
+import os from 'node:os';
+import path from 'node:path';
 import type { PluginContents } from '../../../../lib/bridge.ts';
 import type { ClaudeCommandOutcome } from '../../../../lib/claude-command/ClaudeCommandOutcome.main.ts';
 import { ClaudePlugins } from './claudePlugins.main.ts';
@@ -34,6 +37,26 @@ export class MockClaudePlugins extends ClaudePlugins {
       displayName: 'github',
       summary: 'Official GitHub MCP server for repository management',
       contents: { skills: [], commands: [], agents: [], mcpServers: ['github'], hooks: false },
+    },
+    {
+      id: 'changelog@acme-tools',
+      version: '0.4.0',
+      scope: 'user',
+      enabled: true,
+      errors: ['Hook load failed: JSON Parse error: Unexpected EOF'],
+      displayName: 'changelog',
+      summary: 'Keeps the changelog up to date with each commit',
+      contents: { skills: ['changelog'], commands: [], agents: [], mcpServers: [], hooks: true },
+    },
+    {
+      id: 'deploy@acme-tools',
+      version: '1.2.0',
+      scope: 'project',
+      projectPath: path.join(os.homedir(), 'garden'),
+      enabled: false,
+      displayName: 'deploy',
+      summary: 'Deploys the site from a chat',
+      contents: { skills: ['deploy'], commands: [], agents: [], mcpServers: [], hooks: false },
     },
     {
       id: 'release-notes@acme-tools',
@@ -70,12 +93,13 @@ export class MockClaudePlugins extends ClaudePlugins {
   private readonly uninstalled = new Set<string>();
 
   // What the mock prints when asked for its plugins, as claude prints it: all but those
-  // uninstalled, each enabled or not as changed.
+  // uninstalled, each enabled or not as changed, and only an enabled one with why it
+  // couldn't be loaded, as claude doesn't try to load the others.
   protected async list(): Promise<ClaudeCommandOutcome> {
-    const listed = MockClaudePlugins.PLUGINS.filter((plugin) => !this.uninstalled.has(plugin.id)).map(({ contents: _contents, ...entry }) => ({
-      ...entry,
-      enabled: this.enabled.get(entry.id) === true,
-    }));
+    const listed = MockClaudePlugins.PLUGINS.filter((plugin) => !this.uninstalled.has(plugin.id)).map(({ contents: _contents, errors, ...entry }) => {
+      const enabled = this.enabled.get(entry.id) === true;
+      return { ...entry, enabled, ...(enabled && { errors }) };
+    });
     return MockClaudePlugins.ended(JSON.stringify(listed));
   }
 

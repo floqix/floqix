@@ -5,11 +5,11 @@
 // claude has them, with those that come with Floqix folded away, a server's details, and
 // removing a server; its Plugins tab, which lists the plugins installed in Claude Code, as
 // the mock claude has them, with those built into Claude Code folded away, a plugin's
-// details, disabling one, and uninstalling one; the skills in a project's own
-// .claude/skills, listed beside yours, each ending with its project's name, and their
-// details; the page in the narrowest window, where the details cover the list
-// until you close them; and the + menu under a chat's text box, which installs a skill from
-// the page in the chat's session (see app/ui/src/components/skills-page/ and
+// details, one that failed to load, disabling one, and uninstalling one; the skills in a
+// project's own .claude/skills, listed beside yours, each ending with its project's name,
+// and their details; the page in the narrowest window, where the details cover the list
+// until you close them; and the + menu under a chat's text box, which installs a skill
+// from the page in the chat's session (see app/ui/src/components/skills-page/ and
 // app/ui/src/components/claude-input/components/text-box/components/add-menu/).
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -524,7 +524,7 @@ test("the Plugins tab says it can't ask Claude Code for its plugins where it isn
   Screenshots.check({ 'skills-plugins-no-claude': await app.screenshot({ crops: [{ component: 'skills-page', name: 'plugins-no-claude', of: [MAIN] }] }) });
 });
 
-test('the Plugins tab lists the plugins installed in Claude Code, each enabled or disabled, with the built-in ones folded away', { timeout: TIMEOUT }, async (t) => {
+test("the Plugins tab lists the plugins installed in Claude Code, but no project's own, each enabled, disabled or failed, with the built-in ones folded away", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp({ summingClaude: true });
   await app.click({ selector: 'button', name: 'Skills' });
@@ -548,6 +548,19 @@ test("a plugin's row opens its details, with what it gives Claude, and a managed
 
   // Then
   Screenshots.check({ 'skills-plugin-details': await app.screenshot({ crops: [{ component: 'skills-page', name: 'plugin-details', of: [MAIN] }] }) });
+});
+
+test("a plugin that Claude Code couldn't load says Failed on its row, and why in its details", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await pluginsTab(t);
+  await app.resize(BESIDE, 600);
+
+  // When
+  await app.click({ selector: 'button', pattern: /^changelog/ });
+  await app.find({ name: 'Hook load failed: JSON Parse error: Unexpected EOF' });
+
+  // Then
+  Screenshots.check({ 'skills-plugin-failed': await app.screenshot({ crops: [{ component: 'skills-page', name: 'plugin-failed', of: [MAIN] }] }) });
 });
 
 test("a plugin's Disable has Claude Code no longer load it, and its row says Disabled", { timeout: TIMEOUT }, async (t) => {

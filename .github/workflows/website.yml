@@ -98,7 +98,8 @@ jobs:
           rm -r _site/scripts _site/host.sh
 
       # Each version and its pull requests, the feed and the sitemap, and the newest version
-      # on the home page, from the releases on GitHub.
+      # on the home page, from the releases on GitHub. When GitHub's API doesn't answer, this
+      # fails, and nothing is published: floqix.com and the website branch keep what they have.
       - name: Fill in the release notes
         env:
           GH_TOKEN: ${{ github.token }}

@@ -17,10 +17,10 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `folder-missing.png`: a folder that isn't there, saying so.
 - `local-machine.png`: a project on the local machine, empty: its name, its folder with Browse… and Advanced, folded.
 - `machine-list.png`: MachineList: the local machine, and Add a container or host.
-- `machine-list-host-offline.png`: MachineList with an SSH host that's offline, and Add a container or host disabled, as it's in development.
+- `machine-list-host-offline.png`: MachineList with an SSH host that's offline.
 - `name-missing.png`: Create project with neither a name nor a folder, each field red and asking for it.
 - `where.png`: the first step, where its sessions run: the local machine, or a container or host to add.
-- `where-host-offline.png`: the same step with an SSH host that's offline, and adding another in development.
+- `where-host-offline.png`: the same step with an SSH host that's offline.
 
 ## Where a project runs
 
