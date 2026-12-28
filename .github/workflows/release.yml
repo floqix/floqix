@@ -21,9 +21,8 @@ permissions:
 
 jobs:
   # The host's container image, which host-image.yml checks, then publishes as this
-  # version, 1.5.0 for v1.5.0, as it publishes each merge that changes the host as the
-  # newest version's next patch version, such as 1.4.1 after v1.4.0 (see "Versions" in
-  # app/host/CLAUDE.md).
+  # version, 1.5.0 for v1.5.0, with all that has merged since the last image, as no merge
+  # publishes one (see "Versions" in app/host/CLAUDE.md).
   image:
     if: github.ref_type == 'tag'
     # Enough for host-image.yml to read the repository, publish its images, and start

@@ -6,13 +6,15 @@
 #   in site/CLAUDE.md). As the user asked, they're published only with a release, once
 #   release.yml has published it, or when the user says so, and never because a merge changed
 #   them. The website branch holds them as they were last published.
-# - What a host downloads, which is published with each merge that changes it, beside the
-#   pages as they were last published: host.sh, which the app's command for an SSH host runs;
-#   the host server that it downloads, host-server.tar.gz, packed from app/host/ as it was for
-#   the latest image of the container, with that image's version, so a container and an SSH
-#   host have one version between them, and which the server on either downloads too, to update
-#   itself; and host-server.json, which says that version, for the app to tell whether a host
-#   has an update.
+# - What a host downloads, all of it as it was for the latest image of the container, so a
+#   merge that changes it doesn't publish it either: it goes out once host-image.yml has
+#   published the next image, with a version or when the user asks for one (see "Versions" in
+#   app/host/CLAUDE.md), beside the pages as they were last published. That's host.sh, which
+#   the app's command for an SSH host runs; the host server that it downloads,
+#   host-server.tar.gz, packed from app/host/ with that image's version, so a container and
+#   an SSH host have one version between them, and which the server on either downloads too,
+#   to update itself; and host-server.json, which says that version, for the app to tell
+#   whether a host has an update.
 #
 # Once it has deployed, it tells the search engines that take part in IndexNow, Bing among
 # them, which pages changed (see "IndexNow" in site/CLAUDE.md). The notes, the images'
@@ -22,17 +24,12 @@
 name: website
 
 on:
-  # Each merge that changes host.sh, but not one that changes only the pages. One that changes
-  # the host server publishes an image first, and host-image.yml then starts this, by hand.
-  push:
-    branches: [main]
-    paths: ['site/host.sh']
   pull_request:
     paths: ['site/**', 'app/host/**', '!app/host/**/*.md', '!app/host/toolbox/**', '.github/workflows/website.yml']
-  # And by hand, from its Actions page or with gh workflow run website.yml. That publishes
-  # only what a host downloads, as host-image.yml has it do once it has published an image,
-  # unless it's asked for the pages too, with -f pages=true, as release.yml asks once it has
-  # published a release.
+  # It publishes only when it's started by hand, from its Actions page or with gh workflow run
+  # website.yml: what a host downloads, as host-image.yml has it do once it has published an
+  # image, and the pages too if it's asked for them, with -f pages=true, as release.yml asks
+  # once it has published a release.
   workflow_dispatch:
     inputs:
       pages:
@@ -49,8 +46,10 @@ env:
   INDEXNOW_KEY: 07c00101ca9f0cc8f395dce058b0fa96
 
 jobs:
-  # Sets an SSH host up with this host.sh and host server, on each distribution the check has
-  # (see "Checking a change" in app/host/CLAUDE.md), so what doesn't work isn't published.
+  # Sets an SSH host up with this commit's host.sh and host server, on each distribution the
+  # check has (see "Checking a change" in app/host/CLAUDE.md), so what doesn't work doesn't
+  # merge, and isn't published. A deploy publishes those of the latest image's commit, which
+  # main, where its run is, can be ahead of.
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -90,7 +89,7 @@ jobs:
 
       # The pages' own files, without the notes (*.md), the images' provenance and the release
       # notes' summaries (*.json), the script that fills the release notes in, or host.sh,
-      # which each deploy takes from main.
+      # which each deploy takes from the latest image's commit.
       - name: Gather the pages
         run: |
           cp -r site _site
@@ -119,9 +118,10 @@ jobs:
             commit --quiet --message "Publish the website's pages as of $GITHUB_SHA"
           git push --quiet --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" website
 
-  # Deploys the pages in the website branch, and beside them what a host downloads, as it is
-  # now. It runs whether or not the pages job did, but not for a pull request's run, which
-  # GitHub gives main's ref when the pull request merged before the run began.
+  # Deploys the pages in the website branch, and beside them what a host downloads, as it was
+  # for the latest image. It runs whether or not the pages job did, but not for a pull
+  # request's run, which GitHub gives main's ref when the pull request merged before the run
+  # began.
   deploy:
     needs: [check, pages]
     if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
@@ -147,15 +147,13 @@ jobs:
       - uses: actions/checkout@v7
 
       # The pages as they were last published, which site/ can be ahead of, and beside them
-      # host.sh, and the key file that IndexNow checks a submission against, which holds the
-      # key alone.
+      # the key file that IndexNow checks a submission against, which holds the key alone.
       - name: Gather the site
         shell: bash
         run: |
           git fetch --depth=1 origin website
           mkdir _site
           git archive FETCH_HEAD | tar -x -C _site
-          cp site/host.sh _site/
           printf '%s' "$INDEXNOW_KEY" > "_site/$INDEXNOW_KEY.txt"
 
       # The latest image's version, which its environment holds (HOST_SERVER_VERSION), or
@@ -187,18 +185,21 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
 
-      # The host server as it was for that image, with its version, and what the app reads:
-      # the version, and the protocol it speaks (Protocol.VERSION in app/host/src/protocol.ts),
-      # as an app that speaks another can't use it. An image built before app/host/ was moved
-      # there from host/ has it in host/, and pack.sh is wherever that image's source has it, as
-      # it was in packaging/ssh-host/ until the server could update itself.
-      - name: Pack the host server
+      # What a host downloads, from that image's commit, not from main, which can have changes
+      # that no release has published yet: host.sh; the host server, with the image's version;
+      # and what the app reads, that version and the protocol the server speaks
+      # (Protocol.VERSION in app/host/src/protocol.ts), as an app that speaks another can't use
+      # it. An image built before app/host/ was moved there from host/ has it in host/, and
+      # pack.sh is wherever that image's source has it, as it was in packaging/ssh-host/ until
+      # the server could update itself.
+      - name: Gather what a host downloads
         env:
           VERSION: ${{ steps.image.outputs.version }}
           REVISION: ${{ steps.image.outputs.revision }}
         run: |
           git fetch --depth=1 origin "$REVISION"
           git worktree add "$RUNNER_TEMP/image-source" FETCH_HEAD
+          cp "$RUNNER_TEMP/image-source/site/host.sh" _site/
           host="$RUNNER_TEMP/image-source/app/host"
           [ -d "$host" ] || host="$RUNNER_TEMP/image-source/host"
           sh "$(find "$host/packaging" -name pack.sh)" _site/host-server.tar.gz "$VERSION"

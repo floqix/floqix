@@ -61,7 +61,7 @@ Make a version only when the user says to: never on your own, not after a merge,
 
 Before you push the tag, merge a summary of the version into `site/releases/summaries.json`: one or two sentences, starting "Floqix v1.9.0", that say what someone using the app gets, in the words they'd search with, from the pull requests labelled `new`, `improved` and `fixed` since the version before. As the user asked, write it and merge it without asking them to check it, as they review it once the version is out. The release on GitHub and the website's release notes both start with it (see "Release notes" in `site/CLAUDE.md`).
 
-A release of the container image, the host's, is not a version: it publishes the image alone, with no tag and no release of the app. When the user asks for one, start it as "Versions" in `app/host/CLAUDE.md` says.
+A release of the container image, the host's, is not a version: it publishes the image, and the host server for SSH hosts with it, but makes no tag, and the app gets no release. Start one only when the user asks for it, as "Versions" in `app/host/CLAUDE.md` says.
 
 ## Scope
 
