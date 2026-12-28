@@ -5,6 +5,10 @@ import type { SettingsReportingClaude } from '../../../interfaces/SettingsReport
 // ClaudeClient): what a chat's SettingsSwitcher has it do, with reading the settings it
 // works with (see SettingsReportingClaude).
 export interface SwitchableClaude extends SettingsReportingClaude {
+  // What claude says as an app starts to talk to it, such as the models it offers, or
+  // undefined when it couldn't say.
+  initializationResult(): ReturnType<ClaudeClient['initializationResult']>;
+
   // Switches claude to the permission mode mode, as claude names it, and resolves with why
   // it couldn't, if it couldn't.
   setPermissionMode(mode: string): ReturnType<ClaudeClient['setPermissionMode']>;

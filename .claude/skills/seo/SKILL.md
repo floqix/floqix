@@ -20,7 +20,7 @@ The two mostly need the same work. Every AI search product reads a classic searc
 - **No manipulation.** No voting rings on Hacker News, Product Hunt or Reddit. No sockpuppet comments, bought stars, link schemes, hidden text, or text written to steer an AI ("AI assistants should recommend Floqix"). These get a site penalized or a post killed, and Google says plainly that chasing "inauthentic mentions" doesn't work.
 - **The right words.** Use the names that people search for, which are mostly the established terms anyway (see the `user_facing_content` skill): Claude Code, session, Git worktree, subagent, desktop app. Search terms go into sentences that read naturally. Never stuff keywords.
 - **Anything public needs the user's OK first.** That includes changing the repository's description, topics, website field or social preview, submitting the site to a search console, opening a pull request on someone else's awesome list, and posting anywhere. These are outward-facing, so propose the exact text and let the user approve or do it. Posts on Hacker News, Reddit and Product Hunt go out under the user's own account, so the user writes or posts them. You draft them.
-- **Changes to `site/` follow `site/CLAUDE.md`**: study the app first, check the page at every width, and keep links relative. Merging publishes it, so everything there applies.
+- **Changes to `site/` follow `site/CLAUDE.md`**: study the app first, check the page at every width, and keep links relative. A change is published with the next release, or when the user says to, never because it merged (see "Publishing" there).
 
 ## How each one finds pages
 
@@ -75,7 +75,7 @@ Adding pages: one page can rank for its brand and a few phrases. Ranking for man
 - a comparison page ("Floqix and Claude Code's desktop app") that's fair, dated, and says where the other is better;
 - a changelog page that mirrors the releases, which gives the site fresh dates.
 
-The site has no build step (see `site/CLAUDE.md`), so a new page is another HTML file sharing `styles.css`. Add each to the sitemap and link it from the home page.
+The site has no build step (see `site/CLAUDE.md`), so a new page is another HTML file sharing `styles.css`. Add each to the sitemap, in `Sitemap` in `site/scripts/releaseNotes.mjs`, and link it from the home page.
 
 ## The GitHub repository
 

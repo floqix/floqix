@@ -135,7 +135,7 @@ export class AppProcess {
   private static mockClaude(folders: AppFolders, options: AppOptions) {
     if (options.summingClaude) return ['--mock-claude'];
     if (!options.claude) return [];
-    const script = { turns: options.claude, outputs: options.outputs ?? {} };
+    const script = { turns: options.claude, outputs: options.outputs ?? {}, ...(options.models ? { models: options.models } : {}) };
     return [`--mock-claude=${folders.write(['claude-turns.json'], JSON.stringify(script))}`];
   }
 
