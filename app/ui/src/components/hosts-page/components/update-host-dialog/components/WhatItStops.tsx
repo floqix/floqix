@@ -13,20 +13,26 @@ interface WhatItStopsProps {
 export function WhatItStops({ listing, recreates }: WhatItStopsProps) {
   const { name, sessions } = listing;
   const working = sessions.filter((session) => session.working).length;
+  const hasBackgroundWork = sessions.some((session) => session.hasBackgroundWork);
   const how = recreates ? 'recreates the container' : 'restarts the host server';
-  const stops =
-    working > 0
-      ? `Claude is working in ${working} ${working === 1 ? 'session' : 'sessions'} on ${name}. Updating ${how}, which stops ${working === 1 ? 'it' : 'them'}, so you may want to wait until Claude is done.`
-      : sessions.some((session) => session.hasBackgroundWork)
-        ? `A command or subagent that Claude started is still running in the background on ${name}. Updating ${how}, which stops it.`
-        : undefined;
 
   return (
     <div className="flex flex-col gap-2">
-      {stops && (
+      {(working > 0 || hasBackgroundWork) && (
         <p className="flex items-start gap-2 rounded-lg border border-border bg-card px-3 py-2 text-control text-foreground">
           <DangerTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-caution" />
-          <span>{stops}</span>
+          <span>
+            {working > 0 ? (
+              <>
+                Claude is working in {working} {working === 1 ? 'session' : 'sessions'} on {name}. Updating {how}, which stops {working === 1 ? 'it' : 'them'}, so
+                you may want to wait until Claude is done.
+              </>
+            ) : (
+              <>
+                A command or subagent that Claude started is still running in the background on {name}. Updating {how}, which stops it.
+              </>
+            )}
+          </span>
         </p>
       )}
       <p className="text-small text-muted-foreground">
