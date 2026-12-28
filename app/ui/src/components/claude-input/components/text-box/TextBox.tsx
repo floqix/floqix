@@ -27,6 +27,7 @@ import { EditingQueuedMessage } from './components/EditingQueuedMessage';
 import { EffortPicker } from './components/effort-picker/EffortPicker';
 import { MicButton } from './components/MicButton';
 import { ModelPicker } from './components/model-picker/ModelPicker';
+import { ClaudeModels } from './services/claudeModels';
 import { PermissionModePicker } from './components/permission-mode-picker/PermissionModePicker';
 import { PermissionPrompt } from './components/permission-prompt/PermissionPrompt';
 import { QueuedMessages } from './components/queued-messages/QueuedMessages';
@@ -115,9 +116,14 @@ const DICTATION_HINTS: DictationPhaseChoices<string> = {
 // their state (agents), through onOpenAgentMap (see AgentsPill), and once it has run a
 // command in the background, the button that opens the dialog that lists those, with how
 // many run and their state (commands), through onOpenCommands (see CommandsPill), then
-// the pickers of the model Claude works with and its effort level (see ModelPicker and
-// EffortPicker), and then a warning while Claude Code warns of one of your plan's
-// limits, which opens Settings' Usage tab (onOpenUsage; see UsageLimitIndicator).
+// the pickers of the model Claude works with and its effort level, as the chat's claude
+// says it works with them, in the session's folder, on its host (host), or the local
+// machine when it's left out (see ModelPicker, EffortPicker and ClaudeModels), which for a
+// fork in a worktree of its own start as in the folder it was forked from (forkedFrom), and
+// then a warning while Claude Code warns of one of your plan's limits, which opens
+// Settings' Usage tab (onOpenUsage; see UsageLimitIndicator). When one of claude's own
+// commands, such as /effort max, switches the chat's claude to another model or effort
+// level, the box takes it for the chat's later messages (see TextBoxContents).
 //
 // The microphone beside the send button starts dictation (see MicButton), which the chat
 // keeps: while you dictate, a bar with the waveform of your voice takes the row's place
@@ -159,6 +165,7 @@ const DICTATION_HINTS: DictationPhaseChoices<string> = {
 interface TextBoxProps {
   tabId: number;
   folder?: string;
+  forkedFrom?: string;
   host?: Host;
   skills: string[];
   placeholder: string;
@@ -201,6 +208,7 @@ interface TextBoxProps {
 export function TextBox({
   tabId,
   folder,
+  forkedFrom,
   host,
   skills,
   placeholder,
@@ -259,6 +267,7 @@ export function TextBox({
   const files = contents.files();
   const permissionMode = contents.permissionMode();
   const pick = contents.pick();
+  const models = ClaudeModels.useChatModels(tabId, { folder, hostId: host?.id, forkedFrom }, unavailable === undefined, pick, contents.takeSwitch);
   const [dragging, setDragging] = useState(false);
   // Whether Ctrl/Cmd is held down in the box, which makes the button steer.
   const [modifierHeld, setModifierHeld] = useState(false);
@@ -588,8 +597,8 @@ export function TextBox({
             <ContextMeter context={context} />
             <AgentsPill agents={agents} onOpen={onOpenAgentMap} />
             <CommandsPill commands={commands} onOpen={onOpenCommands} />
-            <ModelPicker model={pick.model ?? undefined} onChange={contents.setModel} />
-            <EffortPicker model={pick.model ?? undefined} effort={pick.effort ?? undefined} onChange={contents.setEffort} />
+            <ModelPicker models={models} onChange={contents.setModel} />
+            <EffortPicker models={models} onChange={contents.setEffort} />
             <UsageLimitIndicator onOpenUsage={onOpenUsage} />
           </div>
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-1.5 gap-y-1">

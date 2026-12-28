@@ -13,13 +13,13 @@ They take ports, change `/etc/hosts`, create and remove containers and networks,
 
 ## What's real, and what's a mock
 
-- **The app** is the one that `npm run build` built, with its window shown, on a virtual display, as a hidden one opens no links. It finds the runner's own programs, such as ssh, but on a PATH of the test's (`LocalPrograms`), so that a test can uninstall one.
+- **The app** is the one that `npm run build` built, with its window shown, on a virtual display, as a hidden one opens no links. Its page takes the window to have the focus, whichever window has it, as a menu closes once its window loses the focus, and the apps of the tests that run side by side take it from each other. It finds the runner's own programs, such as ssh, but on a PATH of the test's (`LocalPrograms`), so that a test can uninstall one.
 - **A host** is a Linux host with systemd, OpenSSH's server and a user, `dev`, who may use `sudo` (`TestHost`): a container in the runner's Docker, on a network of the test's own, which for the app's container has a Docker of its own inside. The test does there what you do: it logs in over SSH and runs the command that it copied from the app, in a terminal.
 - **What the command downloads**, and the host server as it updates itself, is this checkout's own, as a merge would publish it: `site/host.sh`, the host server's archive, and the container's image. The last two are there in two versions, which differ in their number alone (`HostServerVersions`), so that a test can have a newer one come out (`TestBed.publishNewer`).
 - **Claude Code** is the one that Anthropic publishes, unchanged, installed with Anthropic's own installer.
 - **The browser** is the runner's Google Chrome, without a window, which goes to the links that the app opens.
 - **The internet** is `MockInternet`, which answers the hosts' DNS and HTTPS requests, with a certificate that they trust. It leaves them to the real sites but for these: `floqix.com` and `ghcr.io`, which publish what the command downloads; Anthropic's, which are the mock Claude server; `downloads.claude.ai` and `nodejs.org`, which it mirrors, so that each runner downloads a file from them once; and any that a test breaks down. The app's own few requests don't come to it, but to the mocks of all the end-to-end tests (`lib/mocks.cts` in the folder above), such as the one for the latest version of the host server, which `TestBed` has them answer as `MockInternet` would.
-- **Claude's server** is a mock (`MockClaudeServer`), as the user suggested, with an account of its own to sign in to, so no test needs a real one. It answers by Anthropic's own hostnames, so claude signs in and works as it does with the real one, and its model repeats each message it gets, which shows that it went all the way there and back. A test can have it use tools first, such as to write a file (`ModelReplies.useTools`).
+- **Claude's server** is a mock (`MockClaudeServer`), as the user suggested, with an account of its own to sign in to, so no test needs a real one. It answers by Anthropic's own hostnames, so claude signs in and works as it does with the real one, and its model repeats each message it gets, which shows that it went all the way there and back. A test can have it use tools first, such as to write a file (`ModelReplies.useTools`), and can read which model and effort level claude asked for with a message (`MockClaudeServer.requests`).
 
 What they can't show is a real boot, SELinux, any distribution but Ubuntu (`npm run check:ssh-host` in `app/host/` has Fedora too), a cloud's own network, and a local machine that runs Windows or macOS.
 
@@ -37,6 +37,7 @@ Each file is about one step, from the address you enter to a session that Claude
 - `claude-install.test.ts`: installing Claude Code.
 - `claude-sign-in.test.ts`: signing Claude in.
 - `sessions.test.ts`: a session on a host that goes wrong while Claude works there, or before your next message.
+- `model-and-effort.test.ts`: the model and effort level that a chat's pickers show, which have to be those that claude there asks its server for: as Claude Code's settings on the host give them, once you've picked others or typed /model and /effort, for a message queued behind /effort too, and once the settings have changed while the app was closed.
 - `changes.test.ts`: a change that Claude asks to make to a file there, which the chat compares with the file before you allow it.
 - `host-server-update.test.ts`: updating the host server on a host from the app's Hosts page.
 

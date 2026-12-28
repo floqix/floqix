@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts): the page that a chat is in, as the bridge
 // reaches it.
 import type { WebContents } from 'electron';
-import type { ClaudeSettings, RunEvent, SlashCommand } from '../../../../lib/bridge.ts';
+import type { RunEvent, SettingsInUse, SlashCommand } from '../../../../lib/bridge.ts';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { ChatPage } from './chatPage.main.ts';
 
@@ -22,7 +22,7 @@ export class RealChatPage extends ChatPage {
     Bridge.send(this.contents, 'claude:slash-commands', this.tabId, commands);
   }
 
-  tellSettings(settings: ClaudeSettings) {
-    Bridge.send(this.contents, 'claude:settings', settings);
+  tellSettings(inUse?: SettingsInUse) {
+    Bridge.send(this.contents, 'claude:settings', this.tabId, inUse);
   }
 }
