@@ -94,6 +94,17 @@ test('an error blocks a task that Claude was working on, or waited on you for', 
   assert.deepEqual(moved, ['doing → blocked', 'input → blocked']);
 });
 
+test('a task that an error had blocked is in progress again once Claude goes on', () => {
+  // Given
+  const event = TaskProgress.WORKING_AGAIN;
+
+  // When
+  const moved = moves(event);
+
+  // Then
+  assert.deepEqual(moved, ['blocked → doing', 'input → doing']);
+});
+
 test('only the tasks of the sessions it happened in move', () => {
   // Given
   const doing = (id: number): Task => ({ ...TASKS[0], id, status: 'doing' });

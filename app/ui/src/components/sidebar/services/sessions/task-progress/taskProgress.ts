@@ -6,6 +6,7 @@ import { MessageSentEvent } from './messageSentEvent.ts';
 import { PickedUpEvent } from './pickedUpEvent.ts';
 import { StoppedWaitingEvent } from './stoppedWaitingEvent.ts';
 import type { TaskEvent } from './taskEvent.ts';
+import { WorkingAgainEvent } from './workingAgainEvent.ts';
 import { WorkingEvent } from './workingEvent.ts';
 
 // How a task's status follows the session that works on it, so the Tasks page tells you
@@ -22,12 +23,14 @@ export class TaskProgress {
   // What happens in a session: Claude is asked to pick the task up; you stop the session
   // while it waits its turn to be asked (see ConcurrencyLimit); you send it a message, or
   // one goes again once Claude is signed in on its host; it's at work, as once you've
-  // answered what it asked, or as it goes on by itself; it waits on you to allow something
-  // or to answer its questions; it's done, and waits for you; or its work ended in an error.
+  // answered what it asked, or as it goes on by itself, or at work again after an error had
+  // stopped it; it waits on you to allow something or to answer its questions; it's done,
+  // and waits for you; or its work ended in an error.
   static readonly PICKED_UP: TaskEvent = new PickedUpEvent();
   static readonly STOPPED_WAITING: TaskEvent = new StoppedWaitingEvent();
   static readonly MESSAGE_SENT: TaskEvent = new MessageSentEvent();
   static readonly WORKING: TaskEvent = new WorkingEvent();
+  static readonly WORKING_AGAIN: TaskEvent = new WorkingAgainEvent();
   static readonly ASKING: TaskEvent = new AskingEvent();
   static readonly DONE: TaskEvent = new DoneEvent();
   static readonly FAILED: TaskEvent = new FailedEvent();

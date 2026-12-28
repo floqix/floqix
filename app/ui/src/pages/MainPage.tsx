@@ -109,6 +109,7 @@ export function MainPage({ saved }: MainPageProps) {
           onTabMessage={sessions.updateAfterMessage}
           onRenameTab={sessions.renameTab}
           onTabWorkingChange={sessions.updateWorking}
+          onTabBackgroundWorkChange={sessions.updateBackgroundWork}
           onTabFailedChange={sessions.updateFailed}
           onTabDone={sessions.notifyTabDone}
           onTabPermission={sessions.notifyTabPermission}

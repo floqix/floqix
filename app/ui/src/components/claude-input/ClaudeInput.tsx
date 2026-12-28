@@ -157,12 +157,15 @@ const SETTLE: Transition = { duration: 0.5, ease: [0.22, 1, 0.36, 1] }; // ease-
 // onDone below has it (false, when its answer came), so the sidebar can show it: an
 // answer with a queued message to go next leaves Claude at work, and so, as the user
 // asked, do commands and subagents that work on in the background of an answer, until
-// they've ended and Claude has answered what came of them.
-// onFailedChange(failed) says whether Claude's latest answer was an error, or a note
-// that none came, as the chat opens and whenever that changes; the next message you
+// they've ended and Claude has answered what came of them. An answer that's an error
+// doesn't, whatever works on, as the user asked too, so the sidebar shows the error at
+// once. onBackgroundWorkChange(hasBackgroundWork) says whether something works on in the
+// background of Claude's latest answer, an error or not, so the app can warn you before it
+// stops it. onFailedChange(failed) says whether Claude's latest answer was an error, or a
+// note that none came, as the chat opens and whenever that changes; the next message you
 // send clears it. onDone(failed) says when Claude is done and waits for you: its answer
-// came, or what went wrong (failed), no queued message goes next, and nothing works on
-// in the background.
+// came, or what went wrong (failed), no queued message goes next, and nothing works on in
+// the background of an answer that isn't an error.
 //
 // The chat is the one of the tab with the ID tabId. It starts from the conversation saved
 // when the app last closed (restored: { messages, sessionId, context, skills,
@@ -246,6 +249,7 @@ interface ClaudeInputProps {
   onMessage?: (text: string) => void;
   onRename?: (title: string) => void;
   onWorkingChange?: (working: boolean, at: number) => void;
+  onBackgroundWorkChange?: (hasBackgroundWork: boolean) => void;
   onFailedChange?: (failed: boolean) => void;
   onDone?: (failed: boolean) => void;
   onPermission?: (request: PermissionRequest) => void;
@@ -275,6 +279,7 @@ export function ClaudeInput({
   onMessage,
   onRename,
   onWorkingChange,
+  onBackgroundWorkChange,
   onFailedChange,
   onDone,
   onPermission,
@@ -515,10 +520,17 @@ export function ClaudeInput({
     if (caughtUp) onAskingChange?.(asking);
   }, [asking, caughtUp]);
 
-  // Whether the session is at work, as the sidebar shows it: Claude works on a run, or the
-  // tab's claude has other work under way, such as a command or subagent that works on in
-  // the background of an answer, as the user asked (see claudeBusy).
-  const busy = working || claudeBusy;
+  // Whether a command or subagent works on in the background of Claude's latest answer, said
+  // as asking is.
+  const hasBackgroundWork = claudeBusy && !working;
+  useLayoutEffect(() => {
+    if (caughtUp) onBackgroundWorkChange?.(hasBackgroundWork);
+  }, [hasBackgroundWork, caughtUp]);
+
+  // Whether anything is under way in the session: Claude works on a run, or something works
+  // on in the background, which the sidebar shows as the session at work too, as the user
+  // asked, unless Claude's latest answer is an error (see WorkReport).
+  const busy = working || hasBackgroundWork;
   // Whether the session is at work, as the conversation is saved with it, so the app knows
   // it was closed on that work when it reopens, as the user asked of a session cut off
   // for a reason you didn't mean (see RestoredChats.opened): busy, once the chat has taken
@@ -526,11 +538,11 @@ export function ClaudeInput({
   // over while Claude works doesn't save itself as idle meanwhile.
   const atWork = caughtUp ? busy : opening?.atWork === true;
   // Tells the sidebar when the session starts working by itself, when it stops, and when
-  // Claude is done: once its answer has come and nothing is at work, unless the next
-  // queued message, or the one that asks Claude to pick up a task, goes now (see below),
-  // which keeps the session at work (see WorkReport). A chat that starts over tells it at
-  // once that its session was at work (atWork), before any chat asks whether its own may
-  // run, so the project's limit counts it.
+  // Claude is done: once its answer has come and nothing is at work, or once the answer that
+  // came is an error, unless the next queued message, or the one that asks Claude to pick up
+  // a task, goes now (see below), which keeps the session at work (see WorkReport). A chat
+  // that starts over tells it at once that its session was at work (atWork), before any chat
+  // asks whether its own may run, so the project's limit counts it.
   const workReport = WorkReport.useWorkReport({ busy: atWork, working, nextGoes: nextGoes || taskGoes, failed, messages }, onWorkingChange, onDone);
 
   // Shows the prompt, with when it was sent and the files attached to it, and asks claude

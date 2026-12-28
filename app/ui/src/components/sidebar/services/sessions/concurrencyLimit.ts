@@ -6,7 +6,9 @@ import type { PositionInLine } from '../../../../lib/interfaces/PositionInLine.t
 // sidebar's order), may run now, and which wait their turn in line.
 //
 // - Only a session that runs counts. One that's done, ran into a problem, or waits on you
-//   to allow something or to answer its questions, makes room for the next in line.
+//   to allow something or to answer its questions, makes room for the next in line. One
+//   whose command or subagent works on in the background still runs, unless Claude ran into
+//   a problem there.
 // - A session goes on when you send it a message or answer it, unless that would take the
 //   project past its limit: then it waits its turn.
 // - The line is first come, first served, but one you've answered goes ahead of those with

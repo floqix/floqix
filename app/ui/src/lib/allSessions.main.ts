@@ -37,8 +37,8 @@ export class AllSessions {
   // answer waits on you no more (see WaitInLine).
   all(): Tab[] {
     return (this.savedTabs()?.tabs ?? []).map((tab) => {
-      const { working, asking } = this.activityOf(tab.id);
-      return { ...tab, working, asking: asking && !tab.waiting?.answered };
+      const { working, hasBackgroundWork, asking } = this.activityOf(tab.id);
+      return { ...tab, working, hasBackgroundWork, asking: asking && !tab.waiting?.answered };
     });
   }
 

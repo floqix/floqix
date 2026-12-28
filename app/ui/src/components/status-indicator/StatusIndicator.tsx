@@ -17,22 +17,24 @@ const POP = 'animate-in fade-in-0 zoom-in-60 duration-200 ease-[cubic-bezier(0.2
 // the sidebar, and in the button that opens it from its task's row on the Tasks page (see
 // OpenSessionButton).
 //
-// While Claude works (working), Myna's spinner in the light theme's working blue (working),
-// turning once a second (see LoopAnimation.useSpin), and holding still under reduced
-// motion. While it waits on you to allow or deny something before it goes on (asking),
-// Myna's question mark in a circle takes the spinner's place, in a darker amber than the
-// light theme's (needs-input); a question isn't an error, so it never takes the red. While
-// the session waits its turn to run, as its project runs as many as it may (waiting; see
+// While Claude works, or something it started works on in the background of its answer
+// (working), Myna's spinner in the light theme's working blue (working), turning once a
+// second (see LoopAnimation.useSpin), and holding still under reduced motion. While it
+// waits on you to allow or deny something before it goes on (asking), Myna's question mark
+// in a circle takes the spinner's place, in a darker amber than the light theme's
+// (needs-input); a question isn't an error, so it never takes the red. While the session
+// waits its turn to run, as its project runs as many as it may (waiting; see
 // ConcurrencyLimit), lucide's hourglass, as Myna has none, at the same weight, in the
 // sidebar's grey (muted-foreground), as nothing in it needs you; given where the session is
-// in line (positionInLine), pointing at it says so (WaitingTooltip). Once it's done, while
-// its latest answer is an error (failed), Myna's alert circle in the light theme's red
-// (destructive), whether you've opened the session or not: as the user asked, the alert
-// doesn't say that something is unread but that the session stopped on an error, so it
-// stays until Claude works again. Otherwise, while an answer you haven't opened waits in
-// the session (unread), Myna's check in a circle in the light theme's success green
-// (success); and when there's nothing new in it, its answer read or none yet (read), a 6px
-// dot in the sidebar's grey at 60% (status-quiet).
+// in line (positionInLine), pointing at it says so (WaitingTooltip). Once Claude has
+// stopped, while its latest answer is an error (failed), Myna's alert circle in the light
+// theme's red (destructive), whether you've opened the session or not, and whatever works
+// on in the background: as the user asked, the alert doesn't say that something is unread
+// but that the session stopped on an error, so it stays until Claude works again.
+// Otherwise, while an answer you haven't opened waits in the session (unread), Myna's check
+// in a circle in the light theme's success green (success); and when there's nothing new in
+// it, its answer read or none yet (read), a 6px dot in the sidebar's grey at 60%
+// (status-quiet).
 //
 // The check and the dot are the user's pick in a design review, so that a finished session
 // isn't taken for a working one: at this size the spinner's eight spokes read as a ring,

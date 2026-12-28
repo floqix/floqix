@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AllSessions } from './allSessions.main.ts';
 import { MockSavedTabs } from './mockSavedTabs.main.ts';
+import { SessionStates } from './session-state/sessionStates.ts';
 
 test('each session says what Claude is doing in it now, which the app saves nowhere', () => {
   // Given
@@ -20,6 +21,19 @@ test('each session says what Claude is doing in it now, which the app saves nowh
     { id: MockSavedTabs.ON_NO_TASK, working: false, asking: false },
     { id: MockSavedTabs.ON_TASK, working: true, asking: true },
   ]);
+});
+
+test('a session with work in the background is at work, but for one that stopped on an error', () => {
+  // Given
+  const saved = new MockSavedTabs();
+  saved.addSession({ id: 4, title: 'Stopped on an error', failed: true });
+  saved.withBackgroundWork = [MockSavedTabs.ON_TASK, 4];
+
+  // When
+  const states = saved.allSessions().all().map(SessionStates.of);
+
+  // Then
+  assert.deepEqual(states, [SessionStates.READ, SessionStates.WORKING, SessionStates.FAILED]);
 });
 
 test('a session that waits its turn with your answer waits on you no more', () => {

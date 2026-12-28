@@ -71,12 +71,12 @@ export class SessionStore {
   // ID of the tab selected (selectedId), the IDs the next new tab, project, host and task
   // get (nextId, nextProjectId, nextHostId, nextTaskId), the task you're writing
   // (taskDraft), and which projects' sessions you've let read those in another
-  // (projectAccess). Whether Claude is working in a tab, or asking you to allow something,
-  // isn't saved: none is when the app opens. Nor is when Claude last started on a tab's
-  // task, which its row lights up for at that moment alone. That a tab's session waits its
-  // turn to run is saved, as it waits again then.
+  // (projectAccess). Whether Claude is working in a tab, has work in the background there, or
+  // is asking you to allow something, isn't saved: none is when the app opens. Nor is when
+  // Claude last started on a tab's task, which its row lights up for at that moment alone.
+  // That a tab's session waits its turn to run is saved, as it waits again then.
   saveTabs({ tabs, ...rest }: OpenTabs) {
-    const kept = tabs.map(({ working: _working, asking: _asking, taskStartedAt: _taskStartedAt, ...tab }) => tab);
+    const kept = tabs.map(({ working: _working, hasBackgroundWork: _hasBackgroundWork, asking: _asking, taskStartedAt: _taskStartedAt, ...tab }) => tab);
     window.sessions.saveTabs({ tabs: kept, ...rest }, this.lastTaken).catch(SessionStore.reportFailure);
   }
 

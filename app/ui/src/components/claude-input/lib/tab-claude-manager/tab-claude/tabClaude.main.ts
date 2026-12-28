@@ -381,7 +381,8 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // of, which it starts a turn for at once (see BackgroundTaskTracker). The page counts the
   // tab as at work until none is left (see 'busy' in RunEvent), so, as the user asked, a
   // tab isn't done while anything works on in the background, nor done and then at work
-  // again as Claude starts on what came of it.
+  // again as Claude starts on what came of it. Only an error shows at once, whatever works
+  // on (see WorkReport).
   busy() {
     return this.current !== undefined || this.catchingUp !== undefined || this.backgroundTasks.running() || this.steps.anyInBackground() || this.backgroundTasks.pending();
   }
