@@ -19,6 +19,15 @@ const DIALOG = { selector: '[role="dialog"]' };
 // The dialog on top, such as a card over the dialog that opened it.
 const TOP_DIALOG = { selector: '[role="dialog"]', nth: -1 };
 
+// The step that starts the dev server, in the conversation: the session's row in the sidebar has
+// its words too, as the session is named after the message sent.
+const STEP = { selector: 'button', pattern: /^Start the dev server/, within: { selector: '[role="log"][aria-label="Conversation"]' } };
+
+// The commands pill under the text box, which counts the commands running, and the line under a
+// command's step once it has exited with code 1.
+const COMMANDS_PILL = { selector: 'button', pattern: /^\d+ commands? · / };
+const EXITED_1 = { selector: 'button', pattern: /^Exited 1 after/ };
+
 // What the dev server has printed, which the app reads through claude as it runs.
 const OUTPUT = { b1: '> garden@1.0.0 dev\n> vite\n\n  VITE v7.1.4  ready in 812 ms\n\n  ➜  Local:   http://localhost:5173/\n' };
 
@@ -39,6 +48,13 @@ function devServer() {
 // That turn, with the server exiting 5.5 seconds after it started, as claude tells Claude.
 function devServerExiting() {
   return devServer().wait(5_000).system('task_notification', { task_id: 'b1', status: 'completed', summary: 'Background command "Start the dev server" completed (exit code 0)' }).lines;
+}
+
+// What the dev server prints when another program has its port, and that turn, with the server
+// exiting with code 1 because of it, half a second after it started.
+const PORT_IN_USE = { b1: '> garden@1.0.0 dev\n> vite --strictPort\n\nError: Port 5173 is already in use\n' };
+function devServerFailing() {
+  return devServer().system('task_notification', { task_id: 'b1', status: 'failed', summary: 'Background command "Start the dev server" failed with exit code 1' }).lines;
 }
 
 // The turn in which Claude starts the server, ending in an error rather than an answer, as
@@ -79,7 +95,7 @@ test('a command running in the background shows the last line it printed, and th
   await app.find({ pattern: /Local:\s+http:\/\/localhost:5173\// });
 
   // Then
-  Screenshots.check({ 'commands-running': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn-steps', name: 'background-command-step-running', of: [{ selector: 'button', pattern: /^Start the dev server/ }, { selector: 'button', pattern: /^Running in the background/ }] }, { component: 'claude-input', name: 'command-indicator-running', of: [{ selector: 'button', pattern: /^Running in the background/ }] }, { component: 'claude-input/components/text-box', name: 'commands-pill-running', of: [{ selector: 'button', pattern: /^1 command · / }] }] }) });
+  Screenshots.check({ 'commands-running': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn-steps', name: 'background-command-step-running', of: [STEP, { selector: 'button', pattern: /^Running in the background/ }] }, { component: 'claude-input', name: 'command-indicator-running', of: [{ selector: 'button', pattern: /^Running in the background/ }] }, { component: 'claude-input/components/text-box', name: 'commands-pill-running', of: [{ selector: 'button', pattern: /^1 command · / }] }] }) });
 });
 
 test('the commands pill opens a dialog that lists the commands Claude ran in the background', { timeout: TIMEOUT }, async (t) => {
@@ -96,6 +112,20 @@ test('the commands pill opens a dialog that lists the commands Claude ran in the
 
   // Then
   Screenshots.check({ 'commands-dialog': await app.screenshot({ crops: [{ component: 'claude-input/components/commands-dialog', name: 'one-exited', of: [DIALOG] }] }) });
+});
+
+test('while a command runs, the dialog counts up how long, and shows the last line it printed', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await running(t);
+
+  // When
+  await app.click(COMMANDS_PILL);
+  // With the two digits that it keeps for the rest of the test, as a mask hides the time, but not
+  // how wide it is, which moves the end of the command's name.
+  await app.find({ ...RUN_TIME, pattern: /^Running · \d\ds$/ });
+
+  // Then
+  Screenshots.check({ 'commands-dialog-running': await app.screenshot({ mask: [RUN_TIME], crops: [{ component: 'claude-input/components/commands-dialog', name: 'one-running', of: [DIALOG] }] }) });
 });
 
 test("a command's row opens its card, with what it has printed", { timeout: TIMEOUT }, async (t) => {
@@ -120,7 +150,26 @@ test('a command that has ended says how, and after how long', { timeout: TIMEOUT
   await app.find({ pattern: /^Exited 0 after \d+s|^Done after \d+s|after \d+s$/ });
 
   // Then
-  Screenshots.check({ 'commands-ended': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn-steps', name: 'background-command-step-exited', of: [{ selector: 'button', pattern: /^Start the dev server/ }, { selector: 'button', pattern: /^Exited 0 after/ }] }, { component: 'claude-input', name: 'command-indicator-done', of: [{ selector: 'button', pattern: /^Exited 0 after/ }] }, { component: 'claude-input/components/text-box', name: 'commands-pill-none-running', of: [{ selector: 'button', pattern: /^0 commands · / }] }] }) });
+  Screenshots.check({ 'commands-ended': await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn-steps', name: 'background-command-step-exited', of: [STEP, { selector: 'button', pattern: /^Exited 0 after/ }] }, { component: 'claude-input', name: 'command-indicator-done', of: [{ selector: 'button', pattern: /^Exited 0 after/ }] }, { component: 'claude-input/components/text-box', name: 'commands-pill-none-running', of: [{ selector: 'button', pattern: /^0 commands · / }] }] }) });
+});
+
+test('a command that failed in the background is red under its step, in the commands pill and in the dialog, and its card says what it printed', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [devServerFailing()], outputs: PORT_IN_USE });
+  await app.send('Start the dev server');
+
+  // When
+  await app.find(EXITED_1);
+  const step = await app.screenshot({ crops: [{ component: 'claude-input/components/message-list/components/turn-steps', name: 'background-command-step-failed', of: [STEP, EXITED_1] }, { component: 'claude-input', name: 'command-indicator-failed', of: [EXITED_1] }, { component: 'claude-input/components/text-box', name: 'commands-pill-failed', of: [COMMANDS_PILL] }] });
+  await app.click(COMMANDS_PILL);
+  await app.find({ name: 'Background commands' });
+  const dialog = await app.screenshot({ crops: [{ component: 'claude-input/components/commands-dialog', name: 'one-failed', of: [DIALOG] }] });
+  await app.click({ name: 'Start the dev server', within: DIALOG });
+  await app.find({ selector: 'pre', pattern: /already in use/ });
+  const card = await app.screenshot({ crops: [{ component: 'claude-input/components/command-card', name: 'failed', of: [TOP_DIALOG] }] });
+
+  // Then
+  Screenshots.check({ 'commands-failed': step, 'commands-failed-dialog': dialog, 'commands-failed-card': card });
 });
 
 test('a turn that ends in an error marks the session failed at once, while its command runs on in the background', { timeout: TIMEOUT }, async (t) => {

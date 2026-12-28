@@ -12,4 +12,5 @@ Settings' In development tab: the features merged before they're finished, each 
 
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
+- `projects-page-off.png`: the features in development, with Projects page turned off, as it is at first.
 - `projects-page-on.png`: the features in development, with Projects page turned on.

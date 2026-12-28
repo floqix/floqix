@@ -130,3 +130,55 @@ test("a task's page has a skill that comes with the app by its full name", () =>
     ['floqix:task'],
   );
 });
+
+test('a command that claude describes for menus too shows that description', () => {
+  // Given
+  const commands = [{ name: 'code-review', description: 'Review the current diff. Use it when asked for a review.', menuDescription: 'Review the current diff', builtin: true }];
+
+  // When
+  const read = SlashCommandReplies.commandsOf(commands);
+
+  // Then
+  assert.equal(read[0].description, 'Review the current diff');
+});
+
+test("the skills are yours, a project's, plugins' and those that come with Claude Code, but not its other commands or MCP servers' prompts", () => {
+  // Given
+  const commands = [
+    { name: 'write-tests', source: 'project' },
+    { name: 'notes:sum-up' },
+    { name: 'compact', builtin: true },
+    { name: 'code-review', builtin: true, menuDescription: 'Review the current diff' },
+    { name: 'deep-research', builtin: true, source: 'workflow' },
+    { name: 'init', builtin: true },
+    { name: 'security-review', builtin: true },
+    { name: 'calendar:schedule (MCP)' },
+  ];
+
+  // When
+  const read = SlashCommandReplies.skillsOf(commands);
+
+  // Then
+  assert.deepEqual(
+    read.map((command) => [command.name, command.kind]),
+    [
+      ['write-tests', 'skill'],
+      ['notes:sum-up', 'plugin'],
+      ['code-review', 'builtin'],
+      ['deep-research', 'builtin'],
+      ['init', 'builtin'],
+      ['security-review', 'builtin'],
+    ],
+  );
+});
+
+test("an answer that isn't as claude gives it has no skills", () => {
+  // Given
+  const answers = [undefined, { name: 'write-tests' }, [null, 'write-tests', { description: 'no name' }, { name: 7 }]];
+
+  // When
+  const read = answers.map(SlashCommandReplies.skillsOf);
+
+  // Then
+  assert.deepEqual(read, [[], [], []]);
+});

@@ -129,12 +129,14 @@ The dialog a Roll back button opens before the chat rolls back (see `components/
 
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
+- `agent-dot-failed.png`: AgentDot: red, once it has failed.
 - `agent-dot-finished.png`: AgentDot: grey, once it has finished.
 - `agent-dot-working.png`: AgentDot: green, while a subagent works.
 - `asking-questions.png`: Claude asking its questions in the conversation, the text box under them for an answer in your own words.
 - `change-beside.png`: a change that Claude waits for your answer on, opened in the side panel beside the conversation (`e2e/screenshots/changes-beside-win32.png`).
 - `change-over-the-chat.png`: a change in the narrowest window, where it takes the chat's place (`e2e/screenshots/changes-narrow-win32.png`).
 - `command-indicator-done.png`: CommandIndicator: grey, once it's done.
+- `command-indicator-failed.png`: CommandIndicator: red, once the command has failed.
 - `command-indicator-running.png`: CommandIndicator: green, while the command runs.
 - `conversation.png`: a chat with a message answered: the message, how long Claude worked, the reply and its buttons, and the text box under them.
 - `diff-edit.png`: Diff: an edit's lines, deleted in red and added in green, under its hunk's header.

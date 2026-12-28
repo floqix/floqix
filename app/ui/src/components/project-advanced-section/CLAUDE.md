@@ -10,3 +10,4 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `collapsed.png`: Advanced collapsed, with no limit set.
 - `collapsed-with-limit.png`: Advanced collapsed, saying the limit set: "Max 2 concurrent sessions".
 - `no-number.png`: At most with no number after Save: the field red and "Enter a number, 1 or more.".
+- `unlimited.png`: Advanced expanded: Concurrent sessions, Unlimited selected, and its note.

@@ -38,10 +38,17 @@ export class Mouse {
     }
   }
 
-  // Drags from where x and y say by x and y of by, in pixels, holding the left button down
+  // Drags from where from says by x and y of by, in pixels, holding the left button down
   // until the end, where beforeDrop, if given, happens before it lets go, such as a key
   // pressed in the middle of a drag.
-  async drag({ x, y }: { x: number; y: number }, by: { x: number; y: number }, beforeDrop?: () => Promise<void>) {
+  async drag(from: { x: number; y: number }, by: { x: number; y: number }, beforeDrop?: () => Promise<void>) {
+    await this.startDrag(from, by);
+    await beforeDrop?.();
+    await this.send('mouseReleased', from.x + by.x, from.y + by.y, { button: Mouse.LEFT, clickCount: 1 });
+  }
+
+  // Starts that drag, and holds the button down at its end.
+  async startDrag({ x, y }: { x: number; y: number }, by: { x: number; y: number }) {
     await this.move(x, y);
     await this.send('mousePressed', x, y, { button: Mouse.LEFT, clickCount: 1 });
     for (const part of Mouse.DRAG_MOVES) {
@@ -50,8 +57,6 @@ export class Mouse {
       await this.send('mouseMoved', x + by.x * part, y + by.y * part, { button: Mouse.LEFT });
       await sleep(Mouse.MOVE_MS);
     }
-    await beforeDrop?.();
-    await this.send('mouseReleased', x + by.x, y + by.y, { button: Mouse.LEFT, clickCount: 1 });
   }
 
   // Drops files, each by its path, at x and y, as when they're dragged there from the

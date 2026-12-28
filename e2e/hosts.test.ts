@@ -30,6 +30,7 @@ import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { HeldEvents } from './lib/heldEvents.ts';
 import type { AppOptions } from './lib/interfaces/AppOptions.ts';
+import type { ChatsByTabId } from './lib/interfaces/ChatsByTabId.ts';
 import { ClaudeCodeDownloaded } from './lib/outside-events/claudeCodeDownloaded.ts';
 import { CommandRan } from './lib/outside-events/commandRan.ts';
 import { Downloaded } from './lib/outside-events/downloaded.ts';
@@ -66,6 +67,8 @@ const SETUP_STEP_SUMMARY = { selector: 'div:has(> button[aria-expanded])' };
 
 const SIDEBAR = { selector: 'nav[aria-label="Sidebar"]' };
 
+const SIDE_PANEL = { selector: 'aside[aria-label="Side panel"]' };
+
 const STEP_LINE = { selector: 'div:has(> span > svg):has(> div > p)' };
 
 const TEXT_BOX = { selector: 'form:has([aria-label="Prompt"])' };
@@ -97,6 +100,11 @@ const INSTALL_PROBLEM = 'curl: (6) Could not resolve host: downloads.claude.ai';
 const RECONNECT_LOCALHOST = { selector: 'td button', name: 'Reconnect localhost' };
 const RECONNECT_BUILD_BOX = { selector: 'td button', name: 'Reconnect build-box' };
 const DONE_BUTTON = { selector: '[role="dialog"] button', name: 'Done' };
+
+// build-box's ⋮, in its row on the Hosts page and on its own page, and Remove host in the menu it
+// opens, where it's an SSH host.
+const BUILD_BOX_MENU = { selector: 'button', name: 'Actions for build-box' };
+const REMOVE_HOST = { selector: '[role="menuitem"]', name: 'Remove host' };
 
 // A mock SSH host whose disk is nearly full, and one whose host server is from before it said
 // what each health check found, by their hostnames (see MockHosts.VARIANTS in
@@ -312,11 +320,11 @@ async function offlineHost(t: TestContext) {
   return app;
 }
 
-// An app started with sessions, on the Hosts page, and what happens outside it, with held
-// held back.
-async function hostsPageWith(t: TestContext, sessions: object, held: OutsideEvent[] = []) {
+// An app started with sessions, and the conversations given (chats), on the Hosts page, and
+// what happens outside it, with held held back.
+async function hostsPageWith(t: TestContext, sessions: object, held: OutsideEvent[] = [], chats: ChatsByTabId = {}) {
   const folders = AppFolders.make(t);
-  folders.sessions(sessions);
+  folders.sessions(sessions, chats);
   const events = new HeldEvents(folders, held);
   const app = await folders.startApp({ args: events.args, claude: [TURN] });
   await openHosts(app);
@@ -391,7 +399,7 @@ test('Hosts, in the sidebar, opens the Hosts page, with the local machine alone'
   await openHosts(app);
 
   // Then
-  Screenshots.check({ 'hosts-page': await app.screenshot({ crops: [{ component: 'hosts-page', name: 'local-machine-alone', of: [HOSTS_HEADER, HOSTS_TABLE] }] }) });
+  Screenshots.check({ 'hosts-page': await app.screenshot({ crops: [{ component: 'hosts-page', name: 'local-machine-alone', of: [HOSTS_HEADER, HOSTS_TABLE] }, { component: 'sidebar', name: 'hosts-row-selected', of: [{ selector: 'nav button', name: 'Hosts' }] }] }) });
 });
 
 test('Add, on the Hosts page, asks which kind of host to add', { timeout: TIMEOUT }, async (t) => {
@@ -698,13 +706,68 @@ test('in the narrowest window, the Hosts page keeps the names and Status, and le
   Screenshots.check({ 'hosts-page-narrow': await app.screenshot({ crops: [{ component: 'hosts-page', name: 'narrowest', of: [HOSTS_HEADER, HOSTS_TABLE] }] }) });
 });
 
+test("in a wide window, the Hosts page counts a host's unread sessions, and those that stopped on an error", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const unread = { unseen: true, answeredAt: App.NOW };
+  const tabs = [
+    { id: 1, title: 'Session 1' },
+    { id: 2, title: 'Session 2', ...unread },
+    { id: 3, title: 'Session 3', ...unread },
+    { id: 4, title: 'Session 4' },
+    { id: 5, title: 'Session 5', projectId: 1 },
+  ];
+  // Session 4 stopped on an error.
+  const chats = { 4: { messages: [{ role: 'user', text: 'Water the beds', at: 1 }, { role: 'error', text: 'API Error: Overloaded' }] } };
+  const { app } = await hostsPageWith(t, { ...LINUX_HOST_NOT_SET_UP_SESSIONS, hosts: LINUX_HOST_SESSIONS.hosts, tabs, nextId: 6 }, [], chats);
+
+  // When
+  await app.resize(1000, 600);
+  await app.find({ selector: 'th', name: 'Sessions' });
+
+  // Then
+  Screenshots.check({ 'hosts-page-sessions': await app.screenshot({ crops: [{ component: 'hosts-page', name: 'sessions-counted', of: [HOSTS_HEADER, HOSTS_TABLE] }] }) });
+});
+
+test('a search that finds no host says so and offers to clear it', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsPageWith(t, LINUX_HOST_SESSIONS);
+  await app.click({ selector: 'button', name: 'Search hosts' });
+  await app.waitForFocus({ selector: 'input', name: 'Search hosts' });
+
+  // When
+  await app.type('staging');
+  await app.find({ name: 'Clear search' });
+
+  // Then
+  Screenshots.check({ 'hosts-page-search-no-match': await app.screenshot({ crops: [{ component: 'hosts-page', name: 'search-no-match', of: [HOSTS_HEADER, HOSTS_TABLE, { name: 'Clear search' }] }] }) });
+});
+
+test("a host's ⋮, on the Hosts page and on its own page, opens a menu that starts a project there or removes the host", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsPageWith(t, LINUX_HOST_SESSIONS);
+
+  // When
+  await app.click(BUILD_BOX_MENU);
+  await app.find(REMOVE_HOST);
+  const table = await app.screenshot({ crops: [{ component: 'hosts-page', name: 'host-actions-menu-open', of: [{ selector: 'tr', pattern: /^build-box/ }, MENU] }] });
+  await app.press('Escape');
+  await app.waitUntilGone(MENU);
+  await openHostPage(app, 'build-box');
+  await app.click(BUILD_BOX_MENU);
+  await app.find(REMOVE_HOST);
+  const page = await app.screenshot({ crops: [{ component: 'hosts-page/components/host-page', name: 'menu-open', of: [{ selector: 'main section button', name: 'Hosts' }, BUILD_BOX_MENU, MENU] }] });
+
+  // Then
+  Screenshots.check({ 'hosts-page-menu': table, 'host-page-menu': page });
+});
+
 test("Remove host, in a host's menu on the Hosts page, asks before it removes it", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsPageWith(t, LINUX_HOST_SESSIONS);
 
   // When
-  await app.click({ selector: 'button', name: 'Actions for build-box' });
-  await app.click({ selector: '[role="menuitem"]', name: 'Remove host' });
+  await app.click(BUILD_BOX_MENU);
+  await app.click(REMOVE_HOST);
   await app.find({ name: 'Remove build-box?' });
 
   // Then
@@ -876,6 +939,18 @@ test('Add a container looks for a remote host as soon as it has its address, and
 
   // Then
   Screenshots.check({ 'hosts-remote-waiting': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'host-setup-steps', name: 'remote-waiting', of: [HOST_SETUP_STEPS] }] }) });
+});
+
+test("Add a container says so when what's typed in can't be a host's address", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await addingContainer(t);
+
+  // When
+  await enterAddress(app, 'build box');
+  await app.find({ name: "build box isn't a valid hostname or IP address." });
+
+  // Then
+  Screenshots.check({ 'hosts-address-wrong': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'host-setup-steps', name: 'address-wrong', of: [HOST_SETUP_STEPS] }] }) });
 });
 
 test('Add a container connects to the container on a remote host by itself, once the command has run there', { timeout: TIMEOUT }, async (t) => {
@@ -1083,6 +1158,19 @@ test("a message in a chat in a container where Claude is signed in gets Claude's
 
   // Then
   Screenshots.check({ 'hosts-chat-reply': await app.screenshot() });
+});
+
+test("the side panel's Performance tab says that it can't measure a session in a container", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await signedInSession(t);
+  await app.click({ name: 'Open side panel' });
+
+  // When
+  await app.click({ name: 'Performance', within: SIDE_PANEL });
+  await app.find({ pattern: /^This session runs on localhost/ });
+
+  // Then
+  Screenshots.check({ 'hosts-performance-tab': await app.screenshot({ crops: [{ component: 'claude-input/components/chat-side-panel/components/chat-performance', name: 'in-a-container', of: [SIDE_PANEL] }] }) });
 });
 
 test('a message in a chat in a container without Claude Code ends in a card that shows it being installed there', { timeout: TIMEOUT }, async (t) => {

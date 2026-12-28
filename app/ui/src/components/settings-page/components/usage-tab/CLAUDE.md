@@ -10,5 +10,6 @@ Settings' Usage tab: how much of your Claude plan is used, as Claude last report
 
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
+- `limit-reached.png`: the 5-hour limit reached, its bar full and red, with when it resets.
 - `limits.png`: each limit claude reported, the weekly one nearing its limit, with the pace warning over them.
 - `no-reading.png`: the tab before any answer has said how much of the plan is used.

@@ -22,6 +22,9 @@ const SIDEBAR = { selector: 'nav[aria-label="Sidebar"]' };
 // A menu that's open, such as a right-click menu.
 const MENU = { selector: '[role="menu"]' };
 
+// The tooltip of what the mouse points at, as Radix places it.
+const TOOLTIP = { selector: '[data-radix-popper-content-wrapper]' };
+
 // The sidebar's Sessions section, its heading and its sessions.
 const SESSIONS_SECTION = { selector: 'section[aria-label="Sessions"]' };
 
@@ -93,6 +96,19 @@ test("a session's right-click menu offers Rename and Delete session", { timeout:
 
   // Then
   Screenshots.check({ 'sessions-menu': await app.screenshot({ pointing: true, crops: [{ component: 'sidebar', name: 'session-menu-open', of: [SIDEBAR, MENU] }, { component: 'sidebar/components/session-list/components/sidebar-tab', name: 'menu-open', of: [sessionRow('Session 1'), MENU] }, { component: 'sidebar/components/session-list/components/sidebar-tab', name: 'tab-menu', of: [MENU] }] }) });
+});
+
+test("Rename in a session's right-click menu turns its title into a field, the title selected", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await sessions(t, ['Session 2']);
+  await app.click(sessionRow('Session 1'), { button: new RightButton() });
+
+  // When
+  await app.click({ selector: '[role="menuitem"]', name: 'Rename Session 1' });
+  await app.waitForFocus({ selector: 'nav input' });
+
+  // Then
+  Screenshots.check({ 'sessions-renaming': await app.screenshot({ crops: [{ component: 'sidebar/components/session-list/components/sidebar-tab', name: 'renaming', of: [{ selector: 'nav div:has(> input)' }] }] }) });
 });
 
 test("Rename turns a session's title into a field, which keeps a new name on Enter", { timeout: TIMEOUT }, async (t) => {
@@ -177,6 +193,24 @@ test('opening an unread session marks it read', { timeout: TIMEOUT }, async (t) 
   Screenshots.check({ 'sessions-read': await app.screenshot() });
 });
 
+test("pointing at a session's row shows its trash, and at its indicator, the button that marks it unread", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await answeredElsewhere(t);
+  await app.click(sessionRow('Water the beds'));
+  await app.click({ name: 'New session' });
+  await app.find(sessionRow('Session 3'));
+
+  // When
+  await app.hover(sessionRow('Water the beds'));
+  const row = await app.screenshot({ pointing: true, crops: [{ component: 'sidebar/components/session-list/components/sidebar-tab', name: 'hovered', of: [sessionRow('Water the beds')] }] });
+  await app.hover({ name: 'Mark as unread', within: sessionRow('Water the beds') });
+  await app.find(TOOLTIP);
+  const button = await app.screenshot({ pointing: true, crops: [{ component: 'sidebar/components/session-list/components/sidebar-tab', name: 'mark-unread-button', of: [sessionRow('Water the beds'), TOOLTIP] }] });
+
+  // Then
+  Screenshots.check({ 'sessions-hovered': row, 'sessions-mark-unread': button });
+});
+
 test("the button over a read session's indicator marks it unread again", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await answeredElsewhere(t);
@@ -191,6 +225,17 @@ test("the button over a read session's indicator marks it unread again", { timeo
 
   // Then
   Screenshots.check({ 'sessions-marked-unread': await app.screenshot() });
+});
+
+test("a session's row follows the pointer while it's dragged, and the others make room for it", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await sessions(t, ['Session 2', 'Session 3']);
+
+  // When
+  await app.startDrag(sessionRow('Session 3'), { x: 0, y: -36 });
+
+  // Then
+  Screenshots.check({ 'sessions-dragging': await app.screenshot({ pointing: true, crops: [{ component: 'common/reorder-list', name: 'item-dragged', of: [SESSIONS_SECTION] }, { component: 'sidebar/components/session-list/components/sidebar-tab', name: 'dragged', of: [sessionRow('Session 3')] }] }) });
 });
 
 test("a session's row dragged into another place stays there", { timeout: TIMEOUT }, async (t) => {

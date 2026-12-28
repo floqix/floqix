@@ -38,11 +38,9 @@ export class CustomizationReplies {
   }
 
   // What Claude has, from what claude says as it initializes (start), of its settings
-  // (settings), of its MCP servers (reported) and of the plugins that loaded (loaded). Of
-  // the commands, a message can use the skills and the plugins' skills, but not Claude
-  // Code's own commands or MCP servers' prompts, so only those are skills here.
+  // (settings), of its MCP servers (reported) and of the plugins that loaded (loaded).
   static customizations(start: InitializeReply, settings?: SettingsReply, reported?: ClaudeMcpServer[], loaded?: PluginsReply): TaskCustomizations {
-    const skills = SlashCommandReplies.commandsOf(start.commands).filter(({ kind }) => kind === 'skill' || kind === 'plugin');
+    const skills = SlashCommandReplies.skillsOf(start.commands);
     const plugins = CustomizationReplies.projectPlugins(CustomizationReplies.enabledPlugins(settings), loaded);
     const mcpServers = CustomizationReplies.projectMcpServers(reported ?? [], plugins);
     return { skills, project: { skills: CustomizationReplies.projectSkills(start, skills, plugins), mcpServers, plugins } };

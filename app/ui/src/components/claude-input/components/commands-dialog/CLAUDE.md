@@ -11,3 +11,5 @@ Clicking a row opens the command's card over the dialog (see `../command-card/CL
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
 - `one-exited.png`: one command that has exited, with its code, how long it ran and its command line.
+- `one-failed.png`: one command that failed, its square red, with its exit code, how long it ran and its command line.
+- `one-running.png`: one command running, its square green, with its command line and the last line it printed (its time masked).

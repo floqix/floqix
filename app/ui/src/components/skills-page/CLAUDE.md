@@ -88,6 +88,7 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`). A ski
 - `remove-mcp-server-asks.png`: an MCP server's Remove asking first, saying what removing a claude.ai connector does.
 - `remove-skill-asks.png`: Remove asking first, saying the skill's folder stays where it is.
 - `search.png`: the search open with words typed, listing only the skills that match.
+- `search-no-match.png`: a search that finds no skill, saying so, with Clear search.
 - `skill-details.png`: a personal skill's details beside the list, with its sections and its facts (`e2e/screenshots/skills-details-win32.png`).
 - `skill-details-covering.png`: the details covering the list in the narrowest window (`e2e/screenshots/skills-details-narrow-win32.png`).
 - `skill-details-project-skill.png`: a project skill's details, with Remove disabled (`e2e/screenshots/skills-project-skill-details-win32.png`).

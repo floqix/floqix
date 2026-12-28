@@ -11,7 +11,10 @@ A subagent in the background has a line under its box, with its dot, saying it's
 
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
+- `background-failed.png`: a subagent in the background that failed, saying so under its prompt.
 - `background-finished.png`: a subagent in the background that has finished, saying so under its prompt.
 - `background-working.png`: a subagent at work in the background, saying what it does, its dot green.
 - `every-kind-of-step.png`: a subagent's timeline with each kind of step it can take, the last one failed.
+- `foreground-failed.png`: a subagent in the foreground that failed, its dot red, with why under OUT, then the call it made.
 - `foreground-with-calls.png`: a subagent in the foreground: its call with its prompt under IN, then the two calls it made.
+- `foreground-working.png`: a subagent at work in the foreground, its dot grey: a call that's done, its dot green, and the one it waits on.

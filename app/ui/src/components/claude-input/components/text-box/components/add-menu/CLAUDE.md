@@ -6,6 +6,7 @@ The + at the start of the row under the text box, and its menu: Files, which att
 
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
+- `open.png`: open over the text box in a session on the local machine, with Files and Skills.
 - `open-skills-disabled.png`: open over the text box in a container's session, Files offered and Skills disabled.
 - `skills-pill-one.png`: SkillsPill: one skill installed in the session, after the +.
 

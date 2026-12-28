@@ -6,10 +6,12 @@ The left sidebar, with its two sections, Sessions and Projects, the All projects
 
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
+- `all-projects-row.png`: AllProjectsRow.
 - `all-projects-row-selected.png`: AllProjectsRow while the Projects page is open.
 - `container-added.png`: a container just added, offering New project, with the Hosts row.
 - `container-offline.png`: a project in a container that's offline, its container's row saying so, with Retry.
 - `hosts-row.png`: HostsRow.
+- `hosts-row-selected.png`: HostsRow while the Hosts page is open.
 - `performance-row.png`: PerformanceRow.
 - `performance-row-selected.png`: PerformanceRow while the Performance page is open.
 - `project-open.png`: a project open, with a session and its fork under it.

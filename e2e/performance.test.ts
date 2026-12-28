@@ -22,8 +22,9 @@ const CENTRE_PANEL = { selector: 'main' };
 // The centre panel, with the page or chat in it and any banner over it.
 const MAIN = { selector: 'main' };
 
-// The Events tab's table of events.
+// The Events tab's table of events, and the panel with the metadata of the one that's open.
 const EVENT_BUS = { selector: 'section', name: 'Event bus' };
+const EVENT_PANEL = { selector: 'aside', name: 'SessionStateChangedEvent' };
 
 // Slow code in the page, which takes 120 ms over each key, so that every run has slow keys
 // and long animation frames to show.
@@ -124,6 +125,19 @@ test("each of the Performance page's tabs is laid out right, in the narrowest wi
   assert.deepEqual(Object.fromEntries(problems), { Responsiveness: [[], []], Processes: [[], []], Setup: [[], []], Events: [[], []] });
 });
 
+test('the Events tab says that there are no events yet, until the event bus has had one', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp();
+  await app.click({ selector: 'button', name: 'Performance' });
+
+  // When
+  await app.click({ selector: '[role="tab"]', name: 'Events' });
+  await app.find(LAST.Events);
+
+  // Then
+  Screenshots.check({ 'performance-no-events': await app.screenshot({ mask: [TABS], crops: [{ component: 'performance-monitor/components/events-section', name: 'empty', of: [EVENT_BUS] }] }) });
+});
+
 test('the Events tab lists every event that the event bus received, the one still on it first', { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = AppFolders.make(t);
@@ -154,9 +168,9 @@ test('a click on an event opens its metadata beside the table, or over it in the
   // When
   await app.click({ selector: 'table button', pattern: /09:13:05\.402$/ });
   await app.find({ name: 'Metadata' });
-  const beside = await app.screenshot({ mask: [TABS] });
+  const beside = await app.screenshot({ mask: [TABS], crops: [{ component: 'performance-monitor/components/event-panel', name: 'beside-the-table', of: [EVENT_PANEL] }] });
   await app.resize(App.NARROWEST, 600);
-  const over = await app.screenshot();
+  const over = await app.screenshot({ crops: [{ component: 'performance-monitor/components/event-panel', name: 'narrowest', of: [EVENT_PANEL] }] });
 
   // Then
   Screenshots.check({ 'performance-event-metadata': beside, 'performance-event-metadata-narrow': over });

@@ -7,6 +7,7 @@ The row a turn ends on: under each of Claude's replies, its copy button, its Rol
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
 - `after-a-stop.png`: under a turn you stopped: Roll back and Fork, with nothing to copy.
+- `hovered.png`: under a reply you point at: the same buttons, then when it came.
 - `under-a-reply.png`: under a reply: Copy, Roll back and Fork.
 
 ## RollbackButton: rolling the conversation back to before a turn
