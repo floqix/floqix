@@ -29,6 +29,25 @@ test("the changes are the notes' list lines, without who made them, or the new c
   assert.deepEqual(changes, expected);
 });
 
+test("what's under the hood isn't in the changes, as whoever uses the app wouldn't notice it", () => {
+  // Given
+  const notes = [
+    "## What's Changed",
+    '### New',
+    "* Open a page of a host's own from the Hosts page by @someone in https://github.com/floqix/floqix/pull/12",
+    '### Under the hood',
+    '* Sweep unions out of the project components by @someone in https://github.com/floqix/floqix/pull/13',
+    '### Other changes',
+    '* Bump motion from 14.14.0 to 15.0.3 in /app/ui by @dependabot[bot] in https://github.com/floqix/floqix/pull/14',
+  ].join('\n');
+
+  // When
+  const changes = ReleaseNotes.changes(notes);
+
+  // Then
+  assert.deepEqual(changes, ["Open a page of a host's own from the Hosts page", 'Bump motion from 14.14.0 to 15.0.3 in /app/ui']);
+});
+
 test('notes written by hand keep their list lines as they are', () => {
   // Given
   const notes = 'Fixes:\n- The sidebar keeps its width\n- Pasted images show at once\n\nThanks!';

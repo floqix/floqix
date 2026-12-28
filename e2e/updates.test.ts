@@ -52,14 +52,25 @@ const TITLEBAR = { selector: 'header:has([aria-label="Window"])' };
 const WINDOW_CONTROLS = { selector: '[role="group"][aria-label="Window"]' };
 
 // The repository's latest release, as GitHub's API gives it: version 1.2.0, with what
-// changed in its notes.
+// changed in its notes, grouped as GitHub groups it, with what's under the hood, which the
+// app leaves out.
 const RELEASE = {
   tag_name: 'v1.2.0',
   html_url: 'https://github.com/floqix/floqix/releases/tag/v1.2.0',
   published_at: '2026-11-28T16:00:00Z',
   draft: false,
   prerelease: false,
-  body: "## What's Changed\n* Fork a session from any reply\n* Install skills in a session from the + menu\n* Show how much of the app the tests run on each system",
+  body: [
+    "## What's Changed",
+    '### New',
+    '* Fork a session from any reply by @someone in https://github.com/floqix/floqix/pull/12',
+    '* Install skills in a session from the + menu by @someone in https://github.com/floqix/floqix/pull/13',
+    '### Other changes',
+    '* Show how much of the app the tests run on each system by @someone in https://github.com/floqix/floqix/pull/14',
+    '### Under the hood',
+    '* Split the sessions out of the sidebar by @someone in https://github.com/floqix/floqix/pull/15',
+    '* Bump electron from 41.1.0 to 41.2.0 in /app/ui by @dependabot[bot] in https://github.com/floqix/floqix/pull/16',
+  ].join('\n'),
 };
 
 // A release of version as GitHub's API lists it, published at four in the afternoon of
