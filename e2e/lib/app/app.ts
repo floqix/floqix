@@ -203,6 +203,12 @@ export class App {
     await this.mouse.drag(await this.reach(target), by);
   }
 
+  // Drags what target points at as drag does, without letting go of it, for a screenshot of
+  // it on its way, which is taken pointing at it.
+  async startDrag(target: Target, by: { x: number; y: number }) {
+    await this.mouse.startDrag(await this.reach(target), by);
+  }
+
   // Drags what target points at as drag does, and presses key, by its name, before it lets
   // go.
   async dragAndPress(target: Target, by: { x: number; y: number }, key: string) {
