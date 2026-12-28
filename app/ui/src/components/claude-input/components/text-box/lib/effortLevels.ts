@@ -1,6 +1,6 @@
 // Its imports come by their path rather than through @/, and with their extension, so
 // the tests beside this file, which Node runs, can load it.
-import type { EffortLevel } from './EffortLevel.ts';
+import type { EffortLevel } from './interfaces/EffortLevel.ts';
 
 // The effort levels Claude can work at, for the effort picker under the text box (see
 // EffortPicker): their names, what each is for, and which one a model works at when the

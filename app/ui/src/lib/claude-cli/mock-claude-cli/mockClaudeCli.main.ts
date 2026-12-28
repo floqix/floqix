@@ -7,23 +7,25 @@
 // for every message, unless it's given others, such as the e2e tests give it from a file
 // (see MockScriptFile), and while Claude isn't signed in where it runs, each says so
 // instead (see RecordedTurns.SIGNED_OUT), as after a turn that says Anthropic has rejected
-// its sign-in, which claude then removes. It answers the app's control requests as claude
-// does, such as with the skills, MCP servers and plugins of the project it works in (see
-// MockProject), and a stop ends the turn under way as claude ends it. A request of its own
-// to the app, such as to use a tool, holds the rest of the turn until the app answers it,
-// as claude waits on the answer, and so do several that come at once, until the app has
-// answered them all. A line of a turn of its own, { type: 'exit', code }, has
-// it exit there with code, printing nothing more, as claude does when it fails, such as
-// while a command runs in the background (see play). It needs nothing of Electron's, so
-// the tests beside it can load it.
+// its sign-in, which claude then removes. Its messages come from the model it works with
+// (see byItsModel). It answers the app's control requests as claude does, such as with the
+// skills, MCP servers and plugins of the project it works in (see MockProject), and a stop
+// ends the turn under way as claude ends it. A request of its own to the app, such as to use
+// a tool, holds the rest of the turn until the app answers it, as claude waits on the
+// answer, and so do several that come at once, until the app has answered them all. A line
+// of a turn of its own, { type: 'exit', code }, has it exit there with code, printing
+// nothing more, as claude does when it fails, such as while a command runs in the background
+// (see play). It needs nothing of Electron's, so the tests beside it can load it.
 import crypto from 'node:crypto';
 import { ClaudeCli } from '../claudeCli.main.ts';
+import type { JsonObject } from '../../interfaces/JsonObject.ts';
 import { JsonLines } from '../../jsonLines.main.ts';
 import { MockAccount } from '../../mockAccount.main.ts';
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
 import type { MockScript } from './interfaces/MockScript.main.ts';
 import { ControlRequestHandlers } from './control-request-handlers/controlRequestHandlers.main.ts';
 import { ControlRequestInput, type ControlRequest } from './control-request-handlers/controlRequestInput.main.ts';
+import { MockModelSettings } from './mockModelSettings.main.ts';
 import { MockProject } from './mockProject.main.ts';
 import { MockScriptFile } from './mockScriptFile.main.ts';
 import { MockTurns } from './mockTurns.main.ts';
@@ -58,7 +60,9 @@ export class MockClaudeCli extends ClaudeCli {
   static readonly INIT_AT = 735;
   static readonly ECHO_AT = 1683;
 
-  // The effort level it says it works with, as claude said then, with RecordedTurns.MODEL.
+  // The effort level it says it works with, as claude said then, with RecordedTurns.MODEL,
+  // unless it was started with another, its project's settings give one, or it was switched
+  // to one (see MockModelSettings).
   static readonly EFFORT = 'max';
 
   // How many lines each turn opens with: its start and the echo. A turn stopped before it
@@ -68,6 +72,8 @@ export class MockClaudeCli extends ClaudeCli {
 
   private readonly turns: MockTurns;
   private readonly account: MockAccount;
+  // The model and effort level it applies.
+  private readonly modelSettings: MockModelSettings;
   private readonly requests: ControlRequestHandlers;
   private readonly cwd: string;
   private readonly session: string;
@@ -97,10 +103,12 @@ export class MockClaudeCli extends ClaudeCli {
     this.turns = new MockTurns(script.turns);
     this.account = account;
     this.cwd = cwd ?? process.cwd();
+    const project = new MockProject(this.cwd);
+    this.modelSettings = new MockModelSettings(args, project.modelSettings(), MockClaudeCli.EFFORT);
     this.requests = new ControlRequestHandlers(
-      new MockProject(this.cwd),
-      MockClaudeCli.EFFORT,
-      script.outputs,
+      project,
+      this.modelSettings,
+      script,
       (id, cancelQueued) => this.stop(id, cancelQueued),
       (mode) => (this.mode = mode ?? this.mode),
     );
@@ -248,12 +256,16 @@ export class MockClaudeCli extends ClaudeCli {
 
   // Prints a line of the turn under way (message), as claude prints each, unless it's the
   // mock's own { type: 'exit', code }, which has it exit there with code instead, as
-  // claude does when it fails: the turn stops, and nothing more is printed.
+  // claude does when it fails: the turn stops, and nothing more is printed. What one of
+  // claude's own commands printed, such as /effort low, switches what it applies, as
+  // claude switches when it runs one.
   private play(message: object) {
     const code = MockClaudeCli.exitCode(message);
     if (code === undefined) {
       if (MockClaudeCli.saysRejected(message)) this.account.signOut();
-      this.print(this.ofSession(message));
+      const command = MockClaudeCli.commandIn(message);
+      if (command) this.modelSettings.commandRan(command);
+      this.print(this.ofSession(this.byItsModel(message)));
       return;
     }
     this.turn?.stop();
@@ -262,9 +274,27 @@ export class MockClaudeCli extends ClaudeCli {
     this.exit(code);
   }
 
+  // A line of a turn (message) as claude prints it: a message of Claude's names the model that
+  // wrote it, the one the mock works with as it prints it, unless the turn names another, as
+  // for one that claude has fallen back to.
+  private byItsModel(message: object) {
+    if (!('type' in message) || message.type !== 'assistant' || !('message' in message) || typeof message.message !== 'object') return message;
+    return { ...message, message: { model: this.modelSettings.applied().model, ...message.message } };
+  }
+
   // Whether a line of a turn (message) says that Claude's sign-in doesn't work.
   private static saysRejected(message: object) {
     return 'error' in message && message.error === 'authentication_failed';
+  }
+
+  // The command of claude's own whose output a line of a turn (message) is, such as
+  // /effort low, or undefined for any other line.
+  private static commandIn(message: object) {
+    if (!('local_command_run' in message) || typeof message.local_command_run !== 'object' || message.local_command_run === null) return undefined;
+    // A turn comes in as JSON, from a file of the tests' (see MockScriptFile): each field is
+    // checked before it's used.
+    const { command, args } = message.local_command_run as JsonObject;
+    return { ...(typeof command === 'string' ? { command } : {}), ...(typeof args === 'string' ? { args } : {}) };
   }
 
   // The code a line of a turn (message) has the mock exit with, when it's
@@ -277,7 +307,7 @@ export class MockClaudeCli extends ClaudeCli {
   // The lines a turn for message opens with, at the times claude printed them: its start,
   // and its echo of the message.
   private opening(message: AppMessage): MockMessage[] {
-    const start = { type: 'system', subtype: 'init', cwd: this.cwd, model: RecordedTurns.MODEL, permissionMode: this.mode };
+    const start = { type: 'system', subtype: 'init', cwd: this.cwd, model: this.modelSettings.applied().model, permissionMode: this.mode };
     const echo = { type: 'user', message: { role: 'user', content: message.content }, parent_tool_use_id: null, uuid: message.uuid, isReplay: true };
     return [
       { at: MockClaudeCli.INIT_AT, line: JSON.stringify(start) },
