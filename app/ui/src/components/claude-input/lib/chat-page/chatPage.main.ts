@@ -19,6 +19,7 @@ export abstract class ChatPage {
   abstract tellSlashCommands(commands: SlashCommand[]): void;
 
   // Tells the chat's text box the model and effort level that the chat's claude works with,
-  // and the pick it works with (inUse), which the pickers under it show.
-  abstract tellSettings(inUse: SettingsInUse): void;
+  // and the pick it works with (inUse), which the pickers under it show, or, when it's left
+  // out, that the chat's claude has ended.
+  abstract tellSettings(inUse?: SettingsInUse): void;
 }

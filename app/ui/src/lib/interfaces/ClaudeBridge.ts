@@ -61,12 +61,15 @@ export interface ClaudeBridge {
   // The model and effort level Claude Code's settings give, and the models claude offers
   // (see ModelOptionsAnswer), where a chat's claude works in folder, or where the app
   // started when it's left out, on the host with the ID hostId, or the local machine when
-  // it's left out; no options when claude doesn't say.
-  settings(folder?: string, hostId?: number): Promise<ModelOptionsAnswer>;
+  // it's left out; with model, those it works with once that model is picked, by the name
+  // claude's --model takes, as the level that the settings leave to claude depends on the
+  // model. No options when claude doesn't say.
+  settings(folder?: string, hostId?: number, model?: string): Promise<ModelOptionsAnswer>;
   // Calls listener(tabId, inUse) each time a chat's claude says the model and effort level
   // it works with (see SettingsInUse): as each of the chat's messages starts, and after
-  // each of its turns, such as one that ran /effort.
-  onSettings(listener: (tabId: number, inUse: SettingsInUse) => void): Unsubscribe;
+  // each of its turns, such as one that ran /effort; and listener(tabId) once that claude
+  // has ended, as the chat's next message starts another.
+  onSettings(listener: (tabId: number, inUse?: SettingsInUse) => void): Unsubscribe;
   // The slash commands the chat of the tab with the ID tabId has (see SlashCommandsLookup),
   // working in folder, or where the app started when it's left out, on the host with the ID
   // hostId, or the local machine when it's left out.

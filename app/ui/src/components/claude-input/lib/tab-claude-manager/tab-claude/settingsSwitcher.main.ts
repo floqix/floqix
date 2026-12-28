@@ -10,7 +10,7 @@ import type { SettingsSwitcherOptions } from './interfaces/SettingsSwitcherOptio
 import type { SwitchableClaude } from './interfaces/SwitchableClaude.main.ts';
 import type { RootReportingHost } from './interfaces/RootReportingHost.main.ts';
 import { ModelReplies } from '../../model-settings/modelReplies.main.ts';
-import { ModelSettings } from '../../model-settings/modelSettings.main.ts';
+import type { ModelSettings } from '../../model-settings/modelSettings.main.ts';
 import { ModelPicks } from '../../modelPicks.main.ts';
 import { PermissionModes } from '../../permission-mode/permissionModes.ts';
 import { SwitchedPick } from '../../switchedPick.ts';
@@ -119,7 +119,7 @@ export class SettingsSwitcher {
       this.switches.push(switched);
       this.currentPick = switched.to;
     }
-    const settings = ModelReplies.settingsOf(reply, ModelSettings.environmentOf(this.host !== undefined));
+    const settings = ModelReplies.settingsOf(reply);
     return settings && { settings, pick: this.currentPick, ...(switched ? { switched } : {}) };
   }
 

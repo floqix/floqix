@@ -118,11 +118,12 @@ const DICTATION_HINTS: DictationPhaseChoices<string> = {
 // many run and their state (commands), through onOpenCommands (see CommandsPill), then
 // the pickers of the model Claude works with and its effort level, as the chat's claude
 // says it works with them, in the session's folder, on its host (host), or the local
-// machine when it's left out (see ModelPicker, EffortPicker and ClaudeModels), and then a
-// warning while Claude Code warns of one of your plan's limits, which opens Settings'
-// Usage tab (onOpenUsage; see UsageLimitIndicator). When one of claude's own commands,
-// such as /effort max, switches the chat's claude to another model or effort level, the
-// box takes it for the chat's later messages (see TextBoxContents).
+// machine when it's left out (see ModelPicker, EffortPicker and ClaudeModels), which for a
+// fork in a worktree of its own start as in the folder it was forked from (forkedFrom), and
+// then a warning while Claude Code warns of one of your plan's limits, which opens
+// Settings' Usage tab (onOpenUsage; see UsageLimitIndicator). When one of claude's own
+// commands, such as /effort max, switches the chat's claude to another model or effort
+// level, the box takes it for the chat's later messages (see TextBoxContents).
 //
 // The microphone beside the send button starts dictation (see MicButton), which the chat
 // keeps: while you dictate, a bar with the waveform of your voice takes the row's place
@@ -164,6 +165,7 @@ const DICTATION_HINTS: DictationPhaseChoices<string> = {
 interface TextBoxProps {
   tabId: number;
   folder?: string;
+  forkedFrom?: string;
   host?: Host;
   skills: string[];
   placeholder: string;
@@ -206,6 +208,7 @@ interface TextBoxProps {
 export function TextBox({
   tabId,
   folder,
+  forkedFrom,
   host,
   skills,
   placeholder,
@@ -264,7 +267,7 @@ export function TextBox({
   const files = contents.files();
   const permissionMode = contents.permissionMode();
   const pick = contents.pick();
-  const models = ClaudeModels.useChatModels(tabId, pick, contents.takeSwitch, folder, host?.id);
+  const models = ClaudeModels.useChatModels(tabId, { folder, hostId: host?.id, forkedFrom }, unavailable === undefined, pick, contents.takeSwitch);
   const [dragging, setDragging] = useState(false);
   // Whether Ctrl/Cmd is held down in the box, which makes the button steer.
   const [modifierHeld, setModifierHeld] = useState(false);

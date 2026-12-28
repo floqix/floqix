@@ -8,6 +8,7 @@ import { app } from 'electron';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { Attachments } from '../../lib/attachments/attachments.main.ts';
 import { ModelSettings } from '../../lib/model-settings/modelSettings.main.ts';
+import { ModelPicks } from '../../lib/modelPicks.main.ts';
 import { ClaudeStart } from '../../lib/tab-claude-manager/claude-start/claudeStart.main.ts';
 import { TabClaudeManager } from '../../lib/tab-claude-manager/tabClaudeManager.main.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
@@ -54,11 +55,13 @@ Bridge.handle('claude:slash-commands', async (_event, tabId, folder, hostId) => 
 
 // The model and effort level Claude Code's settings give, and the models claude offers, where
 // a chat's claude works: in folder, on the host with the ID hostId, or the local machine when
-// it's left out. The page asks once for each, to show them before a chat's first message:
-// from then on, the chat's claude says what it works with (see TabClaude). A host the app
-// doesn't know offers none.
-Bridge.handle('claude:settings', async (_event, folder, hostId) => {
+// it's left out. With model, one picked for the chat, they're those claude works with then. The
+// page asks as you open a chat that has no claude yet, to show them before its next message,
+// and as you pick a model (see ClaudeModels): once it has one, that says what it works with
+// (see TabClaude). A host the app doesn't know offers none, nor does a name that can't be a
+// model's, as claude is started with it.
+Bridge.handle('claude:settings', async (_event, folder, hostId, model) => {
   const host = hostId === undefined ? undefined : HostClients.of(hostId);
-  if (hostId !== undefined && !host) return {};
-  return ModelSettings.options(ClaudeStart.startForModels(folder, host), ModelSettings.environmentOf(host !== undefined));
+  if ((hostId !== undefined && !host) || ModelPicks.problemWith({ model })) return {};
+  return ModelSettings.options(ClaudeStart.startForModels(folder, host, model));
 });

@@ -35,6 +35,12 @@ export class ClaudeStart {
   // answering as without one, and says why.
   private static readonly MOCK_SCRIPT = ClaudeStart.mockScript();
 
+  // What a claude that only says which models it offers and what Claude Code's settings give
+  // starts with (see startForModels): neither your MCP servers nor your hooks, such as those
+  // for a session's start, which it needs for neither, and which would otherwise start and
+  // run each time you open a chat that hasn't started yet (see ClaudeModels).
+  private static readonly MODELS_ARGS = [...ClaudeClient.ARGS, '--strict-mcp-config', '--settings', JSON.stringify({ disableAllHooks: true })];
+
   private readonly options: ClaudeStartOptions;
 
   private constructor(options: ClaudeStartOptions) {
@@ -61,13 +67,15 @@ export class ClaudeStart {
   // Starts a claude only to say which models it offers and what Claude Code's settings give
   // (see ModelSettings.options), where a chat's claude would work: in the folder cwd, on
   // host when the session is on one, or else on the local machine, where the app runs the
-  // claude that's installed itself. With --mock-claude, it's the mock only when the mock is
-  // given models to offer (see MockScript), and otherwise the one that's installed all the
-  // same, so on a mock host, which has no other, it says nothing. It calls no model, as it's
-  // sent no message.
-  static startForModels(cwd?: string, host?: HostClient): ClaudeCli {
-    if (ClaudeStart.MOCK_SCRIPT?.models) return ClaudeStart.startCli('models', ClaudeClient.ARGS, cwd, host);
-    return host ? host.startClaude('models', ClaudeClient.ARGS, { cwd }) : new ChildProcessClaudeCli(ClaudeClient.ARGS, cwd);
+  // claude that's installed itself; with the model picked for the chat (model), when it's to
+  // say what it works with then. With --mock-claude, it's the mock only when the mock is given
+  // models to offer (see MockScript), and otherwise the one that's installed all the same, so
+  // on a mock host, which has no other, it says nothing. It calls no model, as it's sent no
+  // message.
+  static startForModels(cwd?: string, host?: HostClient, model?: string): ClaudeCli {
+    const args = [...ClaudeStart.MODELS_ARGS, ...ModelPicks.args({ model })];
+    if (ClaudeStart.MOCK_SCRIPT?.models) return ClaudeStart.startCli('models', args, cwd, host);
+    return host ? host.startClaude('models', args, { cwd }) : new ChildProcessClaudeCli(args, cwd);
   }
 
   // The arguments that give claude its skills and plugins, beyond those Claude Code finds

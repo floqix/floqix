@@ -22,7 +22,7 @@ export class RealChatPage extends ChatPage {
     Bridge.send(this.contents, 'claude:slash-commands', this.tabId, commands);
   }
 
-  tellSettings(inUse: SettingsInUse) {
+  tellSettings(inUse?: SettingsInUse) {
     Bridge.send(this.contents, 'claude:settings', this.tabId, inUse);
   }
 }

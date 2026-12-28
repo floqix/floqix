@@ -6,11 +6,11 @@ import { EffortLevels } from './effortLevels.ts';
 // What the pickers under a chat's text box show (see ModelPicker and EffortPicker), for the
 // model and effort level picked in the box (pick): the models claude offers where the chat's
 // claude works (choices), and the model and effort level the chat works with. As the user
-// asked, they're true to what runs: while what the chat's claude last said it works with
-// (inUse) is for the pick, they're what it said. Otherwise, as before its first message or
-// once you've picked another, they're what the chat's next message goes with: the model and
-// effort level picked, and for what's left unpicked, what Claude Code's settings give where
-// the chat's claude works (defaults), which claude says (see ClaudeModels).
+// asked, they're true to what runs: while what claude said the chat works with (inUse) is for
+// the pick, they're what it said. Otherwise, as before the chat's first message or once
+// you've picked another, they're what the chat's next message goes with: the model and effort
+// level picked, and for what's left unpicked, what Claude Code's settings give where the
+// chat's claude works (defaults), which claude says (see ClaudeModels).
 export class ChatModels {
   // claude's own name for its default model, which the model menu's Default stands for in
   // place of it (see current).
@@ -22,13 +22,19 @@ export class ChatModels {
   private readonly inUse?: SettingsInUse;
 
   // For the pick, with the models claude offers (choices), what Claude Code's settings give
-  // (defaults), and what the chat's claude last said it works with (inUse), each left out
-  // until claude has said.
+  // (defaults), and what claude last said the chat works with (inUse), each left out until
+  // claude has said.
   constructor(pick: ModelPick, choices: ModelChoice[], defaults?: ClaudeSettings, inUse?: SettingsInUse) {
     this.pick = pick;
     this.choices = choices;
     this.defaults = defaults;
     this.inUse = inUse;
+  }
+
+  // Whether what a chat's claude said it works with (inUse) is for the model and effort level
+  // picked now (pick).
+  static isFor(pick: ModelPick, inUse?: SettingsInUse) {
+    return inUse !== undefined && inUse.pick.model === pick.model && inUse.pick.effort === pick.effort;
   }
 
   // Whether claude has said anything to show yet, which it never does where it isn't
@@ -54,11 +60,11 @@ export class ChatModels {
   }
 
   // The name of the model that Claude Code's settings give where the chat's claude works, for
-  // Default: as the chat's claude said while it had none picked, or else as claude said
-  // there; undefined until either has.
+  // Default: as claude said there, or else as the chat's claude says while it has none picked;
+  // undefined until either has.
   defaultModel() {
-    if (this.inUse && this.inUse.pick.model === undefined) return this.inUse.settings.model;
-    return this.defaults?.model;
+    if (this.defaults) return this.defaults.model;
+    return this.inUse?.pick.model === undefined ? this.inUse?.settings.model : undefined;
   }
 
   // The current models claude offers, its aliases for them, such as opus and sonnet, but
@@ -86,45 +92,49 @@ export class ChatModels {
   levels(): string[] {
     const said = this.said();
     if (said && said.effort === undefined) return [];
-    const described = this.levelsOf(this.pick.model);
+    const described = this.describedLevels();
     if (described) return described;
     const known = said ?? this.inUse?.settings ?? this.defaults;
     return known?.effort === undefined ? [] : EffortLevels.ALL.map((level) => level.value);
   }
 
   // The effort level the chat works at, or undefined when none is known: the one its claude
-  // said; or else the one CLAUDE_CODE_EFFORT_LEVEL sets, which outranks any picked; or else
-  // the one picked, or the one Claude Code's settings give, or for a model that hasn't it,
-  // the highest below it the model has, as Claude Code falls back.
+  // said; or else the one CLAUDE_CODE_EFFORT_LEVEL sets, which outranks any picked, or the one
+  // picked, or the one Claude Code's settings give, or for a model that hasn't it, the
+  // highest below it the model has, as Claude Code falls back.
   effort() {
     const said = this.said();
     if (said) return said.effort === undefined ? undefined : EffortLevels.named(said.effort);
-    const pinned = this.effortPinned() ? (this.inUse?.settings.effort ?? this.defaults?.effort) : undefined;
-    if (pinned !== undefined) return EffortLevels.named(pinned);
-    const wanted = this.pick.effort ?? this.defaults?.effort;
+    const wanted = this.pinned().find((each) => each.effort)?.effort ?? this.pick.effort ?? this.defaults?.effort;
     return wanted === undefined ? undefined : EffortLevels.fallback(this.levels(), wanted);
   }
 
   // Whether the CLAUDE_CODE_EFFORT_LEVEL environment variable sets the effort level where the
-  // chat's claude works, which outranks any level picked: as the chat's claude last said, or
-  // else as claude said there.
+  // chat's claude works, which outranks any level picked.
   effortPinned() {
-    return (this.inUse?.settings ?? this.defaults)?.effortPinned === true;
+    return this.pinned().length > 0;
+  }
+
+  // What claude has said while CLAUDE_CODE_EFFORT_LEVEL sets the effort level: what the
+  // chat's claude last said, which sees it in Claude Code's settings, and what claude said
+  // where that works, which sees it in the environment too (see ModelSettings in
+  // modelSettings.main.ts), each left out when it isn't set there.
+  private pinned() {
+    return [this.inUse?.settings, this.defaults].filter((each) => each !== undefined).filter((each) => each.effortPinned);
   }
 
   // What the chat's claude last said it works with, while that's for the model and effort
   // level picked now, or undefined.
   private said() {
-    const { inUse, pick } = this;
-    if (!inUse || inUse.pick.model !== pick.model || inUse.pick.effort !== pick.effort) return undefined;
-    return inUse.settings;
+    return ChatModels.isFor(this.pick, this.inUse) ? this.inUse?.settings : undefined;
   }
 
-  // The effort levels of the model picked (model), as claude describes it: for Default, the
-  // one Claude Code's settings give, which claude offers under its name, or else as its
-  // default. Undefined for a model claude doesn't describe.
-  private levelsOf(model?: string) {
-    const choice = model === undefined ? (this.choices.find((each) => each.runs === this.defaultModel()) ?? this.choiceOf(ChatModels.CLAUDE_DEFAULT)) : this.choiceOf(model);
+  // The effort levels of the model the chat works with, as claude describes it, by the model's
+  // name, or else as the one picked, or its default. Undefined for a model claude doesn't
+  // describe.
+  private describedLevels() {
+    const model = this.model();
+    const choice = this.choices.find((each) => each.runs === model) ?? this.choiceOf(this.pick.model ?? ChatModels.CLAUDE_DEFAULT);
     return choice?.levels;
   }
 
