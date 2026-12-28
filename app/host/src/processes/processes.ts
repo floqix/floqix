@@ -116,7 +116,8 @@ export class Processes {
   // can't be kept, as when the disk is full, isn't sent either, so the sequence numbers
   // sent are always those kept.
   private record<Body extends ProcessEventBody>(proc: Process, body: Body) {
-    const line = JSON.stringify({ method: 'event', params: { process: proc.name, seq: proc.events.count() + 1, ...body } });
+    const written = Protocol.isExit(body) ? ProcessFiles.withNulls(body) : body;
+    const line = JSON.stringify({ method: 'event', params: { process: proc.name, seq: proc.events.count() + 1, ...written } });
     try {
       proc.events.append(line);
     } catch (error) {
