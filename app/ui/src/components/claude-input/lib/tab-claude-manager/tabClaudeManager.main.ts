@@ -11,7 +11,7 @@
 // text box offers (commandsOf), and of a session on a task that has none yet (customizationsForTask).
 import path from 'node:path';
 import { app } from 'electron';
-import type { ArtifactRunEvent, BusyRunEvent, TaskCustomizations } from '../../../../lib/bridge.ts';
+import type { ArtifactRunEvent, BusyRunEvent, SlashCommandsLookup } from '../../../../lib/bridge.ts';
 import { AllSessions } from '../../../../lib/allSessions.main.ts';
 import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
@@ -51,7 +51,7 @@ export class TabClaudeManager {
   // The records of the claudes at work on hosts, read the first time they're needed, once
   // the app's data folder is known (see records), and whether those that the app left
   // running when it last quit have been taken up.
-  private static keptRecords: HostClaudeRecords | undefined;
+  private static keptRecords?: HostClaudeRecords;
   private static tookUp = false;
 
   // Has the claude that the chat of run works with answer the run's message (message): now,
@@ -148,19 +148,19 @@ export class TabClaudeManager {
 
   // The slash commands the chat of the tab with the ID tabId has, for the text box's menu,
   // working in the folder cwd, on host when the session is on one: those its claude last said
-  // it has, or until it has, those a claude started only to say would have (see
-  // SlashCommandLookup).
-  static commandsOf(tabId: number, cwd?: string, host?: HostClient) {
+  // it has, or until it has, those a claude started only to say would have, left out when it
+  // couldn't say (see SlashCommandLookup).
+  static async commandsOf(tabId: number, cwd?: string, host?: HostClient): Promise<SlashCommandsLookup> {
     const known = TabClaudeManager.of(tabId)?.commands();
-    if (known) return Promise.resolve(known);
-    return SlashCommandLookup.list(`commands${tabId}`, TabClaudeManager.skillsFolderOf(tabId), cwd, host).then((commands) => commands ?? []);
+    const commands = known ?? (await SlashCommandLookup.list(`commands${tabId}`, TabClaudeManager.skillsFolderOf(tabId), cwd, host));
+    return commands ? { commands } : {};
   }
 
   // What Claude would have in a session that works on a task, for the task's page (see
   // TaskEditor), working in the folder cwd, on host when the task's project is on one, with no
   // skills installed in the session, as a new one has none (see TaskCustomizations). undefined
   // when claude couldn't say.
-  static customizationsForTask(cwd?: string, host?: HostClient): Promise<TaskCustomizations | undefined> {
+  static customizationsForTask(cwd?: string, host?: HostClient) {
     return CustomizationsLookup.read(ClaudeStart.startForLookup('task-skills', TabClaudeManager.taskSkillsFolder(), cwd, host));
   }
 
@@ -176,7 +176,7 @@ export class TabClaudeManager {
   private static takeUp(record: HostClaudeRecord, page: ChatPage, host: HostClient) {
     const { tabId, cwd, pick, session, grants } = record;
     SessionPermissions.takeUp(tabId, grants);
-    const options: ClaudeOptions = { cwd, host, permissionMode: 'manual', pick, sessionId: session ?? null, forkFrom: null };
+    const options: ClaudeOptions = { cwd, host, permissionMode: 'manual', pick, sessionId: session };
     TabClaudeManager.claudes.set(tabId, new TabClaude(page, options, { ...TabClaudeManager.setupOf(tabId), left: record }));
   }
 

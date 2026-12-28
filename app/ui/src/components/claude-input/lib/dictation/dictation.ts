@@ -1,21 +1,15 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useState } from 'react';
 import { ChangeNotifier } from '@/lib/changeNotifier';
+import type { DictationNoteKind } from './dictation-note-kind/dictationNoteKind';
+import { DictationNoteKinds } from './dictation-note-kind/dictationNoteKinds';
+import type { DictationPhase } from './dictation-phase/dictationPhase';
+import { DictationPhases } from './dictation-phase/dictationPhases';
 import { SpeechRecording } from './speech-recording/speechRecording';
 
-// What the microphone is doing: nothing (off), going on (starting), or listening to you; or,
-// once it's off again, what you said is being transcribed (transcribing), or that didn't
-// work, and it's kept for you to try again or cancel (stuck).
-type Phase = 'off' | 'starting' | 'listening' | 'transcribing' | 'stuck';
-
-// What there is to say about it over the text (see DictationNote): it needs the speech model
-// first (model), there's no microphone, the system keeps the app from it (blocked) or it
-// won't start (microphone-failed), nothing was said (no-speech), or what you said
-// couldn't be transcribed (not-transcribed), or can't be before the model, which is
-// corrupted, is downloaded again (model-corrupted).
-export type DictationNoteKind = 'model' | 'no-microphone' | 'blocked' | 'microphone-failed' | 'no-speech' | 'not-transcribed' | 'model-corrupted';
-
-// How it is now, with the words on their way to the box, if any.
-type State = { phase: Phase; note: DictationNoteKind | null; words: string };
+// How it is now: what the microphone is doing (see DictationPhase), what there is to say
+// about it over the text, if anything (see DictationNoteKind), and the words on their way to
+// the box, if any.
+type State = { phase: DictationPhase; note?: DictationNoteKind; words: string };
 
 // Dictation into the text box, instead of typing (see TextBox): the microphone goes on
 // with start, and off with finish, which hands over everything you said at once, as text,
@@ -25,10 +19,10 @@ type State = { phase: Phase; note: DictationNoteKind | null; words: string };
 //
 // Each chat makes one, by useDictation, for its text box to follow, by useSpokenWords.
 export class Dictation {
-  private now: State = { phase: 'off', note: null, words: '' };
+  private now: State = { phase: DictationPhases.OFF, words: '' };
   // What you're saying, from the click that starts it until it's handed over or
   // discarded.
-  private recording: SpeechRecording | null = null;
+  private recording?: SpeechRecording;
   // How many seconds of it are showing.
   private shownSeconds = 0;
   private readonly changes = new ChangeNotifier();
@@ -66,7 +60,7 @@ export class Dictation {
 
   // Whether you're dictating, or what you said isn't in the box yet.
   isOn() {
-    return this.now.phase !== 'off';
+    return this.now.phase !== DictationPhases.OFF;
   }
 
   note() {
@@ -92,13 +86,13 @@ export class Dictation {
       const { state } = await window.speech.modelStatus();
       if (this.recording !== recording) return;
       if (state !== 'ready') {
-        this.end({ note: 'model' });
+        this.end({ note: DictationNoteKinds.MODEL_NEEDED });
         return;
       }
-      this.change({ phase: 'starting', note: null });
+      this.change({ phase: DictationPhases.STARTING, note: undefined });
       await recording.start();
       if (this.recording !== recording) return;
-      this.change({ phase: 'listening' });
+      this.change({ phase: DictationPhases.LISTENING });
       void window.speech.prepare();
     } catch (error) {
       if (this.recording === recording) this.end({ note: Dictation.whyNot(error) });
@@ -109,23 +103,23 @@ export class Dictation {
   // transcribed. Called again after that didn't work, it tries again.
   readonly finish = async () => {
     const { recording } = this;
-    if (!recording || this.now.phase === 'transcribing') return;
-    if (this.now.phase === 'off' || this.now.phase === 'starting') {
+    if (!recording || this.now.phase === DictationPhases.TRANSCRIBING) return;
+    if (this.now.phase === DictationPhases.OFF || this.now.phase === DictationPhases.STARTING) {
       this.cancel();
       return;
     }
-    this.change({ phase: 'transcribing', note: null });
+    this.change({ phase: DictationPhases.TRANSCRIBING, note: undefined });
     await recording.finish();
     if (this.recording !== recording) return;
     const words = await recording.words();
     if (this.recording !== recording) return;
     if (words !== undefined) {
-      this.end(words === '' ? { note: 'no-speech' } : { words });
+      this.end(words === '' ? { note: DictationNoteKinds.NO_SPEECH } : { words });
       return;
     }
     // The app has removed the model by now if it was corrupted (see SpeechProcess).
     const { state } = await window.speech.modelStatus();
-    if (this.recording === recording) this.change({ phase: 'stuck', note: state === 'ready' ? 'not-transcribed' : 'model-corrupted' });
+    if (this.recording === recording) this.change({ phase: DictationPhases.STUCK, note: state === 'ready' ? DictationNoteKinds.NOT_TRANSCRIBED : DictationNoteKinds.MODEL_CORRUPTED });
   };
 
   // Turns the microphone off, if it's on, and discards what you said.
@@ -135,22 +129,22 @@ export class Dictation {
   };
 
   readonly closeNote = () => {
-    this.change({ note: null });
+    this.change({ note: undefined });
   };
 
   // Lets go of what you said, leaving a note, or the words for the box, when there are any.
-  private end({ note = null, words = '' }: Partial<State>) {
-    this.recording = null;
+  private end({ note, words = '' }: Partial<State>) {
+    this.recording = undefined;
     this.shownSeconds = 0;
-    this.change({ phase: 'off', note, words });
+    this.change({ phase: DictationPhases.OFF, note, words });
   }
 
   // Why the microphone couldn't be turned on, by what the browser says (error).
   private static whyNot(error: unknown): DictationNoteKind {
     console.error("Couldn't turn on the microphone:", error);
     const name = error instanceof DOMException ? error.name : '';
-    if (name === 'NotFoundError') return 'no-microphone';
-    return name === 'NotAllowedError' ? 'blocked' : 'microphone-failed';
+    if (name === 'NotFoundError') return DictationNoteKinds.NO_MICROPHONE;
+    return name === 'NotAllowedError' ? DictationNoteKinds.BLOCKED_MICROPHONE : DictationNoteKinds.MICROPHONE_FAILED;
   }
 
   // Draws the time again once another second has gone by.

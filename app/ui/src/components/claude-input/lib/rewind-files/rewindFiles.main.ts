@@ -5,15 +5,17 @@
 // the test beside it can load it.
 import type { RollbackPreview } from '../../../../lib/bridge.ts';
 import { ChildProcessClaudeCli } from '../../../../lib/claude-cli/childProcessClaudeCli.main.ts';
-import { ClaudeClient, type Rewind } from '../../../../lib/claude-client/claudeClient.main.ts';
-import { OneOffClaude, type OneOffProblem } from '../../../../lib/oneOffClaude.main.ts';
+import { ClaudeClient } from '../../../../lib/claude-client/claudeClient.main.ts';
+import type { Rewind } from '../../../../lib/claude-client/interfaces/Rewind.main.ts';
+import type { OneOffProblem } from '../../../../lib/interfaces/OneOffProblem.main.ts';
+import { OneOffClaude } from '../../../../lib/oneOffClaude.main.ts';
 import { PageInput } from '../pageInput.main.ts';
 import { RewindPreview } from './rewindPreview.main.ts';
 
 // Where in a conversation to restore the files to: how they were when claude took in the
 // message with the ID messageId, in the session sessionId, which works in the folder cwd, or
 // without one, where the app started. The IDs come from the page.
-type RewindPoint = { sessionId: string; messageId: string; cwd: string | undefined };
+type RewindPoint = { sessionId: string; messageId: string; cwd?: string };
 
 export class RewindFiles {
   // How long claude has to answer before it times out: it answers in a second or two,
@@ -28,7 +30,7 @@ export class RewindFiles {
 
   // Restores the files Claude changed to how they were at point, and resolves with why it
   // couldn't, or undefined once it has.
-  static async restore(point: RewindPoint): Promise<string | undefined> {
+  static async restore(point: RewindPoint) {
     return (await RewindFiles.rewind(point, false)).error;
   }
 
@@ -54,13 +56,8 @@ export class RewindFiles {
   // Why claude couldn't restore the files when it didn't answer (problem), such as a session
   // that isn't there, in claude's words when it gave some.
   private static whyNot(problem: OneOffProblem) {
-    switch (problem.kind) {
-      case 'late':
-        return "Claude didn't answer in time.";
-      case 'failed':
-        return problem.error.code === 'ENOENT' ? 'Could not find the claude command. Is Claude Code installed?' : problem.error.message;
-      case 'ended':
-        return problem.failure || problem.stderr.trim() || `claude exited with code ${problem.code} without restoring the files.`;
-    }
+    if (problem.late) return "Claude didn't answer in time.";
+    if (problem.error) return problem.error.code === 'ENOENT' ? 'Could not find the claude command. Is Claude Code installed?' : problem.error.message;
+    return problem.failure || problem.stderr?.trim() || `claude exited with code ${problem.code} without restoring the files.`;
   }
 }

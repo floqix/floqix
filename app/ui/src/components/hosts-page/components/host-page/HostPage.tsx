@@ -7,6 +7,7 @@ import { HostIcon } from '@/components/hosts-page/components/HostIcon';
 import { HostChecks } from '@/components/hosts-page/lib/hostChecks';
 import type { HostCheck } from '@/components/hosts-page/lib/interfaces/HostCheck';
 import type { HostListing } from '@/components/hosts-page/lib/interfaces/HostListing';
+import { Availabilities } from '@/lib/availability/availabilities';
 import { ColumnArea } from '@/lib/columnArea';
 import { HostHealths } from '@/services/hostHealths';
 import { HostSignIns } from '@/services/hostSignIns';
@@ -59,11 +60,11 @@ export function HostPage({ listing, checks, onReconnect, onUpdate, onNewProject,
   const healths = HostHealths.useHostHealths();
   const signIns = HostSignIns.useHostSignIns();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const { id, host, kind, name, where, status, version, update } = listing;
+  const { id, host, kind, name, where, status, said, update } = listing;
   const health = healths.healthOf(id);
   const unsaid = HostChecks.unsaidBy(health);
-  const askingClaude = status !== 'offline' && signIns.stateOf(id)?.step === 'checking';
-  const checking = status === 'connecting' || status === 'checking' || health?.checking === true || askingClaude;
+  const askingClaude = status !== Availabilities.OFFLINE && signIns.stateOf(id)?.step === 'checking';
+  const checking = status === Availabilities.CONNECTING || status === Availabilities.CHECKING || health?.checking === true || askingClaude;
 
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
@@ -87,7 +88,7 @@ export function HostPage({ listing, checks, onReconnect, onUpdate, onNewProject,
   function handleCheckAgain() {
     healths.check(id);
     if (!host) return;
-    if (status === 'offline') statuses.retry(id);
+    if (status === Availabilities.OFFLINE) statuses.retry(id);
     else signIns.check(id);
   }
 
@@ -119,7 +120,7 @@ export function HostPage({ listing, checks, onReconnect, onUpdate, onNewProject,
           <HostFacts listing={listing} onUpdate={handleUpdate} />
           <CardSection
             title="Health"
-            description={unsaid && <OutdatedNote unsaid={unsaid} version={version} update={update} onUpdate={handleUpdate} />}
+            description={unsaid && <OutdatedNote unsaid={unsaid} version={said?.version} update={update} onUpdate={handleUpdate} />}
             action={!(host && HostStatuses.neverSetUp(host)) && <CheckedLine at={health?.checkedAt} checking={checking} onCheckAgain={handleCheckAgain} />}
           >
             {GROUPS.map((group) => (

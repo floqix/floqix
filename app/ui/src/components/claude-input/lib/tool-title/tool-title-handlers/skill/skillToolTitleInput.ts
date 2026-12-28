@@ -2,7 +2,7 @@
 import { ToolTitleInput } from '../toolTitleInput.ts';
 
 export class SkillToolTitleInput extends ToolTitleInput {
-  readonly skill: string | undefined;
+  readonly skill?: string;
 
   constructor(given: ToolTitleInput) {
     super(given.step);

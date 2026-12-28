@@ -9,11 +9,11 @@ import { LatestChange } from './latestChange';
 // tab (see LatestChange), as the chat keeps it for when it starts over.
 export class KeptLatestChange {
   // The change as of this render, or undefined while Claude hasn't asked about any.
-  readonly now: AskedChange | undefined;
+  readonly now?: AskedChange;
   // Whether one waits for your answer, with what Claude waits on you for now (requests), which
   // the chat may not have rendered with yet.
   readonly isWaiting: (requests: PermissionRequest[]) => boolean;
-  private readonly setLatest: (change: (latest?: AskedChange) => AskedChange | undefined) => void;
+  private readonly setLatest: ReturnType<typeof useState<AskedChange>>[1];
 
   private constructor(setLatest: KeptLatestChange['setLatest'], isWaiting: KeptLatestChange['isWaiting'], now?: AskedChange) {
     this.now = now;

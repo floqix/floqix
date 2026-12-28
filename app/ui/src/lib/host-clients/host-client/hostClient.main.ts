@@ -14,17 +14,15 @@
 // reach it now (status), so each answer takes a while, or is why there's none. And its host
 // server may be from before it could do what's asked, which each method here says what comes
 // of.
-import type { BusEventList } from '../../../../../host/src/interfaces/BusEventList.ts';
-import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
 import type { ProjectSkill } from '../../../../../host/src/interfaces/ProjectSkill.ts';
 import type { TextFile } from '../../../../../host/src/interfaces/TextFile.ts';
-import type { HostStatus, HostUpdateResult, InstallStage, MadeWorktree, PreviewPage } from '../../bridge.ts';
+import type { HostUpdateResult, MadeWorktree, PreviewPage } from '../../bridge.ts';
 import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
 import { HostServerConnection } from '../../hostServerConnection.main.ts';
 import { HostUpdateWords } from '../../hostUpdateWords.ts';
 import { ClaudeInstaller } from './claudeInstaller.main.ts';
 import { HostClaudeCli } from './host-claude-cli/hostClaudeCli.main.ts';
-import type { HostClaudeProgress } from './host-claude-cli/HostClaudeProgress.main.ts';
+import type { HostClaudeProgress } from './host-claude-cli/interfaces/HostClaudeProgress.main.ts';
 import type { HostConnection } from './host-connection/hostConnection.main.ts';
 import type { FileTexts } from '../../../../../host/src/interfaces/FileTexts.ts';
 import type { HostConnectionStatus } from '../../interfaces/HostConnectionStatus.main.ts';
@@ -59,7 +57,7 @@ export class HostClient implements HostConnectionStatus {
   }
 
   // Whether the app can reach the host now, or is trying to because you asked.
-  status(): HostStatus {
+  status(): string {
     return this.connection.status();
   }
 
@@ -77,7 +75,7 @@ export class HostClient implements HostConnectionStatus {
   }
 
   // Calls listener with the status each time it changes.
-  onStatus(listener: (status: HostStatus) => void) {
+  onStatus(listener: (status: string) => void) {
     this.connection.onStatus(listener);
   }
 
@@ -172,7 +170,7 @@ export class HostClient implements HostConnectionStatus {
   // or with now, once they've run again. On the local machine, they check the claude the app
   // runs there. Rejects when the host server is from before it had any, and when the
   // connection drops before it has answered.
-  async healthReport({ now = false } = {}): Promise<HealthReport | undefined> {
+  async healthReport({ now = false } = {}) {
     const { report } = await this.connection.request('health', { ...(now ? { now } : {}), ...(this.isLocal() ? { claude: ClaudeCommand.forHostServer() } : {}) });
     return report;
   }
@@ -182,7 +180,7 @@ export class HostClient implements HostConnectionStatus {
   // server is from before it stored them. The local machine's is asked once it has started, as the
   // app starts it itself. Rejects when any other can't be asked, as while the app can't reach the
   // host, and when it can't say.
-  async busEvents(limit: number, seen?: string): Promise<BusEventList | undefined> {
+  async busEvents(limit: number, seen?: string) {
     if (this.isLocal()) await this.connection.untilConnected();
     try {
       return (await this.connection.request('busEvents', { limit, seen })).list;
@@ -210,7 +208,7 @@ export class HostClient implements HostConnectionStatus {
 
   // Starts Claude Code's installer there, as soon as the app can reach the host. onStage is
   // told each stage it goes on to.
-  installClaudeCode(onStage?: (stage: InstallStage) => void) {
+  installClaudeCode(onStage?: (stage: string) => void) {
     return new ClaudeInstaller(this.connection, onStage);
   }
 

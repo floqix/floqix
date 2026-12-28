@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { Dictation } from '@/components/claude-input/lib/dictation/dictation';
+import type { DictationPhaseChoices } from '@/components/claude-input/lib/dictation/dictation-phase/DictationPhaseChoices';
 import type { CommandsSummary } from '@/components/claude-input/lib/interfaces/CommandsSummary';
 import type { SubagentSummary } from '@/components/claude-input/lib/interfaces/SubagentSummary';
 import type { SwitchedMode } from '@/components/claude-input/lib/interfaces/SwitchedMode';
@@ -34,6 +35,7 @@ import { RecordingBar } from './components/recording-bar/RecordingBar';
 import { SendButton } from './components/SendButton';
 import { SlashMenu } from './components/slash-menu/SlashMenu';
 import { UsageLimitIndicator } from './components/usage-limit-indicator/UsageLimitIndicator';
+import { ArgumentHint } from './lib/argumentHint';
 import { MessageFiles } from './lib/messageFiles';
 import { PermissionPromptFocus } from './lib/permissionPromptFocus';
 import { RecentSend } from './lib/recentSend';
@@ -45,13 +47,13 @@ import { TextBoxContents } from './lib/textBoxContents';
 import { WordInsertion } from './lib/word-insertion/wordInsertion';
 
 // What the empty box says while you dictate, by what the microphone is doing (see
-// Dictation).
-const DICTATION_HINTS = {
-  off: undefined,
+// Dictation), or nothing when it says what it always does.
+const DICTATION_HINTS: DictationPhaseChoices<string> = {
+  off: '',
   starting: 'Turning the microphone on…',
   listening: 'Listening…',
   transcribing: 'Transcribing…',
-  stuck: undefined,
+  stuck: '',
 };
 
 // The box you type a message into. Enter, or a click on the arrow button, hands the
@@ -269,7 +271,7 @@ export function TextBox({
   const [steerNextRequest, setSteerNextRequest] = useState(0);
   // Whether the box sent a message too lately for Ctrl/Cmd+Enter to steer the next one.
   const recentSend = RecentSend.useRecentSend();
-  const slashCommands = SlashCommandList.useSlashCommandList(tabId, skills, folder, host?.id);
+  const slashCommands = SlashCommandList.useSlashCommandList(tabId, skills, unavailable === undefined, folder, host?.id);
   const slashMenu = SlashMenuState.useSlashMenuState();
   const slashListId = useId();
   // What you dictate, which goes in the box once you finish.
@@ -379,8 +381,8 @@ export function TextBox({
 
   // Puts the slash command picked in the menu (command) in place of what's typed of it,
   // with a space after it for what it takes, as Tab does, and as Enter does for one that
-  // needs something after its name (its hint starts with <) when nothing's there yet. For
-  // any other, Enter (runs) sends the message with it, as Claude Code runs it, when it
+  // needs something after its name (see ArgumentHint) when nothing's there yet. For any
+  // other, Enter (runs) sends the message with it, as Claude Code runs it, when it
   // starts the message and no queued message is being edited. It's typed into the box, so
   // Ctrl+Z takes it back.
   function complete(command: SlashCommand, runs: boolean) {
@@ -389,7 +391,7 @@ export function TextBox({
     if (!token || !box) return;
     const name = `/${command.name}`;
     const rest = draft.slice(token.end);
-    const needsMore = command.argumentHint.startsWith('<') && rest.trim() === '';
+    const needsMore = ArgumentHint.needsMore(command.argumentHint) && rest.trim() === '';
     if (runs && token.first && !editing && !needsMore) {
       send(`${name}${rest}`.trim());
       return;
@@ -565,7 +567,7 @@ export function TextBox({
           onKeyUp={handleKeyUp}
           onPaste={handlePaste}
           readOnly={dictating}
-          placeholder={DICTATION_HINTS[dictation.phase()] ?? unavailable ?? placeholder}
+          placeholder={dictation.phase().pick(DICTATION_HINTS) || (unavailable ?? placeholder)}
           className="mx-3 mt-3 block max-h-[calc(10lh+16px)] w-[calc(100%-24px)] resize-none bg-transparent px-4 py-2 text-prompt text-foreground outline-none field-sizing-content [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin] placeholder:text-muted-foreground"
         />
         {/* The row under the text, 12px in from the box's corners: the message tools,

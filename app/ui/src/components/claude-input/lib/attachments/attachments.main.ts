@@ -8,7 +8,6 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
 import type { ImageBlock } from '../../../../lib/claude-client/interfaces/ImageBlock.main.ts';
 import { ImageKinds } from '../../../../lib/imageKinds.main.ts';
 import { NameCandidates } from '../../../../lib/nameCandidates.main.ts';
@@ -85,7 +84,7 @@ export class Attachments {
   // gives their paths as well, so Claude can still use the files, and lists the other files
   // for it to read (see withAttachments). Resolves with the text alone when no image goes
   // inside, or else with the message's blocks: the images, then the text.
-  static async messageContent(prompt: string, copies: string[]): Promise<MessageContent> {
+  static async messageContent(prompt: string, copies: string[]) {
     const { images, shown, others } = await Attachments.imagesAndOthers(copies);
     const text = Attachments.withAttachments(prompt, others, shown);
     return images.length === 0 ? text : [...images, { type: 'text', text }];
@@ -96,7 +95,7 @@ export class Attachments {
   // messageContent puts them. claude there can't read a file on the local machine, so the
   // images go without their paths, and a message with any other file, or with more images
   // than go inside one, is rejected, saying which files can't go.
-  static async hostMessageContent(prompt: string, copies: string[]): Promise<MessageContent> {
+  static async hostMessageContent(prompt: string, copies: string[]) {
     const { images, others } = await Attachments.imagesAndOthers(copies);
     if (others.length > 0) {
       const names = others.map((copy) => path.basename(copy)).join(', ');

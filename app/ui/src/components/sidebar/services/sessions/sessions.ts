@@ -114,7 +114,7 @@
 // dev, finds them as they were.
 import { useContext } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
-import type { Chat, Host, HostAddress, NewHost, NewProject, PermissionRequest, ProjectAccess, ProjectFolderSettings, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
+import type { Chat, Host, HostAddress, NewHost, NewProject, PermissionRequest, ProjectAccess, ProjectFolderSettings, SavedChats, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
 import type { TaskContents } from '@/lib/interfaces/TaskContents';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import { SessionStore } from '@/services/session-store/sessionStore';
@@ -125,6 +125,7 @@ import { ServiceContext } from '@/lib/serviceContext';
 import { TaskFields } from '@/lib/taskFields';
 import type { SettingsTab } from '@/lib/settings-tabs/settingsTab';
 import { SettingsPageTabs } from '@/lib/settings-tabs/settingsPageTabs';
+import { ClaudeConversation } from './claudeConversation';
 import { ConcurrencyLimit } from './concurrencyLimit';
 import { DeletedSessions } from './deletedSessions';
 import { ForkWorktrees } from './forkWorktrees';
@@ -152,6 +153,8 @@ export class Sessions {
 
   // Where the sessions are saved as they change.
   private readonly store: SessionStore;
+  // Each tab's conversation as the app opened with it, by the tab's ID (see SavedChats).
+  private readonly openingChats: SavedChats;
   private now: SessionsNow;
   // Where new tabs, projects, hosts and tasks come from.
   private readonly items: ItemFactory;
@@ -162,6 +165,7 @@ export class Sessions {
   // saved to store as they change. Opening on a tab's chat marks it read (see above).
   constructor(store: SessionStore, saved?: SavedSessions) {
     this.store = store;
+    this.openingChats = saved?.chats ?? {};
     const keptTaskId = KeptPage.taskId();
     const opening = OpeningSessions.from(saved);
     this.items = new ItemFactory(opening);
@@ -297,11 +301,17 @@ export class Sessions {
     return this.now.projects.find((project) => project.id === tab.projectId);
   };
 
-  // The folder a tab's chat works in: a fork's own, or the one its project had when the tab
-  // was made, or its project's, or undefined for a tab in no project, whose chat works where
-  // the app started.
+  // The folder a tab's chat works in: a fork's own, or the one its project had when its
+  // conversation began, or its project's, or undefined for a tab in no project, whose chat
+  // works where the app started.
   readonly folderOf = (tab: Tab) => {
     return tab.folder ?? tab.projectFolder ?? this.projectOf(tab)?.path;
+  };
+
+  // Whether a tab has a conversation with Claude, as its chat last saved it, or as the app
+  // opened with it (see ClaudeConversation).
+  private readonly hasConversation = (tab: Tab) => {
+    return ClaudeConversation.isIn(this.store.keptChat(tab.id) ?? this.openingChats[tab.id]);
   };
 
   // The host a tab's chat runs on, as its project is on it, or undefined for the local
@@ -619,9 +629,10 @@ export class Sessions {
   // sessions start in (path), and the most of its sessions that may run at the same time
   // (maxConcurrentSessions), or undefined for any number. The limit applies at once: those in
   // line run while there's room for them, and none that runs is stopped (see
-  // ConcurrencyLimit). A new folder is for the sessions made from now on, as the user asked:
-  // those it has keep working in the folder they had, as their conversations are there.
-  readonly saveProjectSettings = (id: number, { name, path, maxConcurrentSessions }: ProjectFolderSettings) => {
+  // ConcurrencyLimit). A new folder is for the sessions made from now on, as the user picked,
+  // and for those that have no conversation yet: the others keep working in the folder they
+  // had, unless it isn't there any more (folderGone), as when you've moved it.
+  readonly saveProjectSettings = (id: number, { name, path, maxConcurrentSessions, folderGone }: ProjectFolderSettings) => {
     const title = ItemName.from(name);
     const before = this.now.projects.find((project) => project.id === id);
     if (!before) return;
@@ -629,7 +640,7 @@ export class Sessions {
       projects: this.now.projects.map((project) =>
         project === before ? { ...project, name: title || project.name, path, maxConcurrentSessions } : project,
       ),
-      tabs: path === before.path ? this.now.tabs : TabList.withProjectFolderKept(this.now.tabs, id, before.path),
+      tabs: path === before.path ? this.now.tabs : TabList.withProjectFolderKept(this.now.tabs, id, this.hasConversation, folderGone ? undefined : before.path),
     });
   };
 

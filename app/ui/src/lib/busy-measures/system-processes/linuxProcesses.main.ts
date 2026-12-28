@@ -19,14 +19,14 @@ export class LinuxProcesses {
   private static readonly SYSTEM_TIME = 12;
   private static readonly START_TIME = 19;
 
-  // Every process running now, or null when /proc couldn't be read.
-  static async list(): Promise<SystemProcess[] | null> {
+  // Every process running now, or nothing when /proc couldn't be read.
+  static async list() {
     try {
       const names = await fs.readdir('/proc');
       const processes = await Promise.all(names.filter((name) => /^\d+$/.test(name)).map(LinuxProcesses.read));
       return processes.flat();
     } catch {
-      return null;
+      return undefined;
     }
   }
 

@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Protocol, type HostKind } from '../../protocol.ts';
+import { Protocol } from '../../protocol.ts';
 import type { Response } from '../../interfaces/Response.ts';
 import { Refusal } from '../../refusal.ts';
 import { UpdateProgram } from './updateProgram.ts';
@@ -76,9 +76,10 @@ export class DownloadedServer {
     if (answer.error) throw new Refusal(answer.error.message);
   }
 
-  // Installs it in place of the host server that's here, with its own installer for kind, which
-  // knows what it needs there.
-  async install(kind: HostKind) {
+  // Installs it in place of the host server that's here, with its own installer for kind (see
+  // Protocol.HOST_KINDS), in the folder of packaging/ by that name, which knows what it needs
+  // there.
+  async install(kind: string) {
     try {
       await UpdateProgram.run('sh', [path.join(this.folder, 'packaging', kind, 'install.sh')]);
     } catch (error) {

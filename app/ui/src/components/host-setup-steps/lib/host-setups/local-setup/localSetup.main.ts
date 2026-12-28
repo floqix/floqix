@@ -9,7 +9,8 @@
 // and only then removes the container and creates it again from that image, keeping its
 // volumes, so a download that fails leaves the container as it was.
 import type { HostProblem, LocalSetupState } from '../../../../../lib/bridge.ts';
-import type { ContainerState } from '../../../../../lib/docker/docker.main.ts';
+import type { ContainerState } from '../../../../../lib/container-state/containerState.main.ts';
+import { ContainerStates } from '../../../../../lib/container-state/containerStates.main.ts';
 import { HostLine } from '../../../../../lib/hostLine.ts';
 import { HostServerConnection } from '../../../../../lib/hostServerConnection.main.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
@@ -67,9 +68,9 @@ export class LocalSetup extends HostSetup<LocalSetupState> {
 
   protected async setUp() {
     const container = await this.find();
-    if (container === 'missing') await this.create();
+    if (container === ContainerStates.MISSING) await this.create();
     else if (this.recreate) await this.recreateContainer();
-    else if (container === 'stopped') await this.startAgain();
+    else if (container === ContainerStates.STOPPED) await this.startAgain();
     await this.connect();
     this.say({ step: 'connected', reach: HostLine.LOCAL_MACHINE, ...this.downloaded });
   }

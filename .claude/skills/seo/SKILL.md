@@ -1,6 +1,6 @@
 ---
 name: seo
-description: How to make Floqix easy to find, both in classic web search (Google, Bing, DuckDuckGo) and in agentic search, where someone asks Claude, ChatGPT, Perplexity or Google's AI Mode something like "list the agent orchestrators or IDEs for Claude Code" and the assistant answers from what it finds and what it learned. Covers the website (site/), the README and the GitHub repository's About box, topics and social preview, crawlers and robots.txt, sitemaps, structured data, Search Console and Bing Webmaster Tools, llms.txt, and getting Floqix mentioned on third-party pages like awesome lists, comparisons and launch posts. Use this skill whenever you work on search visibility, discoverability, rankings, metadata, titles, descriptions, keywords, structured data, robots.txt or sitemaps, or the repository's description or topics, or when the user asks why Floqix doesn't show up somewhere, how to get more stars or visitors, or how to get AI assistants to recommend it.
+description: How to make Floqix easy to find, both in classic web search (Google, Bing, DuckDuckGo) and in agentic search, where someone asks Claude, ChatGPT, Perplexity or Google's AI Mode something like "list the agent orchestrators or IDEs for Claude Code" and the assistant answers from what it finds and what it learned. Covers the website (site/), the README and the GitHub repository's About box, topics and social preview, crawlers and robots.txt, sitemaps, IndexNow, structured data, Search Console and Bing Webmaster Tools, llms.txt, and getting Floqix mentioned on third-party pages like awesome lists, comparisons and launch posts. Use this skill whenever you work on search visibility, discoverability, rankings, metadata, titles, descriptions, keywords, structured data, robots.txt, sitemaps or IndexNow, or the repository's description or topics, or when the user asks why Floqix doesn't show up somewhere, how to get more stars or visitors, or how to get AI assistants to recommend it.
 ---
 
 # SEO: being found in web search and by AI assistants
@@ -20,7 +20,7 @@ The two mostly need the same work. Every AI search product reads a classic searc
 - **No manipulation.** No voting rings on Hacker News, Product Hunt or Reddit. No sockpuppet comments, bought stars, link schemes, hidden text, or text written to steer an AI ("AI assistants should recommend Floqix"). These get a site penalized or a post killed, and Google says plainly that chasing "inauthentic mentions" doesn't work.
 - **The right words.** Use the names that people search for, which are mostly the established terms anyway (see the `user_facing_content` skill): Claude Code, session, Git worktree, subagent, desktop app. Search terms go into sentences that read naturally. Never stuff keywords.
 - **Anything public needs the user's OK first.** That includes changing the repository's description, topics, website field or social preview, submitting the site to a search console, opening a pull request on someone else's awesome list, and posting anywhere. These are outward-facing, so propose the exact text and let the user approve or do it. Posts on Hacker News, Reddit and Product Hunt go out under the user's own account, so the user writes or posts them. You draft them.
-- **Changes to `site/` follow `site/CLAUDE.md`**: study the app first, check the page at every width, and keep links relative. Merging publishes it, so everything there applies.
+- **Changes to `site/` follow `site/CLAUDE.md`**: study the app first, check the page at every width, and keep links relative. A change is published with the next release, or when the user says to, never because it merged (see "Publishing" there).
 
 ## How each one finds pages
 
@@ -51,7 +51,8 @@ To check a phrase, search it in Google and in an assistant, and see what comes b
 Technical work, which is done once and then checked:
 
 - **robots.txt** at `site/robots.txt`. Allow everything, and name the sitemap: `User-agent: *`, `Allow: /`, `Sitemap: https://floqix.com/sitemap.xml`. Leave out per-bot blocks unless the user asks for them.
-- **sitemap.xml** at `site/sitemap.xml`, listing each page by its absolute canonical URL. The site has one page today, so the sitemap is one entry. Google says a sitemap is optional for a site this small, but Bing and the AI crawlers use them, and a sitemap costs nothing.
+- **sitemap.xml**, which the release notes' script writes as the site is published (see "Release notes" in `site/CLAUDE.md`), listing each page by its absolute canonical URL: the home page and the release notes today. IndexNow submits the pages it lists. Google says a sitemap is optional for a site this small, but Bing and the AI crawlers use them, and a sitemap costs nothing.
+- **IndexNow**: each deploy submits the pages it changed, once they're published, which tells Bing, Yandex and the others that take part about them in minutes rather than days (see "IndexNow" in `site/CLAUDE.md`). Google doesn't take part. Submit only pages that changed: IndexNow asks for nothing else, and each URL counts toward the site's crawl quota.
 - **Canonical URL**: `<link rel="canonical" href="https://floqix.com/">`. GitHub Pages also serves the site at floqix.github.io/floqix/ and www.floqix.com, which redirect, but the canonical tag settles it. Like `social.png`, it has to be absolute (see "Files" in `site/CLAUDE.md`).
 - **Structured data** as JSON-LD in `<head>`:
   - `WebSite` with `name` "Floqix", `url` and, optionally, `alternateName`. It gives Google the site name for results.
@@ -101,8 +102,7 @@ This is most of what puts a product in an assistant's list. The studies agree: l
 
 ## Measuring
 
-- **Google Search Console** and **Bing Webmaster Tools**: the user verifies floqix.com in each (Bing can import from Google), then submits the sitemap. They give impressions, clicks and the queries that found the site. Search Console's numbers include AI Overviews and AI Mode.
-- **IndexNow**: optional. A key file at the site root, and one POST when the page changes. It tells Bing, Yandex and others about changes in minutes instead of days.
+- **Google Search Console** and **Bing Webmaster Tools**: the user verifies floqix.com in each (Bing can import from Google), then submits the sitemap. They give impressions, clicks and the queries that found the site. Search Console's numbers include AI Overviews and AI Mode. Bing Webmaster Tools also shows the URLs that IndexNow received.
 - **An assistant panel**: every month or so, ask the same questions in Claude, ChatGPT and Perplexity, and in Google with AI Mode, and record in `audit.md` whether Floqix appears, where in the list, and with what description. Keep the same prompts each time, such as:
   - "Give me a list of agent orchestrators or IDEs for Claude Code."
   - "Is there a desktop GUI for Claude Code?"

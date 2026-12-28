@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { InstallStage, SignInState } from './bridge.ts';
-import type { InstallStagesWords } from './interfaces/InstallStagesWords.ts';
+import type { SignInState } from './bridge.ts';
+import type { InstallStage } from './install-stage/installStage.ts';
+import { InstallStages } from './install-stage/installStages.ts';
 import type { SetupStep } from './interfaces/SetupStep.ts';
+import { SetupStepStates } from './setup-step-state/setupStepStates.ts';
 
 // The steps of installing Claude Code on a container or an SSH host, as Add a container, Add a
 // host and the sign-in panel show them, from where its sign-in has got to (see ClaudeSignIn):
@@ -11,25 +13,6 @@ import type { SetupStep } from './interfaces/SetupStep.ts';
 // The sign-in moves on to asking claude whether it's signed in once the install has finished,
 // so what tells an install that finished from none at all is whether one was seen (ran).
 export class InstallSteps {
-  private static readonly STAGES: InstallStage[] = ['installer', 'claude-code', 'set-up'];
-
-  // Each stage's line before it starts, while it runs and once it's done, and the command it
-  // runs, where it runs one of its own.
-  private static readonly WORDS: InstallStagesWords = {
-    installer: {
-      pending: "Download Anthropic's installer",
-      running: "Downloading Anthropic's installer",
-      done: "Downloaded Anthropic's installer",
-      command: 'curl -fsSL https://claude.ai/install.sh',
-    },
-    'claude-code': {
-      pending: 'Download Claude Code and verify its checksum',
-      running: 'Downloading Claude Code and verifying its checksum',
-      done: 'Downloaded Claude Code and verified its checksum',
-    },
-    'set-up': { pending: 'Set up the claude command', running: 'Setting up the claude command', done: 'Set up the claude command', command: 'claude install' },
-  };
-
   private static readonly LOOK = 'claude auth status';
 
   // The steps for a host's sign-in (state), for a component that follows it as it goes, which
@@ -48,40 +31,39 @@ export class InstallSteps {
   // install was seen (ran), or not.
   static of(ran: boolean, state?: SignInState): SetupStep[] {
     const look = InstallSteps.look(ran, state);
-    if (look.state === 'found') return [look];
-    return [look, ...InstallSteps.STAGES.map((stage) => InstallSteps.stage(stage, ran, state))];
+    if (look.state === SetupStepStates.FOUND) return [look];
+    return [look, ...InstallStages.ALL.map((stage) => InstallSteps.stage(stage, ran, state))];
   }
 
   // Whether every step is done, so Claude Code is there.
   static installed(steps: SetupStep[]) {
-    return steps.every((step) => step.state === 'done' || step.state === 'found');
+    return steps.every((step) => step.state === SetupStepStates.DONE || step.state === SetupStepStates.FOUND);
   }
 
   private static look(ran: boolean, state?: SignInState): SetupStep {
     const step = { id: 'look', command: InstallSteps.LOOK };
-    if (state === undefined) return { ...step, state: 'pending', title: 'Look for Claude Code' };
-    if (state.step === 'installing' || state.step === 'not-installed' || ran) return { ...step, state: 'done', title: 'Looked for Claude Code', detail: 'Not installed yet' };
-    if (state.step === 'checking') return { ...step, state: 'running', title: 'Looking for Claude Code' };
-    if (state.step === 'signed-out' && state.unanswered && state.problem) return { ...step, state: 'failed', title: InstallSteps.failedTitle(state.problem) };
-    return { ...step, state: 'found', title: 'Claude Code is already installed' };
+    if (state === undefined) return { ...step, state: SetupStepStates.PENDING, title: 'Look for Claude Code' };
+    if (state.step === 'installing' || state.step === 'not-installed' || ran) return { ...step, state: SetupStepStates.DONE, title: 'Looked for Claude Code', detail: 'Not installed yet' };
+    if (state.step === 'checking') return { ...step, state: SetupStepStates.RUNNING, title: 'Looking for Claude Code' };
+    if (state.step === 'signed-out' && state.unanswered && state.problem) return { ...step, state: SetupStepStates.FAILED, title: InstallSteps.failedTitle(state.problem) };
+    return { ...step, state: SetupStepStates.FOUND, title: 'Claude Code is already installed' };
   }
 
   private static stage(stage: InstallStage, ran: boolean, state?: SignInState): SetupStep {
-    const words = InstallSteps.WORDS[stage];
-    const step = { id: stage, command: words.command };
-    const at = InstallSteps.STAGES.indexOf(stage);
+    const step = { id: stage.text, command: stage.command };
+    const at = InstallStages.ALL.indexOf(stage);
     if (state?.step === 'installing') {
-      const now = InstallSteps.STAGES.indexOf(state.stage);
-      if (at < now) return { ...step, state: 'done', title: words.done };
-      return at === now ? { ...step, state: 'running', title: words.running } : { ...step, state: 'pending', title: words.pending };
+      const now = InstallStages.ALL.indexOf(InstallStages.of(state.stage ?? ''));
+      if (at < now) return { ...step, state: SetupStepStates.DONE, title: stage.done };
+      return at === now ? { ...step, state: SetupStepStates.RUNNING, title: stage.running } : { ...step, state: SetupStepStates.PENDING, title: stage.pending };
     }
     if (state?.step === 'not-installed' && state.problem) {
-      const failed = InstallSteps.STAGES.indexOf(state.failedAt ?? 'installer');
-      if (at < failed) return { ...step, state: 'done', title: words.done };
-      return at === failed ? { ...step, state: 'failed', title: InstallSteps.failedTitle(state.problem) } : { ...step, state: 'pending', title: words.pending };
+      const failed = InstallStages.ALL.indexOf(InstallStages.of(state.failedAt ?? ''));
+      if (at < failed) return { ...step, state: SetupStepStates.DONE, title: stage.done };
+      return at === failed ? { ...step, state: SetupStepStates.FAILED, title: InstallSteps.failedTitle(state.problem) } : { ...step, state: SetupStepStates.PENDING, title: stage.pending };
     }
-    if (ran && state?.step !== 'not-installed') return { ...step, state: 'done', title: words.done };
-    return { ...step, state: 'pending', title: words.pending };
+    if (ran && state?.step !== 'not-installed') return { ...step, state: SetupStepStates.DONE, title: stage.done };
+    return { ...step, state: SetupStepStates.PENDING, title: stage.pending };
   }
 
   // A failed step's line: why it failed (problem), without its full stop, as a line has none.

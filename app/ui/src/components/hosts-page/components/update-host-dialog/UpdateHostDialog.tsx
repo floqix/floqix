@@ -3,6 +3,7 @@ import { Dialog, DialogClose, DIALOG_BUTTONS } from '@/components/common/dialog/
 import { StepLine } from '@/components/StepLine';
 import type { Host, LocalSetupState } from '@/lib/bridge';
 import { HostLine } from '@/lib/hostLine';
+import { SetupStepStates } from '@/lib/setup-step-state/setupStepStates';
 import { HostStatuses } from '@/services/hostStatuses';
 import { HostVersions } from '@/services/host-versions/hostVersions';
 import type { HostListing } from '../../lib/interfaces/HostListing';
@@ -35,13 +36,14 @@ interface UpdateHostDialogProps {
 }
 
 export function UpdateHostDialog({ listing, latest, returnFocusTo, onOpenChange }: UpdateHostDialogProps) {
-  const { host, name, version } = listing;
+  const { host, name, said } = listing;
+  const version = said?.version;
   const connected = HostStatuses.useHostStatuses().statusOf(host.id) === 'connected';
   const updatesItself = HostVersions.useHostVersions().updatesItself(host.id);
   const [localSetup, setLocalSetup] = useState<LocalSetupState>();
   const [inPlace, setInPlace] = useState<InPlaceUpdateState>();
   const local = host.reach !== undefined && HostLine.isLocalMachine(host.reach);
-  const upToDate = connected && version !== undefined && !listing.update;
+  const upToDate = connected && said !== undefined && !listing.update;
   // Back as the version it installed, a host is done updating, even when a newer one has come
   // out meanwhile, which it then has an update to.
   const restarted = inPlace instanceof RestartingHostServer && connected && version === inPlace.version;
@@ -62,7 +64,7 @@ export function UpdateHostDialog({ listing, latest, returnFocusTo, onOpenChange 
       <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-5 pt-0 pb-3 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
         {upToDate ? (
           <div role="status" className="flex flex-col">
-            <StepLine state="done" title={`${name} is up to date`} detail={`Version ${version}`} />
+            <StepLine state={SetupStepStates.DONE} title={`${name} is up to date`} detail={`Version ${version}`} />
           </div>
         ) : (
           <>

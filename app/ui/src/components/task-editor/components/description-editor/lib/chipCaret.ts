@@ -10,10 +10,11 @@ import { ChipContent } from './chipContent';
 export class ChipCaret {
   private static readonly BEFORE_CURSOR = /(^|\s)\/([^\s/]*)$/;
   private static readonly AFTER_CURSOR = /^\S*/;
-  // A skill's /name, then the space or line break just typed after it, at the cursor.
-  private static readonly ENDED_NAME = /(^|\s)\/([A-Za-z0-9][\w:.-]*)\s$/;
+  // A skill's /name at the cursor, with the space just typed after it, if there's one.
+  private static readonly ENDED_NAME = /(^|\s)\/([A-Za-z0-9][\w:.-]*)\s?$/;
 
-  // The /name typed at the cursor in root, or undefined.
+  // The /name typed at the cursor in root, all of it, on both sides of the cursor, as the
+  // skill picked takes its place, or undefined.
   static tokenAt(root: HTMLElement) {
     const at = ChipCaret.textAt(root);
     if (!at) return undefined;
@@ -21,11 +22,11 @@ export class ChipCaret {
     if (!found) return undefined;
     const after = ChipCaret.AFTER_CURSOR.exec(at.node.data.slice(at.offset))?.[0] ?? '';
     if (after.includes('/')) return undefined;
-    return { node: at.node, start: found.index + found[1].length, end: at.offset + after.length, query: found[2] };
+    return { node: at.node, start: found.index + found[1].length, end: at.offset + after.length, query: found[2] + after };
   }
 
-  // The /name of a skill in skills that was just ended with a space or a line break at
-  // the cursor in root, without the space, for it to become a chip, or undefined.
+  // The /name of a skill in skills at the cursor in root, for it to become a chip as a space
+  // or a line break ends it, without the space, when that's typed already, or undefined.
   static endedNameAt(root: HTMLElement, skills: SlashCommand[]) {
     const at = ChipCaret.textAt(root);
     if (!at) return undefined;
@@ -68,6 +69,14 @@ export class ChipCaret {
       }
     }
     return false;
+  }
+
+  // Puts the cursor just after the chip it's in in root, if it's in one: the browser leaves
+  // it there after it inserts a chip, and nothing can be typed there.
+  static leaveChip(root: HTMLElement) {
+    const node = window.getSelection()?.anchorNode;
+    const chip = Array.from(root.childNodes).find((child) => ChipContent.chipName(child) !== undefined && child.contains(node ?? null));
+    if (chip) ChipCaret.placeAfter(chip);
   }
 
   // Puts the cursor just after node.

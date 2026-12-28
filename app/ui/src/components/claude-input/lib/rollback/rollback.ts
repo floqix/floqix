@@ -20,10 +20,10 @@ export class Rollback {
       if (message.role === 'user') return;
       const { start, before } = turns.end(message, index);
       const first = messages[start];
-      const resumeAt = before ? before.forkPoint : null;
+      const saysWhere = !before || before.forkPoint !== undefined;
       const messageId = first.role === 'user' ? (first.runId ?? first.steerId) : undefined;
       const answered = message.role === 'claude' || message.role === 'stopped';
-      if (answered && start < index && messageId && resumeAt !== undefined) points.set(index, { start, resumeAt, messageId });
+      if (answered && start < index && messageId && saysWhere) points.set(index, { start, messageId, ...(before && { resumeAt: before.forkPoint }) });
     });
     return points;
   }

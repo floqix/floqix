@@ -19,13 +19,14 @@ const SSH_HOST: Host = { ...CONTAINER, linux: { user: 'dev', port: 2201 } };
 // What the installer prints on stdout before it installs Claude Code.
 const SETTING_UP = 'Setting up Claude Code...\n\nChecking installation…\nInstalling Claude Code native build stable…\n';
 
-// Installs Claude Code on host, whose host server open connects to, and gives how it came
-// out. The connection closes once the test t is done.
-function installOn(t: TestContext, host: Host, open: () => Promise<HostServerConnection>) {
+// Installs Claude Code on host, whose host server open connects to, and gives what went
+// wrong, if anything. The connection closes once the test t is done.
+async function installOn(t: TestContext, host: Host, open: () => Promise<HostServerConnection>) {
   const connection = new HostConnection(host, open, new HostProcessNames('0123abcd'));
   t.after(() => connection.close());
   connection.connect();
-  return new ClaudeInstaller(connection).outcome();
+  const { problem } = await new ClaudeInstaller(connection).outcome();
+  return problem;
 }
 
 // The same in a container whose host server runs installer.

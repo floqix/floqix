@@ -14,7 +14,7 @@ export class TaskFinder {
   };
 
   private readonly tasks: SavedTasks;
-  private readonly sessionTask: SessionTask | undefined;
+  private readonly sessionTask?: SessionTask;
 
   // Finds any of tasks, for a session that works on sessionTask, when it works on one.
   constructor(tasks: SavedTasks, sessionTask?: SessionTask) {

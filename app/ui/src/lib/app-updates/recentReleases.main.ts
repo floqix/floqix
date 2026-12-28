@@ -29,7 +29,7 @@ export class RecentReleases {
     if (!Array.isArray(releases)) return [];
     const listed = releases
       .map(ReleaseCheck.release)
-      .filter((release): release is AppRelease => release !== null)
+      .filter((release) => release !== undefined)
       .filter((release) => !VersionNumbers.isNewer(release.version, latest) && !VersionNumbers.isNewer(RecentReleases.OLDEST, release.version))
       .toSorted((release, other) => VersionNumbers.newestFirst(release.version, other.version));
     const newest = listed.filter((release) => VersionNumbers.isSame(release.version, latest));

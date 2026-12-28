@@ -1,5 +1,6 @@
 import type { SetupStep } from '../../../lib/interfaces/SetupStep.ts';
-import { HostKindWords } from '../../../lib/hostKindWords.ts';
+import { HostKinds } from '../../../lib/host-kind/hostKinds.ts';
+import { SetupStepStates } from '../../../lib/setup-step-state/setupStepStates.ts';
 import type { HostSetupView } from './HostSetupView.ts';
 import { WaitingWords } from './waitingWords.ts';
 
@@ -18,44 +19,44 @@ export class RemoteSteps {
   private static reach(host: HostSetupView): SetupStep {
     const name = WaitingWords.nameOf(host);
     const { remoteSetup, overdue } = host;
-    if (!remoteSetup || host.problem) return { id: 'reach', state: 'pending', title: WaitingWords.line(host).replace(/\.$/, '') };
-    if (remoteSetup.step !== 'look') return { id: 'reach', state: 'done', title: `${name} is reachable` };
-    if (remoteSetup.found === 'looking') return { id: 'reach', state: 'running', title: `Looking for ${name}` };
-    if (remoteSetup.found === 'unresolved') return { id: 'reach', state: 'needs', title: `Couldn't resolve the hostname ${name}`, fix: 'Check the address.' };
-    if (remoteSetup.found !== 'no-answer') return { id: 'reach', state: 'done', title: `${name} is reachable` };
-    if (!overdue) return { id: 'reach', state: 'running', title: `Looking for ${name}` };
-    return { id: 'reach', state: 'running', title: `Still no answer from ${name}`, detail: 'The app keeps trying', checks: WaitingWords.checks(host) };
+    if (!remoteSetup || host.problem) return { id: 'reach', state: SetupStepStates.PENDING, title: WaitingWords.line(host).replace(/\.$/, '') };
+    if (remoteSetup.step !== 'look') return { id: 'reach', state: SetupStepStates.DONE, title: `${name} is reachable` };
+    if (remoteSetup.found === 'looking') return { id: 'reach', state: SetupStepStates.RUNNING, title: `Looking for ${name}` };
+    if (remoteSetup.found === 'unresolved') return { id: 'reach', state: SetupStepStates.NEEDS_INPUT, title: `Couldn't resolve the hostname ${name}`, fix: 'Check the address.' };
+    if (remoteSetup.found !== 'no-answer') return { id: 'reach', state: SetupStepStates.DONE, title: `${name} is reachable` };
+    if (!overdue) return { id: 'reach', state: SetupStepStates.RUNNING, title: `Looking for ${name}` };
+    return { id: 'reach', state: SetupStepStates.RUNNING, title: `Still no answer from ${name}`, detail: 'The app keeps trying', checks: WaitingWords.checks(host) };
   }
 
   private static server(host: HostSetupView): SetupStep {
-    const { noun } = HostKindWords.of(host.kind);
+    const { noun } = HostKinds.of(host.kind);
     const { remoteSetup, port, overdue } = host;
     const name = WaitingWords.nameOf(host);
-    const listening: SetupStep = { id: 'server', state: 'done', title: `The ${noun} is listening on port ${port}` };
-    const waiting: SetupStep = { id: 'server', state: 'pending', title: `Wait for the ${noun} on port ${port}` };
+    const listening: SetupStep = { id: 'server', state: SetupStepStates.DONE, title: `The ${noun} is listening on port ${port}` };
+    const waiting: SetupStep = { id: 'server', state: SetupStepStates.PENDING, title: `Wait for the ${noun} on port ${port}` };
     if (!remoteSetup || host.problem) return waiting;
     if (remoteSetup.step === 'pair' || remoteSetup.step === 'connected' || remoteSetup.step === 'failed') return listening;
     if (remoteSetup.found === 'code-expired') return listening;
     if (remoteSetup.found === 'unauthorized') {
-      return { id: 'server', state: 'needs', title: `${name} hasn't authorized the app's key on port ${port} yet`, fix: 'The command does that.', checks: WaitingWords.checks(host) };
+      return { id: 'server', state: SetupStepStates.NEEDS_INPUT, title: `${name} hasn't authorized the app's key on port ${port} yet`, fix: 'The command does that.', checks: WaitingWords.checks(host) };
     }
     if (remoteSetup.found !== 'port-closed') return waiting;
-    const running: SetupStep = { id: 'server', state: 'running', title: `Waiting for the ${noun} on port ${port}`, detail: 'The app connects by itself once it runs' };
+    const running: SetupStep = { id: 'server', state: SetupStepStates.RUNNING, title: `Waiting for the ${noun} on port ${port}`, detail: 'The app connects by itself once it runs' };
     if (!overdue) return running;
     return { ...running, title: `Nothing is listening on port ${port} yet`, detail: 'The app keeps trying', checks: WaitingWords.checks(host) };
   }
 
   private static connect(host: HostSetupView): SetupStep {
     const name = WaitingWords.nameOf(host);
-    const { expected } = HostKindWords.of(host.kind);
+    const { expected } = HostKinds.of(host.kind);
     const { remoteSetup } = host;
     const command = 'host-server connect';
-    if (remoteSetup?.step === 'pair') return { id: 'connect', state: 'running', title: `Connecting to ${name}`, detail: `Checking it's ${expected}`, command };
-    if (remoteSetup?.step === 'connected') return { id: 'connect', state: 'done', title: `Connected to ${name}`, detail: `It's ${expected}`, command };
-    if (remoteSetup?.step === 'failed') return { id: 'connect', state: 'failed', title: remoteSetup.problem.what.replace(/\.$/, ''), fix: remoteSetup.problem.fix, command };
+    if (remoteSetup?.step === 'pair') return { id: 'connect', state: SetupStepStates.RUNNING, title: `Connecting to ${name}`, detail: `Checking it's ${expected}`, command };
+    if (remoteSetup?.step === 'connected') return { id: 'connect', state: SetupStepStates.DONE, title: `Connected to ${name}`, detail: `It's ${expected}`, command };
+    if (remoteSetup?.step === 'failed' && remoteSetup.problem) return { id: 'connect', state: SetupStepStates.FAILED, title: remoteSetup.problem.what.replace(/\.$/, ''), fix: remoteSetup.problem.fix, command };
     if (remoteSetup?.step === 'look' && remoteSetup.found === 'code-expired') {
-      return { id: 'connect', state: 'needs', title: 'The one-time pairing code has expired', fix: 'The command ran more than 15 minutes ago. Run it again.', command };
+      return { id: 'connect', state: SetupStepStates.NEEDS_INPUT, title: 'The one-time pairing code has expired', fix: 'The command ran more than 15 minutes ago. Run it again.', command };
     }
-    return { id: 'connect', state: 'pending', title: `Connect to ${name}`, command };
+    return { id: 'connect', state: SetupStepStates.PENDING, title: `Connect to ${name}`, command };
   }
 }

@@ -81,7 +81,7 @@ export function RecentVersions({ releases, running, installing }: RecentVersions
             release={release}
             divided={index > 0}
             mine={VersionNumbers.isSame(release.version, running)}
-            skipped={skipped !== null && VersionNumbers.isSame(release.version, skipped)}
+            skipped={skipped !== undefined && VersionNumbers.isSame(release.version, skipped)}
             older={VersionNumbers.isNewer(running, release.version)}
             installing={installing !== undefined && VersionNumbers.isSame(release.version, installing)}
             onNotes={showNotes}

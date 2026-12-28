@@ -8,7 +8,6 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { Testing } from '../../../../../../../../host/src/testing.ts';
 import { TestHostClient } from '../../../../../../lib/host-clients/host-client/testHostClient.main.ts';
-import type { ConnectCommand } from '../../../../../../lib/hostServerConnection.main.ts';
 import type { MockHost } from '../../../../../../lib/interfaces/MockHost.main.ts';
 import { MockAccount } from '../../../../../../lib/mockAccount.main.ts';
 import { MockHostServer } from '../../../../../../lib/mock-host-server/mockHostServer.main.ts';
@@ -16,7 +15,7 @@ import { TestHostServer } from '../../../../../../lib/testHostServer.main.ts';
 import { SessionFiles } from './sessionFiles.main.ts';
 
 // The app's client of a host that open joins it to, once it has connected.
-async function connectedTo(t: TestContext, open: () => ConnectCommand | Promise<ConnectCommand>) {
+async function connectedTo(t: TestContext, open: ConstructorParameters<typeof TestHostClient>[0]) {
   const client = new TestHostClient(open);
   t.after(() => client.close());
   await client.connected();
@@ -53,7 +52,7 @@ test('a file on a host is read by its host server, and one that is not there is 
 test("a file that hasn't come in time is taken as one that can't be read", async (t) => {
   // Given
   const host: MockHost = { account: new MockAccount() };
-  const client = await connectedTo(t, () => new MockHostServer(host));
+  const client = await connectedTo(t, async () => new MockHostServer(host));
   host.paceMs = 200;
   t.mock.timers.enable({ apis: ['setTimeout'] });
 

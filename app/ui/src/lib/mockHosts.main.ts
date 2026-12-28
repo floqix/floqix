@@ -15,13 +15,16 @@
 // itself, from version 1.6.5 on, as a real one does from the first version that could.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
-import type { InstallStage } from './bridge.ts';
+import { SshTarget } from './host-target/sshTarget.ts';
 import { HostLine } from './hostLine.ts';
+import type { InstallStage } from './install-stage/installStage.ts';
+import { InstallStages } from './install-stage/installStages.ts';
 import type { ConnectCommand } from './hostServerConnection.main.ts';
 import type { MockHost } from './interfaces/MockHost.main.ts';
 import { MockAccount } from './mockAccount.main.ts';
 import { MockHostServer } from './mock-host-server/mockHostServer.main.ts';
 import { MockEvents } from './mockEvents.main.ts';
+import { OutsideEvents } from './outside-event/outsideEvents.main.ts';
 import { VersionNumbers } from './versionNumbers.ts';
 
 export class MockHosts {
@@ -44,11 +47,11 @@ export class MockHosts {
 
   // What happens as each stage of Claude Code's installer is done, and how long the stage
   // takes, in ms, a good deal less than the real one's, which downloads Claude Code.
-  private static readonly INSTALL = {
-    installer: { event: 'installer-downloaded', ms: 600 },
-    'claude-code': { event: 'claude-code-downloaded', ms: 2600 },
-    'set-up': { event: 'claude-code-set-up', ms: 800 },
-  } as const;
+  private static readonly INSTALL = [
+    { stage: InstallStages.INSTALLER, event: OutsideEvents.INSTALLER_DOWNLOADED, ms: 600 },
+    { stage: InstallStages.CLAUDE_CODE, event: OutsideEvents.CLAUDE_CODE_DOWNLOADED, ms: 2600 },
+    { stage: InstallStages.SET_UP, event: OutsideEvents.CLAUDE_CODE_SET_UP, ms: 800 },
+  ] as const;
 
   // How long a host server takes to install its latest version, and then until it restarts,
   // in ms.
@@ -74,7 +77,7 @@ export class MockHosts {
   // The connections to each mock host's host server, by its line, which updating it ends.
   private static readonly servers = new Map<string, Set<MockHostServer>>();
   // The lines of the mock hosts whose host server has gone to start again, which answers once it
-  // has (see restarted in MockEvent).
+  // has (see RestartedEvent).
   private static readonly restarting = new Set<string>();
 
   // Whether the host line says how to reach has been set up since the app started.
@@ -87,7 +90,7 @@ export class MockHosts {
   // fail, at each of its stages (see MockEvents), as it can the update of its host server.
   static reached(line: string) {
     if (MockHosts.has(line)) return;
-    const install = (stage: InstallStage) => MockEvents.happens(MockHosts.INSTALL[stage].event, MockHosts.INSTALL[stage].ms);
+    const install = (stage: InstallStage) => MockHosts.installStage(stage);
     const variants = [...MockHosts.VARIANTS].filter(([name]) => line.includes(name));
     const update = VersionNumbers.isNewer(MockHosts.FIRST_TO_UPDATE_ITSELF, MockHosts.STARTING_VERSION) ? undefined : () => MockHosts.installUpdate(line);
     const host: MockHost = { account: new MockAccount(), paceMs: MockHosts.PACE_MS, install, version: MockHosts.STARTING_VERSION, update };
@@ -105,10 +108,17 @@ export class MockHosts {
     MockHosts.servers.delete(line.trim());
   }
 
+  // Goes through stage of Claude Code's installer, as a test may hold it back or have it fail
+  // (see MockEvents), for as long as it takes there.
+  private static async installStage(stage: InstallStage) {
+    const install = MockHosts.INSTALL.find((each) => each.stage === stage);
+    if (install !== undefined) await MockEvents.happens(install.event, install.ms);
+  }
+
   // Installs the latest version on the host line says how to reach, and gives it, after which
   // the host server there restarts as that, as a real one does once it has answered.
   private static async installUpdate(line: string) {
-    await MockEvents.happens('updated', MockHosts.UPDATE_MS);
+    await MockEvents.happens(OutsideEvents.UPDATED, MockHosts.UPDATE_MS);
     setTimeout(() => {
       MockHosts.restarting.add(line.trim());
       MockHosts.updated(line);
@@ -149,7 +159,7 @@ export class MockHosts {
     await sleep(MockHosts.CONNECT_MS);
     const host = MockHosts.hosts.get(line.trim());
     if (!host) throw new Error(MockHosts.noAnswerFrom(line));
-    if (MockHosts.restarting.has(line.trim())) await MockEvents.happens('restarted', 0);
+    if (MockHosts.restarting.has(line.trim())) await MockEvents.happens(OutsideEvents.RESTARTED, 0);
     const server = new MockHostServer(host);
     MockHosts.servers.set(line.trim(), (MockHosts.servers.get(line.trim()) ?? new Set()).add(server));
     return server;
@@ -159,7 +169,7 @@ export class MockHosts {
   // since the app started, in the words of docker or ssh.
   private static noAnswerFrom(line: string) {
     const target = HostLine.read(line);
-    if (!('addresses' in target)) return 'Error response from daemon: No such container: floqix';
+    if (!(target instanceof SshTarget)) return 'Error response from daemon: No such container: floqix';
     const { host, port } = target.addresses[0];
     return `ssh: connect to host ${host} port ${port}: Connection refused`;
   }

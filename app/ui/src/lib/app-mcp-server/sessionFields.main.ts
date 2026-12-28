@@ -4,13 +4,14 @@
 // or answer came.
 import type { Tab } from '../bridge.ts';
 import type { NamedSession } from '../interfaces/NamedSession.ts';
-import { SessionStates, type SessionState } from '../sessionStates.ts';
+import type { SessionState } from '../session-state/sessionState.ts';
+import { SessionStates } from '../session-state/sessionStates.ts';
 import { SessionWords } from '../sessionWords.ts';
 
 export class SessionFields {
   // The states of a session that isn't done: Claude works in it, waits on you there, or will
   // once it's the session's turn.
-  private static readonly ACTIVE: SessionState[] = ['asking', 'waiting', 'working'];
+  private static readonly ACTIVE: SessionState[] = [SessionStates.ASKING, SessionStates.WAITING, SessionStates.WORKING];
 
   // The ID that Claude knows the session with the ID sessionId by, such as S-12, as it knows
   // a task by T-12. The app shows it nowhere.
@@ -35,7 +36,7 @@ export class SessionFields {
   // (offline) may have changed since.
   static state(session: Tab, offline = false) {
     const state = SessionFields.toClaude(SessionWords.of(session));
-    return offline && SessionStates.of(session) === 'working' ? `${state} when last connected` : state;
+    return offline && SessionStates.of(session) === SessionStates.WORKING ? `${state} when last connected` : state;
   }
 
   // All that state may say.

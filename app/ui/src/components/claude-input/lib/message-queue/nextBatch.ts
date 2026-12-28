@@ -1,6 +1,6 @@
 import type { QueuedMessage } from '../../../../lib/interfaces/QueuedMessage.ts';
+import { SavedModelPick } from '../../../../lib/savedModelPick.ts';
 import { JoinedMessages } from '../joinedMessages.ts';
-import { SavedModelPick } from '../savedModelPick.ts';
 import { SlashCommand } from '../slashCommand.ts';
 
 // The messages of a chat's queue that go next, together, as one message (see MessageQueue):
@@ -26,7 +26,7 @@ export class NextBatch {
   // The messages at the front of queue that go next. None while there are none, or while
   // you're editing the first (the message with the ID editingId), which holds the queue until
   // you've saved or cancelled the edit.
-  static of(queue: QueuedMessage[], editingId: string | null): NextBatch | undefined {
+  static of(queue: QueuedMessage[], editingId?: string) {
     const [first, ...after] = queue;
     if (!first || first.id === editingId) return undefined;
     if (!NextBatch.goesWithOthers(first)) return new NextBatch(first, []);

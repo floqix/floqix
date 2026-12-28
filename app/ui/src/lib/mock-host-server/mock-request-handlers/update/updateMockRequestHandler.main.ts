@@ -3,7 +3,7 @@
 import type { MockHost } from '../../../interfaces/MockHost.main.ts';
 import { MockRequestHandler } from '../mockRequestHandler.main.ts';
 import type { MockRequestInput } from '../mockRequestInput.main.ts';
-import { MockRequestOutput } from '../mockRequestOutput.main.ts';
+import { UpdateMockRequestOutput } from './updateMockRequestOutput.main.ts';
 
 export class UpdateMockRequestHandler extends MockRequestHandler {
   private readonly host: MockHost;
@@ -18,7 +18,7 @@ export class UpdateMockRequestHandler extends MockRequestHandler {
   }
 
   handle() {
-    return new MockRequestOutput(this.install());
+    return new UpdateMockRequestOutput(this.install());
   }
 
   private async install() {

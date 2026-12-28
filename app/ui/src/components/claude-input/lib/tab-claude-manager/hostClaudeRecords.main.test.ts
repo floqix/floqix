@@ -26,7 +26,6 @@ function recordOf(tabId: number): HostClaudeRecord {
     mode: 'default',
     pick: {},
     run: { id: 'run-1', turnStartedAt: 1000, stopping: false, answers: [], numbered: 0 },
-    held: undefined,
     waiting: [],
     untaken: [],
     asked: [],
@@ -60,4 +59,36 @@ test('the app that opens next has the records kept, but for those forgotten', (t
 
   // Then
   assert.deepEqual(tabIds, [2]);
+});
+
+// 1.8.0 takes a pick that leaves out the model or the effort level for another than the one
+// claude works with.
+test("the file has null for what each pick leaves to Claude Code's settings, as 1.8.0 needs", (t) => {
+  // Given
+  const folder = tempFolder(t);
+  const waiting = [{ id: 'message-1', content: 'Water the tomatoes', wanted: 'auto', pick: { model: 'opus' } }];
+
+  // When
+  new HostClaudeRecords(folder).keep({ ...recordOf(1), pick: {}, waiting });
+
+  // Then
+  const [inFile] = JSON.parse(fs.readFileSync(path.join(folder, 'host-claudes.json'), 'utf8'));
+  const picks = [inFile.pick, inFile.waiting[0].pick];
+  assert.deepEqual(picks, [
+    { model: null, effort: null },
+    { model: 'opus', effort: null },
+  ]);
+});
+
+test('the app that opens next has each record as it was kept', (t) => {
+  // Given
+  const folder = tempFolder(t);
+  const record = { ...recordOf(1), pick: { effort: 'high' }, waiting: [{ id: 'message-1', content: 'Water the tomatoes', wanted: 'auto', pick: {} }] };
+  new HostClaudeRecords(folder).keep(record);
+
+  // When
+  const all = new HostClaudeRecords(folder).all();
+
+  // Then
+  assert.deepEqual(all, [record]);
 });

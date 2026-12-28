@@ -5,7 +5,7 @@
 // --mock-claude and the tests. What each claude answers is read here, the same for both
 // (see InstalledPlugins and PluginChanges).
 import type { Plugin, PluginCheck, PluginChange, PluginContents } from '../../../../lib/bridge.ts';
-import type { ClaudeCommandOutcome } from '../../../../lib/claude-command/claudeCommandRun.main.ts';
+import type { ClaudeCommandOutcome } from '../../../../lib/claude-command/ClaudeCommandOutcome.main.ts';
 import { InstalledPlugins } from './installedPlugins.main.ts';
 import { PluginChanges } from './pluginChanges.main.ts';
 

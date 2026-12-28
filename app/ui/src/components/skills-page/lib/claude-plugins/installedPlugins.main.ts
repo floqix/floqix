@@ -4,7 +4,7 @@
 // ID, name, what it's for, where it comes from, whether it's enabled and what it gives
 // Claude, A to Z by name; or, when claude couldn't say, why not.
 import type { Plugin, PluginCheck, PluginContents } from '../../../../lib/bridge.ts';
-import type { ClaudeCommandOutcome } from '../../../../lib/claude-command/claudeCommandRun.main.ts';
+import type { ClaudeCommandOutcome } from '../../../../lib/claude-command/ClaudeCommandOutcome.main.ts';
 import type { ClaudePluginEntry } from './interfaces/ClaudePluginEntry.main.ts';
 import { PluginFolder } from './pluginFolder.main.ts';
 
@@ -36,9 +36,9 @@ export class InstalledPlugins {
   // What claude plugin list --json came to (outcome), for the page: the plugins, or why
   // claude couldn't say, in a sentence. What each gives Claude comes from contentsOf.
   static checked(outcome: ClaudeCommandOutcome, contentsOf: ContentsOf): PluginCheck {
-    if (outcome.kind === 'late') return { problem: "Claude Code didn't say which plugins it has in time." };
-    if (outcome.kind === 'failed' && outcome.error.code === 'ENOENT') return { problem: "Claude Code isn't installed, so Floqix can't ask it for its plugins." };
-    if (outcome.kind === 'failed') return { problem: `Claude Code couldn't start: ${outcome.error.message}` };
+    if (outcome.late) return { problem: "Claude Code didn't say which plugins it has in time." };
+    if (outcome.error?.code === 'ENOENT') return { problem: "Claude Code isn't installed, so Floqix can't ask it for its plugins." };
+    if (outcome.error) return { problem: `Claude Code couldn't start: ${outcome.error.message}` };
     const said = outcome.said.trim();
     if (outcome.code !== 0) return { problem: `Claude Code couldn't say which plugins it has${said ? `: ${said}` : `, and exited with code ${String(outcome.code)}.`}` };
     const list = InstalledPlugins.json(outcome.stdout);

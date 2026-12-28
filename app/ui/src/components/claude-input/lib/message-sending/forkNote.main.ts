@@ -2,6 +2,7 @@
 // fork's first message (see MessageSending), about the folder it works in. It needs nothing
 // of Electron's, so the tests beside it can load it.
 import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
+import { ContentBlocks } from '../contentBlocks.main.ts';
 
 export class ForkNote {
   // Text that runs one of Claude Code's slash commands, such as /compact, as
@@ -37,7 +38,7 @@ export class ForkNote {
   // note then.
   static withNote(content: MessageContent, prompt: string, note?: string): MessageContent {
     if (!note || ForkNote.SLASH_COMMAND.test(prompt.trim())) return content;
-    const blocks = typeof content === 'string' ? [{ type: 'text' as const, text: content }] : content;
+    const blocks = typeof content === 'string' ? [{ type: 'text', text: content }] : ContentBlocks.of(content);
     return [...blocks, { type: 'text', text: note }];
   }
 }

@@ -2,7 +2,7 @@
 import { StreamMessageInput } from '../streamMessageInput.main.ts';
 
 export class PermissionModeMessageInput extends StreamMessageInput {
-  readonly permissionMode: string | undefined;
+  readonly permissionMode?: string;
 
   constructor(given: StreamMessageInput) {
     super(given.message);

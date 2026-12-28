@@ -6,7 +6,7 @@ import { SubagentTaskInput } from '../subagentTaskInput.main.ts';
 
 export class UpdatedSubagentTaskInput extends SubagentTaskInput {
   readonly state: AgentDetails['state'];
-  readonly endedAt: number | undefined;
+  readonly endedAt?: number;
   readonly background: boolean;
 
   constructor(given: SubagentTaskInput) {

@@ -1,4 +1,3 @@
-import type { HostKind, Signal } from '../protocol.ts';
 import type { Empty } from './Empty.ts';
 import type { FileTexts } from './FileTexts.ts';
 import type { BusEventList } from './BusEventList.ts';
@@ -16,11 +15,12 @@ import type { TextFile } from './TextFile.ts';
 // Each request, by its method: what it takes (params) and what it answers (result).
 export interface Requests {
   // Says which protocol the app speaks (see Protocol.VERSION), and the kind of host it
-  // expects (kind), which the server rejects when it runs on the other. It comes before any
-  // other request. An app from before that leaves kind out, and a server from before that
-  // ignores it. The answer has the server's own version, and whether it can update itself
-  // (updatesItself, see update), which one that can't leaves out, as one from before that does.
-  hello: { params: { protocol: number; kind?: HostKind }; result: { protocol: number; version?: string; updatesItself?: boolean } };
+  // expects (kind): 'container', 'ssh-host' or 'local-machine' (see Protocol.HOST_KINDS),
+  // which the server rejects when it runs on the other. It comes before any other request.
+  // An app from before that leaves kind out, and a server from before that ignores it. The
+  // answer has the server's own version, and whether it can update itself (updatesItself,
+  // see update), which one that can't leaves out, as one from before that does.
+  hello: { params: { protocol: number; kind?: string }; result: { protocol: number; version?: string; updatesItself?: boolean } };
   // Starts claude with args in the folder cwd, or without one, in the home folder of the
   // user the server runs as, as a new process with the given name. The connection gets its
   // events from the first on, as if it had attached. With links, each page that claude
@@ -55,8 +55,9 @@ export interface Requests {
   write: { params: { process: string; input: number; data: string; message?: boolean }; result: Empty };
   // Ends the process's input, with the sequence number input (see write).
   end: { params: { process: string; input: number }; result: Empty };
-  // Sends the process a signal, SIGTERM unless another is given.
-  kill: { params: { process: string; signal?: Signal }; result: Empty };
+  // Sends the process a signal: 'SIGINT', 'SIGTERM' or 'SIGKILL' (see Protocol.SIGNALS),
+  // SIGTERM unless another is given.
+  kill: { params: { process: string; signal?: string }; result: Empty };
   // Takes a page (url) that the process opens in a browser, for the app to open, as an
   // event of the process. host-server open-link sends it, which claude runs as its browser.
   openLink: { params: { process: string; url: string }; result: Empty };

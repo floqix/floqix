@@ -11,7 +11,7 @@ import type { ModelOptionsAnswer } from './ModelOptionsAnswer.ts';
 import type { LoadedSessions } from './LoadedSessions.ts';
 import type { SavedTabs } from './SavedTabs.ts';
 import type { Chat } from './Chat.ts';
-import type { AppKeyResult, CommitMessageResult, CommitPage, FolderCheck, FolderChoice, HostHealth, HostStatus, HostUpdateResult, HostVersion, MadeWorktree, McpCheck, McpServerChange, PairingRequest, PluginCheck, PluginChange, PreviewPage, RollbackPreview, SavedPaste, SignInState, SignInWay, TaskImageBytes, TaskOutput, Transcription } from '../bridge.ts';
+import type { AppKeyResult, CommitMessageResult, CommitPage, FolderCheck, FolderChoice, HostHealth, HostServerVersion, HostUpdateResult, LatestHostServer, MadeWorktree, McpCheck, McpServerChange, PairingRequest, PluginCheck, PluginChange, PreviewPage, RollbackPreview, SavedPaste, SignInState, TaskImageBytes, TaskOutput, Transcription } from '../bridge.ts';
 import type { CommitRequest } from './CommitRequest.ts';
 import type { PreviewRequest } from './PreviewRequest.ts';
 import type { McpServer } from './McpServer.ts';
@@ -26,7 +26,7 @@ import type { PerformanceReading } from './PerformanceReading.ts';
 import type { ChannelTraffic } from './ChannelTraffic.ts';
 import type { SessionUsageReading } from './SessionUsageReading.ts';
 import type { UpdateStatus } from './UpdateStatus.ts';
-import type { SlashCommand } from './SlashCommand.ts';
+import type { SlashCommandsLookup } from './SlashCommandsLookup.ts';
 import type { TaskCustomizationsLookup } from './TaskCustomizationsLookup.ts';
 
 // What the page can ask the main process, by channel: each request's arguments, and what
@@ -45,7 +45,7 @@ export interface Requests {
   'claude:replay-runs': (tabId: number) => void;
   'claude:running-tabs': () => number[];
   'claude:settings': () => ModelOptionsAnswer;
-  'claude:slash-commands': (tabId: number, folder?: string, hostId?: number) => SlashCommand[];
+  'claude:slash-commands': (tabId: number, folder?: string, hostId?: number) => SlashCommandsLookup;
   'sessions:load': () => LoadedSessions;
   'sessions:save-tabs': (tabs: SavedTabs, lastTaken: number) => void;
   'sessions:save-chat': (id: number, chat: Chat) => void;
@@ -59,17 +59,17 @@ export interface Requests {
   'hosts:start-local-update': (setup: string) => void;
   'hosts:start-remote-setup': (setup: string, request: PairingRequest) => void;
   'hosts:stop-setup': (setup: string) => void;
-  'hosts:statuses': () => [id: number, status: HostStatus][];
+  'hosts:statuses': () => [id: number, status: string][];
   'hosts:connect': (id: number) => void;
   'hosts:healths': () => [id: number, health: HostHealth][];
   'hosts:check-health': (id: number) => void;
-  'hosts:versions': () => [id: number, version: HostVersion, updatesItself: boolean][];
-  'hosts:latest-version': () => string | null;
+  'hosts:versions': () => [id: number, version: HostServerVersion][];
+  'hosts:latest-version': () => LatestHostServer;
   'hosts:update': (id: number) => HostUpdateResult;
   'hosts:sign-ins': () => [id: number, state: SignInState][];
   'hosts:check-sign-in': (id: number) => void;
   'hosts:install-claude': (id: number) => void;
-  'hosts:sign-in': (id: number, way: SignInWay) => void;
+  'hosts:sign-in': (id: number, way: string) => void;
   'hosts:give-sign-in-code': (id: number, code: string) => void;
   'skills:load': () => Skill[];
   'skills:load-system-skills': () => Skill[];

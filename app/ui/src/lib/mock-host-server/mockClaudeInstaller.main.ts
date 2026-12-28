@@ -8,15 +8,17 @@
 // in the words the host gives, where the real one would say why.
 import type { ProcessEvent } from '../../../../host/src/interfaces/ProcessEvent.ts';
 import type { ProcessEventBody } from '../../../../host/src/interfaces/ProcessEventBody.ts';
-import type { InstallStage } from '../bridge.ts';
+import type { InstallStage } from '../install-stage/installStage.ts';
+import { InstallStages } from '../install-stage/installStages.ts';
 import type { MockHost } from '../interfaces/MockHost.main.ts';
+import type { MockHostProcess } from './interfaces/MockHostProcess.main.ts';
 
-export class MockClaudeInstaller {
+export class MockClaudeInstaller implements MockHostProcess {
   // The stages, in the order they run, each with what it prints once it's done.
   private static readonly STAGES: { stage: InstallStage; printed: string }[] = [
-    { stage: 'installer', printed: "Downloaded Anthropic's installer.\n" },
-    { stage: 'claude-code', printed: 'Setting up Claude Code...\n\nChecking installation…\nInstalling Claude Code native build stable…\n' },
-    { stage: 'set-up', printed: '✔ Claude Code successfully installed!\n' },
+    { stage: InstallStages.INSTALLER, printed: "Downloaded Anthropic's installer.\n" },
+    { stage: InstallStages.CLAUDE_CODE, printed: 'Setting up Claude Code...\n\nChecking installation…\nInstalling Claude Code native build stable…\n' },
+    { stage: InstallStages.SET_UP, printed: '✔ Claude Code successfully installed!\n' },
   ];
 
   private readonly name: string;
@@ -56,7 +58,7 @@ export class MockClaudeInstaller {
   // Ends it at stage, which failed, for the reason why: a download that fails says so on
   // stderr, and claude install, which sets Claude Code up, on stdout.
   private fail(stage: InstallStage, why: string) {
-    if (stage === 'set-up') this.tell({ type: 'stdout', data: `✘ Couldn't install Claude Code\n\n${why}\n\n\nTry running with --force to override checks\n` });
+    if (stage === InstallStages.SET_UP) this.tell({ type: 'stdout', data: `✘ Couldn't install Claude Code\n\n${why}\n\n\nTry running with --force to override checks\n` });
     else this.tell({ type: 'stderr', data: `${why}\n` });
     this.end({ type: 'exit', code: 1 });
   }

@@ -5,34 +5,17 @@
 // them too.
 import type { ChatMessage, Step, ToolStep } from '../../../lib/bridge.ts';
 import { StepKinds } from '../../../lib/stepKinds.ts';
+import type { AgentState } from './agent-state/agentState.ts';
+import { AgentStates } from './agent-state/agentStates.ts';
 import type { Subagent } from './interfaces/Subagent.ts';
 import type { SubagentSummary } from './interfaces/SubagentSummary.ts';
-import type { AgentStateTable } from './interfaces/AgentStateTable.ts';
-
-// A call that starts a subagent (see claudeSteps.main.ts). Saved before the app told
-// these apart, one is a call to the Agent tool, or to Task as it was called before.
-export type AgentCall = ToolStep & ({ kind: 'agent' } | { tool: 'Agent' | 'Task' });
-
-// What a subagent is doing, as the Claude Code extension for VS Code names it.
-export type AgentState = 'working' | 'finished' | 'failed' | 'stopped';
-
-// The state of a chat's subagents as a whole, as the extension sums it up in its agents
-// pill: 'running' while one works, or else 'failed' when one failed earlier in the
-// conversation, or else 'idle'.
-export type SubagentSummaryState = 'running' | 'failed' | 'idle';
+import { SummaryStates } from './summary-state/summaryStates.ts';
 
 export class Subagents {
-  // Each state in words, as the extension says it.
-  static readonly STATE_LABELS: AgentStateTable<string> = {
-    working: 'Working',
-    finished: 'Finished',
-    failed: 'Failed',
-    stopped: 'Stopped',
-  };
-
-  // Whether step is an AgentCall. Typed as exactly that, so a step it rejects can
-  // still be any other tool call.
-  static isAgentCall(step: Step): step is AgentCall {
+  // Whether step is a call that starts a subagent (see claudeSteps.main.ts). Saved before
+  // the app told these apart, one is a call to the Agent tool, or to Task as it was called
+  // before.
+  static isAgentCall(step: Step) {
     return StepKinds.isTool(step) && (step.kind === 'agent' || step.tool === 'Agent' || step.tool === 'Task');
   }
 
@@ -46,13 +29,13 @@ export class Subagents {
   // it opens with that was at work when the conversation was saved is stopped (see
   // withBackgroundStopped), as the claude that ran it may have gone.
   static agentState(call: ToolStep, live: boolean): AgentState {
-    const said = call.agent?.state;
-    if (said === 'finished' || said === 'failed' || said === 'stopped') return said;
-    if (call.status === 'failed') return 'failed';
-    if (call.status === 'stopped') return 'stopped';
-    if (said === 'working' && call.agent?.background) return 'working';
-    if (call.status === 'running' || said === 'working') return live ? 'working' : 'stopped';
-    return 'finished';
+    const said = AgentStates.of(call.agent?.state);
+    if (said && said !== AgentStates.WORKING) return said;
+    if (call.status === 'failed') return AgentStates.FAILED;
+    if (call.status === 'stopped') return AgentStates.STOPPED;
+    if (said === AgentStates.WORKING && call.agent?.background) return AgentStates.WORKING;
+    if (call.status === 'running' || said === AgentStates.WORKING) return live ? AgentStates.WORKING : AgentStates.STOPPED;
+    return AgentStates.FINISHED;
   }
 
   // The conversation (messages) with the latest copy of each of these calls (calls, by
@@ -85,9 +68,9 @@ export class Subagents {
   }
 
   // The subagents of a conversation (messages, each answer with the steps taken on the
-  // way) and of the turn Claude is on (live: its steps so far, or null when it's on
+  // way) and of the turn Claude is on (live: its steps so far, left out when it's on
   // none), the first started first.
-  static ofChat(messages: ChatMessage[], live: Step[] | null): Subagent[] {
+  static ofChat(messages: ChatMessage[], live?: Step[]): Subagent[] {
     const answered = messages.flatMap((message) => (message.role === 'user' ? [] : Subagents.ofTurn(message.steps ?? [], false)));
     return live ? [...answered, ...Subagents.ofTurn(live, true)] : answered;
   }
@@ -99,8 +82,8 @@ export class Subagents {
     const subagents: Subagent[] = [];
     for (const step of steps) {
       if (step.parent) byCall.get(step.parent)?.steps.push(step);
-      if (!Subagents.isAgentCall(step)) continue;
-      const subagent = { call: step, steps: [], parent: step.parent ?? null, live, state: Subagents.agentState(step, live) };
+      if (!StepKinds.isTool(step) || !Subagents.isAgentCall(step)) continue;
+      const subagent: Subagent = { call: step, steps: [], ...(step.parent && { parent: step.parent }), live, state: Subagents.agentState(step, live) };
       byCall.set(step.id, subagent);
       subagents.push(subagent);
     }
@@ -110,10 +93,11 @@ export class Subagents {
   // How many of a chat's subagents (see ofChat) are at work, and their state as a whole:
   // undefined while the chat has started none. One you stopped didn't fail, as in the
   // extension.
-  static summary(subagents: Subagent[]): SubagentSummary | undefined {
+  static summary(subagents: Subagent[]) {
     if (subagents.length === 0) return undefined;
-    const working = subagents.filter((subagent) => subagent.state === 'working').length;
-    const failed = subagents.some((subagent) => subagent.state === 'failed');
-    return { working, state: working > 0 ? 'running' : failed ? 'failed' : 'idle' };
+    const working = subagents.filter((subagent) => subagent.state.isWorking()).length;
+    const failed = subagents.some((subagent) => subagent.state.hasFailed());
+    const summary: SubagentSummary = { working, state: SummaryStates.of(working, failed) };
+    return summary;
   }
 }

@@ -20,7 +20,7 @@
 // ClaudeSignIn). The app remembers it when it's opened again too (see RefusedSignIns).
 import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
 import type { CheckedHealth } from './CheckedHealth.main.ts';
-import type { HealthCheckResult, HostHealth, HostHealthStatus } from '../../bridge.ts';
+import type { HostHealth } from '../../bridge.ts';
 import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
 import type { RefusedSignIns } from '../../refusedSignIns.main.ts';
 
@@ -53,13 +53,13 @@ export class HostHealthMonitor {
   // checkNow).
   private checkWanted = false;
   // The check it was last asked to run at once, while that's under way.
-  private check: Promise<void> | undefined;
+  private check?: Promise<void>;
   // How many times in a row it was asked and nothing came from it.
   private silences = 0;
   // Asks it again, or notices that it hasn't answered.
-  private timer: NodeJS.Timeout | undefined;
+  private timer?: NodeJS.Timeout;
   // What onHealth was last told, as JSON.
-  private told: string | undefined;
+  private told?: string;
   private stopped = false;
 
   // Watches the host of client, just made, and keeps in refused whether Claude's sign-in is
@@ -79,8 +79,7 @@ export class HostHealthMonitor {
     return {
       status,
       failed: status === 'unhealthy' ? this.failures() : [],
-      // The host server says what each check found in the words that HealthCheckResult has.
-      results: answers ? this.found?.results?.map((result) => result as HealthCheckResult) : undefined,
+      results: answers ? this.found?.results : undefined,
       checkedAt: answers ? this.found?.checkedAt : undefined,
       checking: this.isChecking(),
       signInRefused: this.isRefused(),
@@ -116,7 +115,7 @@ export class HostHealthMonitor {
     clearTimeout(this.timer);
   }
 
-  private status(): HostHealthStatus {
+  private status() {
     const status = this.client.status();
     if (status !== 'connected') return status;
     if (this.isSilent()) return 'offline';

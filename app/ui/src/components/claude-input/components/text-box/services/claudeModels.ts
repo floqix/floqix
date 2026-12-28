@@ -8,17 +8,15 @@
 // service that components are handed rather than import: renderer.tsx makes it as the
 // page loads and provides it (ClaudeModels.Context), and a picker gets it with
 // ClaudeModels.useClaudeModels.
-import { createContext, useContext, useEffect } from 'react';
+import { useContext, useEffect } from 'react';
 import type { ClaudeSettings, ModelChoice } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
+import { ServiceContext } from '@/lib/serviceContext';
 
 export class ClaudeModels {
-  // Nothing, which the context holds outside renderer.tsx (see Context).
-  private static readonly OUTSIDE: { models?: ClaudeModels } = {};
-
   // Hands the one ClaudeModels down from renderer.tsx to every part of the page. It holds
   // nothing (undefined) outside it, where there's none.
-  static readonly Context = createContext(ClaudeModels.OUTSIDE.models);
+  static readonly Context = ServiceContext.create<ClaudeModels>();
 
   // claude's own name for its default model, which the pickers' Default stands for in
   // place of it (see current).

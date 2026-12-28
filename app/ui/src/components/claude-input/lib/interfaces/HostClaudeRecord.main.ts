@@ -1,6 +1,7 @@
-import type { HostClaudeProgress } from '../../../../lib/host-clients/host-client/host-claude-cli/HostClaudeProgress.main.ts';
-import type { AnswerContent, ModelPick } from '../../../../lib/bridge.ts';
+import type { HostClaudeProgress } from '../../../../lib/host-clients/host-client/host-claude-cli/interfaces/HostClaudeProgress.main.ts';
+import type { ModelPick } from '../../../../lib/bridge.ts';
 import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
+import type { HeldAnswer } from './HeldAnswer.main.ts';
 import type { KeptCallTimes } from './KeptCallTimes.main.ts';
 import type { KeptGrants } from './KeptGrants.main.ts';
 import type { KeptRun } from './KeptRun.main.ts';
@@ -18,13 +19,13 @@ import type { KeptRun } from './KeptRun.main.ts';
 export interface HostClaudeRecord {
   tabId: number;
   hostId: number;
-  cwd: string | undefined;
+  cwd?: string;
   progress: HostClaudeProgress;
-  session: string | undefined;
+  session?: string;
   mode: string;
   pick: ModelPick;
-  run: KeptRun | undefined;
-  held: { answer: AnswerContent; at: number } | undefined;
+  run?: KeptRun;
+  held?: HeldAnswer;
   waiting: { id: string; content: MessageContent; wanted: string; pick: ModelPick }[];
   untaken: string[];
   asked: string[];

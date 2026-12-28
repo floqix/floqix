@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ChangeNotes } from './changeNotes.main.ts';
-import type { ToolInput } from '../../../../../../lib/interfaces/ToolInput.ts';
+import { UncomparedReasons } from './uncompared-reason/uncomparedReasons.main.ts';
 
 const WRITE = { file_path: '/workspace/CLAUDE.md', content: 'one\n' };
 const EDIT = { file_path: '/workspace/CLAUDE.md', old_string: 'one', new_string: 'two' };
@@ -13,7 +13,7 @@ const SSH_HOST = { id: 1, name: 'build-box', address: 'build-box', reach: 'dana@
 
 test('a file that Claude writes whole says why it could not be compared', () => {
   // Given
-  const reasons = ['unreadable', 'too-big', 'not-text'];
+  const reasons = ['unreadable', 'too-big', 'not-text'].map((unavailable) => UncomparedReasons.of(unavailable));
 
   // When
   const notes = reasons.map((why) => ChangeNotes.uncompared(WRITE, 'CLAUDE.md', why));
@@ -33,7 +33,7 @@ test("an edit that can't be compared shows what it replaces, but not where", () 
   const input = EDIT;
 
   // When
-  const note = ChangeNotes.uncompared(input, 'CLAUDE.md', 'unmatched');
+  const note = ChangeNotes.uncompared(input, 'CLAUDE.md', UncomparedReasons.UNMATCHED);
 
   // Then
   assert.equal(note, "CLAUDE.md doesn't have the text that Claude replaces, so this shows what Claude replaces and with what, but not where in the file.");
@@ -44,7 +44,7 @@ test("a cell that can't be compared is Claude's whole version of it, and a delet
   const calls = [CELL, { ...CELL, new_source: '', edit_mode: 'delete' }];
 
   // When
-  const notes = calls.map((input) => ChangeNotes.uncompared(input, 'rows.ipynb', 'unmatched'));
+  const notes = calls.map((input) => ChangeNotes.uncompared(input, 'rows.ipynb', UncomparedReasons.UNMATCHED));
 
   // Then
   const expected = [
@@ -59,7 +59,7 @@ test("a file on a host says which host it couldn't be read on", () => {
   const host = SSH_HOST;
 
   // When
-  const note = ChangeNotes.uncompared(WRITE, 'CLAUDE.md', 'unreadable', host);
+  const note = ChangeNotes.uncompared(WRITE, 'CLAUDE.md', UncomparedReasons.UNREAD, host);
 
   // Then
   assert.equal(note, "The app couldn't read CLAUDE.md on build-box to compare, so this is Claude's whole version of the file, not only what changes.");
@@ -70,7 +70,7 @@ test('a host whose host server is too old says where to update it, for an SSH ho
   const hosts = [SSH_HOST, { id: 2, name: 'studio', address: 'studio' }];
 
   // When
-  const notes = hosts.map((host) => ChangeNotes.uncompared(WRITE, 'CLAUDE.md', 'outdated', host));
+  const notes = hosts.map((host) => ChangeNotes.uncompared(WRITE, 'CLAUDE.md', UncomparedReasons.of('outdated'), host));
 
   // Then
   const until = "Until then, this is Claude's whole version of the file, not only what changes.";
@@ -83,15 +83,15 @@ test('a host whose host server is too old says where to update it, for an SSH ho
 
 test('a change of no lines says what comes of it', () => {
   // Given
-  const calls: [ToolInput, string | undefined][] = [
-    [WRITE, 'one\n'],
-    [WRITE, 'one\r\n'],
-    [{ ...WRITE, content: '' }, undefined],
-    [CELL, '{"cells":[{"source":"one"},{"source":"one"}]}'],
+  const calls = [
+    { input: WRITE, text: 'one\n' },
+    { input: WRITE, text: 'one\r\n' },
+    { input: { ...WRITE, content: '' } },
+    { input: CELL, text: '{"cells":[{"source":"one"},{"source":"one"}]}' },
   ];
 
   // When
-  const notes = calls.map(([input, text]) => ChangeNotes.unchanged(input, text));
+  const notes = calls.map(({ input, text }) => ChangeNotes.unchanged(input, text));
 
   // Then
   const expected = [

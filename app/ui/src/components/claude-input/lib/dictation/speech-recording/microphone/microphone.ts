@@ -12,7 +12,7 @@ export class Microphone {
   private static readonly ONLY_LISTENS = { sampleRate: Microphone.RATE, sinkId: { type: 'none' } };
 
   private readonly context = new AudioContext(Microphone.ONLY_LISTENS);
-  private stream: MediaStream | undefined;
+  private stream?: MediaStream;
 
   private constructor() {}
 

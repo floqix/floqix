@@ -20,7 +20,7 @@ import { HostHealth } from '../hostHealth.ts';
 import { MessageDispatcher } from '../messageDispatcher.ts';
 import { Pairing } from '../pairing.ts';
 import { Processes } from '../processes/processes.ts';
-import { Protocol, type HostKind } from '../protocol.ts';
+import { Protocol } from '../protocol.ts';
 import type { Response } from '../interfaces/Response.ts';
 import { Refusal } from '../refusal.ts';
 import { RecordingConnection } from './recordingConnection.ts';
@@ -38,7 +38,7 @@ const HAS_GIT = !spawnSync('git', ['--version']).error;
 async function startServer(
   t: TestContext,
   pairing?: Pairing,
-  kind?: HostKind,
+  kind?: string,
   version?: string,
   health?: HostHealth,
   eventBus = new EventBus(),
@@ -73,7 +73,7 @@ async function greeted(t: TestContext) {
 }
 
 // The same, to a server that runs on kind and checks its host's health.
-async function greetedWithHealth(t: TestContext, health: HostHealth, kind: HostKind = 'container') {
+async function greetedWithHealth(t: TestContext, health: HostHealth, kind = 'container') {
   const app = await connectTo(t, await startServer(t, undefined, kind, undefined, health));
   await app.request('hello', { protocol: Protocol.VERSION });
   return app;
@@ -499,7 +499,7 @@ test('installs Claude Code when the app asks, and sends the app what the install
   await app.until(Testing.ended);
 
   // Then
-  const expected = { process: 'installing', seq: app.events.length, type: 'exit', code: 0 };
+  const expected = { process: 'installing', seq: app.events.length, type: 'exit', code: 0, signal: null };
   assert.deepEqual(Testing.exitOf(app.events), expected);
 });
 

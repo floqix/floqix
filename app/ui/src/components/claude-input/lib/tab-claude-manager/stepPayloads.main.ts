@@ -2,7 +2,7 @@
 // keeps in its step: what Claude called the tool with, whose fields ToolCallHandlers picks
 // by the tool's kind, and what came of it.
 import type { CutPayload } from '../../../../lib/bridge.ts';
-import type { ContentBlock } from '../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
+import { ContentBlocks } from '../contentBlocks.main.ts';
 
 export class StepPayloads {
   // How much of a step is kept, in characters: a tool's input or answer up to 8K, and the
@@ -31,10 +31,11 @@ export class StepPayloads {
 
   // The text of a tool's result, which claude gives as a string or as blocks of text and
   // images.
-  static resultText(content?: string | ContentBlock[]) {
+  static resultText(content: unknown) {
     if (typeof content === 'string') return content;
-    if (!Array.isArray(content)) return '';
-    return content.map((block) => (block.type === 'text' ? block.text : block.type === 'image' ? '[image]' : '')).join('\n');
+    return ContentBlocks.of(content)
+      .map((block) => (ContentBlocks.isText(block) ? block.text : block.type === 'image' ? '[image]' : ''))
+      .join('\n');
   }
 
   // What a command printed, its last MAX_OUTPUT characters (outputCut when that's not all),

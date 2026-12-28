@@ -1,5 +1,6 @@
 // For the tests that start the claude that's installed, as the app starts one, and have it do
 // what doesn't go to the model: claude, with the app's client of it, which the test ends.
+import type { ChildProcess } from 'node:child_process';
 import { ChildProcessClaudeCli } from '../claude-cli/childProcessClaudeCli.main.ts';
 import { ClaudeClient } from './claudeClient.main.ts';
 import type { ClaudeListener } from './interfaces/ClaudeListener.main.ts';
@@ -7,8 +8,8 @@ import type { ClaudeListener } from './interfaces/ClaudeListener.main.ts';
 export class TestClaudeProcess {
   readonly client: ClaudeClient;
   private readonly cli: ChildProcessClaudeCli;
-  // Resolves with claude's exit code once it has exited.
-  private readonly exited: Promise<number | null>;
+  // Resolves with claude's exit code once it has exited, as Node gives a child process's.
+  private readonly exited: Promise<ChildProcess['exitCode']>;
 
   // Starts claude with args after those that have it talk to the app, in the folder cwd, for
   // listener to hear of what it does.

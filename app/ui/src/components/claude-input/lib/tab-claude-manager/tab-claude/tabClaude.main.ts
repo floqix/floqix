@@ -153,6 +153,7 @@ import { BackgroundTaskTracker } from './backgroundTaskTracker.main.ts';
 import { UsageLimits } from './usageLimits.main.ts';
 import type { ClaudeOptions } from '../../interfaces/ClaudeOptions.main.ts';
 import type { HostClaudeRecord } from '../../interfaces/HostClaudeRecord.main.ts';
+import type { HeldAnswer } from '../../interfaces/HeldAnswer.main.ts';
 import type { RunningClaude } from '../../interfaces/RunningClaude.main.ts';
 import type { SentMessage } from '../../interfaces/SentMessage.main.ts';
 import type { TabClaudeSetup } from '../TabClaudeSetup.main.ts';
@@ -190,9 +191,9 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // Whether the app is quitting, which ends this claude with it (see gone), unless it's at work
   // on a host (see leave).
   private quitting = false;
-  private readonly cwd: string | undefined;
+  private readonly cwd?: string;
   // The host the session is on, for a chat on a host (see the top of this file).
-  private readonly host: HostClient | undefined;
+  private readonly host?: HostClient;
   // The app's own MCP server, which this claude starts with (see ClaudeStart).
   private readonly appServer: AppMcpServer;
   // The claude that's installed, the one on the session's host, or the mock (see
@@ -213,14 +214,14 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // The page the chat is in, which is told what claude does: the one that asked last.
   private page: ChatPage;
   // The session claude works in, and the model, as it last said.
-  private session: string | undefined;
-  private model: string | undefined;
+  private session?: string;
+  private model?: string;
   // How much of your plan is used, as claude last reported it.
   private readonly usageLimits = new UsageLimits();
-  private title: string | undefined;
+  private title?: string;
   // The slash commands it has, once it has said, as it does when they change (see
   // commandsChanged).
-  private slashCommands: SlashCommand[] | undefined;
+  private slashCommands?: SlashCommand[];
   private readonly steps = new ClaudeSteps((call) => TabClaude.tellBackground(this.page, call));
   private readonly forkPoints = new ForkPoints();
   private readonly backgroundTasks = new BackgroundTaskTracker();
@@ -237,24 +238,24 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // After an earlier answer, claude starts a turn for the messages it hasn't taken in, or
   // to tell Claude that a task in the background ended, at once; if it doesn't within
   // STALL_MS, the run ends rather than waiting.
-  private stall: NodeJS.Timeout | undefined;
+  private stall?: NodeJS.Timeout;
   // The answer that ended claude's last turn, and when it came, while it waits for the
   // turn claude goes straight on to, to tell Claude that a task in the background ended
   // (see hold and release).
-  private held: { answer: AnswerContent; at: number } | undefined;
+  private held?: HeldAnswer;
   // Closes claude once it has waited IDLE_MS for a message (see rest).
-  private idle: NodeJS.Timeout | undefined;
+  private idle?: NodeJS.Timeout;
   // Whether the page was last told that claude has work under way (see tellBusy).
   private toldBusy = false;
   // The run claude works on now, and the runs waiting their turn, the next first (see
   // take): one the chat asks for while claude works on a turn it started by itself.
-  private current: ClaudeRun | null = null;
+  private current?: ClaudeRun;
   private readonly waiting: WaitingRun[] = [];
   // The run claude is about to start on, until it has its message (see begin).
-  private starting: WaitingRun | undefined;
+  private starting?: WaitingRun;
   // The record of a claude that was left running when the app last quit, until the app has
   // read again what it had read of it then (see takeUp).
-  private catchingUp: HostClaudeRecord | undefined;
+  private catchingUp?: HostClaudeRecord;
   // Reads what the commands in the background have printed, for their steps to keep its last
   // line (see ClaudeSteps.output).
   private readonly outputReader: CommandOutputReader;
@@ -291,13 +292,13 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     this.claude = new ClaudeClient(this.cli, this, { takenUp: left !== undefined });
     this.settings = new SettingsSwitcher(this.claude, left?.mode ?? SettingsSwitcher.claudeMode(permissionMode), pick, host);
     this.permissions = new SessionPermissions(tabId, this.claude, this.appServer, { folder: cwd ?? process.cwd(), host }, () => this.showPermissions());
-    this.recorder = new HostClaudeRecorder(tabId, this.cli, setup.records, () => this.record());
+    this.recorder = new HostClaudeRecorder(tabId, this.cli, setup.records, () => this.records());
     this.problems = new ClaudeProblems(host);
     this.healthSignals = new HostHealthSignals(
-      () => HostHealths.of(host),
-      () => host && HostSignIns.of(host.host.id),
+      () => HostHealths.of(host) ?? HostHealthSignals.UNWATCHED,
+      () => (host && HostSignIns.of(host.host.id)) ?? HostHealthSignals.NO_SIGN_IN,
     );
-    this.session = sessionId ?? undefined;
+    this.session = sessionId;
     this.leaveTab = () => setup.leftTab(tabId, this);
     this.outputReader = new CommandOutputReader(
       () => (this.ending || this.catchingUp ? [] : this.steps.commandsToRead()),
@@ -312,7 +313,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // folder cwd, on host or on the local machine: it's still there, and works in that session
   // and folder, there.
   takes({ sessionId, cwd, host }: ClaudeOptions) {
-    return !this.ending && cwd === this.cwd && host === this.host && sessionId !== null && sessionId === this.session;
+    return !this.ending && cwd === this.cwd && host === this.host && sessionId !== undefined && sessionId === this.session;
   }
 
   // The slash commands it has, once it has said (see commandsChanged).
@@ -370,7 +371,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // tab isn't done while anything works on in the background, nor done and then at work
   // again as Claude starts on what came of it.
   busy() {
-    return this.current !== null || this.catchingUp !== undefined || this.backgroundTasks.running() || this.steps.anyInBackground() || this.backgroundTasks.pending();
+    return this.current !== undefined || this.catchingUp !== undefined || this.backgroundTasks.running() || this.steps.anyInBackground() || this.backgroundTasks.pending();
   }
 
   // Asks claude for the end of what the command with the task ID taskId has printed, and
@@ -534,7 +535,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     const run = this.current;
     if (!run) return;
     this.release();
-    this.current = null;
+    this.current = undefined;
     this.starting = undefined;
     clearTimeout(this.stall);
     this.permissions.clear();
@@ -592,11 +593,18 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     if (!this.quitting) this.recorder.recordSoon();
   }
 
+  // What the app keeps of claude, on its host, as it is now, for HostClaudeRecorder: its
+  // record, or none while it has nothing to do (see record).
+  private records() {
+    const record = this.record();
+    return record ? [record] : [];
+  }
+
   // What the app keeps of claude, on its host, as it is now, or undefined while it has
   // nothing to do, or hasn't started yet. A run whose message claude doesn't have yet is
   // kept as one that waits. While the app is still catching up with a record, that record is
   // kept, with the messages that have come to wait since.
-  private record(): HostClaudeRecord | undefined {
+  private record() {
     if (this.catchingUp) return { ...this.catchingUp, waiting: this.waitingToKeep() };
     const progress = this.cli.progress();
     if (!this.host || !progress || !this.busy()) return undefined;

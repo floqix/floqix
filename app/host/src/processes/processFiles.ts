@@ -77,11 +77,17 @@ export class ProcessFiles {
     }
   }
 
-  // How a process ended, as its exit event says (see Exit). A server from before Exit's fields
-  // could be left out wrote null for the code or the signal it didn't have, which is left out
-  // here.
+  // How a process ended, as its exit event says (see Exit), without the null that stands for the
+  // code or the signal it doesn't have (see withNulls).
   static exitIn({ code, signal, lost }: ExitEventBody): Exit {
     return { ...(typeof code === 'number' ? { code } : {}), ...(typeof signal === 'string' ? { signal } : {}), ...(lost ? { lost } : {}) };
+  }
+
+  // The exit event (exit) as it's kept and sent: with null for the code or the signal it doesn't
+  // have. An app up to 1.8.0 takes any code but null for the one claude exited with, so with the
+  // null left out, it says that claude exited with code undefined, rather than name the signal.
+  static withNulls(exit: ExitEventBody) {
+    return { ...exit, code: exit.code ?? null, signal: exit.signal ?? null };
   }
 
   // How a process was started, from its .json file, or undefined when that isn't one.

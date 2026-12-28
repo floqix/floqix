@@ -10,7 +10,7 @@ import { Fault } from './fault.ts';
 // one got: containerd asks for the rest, and when the site sends the whole file, as these do,
 // it drops its start, with any byte changed there, so Docker's pull would pass.
 export class CorruptedDownload extends Fault {
-  private readonly after: number | undefined;
+  private readonly after?: number;
 
   constructor(after?: number) {
     super();
@@ -34,16 +34,17 @@ export class CorruptedDownload extends Fault {
     }
   }
 
-  // Each chunk once the next has come, so the last is known when the body ends.
+  // Each chunk once the next has come, so the last is known when the body ends. What's held
+  // back is empty until the first has come, as empty chunks are passed over.
   private async *lastChanged(body: Readable) {
-    let held: Buffer | undefined;
+    let held = Buffer.alloc(0);
     for await (const chunk of body) {
       const bytes = chunk as Buffer;
       if (bytes.length === 0) continue;
-      if (held) yield held;
+      if (held.length > 0) yield held;
       held = Buffer.from(bytes);
     }
-    if (!held) return;
+    if (held.length === 0) return;
     held[held.length - 1] ^= 0xff;
     yield held;
   }

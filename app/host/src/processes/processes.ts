@@ -31,7 +31,7 @@ import type { StartInfo } from './interfaces/StartInfo.ts';
 import { ListenerAttachment } from './listenerAttachment.ts';
 import { ProcessFiles } from './processFiles.ts';
 import type { ProcessEventBody } from '../interfaces/ProcessEventBody.ts';
-import { Protocol, type Signal } from '../protocol.ts';
+import { Protocol } from '../protocol.ts';
 import { RealClaudeCli } from '../claude-cli/realClaudeCli.ts';
 import { RealClaudeInstaller } from '../claude-installer/realClaudeInstaller.ts';
 import { Refusal } from '../refusal.ts';
@@ -116,7 +116,8 @@ export class Processes {
   // can't be kept, as when the disk is full, isn't sent either, so the sequence numbers
   // sent are always those kept.
   private record<Body extends ProcessEventBody>(proc: Process, body: Body) {
-    const line = JSON.stringify({ method: 'event', params: { process: proc.name, seq: proc.events.count() + 1, ...body } });
+    const written = Protocol.isExit(body) ? ProcessFiles.withNulls(body) : body;
+    const line = JSON.stringify({ method: 'event', params: { process: proc.name, seq: proc.events.count() + 1, ...written } });
     try {
       proc.events.append(line);
     } catch (error) {
@@ -286,7 +287,7 @@ export class Processes {
     proc.inputOrder.inTurn(input, () => proc.child?.stdin.end());
   }
 
-  kill(name: string, signal: Signal = 'SIGTERM') {
+  kill(name: string, signal: NodeJS.Signals = 'SIGTERM') {
     const proc = this.known(name);
     if (!proc.child) throw new Refusal(`${name} has ended.`);
     proc.child.kill(signal);

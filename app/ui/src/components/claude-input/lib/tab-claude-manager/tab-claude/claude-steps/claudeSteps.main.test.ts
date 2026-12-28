@@ -6,28 +6,30 @@ import crypto from 'node:crypto';
 import { test } from 'node:test';
 import type { Step, ToolStep } from '../../../../../../lib/bridge.ts';
 import { StepKinds } from '../../../../../../lib/stepKinds.ts';
-import type { ContentBlock } from '../../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
+import type { ContentBlock } from '../../../../../../lib/claude-client/interfaces/ContentBlock.main.ts';
 import type { StreamMessage } from '../../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
+import type { TextBlock } from '../../../../../../lib/claude-client/interfaces/TextBlock.main.ts';
+import type { ToolUseBlock } from '../../../../../../lib/claude-client/interfaces/ToolUseBlock.main.ts';
 import { ClaudeSteps } from './claudeSteps.main.ts';
 import type { ToolUseResult } from '../../../../../../lib/claude-client/interfaces/ToolUseResult.main.ts';
 import type { ToolInput } from '../../../../../../lib/interfaces/ToolInput.ts';
 
 // A message of Claude's with these blocks, from the subagent started by the call with
 // the ID parent when there is one. Each has an ID of its own, as claude gives each.
-function assistant(content: ContentBlock[], parent: string | null = null): StreamMessage {
+function assistant(content: ContentBlock[], parent?: string): StreamMessage {
   return { type: 'assistant', uuid: crypto.randomUUID(), parent_tool_use_id: parent, message: { content } };
 }
 
 // A tool call, as a block of one of Claude's messages.
-function call(id: string, name: string, input: ToolInput): ContentBlock {
+function call(id: string, name: string, input: ToolInput): ToolUseBlock {
   return { type: 'tool_use', id, name, input };
 }
 
 // What came of the call with this ID, as claude reports it.
 function result(
   id: string,
-  content: string | ContentBlock[],
-  { parent = null, isError = false, details }: { parent?: string | null; isError?: boolean; details?: ToolUseResult } = {},
+  content: unknown,
+  { parent, isError = false, details }: { parent?: string; isError?: boolean; details?: ToolUseResult } = {},
 ): StreamMessage {
   return {
     type: 'user',
@@ -190,8 +192,9 @@ test("an agent call is taken with its subagent's steps after it", () => {
 test("a subagent's text is one of its steps, and isn't taken for the reply", () => {
   // Given
   const steps = new ClaudeSteps();
+  const text: TextBlock = { type: 'text', text: 'Done.' };
   steps.read(assistant([AGENT]));
-  steps.read(assistant([{ type: 'text', text: 'Done.' }], 'agent-1'));
+  steps.read(assistant([text], 'agent-1'));
   steps.read(result('agent-1', 'Done.'));
 
   // When

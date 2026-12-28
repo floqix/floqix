@@ -1,13 +1,12 @@
-import type { HostVersion } from '@/lib/bridge';
 import type { UnsaidByHostServer } from '@/components/hosts-page/lib/unsaid-by-host-server/unsaidByHostServer';
 
-// What a host's page says while the host server there (version) is too old to say all that the
-// page shows (unsaid; see HostChecks.unsaidBy): anything of its health checks, as one from before
-// them is, or what each of them found; and the update that puts that right (update, onUpdate),
-// when there's one.
+// What a host's page says while the host server there, at version, which one from before
+// versions has none of, is too old to say all that the page shows (unsaid; see
+// HostChecks.unsaidBy): anything of its health checks, as one from before them is, or what each
+// of them found; and the update that puts that right (update, onUpdate), when there's one.
 interface OutdatedNoteProps {
   unsaid: UnsaidByHostServer;
-  version?: HostVersion;
+  version?: string;
   update?: string;
   onUpdate: () => void;
 }

@@ -3,7 +3,7 @@ import { ToolTitleInput } from '../toolTitleInput.ts';
 
 export class WriteToolTitleInput extends ToolTitleInput {
   readonly name: string;
-  readonly path: string | undefined;
+  readonly path?: string;
 
   constructor(given: ToolTitleInput) {
     super(given.step);

@@ -1,4 +1,5 @@
 import type { ToolInput } from '../../interfaces/ToolInput.ts';
+import type { ClaudeControlRequest } from './ClaudeControlRequest.main.ts';
 import type { PermissionUpdate } from './PermissionUpdate.main.ts';
 
 // claude's request to use a tool (a control_request of subtype can_use_tool), with the
@@ -13,7 +14,7 @@ import type { PermissionUpdate } from './PermissionUpdate.main.ts';
 // (suppress_always_allow_rule), whether only you may answer the call, each time, and
 // nothing kept from an earlier answer (requires_user_interaction), and the ID of the
 // call it asks about (tool_use_id), which its step has too (see claudeSteps.main.ts).
-export interface ToolPermissionAsk {
+export interface ToolPermissionAsk extends ClaudeControlRequest {
   subtype: 'can_use_tool';
   tool_name?: string;
   tool_use_id?: string;

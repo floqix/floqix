@@ -9,6 +9,7 @@ import type { Chat, ProjectAccess, SavedChat, SavedChats, SavedTabs, Task, TaskC
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { JsonFile } from '../../lib/jsonFile.main.ts';
 import { SavedTasks } from '../../lib/savedTasks.main.ts';
+import { NoPickNulls } from './noPickNulls.main.ts';
 import { NoProjectNulls } from './noProjectNulls.main.ts';
 import { PendingChanges } from './pendingChanges.main.ts';
 
@@ -49,12 +50,13 @@ export class SessionStore {
     // up to the one numbered lastTaken.
     Bridge.handle('sessions:save-tabs', (_event, tabs, lastTaken) => {
       const saved = SessionStore.pendingChanges.madeIn(tabs, lastTaken);
-      JsonFile.write(SessionStore.tabsFile(), saved);
+      SessionStore.writeTabs(saved);
       for (const listener of SessionStore.tabsListeners) listener(saved);
     });
     Bridge.handle('sessions:save-chat', (_event, id, chat) => {
       if (!SessionStore.isTabId(id)) return;
-      JsonFile.write(SessionStore.chatFile(id), chat);
+      // In the form that the versions Go back installs can read too.
+      JsonFile.write(SessionStore.chatFile(id), NoPickNulls.putBack(chat));
       for (const listener of SessionStore.savedListeners) listener(id, chat);
     });
     Bridge.handle('sessions:delete-chat', (_event, id) => {
@@ -149,8 +151,14 @@ export class SessionStore {
   // then on (see PendingChanges).
   private static change(make: (saved: SavedTabs) => SavedTabs) {
     const saved = SessionStore.savedTabs();
-    if (saved) JsonFile.write(SessionStore.tabsFile(), make(saved));
+    if (saved) SessionStore.writeTabs(make(saved));
     return SessionStore.pendingChanges.add(make);
+  }
+
+  // Saves the tabs, the projects, the hosts and the tasks (saved), in the form that the
+  // versions Go back installs can read too (see NoProjectNulls).
+  private static writeTabs(saved: SavedTabs) {
+    JsonFile.write(SessionStore.tabsFile(), NoProjectNulls.putBack(saved));
   }
 
   // The page's sessions, kept in the app's data folder so they're there again when the app

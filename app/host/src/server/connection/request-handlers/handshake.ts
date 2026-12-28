@@ -2,20 +2,20 @@
 // and the kind of host it expects, before the server carries out any other request. The
 // server answers with its protocol and its own version, for the app to tell whether there's
 // a newer one, and whether it can update itself to that.
-import { Protocol, type HostKind } from '../../../protocol.ts';
+import { Protocol } from '../../../protocol.ts';
 import { Refusal } from '../../../refusal.ts';
 import { WrongHostKind } from '../../../wrongHostKind.ts';
 
 export class Handshake {
-  private readonly kind: HostKind;
+  private readonly kind: string;
   private readonly version: string;
   private readonly updatesItself: boolean;
   private greeted = false;
 
-  // For a server that runs on kind, at version, which is empty where it has none, as on
-  // the local machine, whose host server is the app's own, and which can update itself, or not
-  // (updatesItself).
-  constructor(kind: HostKind, version: string, updatesItself: boolean) {
+  // For a server that runs on kind (one of Protocol.HOST_KINDS), at version, which is empty
+  // where it has none, as on the local machine, whose host server is the app's own, and which
+  // can update itself, or not (updatesItself).
+  constructor(kind: string, version: string, updatesItself: boolean) {
     this.kind = kind;
     this.version = version;
     this.updatesItself = updatesItself;

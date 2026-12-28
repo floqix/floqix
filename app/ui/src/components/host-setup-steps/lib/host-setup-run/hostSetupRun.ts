@@ -1,8 +1,9 @@
 // Its imports come by their path rather than through @/, and with their extension, so the
 // test beside this file, which Node runs, can load it.
 import { useEffect, useRef } from 'react';
-import type { Host, HostKind } from '../../../../lib/bridge.ts';
+import type { Host } from '../../../../lib/bridge.ts';
 import { ChangeNotifier } from '../../../../lib/changeNotifier.ts';
+import { SshTarget } from '../../../../lib/host-target/sshTarget.ts';
 import { HostLine } from '../../../../lib/hostLine.ts';
 import { PairingCode } from '../../../../lib/pairingCode.ts';
 import type { HostSetupView } from '../HostSetupView.ts';
@@ -53,7 +54,7 @@ export class HostSetupRun {
   private overdueTimer?: ReturnType<typeof setTimeout>;
   private copied = false;
 
-  constructor(bridge: SetupBridge, kind: HostKind, known?: Host, others: Host[] = []) {
+  constructor(bridge: SetupBridge, kind: string, known?: Host, others: Host[] = []) {
     this.bridge = bridge;
     this.known = known;
     this.others = others;
@@ -64,7 +65,7 @@ export class HostSetupRun {
   // given, which asks the main process through bridge, and draws the component again each time
   // the host changes. For one the app has already (known), it takes no address where the app
   // has one of its others.
-  static useHostSetupRun(bridge: SetupBridge, kind: HostKind, known?: Host, others?: Host[]) {
+  static useHostSetupRun(bridge: SetupBridge, kind: string, known?: Host, others?: Host[]) {
     const made = useRef<HostSetupRun>(null);
     made.current ??= new HostSetupRun(bridge, kind, known, others);
     const run = made.current;
@@ -182,9 +183,9 @@ export class HostSetupRun {
   // The port that the app reaches known on, a host of the kind given, or the usual one when it
   // has none: for a new host, for the container on the local machine, and for an SSH host that
   // the app last reached through the host's own SSH server, as the command sets up another.
-  private static portOf(kind: HostKind, known?: Host) {
+  private static portOf(kind: string, known?: Host) {
     const target = HostLine.read(known?.reach ?? '');
-    if ('problem' in target || target.kind === 'local') return HostLine.DEFAULT_PORT;
+    if (!(target instanceof SshTarget)) return HostLine.DEFAULT_PORT;
     const { port } = target.addresses.find((each) => each.host === known?.address) ?? target.addresses[0] ?? { port: HostLine.DEFAULT_PORT };
     return kind === 'ssh-host' && port < SshHostCommand.LOWEST_PORT ? HostLine.DEFAULT_PORT : port;
   }

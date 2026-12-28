@@ -3,7 +3,7 @@
 // Skills page (see ClaudePlugins): nothing once it's done, or why it couldn't be, in
 // claude's words where it gave some.
 import type { PluginChange } from '../../../../lib/bridge.ts';
-import type { ClaudeCommandOutcome } from '../../../../lib/claude-command/claudeCommandRun.main.ts';
+import type { ClaudeCommandOutcome } from '../../../../lib/claude-command/ClaudeCommandOutcome.main.ts';
 
 export class PluginChanges {
   // Why a plugin your organization keeps as it is can't be changed.
@@ -18,9 +18,9 @@ export class PluginChanges {
   // What running claude (outcome) to do what it was asked came to, given the verb its
   // messages say that with, such as uninstall.
   static of(outcome: ClaudeCommandOutcome, verb: string): PluginChange {
-    if (outcome.kind === 'late') return { problem: `Claude Code didn't ${verb} it in time.` };
-    if (outcome.kind === 'failed' && outcome.error.code === 'ENOENT') return { problem: `Claude Code isn't installed, so Floqix can't ${verb} it.` };
-    if (outcome.kind === 'failed') return { problem: `Claude Code couldn't start: ${outcome.error.message}` };
+    if (outcome.late) return { problem: `Claude Code didn't ${verb} it in time.` };
+    if (outcome.error?.code === 'ENOENT') return { problem: `Claude Code isn't installed, so Floqix can't ${verb} it.` };
+    if (outcome.error) return { problem: `Claude Code couldn't start: ${outcome.error.message}` };
     if (outcome.code === 0) return {};
     const said = outcome.said.trim().replace(PluginChanges.FAILED_MARK, '');
     return { problem: said || `Claude Code couldn't ${verb} it, and exited with code ${String(outcome.code)}.` };
