@@ -90,9 +90,9 @@ As the user asked, no test does anything destructive to what they're using, and 
 
 As the user asked, how code in this repository is written, such as one public class in front of the code for each unit of work, classes rather than loose functions, the TypeScript we use, how files and folders are named, and how the app's components take props and write their classes, is in the `coding-style` skill (`.claude/skills/coding-style/SKILL.md`). Load it before you write, change or review code, and follow it.
 
-## User-facing content and terminology
+## User-facing language and terminology
 
-As the user asked, everything here goes by its established technical term, the word that the products and documentation for that kind of thing already use: a task has an ID, not a key, and a project's sessions run on a host, not on another computer. That holds for what the app shows, the README, the website, these notes, comments, the names in the code, commits and pull requests. The `user_facing_content` skill (`.claude/skills/user_facing_content/SKILL.md`) has the terms, and how to find one it doesn't have, and its `writing.md` says how to write anything people who use Floqix read: what the app shows, the website, the README and the rest of GitHub, and the release notes. Load it before you name something or write about it.
+As the user asked, everything here goes by its established technical term, the word that the products and documentation for that kind of thing already use: a task has an ID, not a key, and a project's sessions run on a host, not on another computer. That holds for what the app shows, the README, the website, these notes, comments, the names in the code, commits and pull requests. The `user_facing_language` skill (`.claude/skills/user_facing_language/SKILL.md`) has the terms, and how to find one it doesn't have, and its `writing.md` says how to write anything people who use Floqix read: what the app shows, the website, the README and the rest of GitHub, and the release notes. Load it before you name something or write about it.
 
 ## Code from other projects
 

@@ -379,7 +379,7 @@ The type checks run strict, and take no JavaScript (`allowJs` is off), so write 
 
 ## Choosing names
 
-As the user asked, a name says what a thing is to the code that uses it, in words that someone who has never read this code takes the right way. That holds for every name, of a file, folder, class, interface, method, field or variable, the website's too: "Naming files and folders" says how a name is written, and this says which words go in it. Where the thing has an established technical term, such as a host or a task's ID, the name uses it: the `user_facing_content` skill (`.claude/skills/user_facing_content/SKILL.md`) has the terms.
+As the user asked, a name says what a thing is to the code that uses it, in words that someone who has never read this code takes the right way. That holds for every name, of a file, folder, class, interface, method, field or variable, the website's too: "Naming files and folders" says how a name is written, and this says which words go in it. Where the thing has an established technical term, such as a host or a task's ID, the name uses it: the `user_facing_language` skill (`.claude/skills/user_facing_language/SKILL.md`) has the terms.
 
 `RecordingListener`, in `app/host/src/processes/recordingListener.ts`, shows what goes wrong otherwise, as it was once `Follower`. The tests hand it to a process as its `Listener`, and it records the events the process sends it, so that a test can read them or wait for one. `Follower` said none of that. It came from the host server's own word for what a listener does with a process, "follow", and to anyone who hadn't read that code, a follower is someone who follows an account on social media.
 

@@ -1,9 +1,9 @@
 ---
-name: user_facing_content
+name: user_facing_language
 description: How to write anything that people who use Floqix read, and the technical term for each thing. Use it whenever you write or change such text, even one label: in the app (a button, tooltip, aria-label, dialog, error, notification or empty state), on the website, on GitHub (the README, a pull request's title and description, a release) or in the release notes. writing.md gives the voice and the rules for each place. The glossary gives the word to use, and the wrong words to avoid, for tasks, hosts, SSH, containers, Claude Code's sessions, files, Git, interface parts, dictation, performance and tests, from the products that established them, such as Linear, Docker, OpenSSH, VS Code and Claude Code. The terms hold for CLAUDE.md, comments, commits and names in the code too. Use it as you plan a feature, when you review a change, and whenever the user says a word is wrong. Never call a task's ID a key, or a host a computer.
 ---
 
-# User-facing content
+# User-facing language
 
 What someone who uses Floqix reads: what the app shows and tells a screen reader, the website, the README and the rest of what's on GitHub, and the release notes. This skill has two parts:
 
