@@ -1,0 +1,95 @@
+import type { CheckedCopy } from '../../../../lib/bridge.ts';
+import { ChangeNotifier } from '../../../../lib/changeNotifier.ts';
+import { CopyStates } from '../copy-state/copyStates.ts';
+import type { CopyBridge } from './interfaces/CopyBridge.ts';
+
+// What the main process last said of the copies in your projects' .floqix folders, and which of
+// them are being synced, for ProjectCopies to show. It asks about the copies that it's told to
+// follow, again whenever it's told to check them again, and about a project's each time Floqix has
+// copied there by itself. What it was told last stays until the next answer comes, so nothing
+// flickers meanwhile.
+//
+// The main process does what it's asked of one project in turn (see ProjectFloqixFolder), so its
+// answers for a project come in the order they were asked for, and the last to come is the latest.
+export class CopyChecks {
+  // Why a copy couldn't be synced when the main process didn't say, as when the request failed.
+  private static readonly UNSAID_PROBLEM = "Floqix couldn't copy it.";
+
+  private readonly bridge: CopyBridge;
+  private readonly changes = new ChangeNotifier();
+  // What was last said of each copy, and which are being synced, by keyOf.
+  private readonly said = new Map<string, CheckedCopy>();
+  private readonly syncing = new Set<string>();
+  // What it follows: the copies of what has its ID in ids, in the projects with projectIds.
+  private followed: { ids: string[]; projectIds: number[] } = { ids: [], projectIds: [] };
+
+  constructor(bridge: CopyBridge) {
+    this.bridge = bridge;
+  }
+
+  // Has the component that calls it drawn again after each change in checks.
+  static useChanges(checks: CopyChecks) {
+    ChangeNotifier.useChanges(checks.changes);
+  }
+
+  // Asks how the copies are of what has its ID in ids, in each of the projects with projectIds, and
+  // again of a project once Floqix has copied there, until the function this gives is called.
+  follow(ids: string[], projectIds: number[]) {
+    this.followed = { ids, projectIds };
+    this.checkAgain();
+    return this.bridge.onCopied((projectId) => {
+      if (projectIds.includes(projectId)) void this.check(projectId);
+    });
+  }
+
+  // Asks again how every copy that it follows is, as you may have changed one, or what it's a copy
+  // of, in another window.
+  readonly checkAgain = () => {
+    for (const projectId of this.followed.projectIds) void this.check(projectId);
+  };
+
+  // What was last said of the copy of what has the ID id in the project with the ID projectId, or
+  // undefined before that's known.
+  lastSaid(id: string, projectId: number) {
+    return this.said.get(CopyChecks.keyOf(id, projectId));
+  }
+
+  // Whether that copy is being synced.
+  isSyncing(id: string, projectId: number) {
+    return this.syncing.has(CopyChecks.keyOf(id, projectId));
+  }
+
+  // Copies what has the ID id again to each of the projects with projectIds, all at once, and
+  // resolves once that has been tried in every one of them.
+  async resync(id: string, projectIds: number[]) {
+    for (const projectId of projectIds) this.syncing.add(CopyChecks.keyOf(id, projectId));
+    this.changes.notify();
+    await Promise.all(projectIds.map((projectId) => this.resyncIn(id, projectId)));
+  }
+
+  private async resyncIn(id: string, projectId: number) {
+    const key = CopyChecks.keyOf(id, projectId);
+    try {
+      this.said.set(key, await this.bridge.resyncCopy(id, projectId));
+    } catch (error) {
+      console.error("Couldn't resync a copy:", error);
+      this.said.set(key, { ...this.said.get(key), id, state: CopyStates.FAILED.text, problem: CopyChecks.UNSAID_PROBLEM });
+    }
+    this.syncing.delete(key);
+    this.changes.notify();
+  }
+
+  private async check(projectId: number) {
+    if (this.followed.ids.length === 0) return;
+    try {
+      for (const copy of await this.bridge.checkCopies(this.followed.ids, projectId)) this.said.set(CopyChecks.keyOf(copy.id, projectId), copy);
+      this.changes.notify();
+    } catch (error) {
+      console.error("Couldn't check a project's copies:", error);
+    }
+  }
+
+  private static keyOf(id: string, projectId: number) {
+    return `${projectId}/${id}`;
+  }
+}

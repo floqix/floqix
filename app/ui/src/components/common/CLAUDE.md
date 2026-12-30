@@ -12,6 +12,7 @@ The general-purpose pieces (see `src/components/CLAUDE.md`). A piece with a fold
 - `menuStyles`, how the app's menus look, and in `lib/`, `menuFocus`, where focus goes as one closes, `tabStyles`, how the app's tabs across the top look, such as the Performance page's and the Skills page's, and `pageButtons`, the buttons of a page in the chat's place, such as the Skills page's and the Tasks page's. `formStyles`, in `lib/`, how a dialog's form looks, its fields, their labels, hints and what's wrong, the same wherever something is made or changed, such as in New project and Project settings.
 - `ToolbarSearch`, the search over a page's list, a quiet icon that opens a field, such as the Skills page's and the Tasks page's.
 - `SortButton`, a column's name in a table's column header, such as the Tasks page's and the Projects page's, which sorts the table by the column, with an arrow that says which way.
+- `AgeInWords`, how long ago something was, in a cell of a table, such as when you last sent a message in a project, on the Projects page, or a dash.
 - `AddButton`, a round + such as the one under the text box.
 - `PathLine`, in `path-line/`, the path of a file or a folder on one line, such as a project's folder on the Projects page and the file of a change in the side panel's Changes tab.
 - `EditButton`, `DeleteButton` and `ReorderButton`, such as the buttons on a queued message.
@@ -30,6 +31,7 @@ The general-purpose pieces (see `src/components/CLAUDE.md`). A piece with a fold
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
 - `add-button.png`: AddButton, the round + under the text box.
+- `age-in-words-never.png`: AgeInWords without a time, for a project with no message yet: a grey dash.
 - `banner.png`: Banner on one line: its icon, its message, its action and its ✕.
 - `banner-narrow.png`: Banner in the narrowest window, its action under its message.
 - `card-section.png`: CardSection: the Health heading with what you can do at its end, over a card of rows parted by hairlines.

@@ -15,9 +15,6 @@ The Projects page, which the sidebar's All projects row opens in the chat's plac
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
 - `empty.png`: no projects yet: what a project is, and New project, without the search.
-- `host-name-offline.png`: HostName: a container's icon and name, with a red dot and Offline after it.
-- `host-name-status-under.png`: HostName in a narrow column: no icon, the name truncated, Offline under it.
-- `last-active-never.png`: LastActive for a project with no message yet: a grey dash.
 - `local-only.png`: projects all on the local machine: no Host column, sorted by Last active.
 - `narrowest.png`: the narrowest window: no Folder column, long names on two lines, a host's status under its name.
 - `no-match.png`: a search that finds nothing: "No projects match." and Clear search.
