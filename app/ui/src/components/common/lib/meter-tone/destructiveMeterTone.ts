@@ -1,4 +1,4 @@
-import { MeterTone } from './meterTone';
+import { MeterTone } from './meterTone.ts';
 
 // The red, such as a usage limit that's reached, or a host's disk or memory that failed
 // its check.
