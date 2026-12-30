@@ -9,6 +9,11 @@
 //
 // Its plugins can be enabled, disabled and uninstalled as Claude Code's can, in the mock
 // alone, for the app's run, touching no settings. The app makes one for its run.
+//
+// Only one of them has a folder, changelog, and only once a test has made that folder in the
+// home folder, where Claude Code would install the plugin: the app then copies it to each
+// project, as it does yours (see FloqixFolders).
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { PluginContents } from '../../../../lib/bridge.ts';
@@ -19,7 +24,7 @@ import type { ClaudePluginEntry } from './interfaces/ClaudePluginEntry.main.ts';
 export class MockClaudePlugins extends ClaudePlugins {
   // The mock's plugins, as claude lists each, with what each gives Claude, which claude
   // would read from its folder.
-  private static readonly PLUGINS: (ClaudePluginEntry & { id: string; enabled: boolean; contents: PluginContents })[] = [
+  private static readonly PLUGINS: (ClaudePluginEntry & { id: string; enabled: boolean; installPath?: string; contents: PluginContents })[] = [
     {
       id: 'code-review@claude-plugins-official',
       version: '1.0.1',
@@ -44,6 +49,7 @@ export class MockClaudePlugins extends ClaudePlugins {
       scope: 'user',
       enabled: true,
       errors: ['Hook load failed: JSON Parse error: Unexpected EOF'],
+      installPath: path.join(os.homedir(), '.claude', 'plugins', 'cache', 'acme-tools', 'changelog', '0.4.0'),
       displayName: 'changelog',
       summary: 'Keeps the changelog up to date with each commit',
       contents: { skills: ['changelog'], commands: [], agents: [], mcpServers: [], hooks: true },
@@ -94,11 +100,12 @@ export class MockClaudePlugins extends ClaudePlugins {
 
   // What the mock prints when asked for its plugins, as claude prints it: all but those
   // uninstalled, each enabled or not as changed, and only an enabled one with why it
-  // couldn't be loaded, as claude doesn't try to load the others.
+  // couldn't be loaded, as claude doesn't try to load the others, and a folder only when it's
+  // there.
   protected async list(): Promise<ClaudeCommandOutcome> {
-    const listed = MockClaudePlugins.PLUGINS.filter((plugin) => !this.uninstalled.has(plugin.id)).map(({ contents: _contents, errors, ...entry }) => {
+    const listed = MockClaudePlugins.PLUGINS.filter((plugin) => !this.uninstalled.has(plugin.id)).map(({ contents: _contents, errors, installPath, ...entry }) => {
       const enabled = this.enabled.get(entry.id) === true;
-      return { ...entry, enabled, ...(enabled && { errors }) };
+      return { ...entry, enabled, ...(enabled && { errors }), ...(installPath && fs.existsSync(installPath) && { installPath }) };
     });
     return MockClaudePlugins.ended(JSON.stringify(listed));
   }
