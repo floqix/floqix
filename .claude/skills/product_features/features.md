@@ -112,5 +112,5 @@ What the reader takes for granted. Each belongs in the text once, and a picture 
 | Queue a message, or steer the turn | 31 (10 partly) | |
 | Steps as they happen, folded after, with the diffs | 29 (12 partly) | Each changed file's diff stays in view once the steps fold |
 | Context meter, usage limits, model and effort | 24 (17 partly) | |
-| Skills, MCP servers and plugins on a page | 23 (19 partly) | |
+| Skills, MCP servers and plugins on a page | 23 (19 partly) | Each one's page says which projects have an older copy of it, in containers and on SSH hosts too, and resyncs them. Claude doesn't load those copies yet, so it's no reason to pick Floqix |
 | Slash menu, files and images in a message, Markdown replies, in-place updates | Not counted: nearly any chat app for agents has them | |
