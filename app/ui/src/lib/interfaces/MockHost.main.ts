@@ -1,5 +1,6 @@
 import type { InstallStage } from '../install-stage/installStage.ts';
 import type { MockAccount } from '../mockAccount.main.ts';
+import type { MockFloqixFolders } from '../mock-host-server/mockFloqixFolders.main.ts';
 
 // A mock of a host, as its host server knows it (see MockHostServer): Claude's sign-in there
 // (account); how each stage of Claude Code's installer goes there, while Claude Code isn't
@@ -18,9 +19,11 @@ import type { MockAccount } from '../mockAccount.main.ts';
 // those Claude makes, give a fork its worktree, install Claude Code, make a project's .floqix
 // folder, say what's at a new project's folder, check its host's health, read a file that Claude
 // asks to write, or list the events its event bus received (old); the version of its host server
-// (version), none, as one built by hand has, unless it says; and how that server's update to the
+// (version), none, as one built by hand has, unless it says; how that server's update to the
 // latest version goes, when it can update itself: it resolves with the version once it's
-// installed, after which the server restarts, or rejects with why it couldn't be (update).
+// installed, after which the server restarts, or rejects with why it couldn't be (update); and the
+// .floqix folders of the projects there, which it otherwise has only for as long as one connection
+// to it lasts (floqixFolders).
 export interface MockHost {
   account: MockAccount;
   install?: (stage: InstallStage) => Promise<void>;
@@ -35,4 +38,5 @@ export interface MockHost {
   old?: boolean;
   version?: string;
   update?: () => Promise<string>;
+  floqixFolders?: MockFloqixFolders;
 }

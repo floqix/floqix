@@ -7,7 +7,7 @@ import type { MockRequestInput } from '../mockRequestInput.main.ts';
 import { MockRequestOutput } from '../mockRequestOutput.main.ts';
 
 export class UnknownMethodMockRequestHandler extends MockRequestHandler {
-  private static readonly METHODS = ['previewPage', 'makeWorktree', 'install', 'floqixFolder', 'copyToFloqixFolder', 'checkFolder', 'health', 'readTextFile', 'busEvents'];
+  private static readonly METHODS = ['previewPage', 'makeWorktree', 'install', 'floqixFolder', 'copyToFloqixFolder', 'floqixFolderCopies', 'checkFolder', 'health', 'readTextFile', 'busEvents'];
 
   private readonly host: MockHost;
 

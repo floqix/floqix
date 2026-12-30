@@ -22,6 +22,7 @@ import { InstallStages } from './install-stage/installStages.ts';
 import type { ConnectCommand } from './hostServerConnection.main.ts';
 import type { MockHost } from './interfaces/MockHost.main.ts';
 import { MockAccount } from './mockAccount.main.ts';
+import { MockFloqixFolders } from './mock-host-server/mockFloqixFolders.main.ts';
 import { MockHostServer } from './mock-host-server/mockHostServer.main.ts';
 import { MockEvents } from './mockEvents.main.ts';
 import { OutsideEvents } from './outside-event/outsideEvents.main.ts';
@@ -93,7 +94,7 @@ export class MockHosts {
     const install = (stage: InstallStage) => MockHosts.installStage(stage);
     const variants = [...MockHosts.VARIANTS].filter(([name]) => line.includes(name));
     const update = VersionNumbers.isNewer(MockHosts.FIRST_TO_UPDATE_ITSELF, MockHosts.STARTING_VERSION) ? undefined : () => MockHosts.installUpdate(line);
-    const host: MockHost = { account: new MockAccount(), paceMs: MockHosts.PACE_MS, install, version: MockHosts.STARTING_VERSION, update };
+    const host: MockHost = { account: new MockAccount(), paceMs: MockHosts.PACE_MS, install, version: MockHosts.STARTING_VERSION, update, floqixFolders: new MockFloqixFolders() };
     MockHosts.hosts.set(line.trim(), Object.assign(host, ...variants.map(([, variant]) => variant)));
   }
 
