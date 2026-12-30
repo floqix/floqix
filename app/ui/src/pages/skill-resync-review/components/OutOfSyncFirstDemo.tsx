@@ -15,7 +15,7 @@ import { SkillsPageShell } from './SkillsPageShell';
 // its side panel, with every project, as option A's.
 export function OutOfSyncFirstDemo() {
   return (
-    <DemoFrame hint="Press Resync all and watch the section empty. Click a skill for its side panel, with every project.">
+    <DemoFrame sidePanel hint="Press Resync all and watch the section empty. Click a skill for its side panel, with every project.">
       {(sync) => <SplitList sync={sync} />}
     </DemoFrame>
   );

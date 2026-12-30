@@ -13,7 +13,7 @@ import { StatusPopover } from './StatusPopover';
 // projects in a popover (StatusPopover). The rest of the row opens the side panel, as it does now.
 export function StatusPopoverDemo() {
   return (
-    <DemoFrame hint="It starts with code-review's popover open. Click another skill's status to open its own, or the rest of a row for the side panel as it is today.">
+    <DemoFrame sidePanel hint="It starts with code-review's popover open. Click another skill's status to open its own, or the rest of a row for the side panel as it is today.">
       {(sync) => <ListWithPopovers sync={sync} />}
     </DemoFrame>
   );

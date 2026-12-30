@@ -10,7 +10,7 @@ import { VersionTimeline } from './VersionTimeline';
 // have it, so you see how far behind each one is (VersionTimeline).
 export function VersionsDemo() {
   return (
-    <DemoFrame hint="Resync a group and its projects move up to your version. Then press Edit code-review: every project falls a version behind.">
+    <DemoFrame sidePanel hint="Resync a group and its projects move up to your version. Then press Edit code-review: every project falls a version behind.">
       {(sync) => (
         <ListWithPanel
           sync={sync}

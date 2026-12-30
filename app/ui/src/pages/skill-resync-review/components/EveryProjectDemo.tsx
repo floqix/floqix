@@ -7,7 +7,7 @@ import { SkillPanel } from './SkillPanel';
 // a Resync on each that needs it, and one for all of them (ProjectsSection).
 export function EveryProjectDemo() {
   return (
-    <DemoFrame hint="Resync one project, or every one that needs it from the button over them. Click another skill to see its projects.">
+    <DemoFrame sidePanel hint="Resync one project, or every one that needs it from the button over them. Click another skill to see its projects.">
       {(sync) => (
         <ListWithPanel
           sync={sync}

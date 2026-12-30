@@ -192,7 +192,7 @@ export const review: Review = {
         'With a handful of projects, most of the page is empty.',
         "MCP servers and plugins have no page, so they'd each need one too.",
       ],
-      basis: 'the Hosts page, whose table this one is drawn as',
+      basis: "the Projects page's table",
     },
     {
       letter: 'H',

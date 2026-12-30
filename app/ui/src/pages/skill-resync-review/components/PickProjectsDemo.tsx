@@ -16,7 +16,7 @@ import { SyncIcon } from './SyncIcon';
 // has you pick skills.
 export function PickProjectsDemo() {
   return (
-    <DemoFrame hint="It starts with the dialog open. Uncheck mobile-app to keep what was changed there, then resync the rest.">
+    <DemoFrame sidePanel hint="It starts with the dialog open. Uncheck mobile-app to keep what was changed there, then resync the rest.">
       {(sync) => <PanelWithDialog sync={sync} />}
     </DemoFrame>
   );

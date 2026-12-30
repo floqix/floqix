@@ -7,7 +7,7 @@ import { SyncAnswer } from './SyncAnswer';
 // something under them, and the rest folded away (SyncAnswer).
 export function OneAnswerDemo() {
   return (
-    <DemoFrame hint="Press Resync 4 projects and watch the card empty. Unfold 3 synced or 1 offline to see the rest.">
+    <DemoFrame sidePanel hint="Press Resync 4 projects and watch the card empty. Unfold 3 synced or 1 offline to see the rest.">
       {(sync) => (
         <ListWithPanel
           sync={sync}

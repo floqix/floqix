@@ -16,12 +16,16 @@ import { ScenarioPicker } from './ScenarioPicker';
 // clips what's in it, so each option's panel, page or dialog stays in its own demo, and it's a
 // container, for what changes as it narrows. Escape stays in it too, or it would close the side
 // panels of the other demos, which listen for it anywhere while they cover their list.
+//
+// Where it's under those 780, the side panel covers the list, as it does in the app in a narrow
+// window, so for an option with a side panel (sidePanel) the hint says so, and how to see both.
 interface DemoFrameProps {
   hint: string;
+  sidePanel?: boolean;
   children: (sync: DemoSync) => ReactNode;
 }
 
-export function DemoFrame({ hint, children }: DemoFrameProps) {
+export function DemoFrame({ hint, sidePanel = false, children }: DemoFrameProps) {
   const ids = IdSource.useIdSource();
   const [run, setRun] = useState(() => ({ id: 0, scenario: DemoScenarios.FIRST, sync: new DemoSync(DemoScenarios.FIRST) }));
   const { sync } = run;
@@ -42,8 +46,11 @@ export function DemoFrame({ hint, children }: DemoFrameProps) {
   }
 
   return (
-    <div className="relative flex flex-col gap-3">
-      <p className="text-small-relaxed text-pretty text-muted-foreground">{hint}</p>
+    <div className="@container relative flex flex-col gap-3">
+      <p className="text-small-relaxed text-pretty text-muted-foreground">
+        {hint}
+        {sidePanel && <span className="@min-[740px]:hidden"> There's no room here for the list and the side panel, so the panel covers the list, as in a narrow window. Widen the window, or open this page in the browser, to see both.</span>}
+      </p>
       <ScenarioPicker picked={run.scenario} busy={sync.busy()} onPick={handlePick} onEdit={handleEdit} />
       <div key={run.id} data-demo onKeyDown={handleKeyDown} className="@container relative -mx-5 h-[680px] overflow-hidden border-y border-border bg-background">
         {children(sync)}
