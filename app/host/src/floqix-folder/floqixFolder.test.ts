@@ -60,6 +60,18 @@ test('a folder just made has no copies', async () => {
   assert.deepEqual(contents, { skills: [], plugins: [], mcpServers: [] });
 });
 
+test('several apps can have one folder made at the same time', async () => {
+  // Given
+  const project = Testing.tempFolder();
+
+  // When
+  const made = await Promise.allSettled(Array.from({ length: 20 }, () => new FloqixFolder(project).prepare()));
+
+  // Then
+  const empty = { status: 'fulfilled', value: { skills: [], plugins: [], mcpServers: [] } };
+  assert.deepEqual(made, made.map(() => empty));
+});
+
 test('the copies in a folder are listed by name', async () => {
   // Given
   const project = Testing.tempFolder();
@@ -191,11 +203,10 @@ test('only the user can read the MCP servers, which can hold a token', { skip: W
 
 test('a copy whose name leads elsewhere, or is hidden, is refused', async () => {
   // Given
-  const project = Testing.tempFolder();
   const names = ['..', '', 'a/b', 'a\\b', '.hidden'];
 
   // When
-  const written = await Promise.allSettled(names.map((name) => writeSkills(project, { name, files: [] })));
+  const written = await Promise.allSettled(names.map((name) => writeSkills(Testing.tempFolder(), { name, files: [] })));
 
   // Then
   const refused = written.map((each) => each.status === 'rejected' && /can't be called/.test(String(each.reason)));

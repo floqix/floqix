@@ -15,8 +15,10 @@ export class Replacement {
   // file was written.
   private static readonly WAITS_MS = [50, 100, 200, 400, 800];
 
-  // The codes of the errors that Windows refuses it with.
-  private static readonly REFUSED = new Set(['EACCES', 'EBUSY', 'EPERM']);
+  // The codes of the errors that Windows refuses it with, and of the one for nothing being there
+  // to move.
+  private static readonly REFUSED = ['EACCES', 'EBUSY', 'EPERM'];
+  private static readonly NOTHING_THERE = ['ENOENT'];
 
   // Has make make a file or a folder at the path it's given, and puts it at place, in place of
   // what's there, if anything.
@@ -25,16 +27,21 @@ export class Replacement {
     const made = path.join(partial, 'new');
     try {
       await make(made);
-      if (await Replacement.isThere(place)) await Replacement.move(place, path.join(partial, 'old'));
+      await Replacement.takeAway(place, path.join(partial, 'old'));
       await Replacement.move(made, place);
     } finally {
       await fs.rm(partial, { recursive: true, force: true, maxRetries: 10 }).catch(() => {});
     }
   }
 
-  // Whether there's anything at place, a link that leads nowhere too.
-  private static async isThere(place: string) {
-    return (await fs.lstat(place).catch(() => undefined)) !== undefined;
+  // Moves what's at place to to, a link that leads nowhere too. There may be nothing there, or no
+  // longer, as when two apps that are connected to one host replace it at the same time.
+  private static async takeAway(place: string, to: string) {
+    try {
+      await Replacement.move(place, to);
+    } catch (error) {
+      if (!Replacement.hasCode(error, Replacement.NOTHING_THERE)) throw error;
+    }
   }
 
   private static async move(from: string, to: string) {
@@ -42,10 +49,14 @@ export class Replacement {
       try {
         return await fs.rename(from, to);
       } catch (error) {
-        if (!(error instanceof Error && 'code' in error && Replacement.REFUSED.has(String(error.code)))) throw error;
+        if (!Replacement.hasCode(error, Replacement.REFUSED)) throw error;
       }
       await sleep(wait);
     }
     return fs.rename(from, to);
+  }
+
+  private static hasCode(error: unknown, codes: string[]) {
+    return error instanceof Error && 'code' in error && codes.includes(String(error.code));
   }
 }
