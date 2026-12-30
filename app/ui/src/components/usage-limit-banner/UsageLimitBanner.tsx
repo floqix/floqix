@@ -7,9 +7,8 @@ import { AccountUsage } from '@/services/account-usage/accountUsage';
 // The banner at the top of the centre panel once one of your plan's limits is reached, as
 // claude last reported it (see AccountUsage), over the chat or the page in its place, as
 // every chat waits until it resets: "You've hit your 5-hour limit. It resets at 3:45 PM,
-// in 40m.", in Claude Code's own words, then Details, which opens Settings' Usage tab
-// (onOpenUsage), and a ✕, which hides it until a limit is reached again. It goes once the
-// limit resets. A limit that usage credits pay past brings no banner, as work goes on:
+// in 40m.", then Details, which opens Settings' Usage tab (onOpenUsage), and a ✕, which
+// hides it until a limit is reached again. It goes once the limit resets. A limit that usage credits pay past brings no banner, as work goes on:
 // the indicator under the text box says so.
 //
 // Its look is Banner's, as the update banner's is: a clock in the red, the words, Details

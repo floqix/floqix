@@ -2,9 +2,9 @@
  * The glow once a tab has a new name (SidebarTab.tsx), as the user picked in a design
  * review: the row lights up in the blue its name was selected in while it was renamed,
  * here 14% of the working blue (renamed-glow) over the row's tint, holds it for 150ms,
- * then fades back over a second, easing in and out. Basecamp's "yellow fade" shows what
- * just changed the same way. Only its opacity moves, so the browser fades it without
- * repainting the row. Under reduced motion there's no glow.
+ * then fades back over a second, easing in and out, to show what just changed. Only its
+ * opacity moves, so the browser fades it without repainting the row. Under reduced motion
+ * there's no glow.
  */
 
 .tab-renamed-glow {
