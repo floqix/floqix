@@ -54,7 +54,7 @@ Places that fit but don't take Floqix yet. Check the condition again when you ne
 | [andyrewlee/awesome-agent-orchestrators](https://github.com/andyrewlee/awesome-agent-orchestrators) | 2,629 | 5 stars. Section: "Parallel Coding Agents — Desktop & Web", alphabetical, one line ending in a period, title `Add Floqix to <Section>`, and awesome-lint must pass. |
 | [1shiharat/awesome-agent-clients](https://github.com/1shiharat/awesome-agent-clients) | 28 | 200 stars, with no exceptions. Section: "Desktop & multi-platform clients". |
 | [kyrolabs/awesome-ade](https://github.com/kyrolabs/awesome-ade) | 59 | About 50 stars. Section: "Orchestrators — Desktop", at the bottom, with a stars badge. |
-| Homebrew cask | — | The first version after v1.9.0, whose Mac builds are signed and notarized: Homebrew has been disabling casks that fail Gatekeeper since its 1 September 2026 cutoff. Until then, a tap in the floqix organization is the alternative. |
+| Homebrew cask | — | 75 stars, 30 forks or 30 watchers, or three times as many when Floqix's own author submits it: 225 stars, 90 forks or 90 watchers. The repository also has to be 30 days old, which it is on 8 January 2027 ([Homebrew's policy](https://docs.brew.sh/Package-Acceptance-Policy), read on 29 December 2026). A cask has to pass Gatekeeper, which the Mac apps do from v1.10.0 on. Until then, a tap in the floqix organization is the alternative. |
 
 ## Skipped
 
