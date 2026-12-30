@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { ArrowDown, ArrowUp, DangerSquare, Minus } from '@mynaui/icons-react';
 import type { TaskPriority } from '@/lib/task-priority/taskPriority';
 
-// How much a task matters (priority), as a 14px icon, as Jira marks an issue's priority:
-// urgent, a warning square in the danger red; high, an arrow up in the caution amber;
-// medium, a dash in grey; low, an arrow down in light grey; and no priority, a dash in
-// light grey. Screen readers skip it: the words beside it say the rest.
+// How much a task matters (priority), as a 14px icon: urgent, a warning square in the
+// danger red; high, an arrow up in the caution amber; medium, a dash in grey; low, an
+// arrow down in light grey; and no priority, a dash in light grey. Screen readers skip it:
+// the words beside it say the rest.
 interface PriorityIconProps {
   priority: TaskPriority;
 }

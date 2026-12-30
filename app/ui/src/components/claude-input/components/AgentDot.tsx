@@ -1,9 +1,8 @@
 import type { AgentStateChoices } from '@/components/claude-input/lib/agent-state/AgentStateChoices';
 import type { AgentState } from '@/components/claude-input/lib/agent-state/agentState';
 
-// The dot's colour for each state: the Claude Code extension for VS Code's busy green
-// while a subagent works, the red once it failed, and the quiet grey once it's done or
-// stopped, as the extension colours a subagent's dot.
+// The dot's colour for each state: green while a subagent works, the red once it failed,
+// and the quiet grey once it's done or stopped.
 const COLOURS: AgentStateChoices<string> = {
   working: 'bg-agents-working',
   failed: 'bg-destructive',

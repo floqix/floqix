@@ -1,6 +1,6 @@
 ---
 name: user_facing_language
-description: How to write anything that people who use Floqix read, and the technical term for each thing. Use it whenever you write or change such text, even one label: in the app (a button, tooltip, aria-label, dialog, error, notification or empty state), on the website, on GitHub (the README, a pull request's title and description, a release) or in the release notes. writing.md gives the voice and the rules for each place. The glossary gives the word to use, and the wrong words to avoid, for tasks, hosts, SSH, containers, Claude Code's sessions, files, Git, interface parts, dictation, performance and tests, from the products that established them, such as Linear, Docker, OpenSSH, VS Code and Claude Code. The terms hold for CLAUDE.md, comments, commits and names in the code too. Use it as you plan a feature, when you review a change, and whenever the user says a word is wrong. Never call a task's ID a key, or a host a computer.
+description: How to write anything that people who use Floqix read, and the technical term for each thing. Use it whenever you write or change such text, even one label: in the app (a button, tooltip, aria-label, dialog, error, notification or empty state), on the website, on GitHub (the README, a pull request's title and description, a release) or in the release notes. writing.md gives the voice and the rules for each place. The glossary gives the word to use, and the wrong words to avoid, for tasks, hosts, SSH, containers, Claude Code's sessions, files, Git, interface parts, dictation, performance and tests. The terms hold for CLAUDE.md, comments, commits and names in the code too. Use it as you plan a feature, when you review a change, and whenever the user says a word is wrong. Never call a task's ID a key, or a host a computer.
 ---
 
 # User-facing language
@@ -12,7 +12,7 @@ What someone who uses Floqix reads: what the app shows and tells a screen reader
 
 ## Terminology
 
-As the user asked, everything in this project goes by its established technical term: the word that the products and documentation for that kind of thing already use. That holds for what the app shows and tells a screen reader, its errors and notifications, the README, the website, the notes in each `CLAUDE.md`, comments, commit messages, pull requests, and the names in the code.
+As the user asked, everything in this project goes by its established technical term: the word that documentation and the people who work with that kind of thing already use. That holds for what the app shows and tells a screen reader, its errors and notifications, the README, the website, the notes in each `CLAUDE.md`, comments, commit messages, pull requests, and the names in the code.
 
 The user asked for this after finding a task's ID labelled "Key" and a host called a "computer". Most of the wrong words came from reaching for a plainer one. The people who use this app know ssh, Docker and an issue tracker, so a plainer word for one of those things doesn't help them: it reads as some other thing, and searching for it finds nothing.
 
@@ -23,17 +23,17 @@ The user asked for this after finding a task's ID labelled "Key" and a host call
 - **One thing for each term.** Some words mean several things here, so say which (see "Words with more than one meaning").
 - **Explain a term beside it, rather than in place of it**, where it may be new to the reader, and only once: "the host, the machine the container runs on".
 
-To test a word, ask whether someone who uses ssh, Docker or Linear every day would say it for this thing, and whether searching the documentation for it finds this thing. A phrase that says what a thing does, such as "the line to run there" or "the number of the task", is often a sign that the thing has a name and this isn't it.
+To test a word, ask whether someone who uses ssh, Docker or an issue tracker every day would say it for this thing, and whether searching the documentation for it finds this thing. A phrase that says what a thing does, such as "the line to run there" or "the number of the task", is often a sign that the thing has a name and this isn't it.
 
 ### Finding the term
 
 1. **Look in the glossary** below.
 2. **Keep a word the user picked**, even where others say another (see "Words the user picked"). The notes record these as "As the user asked, …". If you think one is wrong, say so once and leave it.
 3. **Otherwise look it up**, rather than go from memory, as a word that only sounds right is how the wrong ones got in:
-   - What belongs to a technology takes the word in its own documentation: Docker's for containers, OpenSSH's manual for SSH, Git's glossary, WAI-ARIA's patterns for interface parts, Electron's and web.dev's for how the app runs.
+   - What belongs to a technology the app is built on takes the word in its own documentation: [Docker's](https://docs.docker.com) for containers, [OpenSSH's manual](https://man.openbsd.org/ssh) for SSH, [Git's glossary](https://git-scm.com/docs/gitglossary), [WAI-ARIA's patterns](https://www.w3.org/WAI/ARIA/apg/patterns/) for interface parts, [MDN](https://developer.mozilla.org) for the web, [Electron's](https://www.electronjs.org/docs/latest/) and [web.dev's](https://web.dev) for how the app runs, and [Semantic Versioning](https://semver.org) for versions.
    - What Claude Code does takes the word in [Claude Code's glossary](https://code.claude.com/docs/en/glossary), as the app runs Claude Code and people move between the two.
-   - A feature that other products have takes the word most of them use. Read what two or three of the closest call it in their own documentation, such as Linear, Jira and Azure Boards for tasks, or VS Code, JetBrains and Zed for remote hosts. Where they split evenly, take the one closest to this app.
-4. **Add it to the glossary** in the same change, with the words it replaces, and where it's from in [sources.md](sources.md), so the next session doesn't look it up again.
+   - Anything else takes the word in general use for it, the one that people who work with such things know and that a search finds. Where two are as common, take the one that's clearest in this app.
+4. **Add it to the glossary** in the same change, with the words it replaces, so the next session doesn't look it up again.
 
 A thing that only this app has, such as the agent map or the host server, has no established term. Name it from the terms of what it's made of, as "Choosing names" in the `coding-style` skill says.
 
@@ -43,12 +43,10 @@ Say the first word, not the second. The third says what it is, where that isn't 
 
 #### Tasks
 
-After Linear, Azure Boards, Plane, Notion and Jira.
-
 | Say | Not | What it is |
 | --- | --- | --- |
-| ID | key, number | What tells a task from the others, such as T-12. In code, `displayId` for T-12 and `id` for its 12. Only Jira calls it a key. |
-| name | | The task's one line in the list. Trackers split between name and title: this app says name. |
+| ID | key, number | What tells a task from the others, such as T-12. In code, `displayId` for T-12 and `id` for its 12. |
+| name | title | The task's one line in the list. |
 | description | | What Claude is to do. |
 | draft | | What you've written of a new task you haven't created yet. |
 | status: No status, To do, In progress, Blocked, User input, Review, Done | state, stage | Where the task stands. |
@@ -56,11 +54,11 @@ After Linear, Azure Boards, Plane, Notion and Jira.
 | priority: Urgent, High, Medium, Low, No priority | importance | How much the task matters. |
 | group by, sort, filter, search | | What a view does with its tasks. |
 
-What the others have and this app doesn't yet keeps their words too: assignee, label, due date, estimate, subtask, parent, backlog, and a board, with a column for each status, beside the list.
+The usual words for what a task doesn't have yet: assignee, label, due date, estimate, subtask, parent, backlog, and a board, with a column for each status, beside the list.
 
 #### Hosts, SSH and containers
 
-After Docker, OpenSSH, VS Code's Remote - SSH and Dev Containers, JetBrains' remote development and Zed.
+Docker's words for containers, and OpenSSH's for SSH.
 
 | Say | Not | What it is |
 | --- | --- | --- |
@@ -98,7 +96,7 @@ After Docker, OpenSSH, VS Code's Remote - SSH and Dev Containers, JetBrains' rem
 
 #### Claude Code
 
-After Claude Code's own documentation. VS Code, Codex, Zed and opencode agree on most of these.
+Claude Code's own words, as the app runs it.
 
 | Say | Not | What it is |
 | --- | --- | --- |
@@ -154,7 +152,7 @@ After Claude Code's own documentation. VS Code, Codex, Zed and opencode agree on
 
 #### Interface parts
 
-After WAI-ARIA's patterns, GitHub's Primer and shadcn/ui, whose names our components have.
+WAI-ARIA's words for the parts of an interface, and the names our components have.
 
 | Say | Not | What it is |
 | --- | --- | --- |
@@ -162,7 +160,7 @@ After WAI-ARIA's patterns, GitHub's Primer and shadcn/ui, whose names our compon
 | menu, tooltip | popup | A list of actions or choices that opens from a button, and the words that show on hover. |
 | banner | strip, bar | A message across the top of a panel or over the text box. |
 | indicator, badge | mark, sign | An icon or a dot that shows a state, or a diff's + and −, and a small label or count. An icon that shows a kind, such as a folder's, is an icon. |
-| hit target | strip | The part of an element that takes the pointer, often larger than what it draws. |
+| hit target | strip, target | The part of an element that takes the pointer, often larger than what it draws. A target alone could be what a link opens. |
 | position | place | Where an item is in a list: "in position 2 of 5". |
 | truncated | cut short | Text that doesn't fit and ends in an ellipsis, where other text wraps, and a diff or an output shown only up to a limit. |
 | default width | starting width | How wide a panel is until you resize it. |
@@ -186,8 +184,6 @@ After WAI-ARIA's patterns, GitHub's Primer and shadcn/ui, whose names our compon
 
 #### Dictation
 
-After VS Code, ChatGPT and OpenAI's API.
-
 | Say | Not | What it is |
 | --- | --- | --- |
 | dictation, dictate | speaking a prompt | Speech that goes into the text box as text. You start it, then finish or cancel it. |
@@ -199,7 +195,7 @@ After VS Code, ChatGPT and OpenAI's API.
 
 #### Performance
 
-After Electron, Chromium and web.dev.
+Electron's, Chromium's and web.dev's words, as the app runs on the first two and is measured as the third says.
 
 | Say | Not | What it is |
 | --- | --- | --- |
@@ -266,16 +262,17 @@ After Electron, Chromium and web.dev.
 
 ### Words the user picked
 
-These hold even where other products say something else:
+These hold even where another word is more usual:
 
 - What Add a container adds is a **container**, never a host, and New project says **container or host** rather than one word for both.
 - **Roll back**, on a reply, where Claude Code says rewind.
 - **In development**, for features that aren't finished, rather than experimental or beta.
-- **Blocked**, **User input** and **Review**, for where a task stands, where GitHub says In review for the last.
+- **Blocked**, **User input** and **Review**, for where a task stands.
 - **System** skills, for those the app comes with.
 - **Early development**, for the whole app (see "Early development" in the repository's `CLAUDE.md`).
-- **Metadata**, for the details that only an event's type has, where CloudEvents says data, or payload.
-- **Agents**, in the agents pill and the agent map, which are as the Claude Code extension for VS Code has them, for what are subagents everywhere else.
+- **Dispatch**, for what a subscriber does with each message on the event bus.
+- **Metadata**, for the details that only an event's type has, rather than data or payload.
+- **Agents**, in the agents pill and the agent map, for what are subagents everywhere else.
 
 ### What keeps its name
 
@@ -291,7 +288,7 @@ If one of these has to change, say so to the user first, with what it would take
 
 ### Changing a term
 
-1. Settle the term and put it in the glossary, with its source.
+1. Settle the term and put it in the glossary.
 2. Find every form of the old word, not only the label: plurals and possessives, `aria-label`s, messages, comments, the README, `site/`, each `CLAUDE.md`, the finders in `e2e/`, and the names of files, classes, props, fields and colours. `git grep -niE` over the whole repository finds them.
 3. Read each in its sentence before you change it, as the same word may be right there: a keyboard key is a key. Reread the sentence after, as "a" may have to become "an", and a sentence built around the old word may need writing again.
 4. Change it everywhere in one commit, with its tests and notes, and rename files with `git mv`. A term changed in some places is worse than one that's wrong in all of them, as there are now two.

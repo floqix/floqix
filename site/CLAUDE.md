@@ -9,9 +9,11 @@ Study the app first, so you understand its features as they are today, not as th
 - Read the repository's `README.md`, its features above all, and `app/ui/CLAUDE.md` with the notes beside the parts of the app the change is about.
 - Read the pull requests merged since the page last changed (`gh pr list --repo floqix/floqix --state merged`). The README can lag behind them: it still said installers and a session's skills weren't built after both were.
 - Where these disagree, the code decides. If you still aren't sure what a feature does, run the app (the `run-floqix` skill) and look.
-- Before you change the headline, the subheadline, a picture, or which features the page shows and in what order, read the `product_features` skill (`.claude/skills/product_features/SKILL.md`). It says how much each feature counts, and which ones nearly every other app for Claude Code has too.
+- Before you change the headline, the subheadline, a picture, or which features the page shows and in what order, read the `product_features` skill (`.claude/skills/product_features/SKILL.md`). It says how much each feature counts, and which ones can't lead.
 
 As the user asked, also read the `seo` skill in full before any change here, however small: `.claude/skills/seo/SKILL.md` and every file beside it (`sources.md`, `audit.md`, `submissions.md` and any added since). Every page here is how people and AI assistants find Floqix, so a change that reads well can still hide it from search.
+
+Before you write or redo a page, or decide what goes where on it, read the `product_marketing` skill (`.claude/skills/product_marketing/SKILL.md`) too. It has the method, for any product: how to choose what leads, what each part of a page has room for, and how to check the result with a reader who has never heard of the product.
 
 The page may say only what the app does. A feature that isn't built, or is in progress, is said to be so.
 

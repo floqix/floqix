@@ -92,8 +92,8 @@ export class PermissionOffers {
   // A change claude offers with a request (update), in words, such as "Allow all edits
   // this session" or "Always allow Bash(npm test:*) in this project"; undefined for one
   // this app doesn't know, or one that doesn't allow more. Never a switch to Bypass
-  // Permissions, which only the permission mode picker makes, as the Claude Code extension
-  // for VS Code leaves it out: the chat's claude can switch to it (see ClaudeStart.args, in
+  // Permissions, which only the permission mode picker makes, though the chat's claude can
+  // switch to it (see ClaudeStart.args, in
   // lib/tab-claude-manager/claude-start/claudeStart.main.ts).
   private static updateLabel(update: PermissionUpdate) {
     const scope = PermissionOffers.scopeOf(update.destination);

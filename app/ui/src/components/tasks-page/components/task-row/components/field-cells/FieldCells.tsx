@@ -11,8 +11,7 @@ import { StatusCell } from './components/StatusCell';
 
 // The cells of a task's row (TaskRow) that hold its fields: its project (from projects), its
 // status, or Start until it has one (StatusCell, which says with toDoNote what Claude does
-// at To do), and its priority, each a cell you click to change it from a menu (onChange), as
-// Jira edits a field in its cell.
+// at To do), and its priority, each a cell you click to change it from a menu (onChange).
 //
 // Their look: 12px, each with its icon. The status and the priority each show their icon
 // alone while their column is narrower than 72px, too narrow for a word beside it, and the

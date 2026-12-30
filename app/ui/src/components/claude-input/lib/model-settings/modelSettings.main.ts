@@ -14,8 +14,7 @@ import { ModelReplies } from './modelReplies.main.ts';
 
 export class ModelSettings {
   // The model and effort level that the claude which cli runs works with, whether another level
-  // can be picked, and the models it offers, as the Claude Code extension for VS Code lists
-  // them. No options when it doesn't say in time.
+  // can be picked, and the models it offers. No options when it doesn't say in time.
   static async options(cli: ClaudeCli): Promise<ModelOptionsAnswer> {
     const { answer, problem } = await OneOffClaude.ask(cli, async (claude) => {
       const [start, reply] = await Promise.all([claude.initializationResult(), claude.settings()]);

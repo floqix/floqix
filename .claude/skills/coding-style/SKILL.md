@@ -393,7 +393,7 @@ As the user asked, a name says what a thing is to the code that uses it, in word
 
 ## Naming files and folders
 
-Files are named as in React's own examples, Vite's React template and Airbnb's JavaScript style guide, and folders, as the user asked, all in lower case:
+Files are named as is usual in React projects, and folders, as the user asked, all in lower case:
 
 - A folder's name is in lower case, with hyphens between words (kebab-case), whatever it holds. A component's folder takes the component's name, such as `sidebar-tab/` for `SidebarTab`, a class's folder the class's, such as `event-log/` for `EventLog` (see "A class's folder"), and a folder of several things is named for them, such as `common/`.
 - A component and the files that are only its own take the component's name in PascalCase (camelCase with a capital first letter), the name you import and write in JSX: `SidebarTab.tsx`, `SidebarTab.css`, `ClaudeInput.main.ts`. shadcn/ui's components keep the names its CLI gives them (see `app/ui/src/components/ui/CLAUDE.md`).
