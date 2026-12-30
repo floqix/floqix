@@ -22,9 +22,10 @@ const HOSTS = [
 const SKILL = { 'SKILL.md': '---\nname: compost\ndescription: Tends the compost.\n---\n', 'scripts/turn.sh': '#!/bin/sh\necho Turned\n' };
 const MCP_SERVER = { type: 'http', url: 'https://notes.example.com/mcp', headers: { Authorization: 'Bearer test-token' } };
 
-// Resolves once folder, on host, has a copy of the MCP server, which the app copies last.
+// Resolves once folder, on host, has the record of its copy of the MCP server, which the app
+// copies last.
 async function untilCopied(host: TestHost, folder: string) {
-  await Wait.until(`the copies in ${folder}`, () => host.server.run(`test -f ${folder}/.mcp.json && echo copied`));
+  await Wait.until(`the copies in ${folder}`, () => host.server.run(`grep -q mcpServers/notes ${folder}/copies.json && echo copied`));
 }
 
 describe('a project', { concurrency: 2 }, () => {
@@ -49,7 +50,7 @@ describe('a project', { concurrency: 2 }, () => {
 
       // Then
       const expected = {
-        files: ['.gitignore', '.mcp.json', 'CLAUDE.md', 'skills/compost/SKILL.md', 'skills/compost/scripts/turn.sh'],
+        files: ['.gitignore', '.mcp.json', 'CLAUDE.md', 'copies.json', 'skills/compost/SKILL.md', 'skills/compost/scripts/turn.sh'],
         servers: { mcpServers: { notes: MCP_SERVER } },
         mode: '600',
         ran: 'Turned',

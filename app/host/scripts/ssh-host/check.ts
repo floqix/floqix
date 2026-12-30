@@ -161,8 +161,8 @@ async function main(name: string, distribution: string) {
     await Testing.waitFor(() => host.ask([HELLO], 0).length > 0, 30000);
     assert.deepEqual(host.ask([HELLO], 0), [helloFrom(CheckArchive.NEWER)]);
     assert.equal(client.logIn(name, hostKey, '/tmp/app_a').status, 0);
-    // Its own files, and the project's copies.
-    assert.equal(host.as('dev', 'ls ~/.floqix'), 'CLAUDE.md\nbin\ndata\nnode\nserver\nskills');
+    // Its own files, and the project's copies, with their record.
+    assert.equal(host.as('dev', 'ls ~/.floqix'), 'CLAUDE.md\nbin\ncopies.json\ndata\nnode\nserver\nskills');
     assert.equal(host.as('dev', 'ls -d /tmp/floqix-update-* 2>/dev/null || echo none'), 'none');
   });
 
