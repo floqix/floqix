@@ -13,6 +13,8 @@ Study the app first, so you understand its features as they are today, not as th
 
 As the user asked, also read the `seo` skill in full before any change here, however small: `.claude/skills/seo/SKILL.md` and every file beside it (`sources.md`, `audit.md`, `submissions.md` and any added since). Every page here is how people and AI assistants find Floqix, so a change that reads well can still hide it from search.
 
+Before you write or redo a page, or decide what goes where on it, read the `product_marketing` skill (`.claude/skills/product_marketing/SKILL.md`) too. It has the method, for any product: how to choose what leads, what each part of a page has room for, and how to check the result with a reader who has never heard of the product.
+
 The page may say only what the app does. A feature that isn't built, or is in progress, is said to be so.
 
 ## Who it's for, and what it says
