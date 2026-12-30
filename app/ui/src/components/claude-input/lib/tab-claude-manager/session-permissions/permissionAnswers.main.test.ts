@@ -75,7 +75,7 @@ test("allowing for the session applies none of claude's changes when the app all
   assert.deepEqual(answer, expected);
 });
 
-test('Deny refuses the call and stops Claude, as No does in Claude Code', () => {
+test('Deny refuses the call and stops Claude', () => {
   // Given
   const ask = SampleAsks.RULED_EDIT;
 
@@ -88,7 +88,7 @@ test('Deny refuses the call and stops Claude, as No does in Claude Code', () => 
   assert.deepEqual(answer, expected);
 });
 
-test("Deny tells Claude you don't want to proceed", () => {
+test('Deny tells Claude that you denied the call', () => {
   // Given
   const ask = SampleAsks.RULED_EDIT;
 
@@ -96,7 +96,7 @@ test("Deny tells Claude you don't want to proceed", () => {
   const answer = PermissionAnswers.answer(ask, 'deny');
 
   // Then
-  assert.match('message' in answer ? String(answer.message) : '', /doesn't want to proceed/);
+  assert.match('message' in answer ? String(answer.message) : '', /The user denied this tool call/);
 });
 
 test('your answers go to claude as what the tool was called with, with the answers beside the questions', () => {
