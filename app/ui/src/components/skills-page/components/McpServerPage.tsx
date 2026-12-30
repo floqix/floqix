@@ -26,9 +26,10 @@ import { CustomizationPage } from './customization-page/CustomizationPage';
 // disabled, saying why.
 //
 // Its look is CustomizationPage's, with the page's grey buttons for Check again and Put back and its
-// quiet one for Remove, each with a 14px icon before its words, and Details in sections
-// (DetailSection), in 13px. A tool's name is in 12px monospace, with what it does under it in 11px
-// grey, 8px between tools.
+// quiet one for Remove, each with a 14px icon before its words. A Remove on its own starts under the
+// name's first letter, its hover pill reaching past the column, as a row's fill does on the list.
+// Details is in sections (DetailSection), in 13px. A tool's name is in 12px monospace, with what it
+// does under it in 11px grey, 8px between tools.
 interface McpServerPageProps {
   server: McpServer;
   checking: boolean;
@@ -69,7 +70,13 @@ export function McpServerPage({ server, checking, copies, onResync, onCheckAgain
   }
 
   function actions() {
-    if (server.scope === 'system') return <UnavailableRemoveButton />;
+    if (server.scope === 'system') {
+      return (
+        <div className="-ml-2.5">
+          <UnavailableRemoveButton />
+        </div>
+      );
+    }
     if (removed) {
       return (
         <button type="button" aria-disabled={puttingBack} onClick={handlePutBack} className={PageButtons.SECONDARY_SM}>
@@ -86,10 +93,12 @@ export function McpServerPage({ server, checking, copies, onResync, onCheckAgain
             {checking ? 'Checking…' : 'Check again'}
           </button>
         )}
-        <button type="button" onClick={handleRemove} className={PageButtons.QUIET_SM}>
-          <Trash size={14} aria-hidden="true" />
-          Remove
-        </button>
+        <div className={notConnected ? '' : '-ml-2.5'}>
+          <button type="button" onClick={handleRemove} className={PageButtons.QUIET_SM}>
+            <Trash size={14} aria-hidden="true" />
+            Remove
+          </button>
+        </div>
       </>
     );
   }

@@ -3,7 +3,7 @@
 The general-purpose pieces (see `src/components/CLAUDE.md`). A piece with a folder of its own has its notes there.
 
 - `ResizablePanel`, in `resizable-panel/`, a panel whose edge you drag to resize it, and `ResizeHandle`, the resize handle on that edge, which the columns of the Tasks page's table have too.
-- `SidePanel`, a panel at the right of a page, beside what it's about, such as a skill's details on the Skills page: its title with a grey line under it, its ✕, a row of buttons, and what it says in captioned sections (`SidePanelSection`), scrolling on its own. Drag its left edge to resize it, from 340 to 640px, leaving what's beside it 480px where the page has them; each use remembers its own width. Where the page has under 780px, too few for both, it covers what it's about until it's closed, by its ✕ or Escape.
+- `SidePanel`, a panel at the right of a page, beside what it's about, such as an event's details on the Performance page: its title with a grey line under it, its ✕, and what it says in captioned sections (`SidePanelSection`), scrolling on its own. Drag its left edge to resize it, from 340 to 640px, leaving what's beside it 480px where the page has them; each use remembers its own width. Where the page has under 780px, too few for both, it covers what it's about until it's closed, by its ✕ or Escape.
 - `CardSection`, a section of a page: its heading, with what you can do at the end of its line and a grey line under it, over a card of rows parted by hairlines, such as the Performance page's sections and the health of a host on its page.
 - `Banner`, across the top of the centre panel, such as the update banner: an icon, a message, what you can do about it and a ✕, on one line, or in a narrow window with the actions under the message, which wraps rather than being cut off.
 - `ReorderList`, in `reorder-list/`, a list whose items you drag into another order, and `ItemReorder`, in `lib/`, how one of its items moves, for an item that can't go in a box, such as a row of the Tasks page's table.
@@ -45,7 +45,7 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `remove-button.png`: RemoveButton, the ✕ over the corner of a file attached.
 - `rename-field.png`: RenameField in a table's row, the name selected in light blue.
 - `reorder-button.png`: ReorderButton, the grip on a queued message.
-- `side-panel-beside.png`: SidePanel beside the list it's about: its title, ✕, row of buttons and captioned sections (paths masked).
+- `side-panel-beside.png`: SidePanel beside the table it's about, with a hairline at its left: its title, ✕ and captioned sections.
 - `side-panel-covering.png`: SidePanel in the narrowest window, covering what it's about.
 - `sort-button-ascending.png`: SortButton in a table's header: Name sorted A to Z with its arrow up, the others unsorted.
 - `sort-button-descending.png`: SortButton in a table's header: Last active sorted latest first with its arrow down.

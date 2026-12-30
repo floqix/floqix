@@ -168,9 +168,9 @@ test('a click on an event opens its metadata beside the table, or over it in the
   // When
   await app.click({ selector: 'table button', pattern: /09:13:05\.402$/ });
   await app.find({ name: 'Metadata' });
-  const beside = await app.screenshot({ mask: [TABS], crops: [{ component: 'performance-monitor/components/event-panel', name: 'beside-the-table', of: [EVENT_PANEL] }] });
+  const beside = await app.screenshot({ mask: [TABS], crops: [{ component: 'performance-monitor/components/event-panel', name: 'beside-the-table', of: [EVENT_PANEL] }, { component: 'common', name: 'side-panel-beside', of: [EVENT_PANEL] }] });
   await app.resize(App.NARROWEST, 600);
-  const over = await app.screenshot({ crops: [{ component: 'performance-monitor/components/event-panel', name: 'narrowest', of: [EVENT_PANEL] }] });
+  const over = await app.screenshot({ crops: [{ component: 'performance-monitor/components/event-panel', name: 'narrowest', of: [EVENT_PANEL] }, { component: 'common', name: 'side-panel-covering', of: [EVENT_PANEL] }] });
 
   // Then
   Screenshots.check({ 'performance-event-metadata': beside, 'performance-event-metadata-narrow': over });
