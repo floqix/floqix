@@ -135,8 +135,12 @@
      tabular-nums) and components/choice-list/components/ChoiceRow.tsx and
      OtherRow.tsx (an option's Recommended tag, and the number key that picks it,
      with tabular-nums), and on the Skills page, in src/components/skills-page/components/:
-     SkillRow.tsx (what a skill is for, under its name) and
-     SkillDetails.tsx (a skill's folder and its other files, in font-mono), and
+     SkillRow.tsx, McpServerRow.tsx and PluginRow.tsx (the line under a name, and at a
+     row's end, how a server or a plugin is), SyncLabel.tsx (how the copies of one are, in
+     your projects), McpServerPage.tsx (what a server runs, in font-mono), PluginPage.tsx (a
+     plugin's ID, in font-mono, and when a change applies) and, in customization-page/,
+     CustomizationPage.tsx (what kept a change from being made, in red) and
+     components/projects-tab/components/CopyStatus.tsx (why a copy is as it is), and
      src/components/common/dialog/ConfirmDialog.tsx (what kept it from happening, in
      red), and in the New project dialog, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
@@ -179,6 +183,8 @@
      (why a commit's menu can't open it on GitHub yet, under the rows it disables), and
      src/components/tasks-page/components/FieldMenu.tsx
      (what To do has Claude do, under it in the menu of a task's statuses), and
+     src/components/skills-page/components/McpServerPage.tsx
+     (what an MCP server's tool does, under its name), and
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/host-kind-list/components/ChoiceTile.tsx
      (what each kind of host is, under its name). */
   --text-caption-snug: 11px;
@@ -319,10 +325,18 @@
      MonitorTable's are), components/events-section/components/EventCount.tsx (how many
      events there are, muted) and
      components/cpu-section/components/cpu-graph/CpuGraph.tsx (a graph's name,
-     in font-medium), and on the Skills page, in src/components/skills-page/:
-     pageButtons.ts (its buttons, such as Add skills) and
-     components/add-skills-dialog/AddSkillsDialog.tsx (where a skill a search found is, what it's
-     for, and why it starts unchecked), and in the New project dialog, in
+     in font-medium), and src/components/common/lib/pageButtons.ts (a page's buttons, such
+     as the Skills page's Add skills), and on the Skills page, in
+     src/components/skills-page/components/: add-skills-dialog/AddSkillsDialog.tsx (where a
+     skill a search found is, what it's for, and why it starts unchecked), McpServerPage.tsx
+     and PluginPage.tsx (the name of each thing one gives Claude, in font-mono), and in
+     skill-page/components/, SkillFacts.tsx (where a skill is and what's in it) and
+     SkillOutline.tsx (the sections of its instructions), and in customization-page/,
+     CustomizationPage.tsx (where what the page is about comes from, over its name,
+     font-medium) and, in components/projects-tab/components/, CopiesTable.tsx (its column
+     headers), CopyStatus.tsx (how a copy is), ResyncButton.tsx (Resync, on its row,
+     font-medium) and SyncMeter.tsx (how many copies are in each state, with tabular-nums),
+     and in the New project dialog, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
      MachineList.tsx (Offline, at the end of a container's row, while the app can't
      reach it), and
@@ -401,9 +415,7 @@
      (why claude asks, under a permission prompt's question) and in
      src/components/claude-input/components/message-list/components/question-step/components/question-card/:
      QuestionCard.tsx ("Pick as many as you like.") and
-     components/choice-list/components/ChoiceRow.tsx (what an option means) and
-     src/components/skills-page/components/SkillDetails.tsx
-     (a skill's instructions, in font-mono, as a code block in a reply), and in
+     components/choice-list/components/ChoiceRow.tsx (what an option means), and in
      src/components/task-editor/components/: SkillDetails.tsx (what a skill does, on its
      card) and project-field/components/customization-rows/components/PluginPill.tsx (where
      a plugin is from and what it gives Claude, on its card), and on a host's page,
@@ -488,10 +500,15 @@
      in near-black) and
      components/TypingSection.tsx (what most of a slow key's time went on), and
      on the Skills page, in src/components/skills-page/: SkillsPage.tsx (the line
-     under its title, and what it says with no skills, or none that match),
-     components/SkillRow.tsx (a skill's name, medium), src/components/common/ToolbarSearch.tsx
-     (what you type into its search) and components/add-skills-dialog/AddSkillsDialog.tsx (what the
-     dialog says while it searches, and when it found nothing), and
+     under its title, and what it says with no skills, or none that match), and in its
+     components/, SkillRow.tsx, McpServerRow.tsx and PluginRow.tsx (a name, medium),
+     add-skills-dialog/AddSkillsDialog.tsx (what the dialog says while it searches, and when
+     it found nothing), DetailSection.tsx (what a section of a page is about, medium),
+     McpServerPage.tsx and PluginPage.tsx (what each section says), skill-page/SkillPage.tsx
+     (that a skill has no instructions) and, in customization-page/components/projects-tab/,
+     ProjectsTab.tsx (what it says in place of its table) and components/CopyRow.tsx (a
+     project's name, medium), and src/components/common/ToolbarSearch.tsx (what you type into
+     its search), and
      src/components/common/Banner.tsx (what a banner over the chat says, such as when
      a newer version of the app is out),
      src/components/update-banner/UpdateBanner.tsx (its What's new), and
@@ -607,8 +624,8 @@
      src/components/common/dialog/Dialog.tsx
      (a dialog's title, semibold),
      src/pages/ReviewPage.tsx (a design review's text),
-     src/components/skills-page/components/SkillDetails.tsx (what a skill's
-     details say, such as what it's for) and
+     src/components/skills-page/components/skill-page/SkillPage.tsx (that a skill's
+     folder has gone) and
      src/components/update-banner/components/WhatsNewDialog.tsx (what a newer
      version of the app changed), and, in the side panel's
      src/components/claude-input/components/chat-side-panel/components/artifact-list/components/commit-view/:
@@ -626,7 +643,9 @@
      (your message bubbles) and
      src/components/claude-input/components/message-list/components/question-step/components/answered-questions/AnsweredQuestions.tsx
      (what you wrote in place of answering Claude's questions, as a message of
-     yours). */
+     yours) and
+     src/components/skills-page/components/customization-page/CustomizationPage.tsx
+     (what a skill, an MCP server or a plugin is for, over its page, muted). */
   --text-reply: 14px;
   --text-reply--line-height: 1.58;
 
@@ -664,8 +683,8 @@
      src/components/performance-monitor/components/cpu-section/components/cpu-graph/CpuGraph.tsx
      (the figure on a graph of the Performance page, a stat value, font-medium,
      tabular-nums) and
-     src/components/common/SidePanel.tsx (a side panel's title, such as the
-     name over a skill's details) and
+     src/components/common/SidePanel.tsx (a side panel's title, such as an
+     event's type on the Performance page) and
      src/components/claude-input/components/chat-side-panel/components/artifact-list/ArtifactList.tsx (Artifacts, the
      title of a chat's side panel on its Artifacts tab) and its
      components/commit-view/CommitView.tsx (a commit's title, heading its own view in
@@ -692,8 +711,10 @@
      on top) or a page title you edit in place.
      In this repo: src/pages/ReviewPage.tsx (a design review's title),
      src/components/performance-monitor/PerformanceMonitor.tsx (the Performance
-     page's title), src/components/skills-page/SkillsPage.tsx (the Skills
-     page's title), src/components/settings-page/SettingsPage.tsx (the
+     page's title), in src/components/skills-page/, SkillsPage.tsx (the Skills
+     page's title) and components/customization-page/CustomizationPage.tsx (the name of a
+     skill, an MCP server or a plugin, over its page),
+     src/components/settings-page/SettingsPage.tsx (the
      Settings page's title), src/components/projects-page/ProjectsPage.tsx
      (the Projects page's title) and, in src/components/hosts-page/, HostsPage.tsx (the Hosts
      page's title) and components/host-page/HostPage.tsx (a host's name, over its page). */

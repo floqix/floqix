@@ -1,45 +1,43 @@
-import type { McpServer } from '@/lib/bridge';
+import { SyncLabel } from '@/components/skills-page/components/SyncLabel';
 import { McpServerStatuses } from '@/components/skills-page/lib/mcp-server-status/mcpServerStatuses';
 import { McpServerWords } from '@/components/skills-page/lib/mcpServerWords';
+import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
+import type { McpServer } from '@/lib/bridge';
 
-// An MCP server in the Skills page's list, drawn as a skill's row (SkillRow): its name,
-// what it runs or is for under it (see McpServerWords.line), and at its right how many
-// tools it gives Claude, or what stops it, in a colour by its state (see
-// McpServerStatus.tone), as Claude Code's /mcp lists its servers. As a
-// skill's row doesn't, it doesn't say where the server comes from: its details do. A
-// click opens its details, or closes them while they're open (selected), through
-// onSelect.
+// An MCP server in the Skills page's list, drawn as a skill's row (SkillRow): its name, what it
+// runs or is for under it (see McpServerWords.line), and at its right how many tools it gives
+// Claude, or what stops it, in a colour by its state (see McpServerStatus.tone), as Claude Code's
+// /mcp lists its servers, over how its copies in your projects are, for one that has any (copies;
+// see SyncLabel). As a skill's row doesn't, it doesn't say where the server comes from: its page
+// does. A click opens its page (onOpen).
 //
-// Its look is SkillRow's: 8px in and 10px above and below, 8px corners, the name in 13px
-// medium near-black, grey for a removed server, and the line under it in 11px grey, the
-// 4% fill while pointed at, focused or open; and what it says at its right in 11px, 12px
-// from the words.
+// Its look is SkillRow's, with the name of a removed server in grey, and what it says at its right
+// in 11px, in line with the name and the line under it.
 interface McpServerRowProps {
   server: McpServer;
-  selected: boolean;
-  onSelect: () => void;
+  copies?: ProjectCopy[];
+  onOpen: () => void;
 }
 
-export function McpServerRow({ server, selected, onSelect }: McpServerRowProps) {
+export function McpServerRow({ server, copies, onOpen }: McpServerRowProps) {
   function handleClick() {
-    onSelect();
+    onOpen();
   }
 
   return (
     <button
       type="button"
-      aria-expanded={selected}
       onClick={handleClick}
-      className={[
-        'flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-md px-2 py-2.5 text-left outline-none focus-visible:bg-interactive-hover',
-        selected ? 'bg-interactive-hover' : 'hover:bg-interactive-hover',
-      ].join(' ')}
+      className="flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-md px-2 py-2.5 text-left outline-none hover:bg-interactive-hover focus-visible:bg-interactive-hover"
     >
       <div className="min-w-0 flex-1">
         <p className={`truncate text-control font-medium ${server.status === 'removed' ? 'text-muted-foreground' : 'text-foreground'}`}>{server.name}</p>
         <p className="truncate text-caption text-muted-foreground">{McpServerWords.line(server)}</p>
       </div>
-      <span className={`shrink-0 text-caption tabular-nums ${McpServerStatuses.of(server.status).tone}`}>{McpServerWords.status(server)}</span>
+      <div className="flex shrink-0 flex-col items-end gap-1">
+        <span className={`text-caption tabular-nums ${McpServerStatuses.of(server.status).tone}`}>{McpServerWords.status(server)}</span>
+        {copies && <SyncLabel copies={copies} />}
+      </div>
     </button>
   );
 }

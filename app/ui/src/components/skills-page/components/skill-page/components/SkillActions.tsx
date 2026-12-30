@@ -1,13 +1,12 @@
 import { Folder, Trash } from '@mynaui/icons-react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
+import { UnavailableRemoveButton } from '@/components/skills-page/components/UnavailableRemoveButton';
 import type { Skill } from '@/lib/bridge';
-import { UnavailableRemoveButton } from './UnavailableRemoveButton';
 
-// A skill's Show in folder and Remove, the same in its details (SkillDetails) and on its
-// page (SkillPage). Show in folder opens its folder in the system's file manager, and is
-// there only while its folder is. Remove (onRemove) asks first. A system skill, which comes
-// with the app, can't be removed: its Remove is disabled, and says why (see
-// UnavailableRemoveButton).
+// What you can do with a skill, on its page (skill): Show in folder opens its folder in the
+// system's file manager, and is there only while its folder is. Remove (onRemove) asks first. A
+// system skill, which comes with the app, can't be removed: its Remove is disabled, and says why
+// (see UnavailableRemoveButton).
 //
 // Its look: a grey Show in folder and a quiet Remove with a trash icon.
 interface SkillActionsProps {

@@ -14,7 +14,7 @@ const MAX_WIDTH = 640;
 const ROOM_BESIDE = 480;
 
 // A panel at the right of a page, beside what it's about, such as the details of the
-// skill picked in the Skills page's list (SkillDetails). Drag its left edge to resize
+// event picked on the Performance page (EventPanel). Drag its left edge to resize
 // it (see ResizablePanel); each side panel remembers its own width between runs, under
 // storageKey. Where the page hasn't room for both (covering; see SidePanelRoom), it
 // covers what it's about until it's closed, by its ✕ or Escape, with the focus back on

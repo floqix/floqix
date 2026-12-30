@@ -9,8 +9,8 @@ const WHAT = 'They come with Floqix, and Claude has them in every session.';
 // list, after yours: folded away under a quiet line that says how many there are, or how
 // many a search finds, such as "2 system skills". A click on the line unfolds them under
 // it, after a line saying what they are, and another folds them away again (open, said
-// through onOpenChange). Each is a row as yours are, and a click on one opens its
-// details (onSelect; selectedPath is the skill whose details are open).
+// through onOpenChange). Each is a row as yours are, and a click on one opens its page
+// (onOpenSkill).
 //
 // The user picked this from a design review: they're hidden until you ask for them, but
 // the line says they're there, right where they'd show, and a search finds them too. It
@@ -26,12 +26,11 @@ const WHAT = 'They come with Floqix, and Claude has them in every session.';
 interface SystemSkillsProps {
   skills: Skill[];
   open: boolean;
-  selectedPath?: string;
   onOpenChange: (open: boolean) => void;
-  onSelect: (path: string) => void;
+  onOpenSkill: (skill: Skill) => void;
 }
 
-export function SystemSkills({ skills, open, selectedPath, onOpenChange, onSelect }: SystemSkillsProps) {
+export function SystemSkills({ skills, open, onOpenChange, onOpenSkill }: SystemSkillsProps) {
   function handleToggle() {
     onOpenChange(!open);
   }
@@ -51,7 +50,7 @@ export function SystemSkills({ skills, open, selectedPath, onOpenChange, onSelec
         <>
           <p className="px-2 pb-1 text-caption text-passive">{WHAT}</p>
           {skills.map((skill) => (
-            <SkillRow key={skill.path} skill={skill} selected={skill.path === selectedPath} onSelect={() => onSelect(skill.path)} />
+            <SkillRow key={skill.path} skill={skill} onOpen={() => onOpenSkill(skill)} />
           ))}
         </>
       )}

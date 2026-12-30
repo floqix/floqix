@@ -2,6 +2,7 @@ import { Servers } from '@mynaui/icons-react';
 import type { McpServer } from '@/lib/bridge';
 import { McpServerFold } from '@/components/skills-page/components/McpServerFold';
 import { McpServerRow } from '@/components/skills-page/components/McpServerRow';
+import type { CustomizationCopies } from '@/components/skills-page/lib/customizationCopies';
 import { McpServerLists } from '@/components/skills-page/lib/mcpServerLists';
 import { McpServerWords } from '@/components/skills-page/lib/mcpServerWords';
 import { PageButtons } from '@/components/common/lib/pageButtons';
@@ -12,14 +13,14 @@ const ASKING = 'Asking Claude Code which MCP servers it has…';
 const NONE = 'No MCP servers yet. Add one with claude mcp add in a terminal, or connect one to your claude.ai account, and it shows here.';
 
 // The Skills page's MCP servers tab: your servers, A to Z, as claude said them (servers),
-// each a row (McpServerRow), or, until claude has said, that it's being asked; when it
-// couldn't say (problem), why; with none, how to add one. After them come those removed,
+// each a row (McpServerRow), with how its copies in your projects are (copies), or, until
+// claude has said, that it's being asked; when it couldn't say (problem), why; with none,
+// how to add one. After them come those removed,
 // which Claude Code's settings now block (removed), folded away until you unfold them
 // (removedOpen, said through onRemovedOpenChange), when there are any; and then the
 // system MCP servers (system), folded away the same way (systemOpen, said through
 // onSystemOpenChange). A search (query) narrows them all, and says when it finds none,
-// with Clear search (onClearSearch). A click on a row opens its details (onSelect;
-// selectedKey is the server whose details are open, see McpServerLists.keyOf).
+// with Clear search (onClearSearch). A click on a row opens its page (onOpenServer).
 //
 // Its look is the skills tab's: with no list, a faint icon over a grey line, under a
 // hairline, as with no skills yet; the rows 2px apart, and each folded line 24px under
@@ -28,14 +29,14 @@ interface McpServerListProps {
   servers?: McpServer[];
   removed: McpServer[];
   system: McpServer[];
+  copies: CustomizationCopies;
   problem?: string;
   query: string;
-  selectedKey?: string;
   removedOpen: boolean;
   systemOpen: boolean;
   onRemovedOpenChange: (open: boolean) => void;
   onSystemOpenChange: (open: boolean) => void;
-  onSelect: (server: McpServer) => void;
+  onOpenServer: (server: McpServer) => void;
   onClearSearch: () => void;
 }
 
@@ -43,14 +44,14 @@ export function McpServerList({
   servers,
   removed,
   system,
+  copies,
   problem,
   query,
-  selectedKey,
   removedOpen,
   systemOpen,
   onRemovedOpenChange,
   onSystemOpenChange,
-  onSelect,
+  onOpenServer,
   onClearSearch,
 }: McpServerListProps) {
   const shown = McpServerLists.matching(servers ?? [], query);
@@ -74,12 +75,7 @@ export function McpServerList({
       {shown.length > 0 && (
         <section aria-label="Your MCP servers" className="-mx-2 flex flex-col gap-0.5">
           {shown.map((server) => (
-            <McpServerRow
-              key={McpServerLists.keyOf(server)}
-              server={server}
-              selected={McpServerLists.keyOf(server) === selectedKey}
-              onSelect={() => onSelect(server)}
-            />
+            <McpServerRow key={McpServerLists.keyOf(server)} server={server} copies={copies.ofMcpServer(server)} onOpen={() => onOpenServer(server)} />
           ))}
         </section>
       )}
@@ -90,9 +86,8 @@ export function McpServerList({
           what={McpServerWords.REMOVED}
           servers={removedShown}
           open={removedOpen}
-          selectedKey={selectedKey}
           onOpenChange={onRemovedOpenChange}
-          onSelect={onSelect}
+          onOpenServer={onOpenServer}
         />
       )}
       {systemShown.length > 0 && (
@@ -102,9 +97,8 @@ export function McpServerList({
           what={McpServerWords.SYSTEM}
           servers={systemShown}
           open={systemOpen}
-          selectedKey={selectedKey}
           onOpenChange={onSystemOpenChange}
-          onSelect={onSelect}
+          onOpenServer={onOpenServer}
         />
       )}
       {query.trim() !== '' && servers !== undefined && servers.length + removed.length > 0 && nothingMatches && (
