@@ -8,7 +8,6 @@ import type { PageResponse } from './PageResponse.ts';
 import type { PreviewPage } from './PreviewPage.ts';
 import type { ProcessInfo } from './ProcessInfo.ts';
 import type { ProcessState } from './ProcessState.ts';
-import type { ProjectSkill } from './ProjectSkill.ts';
 import type { StartedProcess } from './StartedProcess.ts';
 import type { TextFile } from './TextFile.ts';
 
@@ -90,11 +89,6 @@ export interface Requests {
   // Removes the worktree of the fork that worked in folder, an absolute path, as its session
   // is deleted (see Worktrees.remove). Answers once git is done.
   removeWorktree: { params: { folder: string }; result: Empty };
-  // The skills in the .claude/skills of the project in folder, an absolute path (see
-  // ProjectSkills), A to Z: none when it has none. A server from before that rejects it
-  // as a method it doesn't have, so Protocol.VERSION didn't change for it, and the app then
-  // lists none of the project's skills.
-  projectSkills: { params: { folder: string }; result: { skills: ProjectSkill[] } };
   // How the host is, as its health checks last found (see HostHealth), without a report while
   // they haven't found anything yet. The checks run over and over from the first time the
   // connection asks until it closes. With now, they run before this is answered, as something
