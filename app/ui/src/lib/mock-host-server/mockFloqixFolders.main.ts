@@ -10,12 +10,14 @@ import type { FoundCopies } from '../../../../host/src/interfaces/FoundCopies.ts
 import type { FoundCopy } from '../../../../host/src/interfaces/FoundCopy.ts';
 
 export class MockFloqixFolders {
-  private readonly contents = new Map<string, FloqixFolderContents>();
+  // The copies in each project's .floqix folder, by the project's folder, and there by their IDs.
   private readonly copies = new Map<string, Map<string, FoundCopy>>();
 
   // What the .floqix folder of the project in folder has copies of.
   contentsOf(folder: string): FloqixFolderContents {
-    return this.contents.get(folder) ?? { skills: [], plugins: [], mcpServers: [] };
+    const ids = [...(this.copies.get(folder)?.keys() ?? [])].sort();
+    const names = (kind: string) => ids.filter((id) => id.startsWith(`${kind}/`)).map((id) => id.slice(kind.length + 1));
+    return { skills: names('skills'), plugins: names('plugins'), mcpServers: names('mcpServers') };
   }
 
   // How each copy in that folder whose ID is in ids is now.
@@ -26,16 +28,14 @@ export class MockFloqixFolders {
 
   // Writes copies in that folder, each in place of the one there by its name.
   write(folder: string, copies: CustomizationCopies) {
-    const before = this.contentsOf(folder);
-    const named = (names: string[], added: { name: string }[]) => [...new Set([...names, ...added.map(({ name }) => name)])].sort();
-    this.contents.set(folder, {
-      skills: named(before.skills, copies.skills),
-      plugins: named(before.plugins, copies.plugins),
-      mcpServers: named(before.mcpServers, copies.mcpServers),
-    });
     const kept = this.copies.get(folder) ?? new Map<string, FoundCopy>();
     const writtenAt = new Date().toISOString();
     for (const [id, hash] of FloqixFolder.hashesOf(copies)) kept.set(id, { id, hash, writtenAt, edited: false });
     this.copies.set(folder, kept);
+  }
+
+  // Deletes the copies in that folder whose IDs are in ids.
+  remove(folder: string, ids: string[]) {
+    for (const id of ids) this.copies.get(folder)?.delete(id);
   }
 }

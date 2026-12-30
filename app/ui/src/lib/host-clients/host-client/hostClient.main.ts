@@ -180,6 +180,17 @@ export class HostClient implements HostConnectionStatus {
     await this.connection.request('copyToFloqixFolder', { folder, ...copies });
   }
 
+  // Deletes the copies in that folder whose IDs are in ids (see FloqixFolder.remove), but for a
+  // plugin that a claude which still runs there was started with. On a host server from before it
+  // could, they stay. Rejects when they can't be deleted.
+  async removeFromFloqixFolder(folder: string, ids: string[]) {
+    try {
+      await this.connection.request('removeFromFloqixFolder', { folder, ids });
+    } catch (error) {
+      if (!HostServerConnection.lacksMethod(error)) throw error;
+    }
+  }
+
   // How each copy in that folder whose ID is in ids is now, or why that can't be told, as
   // FloqixFolder gives it, or 'outdated' when the host server is from before it could say. Rejects
   // when the copies can't be read, and while the app can't reach the host.

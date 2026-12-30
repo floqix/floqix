@@ -200,6 +200,30 @@ test("a .floqix folder that can't be made says why", async (t) => {
   await assert.rejects(making, /There's no folder at/);
 });
 
+test("copies are deleted from a project's .floqix folder on its host, by their IDs", async (t) => {
+  // Given
+  const { server, client } = await connectedContainer(t);
+  const mcpServers = ['notes', 'search'].map((name) => ({ name, config: { command: name } }));
+  await client.copyToFloqixFolder(server.folder, { skills: [], plugins: [], mcpServers });
+
+  // When
+  await client.removeFromFloqixFolder(server.folder, ['mcpServers/notes']);
+
+  // Then
+  assert.deepEqual(await client.floqixFolder(server.folder), { skills: [], plugins: [], mcpServers: ['search'] });
+});
+
+test('a host whose host server is from before it could delete copies keeps them', async (t) => {
+  // Given
+  const client = await outdated(t);
+
+  // When
+  const removing = client.removeFromFloqixFolder('/workspace/garden', ['mcpServers/notes']);
+
+  // Then
+  await assert.doesNotReject(removing);
+});
+
 test("how each copy in a project's .floqix folder is comes from its host", async (t) => {
   // Given
   const { server, client } = await connectedContainer(t);

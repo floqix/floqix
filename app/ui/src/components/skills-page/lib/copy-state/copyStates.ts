@@ -5,6 +5,7 @@ import { EditedCopyState } from './editedCopyState.ts';
 import { FailedCopyState } from './failedCopyState.ts';
 import { MissingCopyState } from './missingCopyState.ts';
 import { NoFolderCopyState } from './noFolderCopyState.ts';
+import { OffCopyState } from './offCopyState.ts';
 import { OfflineCopyState } from './offlineCopyState.ts';
 import { OlderCopyState } from './olderCopyState.ts';
 import { OutdatedHostCopyState } from './outdatedHostCopyState.ts';
@@ -25,6 +26,7 @@ export class CopyStates {
   static readonly OFFLINE: CopyState = new OfflineCopyState();
   static readonly OUTDATED_HOST: CopyState = new OutdatedHostCopyState();
   static readonly NO_FOLDER: CopyState = new NoFolderCopyState();
+  static readonly OFF: CopyState = new OffCopyState();
   static readonly CHECKING: CopyState = new CheckingCopyState();
   static readonly SYNCING: CopyState = new SyncingCopyState();
 
@@ -39,6 +41,7 @@ export class CopyStates {
     CopyStates.OFFLINE,
     CopyStates.OUTDATED_HOST,
     CopyStates.NO_FOLDER,
+    CopyStates.OFF,
     CopyStates.CHECKING,
     CopyStates.SYNCING,
   ];

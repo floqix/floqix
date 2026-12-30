@@ -4,6 +4,9 @@
 // app/host/src/floqix-folder/), and in a container or on an SSH host, it asks the host server
 // there (see HostClient). FloqixFolders keeps each project's.
 //
+// It has copies only of what's on in the project (see ProjectSwitches). What's been turned off is
+// deleted there as the folder is next filled (fill).
+//
 // It does one thing at a time, in the order asked, so no two are ever writing the same copy, and
 // none is read while it's written. A copy that Floqix makes there by itself and can't is logged,
 // and the rest go on. One you resync says what came of it.
@@ -17,8 +20,10 @@ import type { FoundCopies } from '../../../../../../host/src/interfaces/FoundCop
 import type { FoundCopy } from '../../../../../../host/src/interfaces/FoundCopy.ts';
 import type { CheckedCopy } from '../../../../lib/bridge.ts';
 import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
+import { ProjectSwitches } from '../../../../lib/projectSwitches.ts';
 import type { CopyState } from '../copy-state/copyState.ts';
 import { CopyStates } from '../copy-state/copyStates.ts';
+import { CustomizationIds } from '../customizationIds.ts';
 import type { Customization } from './customization/customization.main.ts';
 
 export class ProjectFloqixFolder {
@@ -26,6 +31,8 @@ export class ProjectFloqixFolder {
   private readonly project: string;
   // The app's client of the container or the SSH host it's on, or none on the local machine.
   private readonly host?: HostClient;
+  // What's on in the project, or in all those that are in the same folder, taken together.
+  private switches = new ProjectSwitches();
   // What was asked of it last, done or not, which the next waits for.
   private last: Promise<unknown> = Promise.resolve();
   // When each copy was last synced, as last seen, a Date.now() time, by the copy's ID.
@@ -43,15 +50,29 @@ export class ProjectFloqixFolder {
     return this.host === client;
   }
 
-  // Copies those of customizations that the folder has no copy of yet, and resolves once that's
-  // done. The folder is made first when it isn't there.
-  copyMissing(customizations: Customization[]) {
-    return this.next(() => this.copyPicked((contents) => customizations.filter((customization) => !customization.isIn(contents))));
+  // Goes by switches from now on, and says whether that changes what the folder should have.
+  switchTo(switches: ProjectSwitches) {
+    const isChanged = !switches.isSameAs(this.switches);
+    this.switches = switches;
+    return isChanged;
   }
 
-  // Copies all of customizations, each in place of any copy there by its name.
+  // Copies those of customizations that the folder has no copy of yet, deletes the copies of what's
+  // off, and resolves once that's done. The folder is made first when it isn't there.
+  fill(customizations: Customization[]) {
+    return this.next(async () => {
+      const contents = await this.prepare();
+      if (!contents) return;
+      await this.deleteOff(contents);
+      await this.copyAll(customizations.filter((customization) => !customization.isIn(contents)));
+    });
+  }
+
+  // Copies all of customizations that are on, each in place of any copy there by its name.
   copy(customizations: Customization[]) {
-    return this.next(() => this.copyPicked(() => customizations));
+    return this.next(async () => {
+      if (await this.prepare()) await this.copyAll(customizations);
+    });
   }
 
   // Says how the copy of each of customizations there is now.
@@ -72,15 +93,27 @@ export class ProjectFloqixFolder {
     return done;
   }
 
-  // Copies what pick picks, given what the folder has copies of, and logs each that couldn't be,
-  // unless the app can no longer reach the host, as what's missing there is copied once it can.
-  private async copyPicked(pick: (contents: FloqixFolderContents) => Customization[]) {
-    const contents = await this.prepare();
-    if (!contents) return;
-    for (const customization of pick(contents)) {
+  // Copies those of customizations that are on, and logs each that couldn't be, unless the app can
+  // no longer reach the host, as what's missing there is copied once it can.
+  private async copyAll(customizations: Customization[]) {
+    for (const customization of customizations) {
+      if (!this.switches.isOn(customization.id)) continue;
       const { problem } = await this.put(customization);
       if (!this.isReachable()) return;
       if (problem) console.error(`Couldn't copy ${customization.name} to ${FloqixFolder.NAME} in ${this.project}: ${problem}`);
+    }
+  }
+
+  // Deletes the copies of what's off, of all that the folder has (contents). One that stays, as when
+  // a claude there still runs with it, is deleted once the folder is filled again.
+  private async deleteOff(contents: FloqixFolderContents) {
+    const off = CustomizationIds.of(contents).filter((id) => !this.switches.isOn(id));
+    if (off.length === 0) return;
+    try {
+      await (this.host ? this.host.removeFromFloqixFolder(this.project, off) : new FloqixFolder(this.project).remove(off));
+      for (const id of off) this.syncedAt.delete(id);
+    } catch (error) {
+      if (this.isReachable()) console.error(`Couldn't delete the copies of what's off from ${FloqixFolder.NAME} in ${this.project}: ${ProjectFloqixFolder.wordsOf(error)}`);
     }
   }
 

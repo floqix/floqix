@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CheckCircle, DangerCircle, DangerTriangle, FolderX, QuestionCircle, Spinner, WifiOff } from '@mynaui/icons-react';
+import { CheckCircle, DangerCircle, DangerTriangle, FolderX, MinusCircle, QuestionCircle, Spinner, WifiOff } from '@mynaui/icons-react';
 import type { CopyState } from '@/components/skills-page/lib/copy-state/copyState';
 import { LoopAnimation } from '@/lib/loopAnimation';
 
@@ -7,9 +7,9 @@ import { LoopAnimation } from '@/lib/loopAnimation';
 // shape says it as well as its colour does: a green check in a ring once it's synced; an orange
 // triangle, as a copy that's out of sync needs you, or something that can't be copied; a red circle
 // for one that couldn't be synced; in grey, Wi-Fi crossed out for a project that's offline, a
-// question mark for one that Floqix can't check, and a folder with an ✕ for one whose folder isn't
-// there; and, while it's being checked or synced, a grey spinner, turning. Screen readers skip it:
-// the words beside it say the rest.
+// question mark for one that Floqix can't check, a folder with an ✕ for one whose folder isn't
+// there, and a minus in a ring for one that you've turned it off in; and, while it's being checked
+// or synced, a grey spinner, turning. Screen readers skip it: the words beside it say the rest.
 interface CopyStateIconProps {
   state: CopyState;
 }
@@ -27,6 +27,7 @@ const ICONS = new Map<string, ReactNode>([
   ['offline', <WifiOff size={14} aria-hidden="true" className="shrink-0 text-passive" />],
   ['outdated', <QuestionCircle size={14} aria-hidden="true" className="shrink-0 text-passive" />],
   ['no-folder', <FolderX size={14} aria-hidden="true" className="shrink-0 text-passive" />],
+  ['off', <MinusCircle size={14} aria-hidden="true" className="shrink-0 text-passive" />],
 ]);
 
 export function CopyStateIcon({ state }: CopyStateIconProps) {

@@ -11,6 +11,7 @@ import type { ConnectCommand } from '../../../../lib/hostServerConnection.main.t
 import { TestHostClient } from '../../../../lib/host-clients/host-client/testHostClient.main.ts';
 import { MockAccount } from '../../../../lib/mockAccount.main.ts';
 import { MockHostServer } from '../../../../lib/mock-host-server/mockHostServer.main.ts';
+import { ProjectSwitches } from '../../../../lib/projectSwitches.ts';
 import { TestHostServer } from '../../../../lib/testHostServer.main.ts';
 import { McpServerCustomization } from './customization/mcpServerCustomization.main.ts';
 import { PluginCustomization } from './customization/pluginCustomization.main.ts';
@@ -65,7 +66,7 @@ test('a project on the local machine gets a copy of each skill, plugin and MCP s
   ];
 
   // When
-  await new ProjectFloqixFolder(project).copyMissing(customizations);
+  await new ProjectFloqixFolder(project).fill(customizations);
 
   // Then
   const copies = [read(project, 'skills', 'deploy', 'SKILL.md'), read(project, 'plugins', 'review@acme', 'SKILL.md'), JSON.parse(read(project, '.mcp.json'))];
@@ -77,7 +78,7 @@ test('a project gets its folder with nothing to copy too', async () => {
   const project = Testing.tempFolder();
 
   // When
-  await new ProjectFloqixFolder(project).copyMissing([]);
+  await new ProjectFloqixFolder(project).fill([]);
 
   // Then
   assert.match(read(project, 'CLAUDE.md'), /DO NOT modify this directory/);
@@ -88,11 +89,11 @@ test('a skill that changes after it was copied is not copied again', async () =>
   const project = Testing.tempFolder();
   const folder = new ProjectFloqixFolder(project);
   const skill = skillFolder('deploy', 'Before');
-  await folder.copyMissing([new SkillCustomization(skill)]);
+  await folder.fill([new SkillCustomization(skill)]);
   fs.writeFileSync(path.join(skill, 'SKILL.md'), 'After');
 
   // When
-  await folder.copyMissing([new SkillCustomization(skill)]);
+  await folder.fill([new SkillCustomization(skill)]);
 
   // Then
   assert.equal(read(project, 'skills', 'deploy', 'SKILL.md'), 'Before');
@@ -102,7 +103,7 @@ test('a skill added anew replaces the copy by its name', async () => {
   // Given
   const project = Testing.tempFolder();
   const folder = new ProjectFloqixFolder(project);
-  await folder.copyMissing([new SkillCustomization(skillFolder('deploy', 'Before'))]);
+  await folder.fill([new SkillCustomization(skillFolder('deploy', 'Before'))]);
 
   // When
   await folder.copy([new SkillCustomization(skillFolder('deploy', 'After'))]);
@@ -124,6 +125,64 @@ test('copies asked for at once are written one after another, so none is lost', 
   assert.deepEqual(Object.keys(JSON.parse(read(project, '.mcp.json')).mcpServers), names);
 });
 
+test("what's off in a project isn't copied there, whether it was added before or after", async () => {
+  // Given
+  const project = Testing.tempFolder();
+  const folder = new ProjectFloqixFolder(project);
+  folder.switchTo(new ProjectSwitches(['skills/deploy', 'skills/pdf']));
+
+  // When
+  await folder.fill([new SkillCustomization(skillFolder('deploy')), new SkillCustomization(skillFolder('review'))]);
+  await folder.copy([new SkillCustomization(skillFolder('pdf'))]);
+
+  // Then
+  assert.deepEqual(fs.readdirSync(path.join(project, '.floqix', 'skills')), ['review']);
+});
+
+test('turning one off deletes its copy, and turning it on again makes another', async () => {
+  // Given
+  const project = Testing.tempFolder();
+  const folder = new ProjectFloqixFolder(project);
+  const skills = ['deploy', 'review'].map((name) => new SkillCustomization(skillFolder(name)));
+  await folder.fill(skills);
+  const copied = () => fs.readdirSync(path.join(project, '.floqix', 'skills'));
+
+  // When
+  folder.switchTo(new ProjectSwitches(['skills/deploy']));
+  await folder.fill(skills);
+  const off = copied();
+  folder.switchTo(new ProjectSwitches());
+  await folder.fill(skills);
+
+  // Then
+  assert.deepEqual([off, copied()], [['review'], ['deploy', 'review']]);
+});
+
+test("the copy of something that's off is deleted once you no longer have it too", async () => {
+  // Given
+  const project = Testing.tempFolder();
+  const folder = new ProjectFloqixFolder(project);
+  await folder.fill([new McpServerCustomization({ name: 'notes', config: { command: 'notes' } })]);
+
+  // When
+  folder.switchTo(new ProjectSwitches(['mcpServers/notes']));
+  await folder.fill([]);
+
+  // Then
+  assert.deepEqual(JSON.parse(read(project, '.mcp.json')), { mcpServers: {} });
+});
+
+test('a folder says whether what it should have changes', () => {
+  // Given
+  const folder = new ProjectFloqixFolder(Testing.tempFolder());
+
+  // When
+  const changed = [[], ['skills/deploy'], ['skills/deploy'], []].map((off) => folder.switchTo(new ProjectSwitches(off)));
+
+  // Then
+  assert.deepEqual(changed, [false, true, false, true]);
+});
+
 test("a skill that can't be copied is logged, and the rest are copied", async (t) => {
   // Given
   const project = Testing.tempFolder();
@@ -132,7 +191,7 @@ test("a skill that can't be copied is logged, and the rest are copied", async (t
   fs.writeFileSync(path.join(big, 'model.bin'), Buffer.alloc(20 * 1024 * 1024 + 1));
 
   // When
-  await new ProjectFloqixFolder(project).copyMissing([new SkillCustomization(big), new SkillCustomization(skillFolder('deploy'))]);
+  await new ProjectFloqixFolder(project).fill([new SkillCustomization(big), new SkillCustomization(skillFolder('deploy'))]);
 
   // Then
   const expected = { copied: ['deploy'], errors: [`Couldn't copy big to .floqix in ${project}: Its files come to more than 20 MB, the most Floqix copies.`] };
@@ -145,7 +204,7 @@ test("a project whose folder isn't there is logged, and not made", async (t) => 
   const errors = errorsOf(t);
 
   // When
-  await new ProjectFloqixFolder(project).copyMissing([]);
+  await new ProjectFloqixFolder(project).fill([]);
 
   // Then
   assert.deepEqual({ there: fs.existsSync(project), errors: errors() }, { there: false, errors: [`Couldn't make .floqix in ${project}: There's no folder at ${project}.`] });
@@ -159,10 +218,28 @@ test('a project on a host gets its copies there', async (t) => {
   await client.connected();
 
   // When
-  await new ProjectFloqixFolder(server.folder, client).copyMissing([new SkillCustomization(skillFolder('deploy', '# Deploy'))]);
+  await new ProjectFloqixFolder(server.folder, client).fill([new SkillCustomization(skillFolder('deploy', '# Deploy'))]);
 
   // Then
   assert.equal(read(server.folder, 'skills', 'deploy', 'SKILL.md'), '# Deploy');
+});
+
+test("the copy of what's been turned off in a project on a host is deleted there", async (t) => {
+  // Given
+  const server = await TestHostServer.start();
+  t.after(() => server.stop());
+  const client = clientOf(t, () => server.connectCommand());
+  await client.connected();
+  const folder = new ProjectFloqixFolder(server.folder, client);
+  const skills = ['deploy', 'review'].map((name) => new SkillCustomization(skillFolder(name)));
+  await folder.fill(skills);
+
+  // When
+  folder.switchTo(new ProjectSwitches(['skills/deploy']));
+  await folder.fill(skills);
+
+  // Then
+  assert.deepEqual(fs.readdirSync(path.join(server.folder, '.floqix', 'skills')), ['review']);
 });
 
 test("a project on a host the app can't reach is left as it is, with nothing logged", async (t) => {
@@ -172,7 +249,7 @@ test("a project on a host the app can't reach is left as it is, with nothing log
   const client = clientOf(t, () => Promise.reject(new Error('No route to host')));
 
   // When
-  await new ProjectFloqixFolder(project, client).copyMissing([new SkillCustomization(skillFolder('deploy'))]);
+  await new ProjectFloqixFolder(project, client).fill([new SkillCustomization(skillFolder('deploy'))]);
 
   // Then
   assert.deepEqual({ made: fs.readdirSync(project), errors: errors() }, { made: [], errors: [] });
@@ -196,7 +273,7 @@ test('a copy just made is synced, and says when it was', async (t) => {
   stopTimeAt(t, 1_000_000);
   const folder = new ProjectFloqixFolder(Testing.tempFolder());
   const skill = new SkillCustomization(skillFolder('deploy'));
-  await folder.copyMissing([skill]);
+  await folder.fill([skill]);
 
   // When
   const checked = await folder.check([skill]);
@@ -210,7 +287,7 @@ test("each copy that isn't the same as yours says why", async () => {
   const project = Testing.tempFolder();
   const folder = new ProjectFloqixFolder(project);
   const [older, edited] = [skillFolder('older'), skillFolder('edited')];
-  await folder.copyMissing([new SkillCustomization(older), new SkillCustomization(edited)]);
+  await folder.fill([new SkillCustomization(older), new SkillCustomization(edited)]);
   fs.writeFileSync(path.join(older, 'SKILL.md'), 'Yours');
   fs.writeFileSync(path.join(project, '.floqix', 'skills', 'edited', 'SKILL.md'), "The project's");
 
@@ -226,7 +303,7 @@ test('a copy that was changed in the project is the same as yours once it has be
   const project = Testing.tempFolder();
   const folder = new ProjectFloqixFolder(project);
   const skill = new SkillCustomization(skillFolder('deploy', 'Yours'));
-  await folder.copyMissing([skill]);
+  await folder.fill([skill]);
   fs.writeFileSync(path.join(project, '.floqix', 'skills', 'deploy', 'SKILL.md'), "The project's");
 
   // When
@@ -258,7 +335,7 @@ test("a copy that couldn't be written says nothing of it once it has been", asyn
   linkSkills(project);
   const folder = new ProjectFloqixFolder(project);
   const skill = new SkillCustomization(skillFolder('deploy'));
-  await folder.copyMissing([skill]);
+  await folder.fill([skill]);
   fs.rmSync(path.join(project, '.floqix', 'skills'));
   await folder.resync(skill);
 
@@ -275,7 +352,7 @@ test("a skill that can't be copied says why, until it can", async (t) => {
   const folder = new ProjectFloqixFolder(Testing.tempFolder());
   const big = skillFolder('big');
   fs.writeFileSync(path.join(big, 'model.bin'), Buffer.alloc(20 * 1024 * 1024 + 1));
-  await folder.copyMissing([new SkillCustomization(big)]);
+  await folder.fill([new SkillCustomization(big)]);
   const before = await folder.check([new SkillCustomization(big)]);
   fs.rmSync(path.join(big, 'model.bin'));
 
@@ -302,7 +379,7 @@ test("copies are checked once what's being copied has been", async () => {
   // Given
   const folder = new ProjectFloqixFolder(Testing.tempFolder());
   const skill = new SkillCustomization(skillFolder('deploy'));
-  void folder.copyMissing([skill]);
+  void folder.fill([skill]);
 
   // When
   const checked = await folder.check([skill]);
@@ -319,7 +396,7 @@ test('the copies in a project on a host are told as they are there', async (t) =
   await client.connected();
   const folder = new ProjectFloqixFolder(server.folder, client);
   const [deploy, review] = ['deploy', 'review'].map((name) => new SkillCustomization(skillFolder(name)));
-  await folder.copyMissing([deploy, review]);
+  await folder.fill([deploy, review]);
   fs.writeFileSync(path.join(server.folder, '.floqix', 'skills', 'review', 'SKILL.md'), "The project's");
 
   // When
@@ -337,7 +414,7 @@ test("a copy on a host the app can't reach any more says when it was last synced
   await client.connected();
   const folder = new ProjectFloqixFolder('/workspace/garden', client);
   const skill = new SkillCustomization(skillFolder('deploy'));
-  await folder.copyMissing([skill]);
+  await folder.fill([skill]);
   server.kill();
   await Testing.waitFor(() => client.status() !== 'connected');
 

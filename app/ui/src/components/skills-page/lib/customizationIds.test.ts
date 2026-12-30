@@ -15,6 +15,17 @@ test("each ID is the one that a project's .floqix folder has the copy by", () =>
   assert.deepEqual(ids, [...FloqixFolder.hashesOf(copies).keys()]);
 });
 
+test("each copy that a project's .floqix folder has goes by its ID", () => {
+  // Given
+  const contents = { skills: ['deploy', 'pdf'], plugins: ['review@acme'], mcpServers: ['notes'] };
+
+  // When
+  const ids = CustomizationIds.of(contents);
+
+  // Then
+  assert.deepEqual(ids, ['skills/deploy', 'skills/pdf', 'plugins/review@acme', 'mcpServers/notes']);
+});
+
 test("a skill's ID is its folder's name, however the path is written", () => {
   // Given
   const folders = ['/home/sam/skills/deploy', '/home/sam/skills/deploy/', 'C:\\Users\\sam\\skills\\deploy'];
