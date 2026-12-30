@@ -6,7 +6,7 @@ export class PluginMcpServerScope extends McpServerScope {
   readonly text = 'plugin';
   readonly whereClaudeHasIt = 'Claude has it in every session, from a plugin installed in Claude Code.';
 
-  removalOutcome(blocked: string) {
-    return `${blocked} It still comes with its plugin.`;
+  removalOutcome() {
+    return `${super.removalOutcome()} It still comes with its plugin.`;
   }
 }

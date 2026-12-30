@@ -184,7 +184,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 - Dictation in a language other than English.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.
 - The CPU and memory usage of each subagent and each command, in the side panel's Performance tab, which shows only the whole session's for now.
-- Adding and signing in to MCP servers from the Skills page, and listing a project's own there, as only a task's page does: for now, Claude Code's `claude mcp` and `/mcp` do those.
+- Adding and signing in to MCP servers from the Skills page: for now, Claude Code's `claude mcp` and `/mcp` do those.
 - Installing plugins and adding marketplaces from the Skills page, listing a project's own plugins there, as only a task's page does, and the plugins of Claude in a container or on an SSH host: for now, Claude Code's `claude plugin` and `/plugin` do those.
 
 ## Acknowledgements

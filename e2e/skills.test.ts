@@ -415,7 +415,7 @@ test("the MCP servers tab says it can't ask Claude Code for its servers where it
   Screenshots.check({ 'skills-mcp-no-claude': await app.screenshot({ crops: [{ component: 'skills-page', name: 'mcp-servers-no-claude', of: [MAIN] }] }) });
 });
 
-test('the MCP servers tab lists the servers Claude Code has, each with its tools or what stops it, and marks the tab', { timeout: TIMEOUT }, async (t) => {
+test("the MCP servers tab lists the servers Claude has in every session, but no folder's own, each with its tools or what stops it, and marks the tab", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp({ summingClaude: true });
   await app.click({ selector: 'button', name: 'Skills' });
