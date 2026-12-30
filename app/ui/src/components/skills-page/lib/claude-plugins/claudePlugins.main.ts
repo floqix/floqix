@@ -4,9 +4,9 @@
 // that's installed do it, and MockClaudePlugins does it on plugins of its own, for
 // --mock-claude and the tests. What each claude answers is read here, the same for both
 // (see InstalledPlugins and PluginChanges).
-import os from 'node:os';
 import type { Plugin, PluginCheck, PluginChange, PluginContents } from '../../../../lib/bridge.ts';
 import type { ClaudeCommandOutcome } from '../../../../lib/claude-command/ClaudeCommandOutcome.main.ts';
+import { ClaudeConfigFolder } from '../../../../lib/claudeConfigFolder.main.ts';
 import { InstalledPlugins } from './installedPlugins.main.ts';
 import { PluginChanges } from './pluginChanges.main.ts';
 
@@ -48,8 +48,8 @@ export abstract class ClaudePlugins {
   protected abstract list(): Promise<ClaudeCommandOutcome>;
 
   // What claude plugin enable or disable (enabled) comes to, for the plugin with the ID id,
-  // in scope's settings: one claude plugin can change, as its --scope takes it, user,
-  // project or local (see Plugin's scope).
+  // in scope's settings: one claude plugin can change, as its --scope takes it, user or
+  // project (see Plugin's scope).
   protected abstract enable(id: string, scope: string, enabled: boolean): Promise<ClaudeCommandOutcome>;
 
   // What claude plugin uninstall comes to, for the plugin with the ID id, from scope's
@@ -61,14 +61,14 @@ export abstract class ClaudePlugins {
   // (named).
   protected abstract contents(id: string, named: string[], installPath?: string): PluginContents;
 
-  // The scope whose settings claude plugin changes for plugin, user, project or local (see
-  // Plugin's scope), or undefined when your organization keeps it as it is.
+  // The scope whose settings claude plugin changes for plugin, user or project (see Plugin's
+  // scope), or undefined when your organization keeps it as it is.
   private static changeableScope(plugin: Plugin) {
     if (plugin.locked || plugin.scope === 'managed') return undefined;
     return plugin.scope;
   }
 
   private async checked() {
-    return InstalledPlugins.checked(await this.list(), os.homedir(), (id, named, installPath) => this.contents(id, named, installPath));
+    return InstalledPlugins.checked(await this.list(), ClaudeConfigFolder.path(), (id, named, installPath) => this.contents(id, named, installPath));
   }
 }

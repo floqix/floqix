@@ -13,6 +13,7 @@ import { BusEventStore } from '../busEventStore.ts';
 import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
+import { FloqixFolder } from '../floqix-folder/floqixFolder.ts';
 import { MockHealthChecks } from '../health-checks/mockHealthChecks.ts';
 import type { HostServerUpdate } from '../host-server-update/hostServerUpdate.ts';
 import { MockHostServerUpdate } from '../host-server-update/mockHostServerUpdate.ts';
@@ -814,19 +815,59 @@ test('rejects a session’s folder that isn’t an absolute path', async (t) => 
   assert.ok(rejected(response, /folder has to be an absolute path/), JSON.stringify(response));
 });
 
-test('lists the skills in a project’s .claude/skills', async (t) => {
+test('makes a project’s .floqix folder, and lists what it has copies of', async (t) => {
   // Given
   const app = await greeted(t);
   const folder = Testing.tempFolder();
-  const skill = path.join(folder, '.claude', 'skills', 'write-tests');
-  fs.mkdirSync(skill, { recursive: true });
-  fs.writeFileSync(path.join(skill, 'SKILL.md'), '# Write tests');
 
   // When
-  const response = await app.request('projectSkills', { folder });
+  const response = await app.request('floqixFolder', { folder });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { skills: [{ folder: skill, text: '# Write tests', files: [] }] } });
+  const expected = { response: { id: response.id, result: { skills: [], plugins: [], mcpServers: [] } }, made: ['.gitignore', 'CLAUDE.md'] };
+  assert.deepEqual({ response, made: fs.readdirSync(path.join(folder, '.floqix')).sort() }, expected);
+});
+
+test('writes copies of a skill, a plugin and an MCP server in a project’s .floqix folder', async (t) => {
+  // Given
+  const app = await greeted(t);
+  const folder = Testing.tempFolder();
+  const files = [{ path: 'SKILL.md', data: Buffer.from('# Deploy').toString('base64'), executable: false }];
+  const copies = { skills: [{ name: 'deploy', files }], plugins: [{ name: 'review@acme', files }], mcpServers: [{ name: 'notes', config: { command: 'notes', args: ['--stdio'] } }] };
+
+  // When
+  await app.request('copyToFloqixFolder', { folder, ...copies });
+
+  // Then
+  const written = ['skills/deploy/SKILL.md', 'plugins/review@acme/SKILL.md', '.mcp.json'].map((file) => fs.readFileSync(path.join(folder, '.floqix', file), 'utf8'));
+  assert.deepEqual(written, ['# Deploy', '# Deploy', `${JSON.stringify({ mcpServers: { notes: { command: 'notes', args: ['--stdio'] } } }, null, 2)}\n`]);
+});
+
+test('says how each copy in a project’s .floqix folder is now', async (t) => {
+  // Given
+  const app = await greeted(t);
+  const folder = Testing.tempFolder();
+  const config = { command: 'notes' };
+  await app.request('copyToFloqixFolder', { folder, skills: [], plugins: [], mcpServers: [{ name: 'notes', config }] });
+  fs.writeFileSync(path.join(folder, '.floqix', '.mcp.json'), JSON.stringify({ mcpServers: { notes: { command: 'mine' } } }));
+
+  // When
+  const response = await app.request('floqixFolderCopies', { folder, ids: ['mcpServers/notes'] });
+
+  // Then
+  const found = await new FloqixFolder(folder).copies(['mcpServers/notes']);
+  assert.deepEqual({ response, edited: found.copies?.map((copy) => copy.edited) }, { response: { id: response.id, result: found }, edited: [true] });
+});
+
+test('says why it couldn’t make a project’s .floqix folder', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.request('floqixFolder', { folder: path.join(Testing.tempFolder(), 'gone') });
+
+  // Then
+  assert.ok(rejected(response, /There's no folder at/), JSON.stringify(response));
 });
 
 test('says how its host is, as the health checks found', async (t) => {

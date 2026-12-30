@@ -165,18 +165,62 @@ test("a file on a host the app can't reach is offline", async (t) => {
   assert.deepEqual(file, { unavailable: 'offline' });
 });
 
-test("a project's skills are read on its host", async (t) => {
+test("a project's .floqix folder is made on its host, and has the copies written there", async (t) => {
   // Given
   const { server, client } = await connectedContainer(t);
-  const skill = path.join(server.folder, '.claude', 'skills', 'weed');
-  fs.mkdirSync(skill, { recursive: true });
-  fs.writeFileSync(path.join(skill, 'SKILL.md'), 'Pull the weeds.\n');
+  const files = [{ path: 'SKILL.md', data: Buffer.from('# Deploy').toString('base64'), executable: false }];
+  await client.copyToFloqixFolder(server.folder, { skills: [{ name: 'deploy', files }], plugins: [], mcpServers: [] });
 
   // When
-  const skills = await client.projectSkills(server.folder);
+  const contents = await client.floqixFolder(server.folder);
 
   // Then
-  assert.deepEqual(skills, [{ folder: skill, text: 'Pull the weeds.\n', files: [] }]);
+  assert.deepEqual(contents, { skills: ['deploy'], plugins: [], mcpServers: [] });
+});
+
+test('a host whose host server is from before it could make a .floqix folder has none', async (t) => {
+  // Given
+  const client = await outdated(t);
+
+  // When
+  const contents = await client.floqixFolder('/workspace/garden');
+
+  // Then
+  assert.equal(contents, undefined);
+});
+
+test("a .floqix folder that can't be made says why", async (t) => {
+  // Given
+  const { server, client } = await connectedContainer(t);
+
+  // When
+  const making = client.floqixFolder(path.join(server.folder, 'gone'));
+
+  // Then
+  await assert.rejects(making, /There's no folder at/);
+});
+
+test("how each copy in a project's .floqix folder is comes from its host", async (t) => {
+  // Given
+  const { server, client } = await connectedContainer(t);
+  await client.copyToFloqixFolder(server.folder, { skills: [], plugins: [], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
+
+  // When
+  const { copies } = await client.floqixFolderCopies(server.folder, ['mcpServers/notes']);
+
+  // Then
+  assert.deepEqual(copies?.map(({ id, edited }) => ({ id, edited })), [{ id: 'mcpServers/notes', edited: false }]);
+});
+
+test("a host whose host server is from before it could say how a project's copies are is outdated", async (t) => {
+  // Given
+  const client = await outdated(t);
+
+  // When
+  const found = await client.floqixFolderCopies('/workspace/garden', ['mcpServers/notes']);
+
+  // Then
+  assert.deepEqual(found, { unavailable: 'outdated' });
 });
 
 test("a host's events are those that its event bus has received, the newest first", async (t) => {

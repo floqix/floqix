@@ -5,11 +5,11 @@
 // claude has them, with those that come with Floqix folded away, a server's details, and
 // removing a server; its Plugins tab, which lists the plugins installed in Claude Code, as
 // the mock claude has them, with those built into Claude Code folded away, a plugin's
-// details, one that failed to load, disabling one, and uninstalling one; the skills in a
-// project's own .claude/skills, listed beside yours, each ending with its project's name,
-// and their details; the page in the narrowest window, where the details cover the list
-// until you close them; and the + menu under a chat's text box, which installs a skill
-// from the page in the chat's session (see app/ui/src/components/skills-page/ and
+// details, one that failed to load, disabling one, and uninstalling one; that none of the
+// tabs lists what a project has of its own; the page in the narrowest window, where the
+// details cover the list until you close them; and the + menu under a chat's text box, which
+// installs a skill from the page in the chat's session (see
+// app/ui/src/components/skills-page/ and
 // app/ui/src/components/claude-input/components/text-box/components/add-menu/).
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -38,9 +38,6 @@ const TEXT_BOX = { selector: 'form:has([aria-label="Prompt"])' };
 // The compost skill's details, in their side panel.
 const COMPOST_DETAILS = { selector: 'aside', name: 'compost' };
 
-// The rota skill's details, in their side panel.
-const ROTA_DETAILS = { selector: 'aside', name: 'rota' };
-
 // The compost skill's own page, with its Skills back button, instructions and outline.
 const SKILL_PAGE_VIEW = { selector: '[aria-label="compost"]:has(h1)' };
 
@@ -51,8 +48,8 @@ const BESIDE = 1100;
 // What shows a folder's absolute path, which holds the test's temporary folder, so it
 // changes from one run to the next, and would show this machine's: a skill's folder in
 // its details and on its page, and the lines of Add skills and Remove that name a folder.
-// Not the lines with any other path, such as the one under the page's title, which names
-// .claude/skills: a mask paints over what's in front of it too, such as a dialog.
+// Not the lines with any other path: a mask paints over what's in front of it too, such as
+// a dialog.
 const PATHS = { selector: 'p, dd', pattern: /floqix-e2e-/ };
 
 // A skill's Read SKILL.md, in its details, which open with it.
@@ -83,7 +80,7 @@ async function skillsPage(t: TestContext) {
   const folders = AppFolders.make(t);
   const app = await folders.startApp({ args: [`--pick-folder=${library(folders)}`] });
   await app.click({ selector: 'button', name: 'Skills' });
-  await app.find({ name: "Skills you've found on your local machine, and those in your projects' own .claude/skills." });
+  await app.find({ name: "Skills you've added from your local machine." });
   return app;
 }
 
@@ -92,30 +89,6 @@ async function addLibrary(app: App) {
   await app.click({ selector: 'button', name: 'Add skills', nth: 0 });
   await app.click({ selector: 'button', name: 'Add 3 skills' });
   await app.waitUntilGone({ selector: 'button', name: 'Add 3 skills' });
-}
-
-// An app with a project on the local machine, Garden, whose own .claude/skills holds the
-// rota skill and the beds skill, and the garden's compost and seeds skills on its Skills
-// page, which is open.
-async function skillsPageWithProject(t: TestContext) {
-  const folders = AppFolders.make(t);
-  folders.write(['garden', '.claude', 'skills', 'rota', 'SKILL.md'], skillFile('rota', 'Draw up the hose rota for the beds.', '# Rota\n\nOne household a day.'));
-  folders.write(['garden', '.claude', 'skills', 'beds', 'SKILL.md'], skillFile('beds', 'Plan which crop goes in which bed this year.', '# Beds\n\nRotate the crops.'));
-  folders.sessions({
-    tabs: [{ id: 1, title: 'Session 1' }],
-    selectedId: 1,
-    nextId: 2,
-    projects: [{ id: 1, name: 'Garden', path: folders.folder('garden'), open: true }],
-    nextProjectId: 2,
-    hosts: [],
-    nextHostId: 1,
-  });
-  const skills = ['compost', 'seeds'].map((name) => path.join(library(folders), name));
-  folders.write(['data', 'skills.json'], JSON.stringify({ skills }));
-  const app = await folders.startApp();
-  await app.click({ selector: 'button', name: 'Skills' });
-  await app.find({ selector: 'button', pattern: /^rota/ });
-  return app;
 }
 
 // An app with the mock claude (--mock-claude), which has an MCP server in each
@@ -403,28 +376,30 @@ test('Remove takes the skill off the page', { timeout: TIMEOUT }, async (t) => {
   Screenshots.check({ 'skills-removed': await app.screenshot() });
 });
 
-test("a project's own skills are listed beside yours, by name, each ending with its project's name", { timeout: TIMEOUT }, async (t) => {
+test("a project's own skills aren't listed beside those you've added", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await skillsPageWithProject(t);
+  const folders = AppFolders.make(t);
+  folders.write(['garden', '.claude', 'skills', 'rota', 'SKILL.md'], skillFile('rota', 'Draw up the hose rota for the beds.', '# Rota\n\nOne household a day.'));
+  folders.write(['garden', '.claude', 'skills', 'beds', 'SKILL.md'], skillFile('beds', 'Plan which crop goes in which bed this year.', '# Beds\n\nRotate the crops.'));
+  folders.sessions({
+    tabs: [{ id: 1, title: 'Session 1' }],
+    selectedId: 1,
+    nextId: 2,
+    projects: [{ id: 1, name: 'Garden', path: folders.folder('garden'), open: true }],
+    nextProjectId: 2,
+    hosts: [],
+    nextHostId: 1,
+  });
+  const skills = ['compost', 'seeds'].map((name) => path.join(library(folders), name));
+  folders.write(['data', 'skills.json'], JSON.stringify({ skills }));
+  const app = await folders.startApp();
 
   // When
-  await app.find({ selector: 'button', pattern: /^beds/ });
+  await app.click({ selector: 'button', name: 'Skills' });
+  await app.find({ selector: 'button', pattern: /^compost/ });
 
   // Then
-  Screenshots.check({ 'skills-project-skills': await app.screenshot({ crops: [{ component: 'skills-page', name: 'project-skills', of: [MAIN] }] }) });
-});
-
-test("a project skill's details say which project it's in, and its Remove says to delete its folder instead", { timeout: TIMEOUT }, async (t) => {
-  // Given
-  const app = await skillsPageWithProject(t);
-  await app.resize(BESIDE, 600);
-
-  // When
-  await app.click({ selector: 'button', pattern: /^rota/ });
-  await app.find({ name: 'Project skill in Garden' });
-
-  // Then
-  Screenshots.check({ 'skills-project-skill-details': await app.screenshot({ mask: [PATHS], withoutScrollbars: true, crops: [{ component: 'skills-page', name: 'skill-details-project-skill', of: [ROTA_DETAILS] }] }) });
+  Screenshots.check({ 'skills-without-project-skills': await app.screenshot() });
 });
 
 test("the MCP servers tab says it can't ask Claude Code for its servers where it isn't installed", { timeout: TIMEOUT }, async (t) => {
@@ -440,7 +415,7 @@ test("the MCP servers tab says it can't ask Claude Code for its servers where it
   Screenshots.check({ 'skills-mcp-no-claude': await app.screenshot({ crops: [{ component: 'skills-page', name: 'mcp-servers-no-claude', of: [MAIN] }] }) });
 });
 
-test('the MCP servers tab lists the servers Claude Code has, each with its tools or what stops it, and marks the tab', { timeout: TIMEOUT }, async (t) => {
+test("the MCP servers tab lists the servers Claude has in every session, but no folder's own, each with its tools or what stops it, and marks the tab", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp({ summingClaude: true });
   await app.click({ selector: 'button', name: 'Skills' });

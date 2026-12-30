@@ -29,6 +29,10 @@ const CHECK_NOW = JSON.stringify({ id: 2, method: 'health', params: { now: true 
 const LIST_EVENTS = JSON.stringify({ id: 2, method: 'busEvents', params: { limit: 100 } });
 const UPDATE = JSON.stringify({ id: 2, method: 'update', params: {} });
 
+// What an app has it copy to the project whose folder is dev's home folder: a skill.
+const SKILL = { name: 'hello', files: [{ path: 'SKILL.md', data: Buffer.from('Say hi.').toString('base64'), executable: false }] };
+const COPY_SKILL = JSON.stringify({ id: 2, method: 'copyToFloqixFolder', params: { folder: '/home/dev', skills: [SKILL], plugins: [], mcpServers: [] } });
+
 // What a host server at version, of which this checkout's has none, answers hello.
 function helloFrom(version = '') {
   return { id: 1, result: { protocol: Protocol.VERSION, version, updatesItself: true } };
@@ -144,6 +148,12 @@ async function main(name: string, distribution: string) {
     assert.equal(client.logIn(name, hostKey, '/tmp/app_a').status, 0);
   });
 
+  await CheckStep.run('copies a skill beside its own files, for a project whose folder is the home folder', () => {
+    assert.deepEqual(host.ask([HELLO, COPY_SKILL], 2), [helloFrom(), { id: 2, result: {} }]);
+    assert.equal(host.as('dev', 'cat ~/.floqix/skills/hello/SKILL.md'), 'Say hi.');
+    assert.equal(client.logIn(name, hostKey, '/tmp/app_a').status, 0);
+  });
+
   await CheckStep.run('updates itself in place when the app asks, with nothing to run there, and restarts as the newer version', async () => {
     host.offerUpdate(CheckArchive.pack(CheckArchive.NEWER));
     await Testing.waitFor(() => host.ask([HELLO], 0).length > 0, 30000);
@@ -151,7 +161,8 @@ async function main(name: string, distribution: string) {
     await Testing.waitFor(() => host.ask([HELLO], 0).length > 0, 30000);
     assert.deepEqual(host.ask([HELLO], 0), [helloFrom(CheckArchive.NEWER)]);
     assert.equal(client.logIn(name, hostKey, '/tmp/app_a').status, 0);
-    assert.equal(host.as('dev', 'ls ~/.floqix'), 'bin\ndata\nnode\nserver');
+    // Its own files, and the project's copies.
+    assert.equal(host.as('dev', 'ls ~/.floqix'), 'CLAUDE.md\nbin\ndata\nnode\nserver\nskills');
     assert.equal(host.as('dev', 'ls -d /tmp/floqix-update-* 2>/dev/null || echo none'), 'none');
   });
 

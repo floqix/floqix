@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { BookOpen } from '@mynaui/icons-react';
 import { Tabs } from 'radix-ui';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
-import type { Host, McpServer, Plugin, Project, Skill } from '@/lib/bridge';
+import type { McpServer, Plugin, Skill } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { IdSource } from '@/lib/idSource';
 import { SidePanelRoom } from '@/lib/sidePanelRoom';
@@ -36,7 +36,10 @@ function removalWords(skill: Skill) {
 // CustomizationTab) says what it lists under the page's title, and has its own search
 // (ToolbarSearch), which keeps its words from one tab to the other.
 //
-// Skills: the skills you've found on your local machine, each a folder with a SKILL.md in
+// As the user asked, each tab lists only what you've added or set up yourself, and what
+// comes with the app or with Claude Code: never what a project has of its own.
+//
+// Skills: the skills you've added from your local machine, each a folder with a SKILL.md in
 // it, kept in the app's data folder (see SkillsPage.main.ts) and read from their folders
 // each time the page opens. They're listed by name (SkillRow); a click on one opens its
 // details beside the list (SkillDetails), whose Remove asks first and then takes it off
@@ -46,12 +49,6 @@ function removalWords(skill: Skill) {
 // yours come the skills that come with the app, its system skills, folded away under a
 // line until you ask for them (SystemSkills); the search finds them too, and their
 // details can't remove them.
-//
-// Beside yours, by name, come the skills in each of your projects' own .claude/skills
-// (projects, on the hosts there are, hosts), which Claude Code loads in that project's
-// sessions, read where the project is as the page opens. Each ends its row with its
-// project's name, as the user picked from a design review, and can't be removed from the
-// list, as it's listed because it's in the project.
 //
 // MCP servers: the MCP servers Claude has in every session, which claude says as the page
 // opens, each connected, failed or waiting for you to sign in (McpServerList, see
@@ -80,17 +77,11 @@ function removalWords(skill: Skill) {
 // (centre-column), as a chat does, and the rows reach 8px past it at both sides, so their
 // text lines up with the title. In a window too narrow for both, the details cover the
 // list until you close them (see SidePanelRoom).
-interface SkillsPageProps {
-  hosts: Host[];
-  projects: Project[];
-}
-
-export function SkillsPage({ hosts, projects }: SkillsPageProps) {
+export function SkillsPage() {
   // The skills in the list, in the order they were added, or undefined until they're
   // read, and the system skills, which come with the app.
-  const lists = SkillLists.useSkillLists(projects);
+  const lists = SkillLists.useSkillLists();
   const skills = lists.skills();
-  const projectSkills = lists.projectSkills();
   const system = lists.system();
   // The MCP servers, which claude says as the page opens.
   const mcp = McpServerLists.useMcpServerLists();
@@ -104,7 +95,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   const [systemServersOpen, setSystemServersOpen] = useState(false);
   const [builtInPluginsOpen, setBuiltInPluginsOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [selectedKey, setSelectedKey] = useState<string>();
+  const [selectedPath, setSelectedPath] = useState<string>();
   // Whether the picked skill's page is open in the page's place, and the section it opens
   // at, if any; and Read SKILL.md in its details, for the focus to come back to.
   const [reading, setReading] = useState<{ section?: string }>();
@@ -129,11 +120,11 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   const tooNarrow = SidePanelRoom.useTooNarrow(pageRef);
 
   const list = skills ?? [];
-  const shown = SkillLists.matching([...list, ...projectSkills], query);
+  const shown = SkillLists.matching(list, query);
   const systemShown = SkillLists.matching(system, query);
   // The details of what's picked stay open only while its tab is, and while it shows: a
   // system skill, or a removed or system MCP server, only while unfolded.
-  const selected = tab === CustomizationTabs.SKILLS ? [...shown, ...(systemOpen ? systemShown : [])].find((skill) => SkillLists.keyOf(skill) === selectedKey) : undefined;
+  const selected = tab === CustomizationTabs.SKILLS ? [...shown, ...(systemOpen ? systemShown : [])].find((skill) => skill.path === selectedPath) : undefined;
   const serversShown = McpServerLists.matching(mcp.servers() ?? [], query);
   const removedServersShown = McpServerLists.matching(mcp.removed(), query);
   const systemServersShown = McpServerLists.matching(mcp.system(), query);
@@ -175,25 +166,9 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
     handleAddClick();
   }
 
-  // The project skill is in, with the host that project is on, when it's a project skill.
-  function projectOf(skill: Skill) {
-    const project = projects.find((each) => each.id === skill.projectId);
-    if (!project) return undefined;
-    return { project, host: hosts.find((host) => host.id === project.hostId) };
-  }
-
-  // One of your personal skills with the same name as the project skill skill, which
-  // Claude Code loads in its place, as a personal skill comes before a project's. None for
-  // a project in a container or on an SSH host, as your skills aren't there.
-  function shadowing(skill: Skill) {
-    const from = projectOf(skill);
-    if (!from || from.project.hostId !== undefined) return undefined;
-    return list.find((each) => each.scope === 'personal' && each.name === skill.name);
-  }
-
-  function handleSelect(key: string) {
+  function handleSelect(path: string) {
     setReading(undefined);
-    setSelectedKey(selected && key === SkillLists.keyOf(selected) ? undefined : key);
+    setSelectedPath(path === selected?.path ? undefined : path);
   }
 
   function handleSelectServer(server: McpServer) {
@@ -285,7 +260,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1">
                 <h1 className="text-heading text-foreground">Skills</h1>
                 <div className="flex items-center gap-1 @md:row-span-2">
-                  {(tab !== CustomizationTabs.SKILLS || list.length > 0 || projectSkills.length > 0 || system.length > 0) && (
+                  {(tab !== CustomizationTabs.SKILLS || list.length > 0 || system.length > 0) && (
                     <ToolbarSearch label={tab.searchLabel} query={query} onQueryChange={setQuery} />
                   )}
                   {tab === CustomizationTabs.SKILLS && (
@@ -300,7 +275,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
             <div className="flex flex-col gap-4">
               <SkillsPageTabs attention={mcp.attention()} />
               <Tabs.Content value={CustomizationTabs.SKILLS.value} className="flex flex-col gap-6 outline-none">
-                {skills && skills.length === 0 && projectSkills.length === 0 && (
+                {skills && skills.length === 0 && (
                   <div className="flex flex-col items-center gap-3 border-t border-border pt-12 pb-8 text-center">
                     <BookOpen size={20} aria-hidden="true" className="text-passive" />
                     <p className="max-w-[46ch] text-control text-muted-foreground">
@@ -314,13 +289,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
                 {shown.length > 0 && (
                   <section aria-label="Your skills" className="-mx-2 flex flex-col gap-0.5">
                     {shown.map((skill) => (
-                      <SkillRow
-                        key={SkillLists.keyOf(skill)}
-                        skill={skill}
-                        project={projectOf(skill)}
-                        selected={selected !== undefined && SkillLists.keyOf(skill) === SkillLists.keyOf(selected)}
-                        onSelect={() => handleSelect(SkillLists.keyOf(skill))}
-                      />
+                      <SkillRow key={skill.path} skill={skill} selected={skill.path === selected?.path} onSelect={() => handleSelect(skill.path)} />
                     ))}
                   </section>
                 )}
@@ -328,7 +297,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
                   <SystemSkills
                     skills={systemShown}
                     open={systemOpen}
-                    selectedPath={selected && SkillLists.keyOf(selected)}
+                    selectedPath={selected?.path}
                     onOpenChange={setSystemOpen}
                     onSelect={handleSelect}
                   />
@@ -376,14 +345,12 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
         </div>
         {selected && (
           <SkillDetails
-            key={SkillLists.keyOf(selected)}
+            key={selected.path}
             skill={selected}
-            project={projectOf(selected)}
-            shadowedBy={shadowing(selected)}
             covering={tooNarrow}
             readButton={readButton}
             onRead={handleRead}
-            onClose={() => setSelectedKey(undefined)}
+            onClose={() => setSelectedPath(undefined)}
             onRemove={() => handleRemoveClick(selected)}
           />
         )}
@@ -433,9 +400,8 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
       </Tabs.Root>
       {readSkill && (
         <SkillPage
-          key={SkillLists.keyOf(readSkill)}
+          key={readSkill.path}
           skill={readSkill}
-          project={projectOf(readSkill)}
           startAt={reading?.section}
           onBack={handleBackFromPage}
           onRemove={() => handleRemoveClick(readSkill)}

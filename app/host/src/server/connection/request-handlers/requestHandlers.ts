@@ -9,8 +9,11 @@ import type { ConnectionOptions } from '../ConnectionOptions.ts';
 import { AttachRequestHandler } from './attach/attachRequestHandler.ts';
 import { BusEventsRequestHandler } from './bus-events/busEventsRequestHandler.ts';
 import { CheckFolderRequestHandler } from './check-folder/checkFolderRequestHandler.ts';
+import { CopyToFloqixFolderRequestHandler } from './copy-to-floqix-folder/copyToFloqixFolderRequestHandler.ts';
 import { DetachRequestHandler } from './detach/detachRequestHandler.ts';
 import { EndRequestHandler } from './end/endRequestHandler.ts';
+import { FloqixFolderRequestHandler } from './floqix-folder/floqixFolderRequestHandler.ts';
+import { FloqixFolderCopiesRequestHandler } from './floqix-folder-copies/floqixFolderCopiesRequestHandler.ts';
 import { ForgetRequestHandler } from './forget/forgetRequestHandler.ts';
 import { Handshake } from './handshake.ts';
 import { HealthRequestHandler } from './health/healthRequestHandler.ts';
@@ -22,7 +25,6 @@ import { MakeWorktreeRequestHandler } from './make-worktree/makeWorktreeRequestH
 import { OpenLinkRequestHandler } from './open-link/openLinkRequestHandler.ts';
 import { PairRequestHandler } from './pair/pairRequestHandler.ts';
 import { PreviewPageRequestHandler } from './preview-page/previewPageRequestHandler.ts';
-import { ProjectSkillsRequestHandler } from './project-skills/projectSkillsRequestHandler.ts';
 import { ReadTextFileRequestHandler } from './read-text-file/readTextFileRequestHandler.ts';
 import { RemoveWorktreeRequestHandler } from './remove-worktree/removeWorktreeRequestHandler.ts';
 import type { RequestHandler } from './requestHandler.ts';
@@ -61,7 +63,9 @@ export class RequestHandlers {
       new ReadTextFileRequestHandler(),
       new MakeWorktreeRequestHandler(),
       new RemoveWorktreeRequestHandler(),
-      new ProjectSkillsRequestHandler(),
+      new FloqixFolderRequestHandler(),
+      new CopyToFloqixFolderRequestHandler(),
+      new FloqixFolderCopiesRequestHandler(),
       new HealthRequestHandler(listener, health),
       new BusEventsRequestHandler(busEvents),
       new UpdateRequestHandler(update),
