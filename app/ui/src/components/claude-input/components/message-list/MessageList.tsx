@@ -34,12 +34,11 @@ import { TurnItems } from './lib/turn-items/turnItems';
 // TurnItems.of): its tool calls, back-to-back ones folded into one line (StepRun), each
 // file it changed (WriteStep), the text it wrote between them, and a summary of its
 // thinking when claude sent one (ThinkingStep). Each subagent Claude started is drawn
-// instead as the Claude Code extension for VS Code draws one, as the user asked, with the
-// steps it took (AgentStep). While Claude works they come in as it takes them (steps).
-// Once it answers, they fold under "Worked for" (WorkedFor), except what stays in view
-// (see TurnItems.staysInView): as the Claude Code extension for VS Code shows them, as
-// the user asked, each file it changed, with its diff, and each subagent; and a run with
-// a call that failed. Those go between "Worked for" and the answer.
+// instead on a timeline, as the user asked, with the steps it took (AgentStep). While
+// Claude works they come in as it takes them (steps). Once it answers, they fold under
+// "Worked for" (WorkedFor), except what stays in view (see TurnItems.staysInView): as the
+// user asked, each file it changed, with its diff, and each subagent; and a run with a
+// call that failed. Those go between "Worked for" and the answer.
 //
 // A message you send rises into place (see UserMessage), and Claude's replies and errors
 // appear in place.
