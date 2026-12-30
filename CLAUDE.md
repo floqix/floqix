@@ -96,4 +96,4 @@ As the user asked, everything here goes by its established technical term, the w
 
 ## Code from other projects
 
-This repository is licensed under Apache-2.0 (see `LICENSE`). Before you copy, port, or adapt anything from another open-source repository, follow the `open-source-licensing` skill (`.claude/skills/open-source-licensing/SKILL.md`): read the source's license first, stop and tell the user if it conflicts with Apache-2.0, and always remove the source project's branding.
+This repository is licensed under Apache-2.0 (see `LICENSE`). Before you copy, port, or adapt anything from another open-source repository, follow the `licensing` skill (`.claude/skills/licensing/SKILL.md`): read the source's license first, stop and tell the user if it conflicts with Apache-2.0, and always remove the source project's branding.
