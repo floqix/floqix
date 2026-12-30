@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
-import { Wait } from './lib/app/wait.ts';
+import { ProjectCopies } from './lib/projectCopies.ts';
 
 const TIMEOUT = 300_000;
 
@@ -30,16 +30,6 @@ function addProjects(folders: AppFolders, names: string[]) {
   folders.sessions({ tabs: [{ id: 1, title: 'Session 1' }], selectedId: 1, nextId: 2, projects, nextProjectId: names.length + 1 });
 }
 
-// What the files in the .floqix folder of the project named project hold, each by its path
-// there, once the folder's record of its copies has the one with the ID last, which it gets once
-// that copy is written. So last is the one that the app copies last.
-function copiesIn(folders: AppFolders, project: string, last: string) {
-  return Wait.until(`the copies in ${project}`, async () => {
-    const files = folders.files(project, '.floqix');
-    return last in JSON.parse(files['copies.json'] ?? '{}') ? files : undefined;
-  });
-}
-
 test('a project gets a .floqix folder that says not to modify it, with a copy of each skill in your list and a record of them', { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = AppFolders.make(t);
@@ -48,7 +38,7 @@ test('a project gets a .floqix folder that says not to modify it, with a copy of
 
   // When
   await folders.startApp();
-  const files = await copiesIn(folders, 'garden', 'skills/seeds');
+  const files = await new ProjectCopies(folders, 'garden').made('skills/seeds');
 
   // Then
   const expected = {
@@ -73,7 +63,7 @@ test('a skill you add on the Skills page is copied to each of your projects, wit
   // When
   await app.click({ selector: 'button', name: 'Add skills', nth: 0 });
   await app.click({ selector: 'button', name: 'Add 1 skill' });
-  const copies = await Promise.all(['garden', 'orchard'].map((project) => copiesIn(folders, project, 'skills/compost')));
+  const copies = await Promise.all(['garden', 'orchard'].map((project) => new ProjectCopies(folders, project).made('skills/compost')));
 
   // Then
   const paths = ['.gitignore', 'CLAUDE.md', 'copies.json', 'skills/compost/SKILL.md', 'skills/compost/scripts/turn.sh'];
@@ -87,7 +77,7 @@ test("the MCP servers you've added to Claude Code are copied with their settings
 
   // When
   await folders.startApp({ summingClaude: true });
-  const files = await copiesIn(folders, 'garden', 'mcpServers/notes-db');
+  const files = await new ProjectCopies(folders, 'garden').made('mcpServers/notes-db');
 
   // Then
   assert.deepEqual(JSON.parse(files['.mcp.json']), {
@@ -113,7 +103,7 @@ test('a new project gets its .floqix folder, with the skills in your list, as yo
 
   // When
   await app.click({ selector: 'button', name: 'Create project' });
-  const files = await copiesIn(folders, 'garden', 'skills/compost');
+  const files = await new ProjectCopies(folders, 'garden').made('skills/compost');
 
   // Then
   assert.deepEqual(Object.keys(files).sort(), ['.gitignore', 'CLAUDE.md', 'copies.json', 'skills/compost/SKILL.md']);
