@@ -14,6 +14,7 @@
 // reach it now (status), so each answer takes a while, or is why there's none. And its host
 // server may be from before it could do what's asked, which each method here says what comes
 // of.
+import type { CopiesToLoad } from '../../../../../host/src/interfaces/CopiesToLoad.ts';
 import type { CustomizationCopies } from '../../../../../host/src/interfaces/CustomizationCopies.ts';
 import type { FoundCopies } from '../../../../../host/src/interfaces/FoundCopies.ts';
 import type { TextFile } from '../../../../../host/src/interfaces/TextFile.ts';
@@ -231,10 +232,17 @@ export class HostClient implements HostConnectionStatus {
   // or without one, where a claude that's in no project works (see ownFolder). purpose says
   // what it's for in the name of its process, such as tab3 for the chat of tab 3, in letters
   // and digits. With links, the app is handed each page it opens in a browser, and with
-  // plugin, it has the app's own plugin, whose files these are (see AppPlugin).
-  startClaude(purpose: string, args: string[], { cwd = this.ownFolder(), links, plugin }: { cwd?: string; links?: boolean; plugin?: FileTexts } = {}) {
+  // plugin, it has the app's own plugin, whose files these are (see AppPlugin). With copies, it
+  // has the copies in its project's .floqix folder that copies resolves with, which claude waits
+  // for each time the app is about to start it. A host server from before it could load them
+  // starts claude without.
+  startClaude(
+    purpose: string,
+    args: string[],
+    { cwd = this.ownFolder(), links, plugin, copies }: { cwd?: string; links?: boolean; plugin?: FileTexts; copies?: () => Promise<CopiesToLoad> } = {},
+  ) {
     const claude = this.isLocal() ? ClaudeCommand.forHostServer() : undefined;
-    return new HostClaudeCli(this.connection, this.connection.newProcessName(purpose), args, cwd, { links, plugin, claude });
+    return new HostClaudeCli(this.connection, this.connection.newProcessName(purpose), args, cwd, { links, plugin, copies, claude });
   }
 
   // Takes up the claude that the app left running there when it last quit, which had got as
