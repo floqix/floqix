@@ -1,16 +1,16 @@
 // Skills: the Skills page, which the sidebar's Skills row opens, with the system skills
 // that come with Floqix folded away under a line, Add skills, which searches a folder for
-// skill folders and adds the ones picked, a skill's details beside the list, the search,
-// and Remove; its MCP servers tab, which lists the servers Claude Code has, as the mock
-// claude has them, with those that come with Floqix folded away, a server's details, and
-// removing a server; its Plugins tab, which lists the plugins installed in Claude Code, as
-// the mock claude has them, with those built into Claude Code folded away, a plugin's
-// details, one that failed to load, disabling one, and uninstalling one; that none of the
-// tabs lists what a project has of its own; the page in the narrowest window, where the
-// details cover the list until you close them; and the + menu under a chat's text box, which
-// installs a skill from the page in the chat's session (see
-// app/ui/src/components/skills-page/ and
-// app/ui/src/components/claude-input/components/text-box/components/add-menu/).
+// skill folders and adds the ones picked, the page of its own that a skill's row opens, the
+// search, and Remove; its MCP servers tab, which lists the servers Claude Code has, as the
+// mock claude has them, with those that come with Floqix folded away, a server's page, and
+// removing a server and putting it back; its Plugins tab, which lists the plugins installed
+// in Claude Code, as the mock claude has them, with those built into Claude Code folded
+// away, a plugin's page, one that failed to load, disabling one, and uninstalling one; that
+// none of the tabs lists what a project has of its own; the page in the narrowest window;
+// and the + menu under a chat's text box, which installs a skill from the page in the chat's
+// session (see app/ui/src/components/skills-page/ and
+// app/ui/src/components/claude-input/components/text-box/components/add-menu/). resync.test.ts
+// has the copies of each in your projects, which the same page shows.
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -35,28 +35,22 @@ const DIALOG = { selector: '[role="dialog"]' };
 // The text box, with everything in it.
 const TEXT_BOX = { selector: 'form:has([aria-label="Prompt"])' };
 
-// The compost skill's details, in their side panel.
-const COMPOST_DETAILS = { selector: 'aside', name: 'compost' };
-
-// The compost skill's own page, with its Skills back button, instructions and outline.
-const SKILL_PAGE_VIEW = { selector: '[aria-label="compost"]:has(h1)' };
-
-// The width of a window with room for the details beside the list, which the app's default
-// one, 800 wide, hasn't: there, they cover the list.
-const BESIDE = 1100;
+// The width of a window with room for a skill's outline, and what the skill is made of,
+// beside its instructions, which the app's default one, 800 wide, hasn't: there, it has no
+// outline, and what it's made of is over its instructions.
+const WIDE = 1100;
 
 // What shows a folder's absolute path, which holds the test's temporary folder, so it
-// changes from one run to the next, and would show this machine's: a skill's folder in
-// its details and on its page, and the lines of Add skills and Remove that name a folder.
-// Not the lines with any other path: a mask paints over what's in front of it too, such as
-// a dialog.
+// changes from one run to the next, and would show this machine's: a skill's folder on its
+// page, and the lines of Add skills and Remove that name a folder. Not the lines with any
+// other path: a mask paints over what's in front of it too, such as a dialog.
 const PATHS = { selector: 'p, dd', pattern: /floqix-e2e-/ };
 
-// A skill's Read SKILL.md, in its details, which open with it.
-const READ = { selector: 'button', name: 'Read SKILL.md' };
+// The heading of the compost skill's page, which its row opens.
+const COMPOST_PAGE = { selector: 'h1', name: 'compost' };
 
-// The heading of the compost skill's page, which Read SKILL.md opens.
-const SKILL_PAGE = { selector: 'h1', name: 'compost' };
+// The folder of the mock claude's changelog plugin, from the root of the test's folders.
+const CHANGELOG = ['home', '.claude', 'plugins', 'cache', 'acme-tools', 'changelog', '0.4.0'];
 
 // A skill's SKILL.md: its name and what it's for, then its instructions.
 function skillFile(name: string, description: string, instructions: string) {
@@ -104,13 +98,30 @@ async function mcpServersTab(t: TestContext) {
 
 // An app with the mock claude (--mock-claude), which has plugins of each kind (see
 // app/ui/src/components/skills-page/lib/claude-plugins/mockClaudePlugins.main.ts), with the
-// Skills page open on its Plugins tab, once the tab lists them.
+// Skills page open on its Plugins tab, once the tab lists them. The changelog plugin is in a folder
+// in the home folder, as an installed one is, which the app copies to your projects.
 async function pluginsTab(t: TestContext) {
-  const app = await AppFolders.make(t).startApp({ summingClaude: true });
+  const folders = AppFolders.make(t);
+  folders.write([...CHANGELOG, 'skills', 'changelog', 'SKILL.md'], skillFile('changelog', 'Keep the changelog up to date.', '# Changelog\n\nAdd a line for each commit.'));
+  const app = await folders.startApp({ summingClaude: true });
   await app.click({ selector: 'button', name: 'Skills' });
   await app.click({ selector: '[role="tab"]', name: 'Plugins' });
   await app.find({ selector: 'button', pattern: /^release-notes/ });
   return app;
+}
+
+// Removes the claude.ai Linear connector, on app's MCP servers tab, from its page, which goes
+// back to the tab.
+async function removeLinear(app: App) {
+  await app.click({ selector: 'button', pattern: /^claude\.ai Linear/ });
+  await app.click({ selector: 'button', name: 'Remove' });
+  await app.click({ selector: 'button', name: 'Remove', within: { selector: '[role="alertdialog"], [role="dialog"]' } });
+  await app.waitUntilGone({ selector: 'h1', name: 'claude.ai Linear' });
+}
+
+// The page that a row on the Skills page opens in the list's place, called name.
+function pageOf(name: string) {
+  return { selector: `main section[aria-label="${name}"]` };
 }
 
 // Opens a new chat in app, in a tab of its own, once its text box has taken the focus,
@@ -148,11 +159,11 @@ test("a system skill's Remove is disabled, and pointing at it says why", { timeo
   // Given
   const app = await skillsPage(t);
   await app.click({ selector: 'button', pattern: /system skills?$/ });
-  await app.click({ selector: 'button', pattern: /^harness/ });
-  // So low that its details end below the window, with what changes there: the sections of
-  // its instructions, with the app's own plugin, and the path of its folder, which takes
-  // more lines in one checkout than in another.
-  await app.resize(BESIDE, 400);
+  await app.click({ selector: 'button', pattern: /^task/ });
+  // So low that what the page says under the skill's buttons is below the window, as it
+  // changes: its instructions, with the app's own plugin, and the path of its folder, which
+  // takes more lines in one checkout than in another.
+  await app.resize(800, 270);
 
   // When
   await app.hover({ selector: 'button', name: 'Remove' });
@@ -160,7 +171,7 @@ test("a system skill's Remove is disabled, and pointing at it says why", { timeo
 
   // Then
   // How long the scrollbar is changes with what's below.
-  Screenshots.check({ 'skills-system-remove': await app.screenshot({ pointing: true, withoutScrollbars: true, crops: [{ component: 'skills-page', name: 'system-skill-remove-disabled', of: [MAIN] }] }) });
+  Screenshots.check({ 'skills-system-remove': await app.screenshot({ pointing: true, withoutScrollbars: true, crops: [{ component: 'skills-page/components/skill-page', name: 'system-skill', of: [MAIN] }] }) });
 });
 
 test('Add skills searches the folder picked, and lists each skill it finds once, checked', { timeout: TIMEOUT }, async (t) => {
@@ -214,21 +225,21 @@ test("a skill already on the page is disabled the next time Add skills finds it"
   Screenshots.check({ 'skills-in-list': await app.screenshot({ mask: [PATHS], crops: [{ component: 'skills-page/components/add-skills-dialog', name: 'in-list', of: [DIALOG] }] }) });
 });
 
-test("a skill's row opens its details beside the list", { timeout: TIMEOUT }, async (t) => {
+test("a skill's row opens the skill on a page of its own, in the list's place, on its instructions, with their outline beside them", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await skillsPage(t);
-  await app.resize(BESIDE, 600);
+  await app.resize(WIDE, 600);
   await addLibrary(app);
 
   // When
   await app.click({ selector: 'button', pattern: /^compost/ });
-  await app.find(READ);
+  await app.find(COMPOST_PAGE);
 
   // Then
-  Screenshots.check({ 'skills-details': await app.screenshot({ mask: [PATHS], crops: [{ component: 'common', name: 'side-panel-beside', of: [{ selector: 'aside', name: 'compost' }] }, { component: 'skills-page', name: 'skill-details', of: [COMPOST_DETAILS] }] }) });
+  Screenshots.check({ 'skills-skill-page': await app.screenshot({ mask: [PATHS], crops: [{ component: 'skills-page/components/skill-page', name: 'skill-page', of: [pageOf('compost')] }] }) });
 });
 
-test("in a window too narrow for both, a skill's details cover the list", { timeout: TIMEOUT }, async (t) => {
+test("in the narrowest window, what a skill is made of is over its instructions, on its page", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await skillsPage(t);
   await app.resize(App.NARROWEST, 600);
@@ -236,74 +247,59 @@ test("in a window too narrow for both, a skill's details cover the list", { time
 
   // When
   await app.click({ selector: 'button', pattern: /^compost/ });
-  await app.find(READ);
+  await app.find(COMPOST_PAGE);
 
   // Then
-  Screenshots.check({ 'skills-details-narrow': await app.screenshot({ mask: [PATHS], crops: [{ component: 'common', name: 'side-panel-covering', of: [{ selector: 'aside', name: 'compost' }] }, { component: 'skills-page', name: 'skill-details-covering', of: [COMPOST_DETAILS] }] }) });
+  Screenshots.check({ 'skills-skill-page-narrow': await app.screenshot({ mask: [PATHS], crops: [{ component: 'skills-page/components/skill-page', name: 'skill-page-narrow', of: [pageOf('compost')] }] }) });
 });
 
-test("Escape closes a skill's details that cover the list, with the focus back on the skill's row", { timeout: TIMEOUT }, async (t) => {
+test("Escape goes back from a skill's page to the list, with the focus on the skill's row", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await skillsPage(t);
   await addLibrary(app);
   await app.click({ selector: 'button', pattern: /^compost/ });
-  await app.find(READ);
+  await app.find(COMPOST_PAGE);
 
   // When
   await app.press('Escape');
-  await app.waitUntilGone(READ);
+  await app.waitUntilGone(COMPOST_PAGE);
+  await app.waitForFocus({ selector: 'button', pattern: /^compost/ });
 
   // Then
-  const { focused } = await app.find({ selector: 'button', pattern: /^compost/ });
-  assert.equal(focused, true);
+  assert.deepEqual(await app.texts({ selector: 'h1' }), ['Skills']);
 });
 
-test("Escape closes details that cover the list with the focus outside them too, as on the sidebar's Skills row", { timeout: TIMEOUT }, async (t) => {
+test("Escape goes back from a skill's page with the focus outside it too, as on the sidebar's Skills row", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await skillsPage(t);
   await addLibrary(app);
   await app.click({ selector: 'button', pattern: /^compost/ });
-  await app.find(READ);
+  await app.find(COMPOST_PAGE);
   await app.click({ selector: 'nav button', name: 'Skills' });
 
   // When
   await app.press('Escape');
-  await app.waitUntilGone(READ);
+  await app.waitUntilGone(COMPOST_PAGE);
 
   // Then
-  Screenshots.check({ 'skills-added': await app.screenshot() });
+  assert.deepEqual(await app.texts({ selector: 'h1' }), ['Skills']);
 });
 
-test("Read SKILL.md opens a skill's instructions on a page of their own, in the list's place", { timeout: TIMEOUT }, async (t) => {
+test("Skills, over a skill's page, goes back to the list as you left it, searched", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await skillsPage(t);
-  await app.resize(BESIDE, 600);
   await addLibrary(app);
-  await app.click({ selector: 'button', pattern: /^compost/ });
+  await app.click({ selector: 'button', name: 'Search skills' });
+  await app.type('beds');
+  await app.click({ selector: 'button', pattern: /^rota/ });
+  await app.find({ selector: 'h1', name: 'rota' });
 
   // When
-  await app.click(READ);
-  await app.find(SKILL_PAGE);
+  await app.click({ selector: 'main button', name: 'Skills' });
+  await app.waitUntilGone({ selector: 'h1', name: 'rota' });
 
   // Then
-  Screenshots.check({ 'skills-skill-page': await app.screenshot({ mask: [PATHS], crops: [{ component: 'skills-page/components/skill-page', name: 'skill-page', of: [SKILL_PAGE_VIEW] }] }) });
-});
-
-test("Escape goes back from a skill's page to its details, with the focus on Read SKILL.md", { timeout: TIMEOUT }, async (t) => {
-  // Given
-  const app = await skillsPage(t);
-  await app.resize(BESIDE, 600);
-  await addLibrary(app);
-  await app.click({ selector: 'button', pattern: /^compost/ });
-  await app.click(READ);
-  await app.find(SKILL_PAGE);
-
-  // When
-  await app.press('Escape');
-  await app.waitUntilGone(SKILL_PAGE);
-
-  // Then
-  await app.waitForFocus(READ);
+  Screenshots.check({ 'skills-back-to-search': await app.screenshot() });
 });
 
 test('in the narrowest window, what the page says of its skills goes under its search and Add skills', { timeout: TIMEOUT }, async (t) => {
@@ -349,7 +345,8 @@ test('a search that finds no skill says so and offers to clear it', { timeout: T
 test("a skill's Remove asks first, saying its folder stays where it is", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await skillsPage(t);
-  await app.resize(BESIDE, 600);
+  // So wide that the skill's folder, whose path is masked, isn't behind the dialog.
+  await app.resize(WIDE, 600);
   await addLibrary(app);
   await app.click({ selector: 'button', pattern: /^compost/ });
 
@@ -361,7 +358,7 @@ test("a skill's Remove asks first, saying its folder stays where it is", { timeo
   Screenshots.check({ 'skills-remove-asks': await app.screenshot({ mask: [PATHS], crops: [{ component: 'skills-page', name: 'remove-skill-asks', of: [DIALOG] }] }) });
 });
 
-test('Remove takes the skill off the page', { timeout: TIMEOUT }, async (t) => {
+test('Remove takes the skill off the list, which it goes back to', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await skillsPage(t);
   await addLibrary(app);
@@ -376,7 +373,7 @@ test('Remove takes the skill off the page', { timeout: TIMEOUT }, async (t) => {
   Screenshots.check({ 'skills-removed': await app.screenshot() });
 });
 
-test("a project's own skills aren't listed beside those you've added", { timeout: TIMEOUT }, async (t) => {
+test("a project's own skills aren't listed beside those you've added, whose rows say that its copies are synced", { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = AppFolders.make(t);
   folders.write(['garden', '.claude', 'skills', 'rota', 'SKILL.md'], skillFile('rota', 'Draw up the hose rota for the beds.', '# Rota\n\nOne household a day.'));
@@ -396,7 +393,7 @@ test("a project's own skills aren't listed beside those you've added", { timeout
 
   // When
   await app.click({ selector: 'button', name: 'Skills' });
-  await app.find({ selector: 'button', pattern: /^compost/ });
+  await app.waitForCount({ name: 'Synced' }, 2);
 
   // Then
   Screenshots.check({ 'skills-without-project-skills': await app.screenshot() });
@@ -428,17 +425,16 @@ test("the MCP servers tab lists the servers Claude has in every session, but no 
   Screenshots.check({ 'skills-mcp-servers': await app.screenshot({ crops: [{ component: 'skills-page', name: 'mcp-servers', of: [MAIN] }] }) });
 });
 
-test("an MCP server's row opens its details, with Check again for one that failed to connect", { timeout: TIMEOUT }, async (t) => {
+test("an MCP server's row opens its page, with Check again for one that failed to connect", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await mcpServersTab(t);
-  await app.resize(BESIDE, 600);
 
   // When
   await app.click({ selector: 'button', pattern: /^notes-db/ });
   await app.find({ name: 'Check again' });
 
   // Then
-  Screenshots.check({ 'skills-mcp-details': await app.screenshot({ crops: [{ component: 'skills-page', name: 'mcp-server-details', of: [MAIN] }] }) });
+  Screenshots.check({ 'skills-mcp-page': await app.screenshot({ crops: [{ component: 'skills-page', name: 'mcp-server-page', of: [MAIN] }] }) });
 });
 
 test("an MCP server's Remove asks first, saying what removing a claude.ai connector does", { timeout: TIMEOUT }, async (t) => {
@@ -454,36 +450,73 @@ test("an MCP server's Remove asks first, saying what removing a claude.ai connec
   Screenshots.check({ 'skills-mcp-remove-asks': await app.screenshot({ crops: [{ component: 'skills-page', name: 'remove-mcp-server-asks', of: [DIALOG] }] }) });
 });
 
-test('a claude.ai connector removed folds away under a line after your MCP servers, where its details have Put back', { timeout: TIMEOUT }, async (t) => {
+test('a claude.ai connector removed folds away under a line after your MCP servers', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await mcpServersTab(t);
-  await app.resize(BESIDE, 600);
-  await app.click({ selector: 'button', pattern: /^claude\.ai Linear/ });
-  await app.click({ selector: 'button', name: 'Remove' });
-  await app.click({ selector: 'button', name: 'Remove', within: { selector: '[role="alertdialog"], [role="dialog"]' } });
-  await app.waitUntilGone({ selector: 'button', pattern: /^claude\.ai Linear/ });
+  await removeLinear(app);
 
   // When
   await app.click({ selector: 'button', pattern: /removed MCP servers?$/ });
+  await app.find({ selector: 'button', pattern: /^claude\.ai Linear/ });
+
+  // Then
+  Screenshots.check({ 'skills-mcp-removed': await app.screenshot({ crops: [{ component: 'skills-page', name: 'mcp-servers-removed', of: [MAIN] }] }) });
+});
+
+test("a removed MCP server's page has Put back", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await mcpServersTab(t);
+  await removeLinear(app);
+  await app.click({ selector: 'button', pattern: /removed MCP servers?$/ });
+
+  // When
   await app.click({ selector: 'button', pattern: /^claude\.ai Linear/ });
   await app.find({ name: 'Put back' });
 
   // Then
-  Screenshots.check({ 'skills-mcp-removed': await app.screenshot({ crops: [{ component: 'skills-page', name: 'mcp-server-removed', of: [MAIN] }] }) });
+  Screenshots.check({ 'skills-mcp-removed-page': await app.screenshot({ crops: [{ component: 'skills-page', name: 'mcp-server-page-removed', of: [MAIN] }] }) });
 });
 
-test("the line under your MCP servers unfolds those that come with Floqix, and floqix's details say what it's for", { timeout: TIMEOUT }, async (t) => {
+test('Put back puts a removed MCP server back among yours', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await mcpServersTab(t);
-  await app.resize(BESIDE, 600);
+  await removeLinear(app);
+  await app.click({ selector: 'button', pattern: /removed MCP servers?$/ });
+  await app.click({ selector: 'button', pattern: /^claude\.ai Linear/ });
+
+  // When
+  await app.click({ selector: 'button', name: 'Put back' });
+  await app.waitUntilGone({ selector: 'button', name: 'Put back' });
+  await app.press('Escape');
+  await app.find({ selector: 'button', pattern: /^claude\.ai Linear/ });
+
+  // Then
+  Screenshots.check({ 'skills-mcp-servers': await app.screenshot() });
+});
+
+test('the line under your MCP servers unfolds those that come with Floqix', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await mcpServersTab(t);
+
+  // When
+  await app.click({ selector: 'button', pattern: /system MCP servers?$/ });
+  await app.find({ selector: 'button', pattern: /^floqix/ });
+
+  // Then
+  Screenshots.check({ 'skills-mcp-system': await app.screenshot({ crops: [{ component: 'skills-page', name: 'mcp-servers-system', of: [MAIN] }] }) });
+});
+
+test("the page of an MCP server that comes with Floqix says what it's for, and can't be removed", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await mcpServersTab(t);
   await app.click({ selector: 'button', pattern: /system MCP servers?$/ });
 
   // When
   await app.click({ selector: 'button', pattern: /^floqix/ });
-  await app.find({ name: 'Description' });
+  await app.find({ selector: 'h1', name: 'floqix' });
 
   // Then
-  Screenshots.check({ 'skills-mcp-system': await app.screenshot({ crops: [{ component: 'skills-page', name: 'mcp-servers-system', of: [MAIN] }] }) });
+  Screenshots.check({ 'skills-mcp-system-page': await app.screenshot({ crops: [{ component: 'skills-page', name: 'mcp-server-page-system', of: [MAIN] }] }) });
 });
 
 test("the Plugins tab says it can't ask Claude Code for its plugins where it isn't installed", { timeout: TIMEOUT }, async (t) => {
@@ -512,36 +545,35 @@ test("the Plugins tab lists the plugins installed in Claude Code, but no project
   Screenshots.check({ 'skills-plugins': await app.screenshot({ crops: [{ component: 'skills-page', name: 'plugins', of: [MAIN] }] }) });
 });
 
-test("a plugin's row opens its details, with what it gives Claude, and a managed one can't be changed", { timeout: TIMEOUT }, async (t) => {
+test("a plugin's row opens its page, with what it gives Claude, and a managed one can't be changed", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await pluginsTab(t);
-  await app.resize(BESIDE, 600);
+  // High enough for all of it.
+  await app.resize(800, 860);
 
   // When
   await app.click({ selector: 'button', pattern: /^release-notes/ });
   await app.find({ name: 'Subagents (1)' });
 
   // Then
-  Screenshots.check({ 'skills-plugin-details': await app.screenshot({ crops: [{ component: 'skills-page', name: 'plugin-details', of: [MAIN] }] }) });
+  Screenshots.check({ 'skills-plugin-page': await app.screenshot({ crops: [{ component: 'skills-page', name: 'plugin-page-managed', of: [MAIN] }] }) });
 });
 
-test("a plugin that Claude Code couldn't load says Failed on its row, and why in its details", { timeout: TIMEOUT }, async (t) => {
+test("the page of a plugin that Claude Code couldn't load says why", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await pluginsTab(t);
-  await app.resize(BESIDE, 600);
 
   // When
   await app.click({ selector: 'button', pattern: /^changelog/ });
   await app.find({ name: 'Hook load failed: JSON Parse error: Unexpected EOF' });
 
   // Then
-  Screenshots.check({ 'skills-plugin-failed': await app.screenshot({ crops: [{ component: 'skills-page', name: 'plugin-failed', of: [MAIN] }] }) });
+  Screenshots.check({ 'skills-plugin-failed': await app.screenshot({ crops: [{ component: 'skills-page', name: 'plugin-page-failed', of: [MAIN] }] }) });
 });
 
-test("a plugin's Disable has Claude Code no longer load it, and its row says Disabled", { timeout: TIMEOUT }, async (t) => {
+test("a plugin's Disable has Claude Code no longer load it, and its page then offers Enable", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await pluginsTab(t);
-  await app.resize(BESIDE, 600);
   await app.click({ selector: 'button', pattern: /^code-review/ });
 
   // When
@@ -549,10 +581,38 @@ test("a plugin's Disable has Claude Code no longer load it, and its row says Dis
   await app.find({ selector: 'button', name: 'Enable' });
 
   // Then
-  Screenshots.check({ 'skills-plugin-disabled': await app.screenshot({ crops: [{ component: 'skills-page', name: 'plugin-disabled', of: [MAIN] }] }) });
+  Screenshots.check({ 'skills-plugin-disabled': await app.screenshot({ crops: [{ component: 'skills-page', name: 'plugin-page-disabled', of: [MAIN] }] }) });
 });
 
-test("a plugin's Uninstall asks first, and then takes it off the list", { timeout: TIMEOUT }, async (t) => {
+test('the row of a plugin that you disabled on its page says Disabled', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await pluginsTab(t);
+  await app.click({ selector: 'button', pattern: /^code-review/ });
+  await app.click({ selector: 'button', name: 'Disable' });
+  await app.find({ selector: 'button', name: 'Enable' });
+
+  // When
+  await app.click({ selector: 'main button', name: 'Plugins' });
+  await app.waitUntilGone({ selector: 'h1', name: 'code-review' });
+
+  // Then
+  assert.match((await app.find({ selector: 'button', pattern: /^code-review/ })).text, /Disabled$/);
+});
+
+test("a plugin's Uninstall asks first, saying what it does", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await pluginsTab(t);
+  await app.click({ selector: 'button', pattern: /^changelog/ });
+
+  // When
+  await app.click({ selector: 'button', name: 'Uninstall' });
+  await app.find({ name: 'Uninstall changelog?' });
+
+  // Then
+  Screenshots.check({ 'skills-plugin-uninstall-asks': await app.screenshot({ crops: [{ component: 'skills-page', name: 'uninstall-plugin-asks', of: [DIALOG] }] }) });
+});
+
+test("a plugin's Uninstall takes it off the list, which it goes back to", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await pluginsTab(t);
   await app.click({ selector: 'button', pattern: /^github/ });
@@ -566,18 +626,31 @@ test("a plugin's Uninstall asks first, and then takes it off the list", { timeou
   Screenshots.check({ 'skills-plugin-uninstalled': await app.screenshot() });
 });
 
-test("the line under your plugins unfolds those built into Claude Code, whose details have no Uninstall", { timeout: TIMEOUT }, async (t) => {
+test('the line under your plugins unfolds those built into Claude Code', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await pluginsTab(t);
-  await app.resize(BESIDE, 600);
+  // High enough for all of them.
+  await app.resize(800, 720);
+
+  // When
+  await app.click({ selector: 'button', pattern: /built-in plugins?$/ });
+  await app.find({ selector: 'button', pattern: /^Spinner verbs/ });
+
+  // Then
+  Screenshots.check({ 'skills-plugin-built-in': await app.screenshot({ crops: [{ component: 'skills-page', name: 'plugins-built-in', of: [MAIN] }] }) });
+});
+
+test('the page of a plugin built into Claude Code has no Uninstall', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await pluginsTab(t);
   await app.click({ selector: 'button', pattern: /built-in plugins?$/ });
 
   // When
   await app.click({ selector: 'button', pattern: /^Spinner verbs/ });
-  await app.find({ name: 'Built into Claude Code' });
+  await app.find({ selector: 'h1', name: 'Spinner verbs' });
 
   // Then
-  Screenshots.check({ 'skills-plugin-built-in': await app.screenshot({ crops: [{ component: 'skills-page', name: 'plugins-built-in', of: [MAIN] }] }) });
+  Screenshots.check({ 'skills-plugin-built-in-page': await app.screenshot({ crops: [{ component: 'skills-page', name: 'plugin-page-built-in', of: [MAIN] }] }) });
 });
 
 test("the + opens a menu that attaches files or installs skills, on the local machine", { timeout: TIMEOUT }, async (t) => {
