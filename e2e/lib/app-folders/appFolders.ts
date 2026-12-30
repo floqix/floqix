@@ -77,6 +77,17 @@ export class AppFolders {
     return file;
   }
 
+  // What the files in the folder at parts hold, from the root of these folders, and in the
+  // folders in it: each file's text by its path there, as repository takes them, or none while
+  // the folder isn't there.
+  files(...parts: string[]): FilesByPath {
+    const folder = path.join(this.root, ...parts);
+    if (!fs.existsSync(folder)) return {};
+    const files = fs.readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
+    const paths = files.map((file) => path.join(file.parentPath, file.name));
+    return Object.fromEntries(paths.map((file) => [path.relative(folder, file).split(path.sep).join('/'), fs.readFileSync(file, 'utf8')]));
+  }
+
   // A project's folder named name, holding files, each by its path in the folder, and a
   // git repository with them committed, with message as the commit's, so a fork of a
   // session in it gets a worktree. The commit's hash is the same in every run.

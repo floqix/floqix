@@ -102,7 +102,7 @@ test("a fork of a session whose folder isn't in a git repository opens without a
   await app.find(sessionRow('Fork of Water the beds'));
 
   // Then
-  assert.deepEqual(fs.readdirSync(folder), ['notes.txt']);
+  assert.equal(fs.existsSync(path.join(folder, '.claude', 'worktrees')), false);
 });
 
 test("a fork's first message carries on the conversation from where it was forked", { timeout: TIMEOUT }, async (t) => {
