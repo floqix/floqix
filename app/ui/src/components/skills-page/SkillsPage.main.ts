@@ -9,7 +9,6 @@
 // install skills from it in the chat's session (see SkillList).
 import path from 'node:path';
 import { app } from 'electron';
-import type { Project } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { Desktop } from '../../lib/desktop.main.ts';
 import type { ClaudeMcp } from './lib/claude-mcp/claudeMcp.main.ts';
@@ -44,17 +43,6 @@ Bridge.handle('skills:load-system-skills', () => Skills.system());
 // claude starts there, or, for a chat with no project, where the app started, as claude then
 // does (see TabClaude in claude-input's lib/tab-claude-manager/tab-claude/tabClaude.main.ts).
 Bridge.handle('skills:for-session', (_event, onHost, folder) => Skills.forSession(isFolder(folder) ? folder : process.cwd(), onHost === true));
-
-// The skills in each project the page sends, its own projects. Those whose folder or ID isn't
-// as a project's are left out, as they came from the page.
-Bridge.handle('skills:load-project-skills', async (_event, projects) => {
-  if (!Array.isArray(projects)) return [];
-  const valid = projects.filter(
-    (project: Project) =>
-      Number.isSafeInteger(project?.id) && typeof project.name === 'string' && typeof project.path === 'string' && (project.hostId === undefined || Number.isSafeInteger(project.hostId)),
-  );
-  return Skills.inProjects(valid);
-});
 
 Bridge.handle('skills:save', (_event, paths) => {
   if (Array.isArray(paths)) Skills.saveList(paths);

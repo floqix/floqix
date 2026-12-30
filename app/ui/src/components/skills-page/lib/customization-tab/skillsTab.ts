@@ -1,8 +1,8 @@
 import { CustomizationTab } from './customizationTab';
 
-// Skills, the tab the page opens on.
+// Skills, the skills you've added, and the tab the page opens on.
 export class SkillsTab extends CustomizationTab {
   readonly value = 'skills';
-  readonly line = "Skills you've found on your local machine, and those in your projects' own .claude/skills.";
+  readonly line = "Skills you've added from your local machine.";
   readonly searchLabel = 'Search skills';
 }

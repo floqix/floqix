@@ -1,7 +1,8 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the MCP servers of the claude that's installed. It's asked for them in your
 // home folder, as Claude Code's own settings and your claude.ai account say them there,
-// rather than in any project's, whose .mcp.json would add its own.
+// rather than in any project's, whose .mcp.json would add its own. Those set for your home
+// folder, rather than for every folder, are left out of its answer (see McpServers).
 import os from 'node:os';
 import type { McpServer } from '../../../../../lib/bridge.ts';
 import { ChildProcessClaudeCli } from '../../../../../lib/claude-cli/childProcessClaudeCli.main.ts';

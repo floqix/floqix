@@ -814,21 +814,6 @@ test('rejects a session’s folder that isn’t an absolute path', async (t) => 
   assert.ok(rejected(response, /folder has to be an absolute path/), JSON.stringify(response));
 });
 
-test('lists the skills in a project’s .claude/skills', async (t) => {
-  // Given
-  const app = await greeted(t);
-  const folder = Testing.tempFolder();
-  const skill = path.join(folder, '.claude', 'skills', 'write-tests');
-  fs.mkdirSync(skill, { recursive: true });
-  fs.writeFileSync(path.join(skill, 'SKILL.md'), '# Write tests');
-
-  // When
-  const response = await app.request('projectSkills', { folder });
-
-  // Then
-  assert.deepEqual(response, { id: response.id, result: { skills: [{ folder: skill, text: '# Write tests', files: [] }] } });
-});
-
 test('says how its host is, as the health checks found', async (t) => {
   // Given
   const app = await greetedWithHealth(t, new HostHealth(new MockHealthChecks()));

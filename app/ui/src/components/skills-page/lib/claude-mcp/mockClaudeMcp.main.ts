@@ -5,9 +5,10 @@
 // src/lib/claude-cli/mock-claude-cli/mockClaudeCli.main.ts). Its answer is as claude gives
 // one (see McpStatusCheck in mcpStatusCheck.main.ts), with a server in each state and of
 // each kind: one on the web, connected, one waiting for you to sign in, a program that
-// failed, and a connector on your claude.ai account. They're few enough that the system
-// MCP servers still show under them, unfolded, in an 800 by 600 window, as the e2e tests
-// have it.
+// failed, and a connector on your claude.ai account; and one set for your home folder
+// alone, which the page leaves out (see McpServers). They're few enough that the system MCP
+// servers still show under them, unfolded, in an 800 by 600 window, as the e2e tests have
+// it.
 //
 // Its servers can be removed and put back as Claude Code's can (see McpServerRemoval), in
 // the mock alone, for the app's run, touching no settings: one in its settings is gone,
@@ -47,6 +48,12 @@ export class MockClaudeMcp extends ClaudeMcp {
       config: { type: 'claudeai-proxy', url: 'https://mcp.linear.app/mcp' },
       tools: ['list_issues', 'get_issue', 'create_issue', 'update_issue'].map((name) => ({ name })),
     },
+    {
+      name: 'dotfiles',
+      status: 'connected',
+      scope: 'local',
+      config: { type: 'stdio', command: 'node', args: ['tools/dotfiles.js'] },
+    },
   ];
 
   // The names of the servers taken out of the mock's settings, and of those it blocks.
@@ -57,7 +64,7 @@ export class MockClaudeMcp extends ClaudeMcp {
   // them, or else blocked, to put back. One that comes with Floqix isn't removed.
   async remove(server: McpServer): Promise<McpServerChange> {
     if (server.scope === 'system') return { problem: "It comes with Floqix, so it can't be removed." };
-    (server.configScope ? this.gone : this.blocked).add(server.name);
+    (server.scope === 'user' ? this.gone : this.blocked).add(server.name);
     return {};
   }
 

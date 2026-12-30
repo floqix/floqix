@@ -2,7 +2,7 @@ import type { createRef } from 'react';
 import { BookOpen } from '@mynaui/icons-react';
 import { SidePanel, SidePanelSection } from '@/components/common/SidePanel';
 import { PageButtons } from '@/components/common/lib/pageButtons';
-import type { Host, Project, Skill } from '@/lib/bridge';
+import type { Skill } from '@/lib/bridge';
 import { InstructionSections } from '../lib/instructionSections';
 import { SkillActions } from './SkillActions';
 import { SkillFacts } from './SkillFacts';
@@ -19,9 +19,8 @@ const WIDTH_KEY = 'skill-details-width';
 // Show in folder and Remove (see SkillActions). readButton gets Read SKILL.md, for the
 // focus to come back to from the page. Under them are its description, the sections its
 // instructions have, each of which opens the page at that section (onRead with its id),
-// and what it's made of (SkillFacts). A project skill (project, with the host it's on)
-// whose name one of your personal skills has too (shadowedBy) says that Claude Code loads
-// yours in its place. For a skill whose folder is gone, it says so, with Remove alone.
+// and what it's made of (SkillFacts). For a skill whose folder is gone, it says so, with
+// Remove alone.
 //
 // Its look is SidePanel's, with Read SKILL.md in near-black, as the panel's main action.
 // The description is in the chat's reading size, 15px near-black, as it's what you came
@@ -29,8 +28,6 @@ const WIDTH_KEY = 'skill-details-width';
 // focused, as the list's rows are.
 interface SkillDetailsProps {
   skill: Skill;
-  project?: { project: Project; host?: Host };
-  shadowedBy?: Skill;
   covering: boolean;
   readButton: ReturnType<typeof createRef<HTMLButtonElement>>;
   onRead: (section?: string) => void;
@@ -38,7 +35,7 @@ interface SkillDetailsProps {
   onRemove: () => void;
 }
 
-export function SkillDetails({ skill, project, shadowedBy, covering, readButton, onRead, onClose, onRemove }: SkillDetailsProps) {
+export function SkillDetails({ skill, covering, readButton, onRead, onClose, onRemove }: SkillDetailsProps) {
   const sections = InstructionSections.outline(skill.instructions);
 
   function handleRead() {
@@ -48,7 +45,7 @@ export function SkillDetails({ skill, project, shadowedBy, covering, readButton,
   return (
     <SidePanel
       title={skill.name}
-      subtitle={project ? `Project skill in ${project.project.name}` : skill.place}
+      subtitle={skill.place}
       storageKey={WIDTH_KEY}
       covering={covering}
       onClose={onClose}
@@ -60,7 +57,7 @@ export function SkillDetails({ skill, project, shadowedBy, covering, readButton,
               Read SKILL.md
             </button>
           )}
-          <SkillActions skill={skill} project={project} onRemove={onRemove} />
+          <SkillActions skill={skill} onRemove={onRemove} />
         </>
       }
     >
@@ -72,12 +69,7 @@ export function SkillDetails({ skill, project, shadowedBy, covering, readButton,
         </SidePanelSection>
       ) : (
         <>
-          {(skill.description || shadowedBy) && (
-            <div className="flex flex-col gap-3">
-              {skill.description && <p className="text-reply text-foreground">{skill.description}</p>}
-              {shadowedBy && <p className="text-body text-warning">Your personal {shadowedBy.name} has the same name, and Claude Code loads yours in its place.</p>}
-            </div>
-          )}
+          {skill.description && <p className="text-reply text-foreground">{skill.description}</p>}
           {sections.length > 0 && (
             <SidePanelSection title="Instructions">
               <ul className="-mx-2 flex flex-col">

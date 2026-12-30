@@ -26,7 +26,6 @@ test('a server claude starts shows its command, an argument with a space in quot
       status: 'connected',
       scope: 'user',
       place: 'User scope',
-      configScope: 'user',
       transport: 'stdio',
       runs: 'node "my tools/notes.js" --fast',
       tools: [{ name: 'read_note' }, { name: 'write_note' }],
@@ -116,13 +115,12 @@ test("where a server comes from is Claude Code's when the page doesn't know its 
   assert.deepEqual({ scope: server?.scope, place: server?.place }, { scope: 'other', place: 'Claude Code' });
 });
 
-test("each server in Claude Code's settings says which of them it's in, and a connector says none", () => {
+test("a server set for one folder is left out, in your settings for that folder or in the folder's .mcp.json", () => {
   // Given
   const report = [
-    { name: 'a-everywhere', status: 'connected', scope: 'user', config: { type: 'stdio', command: 'a' } },
-    { name: 'b-here', status: 'connected', scope: 'local', config: { type: 'stdio', command: 'b' } },
-    { name: 'c-shared', status: 'connected', scope: 'project', config: { type: 'stdio', command: 'c' } },
-    { name: 'claude.ai Linear', status: 'connected', scope: 'claudeai', config: { type: 'claudeai-proxy', url: 'https://mcp.linear.app/mcp' } },
+    { name: 'everywhere', status: 'connected', scope: 'user', config: { type: 'stdio', command: 'a' } },
+    { name: 'yours-in-one-folder', status: 'connected', scope: 'local', config: { type: 'stdio', command: 'b' } },
+    { name: 'the-folders-own', status: 'connected', scope: 'project', config: { type: 'stdio', command: 'c' } },
   ];
 
   // When
@@ -130,8 +128,8 @@ test("each server in Claude Code's settings says which of them it's in, and a co
 
   // Then
   assert.deepEqual(
-    servers.map((server) => server.configScope),
-    ['user', 'local', 'project', undefined],
+    servers.map((server) => server.name),
+    ['everywhere'],
   );
 });
 

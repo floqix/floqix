@@ -5,10 +5,10 @@
 // loaded when it couldn't, and what it gives Claude, A to Z by name; or, when claude
 // couldn't say, why not.
 //
-// claude lists the plugins that each project's own settings install too, whichever folder
-// it's asked in, as disabled where they aren't. Those are left out: only the sessions in
-// that project have them, and claude would change them for the folder it's asked in, not
-// for the project.
+// claude lists the plugins installed for a single folder too, whichever folder it's asked
+// in, as disabled everywhere else. As the user asked, those are left out: only the sessions
+// in that folder have them, and claude would change a project's for the folder it's asked
+// in, not for the project.
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin, PluginCheck, PluginContents } from '../../../../lib/bridge.ts';
@@ -31,7 +31,6 @@ export class InstalledPlugins {
   private static readonly SCOPES = new Map([
     ['user', 'user'],
     ['project', 'project'],
-    ['local', 'local'],
     ['managed', 'managed'],
     ['enterprise', 'managed'],
   ]);
@@ -41,10 +40,11 @@ export class InstalledPlugins {
   private static readonly BUILT_IN_PLACE = 'Built into Claude Code';
   private static readonly MANAGED_PLACE = 'Managed by your organization';
 
-  // What claude plugin list --json came to (outcome) in folder, for the page: the plugins,
-  // or why claude couldn't say, in a sentence. What each gives Claude comes from
+  // What claude plugin list --json came to (outcome), for the page: the plugins, or why
+  // claude couldn't say, in a sentence. configFolder is Claude Code's own folder, which holds
+  // your settings (see ClaudeConfigFolder), and what each plugin gives Claude comes from
   // contentsOf.
-  static checked(outcome: ClaudeCommandOutcome, folder: string, contentsOf: ContentsOf): PluginCheck {
+  static checked(outcome: ClaudeCommandOutcome, configFolder: string, contentsOf: ContentsOf): PluginCheck {
     if (outcome.late) return { problem: "Claude Code didn't say which plugins it has in time." };
     if (outcome.error?.code === 'ENOENT') return { problem: "Claude Code isn't installed, so Floqix can't ask it for its plugins." };
     if (outcome.error) return { problem: `Claude Code couldn't start: ${outcome.error.message}` };
@@ -52,26 +52,26 @@ export class InstalledPlugins {
     if (outcome.code !== 0) return { problem: `Claude Code couldn't say which plugins it has${said ? `: ${said}` : `, and exited with code ${String(outcome.code)}.`}` };
     const list = InstalledPlugins.json(outcome.stdout);
     if (!Array.isArray(list)) return { problem: "Claude Code's list of its plugins didn't make sense to Floqix." };
-    return { plugins: InstalledPlugins.fromList(list, folder, contentsOf) };
+    return { plugins: InstalledPlugins.fromList(list, configFolder, contentsOf) };
   }
 
-  // The plugins claude listed (list) in folder, each as the page lists it, A to Z by name.
-  // One with no ID is left out, and so is one installed for another folder alone.
-  static fromList(list: unknown[], folder: string, contentsOf: ContentsOf): Plugin[] {
+  // The plugins claude listed (list), each as the page lists it, A to Z by name. One with no
+  // ID is left out, and so is one installed for a single folder (see isForEveryFolder).
+  static fromList(list: unknown[], configFolder: string, contentsOf: ContentsOf): Plugin[] {
     return list
-      .map((each) => InstalledPlugins.pluginOf(each, folder, contentsOf))
+      .map((each) => InstalledPlugins.pluginOf(each, configFolder, contentsOf))
       .filter((plugin) => plugin !== undefined)
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  // A plugin as claude listed it in folder (listed), as the page lists it, or undefined
-  // when it has no ID, or is installed for another folder alone. Its name and what it's for
-  // come from its manifest, or else from what Claude Code says of one built in.
-  private static pluginOf(listed: unknown, folder: string, contentsOf: ContentsOf) {
+  // A plugin as claude listed it (listed), as the page lists it, or undefined when it has no
+  // ID, or is installed for a single folder. Its name and what it's for come from its
+  // manifest, or else from what Claude Code says of one built in.
+  private static pluginOf(listed: unknown, configFolder: string, contentsOf: ContentsOf) {
     if (typeof listed !== 'object' || listed === null) return undefined;
     // What claude listed of the plugin: each field is checked below before use.
     const entry = listed as ClaudePluginEntry;
-    if (typeof entry.id !== 'string' || !entry.id || !InstalledPlugins.isInstalledFor(entry, folder)) return undefined;
+    if (typeof entry.id !== 'string' || !entry.id || !InstalledPlugins.isForEveryFolder(entry, configFolder)) return undefined;
     const at = entry.id.lastIndexOf('@');
     const bareName = at > 0 ? entry.id.slice(0, at) : entry.id;
     const marketplace = at > 0 ? entry.id.slice(at + 1) : '';
@@ -99,14 +99,20 @@ export class InstalledPlugins {
     };
   }
 
-  // Whether the sessions in folder have the plugin claude listed (entry): one installed for
-  // every folder, which names none, or for folder alone. claude names a folder with every
-  // link in its path resolved, whichever way it was reached.
-  private static isInstalledFor(entry: ClaudePluginEntry, folder: string) {
-    const only = InstalledPlugins.text(entry.projectPath);
-    if (only === undefined) return true;
-    const real = fs.existsSync(folder) ? fs.realpathSync(folder) : folder;
-    return [folder, real].some((each) => path.relative(each, only) === '');
+  // Whether the plugin claude listed (entry) is installed for every folder: one that names no
+  // folder, or one of the project in your home folder, whose .claude is Claude Code's own
+  // folder (configFolder), so its settings are your own, which hold in every folder. One
+  // installed for your home folder alone (local) isn't in them.
+  private static isForEveryFolder(entry: ClaudePluginEntry, configFolder: string) {
+    const folder = InstalledPlugins.text(entry.projectPath);
+    if (folder === undefined) return true;
+    const projectConfig = InstalledPlugins.resolved(path.join(folder, '.claude'));
+    return entry.scope === 'project' && path.relative(InstalledPlugins.resolved(configFolder), projectConfig) === '';
+  }
+
+  // The path file with every link in it resolved, or as it is when nothing is there.
+  private static resolved(file: string) {
+    return fs.existsSync(file) ? fs.realpathSync(file) : file;
   }
 
   // What the page calls where a plugin comes from: Claude Code itself, for one built in;
