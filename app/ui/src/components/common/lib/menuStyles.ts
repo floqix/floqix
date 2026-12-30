@@ -51,6 +51,7 @@ export class MenuStyles {
   // it that says why.
   static readonly ROW_UNAVAILABLE = 'text-passive [&_svg]:text-passive';
 
-  // The hairline between groups of rows, at 8% black, out to the panel's edges.
-  static readonly SEPARATOR = '-mx-1 my-1 h-px bg-border';
+  // The hairline between groups of rows, at 8% black, out to the panel's edges. A menu too tall
+  // for the window, which scrolls, keeps it.
+  static readonly SEPARATOR = '-mx-1 my-1 h-px shrink-0 bg-border';
 }
