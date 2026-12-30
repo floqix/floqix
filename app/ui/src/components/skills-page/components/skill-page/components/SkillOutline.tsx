@@ -1,8 +1,7 @@
 import type { InstructionSection } from '@/components/skills-page/lib/InstructionSection';
 
 // The ## headings of a skill's instructions (sections), under "On this page", each a
-// button that scrolls the page to its section (onPick, with its id), as GitHub outlines
-// a Markdown file.
+// button that scrolls the page to its section (onPick, with its id).
 //
 // Its look: the heading in 12px medium grey, and the sections in 12px grey, darkening as
 // you point at one, each truncated to its line, filled while pointed at or focused.

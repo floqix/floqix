@@ -41,7 +41,7 @@ Where Floqix stands in search, and what's left to do. Newest check first. Update
 
 - Not in `hesreallyhim/awesome-claude-code`. Its submissions were paused the same day, so it waits in "Later" in submissions.md.
 - Pull requests opened the same day on five other lists (see submissions.md).
-- Not named in the December 2026 roundups of Claude Code GUIs (see "The field Floqix is in" in sources.md).
+- Not named in the December 2026 roundups of Claude Code GUIs (those listed under "Open now" in submissions.md).
 - Assistant panel: not run yet.
 
 ### To do, in order

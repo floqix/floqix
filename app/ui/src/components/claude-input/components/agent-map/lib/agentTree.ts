@@ -1,7 +1,6 @@
 // The chat's subagents as its map draws them (see AgentMap): each under the subagent that
-// started it, in the order the Claude Code extension for VS Code puts them in, as the
-// user asked. The types come by their path rather than through @/, so the tests beside
-// this file, which Node runs, can check them too.
+// started it, those at work first. The types come by their path rather than through @/,
+// so the tests beside this file, which Node runs, can check them too.
 import type { Subagent } from '../../../lib/interfaces/Subagent.ts';
 import type { AgentNode } from './interfaces/AgentNode.ts';
 
@@ -26,10 +25,10 @@ export class AgentTree {
     return subagent.state.pick({ working: 0, failed: 1, finished: 2, stopped: 2 });
   }
 
-  // The extension's order: those at work first, the first started first, and then those
-  // that failed, and then the rest, in each the last to end first, and after them those
-  // whose end isn't known, the last started first. Subagents saved before the app kept
-  // their times stay in the order they started.
+  // The map's order: those at work first, the first started first, and then those that
+  // failed, and then the rest, in each the last to end first, and after them those whose
+  // end isn't known, the last started first. Subagents saved before the app kept their
+  // times stay in the order they started.
   private static compare(a: Subagent, b: Subagent) {
     const byGroup = AgentTree.group(a) - AgentTree.group(b);
     if (byGroup !== 0) return byGroup;

@@ -78,12 +78,11 @@ export class Attachments {
   }
 
   // What a message says to claude: the prompt and the files attached to it (the copies'
-  // paths; see stage). Images go inside the message, as the Claude Code extension for VS
-  // Code sends them, ahead of the text, where Claude reads them best, up to
-  // IMAGES_IN_MESSAGE_BYTES in all, so Claude sees them without opening them. The text
-  // gives their paths as well, so Claude can still use the files, and lists the other files
-  // for it to read (see withAttachments). Resolves with the text alone when no image goes
-  // inside, or else with the message's blocks: the images, then the text.
+  // paths; see stage). Images go inside the message, ahead of the text, where Claude reads
+  // them best, up to IMAGES_IN_MESSAGE_BYTES in all, so Claude sees them without opening
+  // them. The text gives their paths as well, so Claude can still use the files, and lists
+  // the other files for it to read (see withAttachments). Resolves with the text alone when
+  // no image goes inside, or else with the message's blocks: the images, then the text.
   static async messageContent(prompt: string, copies: string[]) {
     const { images, shown, others } = await Attachments.imagesAndOthers(copies);
     const text = Attachments.withAttachments(prompt, others, shown);

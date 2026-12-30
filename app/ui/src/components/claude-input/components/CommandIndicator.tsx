@@ -1,9 +1,8 @@
 import type { BackgroundCommand } from '@/lib/bridge';
 
-// The square's colour for each state, as a subagent's dot is coloured (see AgentDot): the
-// Claude Code extension for VS Code's busy green while it runs, the red once it failed,
-// and the quiet grey once it finished or was stopped, as for a state a newer claude has that
-// isn't here (QUIET).
+// The square's colour for each state, as a subagent's dot is coloured (see AgentDot):
+// green while it runs, the red once it failed, and the quiet grey once it finished or was
+// stopped, as for a state a newer claude has that isn't here (QUIET).
 const COLOURS = new Map([
   ['running', 'bg-agents-working'],
   ['failed', 'bg-destructive'],

@@ -1,6 +1,5 @@
 // An option's preview as Claude writes it, in Markdown: ASCII art, or a fenced block of
-// code, which the question card shows as plain text in a box in mono, as Claude Code
-// shows one in a terminal.
+// code, which the question card shows as plain text in a box in mono.
 export class OptionPreview {
   // A preview that is one fenced block of code, and the code inside the fence.
   private static readonly FENCED = /^```[^\n]*\n([\s\S]*?)\n?```$/;

@@ -59,12 +59,11 @@ const QUIET_BUTTON =
 // 60ms and 70ms. Under reduced motion the panel doesn't animate.
 //
 // With back, it's a dialog over another that goes back to it, such as a subagent's card
-// over the chat's map of its subagents (see AgentMap): an arrow before the title, as the
-// Claude Code extension for VS Code draws its cards, goes back through
-// onOpenChange(false), as Escape and a click outside do. As the user asked, every dialog
-// keeps its ✕ all the same, which there closes both it and the dialog under it, through
-// onCloseBoth. With closeDisabled, such as while what it asked for is under way, the ✕
-// and the arrow are disabled.
+// over the chat's map of its subagents (see AgentMap): an arrow before the title goes back
+// through onOpenChange(false), as Escape and a click outside do. As the user asked, every
+// dialog keeps its ✕ all the same, which there closes both it and the dialog under it,
+// through onCloseBoth. With closeDisabled, such as while what it asked for is under way,
+// the ✕ and the arrow are disabled.
 //
 // focusOnOpen is the element to focus when it opens, such as the button it's for; by
 // default its first field or button. With none, or when the button that had focus goes,

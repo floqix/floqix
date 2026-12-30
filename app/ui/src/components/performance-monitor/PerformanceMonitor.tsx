@@ -32,9 +32,9 @@ import { TablePlace } from './lib/table-place/tablePlace';
 // two seconds while it's open (see MonitorReadings), what the page measures of itself (see
 // src/services/page-performance/pagePerformance.ts) and what the main process measures
 // (see PerformanceMonitor.main.ts), and shows them in sections, under three tabs across
-// its top, as a task manager has them, each over one stretch of time. A tab's name has an
-// indicator after it while a figure it leads with is worth a look (see MonitorTones). A
-// fourth has the events of the event bus. It opens on the first:
+// its top, each over one stretch of time. A tab's name has an indicator after it while a
+// figure it leads with is worth a look (see MonitorTones). A fourth has the events of the
+// event bus. It opens on the first:
 // - Responsiveness, what you felt since the page loaded or you cleared it:
 //   - Typing: how long your keys took to show, and what the time went on.
 //   - Long animation frames: the frames that kept the page from responding to you, and

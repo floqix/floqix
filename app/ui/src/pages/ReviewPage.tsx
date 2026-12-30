@@ -14,18 +14,18 @@ const REVIEWS = Object.fromEntries(
   ]),
 );
 
-// A design review: a question about how part of the app should look or behave, what
-// other products do about it, and the options, each with a demo to try, laid out for
-// the user to pick one. The page draws the review named name, its main file's name, in
-// place of the app's usual page in the file that npm run build-review makes of it, which
-// the user opens as a preview (see scripts/build-review.ts), and when the app is started
-// with --review=<name> (see main.ts), without reading or saving any sessions. A name no
-// review has says so.
+// A design review: a question about how part of the app should look or behave, what the
+// research into it found, and the options, each with a demo to try, laid out for the user
+// to pick one. The page draws the review named name, its main file's name, in place of
+// the app's usual page in the file that npm run build-review makes of it, which the user
+// opens as a preview (see scripts/build-review.ts), and when the app is started with
+// --review=<name> (see main.ts), without reading or saving any sessions. A name no review
+// has says so.
 //
 // review is { title, intro, research, options, recommendation }:
-// - research: what other products do, each { name, what, url }
+// - research: what the research found, each { name, what, url }, name being its source's
 // - options: each { letter, name, summary, Demo, pros, cons, basis }, Demo being a
-//   component that draws the option working, and basis the products it follows
+//   component that draws the option working, and basis the findings it rests on
 // - recommendation: which option, and why, in a sentence or two
 // - wide: whether each option takes the page's whole width, one under another, for a
 //   demo that needs the room, such as a page of the app; otherwise they sit side by
@@ -66,7 +66,7 @@ export function ReviewPage({ name }: ReviewPageProps) {
       </header>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-subtitle">What other products do</h2>
+        <h2 className="text-subtitle">What the research found</h2>
         <ul className="flex flex-col gap-2">
           {review.research.map((item) => (
             <li key={item.name} className="flex gap-2">
@@ -120,7 +120,7 @@ export function ReviewPage({ name }: ReviewPageProps) {
                   </ul>
                 </div>
               </div>
-              {option.basis && <p className="text-small text-muted-foreground">As in: {option.basis}</p>}
+              {option.basis && <p className="text-small text-muted-foreground">Based on: {option.basis}</p>}
             </article>
           ))}
         </div>
