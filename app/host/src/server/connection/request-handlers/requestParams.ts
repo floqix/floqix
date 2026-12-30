@@ -1,6 +1,7 @@
 // The params of a request, each checked to be what it should as it's read, as anything can
 // come in on a connection. An invalid one is rejected, saying why.
 import path from 'node:path';
+import { FolderPaths } from '../../../folderPaths.ts';
 import type { FileTexts } from '../../../interfaces/FileTexts.ts';
 import type { JsonObject } from '../../../interfaces/JsonObject.ts';
 import { Protocol } from '../../../protocol.ts';
@@ -67,19 +68,20 @@ export class RequestParams {
     const value = this.params[name];
     if (value === undefined) return undefined;
     if (!RequestParams.isTexts(value)) throw new Refusal(`${name} has to be an object of strings.`);
-    const outside = Object.keys(value).find((file) => !RequestParams.isInFolder(file));
+    const outside = Object.keys(value).find((file) => !FolderPaths.isFile(file));
     if (outside !== undefined) throw new Refusal(`${name} can't have a file at ${JSON.stringify(outside)}.`);
     return value;
   }
 
-  // Whether file is the path of a file in a folder, with a slash between its parts whatever
-  // the system, and doesn't lead out of it.
-  private static isInFolder(file: string) {
-    return !/[\\\0]/.test(file) && file.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
-  }
-
   private static isTexts(value: unknown): value is FileTexts {
     return typeof value === 'object' && value !== null && !Array.isArray(value) && Object.values(value).every((each) => typeof each === 'string');
+  }
+
+  // The param called name, as an object.
+  object(name: string): JsonObject {
+    const value = this.params[name];
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Refusal(`${name} has to be an object.`);
+    return { ...value };
   }
 
   // The params of each object in the array called name.

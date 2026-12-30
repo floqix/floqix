@@ -9,8 +9,10 @@ import type { ConnectionOptions } from '../ConnectionOptions.ts';
 import { AttachRequestHandler } from './attach/attachRequestHandler.ts';
 import { BusEventsRequestHandler } from './bus-events/busEventsRequestHandler.ts';
 import { CheckFolderRequestHandler } from './check-folder/checkFolderRequestHandler.ts';
+import { CopyToFloqixFolderRequestHandler } from './copy-to-floqix-folder/copyToFloqixFolderRequestHandler.ts';
 import { DetachRequestHandler } from './detach/detachRequestHandler.ts';
 import { EndRequestHandler } from './end/endRequestHandler.ts';
+import { FloqixFolderRequestHandler } from './floqix-folder/floqixFolderRequestHandler.ts';
 import { ForgetRequestHandler } from './forget/forgetRequestHandler.ts';
 import { Handshake } from './handshake.ts';
 import { HealthRequestHandler } from './health/healthRequestHandler.ts';
@@ -62,6 +64,8 @@ export class RequestHandlers {
       new MakeWorktreeRequestHandler(),
       new RemoveWorktreeRequestHandler(),
       new ProjectSkillsRequestHandler(),
+      new FloqixFolderRequestHandler(),
+      new CopyToFloqixFolderRequestHandler(),
       new HealthRequestHandler(listener, health),
       new BusEventsRequestHandler(busEvents),
       new UpdateRequestHandler(update),

@@ -829,6 +829,45 @@ test('lists the skills in a project’s .claude/skills', async (t) => {
   assert.deepEqual(response, { id: response.id, result: { skills: [{ folder: skill, text: '# Write tests', files: [] }] } });
 });
 
+test('makes a project’s .floqix folder, and lists what it has copies of', async (t) => {
+  // Given
+  const app = await greeted(t);
+  const folder = Testing.tempFolder();
+
+  // When
+  const response = await app.request('floqixFolder', { folder });
+
+  // Then
+  const expected = { response: { id: response.id, result: { skills: [], plugins: [], mcpServers: [] } }, made: ['.gitignore', 'CLAUDE.md'] };
+  assert.deepEqual({ response, made: fs.readdirSync(path.join(folder, '.floqix')).sort() }, expected);
+});
+
+test('writes copies of a skill, a plugin and an MCP server in a project’s .floqix folder', async (t) => {
+  // Given
+  const app = await greeted(t);
+  const folder = Testing.tempFolder();
+  const files = [{ path: 'SKILL.md', data: Buffer.from('# Deploy').toString('base64'), executable: false }];
+  const copies = { skills: [{ name: 'deploy', files }], plugins: [{ name: 'review@acme', files }], mcpServers: [{ name: 'notes', config: { command: 'notes', args: ['--stdio'] } }] };
+
+  // When
+  await app.request('copyToFloqixFolder', { folder, ...copies });
+
+  // Then
+  const written = ['skills/deploy/SKILL.md', 'plugins/review@acme/SKILL.md', '.mcp.json'].map((file) => fs.readFileSync(path.join(folder, '.floqix', file), 'utf8'));
+  assert.deepEqual(written, ['# Deploy', '# Deploy', `${JSON.stringify({ mcpServers: { notes: { command: 'notes', args: ['--stdio'] } } }, null, 2)}\n`]);
+});
+
+test('says why it couldn’t make a project’s .floqix folder', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.request('floqixFolder', { folder: path.join(Testing.tempFolder(), 'gone') });
+
+  // Then
+  assert.ok(rejected(response, /There's no folder at/), JSON.stringify(response));
+});
+
 test('says how its host is, as the health checks found', async (t) => {
   // Given
   const app = await greetedWithHealth(t, new HostHealth(new MockHealthChecks()));

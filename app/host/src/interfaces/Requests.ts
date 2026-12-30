@@ -2,8 +2,11 @@ import type { Empty } from './Empty.ts';
 import type { FileTexts } from './FileTexts.ts';
 import type { BusEventList } from './BusEventList.ts';
 import type { ClaudeProgram } from './ClaudeProgram.ts';
+import type { FloqixFolderContents } from './FloqixFolderContents.ts';
+import type { FolderCopy } from './FolderCopy.ts';
 import type { HealthReport } from './HealthReport.ts';
 import type { MadeWorktree } from './MadeWorktree.ts';
+import type { McpServerCopy } from './McpServerCopy.ts';
 import type { PageResponse } from './PageResponse.ts';
 import type { PreviewPage } from './PreviewPage.ts';
 import type { ProcessInfo } from './ProcessInfo.ts';
@@ -95,6 +98,15 @@ export interface Requests {
   // as a method it doesn't have, so Protocol.VERSION didn't change for it, and the app then
   // lists none of the project's skills.
   projectSkills: { params: { folder: string }; result: { skills: ProjectSkill[] } };
+  // Makes the .floqix folder of the project in folder, an absolute path, unless it's there
+  // already, and answers with what it has copies of (see FloqixFolder). A server from before
+  // that rejects it as a method it doesn't have, so Protocol.VERSION didn't change for it, and
+  // the app then leaves the project without one.
+  floqixFolder: { params: { folder: string }; result: FloqixFolderContents };
+  // Writes copies of skills, plugins and MCP servers in the .floqix folder of the project in
+  // folder, an absolute path, each in place of the one there by its name. Answers once they're
+  // written. A server that has floqixFolder has this too.
+  copyToFloqixFolder: { params: { folder: string; skills: FolderCopy[]; plugins: FolderCopy[]; mcpServers: McpServerCopy[] }; result: Empty };
   // How the host is, as its health checks last found (see HostHealth), without a report while
   // they haven't found anything yet. The checks run over and over from the first time the
   // connection asks until it closes. With now, they run before this is answered, as something
