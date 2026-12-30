@@ -6,7 +6,8 @@
 // removing one and putting one back (see ClaudeMcp); and, for its Plugins tab, the plugins
 // installed in Claude Code, with enabling, disabling and uninstalling one (see
 // ClaudePlugins). The + menu under a chat's text box asks for the list of skills too, to
-// install skills from it in the chat's session (see SkillList).
+// install skills from it in the chat's session (see SkillList). The skills you add, and your
+// MCP servers and plugins, are copied to each of your projects too (see FloqixFolders).
 import path from 'node:path';
 import { app } from 'electron';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
@@ -17,6 +18,7 @@ import { RealClaudeMcp } from './lib/claude-mcp/real-claude-mcp/realClaudeMcp.ma
 import type { ClaudePlugins } from './lib/claude-plugins/claudePlugins.main.ts';
 import { MockClaudePlugins } from './lib/claude-plugins/mockClaudePlugins.main.ts';
 import { RealClaudePlugins } from './lib/claude-plugins/realClaudePlugins.main.ts';
+import { FloqixFolders } from './lib/floqix-folders/floqixFolders.main.ts';
 import { Skills } from './lib/skills/skills.main.ts';
 import { SystemMcpServers } from './lib/systemMcpServers.main.ts';
 
@@ -29,6 +31,9 @@ import { SystemMcpServers } from './lib/systemMcpServers.main.ts';
 const MOCK_CLAUDE = app.commandLine.hasSwitch('mock-claude');
 const CLAUDE_MCP: ClaudeMcp = MOCK_CLAUDE ? new MockClaudeMcp() : new RealClaudeMcp();
 const CLAUDE_PLUGINS: ClaudePlugins = MOCK_CLAUDE ? new MockClaudePlugins() : new RealClaudePlugins();
+
+// Each project's .floqix folder, from the moment the page reads its projects.
+const FLOQIX_FOLDERS = new FloqixFolders(CLAUDE_PLUGINS, CLAUDE_MCP);
 
 // Whether something the page sent is a folder's absolute path.
 function isFolder(value: unknown): value is string {
@@ -44,8 +49,9 @@ Bridge.handle('skills:load-system-skills', () => Skills.system());
 // does (see TabClaude in claude-input's lib/tab-claude-manager/tab-claude/tabClaude.main.ts).
 Bridge.handle('skills:for-session', (_event, onHost, folder) => Skills.forSession(isFolder(folder) ? folder : process.cwd(), onHost === true));
 
+// Keeps the list as the page has it now, and copies the skills just added to each project.
 Bridge.handle('skills:save', (_event, paths) => {
-  if (Array.isArray(paths)) Skills.saveList(paths);
+  if (Array.isArray(paths)) FLOQIX_FOLDERS.copySkills(Skills.saveList(paths));
 });
 
 // Opens the system's folder picker over the window that asked, and resolves with the
@@ -83,8 +89,12 @@ Bridge.handle('skills:put-back-mcp-server', async (_event, name) => {
 });
 
 // Asks claude which plugins are installed in Claude Code, and whether each is enabled, as
-// the page opens (see ClaudePlugins).
-Bridge.handle('skills:check-plugins', () => CLAUDE_PLUGINS.check());
+// the page opens (see ClaudePlugins). A plugin or an MCP server that's new since is copied to
+// each project then.
+Bridge.handle('skills:check-plugins', () => {
+  void FLOQIX_FOLDERS.copyMissing();
+  return CLAUDE_PLUGINS.check();
+});
 
 // Has Claude Code load the plugin the page sends from now on, or no longer (enabled). It's
 // one the page was given; its ID is still checked, as it goes to claude.

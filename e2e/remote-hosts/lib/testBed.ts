@@ -1,6 +1,7 @@
 import type { TestContext } from 'node:test';
 import type { App } from '../../lib/app/app.ts';
 import { AppFolders } from '../../lib/app-folders/appFolders.ts';
+import type { FilesByPath } from '../../lib/interfaces/FilesByPath.ts';
 import { Browser } from './browser.ts';
 import { Chat } from './chat.ts';
 import { HostServerVersions } from './hostServerVersions.ts';
@@ -56,6 +57,19 @@ export class TestBed {
     this.hosts.push(host);
     await host.start();
     return host;
+  }
+
+  // Puts a skill named name in your list on the Skills page, before the app starts, as Add skills
+  // does: a folder on the local machine that holds files, each by its path there.
+  addSkill(name: string, files: FilesByPath) {
+    for (const [file, text] of Object.entries(files)) this.folders.write(['skills', name, ...file.split('/')], text);
+    this.folders.write(['data', 'skills.json'], JSON.stringify({ skills: [this.folders.folder('skills', name)] }));
+  }
+
+  // Adds an MCP server named name to Claude Code on the local machine, before the app starts, for
+  // all your projects, as claude mcp add --scope user does.
+  addMcpServer(name: string, config: object) {
+    this.folders.write(['home', '.claude.json'], JSON.stringify({ mcpServers: { [name]: config } }));
   }
 
   // Starts the app, as a user does the first time.

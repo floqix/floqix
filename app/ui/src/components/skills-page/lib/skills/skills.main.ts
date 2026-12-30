@@ -20,9 +20,10 @@ export class Skills {
     return Promise.all(SavedSkills.folders().map((folder) => SkillFolders.readSkill(folder)));
   }
 
-  // Keeps the skills in folders, as the page sent them, as your list.
+  // Keeps the skills in folders, as the page sent them, as your list, and gives the folders of
+  // those you've just added to it.
   static saveList(folders: unknown[]) {
-    SavedSkills.save(folders);
+    return SavedSkills.save(folders);
   }
 
   // The skills in your list whose folders are still there, for a chat whose session works in

@@ -33,7 +33,7 @@ function listed(list: unknown) {
   return { stdout: JSON.stringify(list), said: '', code: 0 };
 }
 
-test("a plugin from a marketplace takes its name, what it's for and its author from its manifest", (t) => {
+test("a plugin from a marketplace takes its name, what it's for and its author from its manifest, and has its folder", (t) => {
   // Given
   const folder = pluginFolder(t, { name: 'code-review', description: 'Reviews pull requests', author: { name: 'Anthropic' } });
   const list = [{ id: 'code-review@claude-plugins-official', version: '1.0.1', scope: 'user', enabled: true, installPath: folder }];
@@ -56,6 +56,7 @@ test("a plugin from a marketplace takes its name, what it's for and its author f
         scope: 'user',
         place: 'claude-plugins-official',
         locked: false,
+        folder,
         contents: NOTHING,
       },
     ],

@@ -1,0 +1,24 @@
+// Runs in the main process (see the top of main.ts), and in the tests, as it needs no
+// Electron: an MCP server you've added to Claude Code, copied with all of its config, a token in
+// it too, as Claude couldn't use the copy without it.
+import type { CustomizationCopies } from '../../../../../../../host/src/interfaces/CustomizationCopies.ts';
+import type { FloqixFolderContents } from '../../../../../../../host/src/interfaces/FloqixFolderContents.ts';
+import type { McpServerCopy } from '../../../../../../../host/src/interfaces/McpServerCopy.ts';
+import { Customization } from './customization.main.ts';
+
+export class McpServerCustomization extends Customization {
+  private readonly server: McpServerCopy;
+
+  constructor(server: McpServerCopy) {
+    super(server.name);
+    this.server = server;
+  }
+
+  isIn({ mcpServers }: FloqixFolderContents) {
+    return mcpServers.includes(this.name);
+  }
+
+  async copies(): Promise<CustomizationCopies> {
+    return { skills: [], plugins: [], mcpServers: [this.server] };
+  }
+}

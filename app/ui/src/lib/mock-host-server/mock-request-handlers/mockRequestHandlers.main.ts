@@ -8,6 +8,7 @@ import type { MockHostClaude } from '../mockHostClaude.main.ts';
 import { BusEventsMockRequestHandler } from './bus-events/busEventsMockRequestHandler.main.ts';
 import { CheckFolderMockRequestHandler } from './check-folder/checkFolderMockRequestHandler.main.ts';
 import { EndMockRequestHandler } from './end/endMockRequestHandler.main.ts';
+import { FloqixFolderMockRequestHandler } from './floqix-folder/floqixFolderMockRequestHandler.main.ts';
 import { HealthMockRequestHandler } from './health/healthMockRequestHandler.main.ts';
 import { HelloMockRequestHandler } from './hello/helloMockRequestHandler.main.ts';
 import { InstallMockRequestHandler } from './install/installMockRequestHandler.main.ts';
@@ -47,6 +48,7 @@ export class MockRequestHandlers {
       new PreviewPageMockRequestHandler(host),
       new CheckFolderMockRequestHandler(host),
       new NothingToDoMockRequestHandler(host),
+      new FloqixFolderMockRequestHandler(host),
       new HealthMockRequestHandler(host),
       new ReadTextFileMockRequestHandler(host),
       new BusEventsMockRequestHandler(host),
