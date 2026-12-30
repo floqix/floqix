@@ -237,6 +237,7 @@ Claude loads nothing from the folder by itself. As the app starts a claude in th
 
 - claude 2.1.357 did all three, on Windows and in the container, and passed over a server whose config it couldn't read.
 - Which copies to name is up to the app (see "Copies in each project" in `app/ui/src/components/skills-page/CLAUDE.md`). What the folder has besides them isn't loaded, such as the copy of something the user has since removed, or one that an app on another machine made, and nor is a copy that isn't there.
+- `argsToLoad` doesn't check that the folder is Floqix's own (see above), as asking git takes a moment, and `start` starts claude at once, before a request to end it can come in. So the app has it checked first, with `floqixFolder`, for each claude it starts, and names nothing when that was refused or got no answer in time. Named nothing, the server leaves the folder alone.
 - When the copies can't be loaded, as when the disk is full, claude starts without them, and the server's log says why.
 - Two apps that name different skills for one project take each other's links away, so a session there can lose a skill until its next claude starts.
 

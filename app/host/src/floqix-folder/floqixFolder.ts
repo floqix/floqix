@@ -146,7 +146,12 @@ It holds copies of your skills, plugins and MCP servers.
   // already, as it would list the copy as a second one. claude reads the MCP servers' config from a
   // file, which this writes at mcpConfig, for that claude alone, as the folder's own can have more
   // of them.
+  //
+  // It doesn't check that the folder is Floqix's own, as that takes Git a moment and claude starts at
+  // once. So whoever names copies has to have found that out, with prepare, and to name none
+  // otherwise, which leaves the folder as it is.
   argsToLoad({ skills, plugins, mcpServers }: FloqixFolderContents, mcpConfig: string, env: NodeJS.ProcessEnv) {
+    if (skills.length === 0 && plugins.length === 0 && mcpServers.length === 0) return [];
     this.checkNoLinks();
     const own = new OwnSkills(this.project, env);
     const skillFolders = this.skills.foldersOf(skills.filter((name) => !own.has(name)));

@@ -554,6 +554,19 @@ test('claude finds each skill it is to load, and no other, as the last to start 
   assert.deepEqual(fs.readdirSync(skills).map((name) => [name, fs.readdirSync(path.join(skills, name))]), [['review', ['SKILL.md']]]);
 });
 
+test('a claude that is to load nothing leaves the folder as it is', async () => {
+  // Given
+  const { project, folder } = await filled();
+  const mcpConfig = path.join(Testing.tempFolder(), 'chat.mcp');
+  folder.argsToLoad({ skills: ['deploy'], plugins: [], mcpServers: [] }, mcpConfig, NO_PERSONAL_SKILLS);
+
+  // When
+  folder.argsToLoad({ skills: [], plugins: [], mcpServers: [] }, mcpConfig, NO_PERSONAL_SKILLS);
+
+  // Then
+  assert.deepEqual(fs.readdirSync(path.join(project, '.floqix', '.claude', 'skills')), ['deploy']);
+});
+
 test('a skill that the project has by that name, or the user has as a personal one, is not loaded from its copy', async () => {
   // Given
   const { project, folder } = await filled();
