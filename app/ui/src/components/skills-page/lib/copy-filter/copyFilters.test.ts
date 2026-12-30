@@ -14,7 +14,9 @@ function copiesIn(...states: CopyState[]): ProjectCopy[] {
 
 // What's said of the groups that a copy in state is in.
 function labelsOf(state: CopyState) {
-  return CopyFilters.groupsOf(copiesIn(state)).map(({ filter }) => filter.label);
+  return CopyFilters.groupsOf(copiesIn(state))
+    .filter(({ count }) => count > 0)
+    .map(({ filter }) => filter.label);
 }
 
 test('what a resync would put right, or is putting right, is out of sync', () => {
@@ -39,7 +41,7 @@ test('any other copy is in one group, but for one still being checked, which is 
   assert.deepEqual(labels, [['synced'], ['offline'], ["can't be checked"], ["can't be checked"], []]);
 });
 
-test('the groups come in one order, each with how many are in it, leaving out those with none', () => {
+test('the groups come in one order, each with how many are in it', () => {
   // Given
   const copies = copiesIn(CopyStates.OFFLINE, CopyStates.SYNCED, CopyStates.EDITED, CopyStates.SYNCED);
 
@@ -49,6 +51,6 @@ test('the groups come in one order, each with how many are in it, leaving out th
   // Then
   assert.deepEqual(
     groups.map(({ filter, count }) => `${count} ${filter.label}`),
-    ['1 out of sync', '2 synced', '1 offline'],
+    ['1 out of sync', '2 synced', '1 offline', "0 can't be checked"],
   );
 });

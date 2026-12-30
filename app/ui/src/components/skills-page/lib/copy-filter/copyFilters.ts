@@ -10,8 +10,8 @@ import { UncheckedFilter } from './uncheckedFilter.ts';
 export class CopyFilters {
   private static readonly ALL: CopyFilter[] = [new OutOfSyncFilter(), new SyncedFilter(), new OfflineFilter(), new UncheckedFilter()];
 
-  // The groups that copies are in, each with how many of them are, leaving out those with none.
+  // Every group, with how many of copies are in it.
   static groupsOf(copies: ProjectCopy[]) {
-    return CopyFilters.ALL.map((filter) => ({ filter, count: copies.filter((copy) => filter.matches(copy)).length })).filter(({ count }) => count > 0);
+    return CopyFilters.ALL.map((filter) => ({ filter, count: copies.filter((copy) => filter.matches(copy)).length }));
   }
 }
