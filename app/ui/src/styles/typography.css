@@ -158,9 +158,8 @@
      tabular-nums), and in the steps that set a container or a host up, in
      src/components/host-setup-steps/components/: NumberedStep.tsx (the number on each step,
      semibold, with tabular-nums) and AddressFields.tsx (what the app found of the host, at
-     its address's end), and on the Projects page,
-     src/components/projects-page/components/HostName.tsx (that Claude can't work on a
-     project's host, after its name). */
+     its address's end), and src/components/HostName.tsx (that Claude can't work on a
+     project's host, after its name, on the Projects page). */
   --text-caption: 11px;
   --text-caption--line-height: 16px;
 
@@ -347,9 +346,9 @@
      (a column's name, over the tables of the Tasks and Projects pages, font-medium) and
      src/components/common/path-line/PathLine.tsx (a path on one line, such as a project's
      folder on the Projects page and the file Claude asks to change on the side panel's
-     Changes tab), and on the Projects page, in src/components/projects-page/:
-     ProjectsPage.tsx (what a project is, while there's none), and components/HostName.tsx
-     and LastActive.tsx (a project's host, and how long ago you were last in it, with
+     Changes tab), src/components/projects-page/ProjectsPage.tsx (what a project is, while
+     there's none), and in a table of projects, src/components/HostName.tsx (a project's
+     host) and src/components/common/AgeInWords.tsx (how long ago something was, with
      tabular-nums), and under a task's project, in
      src/components/task-editor/components/project-field/components/: CustomizationsLine.tsx
      (how many skills, MCP servers and plugins the project gives Claude) and, in

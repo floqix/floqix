@@ -6,11 +6,11 @@ import type { Availability } from '@/lib/availability/availability';
 // The statuses of a host that its name comes with: those that keep Claude from working there.
 const PROBLEMS: Availability[] = [Availabilities.CONNECTING, Availabilities.UNHEALTHY, Availabilities.OFFLINE];
 
-// Where a project's sessions run (host, or the local machine without one), in its row on the
-// Projects page: the icon of its kind, as the Hosts page and New project have it, and its name.
-// While Claude can't work on a host (status), a dot and a word after the name say so, for a
-// container and an SSH host alike, in the Hosts page's words, and not what's wrong, which the
-// host's page there says.
+// Where a project's sessions run (host, or the local machine without one), in a table of
+// projects, such as the Projects page's: the icon of its kind, as the Hosts page and New project
+// have it, and its name. While Claude can't work on a host (status), a dot and a word after the
+// name say so, for a container and an SSH host alike, in the Hosts page's words, and not what's
+// wrong, which the host's page there says.
 //
 // Its look: 12px, a host's name in near-black and Local machine in grey, so that the projects on a
 // host stand out, as most are on the local machine; the icon 16px and grey, which a narrow column
