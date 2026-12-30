@@ -1,7 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: what the Skills page has Claude Code do with its MCP servers: say which it has,
-// remove one, and put one back. RealClaudeMcp has the claude that's installed do it, and
+// remove one, and put one back; and those you've added to it, which the app copies to your
+// projects (see FloqixFolders). RealClaudeMcp has the claude that's installed do it, and
 // MockClaudeMcp does it on servers of its own, for --mock-claude and the tests.
+import type { McpServerCopy } from '../../../../../../host/src/interfaces/McpServerCopy.ts';
 import type { McpCheck, McpServer, McpServerChange } from '../../../../lib/bridge.ts';
 import { McpServers } from './mcpServers.main.ts';
 import type { McpStatusAnswer } from './McpStatusAnswer.main.ts';
@@ -26,6 +28,14 @@ export abstract class ClaudeMcp {
     return McpServers.removed(this.blockedNames());
   }
 
+  // The MCP servers you've added to Claude Code for every folder, each with its config as your
+  // settings have it, a token in it too. One that Claude Code blocks is removed, so it's left
+  // out.
+  added() {
+    const blocked = new Set(this.blockedNames());
+    return this.inYourSettings().filter(({ name }) => !blocked.has(name));
+  }
+
   // Removes server from Claude Code, for every session, and resolves with what came of it.
   abstract remove(server: McpServer): Promise<McpServerChange>;
 
@@ -37,6 +47,9 @@ export abstract class ClaudeMcp {
 
   // The names of the servers Claude Code blocks.
   protected abstract blockedNames(): string[];
+
+  // The MCP servers that your own Claude Code settings have for every folder.
+  protected abstract inYourSettings(): McpServerCopy[];
 
   private async checked() {
     return McpServers.checked(await this.ask());

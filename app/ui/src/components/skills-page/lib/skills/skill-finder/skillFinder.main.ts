@@ -3,6 +3,7 @@
 // Electron.
 import fs from 'node:fs';
 import path from 'node:path';
+import { FloqixFolder } from '../../../../../../../host/src/floqix-folder/floqixFolder.ts';
 import type { FoundSkill, SkillSearch } from '../../../../../lib/bridge.ts';
 import { SkillFolders } from '../../../../../lib/skill-folders/skillFolders.main.ts';
 import { SearchLimit } from './searchLimit.main.ts';
@@ -12,8 +13,9 @@ export class SkillFinder {
   // folder, ends in seconds rather than going through the whole disk.
   static readonly SEARCH_LIMIT = 20000;
 
-  // The folders a search never looks in: git's own, and installed packages.
-  private static readonly SKIPPED = new Set(['.git', 'node_modules']);
+  // The folders a search never looks in: git's own, installed packages, and the copies of your
+  // skills that Floqix keeps in each project.
+  private static readonly SKIPPED = new Set(['.git', 'node_modules', FloqixFolder.NAME]);
 
   // The folders whose skills a search leaves out as tests' data, such as a repository's
   // tests, whatever the case of their names.
@@ -80,8 +82,8 @@ export class SkillFinder {
 
   // What a search finds in folder: the folder itself, when it's a skill; or the skills
   // that links in it lead to, and the folders in it to search next. It doesn't look in a
-  // folder it can't read, git's own or installed packages, or the worktrees that Claude
-  // Code makes in a project's .claude/worktrees, which are copies of the project.
+  // folder it can't read or never looks in (see SKIPPED), or the worktrees that Claude Code
+  // makes in a project's .claude/worktrees, which are copies of the project.
   private static async look(folder: string): Promise<{ skills: string[]; folders: string[] }> {
     let entries: fs.Dirent[];
     try {

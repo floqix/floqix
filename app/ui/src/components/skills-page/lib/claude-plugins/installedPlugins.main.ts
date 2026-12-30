@@ -95,6 +95,7 @@ export class InstalledPlugins {
       scope,
       place: InstalledPlugins.placeOf(builtIn, scope, marketplace),
       locked: entry.lock !== undefined || scope === 'managed',
+      ...(installPath && { folder: installPath }),
       contents: contentsOf(entry.id, PluginFolder.keys(entry.mcpServers), installPath),
     };
   }

@@ -1,5 +1,5 @@
 // Tests for the mock claude's MCP servers (mockClaudeMcp.main.ts), as they're
-// removed and put back.
+// removed and put back, and of which of them the app copies to your projects.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { McpServer } from '../../../../lib/bridge.ts';
@@ -47,6 +47,21 @@ test('a connector removed from the mock is listed as removed, to put back', asyn
 
   // Then
   assert.deepEqual({ names: await names(mock), removed: removedNames(mock) }, { names: ['github', 'notes-db', 'sentry'], removed: ['claude.ai Linear'] });
+});
+
+test("the servers you've added are those in your settings, but for one removed there", async () => {
+  // Given
+  const mock = new MockClaudeMcp();
+  await mock.remove(await listed(mock, 'github'));
+
+  // When
+  const added = mock.added();
+
+  // Then
+  assert.deepEqual(added, [
+    { name: 'sentry', config: { type: 'http', url: 'https://mcp.sentry.dev/mcp' } },
+    { name: 'notes-db', config: { type: 'stdio', command: 'node', args: ['tools/notes-db.js'] } },
+  ]);
 });
 
 test('a connector put back is in the answer again', async () => {

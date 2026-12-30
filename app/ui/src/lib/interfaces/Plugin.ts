@@ -9,8 +9,8 @@ import type { PluginContents } from './PluginContents.ts';
 // why it couldn't load it, or a part of it, each reason in claude's words (loadErrors),
 // when it couldn't; which of Claude Code's settings install it (scope), and what the page
 // calls where it comes from (place); whether your organization keeps it as it is (locked),
-// so it can't be enabled, disabled or uninstalled here; and what it gives Claude
-// (contents).
+// so it can't be enabled, disabled or uninstalled here; the folder it's installed in, which
+// one built in has none of (folder); and what it gives Claude (contents).
 //
 // scope, as claude plugin enable, disable and uninstall take it (their --scope): your own,
 // for every folder (user); a folder's own, shared with its repository (project), or yours
@@ -30,5 +30,6 @@ export interface Plugin {
   scope: string;
   place: string;
   locked: boolean;
+  folder?: string;
   contents: PluginContents;
 }
