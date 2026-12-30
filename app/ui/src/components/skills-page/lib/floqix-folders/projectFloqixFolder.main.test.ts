@@ -18,6 +18,9 @@ import { PluginCustomization } from './customization/pluginCustomization.main.ts
 import { SkillCustomization } from './customization/skillCustomization.main.ts';
 import { ProjectFloqixFolder } from './projectFloqixFolder.main.ts';
 
+// For a claude that waits for its copies as long as it takes.
+const NEVER = new Promise<void>(() => {});
+
 // A skill called name, whose SKILL.md says text, in a folder of the test's own.
 function skillFolder(name: string, text = '') {
   const folder = path.join(Testing.tempFolder(), name);
@@ -181,6 +184,82 @@ test('a folder says whether what it should have changes', () => {
 
   // Then
   assert.deepEqual(changed, [false, true, false, true]);
+});
+
+test('a claude on the local machine loads the skills that are on, once they are there', async () => {
+  // Given
+  const project = Testing.tempFolder();
+  const folder = new ProjectFloqixFolder(project);
+  const customizations = [
+    ...['deploy', 'review'].map((name) => new SkillCustomization(skillFolder(name))),
+    new PluginCustomization('review@acme', skillFolder('review')),
+    new McpServerCustomization({ name: 'notes', config: { command: 'notes' } }),
+  ];
+
+  // When
+  const toLoad = await folder.toLoad(customizations, new ProjectSwitches(['skills/review']), NEVER);
+
+  // Then
+  const expected = { toLoad: { folder: project, skills: ['deploy'], plugins: [], mcpServers: [] }, copied: ['deploy', 'review'] };
+  assert.deepEqual({ toLoad, copied: fs.readdirSync(path.join(project, '.floqix', 'skills')) }, expected);
+});
+
+test("a claude on a host loads the plugins and MCP servers that are on too, but not a plugin that's disabled", async (t) => {
+  // Given
+  const client = clientOf(t, async () => new MockHostServer({ account: new MockAccount() }));
+  await client.connected();
+  const customizations = [
+    new SkillCustomization(skillFolder('deploy')),
+    new PluginCustomization('review@acme', skillFolder('review')),
+    new PluginCustomization('lint@acme', skillFolder('lint'), false),
+    new McpServerCustomization({ name: 'notes', config: { command: 'notes' } }),
+  ];
+
+  // When
+  const toLoad = await new ProjectFloqixFolder('/workspace/garden', client).toLoad(customizations, new ProjectSwitches(), NEVER);
+
+  // Then
+  assert.deepEqual(toLoad, { folder: '/workspace/garden', skills: ['deploy'], plugins: ['review@acme'], mcpServers: ['notes'] });
+});
+
+test("a claude loads nothing from a folder that Floqix can't use, such as one that came with the project's repository", async (t) => {
+  // Given
+  errorsOf(t);
+  const project = Testing.tempFolder();
+  linkSkills(project);
+
+  // When
+  const toLoad = await new ProjectFloqixFolder(project).toLoad([new SkillCustomization(skillFolder('deploy'))], new ProjectSwitches(), NEVER);
+
+  // Then
+  assert.deepEqual(toLoad.skills, []);
+});
+
+test("a claude that has waited long enough loads what's there by then", async () => {
+  // Given
+  const late = Promise.withResolvers<void>();
+  const slow = new SkillCustomization(skillFolder('slow'));
+  slow.copies = () => {
+    late.resolve();
+    return new Promise(() => {});
+  };
+
+  // When
+  const toLoad = await new ProjectFloqixFolder(Testing.tempFolder()).toLoad([slow], new ProjectSwitches(), late.promise);
+
+  // Then
+  assert.deepEqual(toLoad.skills, ['slow']);
+});
+
+test("a claude that has waited long enough loads nothing while it isn't known whether Floqix can use the folder", async () => {
+  // Given
+  const late = Promise.resolve();
+
+  // When
+  const toLoad = await new ProjectFloqixFolder(Testing.tempFolder()).toLoad([new SkillCustomization(skillFolder('deploy'))], new ProjectSwitches(), late);
+
+  // Then
+  assert.deepEqual(toLoad.skills, []);
 });
 
 test("a skill that can't be copied is logged, and the rest are copied", async (t) => {

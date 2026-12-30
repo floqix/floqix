@@ -1,0 +1,86 @@
+// Runs in the main process (see the top of main.ts), and in the tests, as it needs no
+// Electron: what the claude of a session in a project has of what you've added to Claude, by the
+// project's switches as they are when it starts (see ProjectSwitches). What's on, it loads from the
+// copies in the project's .floqix folder (copies), unless it has it there anyway. What's off, its
+// settings turn off (settings), where it would have it all the same.
+//
+// On the local machine, that goes for much of it, as Claude Code has your personal skills, your MCP
+// servers and your plugins there in every session (see LocalSessionCustomizations). On a host, it
+// has only what's there (see HostSessionCustomizations).
+//
+// A claude keeps what it started with for as long as it runs. So once the switches have changed, or
+// the skills in your list have (see isSameAs), the chat's next message starts another (see
+// TabClaudeManager.ask).
+import path from 'node:path';
+import type { CopiesToLoad } from '../../../../../../../host/src/interfaces/CopiesToLoad.ts';
+import type { ProjectSwitches } from '../../../../../lib/projectSwitches.ts';
+import { ClaudeMcp } from '../../claude-mcp/claudeMcp.main.ts';
+import { CustomizationIds } from '../../customizationIds.ts';
+import type { SessionCustomizationsOptions } from './SessionCustomizationsOptions.main.ts';
+
+export abstract class SessionCustomizations {
+  private readonly switches: ProjectSwitches;
+  // As the links to the skills installed in a session lead to them (see SessionSkills.installed).
+  protected readonly skillFolders: string[];
+  private readonly load: () => Promise<CopiesToLoad>;
+
+  constructor({ switches, skillFolders, load }: SessionCustomizationsOptions) {
+    this.switches = switches;
+    this.skillFolders = skillFolders.map((folder) => path.resolve(folder));
+    this.load = load;
+  }
+
+  // Which copies claude is to load, once they're in the project's folder. It never rejects.
+  copies() {
+    return this.load();
+  }
+
+  // The settings that turn off what claude would have by itself, given the skills installed in its
+  // session from the + menu (installed; see SessionSkills.installed), each folder by the name that
+  // claude lists the skill by beside another of that name:
+  // - A skill that's off is hidden by its folder's name, unless it's installed in the session,
+  //   which then has it all the same.
+  // - A skill that's both on in the project and installed in the session would be listed twice, so
+  //   the one installed is hidden.
+  // - A plugin that's off is disabled, with its skills and MCP servers. Its ID is its own
+  //   wherever it's installed, so this holds for one that's on the host itself too.
+  // - An MCP server that's off is blocked by its name, a claude.ai connector too, as claude has
+  //   those of the account it's signed in to, wherever it runs.
+  settings(installed = new Map<string, string>()): object {
+    const { skills, plugins, mcpServers } = CustomizationIds.named(this.switches.customizationsOff());
+    const installedIds = new Set([...installed.values()].map(CustomizationIds.ofSkill));
+    const overrides = [
+      ...skills.filter((name) => this.hasSkill(name)).map((name) => [name, installedIds.has(CustomizationIds.ofSkill(name)) ? 'on' : 'off']),
+      ...[...installed].filter(([, folder]) => this.isLoaded(folder)).map(([name]) => [name, 'off']),
+    ];
+    const denied = mcpServers.filter((name) => ClaudeMcp.isConnector(name) || this.hasMcpServer(name));
+    return {
+      ...(overrides.length > 0 && { skillOverrides: Object.fromEntries(overrides) }),
+      ...(plugins.length > 0 && { enabledPlugins: Object.fromEntries(plugins.map((id) => [id, false])) }),
+      ...(denied.length > 0 && { deniedMcpServers: denied.map((serverName) => ({ serverName })) }),
+    };
+  }
+
+  // Whether a claude that has other, or nothing of a project, has the same as one that has these.
+  isSameAs(other?: SessionCustomizations) {
+    return other !== undefined && this.switches.isSameAs(other.switches) && this.skillFolders.join('\n') === other.skillFolders.join('\n');
+  }
+
+  // Whether the skill in folder is on in the project.
+  protected isOn(folder: string) {
+    return this.switches.isOn(CustomizationIds.ofSkill(folder));
+  }
+
+  // Whether claude has a skill of yours, whose folder is called name, without its copy.
+  protected abstract hasSkill(name: string): boolean;
+
+  // Whether claude has your MCP server called name without its copy.
+  protected abstract hasMcpServer(name: string): boolean;
+
+  // Whether the copy in the project is of the skill in folder, for claude to load. Of the skills in
+  // your list whose folders have the same name, it's of the last (see FloqixFolders).
+  private isLoaded(folder: string) {
+    const id = CustomizationIds.ofSkill(folder);
+    return this.isOn(folder) && this.skillFolders.findLast((each) => CustomizationIds.ofSkill(each) === id) === folder;
+  }
+}

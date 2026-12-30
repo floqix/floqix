@@ -24,4 +24,10 @@ export class CustomizationIds {
   static of({ skills, plugins, mcpServers }: FloqixFolderContents) {
     return [...skills.map(CustomizationIds.ofSkill), ...plugins.map(CustomizationIds.ofPlugin), ...mcpServers.map(CustomizationIds.ofMcpServer)];
   }
+
+  // What has the IDs in ids, as a project's .floqix folder would have it (see of).
+  static named(ids: string[]): FloqixFolderContents {
+    const ofKind = (kind: string) => ids.filter((id) => id.startsWith(kind)).map((id) => id.slice(kind.length));
+    return { skills: ofKind('skills/'), plugins: ofKind('plugins/'), mcpServers: ofKind('mcpServers/') };
+  }
 }

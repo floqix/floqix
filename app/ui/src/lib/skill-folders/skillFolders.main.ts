@@ -49,6 +49,13 @@ export class SkillFolders {
     return undefined;
   }
 
+  // Whether Claude Code finds the skill in folder by itself in the sessions in project, given your
+  // personal skills' folder (personal): it's one of those, or it's in the project's own
+  // .claude/skills.
+  static isFoundByClaude(folder: string, project: string, personal = SkillFolders.personalSkillsFolder()) {
+    return SkillFolders.isInside(folder, personal) || SkillFolders.isInside(folder, path.join(project, '.claude', 'skills'));
+  }
+
   // The skill in folder as it is now, given your personal skills' folder (personal): what
   // its SKILL.md says, and its supporting files, the other files and folders in it, but
   // for hidden ones, whose names start with a dot. When the folder or its SKILL.md is

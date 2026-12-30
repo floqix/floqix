@@ -7,6 +7,8 @@
 // It has copies only of what's on in the project (see ProjectSwitches). What's been turned off is
 // deleted there as the folder is next filled (fill).
 //
+// A claude that starts in the project loads copies from it, those it's given the names of (toLoad).
+//
 // It does one thing at a time, in the order asked, so no two are ever writing the same copy, and
 // none is read while it's written. A copy that Floqix makes there by itself and can't is logged,
 // and the rest go on. One you resync says what came of it.
@@ -14,6 +16,7 @@
 // It remembers what the app has seen of the copies since it started: when each was last synced,
 // to say so while it can't reach the host, and why one couldn't be written, until it has been.
 import { FloqixFolder } from '../../../../../../host/src/floqix-folder/floqixFolder.ts';
+import type { CopiesToLoad } from '../../../../../../host/src/interfaces/CopiesToLoad.ts';
 import type { CustomizationCopies } from '../../../../../../host/src/interfaces/CustomizationCopies.ts';
 import type { FloqixFolderContents } from '../../../../../../host/src/interfaces/FloqixFolderContents.ts';
 import type { FoundCopies } from '../../../../../../host/src/interfaces/FoundCopies.ts';
@@ -28,7 +31,7 @@ import type { Customization } from './customization/customization.main.ts';
 
 export class ProjectFloqixFolder {
   // The project's own folder, an absolute path on the machine it's on.
-  private readonly project: string;
+  readonly project: string;
   // The app's client of the container or the SSH host it's on, or none on the local machine.
   private readonly host?: HostClient;
   // What's on in the project, or in all those that are in the same folder, taken together.
@@ -50,6 +53,11 @@ export class ProjectFloqixFolder {
     return this.host === client;
   }
 
+  // Whether the project is on the local machine.
+  isLocal() {
+    return this.host === undefined;
+  }
+
   // Goes by switches from now on, and says whether that changes what the folder should have.
   switchTo(switches: ProjectSwitches) {
     const isChanged = !switches.isSameAs(this.switches);
@@ -59,13 +67,24 @@ export class ProjectFloqixFolder {
 
   // Copies those of customizations that the folder has no copy of yet, deletes the copies of what's
   // off, and resolves once that's done. The folder is made first when it isn't there.
-  fill(customizations: Customization[]) {
-    return this.next(async () => {
-      const contents = await this.prepare();
-      if (!contents) return;
-      await this.deleteOff(contents);
-      await this.copyAll(customizations.filter((customization) => !customization.isIn(contents)));
-    });
+  async fill(customizations: Customization[]) {
+    await this.startFilling(customizations).filled;
+  }
+
+  // Which copies a claude that starts in the project is to load, with the folder filled first (see
+  // fill): those of customizations that are on in it (switches) and enabled in Claude Code. On the
+  // local machine, those are only the skills, as Claude Code has your plugins and MCP servers there
+  // itself. When late resolves before the folder is filled, claude starts with what's there by then.
+  //
+  // It names none until the folder has been found to be Floqix's own, as claude would load what
+  // someone else put in it as yours (see FloqixFolder.argsToLoad).
+  async toLoad(customizations: Customization[], switches: ProjectSwitches, late: Promise<void>): Promise<CopiesToLoad> {
+    const { prepared, filled } = this.startFilling(customizations);
+    const isOwn = (await Promise.race([prepared, late])) !== undefined;
+    await Promise.race([filled, late]);
+    const toLoad = customizations.filter((customization) => isOwn && customization.isEnabled() && switches.isOn(customization.id));
+    const { skills, plugins, mcpServers } = CustomizationIds.named(toLoad.map(({ id }) => id));
+    return this.isLocal() ? { folder: this.project, skills, plugins: [], mcpServers: [] } : { folder: this.project, skills, plugins, mcpServers };
   }
 
   // Copies all of customizations that are on, each in place of any copy there by its name.
@@ -84,6 +103,19 @@ export class ProjectFloqixFolder {
   // synced, or why it couldn't be.
   resync(customization: Customization) {
     return this.next(() => this.put(customization));
+  }
+
+  // Starts to fill the folder (see fill): prepared resolves with what it has, or with undefined when
+  // it can't be used (see prepare), and filled once it has the rest.
+  private startFilling(customizations: Customization[]) {
+    const prepared = this.next(() => this.prepare());
+    const filled = this.next(async () => {
+      const contents = await prepared;
+      if (!contents) return;
+      await this.deleteOff(contents);
+      await this.copyAll(customizations.filter((customization) => !customization.isIn(contents)));
+    });
+    return { prepared, filled };
   }
 
   // What run comes to, once what was asked before it is done, however that went.

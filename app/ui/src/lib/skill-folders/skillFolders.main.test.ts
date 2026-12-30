@@ -129,3 +129,16 @@ test("says which skills Claude loads in a session anyway: personal ones, and the
   // Then
   assert.deepEqual(loaded, ['personal', 'project', 'project', undefined, undefined]);
 });
+
+test("Claude Code finds a personal skill and the project's own by itself, but not one elsewhere by the name of one of those", () => {
+  // Given
+  const personal = path.resolve('/home/sam/.claude/skills');
+  const project = path.resolve('/code/shop');
+  const folders = [path.join(personal, 'notes'), path.join(project, '.claude', 'skills', 'deploy'), path.resolve('/downloads/deploy')];
+
+  // When
+  const found = folders.map((folder) => SkillFolders.isFoundByClaude(folder, project, personal));
+
+  // Then
+  assert.deepEqual(found, [true, true, false]);
+});

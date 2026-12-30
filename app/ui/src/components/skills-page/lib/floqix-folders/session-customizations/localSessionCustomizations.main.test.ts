@@ -1,0 +1,120 @@
+// Tests for what the claude of a session on the local machine has of what you've added to Claude
+// (localSessionCustomizations.main.ts, with sessionCustomizations.main.ts). What the settings here do
+// in Claude Code was tried on claude 2.1.357, as the notes on the copies in each project say (see
+// "Copies in each project" in src/components/skills-page/CLAUDE.md).
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { Testing } from '../../../../../../../host/src/testing.ts';
+import { ProjectSwitches } from '../../../../../lib/projectSwitches.ts';
+import { MockClaudeMcp } from '../../claude-mcp/mockClaudeMcp.main.ts';
+import { LocalSessionCustomizations } from './localSessionCustomizations.main.ts';
+
+// Your personal skills' folder, and one elsewhere with skills in it.
+const PERSONAL = path.resolve('/home/sam/.claude/skills');
+const DOWNLOADS = path.resolve('/home/sam/skills');
+
+// What the claude of a session in project has with what has its ID in off turned off there, and with
+// the skills in skillFolders in your list. Your MCP servers are the mock's: github, sentry and
+// notes-db, and the connector claude.ai Linear.
+function customizations(off: string[], skillFolders: string[] = [], project = Testing.tempFolder()) {
+  const load = async () => ({ folder: project, skills: [], plugins: [], mcpServers: [] });
+  return new LocalSessionCustomizations({ switches: new ProjectSwitches(off), skillFolders, load }, project, new MockClaudeMcp(), PERSONAL);
+}
+
+test('with everything on, claude needs no settings', () => {
+  // Given
+  const all = customizations([], [path.join(PERSONAL, 'deploy'), path.join(DOWNLOADS, 'pdf')]);
+
+  // When
+  const settings = all.settings();
+
+  // Then
+  assert.deepEqual(settings, {});
+});
+
+test("a skill that's off is hidden where Claude Code finds it by itself: a personal one, or the project's own", () => {
+  // Given
+  const project = Testing.tempFolder();
+  const skills = [path.join(PERSONAL, 'deploy'), path.join(project, '.claude', 'skills', 'seed-data'), path.join(DOWNLOADS, 'pdf')];
+
+  // When
+  const settings = customizations(['skills/deploy', 'skills/seed-data', 'skills/pdf'], skills, project).settings();
+
+  // Then
+  assert.deepEqual(settings, { skillOverrides: { deploy: 'off', 'seed-data': 'off' } });
+});
+
+test("a skill that's off isn't hidden in a session it's installed in", () => {
+  // Given
+  const deploy = path.join(PERSONAL, 'deploy');
+
+  // When
+  const settings = customizations(['skills/deploy'], [deploy]).settings(new Map([['7:deploy', deploy]]));
+
+  // Then
+  assert.deepEqual(settings, { skillOverrides: { deploy: 'on' } });
+});
+
+test('a skill that is on in the project, and installed in the session too, is listed once', () => {
+  // Given
+  const pdf = path.join(DOWNLOADS, 'pdf');
+
+  // When
+  const settings = customizations([], [pdf]).settings(new Map([['7:pdf', pdf]]));
+
+  // Then
+  assert.deepEqual(settings, { skillOverrides: { '7:pdf': 'off' } });
+});
+
+test('of two skills whose folders have one name, the one that the project has no copy of is still there when it is installed', () => {
+  // Given
+  const [first, last] = [path.join(DOWNLOADS, 'pdf'), path.resolve('/work/skills/pdf')];
+
+  // When
+  const settings = customizations([], [first, last]).settings(new Map([['7:pdf', first]]));
+
+  // Then
+  assert.deepEqual(settings, {});
+});
+
+test("a plugin that's off is disabled", () => {
+  // When
+  const settings = customizations(['plugins/review@acme']).settings();
+
+  // Then
+  assert.deepEqual(settings, { enabledPlugins: { 'review@acme': false } });
+});
+
+test("an MCP server that's off is blocked, and so is a connector, but not one you no longer have", () => {
+  // When
+  const settings = customizations(['mcpServers/github', 'mcpServers/claude.ai Linear', 'mcpServers/gone']).settings();
+
+  // Then
+  assert.deepEqual(settings, { deniedMcpServers: [{ serverName: 'github' }, { serverName: 'claude.ai Linear' }] });
+});
+
+test("an MCP server that's off isn't blocked where the project has one of its own by that name", () => {
+  // Given
+  const project = Testing.tempFolder();
+  fs.writeFileSync(path.join(project, '.mcp.json'), JSON.stringify({ mcpServers: { github: { command: 'gh' } } }));
+
+  // When
+  const settings = customizations(['mcpServers/github'], [], project).settings();
+
+  // Then
+  assert.deepEqual(settings, {});
+});
+
+test('a claude has the same as another only while the same is on, of the same skills', () => {
+  // Given
+  const [deploy, pdf] = [path.join(DOWNLOADS, 'deploy'), path.join(DOWNLOADS, 'pdf')];
+  const now = customizations(['skills/pdf'], [deploy, pdf]);
+
+  // When
+  const same = [customizations(['skills/pdf'], [deploy, pdf]), customizations([], [deploy, pdf]), customizations(['skills/pdf'], [deploy]), undefined].map((other) => now.isSameAs(other));
+
+  // Then
+  assert.deepEqual(same, [true, false, false, false]);
+});
