@@ -16,11 +16,11 @@ const CHOICES: ModelChoice[] = [
 ];
 
 // What Claude Code's settings give where the chat's claude works, as claude says there.
-const DEFAULTS: ClaudeSettings = { model: 'Opus 5.5', effort: 'medium', effortPinned: false };
+const DEFAULTS: ClaudeSettings = { model: 'Opus 5.5', effort: 'medium' };
 
 test('nothing is known until claude has said', () => {
   // Given
-  const models = new ChatModels({}, []);
+  const models = new ChatModels({});
 
   // When
   const known = models.known();
@@ -31,8 +31,8 @@ test('nothing is known until claude has said', () => {
 
 test("the model and effort level are those the chat's claude says it works with, for the pick", () => {
   // Given
-  const inUse = { settings: { model: 'Opus 5.6', effort: 'max', effortPinned: false }, pick: { model: 'opus' } };
-  const models = new ChatModels({ model: 'opus' }, CHOICES, DEFAULTS, inUse);
+  const inUse = { settings: { model: 'Opus 5.6', effort: 'max' }, pick: { model: 'opus' } };
+  const models = new ChatModels({ model: 'opus' }, { choices: CHOICES, defaults: DEFAULTS, inUse });
 
   // When
   const shown = { model: models.model(), effort: models.effort()?.value };
@@ -43,8 +43,8 @@ test("the model and effort level are those the chat's claude says it works with,
 
 test('once another model is picked, the model is the one picked, as claude offers it', () => {
   // Given
-  const inUse = { settings: { model: 'Opus 5.5', effort: 'medium', effortPinned: false }, pick: {} };
-  const models = new ChatModels({ model: 'sonnet' }, CHOICES, DEFAULTS, inUse);
+  const inUse = { settings: { model: 'Opus 5.5', effort: 'medium' }, pick: {} };
+  const models = new ChatModels({ model: 'sonnet' }, { choices: CHOICES, defaults: DEFAULTS, inUse });
 
   // When
   const model = models.model();
@@ -55,8 +55,8 @@ test('once another model is picked, the model is the one picked, as claude offer
 
 test("once another level is picked, the effort level is the one picked, not the one the chat's claude said", () => {
   // Given
-  const inUse = { settings: { model: 'Opus 5.5', effort: 'medium', effortPinned: false }, pick: {} };
-  const models = new ChatModels({ effort: 'low' }, CHOICES, DEFAULTS, inUse);
+  const inUse = { settings: { model: 'Opus 5.5', effort: 'medium' }, pick: {} };
+  const models = new ChatModels({ effort: 'low' }, { choices: CHOICES, defaults: DEFAULTS, inUse });
 
   // When
   const effort = models.effort();
@@ -67,7 +67,7 @@ test("once another level is picked, the effort level is the one picked, not the 
 
 test("before the chat's claude has said, Default is the model Claude Code's settings give where it works", () => {
   // Given
-  const models = new ChatModels({}, CHOICES, DEFAULTS);
+  const models = new ChatModels({}, { choices: CHOICES, defaults: DEFAULTS });
 
   // When
   const shown = { model: models.model(), effort: models.effort()?.value };
@@ -78,8 +78,8 @@ test("before the chat's claude has said, Default is the model Claude Code's sett
 
 test("Default is the model Claude Code's settings give, while the chat's claude works on with another", () => {
   // Given
-  const inUse = { settings: { model: 'Opus 4.8', effort: 'high', effortPinned: false }, pick: {} };
-  const models = new ChatModels({}, CHOICES, DEFAULTS, inUse);
+  const inUse = { settings: { model: 'Opus 4.8', effort: 'high' }, pick: {} };
+  const models = new ChatModels({}, { choices: CHOICES, defaults: DEFAULTS, inUse });
 
   // When
   const shown = { model: models.model(), defaultModel: models.defaultModel() };
@@ -90,8 +90,8 @@ test("Default is the model Claude Code's settings give, while the chat's claude 
 
 test("until claude has said what the settings give, Default is the model the chat's claude works with while it has none picked", () => {
   // Given
-  const inUse = { settings: { model: 'Opus 5.6', effort: 'max', effortPinned: false }, pick: { effort: 'max' } };
-  const models = new ChatModels({}, [], undefined, inUse);
+  const inUse = { settings: { model: 'Opus 5.6', effort: 'max' }, pick: { effort: 'max' } };
+  const models = new ChatModels({}, { inUse });
 
   // When
   const model = models.defaultModel();
@@ -102,8 +102,8 @@ test("until claude has said what the settings give, Default is the model the cha
 
 test("while another model writes Claude's answer, it's the writer", () => {
   // Given
-  const inUse = { settings: { model: 'Opus 5.5', effort: 'medium', effortPinned: false }, pick: {}, writer: 'Opus 4.8' };
-  const models = new ChatModels({}, CHOICES, DEFAULTS, inUse);
+  const inUse = { settings: { model: 'Opus 5.5', effort: 'medium' }, pick: {}, writer: 'Opus 4.8' };
+  const models = new ChatModels({}, { choices: CHOICES, defaults: DEFAULTS, inUse });
 
   // When
   const writer = models.writer();
@@ -114,8 +114,8 @@ test("while another model writes Claude's answer, it's the writer", () => {
 
 test("once another model is picked, there's no writer, as the model that shows is the next message's", () => {
   // Given
-  const inUse = { settings: { model: 'Opus 5.5', effort: 'medium', effortPinned: false }, pick: {}, writer: 'Opus 4.8' };
-  const models = new ChatModels({ model: 'sonnet' }, CHOICES, DEFAULTS, inUse);
+  const inUse = { settings: { model: 'Opus 5.5', effort: 'medium' }, pick: {}, writer: 'Opus 4.8' };
+  const models = new ChatModels({ model: 'sonnet' }, { choices: CHOICES, defaults: DEFAULTS, inUse });
 
   // When
   const writer = models.writer();
@@ -126,8 +126,8 @@ test("once another model is picked, there's no writer, as the model that shows i
 
 test("the effort levels are those of the model the chat's claude says it works with", () => {
   // Given
-  const inUse = { settings: { model: 'Opus 4.8', effort: 'high', effortPinned: false }, pick: {} };
-  const models = new ChatModels({}, CHOICES, DEFAULTS, inUse);
+  const inUse = { settings: { model: 'Opus 4.8', effort: 'high' }, pick: {} };
+  const models = new ChatModels({}, { choices: CHOICES, defaults: DEFAULTS, inUse });
 
   // When
   const levels = models.levels();
@@ -138,8 +138,8 @@ test("the effort levels are those of the model the chat's claude says it works w
 
 test("a model the chat's claude says works without an effort level has no levels", () => {
   // Given
-  const inUse = { settings: { model: 'Haiku 4.5', effortPinned: false }, pick: { model: 'claude-haiku-4-5' } };
-  const models = new ChatModels({ model: 'claude-haiku-4-5' }, CHOICES, DEFAULTS, inUse);
+  const inUse = { settings: { model: 'Haiku 4.5' }, pick: { model: 'claude-haiku-4-5' } };
+  const models = new ChatModels({ model: 'claude-haiku-4-5' }, { choices: CHOICES, defaults: DEFAULTS, inUse });
 
   // When
   const levels = models.levels();
@@ -148,45 +148,32 @@ test("a model the chat's claude says works without an effort level has no levels
   assert.deepEqual(levels, []);
 });
 
-test('a level that CLAUDE_CODE_EFFORT_LEVEL sets is the effort level, whatever is picked', () => {
+test('a level picked is the effort level, whatever Claude Code\'s settings and environment give', () => {
   // Given
-  const inUse = { settings: { model: 'Opus 5.5', effort: 'max', effortPinned: true }, pick: {} };
-  const models = new ChatModels({ effort: 'low' }, CHOICES, DEFAULTS, inUse);
+  const models = new ChatModels({ effort: 'low' }, { choices: CHOICES, defaults: { model: 'Opus 5.5', effort: 'max' }, unpickedEffort: 'max' });
 
   // When
   const effort = models.effort();
 
   // Then
-  assert.equal(effort?.value, 'max');
+  assert.equal(effort?.value, 'low');
 });
 
-test("a level that CLAUDE_CODE_EFFORT_LEVEL sets in the environment there, which only claude started to say can tell, is the effort level too", () => {
+test('a level that\'s locked there is the effort level, whichever is picked', () => {
   // Given
-  const inUse = { settings: { model: 'Opus 5.5', effort: 'max', effortPinned: false }, pick: {} };
-  const models = new ChatModels({ effort: 'low' }, CHOICES, { ...DEFAULTS, effort: 'max', effortPinned: true }, inUse);
+  const inUse = { settings: { model: 'Opus 5.5', effort: 'low' }, pick: { effort: 'low' } };
+  const models = new ChatModels({ model: 'sonnet', effort: 'low' }, { choices: CHOICES, defaults: { model: 'Opus 5.5', effort: 'max' }, effortLocked: true, inUse });
 
   // When
-  const shown = { effort: models.effort()?.value, effortPinned: models.effortPinned() };
+  const shown = { effort: models.effort()?.value, effortLocked: models.effortLocked() };
 
   // Then
-  assert.deepEqual(shown, { effort: 'max', effortPinned: true });
+  assert.deepEqual(shown, { effort: 'max', effortLocked: true });
 });
 
-test("a level that CLAUDE_CODE_EFFORT_LEVEL sets there now is the next message's, whatever level the chat's claude last worked at", () => {
+test('a model that hasn\'t the level picked works at the highest it has below it', () => {
   // Given
-  const inUse = { settings: { model: 'Opus 5.5', effort: 'low', effortPinned: false }, pick: { effort: 'low' } };
-  const models = new ChatModels({ model: 'sonnet', effort: 'low' }, CHOICES, { ...DEFAULTS, effort: 'max', effortPinned: true }, inUse);
-
-  // When
-  const effort = models.effort();
-
-  // Then
-  assert.equal(effort?.value, 'max');
-});
-
-test('a model that hasn\'t the level that CLAUDE_CODE_EFFORT_LEVEL sets works at the highest it has below it', () => {
-  // Given
-  const models = new ChatModels({ model: 'claude-opus-4-8', effort: 'low' }, CHOICES, { ...DEFAULTS, effort: 'max', effortPinned: true });
+  const models = new ChatModels({ model: 'claude-opus-4-8', effort: 'max' }, { choices: CHOICES, defaults: DEFAULTS });
 
   // When
   const effort = models.effort();
@@ -195,10 +182,45 @@ test('a model that hasn\'t the level that CLAUDE_CODE_EFFORT_LEVEL sets works at
   assert.equal(effort?.value, 'high');
 });
 
+test('Claude Code\'s own level is the one that claude works at with the model picked and no level, while the chat overrides it', () => {
+  // Given
+  const inUse = { settings: { model: 'Opus 4.8', effort: 'low' }, pick: { model: 'claude-opus-4-8', effort: 'low' } };
+  const models = new ChatModels({ model: 'claude-opus-4-8', effort: 'low' }, { choices: CHOICES, defaults: DEFAULTS, unpickedEffort: 'high', inUse });
+
+  // When
+  const effort = models.claudeCodeEffort();
+
+  // Then
+  assert.equal(effort?.value, 'high');
+});
+
+test('Claude Code\'s own level is the one the chat\'s claude works at, while the chat has picked none', () => {
+  // Given
+  const inUse = { settings: { model: 'Opus 5.5', effort: 'max' }, pick: {} };
+  const models = new ChatModels({}, { choices: CHOICES, defaults: DEFAULTS, unpickedEffort: 'medium', inUse });
+
+  // When
+  const effort = models.claudeCodeEffort();
+
+  // Then
+  assert.equal(effort?.value, 'max');
+});
+
+test('Claude Code\'s own level isn\'t known until claude has said what it works at with the model picked', () => {
+  // Given
+  const models = new ChatModels({ model: 'sonnet', effort: 'low' }, { choices: CHOICES, defaults: DEFAULTS });
+
+  // When
+  const effort = models.claudeCodeEffort();
+
+  // Then
+  assert.equal(effort, undefined);
+});
+
 test('a model claude doesn\'t describe has every level, as before it has said what it offers', () => {
   // Given
-  const inUse = { settings: { model: 'Opus 5.5', effort: 'max', effortPinned: false }, pick: {} };
-  const models = new ChatModels({}, [], undefined, inUse);
+  const inUse = { settings: { model: 'Opus 5.5', effort: 'max' }, pick: {} };
+  const models = new ChatModels({}, { inUse });
 
   // When
   const levels = models.levels();

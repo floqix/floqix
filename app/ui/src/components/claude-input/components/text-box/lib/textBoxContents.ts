@@ -16,8 +16,8 @@ type Writing = { text: string; files: AttachedFile[] };
 
 // What's in the text box (see TextBox, and Draft for its form): what you're writing, the
 // files attached to it, the permission mode picked, and the model and effort level picked
-// (pick). A new box starts empty, in the mode, and with the model and effort level, last
-// picked in any chat (see NextMessagePicks), as does the box of a chat kept before it
+// (pick). A new box starts empty, in the mode and with the model last picked in any chat, and
+// at the default effort level (see NextMessagePicks), as does the box of a chat kept before it
 // could pick them. They're kept for the chat of its tab as they change (see
 // SessionStore.kept), so a box that starts over with its chat, as when a change to its
 // code is hot-reloaded under npm run dev, has them still.
@@ -32,7 +32,7 @@ type Writing = { text: string; files: AttachedFile[] };
 // something for the session switches Claude to another permission mode, such as Accept Edits
 // for every edit, the box takes that mode too, as it takes the model or effort level that
 // one of claude's own commands, such as /effort max, switched the chat's claude to (see
-// takeSwitch); unlike a pick, neither is saved for the next chat.
+// takeSwitch); unlike a mode or a model you pick, none of them is saved for the next chat.
 //
 // One TextBoxContents is made by useTextBoxContents for the text box that calls it.
 export class TextBoxContents {
@@ -48,9 +48,9 @@ export class TextBoxContents {
   private takenBackId?: number;
   private switchedModeId?: string;
 
-  // A box with what its chat kept (kept), or empty, in the mode, and with the model and
-  // effort level, last picked. What came back into it before is in there already
-  // (takenBackId), and so is the mode it took last (switchedModeId).
+  // A box with what its chat kept (kept), or empty, with what a new chat starts with. What
+  // came back into it before is in there already (takenBackId), and so is the mode it took
+  // last (switchedModeId).
   constructor(kept?: Draft, takenBackId?: number, switchedModeId?: string) {
     this.now = { text: kept?.text ?? '', files: kept?.files ?? [], ...NextMessagePicks.of(kept) };
     this.takenBackId = takenBackId;

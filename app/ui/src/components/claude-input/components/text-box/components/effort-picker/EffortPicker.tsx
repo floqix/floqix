@@ -1,24 +1,23 @@
 import { ChartNoAxesColumnIncreasing } from '@mynaui/icons-react';
 import { DropdownMenu } from 'radix-ui';
 import { Check } from 'lucide-react';
-import { NextMessagePicks } from '@/components/claude-input/lib/next-message-picks/nextMessagePicks';
 import type { ChatModels } from '../../lib/chatModels';
 import { EffortLevels } from '../../lib/effortLevels';
 import { PickerStyles } from '../../lib/pickerStyles';
 import { PickerMenu } from '../picker-menu/PickerMenu';
+import { DefaultEffortPicker } from './components/DefaultEffortPicker';
 import { MaxWarning } from './components/MaxWarning';
 
-// What the effort menu says when the CLAUDE_CODE_EFFORT_LEVEL environment variable sets
-// the level, which outranks any level picked, so none can be.
-const PINNED_NOTE =
-  "CLAUDE_CODE_EFFORT_LEVEL, in your Claude Code settings or the environment Claude Code runs in, sets the effort level for every session, so one picked here wouldn't take.";
+// What the effort menu says while the level stays the same whichever is picked, as an
+// organization's managed settings can have it.
+const LOCKED_NOTE = 'Your organization sets the effort level, so one picked here wouldn’t take.';
 
 // The effort picker beside the model picker: how hard Claude works from the next message
 // on, as picked in the chat's text box, or left to Claude Code's settings, for the model
 // the chat works with (see ChatModels). Picking a level hands it to onChange, and the text
-// box keeps it; the pick is also saved, for the next chat to start with (see
-// NextMessagePicks). A model with no effort levels has no picker, and one that claude
-// doesn't describe, as before it has said what it offers, offers every level.
+// box keeps it, for this chat alone, as /effort does. A model with no effort levels has no
+// picker, and one that claude doesn't describe, as before it has said what it offers, offers
+// every level.
 //
 // The button shows three rising bars, then the level the chat works at, such as "High",
 // with the amber triangle at Max (see MaxWarning): the one the chat's claude says it works
@@ -27,9 +26,10 @@ const PINNED_NOTE =
 // ChatModels.effort). In a row that's out of room, the bars stand for the level (see
 // RowFit), which its tooltip says. It opens the effort menu, drawn as the model menu is
 // (see PickerMenu), under a small grey heading: the levels the model has, low to high, each
-// with what it's for, and a check on the one in use. While CLAUDE_CODE_EFFORT_LEVEL sets
-// the level, the button shows that one, and the menu says so over its rows, which can't be
-// picked.
+// with what it's for, and a check on the one in use; then the level that new sessions start
+// at, which can be changed there (see DefaultEffortPicker). While an organization's managed
+// settings lock the level, the button shows that one, and the menu says so over its rows,
+// which can't be picked, and has no default to set.
 interface EffortPickerProps {
   models: ChatModels;
   onChange: (effort: string) => void;
@@ -39,15 +39,9 @@ export function EffortPicker({ models, onChange }: EffortPickerProps) {
   if (!models.known()) return null;
   const levels = models.levels();
   if (levels.length === 0) return null;
-  const pinned = models.effortPinned();
+  const locked = models.effortLocked();
   const shown = models.effort();
   const name = shown?.name ?? 'Effort';
-
-  // Radix hands back the value of the level picked, one of the model's.
-  function handleValueChange(value: string) {
-    NextMessagePicks.rememberEffort(value);
-    onChange(value);
-  }
 
   return (
     <PickerMenu
@@ -59,13 +53,13 @@ export function EffortPicker({ models, onChange }: EffortPickerProps) {
         </>
       }
       label={`Effort: ${name}`}
-      title={`${pinned ? 'Effort level, set by CLAUDE_CODE_EFFORT_LEVEL' : 'Effort level for the next message'}: ${name}`}
+      title={`${locked ? 'Effort level, set by your organization' : 'Effort level for the next message'}: ${name}`}
     >
       <DropdownMenu.Label className={PickerStyles.HEADING}>Effort</DropdownMenu.Label>
-      {pinned && <p className={PickerStyles.NOTE}>{PINNED_NOTE}</p>}
-      <DropdownMenu.RadioGroup value={shown?.value ?? ''} onValueChange={handleValueChange} className="flex flex-col gap-px">
+      {locked && <p className={PickerStyles.NOTE}>{LOCKED_NOTE}</p>}
+      <DropdownMenu.RadioGroup value={shown?.value ?? ''} onValueChange={onChange} className="flex flex-col gap-px">
         {EffortLevels.of(levels).map((level) => (
-          <DropdownMenu.RadioItem key={level.value} value={level.value} textValue={level.name} disabled={pinned} className={PickerStyles.ROW}>
+          <DropdownMenu.RadioItem key={level.value} value={level.value} textValue={level.name} disabled={locked} className={PickerStyles.ROW}>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className={`flex items-center gap-1 ${PickerStyles.NAME}`}>
                 {level.name}
@@ -79,6 +73,7 @@ export function EffortPicker({ models, onChange }: EffortPickerProps) {
           </DropdownMenu.RadioItem>
         ))}
       </DropdownMenu.RadioGroup>
+      {!locked && <DefaultEffortPicker models={models} />}
     </PickerMenu>
   );
 }

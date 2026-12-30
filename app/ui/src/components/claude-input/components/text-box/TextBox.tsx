@@ -62,8 +62,8 @@ const DICTATION_HINTS: DictationPhaseChoices<string> = {
 // the model and effort level picked after the context meter (see ModelPicker and
 // EffortPicker) to onSend, and empties the box. The mode, the model and the effort level
 // stay as picked for the next message, and can change while Claude works. A new box
-// starts in the mode, and with the model and effort level, last picked in any chat, even
-// in an earlier run (see NextMessagePicks).
+// starts in the mode and with the model last picked in any chat, even in an earlier run, and
+// at the default effort level (see NextMessagePicks).
 //
 // While Claude works (working), what you send is queued (see ClaudeInput), and the
 // button says so. The queue (queue, the next first) shows over the box (QueuedMessages),

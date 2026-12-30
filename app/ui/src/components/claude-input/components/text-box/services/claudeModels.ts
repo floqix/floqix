@@ -64,7 +64,13 @@ export class ClaudeModels {
     const switches = models.switches.get(tabId);
     useLayoutEffect(() => models.takeSwitches(tabId, onSwitch), [models, tabId, switches]);
     const options = models.optionsAt(place);
-    return new ChatModels(pick, options?.choices ?? [], options?.settings, models.inUseFor(tabId, place, pick));
+    return new ChatModels(pick, {
+      choices: options?.choices,
+      defaults: options?.settings,
+      unpickedEffort: models.optionsAt(place, pick.model)?.settings.effort,
+      effortLocked: options?.effortLocked,
+      inUse: models.inUseFor(tabId, place, pick),
+    });
   }
 
   // The host and the folder of a place, and the model picked when claude is asked about one
@@ -90,14 +96,17 @@ export class ClaudeModels {
   // Asks claude what the pickers of the chat of the tab with the ID tabId need to know of where
   // its claude works (place): which models it offers and what Claude Code's settings give,
   // unless the chat's own claude says what it works with and that's in line with what claude
-  // last answered there; and for a model picked with no effort level (pick), the level it then
-  // works at, which the settings may leave to claude and which differs from one model to
-  // another, unless the chat's own claude says that.
+  // last answered there; and for a model picked (pick), the effort level it works at with none
+  // picked, which the settings may leave to claude and which differs from one model to
+  // another: while none is picked, unless the chat's own claude says that, and otherwise once,
+  // for the effort menu to say what a new session with the model starts at (see
+  // DefaultEffortPicker).
   private ask(tabId: number, place: ChatPlace, pick: ModelPick) {
     const inUse = this.inUse.get(tabId);
     const answer = this.answers.get(ClaudeModels.keyOf(place));
     if (!inUse || !answer || ClaudeModels.saysOtherwise(inUse, answer)) this.askAt(place);
-    if (ClaudeModels.leavesLevel(pick) && !ChatModels.isFor(pick, inUse)) this.askAt(place, pick.model);
+    const isLevelKnown = ClaudeModels.leavesLevel(pick) ? ChatModels.isFor(pick, inUse) : this.answers.has(ClaudeModels.keyOf(place, pick.model));
+    if (pick.model !== undefined && !isLevelKnown) this.askAt(place, pick.model);
   }
 
   // Whether a chat's claude works with another model, with none picked (inUse), than claude
@@ -153,7 +162,7 @@ export class ClaudeModels {
     if (inUse?.switched) this.switches.set(tabId, [...(this.switches.get(tabId) ?? []), inUse.switched]);
     const key = this.placeOfTab.get(tabId);
     if (key !== undefined && inUse && inUse.pick.model === undefined && inUse.pick.effort === undefined) {
-      this.standIns.set(key, { settings: inUse.settings, choices: [] });
+      this.standIns.set(key, { settings: inUse.settings, effortLocked: false, choices: [] });
     }
     this.changes.notify();
   };
