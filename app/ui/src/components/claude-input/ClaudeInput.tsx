@@ -214,9 +214,10 @@ const SETTLE: Transition = { duration: 0.5, ease: [0.22, 1, 0.36, 1] }; // ease-
 // sent goes again (see sendAgain).
 //
 // The conversation can be forked at a reply of Claude's (see fork below):
-// onFork(conversation) hands over a new conversation, with the messages up to that
-// reply, for the page to open in a tab of its own, and resolves with what kept it from
-// opening, if anything ({ error }). A chat that starts from one has no claude session of
+// onFork(conversation, picks) hands over a new conversation, with the messages up to that
+// reply, and what its text box starts with picked (see NextMessagePicks.ofFork), for the page
+// to open in a tab of its own, and resolves with what kept it from opening, if anything
+// ({ error }). A chat that starts from one has no claude session of
 // its own until you send it a message: its first starts one from this chat's, as it was
 // at that reply (forkFrom), which it goes on in from then on, while this chat carries on
 // as it was. When this chat's folder is in a git repository, the fork works in a git
@@ -255,7 +256,7 @@ interface ClaudeInputProps {
   onPermission?: (request: PermissionRequest) => void;
   onAskingChange?: (asking: boolean) => void;
   onConversationChange?: (conversation: Chat) => void;
-  onFork?: (conversation: Chat) => Promise<ForkResult>;
+  onFork?: (conversation: Chat, picks: MessagePicks) => Promise<ForkResult>;
   onOpenSkills?: () => void;
   onOpenUsage?: () => void;
 }
@@ -1068,12 +1069,12 @@ export function ClaudeInput({
   }
 
   // Forks the conversation at the reply at index, as its Fork button asks (see
-  // MessageList): hands onFork the new conversation (see ForkedChat), and resolves with what
-  // the page says of it, for the button to show.
+  // MessageList): hands onFork the new conversation (see ForkedChat), with what the fork
+  // starts with picked, and resolves with what the page says of it, for the button to show.
   async function fork(index: number): Promise<ForkResult> {
     const forked = ForkedChat.at(messages, index, { context, skills });
     if (!forked || !onFork) return {};
-    return onFork(forked);
+    return onFork(forked, NextMessagePicks.ofFork(sessionStore.kept(tabId, 'draft')));
   }
 
   // Asks for a rollback to before the turn that ends with the answer at index, as its

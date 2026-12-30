@@ -17,6 +17,13 @@ export class NextMessagePicks {
     return { permissionMode: kept?.permissionMode ?? LastPermissionMode.starting(), pick: kept?.pick ? SavedModelPick.of(kept.pick) : LastPick.starting() };
   }
 
+  // Those that a fork of a chat starts with: the model and effort level picked in the chat's
+  // text box (kept), as Claude goes on with its conversation, and the permission mode that a
+  // new chat starts in.
+  static ofFork(kept?: Draft): MessagePicks {
+    return { permissionMode: LastPermissionMode.starting(), pick: NextMessagePicks.of(kept).pick };
+  }
+
   // Remembers the permission mode you've picked in a chat.
   static rememberPermissionMode(mode: string) {
     LastPermissionMode.remember(mode);
