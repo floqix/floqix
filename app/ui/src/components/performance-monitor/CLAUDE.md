@@ -1,6 +1,6 @@
 # PerformanceMonitor
 
-The Performance page, which the sidebar's Performance row opens in the panel, in the chat's place, to find what makes the app slow, such as lag as you type, and to see what the event buses received. It reads every two seconds while it's open. From a design review, the user picked its sections sorted under tabs across its top, as a task manager has them, three of them each over one stretch of time. The fourth, Events, came later. It opens on the first:
+The Performance page, which the sidebar's Performance row opens in the panel, in the chat's place, to find what makes the app slow, such as lag as you type, and to see what the event buses received. It reads every two seconds while it's open. From a design review, the user picked its sections sorted under tabs across its top, three of them each over one stretch of time. The fourth, Events, came later. It opens on the first:
 
 - Responsiveness, what you felt since the page loaded or Clear:
   - Typing: how long your keys took to show, what that time went on (input delay, processing and presentation delay, the three parts of an interaction), and what rendered or ran meanwhile.
@@ -15,7 +15,7 @@ A tab's name has an indicator after it while a figure it leads with is worth a l
 What the page measures counts from when it loaded, or from Clear, so you can clear, use the app, and come back to see what was slow then. Clear leaves the events alone, so it isn't there on Events. Opening a session goes back to its chat.
 
 - As the user asked, it's opened from the sidebar, and it measures what slows the UI: keys, frames, React renders, the main process and the app's setup. It shows no memory pressure or sessions.
-- As the user asked, the app's CPU reads as Windows' Task Manager shows it for the app: as a share of the whole system, counting the app's own processes and each claude it started, with all of its child processes, the commands its tools run and what they start, apps included. What runs apart from a claude isn't counted: a process whose parent has ended, such as a server left running by a command that has ended, and one another program runs for it, such as a page in the browser or a Docker container. Nor are the app's own commands, such as ssh and docker for hosts. Node can't read another process's CPU or memory, so the claude processes are read with each system's own tool (see "Operating systems" in `app/ui/CLAUDE.md`).
+- As the user asked, the app's CPU is a share of the whole system, so it matches the figure the system's own task manager gives for the app. It counts the app's own processes and each claude it started, with all of its child processes, the commands its tools run and what they start, apps included. What runs apart from a claude isn't counted: a process whose parent has ended, such as a server left running by a command that has ended, and one another program runs for it, such as a page in the browser or a Docker container. Nor are the app's own commands, such as ssh and docker for hosts. Node can't read another process's CPU or memory, so the claude processes are read with each system's own tool (see "Operating systems" in `app/ui/CLAUDE.md`).
 
 ## Screenshots
 
