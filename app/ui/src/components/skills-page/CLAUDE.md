@@ -74,10 +74,10 @@ As the user asked, every project has a `.floqix` folder in its own, with copies 
 - A project gets its folder as soon as the app has the project, with copies of all you've added by then, and one in a container or on an SSH host once the app is connected to it.
 - The app keeps no record of what it has copied. Each folder says what it has, and gets what it lacks, so what couldn't be copied, as while a host was offline, is copied once it can be, and a copy that's deleted comes back.
 - Adding a skill to the list replaces the copies by its folder's name, so removing it from the list and adding it again gives every project the skill as it is now. Of two skills whose folders have the same name, the one you added last is copied.
-- Removing a skill, a plugin or an MCP server leaves its copies.
+- Removing a skill, a plugin or an MCP server leaves its copies, and so does deleting a project, or giving it another folder, which leaves the one it had as it was.
 - What comes from somewhere else isn't copied: the system skills and MCP servers, which the app gives each session itself, a claude.ai connector, whose sign-in is your account's, and a plugin that's built into Claude Code or that your organization manages.
 - An MCP server is copied with all of its config, a token in it too, to a container or an SSH host as well, as Claude couldn't use the copy without it. So git ignores the folder, and only you can read the file that the servers are in.
-- A skill or a plugin isn't copied when its files come to more than 20 MB, or when it has a link that leads out of its folder, such as to your SSH keys, or to another folder (see `FolderFiles`). Nor is anything to a host whose host server is from before it could take copies. The app logs why, and shows nothing of it: the page says nothing of the copies yet.
+- A skill or a plugin isn't copied when its files come to more than 20 MB, or when it has a link that leads out of its folder, such as to your SSH keys, or to another folder (see `FolderFiles`), which the app logs. A host whose host server is from before it could take copies gets none until it's updated. The page shows nothing of the copies yet.
 - Claude loads nothing from the folder yet, in a session on any of the three.
 - With `--mock-claude`, the app copies the mock's MCP servers, into the real folders of the projects it has on the local machine, and none of the mock's plugins, as they have no folder. A mock host keeps none of the copies it's sent.
 
