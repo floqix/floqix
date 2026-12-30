@@ -84,6 +84,11 @@ export class RequestParams {
     return { ...value };
   }
 
+  // The params of the object called name, or undefined when the request leaves it out.
+  paramsIfAny(name: string) {
+    return this.params[name] === undefined ? undefined : new RequestParams(this.object(name));
+  }
+
   // The params of each object in the array called name.
   each(name: string) {
     const value = this.params[name];

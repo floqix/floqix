@@ -37,6 +37,14 @@ export class Git {
     );
   }
 
+  // Whether the repository that the folder cwd is in has a file at name there, or in the folder of
+  // that name, written in capitals or not, as Windows and macOS find it either way. Where there's
+  // no repository, or no git, none has.
+  static async tracks(cwd: string, name: string) {
+    const files = await Git.run(cwd, ['ls-files', '--', `:(icase)${name}`]).catch(() => '');
+    return files !== '';
+  }
+
   // Whether git, run in the folder cwd, ignores a path there, given as the last of args,
   // after any options for git check-ignore.
   static async isIgnored(cwd: string, args: string[]) {

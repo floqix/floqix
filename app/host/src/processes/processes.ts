@@ -18,8 +18,10 @@ import { ProcessEventLostEvent } from '../bus-events/processEventLostEvent.ts';
 import type { ClaudeCli } from '../claude-cli/claudeCli.ts';
 import type { ClaudeInstaller } from '../claude-installer/claudeInstaller.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
+import { FloqixFolder } from '../floqix-folder/floqixFolder.ts';
 import { InputOrder } from './inputOrder.ts';
 import type { ClaudeProgram } from '../interfaces/ClaudeProgram.ts';
+import type { CopiesToLoad } from '../interfaces/CopiesToLoad.ts';
 import type { FileTexts } from '../interfaces/FileTexts.ts';
 import type { Listener } from '../interfaces/Listener.ts';
 import type { Process } from './interfaces/Process.ts';
@@ -143,26 +145,48 @@ export class Processes {
   // Starts claude with args in the folder cwd, as the process named name, which listener
   // follows from its first event. With links, the app opens the pages it opens in a
   // browser. With the files of a plugin of the app's (plugin), claude starts with that too,
-  // kept in a folder of the process's own. The claude is the server's own, unless another is
-  // given (claude). The state of the session it works in is published on the event bus. Refused
-  // for a name that can't name a process, or names one already, and for a folder that isn't
-  // there.
+  // kept in a folder of the process's own, and with copies, with those in its project's .floqix
+  // folder. They come before args, as of two MCP servers of one name, claude takes the last, and
+  // the app's own is in args. The claude is the server's own, unless another is given (claude).
+  // The state of the session it works in is published on the event bus. Refused for a name that
+  // can't name a process, or names one already, and for a folder that isn't there.
   start(
     name: string,
     args: string[],
     cwd: string,
     listener: Listener,
-    { links = false, plugin, claude }: { links?: boolean; plugin?: FileTexts; claude?: ClaudeProgram } = {},
+    { links = false, plugin, copies, claude }: { links?: boolean; plugin?: FileTexts; copies?: CopiesToLoad; claude?: ClaudeProgram } = {},
   ): StartedProcess {
     const proc = this.add(name, args, cwd, listener);
     if (links) proc.links = new BrowserLinks();
+    if (copies) proc.copies = copies;
     if (claude) proc.claude = claude;
     const cli = claude ? new RealClaudeCli(claude.program) : this.claude;
     const pluginArgs = plugin ? ['--plugin-dir', this.files.writePlugin(name, plugin)] : [];
-    const child = cli.start([...args, ...pluginArgs], cwd, { ...this.environmentOf(proc), ...SessionStatePublisher.ENVIRONMENT });
+    const child = cli.start([...this.copiesArgs(proc), ...args, ...pluginArgs], cwd, { ...this.environmentOf(proc), ...SessionStatePublisher.ENVIRONMENT });
     this.run(proc, child);
     SessionStatePublisher.follow(child, name, this.eventBus);
     return { ...Processes.stateOf(proc), ...(links ? { links: true } : {}) };
+  }
+
+  // The arguments that have proc's claude load the copies it's to start with, or none when they
+  // can't be loaded, as claude works all the same.
+  private copiesArgs(proc: Process) {
+    const { name, copies } = proc;
+    if (!copies) return [];
+    try {
+      return new FloqixFolder(copies.folder).argsToLoad(copies, this.files.mcpConfigOf(name), this.environmentOf(proc));
+    } catch (error) {
+      this.log(`${name} starts without the copies in ${copies.folder}: ${error instanceof Error ? error.message : String(error)}`);
+      return [];
+    }
+  }
+
+  // The names of the plugins in the .floqix folder of the project in folder that a claude which
+  // still runs was started with.
+  pluginsInUse(folder: string) {
+    const running = [...this.processes.values()].flatMap(({ child, copies }) => (child && copies ? [copies] : []));
+    return running.filter((copies) => path.resolve(copies.folder) === path.resolve(folder)).flatMap(({ plugins }) => plugins);
   }
 
   // Installs Claude Code for the user the server runs as, with Anthropic's own installer

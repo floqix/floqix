@@ -358,6 +358,36 @@ test('starts claude with the plugin the app gives', async (t) => {
   assert.equal(started.args[0], '--plugin-dir');
 });
 
+test('starts claude with the copies in its project’s .floqix folder that the app names', async (t) => {
+  // Given
+  const app = await greeted(t);
+  const folder = Testing.tempFolder();
+  const files = [{ path: 'SKILL.md', data: '', executable: false }];
+  // One that whoever runs the tests has no personal skill by the name of (see OwnSkills).
+  const skill = 'made-for-a-test-of-floqix';
+  await app.request('copyToFloqixFolder', { folder, skills: [{ name: skill, files }], plugins: [], mcpServers: [] });
+
+  // When
+  await app.request('start', { process: 'chat', args: ['-p'], cwd: folder, copies: { folder, skills: [skill], plugins: [], mcpServers: [] } });
+  await app.until((events) => Testing.printed(events).length === 1);
+
+  // Then
+  const [started] = Testing.printed(app.events) as [{ args: string[] }];
+  assert.deepEqual(started.args, ['--add-dir', path.join(folder, '.floqix'), '-p']);
+});
+
+test('rejects copies that aren’t named by strings', async (t) => {
+  // Given
+  const app = await greeted(t);
+  const copies = { folder: Testing.tempFolder(), skills: [7], plugins: [], mcpServers: [] };
+
+  // When
+  const response = await app.raw(JSON.stringify({ id: 14, method: 'start', params: { process: 'x', args: [], copies } }), 14);
+
+  // Then
+  assert.ok(rejected(response, /skills has to be an array of strings/), JSON.stringify(response));
+});
+
 test('rejects a plugin with a file outside its folder', async (t) => {
   // Given
   const app = await greeted(t);
@@ -841,6 +871,21 @@ test('writes copies of a skill, a plugin and an MCP server in a project’s .flo
   // Then
   const written = ['skills/deploy/SKILL.md', 'plugins/review@acme/SKILL.md', '.mcp.json'].map((file) => fs.readFileSync(path.join(folder, '.floqix', file), 'utf8'));
   assert.deepEqual(written, ['# Deploy', '# Deploy', `${JSON.stringify({ mcpServers: { notes: { command: 'notes', args: ['--stdio'] } } }, null, 2)}\n`]);
+});
+
+test('deletes copies from a project’s .floqix folder, but for a plugin that claude runs with there', async (t) => {
+  // Given
+  const app = await greeted(t);
+  const folder = Testing.tempFolder();
+  const files = [{ path: 'SKILL.md', data: '', executable: false }];
+  await app.request('copyToFloqixFolder', { folder, skills: [{ name: 'deploy', files }], plugins: [{ name: 'lint@acme', files }], mcpServers: [] });
+  await app.request('start', { process: 'chat', args: [], cwd: folder, copies: { folder, skills: [], plugins: ['lint@acme'], mcpServers: [] } });
+
+  // When
+  await app.request('removeFromFloqixFolder', { folder, ids: ['skills/deploy', 'plugins/lint@acme'] });
+
+  // Then
+  assert.deepEqual(await new FloqixFolder(folder).prepare(), { skills: [], plugins: ['lint@acme'], mcpServers: [] });
 });
 
 test('says how each copy in a project’s .floqix folder is now', async (t) => {

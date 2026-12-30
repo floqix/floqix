@@ -47,11 +47,12 @@ The host server runs claude for the app, each claude a process the app names, an
 - It runs claude with the arguments and folder the app gives, as the app runs claude on the local machine (see `app/ui/src/components/claude-input/lib/tab-claude-manager/tab-claude/tabClaude.main.ts`), and passes on its output as it is. All it reads in it is the state of claude's session, for the event bus (see "A session's state"). Given no folder, it runs claude in the home folder.
 - When the app asks as it starts a claude (`links`), it has the app open the pages that claude opens in a browser, as you're at the local machine, and goes back to claude for that browser (`visit`), which is how the app signs Claude in (see "Signing Claude in"). A server from before that leaves `links` out of its answer, so `Protocol.VERSION` didn't change for it, and an app that finds it missing has claude take a code instead.
 - When the app gives it a plugin as it starts a claude (`plugin`), claude starts with that too (`--plugin-dir`): the app's own, whose skills every session has, as the user asked (see `app/ui/plugin/CLAUDE.md`). Claude can't reach the plugin's folder on the local machine, so the request has the text of each of its files, and the server keeps them in a folder beside the process's records, `<name>.plugin`, until the app forgets the process. A server from before that ignores `plugin`, so `Protocol.VERSION` didn't change for it, and claude starts without those skills.
+- When the app names copies in the project's `.floqix` folder as it starts a claude (`copies`), claude starts with those skills, plugins and MCP servers too (see "What claude loads from it"). A server from before that ignores `copies`, so `Protocol.VERSION` didn't change for it, and claude starts without them.
 - When the app asks (`install`), it installs Claude Code, running Anthropic's installer as it runs a claude (see "Installing Claude Code"). A server from before that says it has no such method, so `Protocol.VERSION` didn't change for it either, and the app then says where to update it. Only an SSH host is likely to have one, as an older image has Claude Code in it.
 - It reads the pages Claude makes for the user to look at, its previews, for the app to show (`previewPage`): only a file whose name ends in `.html` or `.htm`, up to 20 MB. A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app says that the host needs updating.
 - It says what's at a project's folder (`checkFolder`): a folder, a file or nothing, which New project asks of a project's folder on an SSH host before it adds the project, as claude can't start in one that isn't there (`src/projectFolder.ts`). A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app then takes the folder as typed.
 - It says what a file that Claude asks to write holds now, as text (`readTextFile`), which the app compares with Claude's version to show the user what would change in it, before they answer (`src/textFiles.ts`, see `app/ui/src/components/claude-input/components/text-box/components/permission-prompt/CLAUDE.md`): up to 5 MB, and only text. The app runs the same code itself for a session on the local machine, so it has to work on Windows and macOS as well. There, it leaves alone a file on another machine that Claude names, such as `\\server\share\notes.txt`, unless Claude works there, as Windows authenticates the user to that machine as it reads one, before they've answered. A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app then shows Claude's version with nothing to compare it with, and says that the host needs updating.
-- It keeps the `.floqix` folder of each project on its host: it makes it and says what it has copies of (`floqixFolder`), and writes the copies that the app sends (`copyToFloqixFolder`, see "The .floqix folder"). A server from before that rejects both as methods it doesn't have, so `Protocol.VERSION` didn't change for them, and the app then leaves the projects there without one. It also says how each copy there is now (`floqixFolderCopies`), for the app to tell which are out of sync. A server from before it could rejects that as a method it doesn't have, and the app then says that the host needs updating.
+- It keeps the `.floqix` folder of each project on its host: it makes it and says what it has copies of (`floqixFolder`), writes the copies that the app sends (`copyToFloqixFolder`), and deletes those that it names (`removeFromFloqixFolder`, see "The .floqix folder"). A server from before that rejects them as methods it doesn't have, so `Protocol.VERSION` didn't change for them, and the app then leaves the projects there without one. It also says how each copy there is now (`floqixFolderCopies`), for the app to tell which are out of sync. A server from before it could rejects that as a method it doesn't have, and the app then says that the host needs updating.
 - It says how its host is (`health`), which it finds out by itself (see "Health checks"). A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app then knows only whether it can reach the host. One from before it said what each check found leaves that out (`results`), and the app then knows only which checks fail.
 - It lists the events that its event bus has received (`busEvents`), for the app's Performance page (see "The events it has received"). A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app then lists none of that host's events.
 - It updates itself to the latest version when the app asks (`update`), as Update on the app's Hosts page does (see "Updating itself"), and says in `hello` that it can (`updatesItself`). A server from before that leaves it out, so `Protocol.VERSION` didn't change for it, and the app then shows the command that updates it.
@@ -105,7 +106,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `browserLinks.ts`: the pages a process opens in a browser, for the app to open, and taking the process their OAuth callback.
   - `listenerAttachment.ts`: a connection attached to a process, as `processes.ts` answers `attach`: where the process has got to, and the start of the connection following it.
   - `inputOrder.ts`: the order that a process's inputs are written in, as a message is ready to write only once the event bus has handed it over (see "How a message gets to Claude").
-  - `processFiles.ts`: the files each process is kept in: how it was started, its events, and the app's plugin, when it started with it.
+  - `processFiles.ts`: the files each process is kept in: how it was started, its events, and what it started with, the app's plugin and the config of its project's MCP servers.
   - `event-log/`: a process's events, in its file (`eventLog.ts`), with how it reads the file: where each line ends (`lineReader.ts`), and the text from one place in it to another (`fileRange.ts`).
   - `sessionStatePublisher.ts`: the state of the session a claude works in, read from what it prints and published on the event bus (see "A session's state").
   - `recordingListener.ts`: the listener `processes.test.ts` hands a process, which records the events it sends.
@@ -132,6 +133,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `folderCopies.ts`: the copies of skills, or of plugins, a folder each.
   - `folderFiles.ts`: the files of a skill's or a plugin's folder, yours or a copy.
   - `mcpServerCopies.ts`: the copies of MCP servers, in its `.mcp.json`.
+  - `skillLinks.ts`: the links that have claude load copies of skills, in its `.claude/skills`, and `ownSkills.ts`, the skills that claude has in the project without them.
   - `copyHash.ts`: the hash of what a copy holds, and `copyIds.ts`, the ID it goes by.
   - `copyRecords.ts`: what was last written as each copy, and when, in its `copies.json`.
   - `writeProblem.ts`: why the system wouldn't write a file there, in plain words.
@@ -204,7 +206,7 @@ As the user asked, the app forks a session by one rule wherever it runs: when th
 
 ## The .floqix folder
 
-As the user asked, every project has a `.floqix` folder, with copies of the skills, plugins and MCP servers that the user has added, and a `CLAUDE.md` that says not to modify it. When the app copies what is in "Copies in each project" in `app/ui/src/components/skills-page/CLAUDE.md`. `FloqixFolder`, in `src/floqix-folder/`, is what's written there, the same in a container, on an SSH host and on the local machine:
+As the user asked, every project has a `.floqix` folder, with copies of the skills, plugins and MCP servers that the user has added, but for those they've turned off in the project, and a `CLAUDE.md` that says not to modify it. When the app copies what is in "Copies in each project" in `app/ui/src/components/skills-page/CLAUDE.md`. `FloqixFolder`, in `src/floqix-folder/`, is what's written there, the same in a container, on an SSH host and on the local machine:
 
 | In the folder | What it is |
 | --- | --- |
@@ -213,15 +215,30 @@ As the user asked, every project has a `.floqix` folder, with copies of the skil
 | `skills/<name>/` | A copy of each skill's folder, by its folder's name. |
 | `plugins/<ID>/` | A copy of each plugin's folder, by its ID, such as `code-review@claude-plugins-official`. |
 | `.mcp.json` | The MCP servers, each as Claude Code's settings have it, under `mcpServers`. Only the user can read it, as it can hold a token. |
+| `.claude/skills/<name>` | A link to the copy of each skill that the claude which started last loads (see "What claude loads from it"). |
 | `copies.json` | The hash of each copy as it was last written, and when, by the copy's ID, such as `skills/deploy`. Only the user can read it, as a hash can give away a short token. |
 
 - The host server writes it for a project on its host, and the app runs the same code itself for a project on the local machine, as it does `Worktrees`, so it has to work on Windows and macOS as well.
-- Claude loads nothing from it by itself. It has the layout of a plugin's folder, so `claude --plugin-dir <project>/.floqix` loads its skills and MCP servers, and `--plugin-dir <project>/.floqix/plugins/<ID>` a plugin. claude 2.1.357 did.
 - The app writes there by itself as you open it, so a repository from someone else mustn't be able to have it write anywhere else. It refuses a folder that's a link, puts a new file or folder in place of a link rather than follow it (`Replacement`), and checks the name of each copy and the path of each file (`FolderPaths`).
+- The folder has to be Floqix's own. One that came with the project's repository is refused, which is one that git has files of (`Git.tracks`), as git ignores Floqix's: Claude would load what's in it as the user's, so it would run an MCP server that someone else put there under the name of one of theirs, without Claude Code asking first.
+- The app has the copies of what's turned off in the project deleted, with their records and links (`remove`). A plugin that a claude still runs with stays, as that claude runs its hooks from there, until the app asks again, as it does each time it fills the folder.
 - The app tells whether a copy is the same as the user's own by a hash of what it holds (`CopyHash`), which it works out for theirs and the server for the copy, with the same code. The record in `copies.json` tells why one isn't: when the copy no longer has the hash it was written with, it was changed in the project, and otherwise theirs has changed since. A copy written before there was a record has none, so the app says only that it's out of sync.
 - The hash leaves out what comes and goes without the user changing anything: `.DS_Store`, `Thumbs.db`, `desktop.ini` and `__pycache__`, which aren't copied either (`FolderFiles`), and whether a file is executable, as every file is on a Windows drive in WSL.
-- Nothing but the copies, their record, the note and the `.gitignore` is ever replaced or deleted in it. On an SSH host, the server itself is in `~/.floqix` (see "On an SSH host"), which is the project's folder too when it works in the home folder. So give a new kind of copy a name that isn't `bin`, `data`, `node` or `server`.
+- Nothing but the copies, their record, the links to them, the note and the `.gitignore` is ever replaced or deleted in it. On an SSH host, the server itself is in `~/.floqix` (see "On an SSH host"), which is the project's folder too when it works in the home folder. So give a new kind of copy a name that isn't `bin`, `data`, `node` or `server`.
 - A copy that's interrupted is never there by halves, so the app sees that it's missing the next time it looks, and writes it again. What it had got to can stay beside it, as a folder whose name starts with `.partial-`.
+
+### What claude loads from it
+
+Claude loads nothing from the folder by itself. As the app starts a claude in the project, it names the copies that claude is to load (`copies`), and `FloqixFolder.argsToLoad` gives the arguments that have it do so, which go before the app's own:
+
+- **Skills:** `--add-dir <project>/.floqix`, as claude loads the skills in the `.claude/skills` of a folder it's given that way. The folder's own has a link to each copy to be loaded, and to no other (`SkillLinks`). The links are in the project rather than with each claude's files, as Claude goes on using the path it loaded a skill from when another claude takes the conversation up. A claude that runs watches them, so within seconds it has the skills that the last one to start has. A skill that claude has there anyway by the same name isn't linked, one in the project's own `.claude/skills` or a personal one of the user claude runs as (`OwnSkills`): claude would list the copy as a second one, such as `.floqix:deploy`.
+- **Plugins:** `--plugin-dir` with the folder of each.
+- **MCP servers:** `--mcp-config` with a file that has the config of those alone, `<name>.mcp` beside the process's records, until the app forgets the process. Of two servers with one name, claude takes the last it's given, so the app's own stays.
+
+- claude 2.1.357 did all three, on Windows and in the container, and passed over a server whose config it couldn't read.
+- Which copies to name is up to the app (see "Copies in each project" in `app/ui/src/components/skills-page/CLAUDE.md`). What the folder has besides them isn't loaded, such as the copy of something the user has since removed, or one that an app on another machine made, and nor is a copy that isn't there.
+- When the copies can't be loaded, as when the disk is full, claude starts without them, and the server's log says why.
+- Two apps that name different skills for one project take each other's links away, so a session there can lose a skill until its next claude starts.
 
 ## Health checks
 
@@ -495,6 +512,7 @@ Run the tests and the type check, here and in the toolbox (see "Working on the s
 - the `claude` user installs a package with `sudo`, without a password, and has `sudo` in the container that setup creates too;
 - the host server runs claude for a connection and sends what it does, and sends the same events again to a second connection;
 - a claude started with a plugin that the app gives has the plugin's skill, and the plugin goes once the app forgets the process;
+- a claude started with the copies in its project's `.floqix` folder has the skill, the plugin and the MCP server there, and the server deletes them when the app says to, the plugin only once that claude has ended;
 - claude's sign-in has the app open its page, and answers the browser that the server brings back to it, here with a made-up code, which signs no one in;
 - a claude started as the app starts it keeps running through a dropped connection. The next connection sends it a message, through the event bus, twice, as the app sends again what it isn't sure arrived, and claude takes it once. That connection gets everything it missed;
 - that claude says its session's state, `running` and then `idle`, for the host server to publish (see "A session's state");
@@ -521,7 +539,7 @@ After a change to `site/host.sh`, `packaging/ssh-host/`, or what setup does, run
 - the server checks the host's health, and finds that only `claude` fails, as there's no Claude Code yet, with a result for each check it could try;
 - the server's store of its event bus's events works there, and has none yet;
 - set up again for a second app, the server goes on as it was, and pairs with that app once;
-- the server copies a skill to the `.floqix` folder of a project whose folder is the home folder, beside its own files there (see "The .floqix folder");
+- the server copies a skill to the `.floqix` folder of a project whose folder is the home folder, beside its own files there, and deletes that copy and nothing else (see "The .floqix folder");
 - the server updates itself in place when the app asks, here to a version packed from your copy, and goes on as it was when it's then set up again with that version;
 - a port that's in use, or below 1024, is refused with the server going on, and it moves to another port and back with its keys;
 - setup says that the port is in use when another program took it before the server started, and the server has it back once that program has stopped;

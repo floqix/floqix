@@ -39,6 +39,17 @@ export class CopyRecords {
     const records = await this.read();
     const writtenAt = new Date().toISOString();
     for (const [id, hash] of hashes) records.set(id, { hash, writtenAt });
+    await this.write(records);
+  }
+
+  // Forgets the copies whose IDs are in ids, which have just been deleted.
+  async remove(ids: string[]) {
+    const records = await this.read();
+    const known = ids.filter((id) => records.delete(id));
+    if (known.length > 0) await this.write(records);
+  }
+
+  private async write(records: Map<string, CopyRecord>) {
     const text = JSON.stringify(Object.fromEntries(records), null, 2);
     await Replacement.at(this.file, (to) => fs.writeFile(to, `${text}\n`, { mode: CopyRecords.MODE }));
   }

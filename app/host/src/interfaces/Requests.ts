@@ -2,6 +2,7 @@ import type { Empty } from './Empty.ts';
 import type { FileTexts } from './FileTexts.ts';
 import type { BusEventList } from './BusEventList.ts';
 import type { ClaudeProgram } from './ClaudeProgram.ts';
+import type { CopiesToLoad } from './CopiesToLoad.ts';
 import type { FloqixFolderContents } from './FloqixFolderContents.ts';
 import type { FolderCopy } from './FolderCopy.ts';
 import type { FoundCopies } from './FoundCopies.ts';
@@ -30,12 +31,14 @@ export interface Requests {
   // opens in a browser comes as an event, for the app to open on the local machine, where
   // you are. With plugin, claude starts with the app's own plugin too, whose folder on the
   // local machine it can't reach: the text of each of the plugin's files, by its path in that
-  // folder. A server from before that leaves the plugin out, so Protocol.VERSION didn't
-  // change for it. On the local machine, the app also gives the claude to run (claude), its
-  // program and the environment it runs in, as the app finds them. A server anywhere else
-  // rejects that.
+  // folder. With copies, it starts with those in its project's .floqix folder that they name,
+  // but for any that aren't there, and a skill that claude has there anyway by that name (see
+  // FloqixFolder.argsToLoad). A server from before either
+  // leaves it out, so Protocol.VERSION didn't change for it. On the local machine, the app also
+  // gives the claude to run (claude), its program and the environment it runs in, as the app
+  // finds them. A server anywhere else rejects that.
   start: {
-    params: { process: string; args: string[]; cwd?: string; links?: boolean; plugin?: FileTexts; claude?: ClaudeProgram };
+    params: { process: string; args: string[]; cwd?: string; links?: boolean; plugin?: FileTexts; copies?: CopiesToLoad; claude?: ClaudeProgram };
     result: StartedProcess;
   };
   // Installs Claude Code where the server runs, for the user it runs as, with Anthropic's own
@@ -102,6 +105,12 @@ export interface Requests {
   // folder, an absolute path, each in place of the one there by its name. Answers once they're
   // written. A server that has floqixFolder has this too.
   copyToFloqixFolder: { params: { folder: string; skills: FolderCopy[]; plugins: FolderCopy[]; mcpServers: McpServerCopy[] }; result: Empty };
+  // Deletes the copies in that folder whose IDs are in ids, as they've been turned off in the
+  // project, but for a plugin that a claude which still runs was started with (see
+  // FloqixFolder.remove), which the app asks for again later. A server from before that rejects it
+  // as a method it doesn't have, so Protocol.VERSION didn't change for it, and the copies then
+  // stay, though no claude loads them.
+  removeFromFloqixFolder: { params: { folder: string; ids: string[] }; result: Empty };
   // How each copy in that folder whose ID is in ids is now, for the app to tell which are the same
   // as yours, or that the project's own folder isn't there (see FloqixFolder.copies). It only
   // reads, so a project without the .floqix folder has no copies. A server from before that

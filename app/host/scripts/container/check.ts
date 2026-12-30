@@ -53,6 +53,19 @@ const PLUGIN = {
   'skills/hello/SKILL.md': '---\nname: hello\ndescription: A skill for the check.\n---\n\nSay hi.\n',
 };
 
+// A file of a copy that the app sends (see CopiedFile), and copies of a skill, a plugin with a skill
+// and an MCP server, for the .floqix folder of the project in /workspace; and what the app asks
+// claude for the MCP servers it has, which it answers without calling the model either.
+function fileOf(at: string, text: string) {
+  return { path: at, data: Buffer.from(text).toString('base64'), executable: false };
+}
+const COPIES = {
+  skills: [{ name: 'greet', files: [fileOf('SKILL.md', '---\nname: greet\ndescription: A copy for the check.\n---\n\nSay hi.\n')] }],
+  plugins: [{ name: 'review@acme', files: [fileOf('.claude-plugin/plugin.json', JSON.stringify({ name: 'review' })), fileOf('skills/critic/SKILL.md', '---\nname: critic\ndescription: A copy too.\n---\n\nSay no.\n')] }],
+  mcpServers: [{ name: 'notes', config: { command: 'node', args: ['--version'] } }],
+};
+const LIST_MCP_SERVERS = `${JSON.stringify({ type: 'control_request', request_id: 'servers', request: { subtype: 'mcp_status' } })}\n`;
+
 // The app's container on a host, as host-server setup creates it from the app's command
 // (see SetupCommand), and one from before, as the docker run in CLAUDE.md creates it, for
 // setup to recreate, each named after this run's. The check's own container logs in to them
@@ -203,6 +216,29 @@ async function main() {
     await app.until(Testing.ended, 60000);
     await app.request('forget', { process: 'plugin' });
     assert.doesNotMatch(DockerCli.run(['exec', NAME, 'ls', '/var/lib/host-server']), /^plugin\./m);
+    await app.close();
+  });
+
+  await CheckStep.run('starts claude with the copies in its project’s .floqix folder, and deletes those the app says to', async () => {
+    const app = await container.connect();
+    const folder = '/workspace';
+    await app.request('copyToFloqixFolder', { folder, ...COPIES });
+    await app.request('start', { process: 'copies', args: APP_ARGS, cwd: folder, copies: { folder, skills: ['greet'], plugins: ['review@acme'], mcpServers: ['notes'] } });
+    await app.request('write', { process: 'copies', input: 1, data: INITIALIZE });
+    await app.request('write', { process: 'copies', input: 2, data: LIST_MCP_SERVERS });
+    await app.until((events) => ProcessOutput.mcpServers(events).length > 0, 60000);
+    const has = [...ProcessOutput.commands(app.events), ...ProcessOutput.mcpServers(app.events)].filter((name) => ['greet', 'review:critic', 'notes'].includes(name));
+    assert.deepEqual(has.sort(), ['greet', 'notes', 'review:critic']);
+    // The plugin stays for as long as that claude runs.
+    const ids = ['skills/greet', 'plugins/review@acme', 'mcpServers/notes'];
+    await app.request('removeFromFloqixFolder', { folder, ids });
+    assert.deepEqual(await app.request('floqixFolder', { folder }), { skills: [], plugins: ['review@acme'], mcpServers: [] });
+    await app.request('end', { process: 'copies', input: 3 });
+    await app.until(Testing.ended, 60000);
+    await app.request('forget', { process: 'copies' });
+    assert.doesNotMatch(DockerCli.run(['exec', NAME, 'ls', '/var/lib/host-server']), /^copies\./m);
+    await app.request('removeFromFloqixFolder', { folder, ids });
+    assert.deepEqual(await app.request('floqixFolder', { folder }), { skills: [], plugins: [], mcpServers: [] });
     await app.close();
   });
 

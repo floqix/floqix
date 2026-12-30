@@ -1,6 +1,7 @@
 // The files the host server keeps its processes in, in its data folder: for each, its name
-// with .json, how it was started, and with .jsonl, its events (see EventLog); and when it
-// starts with a plugin of the app's, with .plugin, that plugin's folder.
+// with .json, how it was started, and with .jsonl, its events (see EventLog); when it starts
+// with a plugin of the app's, with .plugin, that plugin's folder; and when it starts with MCP
+// servers from its project's .floqix folder, with .mcp, their config.
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Exit } from '../interfaces/Exit.ts';
@@ -57,12 +58,19 @@ export class ProcessFiles {
     return folder;
   }
 
+  // Where the config goes of the MCP servers that the process named name starts with (see
+  // FloqixFolder.argsToLoad).
+  mcpConfigOf(name: string) {
+    return this.fileOf(name, '.mcp');
+  }
+
   // Deletes the files of the process named name. Its .json goes first, so if the server
   // stops in between, what's left isn't taken for a process.
   delete(name: string) {
     fs.rmSync(this.fileOf(name, '.json'), { force: true });
     fs.rmSync(this.fileOf(name, '.jsonl'), { force: true });
     fs.rmSync(this.fileOf(name, '.plugin'), { recursive: true, force: true });
+    fs.rmSync(this.mcpConfigOf(name), { force: true });
   }
 
   // How a process ended, from the line of its last event, or undefined when that event
@@ -104,7 +112,7 @@ export class ProcessFiles {
     }
   }
 
-  // The file of the process named name that ends in extension: .json, .jsonl or .plugin.
+  // The file of the process named name that ends in extension: .json, .jsonl, .plugin or .mcp.
   private fileOf(name: string, extension: string) {
     return path.join(this.dataDir, `${name}${extension}`);
   }
