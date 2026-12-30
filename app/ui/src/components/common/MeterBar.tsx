@@ -8,8 +8,9 @@ import type { MeterTone } from '@/components/common/lib/meter-tone/meterTone';
 //
 // Its look: a round-ended bar on a track of 6% near-black, 6px tall, or 4px small, or 8px
 // large (size, see MeterSize). A large one's parts are 2px apart, and each is at least 4px
-// wide while there's any of it, so a small one still shows. Each part's width moves over
-// 500ms as it changes, or at once with reduced motion.
+// wide while there's any of it, so a small one still shows. One there's none of takes no gap
+// either, so the others fill the bar to its end. Each part's width moves over 500ms as it
+// changes, or at once with reduced motion.
 interface MeterBarProps {
   parts: { value: number; tone: MeterTone }[];
   total: number;
@@ -17,10 +18,10 @@ interface MeterBarProps {
 }
 
 export function MeterBar({ parts, total, size = MeterSizes.MEDIUM }: MeterBarProps) {
-  // Whether there's any of the parts before the one at index, which a large bar keeps it
-  // clear of.
+  // Whether there's any of the part at index, and of the parts before it, which a large bar
+  // keeps it clear of.
   function follows(index: number) {
-    return parts.slice(0, index).some((part) => part.value > 0);
+    return parts[index].value > 0 && parts.slice(0, index).some((part) => part.value > 0);
   }
 
   return (

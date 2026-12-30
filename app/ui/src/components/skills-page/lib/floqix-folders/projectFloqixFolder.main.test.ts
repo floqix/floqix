@@ -247,7 +247,7 @@ test("a copy that can't be written says why, now and each time it's checked", as
   const resynced = await folder.resync(skill);
 
   // Then
-  const failed = { id: 'skills/deploy', state: 'failed', problem: `${path.join(project, '.floqix', 'skills')} is a link, so Floqix writes nothing there.` };
+  const failed = { id: 'skills/deploy', state: 'failed', problem: '.floqix/skills is a link, so Floqix writes nothing there.' };
   assert.deepEqual([resynced, ...(await folder.check([skill]))], [failed, failed]);
 });
 

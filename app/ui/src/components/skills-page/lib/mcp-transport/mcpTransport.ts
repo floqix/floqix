@@ -7,10 +7,10 @@ export abstract class McpTransport {
   // The transport as an McpServer's transport has it, such as stdio.
   abstract readonly text: string;
 
-  // How a server runs, said over what it runs in its details.
+  // How a server runs, said over what it runs on its page.
   abstract readonly howItRuns: string;
 
-  // Whether a server's details show what it runs, its command or URL, under howItRuns:
+  // Whether a server's page shows what it runs, its command or URL, under howItRuns:
   // all but the app's own, which runs nothing.
   abstract readonly showsWhatRuns: boolean;
 }

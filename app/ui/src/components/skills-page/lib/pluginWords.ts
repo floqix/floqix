@@ -1,8 +1,9 @@
 import type { Plugin, PluginContents } from '@/lib/bridge';
+import { CopiedIds } from '@/components/skills-page/lib/copiedIds';
 import { PluginScopes } from '@/components/skills-page/lib/plugin-scope/pluginScopes';
 
 // What the Skills page says of a plugin, in words: on its row, what it's for and whether
-// it's enabled, disabled or failed to load; in its details, what its state means, where
+// it's enabled, disabled or failed to load; on its page, what its state means, where
 // Claude has it and what it gives Claude; in the dialog that asks before it's uninstalled,
 // what that does; and on the line that folds away the plugins built into Claude Code, how
 // many there are.
@@ -13,7 +14,7 @@ export class PluginWords {
   // When a change to a plugin reaches Claude, said under its state.
   static readonly WHEN_CHANGES_APPLY = 'A change applies to the sessions Claude Code starts from now on, in Floqix and in a terminal. One already running keeps what it had.';
 
-  // The kinds of thing a plugin gives Claude, in the order its details list them, each
+  // The kinds of thing a plugin gives Claude, in the order its page lists them, each
   // with a plugin's names of that kind and what the page calls one and several.
   private static readonly KINDS: { names: (contents: PluginContents) => string[]; one: string; many: string }[] = [
     { names: (contents) => contents.skills, one: 'skill', many: 'skills' },
@@ -45,7 +46,7 @@ export class PluginWords {
     return plugin.enabled ? 'Enabled' : 'Disabled';
   }
 
-  // What a plugin's state means, as its details say it, over why Claude Code couldn't load
+  // What a plugin's state means, as its page says it, over why Claude Code couldn't load
   // it when it failed (see loadErrors).
   static state(plugin: Plugin) {
     const managed = plugin.locked ? " Your organization manages it, so it can't be changed here." : '';
@@ -81,7 +82,8 @@ export class PluginWords {
 
   // What follows from uninstalling plugin, said under the question.
   static uninstallOutcome(plugin: Plugin) {
-    return `Claude Code uninstalls it, so Claude won't have it in the sessions it starts from now on, in Floqix or in a terminal. To have it again, install it with claude plugin install ${plugin.id}.`;
+    const copies = CopiedIds.ofPlugin(plugin) ? ' The copies in your projects stay.' : '';
+    return `Claude Code uninstalls it, so Claude won't have it in the sessions it starts from now on, in Floqix or in a terminal.${copies} To have it again, install it with claude plugin install ${plugin.id}.`;
   }
 
   // The line that folds away the plugins built into Claude Code, such as "9 built-in

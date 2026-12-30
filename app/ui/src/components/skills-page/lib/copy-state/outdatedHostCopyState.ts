@@ -8,6 +8,6 @@ export class OutdatedHostCopyState extends CopyState {
   readonly label = "Can't check";
 
   override reason({ host }: ProjectCopy) {
-    return `update ${host?.name ?? 'its host'} on the Hosts page`;
+    return `Update ${host?.name ?? 'its host'} on the Hosts page`;
   }
 }

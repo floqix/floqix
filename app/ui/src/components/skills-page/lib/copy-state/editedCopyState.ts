@@ -5,6 +5,6 @@ export class EditedCopyState extends OutOfSyncCopyState {
   readonly text = 'edited';
 
   override reason() {
-    return 'changed in the project';
+    return 'Changed in the project';
   }
 }

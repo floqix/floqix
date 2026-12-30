@@ -9,8 +9,8 @@ import type { McpServer } from '../../../lib/bridge.ts';
 import { AppMcpServer } from '../../../lib/app-mcp-server/appMcpServer.main.ts';
 
 export class SystemMcpServers {
-  // What the Skills page calls where a system MCP server is, under its name in its
-  // details, as for a system skill.
+  // What the Skills page calls where a system MCP server is, over its name on its page,
+  // as for a system skill.
   private static readonly PLACE = 'Comes with Floqix';
 
   // The system MCP servers, A to Z: each always there, as the app answers it itself, with

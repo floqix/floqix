@@ -10,8 +10,7 @@ import { McpServerLists } from '@/components/skills-page/lib/mcpServerLists';
 // "1 system MCP server", in a section named for them (name). A click on the line unfolds
 // them under it, after a line saying what they are (what), and another folds them away
 // again (open, said through onOpenChange). Each is a row as yours are, and a click on one
-// opens its details (onSelect; selectedKey is the server whose details are open, see
-// McpServerLists.keyOf).
+// opens its page (onOpenServer).
 //
 // Its look is SystemSkills': a 32px row as wide as the rows, 8px in, with the sidebar's
 // 14px chevron turning over 150ms, 6px before 12px medium grey text, which darkens as you
@@ -23,12 +22,11 @@ interface McpServerFoldProps {
   what: string;
   servers: McpServer[];
   open: boolean;
-  selectedKey?: string;
   onOpenChange: (open: boolean) => void;
-  onSelect: (server: McpServer) => void;
+  onOpenServer: (server: McpServer) => void;
 }
 
-export function McpServerFold({ name, label, what, servers, open, selectedKey, onOpenChange, onSelect }: McpServerFoldProps) {
+export function McpServerFold({ name, label, what, servers, open, onOpenChange, onOpenServer }: McpServerFoldProps) {
   function handleToggle() {
     onOpenChange(!open);
   }
@@ -48,12 +46,7 @@ export function McpServerFold({ name, label, what, servers, open, selectedKey, o
         <>
           <p className="px-2 pb-1 text-caption text-passive">{what}</p>
           {servers.map((server) => (
-            <McpServerRow
-              key={McpServerLists.keyOf(server)}
-              server={server}
-              selected={McpServerLists.keyOf(server) === selectedKey}
-              onSelect={() => onSelect(server)}
-            />
+            <McpServerRow key={McpServerLists.keyOf(server)} server={server} onOpen={() => onOpenServer(server)} />
           ))}
         </>
       )}

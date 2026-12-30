@@ -33,7 +33,7 @@ export class PluginLists {
   }
 
   // A name for a plugin that tells it from every other on the page, such as for the one
-  // whose details are open: its ID, after the settings that install it, as both your own and
+  // whose page is open: its ID, after the settings that install it, as both your own and
   // your home folder's may install the same one.
   static keyOf(plugin: Plugin) {
     return `${plugin.scope}:${plugin.id}`;

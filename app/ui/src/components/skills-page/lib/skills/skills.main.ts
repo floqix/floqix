@@ -12,7 +12,7 @@ import { SavedSkills } from './savedSkills.main.ts';
 import { SkillFinder } from './skill-finder/skillFinder.main.ts';
 
 export class Skills {
-  // What the Skills page calls where a system skill is, under its name in its details.
+  // What the Skills page calls where a system skill is, over its name on its page.
   private static readonly SYSTEM_PLACE = 'Comes with Floqix';
 
   // The skills in your list, in the order they were added.

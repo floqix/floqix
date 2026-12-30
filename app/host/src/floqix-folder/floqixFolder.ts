@@ -195,10 +195,11 @@ It holds copies of your skills, plugins and MCP servers.
 
   // Refuses a folder that is a link, or has one where its copies or the links to them go, as a
   // repository from elsewhere can have one, which would have the app write anywhere on the machine.
+  // It says which from the project's folder, as the app says it beside the project's name.
   private checkNoLinks() {
     for (const folder of [this.root, this.skills.folder, this.plugins.folder, this.links.parent, this.links.folder]) {
       const found = lstatSync(folder, { throwIfNoEntry: false });
-      if (found?.isSymbolicLink()) throw new Refusal(`${folder} is a link, so Floqix writes nothing there.`);
+      if (found?.isSymbolicLink()) throw new Refusal(`${path.relative(this.project, folder).replaceAll('\\', '/')} is a link, so Floqix writes nothing there.`);
     }
   }
 

@@ -5,8 +5,8 @@ import { PageButtons } from '@/components/common/lib/pageButtons';
 // Why what comes with Floqix can't be removed, as the tooltip says.
 const WHY_NOT_REMOVED = "It comes with Floqix, so it can't be removed.";
 
-// Remove, disabled, in the details of what comes with Floqix and can't be removed: a
-// system skill (see SkillActions) or a system MCP server (see McpServerDetails), as the
+// Remove, disabled, on the page of what comes with Floqix and can't be removed: a
+// system skill (see SkillActions) or a system MCP server (see McpServerPage), as the
 // user asked. It does nothing, but after 400ms on it, or at once with keyboard focus, a
 // tooltip under it says why.
 //

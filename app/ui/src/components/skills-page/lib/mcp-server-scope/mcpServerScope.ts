@@ -8,7 +8,7 @@ export abstract class McpServerScope {
   // The scope as an McpServer's scope has it, such as claude.ai.
   abstract readonly text: string;
 
-  // Where Claude has a server from here, as its details say it.
+  // Where Claude has a server from here, as its page says it.
   abstract readonly whereClaudeHasIt: string;
 
   // What the dialog asks before a server from here, named name, is removed: from Claude

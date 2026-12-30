@@ -1,8 +1,8 @@
 import { useEffect, type createRef } from 'react';
 
 // Where the focus goes as a side panel covers what it's about (see SidePanelRoom), which is
-// out of reach under it: the chat's over the chat (ChatSidePanel), or a skill's details
-// over the Skills page's list (SidePanel).
+// out of reach under it: the chat's over the chat (ChatSidePanel), or an event's details
+// over the Performance page's list (SidePanel).
 export class FocusUnderPanel {
   // Takes the focus to the panel (panel) once it covers what it's about (covers), when it
   // was in what's covered, such as the row that opened the panel, so the keyboard goes on
