@@ -15,8 +15,7 @@ export class ListSessionsTool implements AppMcpTool {
   // The tool, as the server names it.
   static readonly NAME = 'list_sessions';
 
-  // How many sessions it lists unless Claude asks for all of them, as Claude's desktop app
-  // does.
+  // How many sessions it lists unless Claude asks for all of them.
   private static readonly MOST = 20;
 
   // What Claude reads of what the tool lists, which the Skills page shows too.

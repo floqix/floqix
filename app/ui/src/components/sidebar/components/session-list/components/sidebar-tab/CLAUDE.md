@@ -34,7 +34,7 @@ The trash that takes the time's place on the row while you point at it, and the 
 The menu has Rename and Delete session, and Rename turns the title into a field.
 
 - As the user asked, the right-click also makes the session current, as a click does.
-- From a design review of how renaming should feel, the user picked motion: the title turns into a field once the menu has faded out, and once you keep a new name, the row lights up in the rename field's light blue and fades back over a second, as Basecamp's "yellow fade" shows what just changed.
+- From a design review of how renaming should feel, the user picked motion: the title turns into a field once the menu has faded out, and once you keep a new name, the row lights up in the rename field's light blue and fades back over a second, to show what just changed.
 
 ## What Claude is doing in each session
 

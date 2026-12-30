@@ -910,10 +910,10 @@ export function ClaudeInput({
   // (see handleKeyDown), as Esc does in Claude Code: claude ends its turn and any command
   // it's running, and its answer says you stopped it (see ClaudeInput.main.ts). It keeps
   // the session, so your next message carries on the conversation. A message steered in
-  // that Claude hadn't read yet is answered next, as in the Claude Code extension for VS
-  // Code, and then the queue, which the stop releases, goes at once (see releaseQueue). An
-  // answer in your own words that waits for the session's turn goes back in the text box, as
-  // Claude drops what it asked. Until the answer comes, the button says Claude is stopping.
+  // that Claude hadn't read yet is answered next, and then the queue, which the stop
+  // releases, goes at once (see releaseQueue). An answer in your own words that waits for
+  // the session's turn goes back in the text box, as Claude drops what it asked. Until the
+  // answer comes, the button says Claude is stopping.
   async function stop() {
     const id = runIdNow.current;
     if (!id || stopping) return;
@@ -926,16 +926,16 @@ export function ClaudeInput({
     if (result?.error && alive.current && runIdNow.current === id) setStopping(false);
   }
 
-  // Escape stops Claude while it works, from anywhere in the chat, as in the Claude Code
-  // extension for VS Code, or with the focus outside it (see KeysPressedOutside), and so
-  // does Ctrl+C with nothing selected, as in a terminal (see StopKeys.isStopKey). Not a key
-  // that something in the chat has taken for itself (defaultPrevented), such as an Escape
-  // that closes a menu, ends the edit of a queued message or puts back a queued message
-  // you're dragging, or an Escape or Ctrl+C that denies what Claude asks for (see
-  // PermissionPrompt and ChangeView), nor one that's still held down from that (repeat).
-  // While the side panel covers the chat, such an Escape closes the panel instead, and while
-  // you dictate into the text box, it cancels that, so it takes another to stop Claude. While
-  // what you sent waits for the session's turn to run, they take it back (see stopWaiting).
+  // Escape stops Claude while it works, from anywhere in the chat or with the focus outside
+  // it (see KeysPressedOutside), and so does Ctrl+C with nothing selected, as in a terminal
+  // (see StopKeys.isStopKey). Not a key that something in the chat has taken for itself
+  // (defaultPrevented), such as an Escape that closes a menu, ends the edit of a queued
+  // message or puts back a queued message you're dragging, or an Escape or Ctrl+C that
+  // denies what Claude asks for (see PermissionPrompt and ChangeView), nor one that's still
+  // held down from that (repeat). While the side panel covers the chat, such an Escape
+  // closes the panel instead, and while you dictate into the text box, it cancels that, so it
+  // takes another to stop Claude. While what you sent waits for the session's turn to run,
+  // they take it back (see stopWaiting).
   // Ctrl+Shift+B, or Cmd+Shift+B, opens and closes the side panel from anywhere in the chat
   // (see SidePanelShortcut).
   function handleKeyDown(event: KeyboardEvent) {

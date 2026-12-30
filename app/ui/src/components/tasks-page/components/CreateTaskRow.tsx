@@ -12,11 +12,11 @@ import { TaskFields } from '@/lib/taskFields';
 const NAME_KEY = 'task-by-name';
 
 // The last row of the Tasks page's table, across every column, which creates tasks there
-// one after another, as Jira's list does, with nothing but their names: a quiet button,
-// Add a task by name, which turns into a field with Create task at its end. Create task,
-// or Enter, creates the task (onCreate) and empties the field for the next one; Escape, or
-// leaving it empty, turns it back into the button. Leave the page with a name in it, and
-// the name is there when you come back.
+// one after another, with nothing but their names: a quiet button, Add a task by name,
+// which turns into a field with Create task at its end. Create task, or Enter, creates the
+// task (onCreate) and empties the field for the next one; Escape, or leaving it empty,
+// turns it back into the button. Leave the page with a name in it, and the name is there
+// when you come back.
 //
 // Its look: the button 36px tall, its + and words in 12px grey, near-black over a 4% tint
 // while you point at it; the field a white box with a card's hairline, 36px tall, with the

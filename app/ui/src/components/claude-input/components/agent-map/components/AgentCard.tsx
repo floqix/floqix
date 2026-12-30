@@ -1,6 +1,5 @@
-// A subagent's card, over the chat's map of its subagents (see AgentMap), as the Claude
-// Code extension for VS Code draws one, as the user asked. Our own code, written to work
-// as the extension's card does, in the app's dialog, with its colours and text styles.
+// A subagent's card, over the chat's map of its subagents (see AgentMap), in the app's
+// dialog, with its colours and text styles.
 
 import { useState, type createRef, type ReactNode } from 'react';
 import { AgentDot } from '@/components/claude-input/components/AgentDot';
@@ -15,8 +14,8 @@ import { ChevronTones } from '@/components/common/lib/chevron-tone/chevronTones'
 import type { Step, ToolStep, WrittenStep } from '@/lib/bridge';
 import { StepKinds } from '@/lib/stepKinds';
 
-// The tools the extension leaves out of a subagent's calls: ToolSearch, which only loads
-// the tools Claude asks for.
+// The tools left out of a subagent's calls: ToolSearch, which only loads the tools Claude
+// asks for.
 const HIDDEN_TOOLS = new Set(['ToolSearch']);
 
 // The subagent's tool calls, as the card lists them.
@@ -128,8 +127,8 @@ export function AgentCard({ open, subagent, parent, now, runId, renderText, retu
   );
 }
 
-// A tool call, as the extension names it on the card (see ToolTitle.of): its tool's name,
-// medium, then what it acted on and any note, truncated with an ellipsis when too long.
+// A tool call, named as in the conversation (see ToolTitle.of): its tool's name, medium,
+// then what it acted on and any note, truncated with an ellipsis when too long.
 interface ToolNameProps {
   step: ToolStep;
 }
@@ -170,8 +169,7 @@ function NowLine({ steps, live, activity }: NowLineProps) {
 
 // A part of the card that folds away under its heading (title), a button with a chevron
 // that points down while it's open and right while it's folded, open to start with when
-// defaultOpen is set, as the extension's are. Keyboard focus shows a 2px grey outline 2px
-// out.
+// defaultOpen is set. Keyboard focus shows a 2px grey outline 2px out.
 interface SectionProps {
   title: string;
   defaultOpen: boolean;
@@ -197,11 +195,10 @@ function Section({ title, defaultOpen, children }: SectionProps) {
 }
 
 // The card's buttons, side by side and as wide as each other, 16px under the rest, where
-// the card's parts are 12px apart, as the extension spaces them: "Open transcript"
-// (onOpenTranscript), in the dialog's grey, and, for a subagent at work in the run
-// working now (runId) that claude has named (taskId), "Stop agent", in its red, which
-// asks claude to stop it, as the extension's does, and says "Stopping…" until claude
-// answers. When it couldn't, a line in red under them says so.
+// the card's parts are 12px apart: "Open transcript" (onOpenTranscript), in the dialog's
+// grey, and, for a subagent at work in the run working now (runId) that claude has named
+// (taskId), "Stop agent", in its red, which asks claude to stop it and says "Stopping…"
+// until claude answers. When it couldn't, a line in red under them says so.
 interface ActionsProps {
   taskId?: string;
   runId?: string;

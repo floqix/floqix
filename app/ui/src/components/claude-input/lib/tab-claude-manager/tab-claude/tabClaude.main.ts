@@ -1,15 +1,14 @@
 // Runs in the main process (see the top of main.ts): the claude that a tab's chat works
-// with (see ClaudeInput.main.ts, beside lib/) from one message to the next, as the Claude
-// Code extension for VS Code keeps one for each conversation: it takes each message the
-// chat sends in turn (see ask), and keeps all it holds of the session between them, such
-// as what you've allowed for it, the tools and MCP servers it has loaded, and the commands
-// and subagents it runs in the background. It works in the session's folder (cwd: its
-// project's folder, or a fork's own worktree; or when it has none the folder the app was
-// started from), on the session sessionId, or a new one forked from forkFrom, or else a
-// new conversation (see ClaudeSession.args in claudeSession.main.ts), in the given
-// permission mode at first. TabClaudeManager, beside this folder, keeps every tab's: it starts
-// one as a chat's message needs it, and finds the one a tab works with. This knows nothing of the
-// others.
+// with (see ClaudeInput.main.ts, beside lib/) from one message to the next, as the user
+// asked: it takes each message the chat sends in turn (see ask), and keeps all it holds of
+// the session between them, such as what you've allowed for it, the tools and MCP servers
+// it has loaded, and the commands and subagents it runs in the background. It works in the
+// session's folder (cwd: its project's folder, or a fork's own worktree; or when it has
+// none the folder the app was started from), on the session sessionId, or a new one forked
+// from forkFrom, or else a new conversation (see ClaudeSession.args in
+// claudeSession.main.ts), in the given permission mode at first. TabClaudeManager, beside
+// this folder, keeps every tab's: it starts one as a chat's message needs it, and finds the
+// one a tab works with. This knows nothing of the others.
 //
 // It's closed once it has waited IDLE_MS for a message while it runs nothing in the
 // background, to free the memory it holds, and it ends when it fails, and when its tab
@@ -71,8 +70,8 @@
 // While claude works, you can stop what it's answering (see interrupt below), as Esc
 // stops it in Claude Code: claude ends its turn, and the turn's answer is a stopped one,
 // which keeps the session, so the conversation goes on from there. A message steered in
-// that claude hasn't taken in yet is answered next, as in the Claude Code extension for
-// VS Code: the stopped answer then isn't final, and the run goes on.
+// that claude hasn't taken in yet is answered next: the stopped answer then isn't final,
+// and the run goes on.
 //
 // Asking you: where Claude Code would ask you before Claude acts, such as for an edit
 // that an ask rule in the project's settings holds, claude asks the app, and Claude
@@ -411,9 +410,8 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     return this.claude.taskOutput(taskId);
   }
 
-  // Stops one of its subagents or commands, by its task's ID (taskId), as Stop agent does
-  // in the Claude Code extension for VS Code, which asks claude the same way. What claude
-  // does comes as the task's own messages, so its answer goes unread.
+  // Stops one of its subagents or commands, by its task's ID (taskId). What claude does
+  // comes as the task's own messages, so its answer goes unread.
   stopTask(taskId: string) {
     if (!this.ending) this.claude.stopTask(taskId);
   }

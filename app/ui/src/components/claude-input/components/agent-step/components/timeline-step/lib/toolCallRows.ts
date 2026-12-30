@@ -7,7 +7,7 @@ import type { ToolStep } from '@/lib/bridge';
 // answered (OUT), each as a list of the box's rows: one row, or none when there's nothing
 // to say.
 export class ToolCallRows {
-  // What a call was given, as JSON, for a tool the extension has no drawing of its own for.
+  // What a call was given, as JSON, for a tool that isn't drawn in a way of its own.
   static input(step: ToolStep) {
     const { cut, size, ...fields } = step.input ?? {};
     if (cut && typeof size === 'number') return [{ label: 'IN', text: CutPayloadNote.of('input', size) }];

@@ -39,12 +39,11 @@ const POP = 'animate-in fade-in-0 zoom-in-60 duration-200 ease-[cubic-bezier(0.2
 // The check and the dot are the user's pick in a design review, so that a finished session
 // isn't taken for a working one: at this size the spinner's eight spokes read as a ring,
 // so a ring there would look like it. The check is drawn as the alert is, in the success
-// green, as GitLab and Warp mark what's done with a green check; and the dot is solid, as
-// VS Code marks a session you've read. The question mark in a circle, in the darker
-// amber, is the user's pick in another design review: a ring like the check's and the
-// alert's, as a bare question mark in the lighter amber was the faintest indicator in the
-// sidebar at this size. So is the hourglass, over a clock in a circle, drawn as the check
-// and the alert are, and over the session's position in line in digits.
+// green, and the dot is solid. The question mark in a circle, in the darker amber, is the
+// user's pick in another design review: a ring like the check's and the alert's, as a bare
+// question mark in the lighter amber was the faintest indicator in the sidebar at this
+// size. So is the hourglass, over a clock in a circle, drawn as the check and the alert
+// are, and over the session's position in line in digits.
 //
 // A question mark that comes as Claude asks, an hourglass that comes as the session begins
 // to wait, or a check or an alert that comes as a run ends, pops in once, from 60% of its

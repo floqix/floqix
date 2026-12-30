@@ -58,10 +58,10 @@ Bridge.handle('claude:answer-questions', (_event, { runId, requestId, answers, r
   return answered ? {} : { error: 'Claude no longer waits on this.' };
 });
 
-// Stops a subagent of the run with the ID runId, by its task's ID (taskId), as Stop
-// agent does in the Claude Code extension for VS Code, and resolves with {} once the
-// chat's claude has been asked, or with { error } when it has ended. One that works in
-// the background goes on after its run, so this asks the chat's claude, whose it is.
+// Stops a subagent of the run with the ID runId, by its task's ID (taskId), for Stop
+// agent on its card, and resolves with {} once the chat's claude has been asked, or with
+// { error } when it has ended. One that works in the background goes on after its run, so
+// this asks the chat's claude, whose it is.
 Bridge.handle('claude:stop-agent', (_event, { runId, taskId }) => {
   if (!PageInput.isTaskId(taskId)) return { error: "The app couldn't tell which agent to stop." };
   const run = ChatRuns.get(runId);

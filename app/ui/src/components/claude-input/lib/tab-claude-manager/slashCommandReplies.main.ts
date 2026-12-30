@@ -44,10 +44,9 @@ export class SlashCommandReplies {
 
   // The commands in claude's list (commands), as commandsOf gives them, for the text box's
   // menu, which lists the skills that come with the app by their short names, /task rather
-  // than /floqix:task, as Claude Code's own menu lists the skills of your claude.ai account.
-  // A task's page keeps their full names, as a /task or /tasks in a task's description is
-  // often a route, which the page would take for the skill, or for a typo of it (see
-  // SkillReferences).
+  // than /floqix:task. A task's page keeps their full names, as a /task or /tasks in a
+  // task's description is often a route, which the page would take for the skill, or for a
+  // typo of it (see SkillReferences).
   static menuCommandsOf(commands: unknown): SlashCommand[] {
     return SlashCommandReplies.commandsOf(commands).map(SlashCommandReplies.withShortName);
   }

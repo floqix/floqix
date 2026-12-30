@@ -1,4 +1,4 @@
-// The tool that changes the file, as the extension names it, and the file's path.
+// The tool that changes the file, as the title names it, and the file's path.
 import { ToolTitleInput } from '../toolTitleInput.ts';
 
 export class WriteToolTitleInput extends ToolTitleInput {

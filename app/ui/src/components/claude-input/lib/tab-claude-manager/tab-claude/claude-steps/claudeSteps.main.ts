@@ -22,12 +22,12 @@
 //   - an agent, and any other tool, has result, its answer (see StepPayloads.of).
 // Their types are Step and the rest in src/lib/bridge.ts.
 //
-// A subagent's own steps come too, as the Claude Code extension for VS Code shows them,
-// as the user asked: each with parent, the ID of the call that started the subagent (the
-// Agent tool). As there, a subagent keeps its steps to itself once it runs in the
-// background, and so does one that a subagent started: only the steps of a subagent the
-// conversation itself started come, while its call runs (see showsSteps). The prompt the
-// subagent was given is its call's input, and what it answered is its call's result.
+// A subagent's own steps come too, as the user asked: each with parent, the ID of the call
+// that started the subagent (the Agent tool). A subagent keeps its steps to itself once it
+// runs in the background, and so does one that a subagent started: only the steps of a
+// subagent the conversation itself started come, while its call runs (see showsSteps). The
+// prompt the subagent was given is its call's input, and what it answered is its call's
+// result.
 import type { BackgroundCommand, Step, TextStep, ThinkingStep, ToolStep } from '../../../../../../lib/bridge.ts';
 import { StepKinds } from '../../../../../../lib/stepKinds.ts';
 import type { KeptCallTimes } from '../../../interfaces/KeptCallTimes.main.ts';

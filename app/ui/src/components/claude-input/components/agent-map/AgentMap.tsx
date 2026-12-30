@@ -1,7 +1,5 @@
 // The chat's map of its subagents, which the agents pill under the text box opens (see
-// AgentsPill), as the Claude Code extension for VS Code draws its agent map, as the user
-// asked. Our own code, written to work as the extension's map does, in the app's dialog,
-// with its colours and text styles.
+// AgentsPill), as the user asked, in the app's dialog, with its colours and text styles.
 
 import { useRef, useState, type ReactNode } from 'react';
 import { AgentDot } from '@/components/claude-input/components/AgentDot';
@@ -25,7 +23,7 @@ import { AgentMapCard } from './lib/map-card/agentMapCard';
 // with how many there are and "click an agent for details" under the title: the
 // conversation's row (session) on the left, the subagents Claude started to its right,
 // and those a subagent started to that one's right, joined by hairlines (AgentMap.css),
-// in the extension's order (see AgentTree.of). A row has its dot in the colour of its state
+// those at work first (see AgentTree.of). A row has its dot in the colour of its state
 // (see AgentDot) and its name, and under them its figures: for a subagent how long it
 // has worked and the tokens it has used, counting up each second while one works, and
 // for the conversation how full its context window is.
@@ -56,7 +54,7 @@ export function AgentMap({ open, onOpenChange, subagents, session, runId, render
   const tree = AgentTree.of(subagents);
   const working = session.working || subagents.some((subagent) => subagent.state.isWorking());
   // The time now (a Date.now() time), read again each second while the map is open and
-  // something works, for the times of subagents at work to count up, as the extension's do.
+  // something works, for the times of subagents at work to count up.
   const now = Clock.useNow(Clock.SECOND, open && working);
 
   function openCard(next: MapCard, row: HTMLButtonElement) {
@@ -157,10 +155,9 @@ function Branch({ node, now, onSelect }: BranchProps) {
 // of its state, 6px before its name, in the 13px of a name on a card, medium, and under
 // them, 2px down, its figures in the grey's 11px, in line with the name. Each is a 220px
 // box with a hairline edge and 6px corners, 10px in at the sides and 6px at the top and
-// bottom, as the extension's are, if narrower, as our dialog is; a name too long for it
-// ends in an ellipsis, and shows whole when pointed at. The conversation's row (main) is
-// 240px, its name semibold, as the extension sets it apart, and it stays in view as the
-// map scrolls up and down, on the dialog's white.
+// bottom; a name too long for it ends in an ellipsis, and shows whole when pointed at.
+// The conversation's row (main) is 240px, its name semibold, to set it apart, and it
+// stays in view as the map scrolls up and down, on the dialog's white.
 //
 // While pointed at, a soft grey fills it; keyboard focus shows a 2px grey outline 2px
 // out, as the dialog's buttons do.
