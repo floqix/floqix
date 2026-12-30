@@ -1,5 +1,5 @@
-// Changes the settings the mock claude runs with, as claude does: only the effort level, of
-// those the app changes.
+// Changes the settings the mock claude runs with, as claude does: of those the app changes, only
+// the effort level, and the environment variable that sets it.
 import type { MockModelSettings } from '../../mockModelSettings.main.ts';
 import { ControlRequestHandler } from '../controlRequestHandler.main.ts';
 import type { ControlRequestInput } from '../controlRequestInput.main.ts';
@@ -19,7 +19,8 @@ export class ApplyFlagSettingsControlRequestHandler extends ControlRequestHandle
   }
 
   handle(given: ControlRequestInput) {
-    const { setsEffort, effortLevel } = new ApplyFlagSettingsControlRequestInput(given);
+    const { setsEffort, effortLevel, effortVariable } = new ApplyFlagSettingsControlRequestInput(given);
+    if (effortVariable !== undefined) this.settings.setEffortVariable(effortVariable);
     if (setsEffort) this.settings.setEffort(effortLevel);
     return new ControlRequestOutput({});
   }
