@@ -1,11 +1,10 @@
-// Tests for reading the files of a skill's or a plugin's folder, to copy them
-// (folderFiles.main.ts).
+// Tests for reading the files of a skill's or a plugin's folder, to copy them (folderFiles.ts).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { Testing } from '../../../../../../../host/src/testing.ts';
-import { FolderFiles } from './folderFiles.main.ts';
+import { Testing } from '../testing.ts';
+import { FolderFiles } from './folderFiles.ts';
 
 const WINDOWS = process.platform === 'win32';
 
@@ -36,9 +35,10 @@ test('a folder is read with the files in its folders, a script as a program', as
   assert.deepEqual(files.toSorted((a, b) => (a.path < b.path ? -1 : 1)), expected);
 });
 
-test("git's own folder, or file, is left out", async () => {
+test("git's own folder, or file, is left out, and what systems and Python leave in a folder", async () => {
   // Given
-  const folder = folderWith(['SKILL.md', ''], ['.gitignore', ''], ['.git/HEAD', ''], ['vendored/.git', 'gitdir: ..']);
+  const leftBehind: [string, string][] = ['.DS_Store', 'Thumbs.db', 'scripts/desktop.ini', 'scripts/__pycache__/run.cpython-313.pyc'].map((file) => [file, '']);
+  const folder = folderWith(['SKILL.md', ''], ['.gitignore', ''], ['.git/HEAD', ''], ['vendored/.git', 'gitdir: ..'], ...leftBehind);
 
   // When
   const files = await FolderFiles.read(folder);

@@ -3,8 +3,11 @@
 // mcpServers.
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import type { FoundCopy } from '../interfaces/FoundCopy.ts';
 import type { JsonObject } from '../interfaces/JsonObject.ts';
 import type { McpServerCopy } from '../interfaces/McpServerCopy.ts';
+import { CopyHash } from './copyHash.ts';
+import { CopyIds } from './copyIds.ts';
 import { Replacement } from './replacement.ts';
 
 export class McpServerCopies {
@@ -24,6 +27,11 @@ export class McpServerCopies {
   // The names of the servers in the file, or none while it isn't there.
   async names() {
     return Object.keys(await this.read()).sort();
+  }
+
+  // Each server in the file as it is now.
+  async found(): Promise<FoundCopy[]> {
+    return Object.entries(await this.read()).map(([name, config]) => ({ id: CopyIds.ofMcpServer(name), hash: CopyHash.ofConfig(config) }));
   }
 
   // Writes servers in the file, beside those there, each in place of the one by its name.

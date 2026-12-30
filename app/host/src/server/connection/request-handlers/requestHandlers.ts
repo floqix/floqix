@@ -13,6 +13,7 @@ import { CopyToFloqixFolderRequestHandler } from './copy-to-floqix-folder/copyTo
 import { DetachRequestHandler } from './detach/detachRequestHandler.ts';
 import { EndRequestHandler } from './end/endRequestHandler.ts';
 import { FloqixFolderRequestHandler } from './floqix-folder/floqixFolderRequestHandler.ts';
+import { FloqixFolderCopiesRequestHandler } from './floqix-folder-copies/floqixFolderCopiesRequestHandler.ts';
 import { ForgetRequestHandler } from './forget/forgetRequestHandler.ts';
 import { Handshake } from './handshake.ts';
 import { HealthRequestHandler } from './health/healthRequestHandler.ts';
@@ -64,6 +65,7 @@ export class RequestHandlers {
       new RemoveWorktreeRequestHandler(),
       new FloqixFolderRequestHandler(),
       new CopyToFloqixFolderRequestHandler(),
+      new FloqixFolderCopiesRequestHandler(),
       new HealthRequestHandler(listener, health),
       new BusEventsRequestHandler(busEvents),
       new UpdateRequestHandler(update),

@@ -6,8 +6,12 @@
 //
 // It's laid out as Claude Code has a plugin's folder, so claude can load what's in it with
 // --plugin-dir: the skills in skills/, a folder each, and the MCP servers in .mcp.json. The
-// plugins are in plugins/, a folder each too. Beside them, CLAUDE.md says not to change any of
-// it, and .gitignore keeps it all out of the project's repository.
+// plugins are in plugins/, a folder each too. Beside them, copies.json says what Floqix last wrote
+// as each copy, and when (see CopyRecords), CLAUDE.md says not to change any of it, and
+// .gitignore keeps it all out of the project's repository.
+//
+// The app tells whether a copy is the same as yours by its hash, which the folder gives for each
+// copy in it (copies), and which the app works out for yours with the same code (hashesOf).
 //
 // An SSH host has the app's own server in ~/.floqix, which is a project's too when it works in
 // the home folder. So nothing here replaces or deletes anything in it but the copies.
@@ -15,11 +19,18 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { CustomizationCopies } from '../interfaces/CustomizationCopies.ts';
 import type { FloqixFolderContents } from '../interfaces/FloqixFolderContents.ts';
+import type { FoundCopy } from '../interfaces/FoundCopy.ts';
 import { ProjectFolder } from '../projectFolder.ts';
 import { Refusal } from '../refusal.ts';
+import { CopyHash } from './copyHash.ts';
+import { CopyIds } from './copyIds.ts';
+import type { CopyRecord } from './CopyRecord.ts';
+import { CopyRecords } from './copyRecords.ts';
 import { FolderCopies } from './folderCopies.ts';
+import { FolderFiles } from './folderFiles.ts';
 import { McpServerCopies } from './mcpServerCopies.ts';
 import { Replacement } from './replacement.ts';
+import { WriteProblem } from './writeProblem.ts';
 
 export class FloqixFolder {
   static readonly NAME = '.floqix';
@@ -43,14 +54,32 @@ It holds copies of your skills, plugins and MCP servers.
   private readonly skills: FolderCopies;
   private readonly plugins: FolderCopies;
   private readonly mcpServers: McpServerCopies;
+  private readonly records: CopyRecords;
 
   // The .floqix folder of the project in the folder project, an absolute path.
   constructor(project: string) {
     this.project = project;
     this.root = path.join(project, FloqixFolder.NAME);
-    this.skills = new FolderCopies(path.join(this.root, 'skills'));
-    this.plugins = new FolderCopies(path.join(this.root, 'plugins'));
+    this.skills = new FolderCopies(path.join(this.root, 'skills'), CopyIds.ofSkill);
+    this.plugins = new FolderCopies(path.join(this.root, 'plugins'), CopyIds.ofPlugin);
     this.mcpServers = new McpServerCopies(this.root);
+    this.records = new CopyRecords(this.root);
+  }
+
+  // The files of the skill or the plugin in folder, for a copy of it. Rejects when they can't all
+  // be copied, with why.
+  static filesIn(folder: string) {
+    return FolderFiles.read(folder);
+  }
+
+  // The hash of each of copies (see CopyHash), by its ID, which is what copies() says of it once
+  // it's written.
+  static hashesOf({ skills, plugins, mcpServers }: CustomizationCopies) {
+    const hashes = new Map<string, string>();
+    for (const { name, files } of skills) hashes.set(CopyIds.ofSkill(name), CopyHash.ofFiles(files));
+    for (const { name, files } of plugins) hashes.set(CopyIds.ofPlugin(name), CopyHash.ofFiles(files));
+    for (const { name, config } of mcpServers) hashes.set(CopyIds.ofMcpServer(name), CopyHash.ofConfig(config));
+    return hashes;
   }
 
   // Makes the folder, unless it's there already, and gives what it has copies of.
@@ -60,24 +89,51 @@ It holds copies of your skills, plugins and MCP servers.
     return { skills, plugins, mcpServers };
   }
 
+  // Each copy in the folder, as it is now, none while there's no folder, as this only reads.
+  async copies() {
+    await this.check();
+    const records = await this.records.read();
+    const found = await Promise.all([this.skills.found(), this.plugins.found(), this.mcpServers.found()]);
+    return found.flat().map((copy) => FloqixFolder.withRecord(copy, records.get(copy.id)));
+  }
+
   // Writes copies in the folder, which is made first, each in place of the one there by its
-  // name.
-  async write({ skills, plugins, mcpServers }: CustomizationCopies) {
+  // name, and records that it has.
+  async write(copies: CustomizationCopies) {
     await this.make();
-    for (const skill of skills) await this.skills.write(skill);
-    for (const plugin of plugins) await this.plugins.write(plugin);
-    if (mcpServers.length > 0) await this.mcpServers.write(mcpServers);
+    try {
+      for (const skill of copies.skills) await this.skills.write(skill);
+      for (const plugin of copies.plugins) await this.plugins.write(plugin);
+      if (copies.mcpServers.length > 0) await this.mcpServers.write(copies.mcpServers);
+      await this.records.add(FloqixFolder.hashesOf(copies));
+    } catch (error) {
+      throw WriteProblem.of(error);
+    }
+  }
+
+  // A copy found in the folder, with what its record says of it, where it has one.
+  private static withRecord(copy: FoundCopy, record?: CopyRecord): FoundCopy {
+    return record ? { ...copy, writtenAt: record.writtenAt, edited: copy.hash !== record.hash } : copy;
   }
 
   // Makes the folder, unless it's there already, and puts back what its .gitignore and its
-  // CLAUDE.md say, should anything have changed them. Refuses to for a project whose own folder
-  // isn't there.
+  // CLAUDE.md say, should anything have changed them.
   private async make() {
+    await this.check();
+    try {
+      await fs.mkdir(this.root, { recursive: true });
+      await this.keepFile('.gitignore', FloqixFolder.IGNORE);
+      await this.keepFile('CLAUDE.md', FloqixFolder.NOTE);
+    } catch (error) {
+      throw WriteProblem.of(error);
+    }
+  }
+
+  // Refuses a project whose own folder isn't there, and a folder that has links (see
+  // checkNoLinks).
+  private async check() {
     if ((await ProjectFolder.find(this.project)) !== 'folder') throw new Refusal(`There's no folder at ${this.project}.`);
     await this.checkNoLinks();
-    await fs.mkdir(this.root, { recursive: true });
-    await this.keepFile('.gitignore', FloqixFolder.IGNORE);
-    await this.keepFile('CLAUDE.md', FloqixFolder.NOTE);
   }
 
   // Refuses a folder that is a link, or has one where its copies go, as a repository from

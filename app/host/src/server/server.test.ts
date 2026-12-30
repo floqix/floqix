@@ -13,6 +13,7 @@ import { BusEventStore } from '../busEventStore.ts';
 import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
+import { FloqixFolder } from '../floqix-folder/floqixFolder.ts';
 import { MockHealthChecks } from '../health-checks/mockHealthChecks.ts';
 import type { HostServerUpdate } from '../host-server-update/hostServerUpdate.ts';
 import { MockHostServerUpdate } from '../host-server-update/mockHostServerUpdate.ts';
@@ -840,6 +841,22 @@ test('writes copies of a skill, a plugin and an MCP server in a project’s .flo
   // Then
   const written = ['skills/deploy/SKILL.md', 'plugins/review@acme/SKILL.md', '.mcp.json'].map((file) => fs.readFileSync(path.join(folder, '.floqix', file), 'utf8'));
   assert.deepEqual(written, ['# Deploy', '# Deploy', `${JSON.stringify({ mcpServers: { notes: { command: 'notes', args: ['--stdio'] } } }, null, 2)}\n`]);
+});
+
+test('says how each copy in a project’s .floqix folder is now', async (t) => {
+  // Given
+  const app = await greeted(t);
+  const folder = Testing.tempFolder();
+  const config = { command: 'notes' };
+  await app.request('copyToFloqixFolder', { folder, skills: [], plugins: [], mcpServers: [{ name: 'notes', config }] });
+  fs.writeFileSync(path.join(folder, '.floqix', '.mcp.json'), JSON.stringify({ mcpServers: { notes: { command: 'mine' } } }));
+
+  // When
+  const response = await app.request('floqixFolderCopies', { folder });
+
+  // Then
+  const found = { id: response.id, result: { copies: await new FloqixFolder(folder).copies() } };
+  assert.deepEqual({ response, edited: found.result.copies.map((copy) => copy.edited) }, { response: found, edited: [true] });
 });
 
 test('says why it couldn’t make a project’s .floqix folder', async (t) => {

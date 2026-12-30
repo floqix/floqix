@@ -4,6 +4,7 @@ import type { BusEventList } from './BusEventList.ts';
 import type { ClaudeProgram } from './ClaudeProgram.ts';
 import type { FloqixFolderContents } from './FloqixFolderContents.ts';
 import type { FolderCopy } from './FolderCopy.ts';
+import type { FoundCopy } from './FoundCopy.ts';
 import type { HealthReport } from './HealthReport.ts';
 import type { MadeWorktree } from './MadeWorktree.ts';
 import type { McpServerCopy } from './McpServerCopy.ts';
@@ -101,6 +102,11 @@ export interface Requests {
   // folder, an absolute path, each in place of the one there by its name. Answers once they're
   // written. A server that has floqixFolder has this too.
   copyToFloqixFolder: { params: { folder: string; skills: FolderCopy[]; plugins: FolderCopy[]; mcpServers: McpServerCopy[] }; result: Empty };
+  // How each copy in that folder is now, for the app to tell which are the same as yours (see
+  // FloqixFolder.copies). It only reads, so a project without the folder has none. A server from
+  // before that rejects it as a method it doesn't have, so Protocol.VERSION didn't change for it,
+  // and the app then says that the host needs updating.
+  floqixFolderCopies: { params: { folder: string }; result: { copies: FoundCopy[] } };
   // How the host is, as its health checks last found (see HostHealth), without a report while
   // they haven't found anything yet. The checks run over and over from the first time the
   // connection asks until it closes. With now, they run before this is answered, as something

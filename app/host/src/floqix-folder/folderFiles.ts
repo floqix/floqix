@@ -1,17 +1,20 @@
-// Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: the files of a skill's or a plugin's folder on the local machine, each as it is,
-// to copy to a project's .floqix folder (see FolderCopy in app/host/src/interfaces/).
+// The files of a skill's or a plugin's folder, each as it is, to copy to a project's .floqix
+// folder (see FolderCopy), and those of a copy there, to tell whether it's still the same (see
+// CopyHash). The app reads yours with it, and the host server the copies on its host, so that
+// both are read alike.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { CopiedFile } from '../../../../../../../host/src/interfaces/CopiedFile.ts';
+import type { CopiedFile } from '../interfaces/CopiedFile.ts';
 
 export class FolderFiles {
   // The most the files may come to, in bytes, as they go to a host in one request, which its
-  // host server takes up to 64 MB of (see Server in app/host/src/server/).
+  // host server takes up to 64 MB of (see Server in src/server/).
   private static readonly MAX_BYTES = 20 * 1024 * 1024;
 
-  // What's left out: git's own folder, or file, of a folder that is a repository.
-  private static readonly GIT = '.git';
+  // What's left out, by name: git's own folder, or file, of a folder that is a repository, and
+  // what macOS, Windows and Python leave in a folder that's opened or run, as each copy would
+  // otherwise be out of sync once they do.
+  private static readonly LEFT_OUT = ['.git', '.DS_Store', 'Thumbs.db', 'desktop.ini', '__pycache__'];
 
   // The files in folder, and in the folders in it. Rejects when they can't all be copied, with
   // why, rather than have a copy arrive with a part of it missing.
@@ -41,7 +44,7 @@ export class FolderFiles {
     const entries = await fs.readdir(folder, { withFileTypes: true });
     const found = await Promise.all(
       entries
-        .filter((entry) => entry.name !== FolderFiles.GIT)
+        .filter((entry) => !FolderFiles.LEFT_OUT.includes(entry.name))
         .map(async (entry) => {
           const at = path.join(folder, entry.name);
           if (entry.isDirectory()) return FolderFiles.pathsIn(at, root);
