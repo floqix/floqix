@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CustomizationReplies } from './customizationReplies.main.ts';
 
+// For a session that has no copies of your skills.
+const noCopies = () => false;
+
 test('the plugins enabled are those of the project, and yours for it alone, but not yours everywhere', () => {
   // Given
   const sources = [
@@ -36,7 +39,7 @@ test("a plugin the project enables that didn't load, as when it isn't installed,
   const loaded = { plugins: [{ name: 'chart-tools', source: 'chart-tools@acme' }, { name: 'notes', source: 'notes@acme' }] };
 
   // When
-  const { project } = CustomizationReplies.customizations({ commands: [] }, settings, undefined, loaded);
+  const { project } = CustomizationReplies.customizations({ commands: [] }, noCopies, { settings, loaded });
 
   // Then
   assert.deepEqual(project.plugins, [{ name: 'chart-tools', marketplace: 'acme' }]);
@@ -53,7 +56,7 @@ test("the project's MCP servers are its own and yours for it alone, by name, but
   ];
 
   // When
-  const { project } = CustomizationReplies.customizations({ commands: [] }, undefined, mcpServers, undefined);
+  const { project } = CustomizationReplies.customizations({ commands: [] }, noCopies, { mcpServers });
 
   // Then
   const expected = [
@@ -73,7 +76,7 @@ test("the skills are those a message can name, wherever they come from, and the 
   ];
 
   // When
-  const { skills, project } = CustomizationReplies.customizations({ commands }, undefined, undefined, undefined);
+  const { skills, project } = CustomizationReplies.customizations({ commands }, noCopies);
 
   // Then
   assert.deepEqual(
@@ -82,9 +85,30 @@ test("the skills are those a message can name, wherever they come from, and the 
   );
 });
 
+test("the copies of your skills in the project are among the skills, but aren't the project's own", () => {
+  // Given
+  // pdf-tools is in a folder called pdf, and the project has a deploy of its own beside the copy.
+  const commands = [
+    { name: 'write-tests', source: 'project' },
+    { name: 'house-style', source: 'project' },
+    { name: 'pdf-tools', source: 'project', aliases: ['pdf'] },
+    { name: 'deploy', source: 'project' },
+    { name: '.floqix:deploy', source: 'project' },
+  ];
+
+  // When
+  const { skills, project } = CustomizationReplies.customizations({ commands }, (name) => ['house-style', 'pdf'].includes(name));
+
+  // Then
+  assert.deepEqual(
+    [skills, project.skills].map((each) => each.map((skill) => skill.name)),
+    [['write-tests', 'house-style', 'pdf-tools', 'deploy'], ['deploy', 'write-tests']],
+  );
+});
+
 test("answers that aren't as claude gives them say that Claude has nothing", () => {
   // When
-  const customizations = CustomizationReplies.customizations({}, { sources: 3 }, [{}, { name: 3, scope: 'project' }], { plugins: {} });
+  const customizations = CustomizationReplies.customizations({}, noCopies, { settings: { sources: 3 }, mcpServers: [{}, { name: 3, scope: 'project' }], loaded: { plugins: {} } });
 
   // Then
   assert.deepEqual(customizations, { skills: [], project: { skills: [], mcpServers: [], plugins: [] } });

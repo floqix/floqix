@@ -2,6 +2,7 @@
 // Electron: what the claude of a session in a project on the local machine has of what you've added
 // to Claude (see SessionCustomizations). Claude Code has all of it there by itself but the skills in
 // your list that are neither your personal ones nor the project's own.
+import fs from 'node:fs';
 import path from 'node:path';
 import { JsonFile } from '../../../../../lib/jsonFile.main.ts';
 import { SkillFolders } from '../../../../../lib/skill-folders/skillFolders.main.ts';
@@ -22,6 +23,11 @@ export class LocalSessionCustomizations extends SessionCustomizations {
     this.project = project;
     this.claudeMcp = claudeMcp;
     this.personal = personal;
+  }
+
+  // One that the project has a skill of its own by the same name for isn't: claude has the project's.
+  override isCopied(name: string) {
+    return super.isCopied(name) && !fs.existsSync(path.join(this.project, '.claude', 'skills', name, SkillFolders.SKILL_FILE));
   }
 
   protected hasSkill(name: string) {

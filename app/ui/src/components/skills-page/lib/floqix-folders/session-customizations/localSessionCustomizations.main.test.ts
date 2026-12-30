@@ -107,6 +107,21 @@ test("an MCP server that's off isn't blocked where the project has one of its ow
   assert.deepEqual(settings, {});
 });
 
+test("claude has a skill from its copy when it's in your list and on, unless the project has one of its own by that name", () => {
+  // Given
+  const project = Testing.tempFolder();
+  const own = path.join(project, '.claude', 'skills', 'deploy');
+  fs.mkdirSync(own, { recursive: true });
+  fs.writeFileSync(path.join(own, 'SKILL.md'), '');
+  const inList = ['pdf', 'deploy', 'draw'].map((name) => path.join(DOWNLOADS, name));
+
+  // When
+  const copied = ['pdf', 'deploy', 'draw', 'seed-data'].filter((name) => customizations(['skills/draw'], inList, project).isCopied(name));
+
+  // Then
+  assert.deepEqual(copied, ['pdf']);
+});
+
 test('a claude has the same as another only while the same is on, of the same skills', () => {
   // Given
   const [deploy, pdf] = [path.join(DOWNLOADS, 'deploy'), path.join(DOWNLOADS, 'pdf')];

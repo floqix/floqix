@@ -22,6 +22,14 @@ test('claude on a host loads the copies there', async () => {
   assert.deepEqual(copies, TO_LOAD);
 });
 
+test("claude on a host has a skill from its copy when it's in your list and on", () => {
+  // When
+  const copied = ['deploy', 'pdf', 'seed-data'].filter((name) => customizations(['skills/deploy']).isCopied(name));
+
+  // Then
+  assert.deepEqual(copied, ['pdf']);
+});
+
 test("what's off on a host needs no settings but for a plugin, and a connector, which claude can have there without a copy", () => {
   // When
   const settings = customizations(['skills/deploy', 'plugins/review@acme', 'mcpServers/github', 'mcpServers/claude.ai Linear']).settings();

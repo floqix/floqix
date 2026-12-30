@@ -1174,6 +1174,7 @@ export function ClaudeInput({
                 <Profiler id={`text-box:${tabId}`} onRender={recordRender}>
                   <TextBox
                     tabId={tabId}
+                    projectId={project?.id}
                     folder={cwd}
                     forkedFrom={formerFolders?.at(-1)}
                     host={host}

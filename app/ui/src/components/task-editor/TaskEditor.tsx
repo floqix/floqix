@@ -85,7 +85,7 @@ export function TaskEditor({ label, text, images, projects, projectId, startsInD
   const [dragging, setDragging] = useState(false);
   const [reveal, setReveal] = useState<SkillReveal>();
   const project = projects.find((each) => each.id === projectId);
-  const customizations = CustomizationStore.useCustomizationStore(project?.path, project?.hostId);
+  const customizations = CustomizationStore.useCustomizationStore(project);
   const whereLabel = project ? `in ${project.name}` : 'outside a project';
   const references = SkillReferences.in(text.description(), customizations.knownSkills());
 

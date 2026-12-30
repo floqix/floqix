@@ -20,9 +20,10 @@ import { SkillLibrary } from './lib/skillLibrary';
 // The session's skills (skills, by folder, in the order they were installed) go to
 // onSkillsChange as you install and uninstall them. Once it has any, a pill after the +
 // says how many (SkillsPill), and opens the list. The list is read for the folder the
-// session works in (folder; see SessionSkill), as the chat opens and again as the menu
-// opens or the pill is pointed at, so the list shows what the Skills page has now. Its
-// Manage skills opens the Skills page (onOpenSkills).
+// session works in (folder), and the project it's in, by its ID (projectId; see
+// SessionSkill), as the chat opens and again as the menu opens or the pill is pointed at,
+// so the list shows what the Skills page has now. Its Manage skills opens the Skills page
+// (onOpenSkills).
 //
 // A session in a container or on an SSH host (host) can't have the local machine's skills,
 // as Claude there can't reach their folders, so there Skills is disabled and the pill hidden.
@@ -35,6 +36,7 @@ import { SkillLibrary } from './lib/skillLibrary';
 // Enter or a click chooses one, and Escape or a click outside closes it, as with any menu;
 // in the list, Escape goes back to the rows first (see SkillList).
 interface AddMenuProps {
+  projectId?: number;
   folder?: string;
   host?: Host;
   skills: string[];
@@ -43,7 +45,7 @@ interface AddMenuProps {
   onOpenSkills: () => void;
 }
 
-export function AddMenu({ folder, host, skills, onAttach, onSkillsChange, onOpenSkills }: AddMenuProps) {
+export function AddMenu({ projectId, folder, host, skills, onAttach, onSkillsChange, onOpenSkills }: AddMenuProps) {
   const pickerRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -53,7 +55,7 @@ export function AddMenu({ folder, host, skills, onAttach, onSkillsChange, onOpen
   const placement = MenuPlacement.useMenuPlacement(triggerRef, open);
   const onHost = host !== undefined;
   // The skills on the Skills page (see SkillLibrary).
-  const library = SkillLibrary.useSkillLibrary(onHost, folder);
+  const library = SkillLibrary.useSkillLibrary({ projectId, folder, hostId: host?.id });
 
   // Opens the menu, on its first rows or on the list (onList), with the skills read again.
   function openOn(onList: boolean) {

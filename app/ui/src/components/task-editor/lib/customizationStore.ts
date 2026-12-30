@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { ProjectCustomizations, TaskCustomizations } from '@/lib/bridge';
+import type { Project, ProjectCustomizations, TaskCustomizations } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import type { CustomizationsState } from './customizationsState';
 import { LoadingCustomizations } from './loadingCustomizations';
@@ -15,27 +15,26 @@ import { UnreadableCustomizations } from './unreadableCustomizations';
 // what was read last at once, while it reads it again, and a read that fails leaves that in
 // place. Each page has one, made by useCustomizationStore.
 export class CustomizationStore {
-  // What was read last, for each folder and host, in "<hostId or local> <folder>".
+  // What was read last, for each project, by its ID, with its folder and host, which can change (see
+  // key).
   private static readonly known = new Map<string, TaskCustomizations>();
 
   private now: CustomizationsState = new LoadingCustomizations();
   // What the last project known gives Claude, which may be the one picked before this one.
   private lastProject?: ProjectCustomizations;
-  private folder?: string;
-  private hostId?: number;
+  private project?: Project;
   private readonly changes = new ChangeNotifier();
   // The read under way, so the answer to one asked before a change is dropped.
   private reading?: object;
 
-  // The store of the page that calls it, for a task whose project is in folder, or undefined
-  // for No project, on the host with the ID hostId, or undefined for the local machine, made
+  // The store of the page that calls it, for a task in project, or left out for No project, made
   // once for it, which draws the page again each time what Claude would have changes.
-  static useCustomizationStore(folder?: string, hostId?: number): CustomizationStore {
+  static useCustomizationStore(project?: Project): CustomizationStore {
     const made = useRef<CustomizationStore>(null);
     made.current ??= new CustomizationStore();
     const store = made.current;
     ChangeNotifier.useChanges(store.changes);
-    useEffect(() => store.readFor(folder, hostId), [store, folder, hostId]);
+    useEffect(() => store.readFor(project), [store, CustomizationStore.key(project)]);
     return store;
   }
 
@@ -63,19 +62,18 @@ export class CustomizationStore {
     this.read();
   };
 
-  private readFor(folder?: string, hostId?: number) {
-    this.folder = folder;
-    this.hostId = hostId;
-    this.change(this.knownOr(new LoadingCustomizations(), this.key()));
+  private readFor(project?: Project) {
+    this.project = project;
+    this.change(this.knownOr(new LoadingCustomizations(), CustomizationStore.key(project)));
     this.read();
   }
 
   private read() {
     const reading = {};
-    const key = this.key();
+    const key = CustomizationStore.key(this.project);
     this.reading = reading;
     window.skills
-      .forTask(this.folder, this.hostId)
+      .forTask({ projectId: this.project?.id, folder: this.project?.path, hostId: this.project?.hostId })
       .then(({ customizations }) => {
         if (customizations) CustomizationStore.known.set(key, customizations);
         if (this.reading === reading) this.change(this.knownOr(new UnreadableCustomizations(), key));
@@ -92,13 +90,14 @@ export class CustomizationStore {
     return known ? new ReadCustomizations(known) : unknown;
   }
 
-  private key() {
-    return `${this.hostId ?? 'local'} ${this.folder ?? ''}`;
+  // What tells what was read for project from the rest.
+  private static key(project?: Project) {
+    return project ? `${project.id} ${project.hostId ?? 'local'} ${project.path}` : 'none';
   }
 
   private change(now: CustomizationsState) {
     this.now = now;
-    if (this.folder === undefined || now instanceof UnreadableCustomizations) this.lastProject = undefined;
+    if (this.project === undefined || now instanceof UnreadableCustomizations) this.lastProject = undefined;
     else if (now instanceof ReadCustomizations) this.lastProject = now.project;
     this.changes.notify();
   }

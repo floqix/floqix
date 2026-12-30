@@ -67,8 +67,14 @@ export abstract class SessionCustomizations {
   }
 
   // Whether the skill in folder is on in the project.
-  protected isOn(folder: string) {
+  isOn(folder: string) {
     return this.switches.isOn(CustomizationIds.ofSkill(folder));
+  }
+
+  // Whether claude has a skill whose folder is called name from its copy in the project.
+  isCopied(name: string) {
+    const id = CustomizationIds.ofSkill(name);
+    return this.switches.isOn(id) && this.skillFolders.some((folder) => CustomizationIds.ofSkill(folder) === id);
   }
 
   // Whether claude has a skill of yours, whose folder is called name, without its copy.

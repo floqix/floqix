@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { SessionSkill } from '@/lib/bridge';
+import type { SessionPlace, SessionSkill } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 
 // What a read of the skills left: the skills, undefined until they're read, and whether
@@ -7,27 +7,26 @@ import { ChangeNotifier } from '@/lib/changeNotifier';
 type Reading = { skills?: SessionSkill[]; failed: boolean };
 
 // The skills on the Skills page, as the add menu lists them for a chat's session (see
-// AddMenu and SessionSkill): read for the folder the session works in as the chat opens,
-// and again whenever asked, so the list shows what the Skills page has now. One
-// SkillLibrary is made by useSkillLibrary for the menu that calls it.
+// AddMenu and SessionSkill): read for where the session works as the chat opens, each time
+// it shows again, and whenever asked, so the list shows what the Skills page has now, and
+// what's on in the session's project. One SkillLibrary is made by useSkillLibrary for the
+// menu that calls it.
 export class SkillLibrary {
   // What the last read left, and what has the menu drawn again when that changes.
   private now: Reading = { failed: false };
   private readonly changes = new ChangeNotifier();
-  // The folder the session works in, which the skills are read for, and whether it's on a
-  // host.
-  private folder?: string;
-  private onHost = false;
+  // Where the session works, which the skills are read for.
+  private place: SessionPlace = {};
 
   // The library for the menu that calls it, made once for it, which draws the menu again
-  // each time a read changes what it has. It reads the skills for folder as the chat
-  // opens, and again whenever folder changes. onHost says whether folder is on a host.
-  static useSkillLibrary(onHost: boolean, folder?: string): SkillLibrary {
+  // each time a read changes what it has. It reads the skills for a session that works at
+  // place as the chat opens, and again whenever that changes.
+  static useSkillLibrary({ projectId, folder, hostId }: SessionPlace): SkillLibrary {
     const made = useRef<SkillLibrary>(null);
     made.current ??= new SkillLibrary();
     const library = made.current;
     ChangeNotifier.useChanges(library.changes);
-    useEffect(() => library.readFor(onHost, folder), [folder, onHost]);
+    useEffect(() => library.readFor({ projectId, folder, hostId }), [projectId, folder, hostId]);
     return library;
   }
 
@@ -41,10 +40,10 @@ export class SkillLibrary {
     return this.now.failed;
   }
 
-  // Reads the skills again, for the folder the session works in.
+  // Reads the skills again, for where the session works.
   readonly read = () => {
     window.skills
-      .forSession(this.onHost, this.folder)
+      .forSession(this.place)
       .then((list) => {
         this.change({ skills: list, failed: false });
       })
@@ -54,10 +53,9 @@ export class SkillLibrary {
       });
   };
 
-  // Reads the skills for the session working in folder, which later reads are for too.
-  private readFor(onHost: boolean, folder?: string) {
-    this.folder = folder;
-    this.onHost = onHost;
+  // Reads the skills for the session working at place, which later reads are for too.
+  private readFor(place: SessionPlace) {
+    this.place = place;
     this.read();
   }
 

@@ -31,13 +31,13 @@ Bridge.handle('files:read-task-image', async (_event, file) => {
   return bytes ? { bytes } : {};
 });
 
-// What Claude would have in a session on the task, working in folder, on the host with the ID
-// hostId, or the local machine when it's left out (see TabClaudeManager.customizationsForTask),
-// or none when it can't be read: while that host isn't connected, or when claude can't say.
-Bridge.handle('skills:for-task', async (_event, folder, hostId) => {
+// What Claude would have in a session on the task, working at the place the page names (see
+// TabClaudeManager.customizationsForTask), or none when it can't be read: while the host there
+// isn't connected, or when claude can't say.
+Bridge.handle('skills:for-task', async (_event, { projectId, folder, hostId }) => {
   const host = hostId === undefined ? undefined : HostClients.of(hostId);
   if (hostId !== undefined && host?.status() !== 'connected') return {};
-  const customizations = await TabClaudeManager.customizationsForTask({ cwd: folder, host });
+  const customizations = await TabClaudeManager.customizationsForTask({ cwd: folder, host }, projectId);
   return customizations ? { customizations } : {};
 });
 

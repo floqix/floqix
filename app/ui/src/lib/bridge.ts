@@ -183,6 +183,7 @@ export type { Skill } from './interfaces/Skill.ts';
 export type { FoundSkill } from './interfaces/FoundSkill.ts';
 export type { SkillSearch } from './interfaces/SkillSearch.ts';
 export type { CheckedCopy } from './interfaces/CheckedCopy.ts';
+export type { SessionPlace } from './interfaces/SessionPlace.ts';
 export type { SessionSkill } from './interfaces/SessionSkill.ts';
 export type { SlashCommand } from './interfaces/SlashCommand.ts';
 export type { SlashCommandsLookup } from './interfaces/SlashCommandsLookup.ts';

@@ -168,7 +168,8 @@ export class TabClaudeManager {
   // TaskCustomizations). undefined when claude couldn't say.
   static customizationsForTask(workplace: ClaudeWorkplace, projectId?: number) {
     const customizations = projectId === undefined ? undefined : Customizations.folders.forClaudeIn(projectId);
-    return CustomizationsLookup.read(ClaudeStart.startForLookup('task-skills', { skillsFolder: TabClaudeManager.taskSkillsFolder(), customizations }, workplace));
+    const claude = ClaudeStart.startForLookup('task-skills', { skillsFolder: TabClaudeManager.taskSkillsFolder(), customizations }, workplace);
+    return CustomizationsLookup.read(claude, customizations);
   }
 
   // Starts a claude for the chat in page, started with options, which the chat then works with,

@@ -14,6 +14,7 @@ import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { Desktop } from '../../lib/desktop.main.ts';
 import { Customizations } from './lib/customizations.main.ts';
 import { Skills } from './lib/skills/skills.main.ts';
+import { SkillsInSession } from './lib/skillsInSession.main.ts';
 import { SystemMcpServers } from './lib/systemMcpServers.main.ts';
 
 // Whether something the page sent is a folder's absolute path.
@@ -25,10 +26,14 @@ Bridge.handle('skills:load', () => Skills.inList());
 
 Bridge.handle('skills:load-system-skills', () => Skills.system());
 
-// The skills in the list, as the + menu lists them for a chat whose session works in folder:
-// claude starts there, or, for a chat with no project, where the app started, as claude then
-// does (see TabClaude in claude-input's lib/tab-claude-manager/tab-claude/tabClaude.main.ts).
-Bridge.handle('skills:for-session', (_event, onHost, folder) => Skills.forSession(isFolder(folder) ? folder : process.cwd(), onHost === true));
+// The skills in the list, as the + menu lists them for a chat whose session works at place:
+// claude starts in its folder, or, for a chat with no project, where the app started, as claude
+// then does (see TabClaude in claude-input's lib/tab-claude-manager/tab-claude/tabClaude.main.ts).
+Bridge.handle('skills:for-session', async (_event, { projectId, folder, hostId }) => {
+  const customizations = projectId === undefined ? undefined : Customizations.folders.forClaudeIn(projectId);
+  const localFolder = isFolder(folder) ? folder : process.cwd();
+  return SkillsInSession.of(await Skills.inList(), { folder: hostId === undefined ? localFolder : undefined, customizations });
+});
 
 // Keeps the list as the page has it now, and copies the skills just added to each project.
 Bridge.handle('skills:save', (_event, paths) => {
