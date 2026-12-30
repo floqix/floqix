@@ -10,12 +10,12 @@ import type { Project } from '@/lib/bridge';
 import type { TaskContents } from '@/lib/interfaces/TaskContents';
 
 // The bar that comes up while rows of the Tasks page's table are selected (count), as
-// Jira's list and NN/g's guidelines for bulk actions put one: how many are selected; Start,
-// while any of them has no status, and so has it in its row (startable), which starts those
-// (onStart); Status, which says what To do has Claude do with them (toDoNote, see
-// ToDoNote), Priority and Project (from projects), each a menu whose pick changes every
-// selected task (onChange); Delete, which asks first and then deletes them (onDelete); and
-// an ✕ that clears the selection (onClear).
+// NN/g's guidelines for bulk actions put one: how many are selected; Start, while any of
+// them has no status, and so has it in its row (startable), which starts those (onStart);
+// Status, which says what To do has Claude do with them (toDoNote, see ToDoNote), Priority
+// and Project (from projects), each a menu whose pick changes every selected task
+// (onChange); Delete, which asks first and then deletes them (onDelete); and an ✕ that
+// clears the selection (onClear).
 //
 // Its look: a white bar floating 16px over the page's foot, in its middle, with a card's
 // hairline, 10px corners and a soft shadow; the count in 12px medium near-black, then Start

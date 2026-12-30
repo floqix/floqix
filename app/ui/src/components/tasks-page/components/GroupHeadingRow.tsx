@@ -6,10 +6,9 @@ import { ProjectGroup } from '@/components/tasks-page/lib/projectGroup';
 import { StatusGroup } from '@/components/tasks-page/lib/statusGroup';
 import type { Project } from '@/lib/bridge';
 
-// The heading over a group of the Tasks page's rows (group), across every column, as
-// Jira's list heads a group: its status, with its icon, or its project (from projects),
-// with its folder, or a folder struck through for No project; then how many tasks are in
-// it.
+// The heading over a group of the Tasks page's rows (group), across every column: its
+// status, with its icon, or its project (from projects), with its folder, or a folder
+// struck through for No project; then how many tasks are in it.
 //
 // Its look: a row of 12px medium grey, 16px under the rows before it, with its count in
 // light grey: the icon centred under the checkboxes, and the words where the rows' IDs
