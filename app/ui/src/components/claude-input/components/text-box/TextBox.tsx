@@ -369,13 +369,12 @@ export function TextBox({
     textareaRef.current?.focus();
   }
 
-  // Pasting files attaches them, as the Claude Code extension for VS Code does, which the
-  // user asked for: one copied in the system's file manager as if it were dropped, and an
-  // image from the clipboard, which isn't on disk, once it's saved there (see
-  // MessageFiles.saveImage), from where it goes as a dropped file does. A copy that holds
-  // text as well, as from Excel or Word, pastes its text too, which the user chose over
-  // the extension, where only the files go in. A paste without files pastes its text as
-  // usual. An image that lands after its message has gone stays in the box, for the next.
+  // Pasting files attaches them, as the user asked: one copied in the system's file manager
+  // as if it were dropped, and an image from the clipboard, which isn't on disk, once it's
+  // saved there (see MessageFiles.saveImage), from where it goes as a dropped file does. A
+  // copy that holds text as well, as from Excel or Word, pastes its text too, which the
+  // user chose over pasting only the files. A paste without files pastes its text as usual.
+  // An image that lands after its message has gone stays in the box, for the next.
   async function handlePaste(event: ClipboardEvent<HTMLTextAreaElement>) {
     const pasted = Array.from(event.clipboardData.files);
     if (pasted.length === 0) return;
@@ -546,13 +545,12 @@ export function TextBox({
             The text is in near-black (foreground) and the placeholder in grey
             (muted-foreground). It starts one line tall and grows with its text up to ten
             lines (10lh, with its 16px of padding above and below), then scrolls, as the
-            message box of the Claude Code extension for VS Code does, which the user
-            asked for. As there, room for the scrollbar is kept from the start
-            (scrollbar-gutter), so the text doesn't rewrap when the scrollbar appears. The
-            scrollbar is thin, in near-black at 26% (scrollbar), with no track. It sits
-            12px in from the box's top and side, clear of its rounded corner and in line
-            with the send button, and the padding puts the text 28px in from the side and
-            20px from the top. */}
+            user asked. Room for the scrollbar is kept from the start (scrollbar-gutter),
+            so the text doesn't rewrap when the scrollbar appears. The scrollbar is thin,
+            in near-black at 26% (scrollbar), with no track. It sits 12px in from the
+            box's top and side, clear of its rounded corner and in line with the send
+            button, and the padding puts the text 28px in from the side and 20px from the
+            top. */}
         <textarea
           ref={textareaRef}
           autoFocus

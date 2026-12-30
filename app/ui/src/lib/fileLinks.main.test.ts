@@ -225,7 +225,7 @@ test('each link claude is shown how to write names the path a click opens', () =
   const targets = targetsIn(FileLinks.PROMPT);
 
   // When
-  // Words writes a space as %20, and the #L42 of a line isn't part of the path.
+  // Words writes a space as %20, and the #L12 of a line isn't part of the path.
   const opened = targets.map((target) => FileLinks.linkedPaths(target.replaceAll(' ', '%20'), folder)[0]);
 
   // Then

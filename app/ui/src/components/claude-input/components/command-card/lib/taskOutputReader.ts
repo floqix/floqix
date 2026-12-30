@@ -3,8 +3,8 @@ import type { TaskOutput } from '@/lib/bridge';
 
 // Reads the end of what a command in the background has printed (see TaskOutput), from
 // the claude of the tab that ran it, for the output on the command's card (see
-// OutputTail): at once, then again each second while the command runs, as the Claude
-// Code extension for VS Code reads it, and once more as it ends.
+// OutputTail): at once, then again each second while the command runs, and once more as it
+// ends.
 //
 // One TaskOutputReader reads for as long as what it reads stays the same: useTaskOutput
 // makes another when the command, its tab or whether it runs changes, and stops the one

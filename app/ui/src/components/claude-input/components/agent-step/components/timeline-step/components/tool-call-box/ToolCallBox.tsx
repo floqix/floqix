@@ -1,6 +1,5 @@
 // The box under a step on a subagent's timeline (see TimelineStep) that holds what the
-// step was given and what came of it, drawn as the Claude Code extension for VS Code
-// draws it, as the user asked. Our own code, with the chat's colours and text styles.
+// step was given and what came of it, with the chat's colours and text styles.
 
 import { useState, type KeyboardEvent } from 'react';
 import { TimelineEnd } from '@/components/claude-input/components/agent-step/lib/timelineEnd';
@@ -9,18 +8,18 @@ import { ClippedText } from './lib/clippedText';
 // The box's hairlines, as the chat's other boxes have them.
 const BORDER = 'border-border';
 
-// What a step was given and what came of it (rows: { label, text, error }), as the
-// extension draws it: a box 8px above and below, or none below when it ends the timeline (TimelineEnd.ENDS_TIMELINE), with a 1px border, 5px
-// corners and the chat's faint grey behind, and a row for each, under a hairline after
-// the first. Each row has its label at the left, "IN" or "OUT", as a caption in the
-// chat's grey, as a tool's "Arguments" is labelled in the conversation, and beside it the
-// text, in mono as a command is in the conversation, wrapping where it must.
+// What a step was given and what came of it (rows: { label, text, error }): a box 8px
+// above and below, or none below when it ends the timeline (TimelineEnd.ENDS_TIMELINE),
+// with a 1px border, 5px corners and the chat's faint grey behind, and a row for each,
+// under a hairline after the first. Each row has its label at the left, "IN" or "OUT", as
+// a caption in the chat's grey, as a tool's "Arguments" is labelled in the conversation,
+// and beside it the text, in mono as a command is in the conversation, wrapping where it
+// must.
 //
-// As there, a row shows only its first 60px, about three lines, fading out over the
-// last 10px, or 130px when it says why the step failed (error). Clicking a cut-off row,
-// or pressing Enter or Space on it, shows all of it, and doing so again cuts it back,
-// where the extension opens the whole text in an editor tab. A click that ends
-// selecting some of the text leaves the row as it is.
+// A row shows only its first 60px, about three lines, fading out over the last 10px, or
+// 130px when it says why the step failed (error). Clicking a cut-off row, or pressing
+// Enter or Space on it, shows all of it, and doing so again cuts it back. A click that
+// ends selecting some of the text leaves the row as it is.
 interface ToolCallBoxProps {
   rows: BoxRowProps[];
 }

@@ -1,8 +1,6 @@
-// The title of a tool call, in the words the Claude Code extension for VS Code gives
-// each of Claude Code's tools, as the user asked: on a subagent's timeline (see
-// TimelineStep), and on a subagent's card in the chat's map of them (see AgentCard),
-// for what it's doing and the calls it made. Our own code, written to read as the
-// extension's titles do.
+// The title of a tool call, in a few words for each of Claude Code's tools: on a
+// subagent's timeline (see TimelineStep), and on a subagent's card in the chat's map of
+// them (see AgentCard), for what it's doing and the calls it made.
 
 import type { ToolStep } from '@/lib/bridge';
 import type { ToolCallTitle } from './tool-title-handlers/toolCallTitle';

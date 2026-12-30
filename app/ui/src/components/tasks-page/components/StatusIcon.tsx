@@ -2,12 +2,12 @@ import type { ReactNode } from 'react';
 import { Ban, CheckCircle, Circle, CircleDashed, CircleHalfCircle, Eye, QuestionCircle } from '@mynaui/icons-react';
 import type { TaskStatus } from '@/lib/task-status/taskStatus';
 
-// Where a task stands (status), as a 14px icon, as Linear marks an issue's status: no
-// status, a dashed ring in light grey; to do, a whole ring in light grey; in progress, a
-// ring with half a disc inside it in the working blue; blocked, a ban sign in the danger
-// red; user input, a question mark in a ring, and review, an eye, both in the amber of
-// what waits on you, as the sidebar marks a session that does; done, a check in a ring in
-// the answer green. Screen readers skip it: the words beside it say the rest.
+// Where a task stands (status), as a 14px icon: no status, a dashed ring in light grey; to
+// do, a whole ring in light grey; in progress, a ring with half a disc inside it in the
+// working blue; blocked, a ban sign in the danger red; user input, a question mark in a
+// ring, and review, an eye, both in the amber of what waits on you, as the sidebar marks a
+// session that does; done, a check in a ring in the answer green. Screen readers skip it:
+// the words beside it say the rest.
 interface StatusIconProps {
   status: TaskStatus;
 }

@@ -90,9 +90,9 @@ export class PermissionRequests {
     return { id, tool: AskText.toolOf(ask), question, reason, subject: subject.slice(0, StepPayloads.MAX_PAYLOAD), ...(allowLabel && { allowLabel }) };
   }
 
-  // The question to put to you about the call, in Claude Code's words when it sends its
-  // own. Otherwise, as Claude Code asks: whether to make a change to a file (change); whether to
-  // run a command; and for any other tool, whether to allow it.
+  // The question to put to you about the call: Claude Code's own when it sends one, or else
+  // whether to make a change to a file (change), whether to run a command, and for any other
+  // tool, whether to allow it.
   private static questionOf(ask: ToolPermissionAsk, tool: string, change?: ProposedChange) {
     const title = AskText.plain(ask.title);
     if (title) return title;

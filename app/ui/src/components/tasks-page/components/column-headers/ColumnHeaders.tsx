@@ -12,10 +12,9 @@ import { ColumnWidths } from './lib/column-widths/columnWidths';
 // The column headers of the Tasks page's table, which also say how wide its columns are.
 // First comes the checkbox that selects every row (onSelectAll), checked once as many are
 // selected (selected) as there are (shown), and with a dash while only some are; then
-// each column's name (SortButton), which sorts the rows by it, then the other way, as
-// Jira's list does, and then no more, which puts the tasks back in the order you dragged
-// them into (sort, onSort); and over the ⋮s, nothing to see, only a name for screen
-// readers.
+// each column's name (SortButton), which sorts the rows by it, then the other way, and
+// then no more, which puts the tasks back in the order you dragged them into (sort,
+// onSort); and over the ⋮s, nothing to see, only a name for screen readers.
 //
 // On the edge between two headers is a resize handle (ResizeHandle), as on a panel's:
 // drag it to resize the columns on both sides of it, or double-click it to put the two

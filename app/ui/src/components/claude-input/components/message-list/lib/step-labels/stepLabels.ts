@@ -8,8 +8,7 @@
 // THIRD_PARTY_NOTICES.md. Modified from the original: written for Claude Code's own
 // tools and the steps this app keeps; and a command named by the description Claude
 // gives it, rather than by reading the command line. Left out: plans and approvals. A
-// subagent is drawn as the Claude Code extension for VS Code draws one, as the user
-// asked (see AgentStep).
+// subagent is drawn on a timeline, as the user asked (see AgentStep).
 //
 // Its test loads it in Node, which doesn't know the @/ alias, so it imports by path.
 import type { Step, ToolStep } from '../../../../../../lib/bridge.ts';

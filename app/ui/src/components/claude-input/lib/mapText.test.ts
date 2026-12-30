@@ -1,5 +1,5 @@
-// Tests for the words and figures of the chat's map of its subagents (mapText.ts), which
-// follow the Claude Code extension for VS Code's. npm test runs them.
+// Tests for the words and figures of the chat's map of its subagents (mapText.ts). npm
+// test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AgentDetails, Step, TextStep, ToolStep } from '../../../lib/bridge.ts';
