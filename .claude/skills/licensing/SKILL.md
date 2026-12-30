@@ -1,5 +1,5 @@
 ---
-name: open-source-licensing
+name: licensing
 description: Required steps for bringing anything from another open-source repository into this repo, which is licensed Apache-2.0. Read the source's license first; if this skill has no notes on that license yet, study its full text and write them; stop and ask the user when it conflicts with Apache-2.0; keep the notices the license requires; and always strip the source project's branding and trademarks. Use this skill whenever you are about to copy, port, vendor, fork, adapt, or translate code, files, assets, or docs from another repository or outside source, even a few lines, and even when the user doesn't mention licenses.
 ---
 

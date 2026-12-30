@@ -43,7 +43,7 @@ Look at each of these kinds, as each answers something different:
 You may learn from how any product works, and describe it in your own words with a link. What you may not do is take its material:
 
 - Don't copy code, styles, icons, illustrations, images or passages of text from another product or project into a review or the app, open source or not. Draw the options with this app's own components, icons and words.
-- If an option would really gain from another project's code or assets, follow the `open-source-licensing` skill before copying anything. It says which licenses fit and when to stop and ask. Say in the review what would be taken, and under which license.
+- If an option would really gain from another project's code or assets, follow the `licensing` skill before copying anything. It says which licenses fit and when to stop and ask. Say in the review what would be taken, and under which license.
 - Quote a source briefly at most. Name products as sources only, never in the interface or as if they endorsed it.
 - Don't imitate another product's branding or a look that's distinctly its own.
 
