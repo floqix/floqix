@@ -16,8 +16,7 @@
 // Before Claude reads a file through a link, claude checks where the link leads, and asks
 // you first unless that's in a folder Claude may read. So claude is also given each
 // skill's own folder to read, as the user asked: as it starts, in the settings it's
-// started with (see settingsArgs), and while it runs, in place of the ones it had (see
-// reload).
+// started with, and while it runs, as the links change (see SessionSettings).
 import fs from 'node:fs';
 import path from 'node:path';
 import type { SkillReloadingClaude } from './SkillReloadingClaude.main.ts';
@@ -85,19 +84,25 @@ export class SessionSkills {
       .sort((a, b) => a.localeCompare(b));
   }
 
-  // claude's arguments that start it with the skills' folders (folders; see linked) to
-  // read.
-  static settingsArgs(folders: string[]) {
-    return folders.length > 0 ? ['--settings', JSON.stringify(SessionSkills.settings(folders))] : [];
+  // The same folders, those that are gone too, each by what claude lists its skill as beside
+  // another that it has by the name of the link, such as one in the project: the chat folder's
+  // name, then the link's, such as 7:pdf.
+  static installed(chatFolder: string) {
+    const links = [...SessionSkills.linksIn(SessionSkills.linksFolder(chatFolder))];
+    return new Map(links.map(([name, folder]) => [`${path.basename(chatFolder)}:${name}`, folder]));
+  }
+
+  // The settings that give claude the skills' folders (folders; see linked) to read.
+  static settings(folders: string[]) {
+    return { permissions: { additionalDirectories: folders } };
   }
 
   // Has a claude that runs (claude) take the links as they are now, and resolves with the
-  // skills it then has loaded, or with undefined when it couldn't: it's given the skills'
-  // folders (folders; see linked) to read, in place of the ones it was given before, as it
-  // started too, by changing the settings it was started with (see settingsArgs), and then
-  // loads its skills again.
-  static async reload(claude: SkillReloadingClaude, folders: string[]) {
-    const [, skills] = await Promise.all([claude.applyFlagSettings(SessionSkills.settings(folders)), claude.reloadSkills()]);
+  // skills it then has loaded, or with undefined when it couldn't: it's given the settings
+  // that go with the links (settings; see SessionSettings.whileRunning), and then loads its
+  // skills again.
+  static async reload(claude: SkillReloadingClaude, settings: object) {
+    const [, skills] = await Promise.all([claude.applyFlagSettings(settings), claude.reloadSkills()]);
     return skills;
   }
 
@@ -134,11 +139,6 @@ export class SessionSkills {
   // Where claude looks for skills in chatFolder.
   private static linksFolder(chatFolder: string) {
     return path.join(chatFolder, '.claude', 'skills');
-  }
-
-  // The settings that give claude the skills' folders (folders) to read.
-  private static settings(folders: string[]) {
-    return { permissions: { additionalDirectories: folders } };
   }
 
   // The skills' folders the chat was saved with (folders, from the page, so each is

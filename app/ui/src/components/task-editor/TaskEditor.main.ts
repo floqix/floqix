@@ -37,7 +37,7 @@ Bridge.handle('files:read-task-image', async (_event, file) => {
 Bridge.handle('skills:for-task', async (_event, folder, hostId) => {
   const host = hostId === undefined ? undefined : HostClients.of(hostId);
   if (hostId !== undefined && host?.status() !== 'connected') return {};
-  const customizations = await TabClaudeManager.customizationsForTask(folder, host);
+  const customizations = await TabClaudeManager.customizationsForTask({ cwd: folder, host });
   return customizations ? { customizations } : {};
 });
 

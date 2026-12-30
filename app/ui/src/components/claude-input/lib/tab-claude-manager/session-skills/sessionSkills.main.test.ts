@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { TestClaudeProcess } from '../../../../../lib/claude-client/testClaudeProcess.main.ts';
+import { SessionSettings } from '../sessionSettings.main.ts';
 import { SessionSkills } from './sessionSkills.main.ts';
 
 // A claude that keeps what it's asked to do, in order (asked), and has loaded the skill pdf.
@@ -114,12 +115,6 @@ function noSkills(t: TestContext) {
   fs.mkdirSync(plain);
   const folders = [plain, path.join(root, 'gone'), path.join('relative', 'pdf'), 7, null];
   return { folders, chats: [path.join(root, 'chat-skills', '1'), path.join(root, 'chat-skills', '2')] };
-}
-
-// Two skills' folders, A to Z, and the settings that give claude them to read.
-function skillFolders() {
-  const folders = [path.resolve('library', 'docx'), path.resolve('library', 'pdf')];
-  return { folders, settings: { permissions: { additionalDirectories: folders } } };
 }
 
 test("linking a chat's skills says its links changed", (t) => {
@@ -280,6 +275,17 @@ test("a skill whose folder has gone since it was linked isn't given to claude", 
   assert.deepEqual(linked, [pdf]);
 });
 
+test("a skill installed in a session goes by its chat folder's name and its link's, beside another of that name", (t) => {
+  // Given
+  const { pdf, docx, chat } = twoLinked(t);
+
+  // When
+  const installed = SessionSkills.installed(chat);
+
+  // Then
+  assert.deepEqual(Object.fromEntries(installed), { '1:docx': docx, '1:pdf': pdf });
+});
+
 test("deleting a chat's skills folder takes the folder away", (t) => {
   // Given
   const { chat } = oneLinked(t);
@@ -326,35 +332,13 @@ test('a chat folder made again has its skills linked again', (t) => {
   assert.deepEqual(linksOf(chat), { pdf });
 });
 
-test('claude is given no folders to read for a chat with no skills', () => {
+test('claude is given the settings that go with its skills, and loads them again, as they change while it runs', async () => {
   // Given
-  const folders: string[] = [];
-
-  // When
-  const args = SessionSkills.settingsArgs(folders);
-
-  // Then
-  assert.deepEqual(args, []);
-});
-
-test("claude is given the skills' folders to read as it starts", () => {
-  // Given
-  const { folders, settings } = skillFolders();
-
-  // When
-  const [flag, json] = SessionSkills.settingsArgs(folders);
-
-  // Then
-  assert.deepEqual([flag, JSON.parse(json)], ['--settings', settings]);
-});
-
-test("claude is given the skills' folders to read again as they change while it runs", async () => {
-  // Given
-  const { folders, settings } = skillFolders();
+  const settings = SessionSkills.settings([path.resolve('library', 'docx'), path.resolve('library', 'pdf')]);
   const claude = new ReloadingClaude();
 
   // When
-  const loaded = await SessionSkills.reload(claude, folders);
+  const loaded = await SessionSkills.reload(claude, settings);
 
   // Then
   assert.deepEqual({ asked: claude.asked, loaded }, { asked: [{ settings }, 'reload skills'], loaded: { skills: [{ name: 'pdf' }] } });
@@ -383,7 +367,7 @@ async function chatClaude(t: TestContext) {
   fs.mkdirSync(work);
   SessionSkills.sync(chat, [one]);
 
-  const args = ['--add-dir', attachments, SessionSkills.prepare(chat), ...SessionSkills.settingsArgs(SessionSkills.linked(chat))];
+  const args = ['--add-dir', attachments, SessionSkills.prepare(chat), ...SessionSettings.args({ skillsFolder: chat }, false)];
   const claude = new TestClaudeProcess(args, work);
   t.after(async () => {
     await claude.stop();
@@ -410,7 +394,7 @@ async function readableBy({ client }: TestClaudeProcess) {
 // Has claude take the links in chat as they are now, and resolves with the names of the skills
 // it then has loaded.
 async function reload({ client }: TestClaudeProcess, chat: string) {
-  const reply = await SessionSkills.reload(client, SessionSkills.linked(chat));
+  const reply = await SessionSkills.reload(client, SessionSettings.whileRunning({ skillsFolder: chat }));
   return names(reply?.skills);
 }
 
