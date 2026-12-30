@@ -1,20 +1,17 @@
 /*
  * An entry on the timeline down the left of a subagent (TimelineStep.tsx, which
- * AgentStep.tsx lays out), as the Claude Code extension for VS Code draws a
- * conversation's steps, as the user asked: a 7px dot beside the first line of each
+ * AgentStep.tsx lays out), as the user asked: a 7px dot beside the first line of each
  * entry, its colour saying how the step went, and a 1px line that joins the dots, from
  * the first entry's to the last's. Each entry draws its own dot and its own piece of the
- * line, by where it is on the timeline (data-first, data-last). Our own rules, written
- * to look as the extension's timeline does, with the chat's colours.
+ * line, by where it is on the timeline (data-first, data-last).
  *
- * As there, each entry has 8px above and below it, the dot sits 7px down from the top
- * of its first line, and the line runs through the dots' middles. The first entry has
- * nothing above it and the last nothing below, so the chat's own gap sits around the
- * subagent: what ends the last entry drops its own margin below too
- * (ENDS_TIMELINE in agent-step/lib/timelineEnd.ts). Where the extension starts each
- * entry 30px in, with its dot 9px in, here the entry starts 20px in and the dot 3px, so
- * the titles line up with the labels of the chat's other steps, whose 12px icons the
- * dots take the place of.
+ * Each entry has 8px above and below it, the dot sits 7px down from the top of its first
+ * line, and the line runs through the dots' middles. The first entry has nothing above
+ * it and the last nothing below, so the chat's own gap sits around the subagent: what
+ * ends the last entry drops its own margin below too (ENDS_TIMELINE in
+ * agent-step/lib/timelineEnd.ts). The entry starts 20px in and the dot 3px, so the
+ * titles line up with the labels of the chat's other steps, whose 12px icons the dots
+ * take the place of.
  */
 .timeline-step {
   --timeline-entry-top: 8px;
@@ -32,7 +29,7 @@
 
 /* The dot: the chat's grey while the step has no outcome, blinking on and off each
    second while it runs (see BLINK in TimelineStep.tsx); then green once it went fine,
-   or red when it failed, in the extension's own colours. */
+   or red when it failed. */
 .timeline-step::before {
   content: "";
   position: absolute;

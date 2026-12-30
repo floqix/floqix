@@ -1,6 +1,5 @@
-// One entry on a subagent's timeline (see AgentStep), drawn as the Claude Code extension
-// for VS Code draws a step, as the user asked. Our own code, written to look and read
-// as the extension's steps do, with the chat's colours and text styles.
+// One entry on a subagent's timeline (see AgentStep), with the chat's colours and text
+// styles.
 
 import { memo, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion, type BezierDefinition } from 'motion/react';
@@ -23,10 +22,9 @@ const EASE: BezierDefinition = [0.22, 1, 0.36, 1]; // ease-out-quint
 const MUTED = 'text-chat-muted';
 const TARGET = 'text-step-target';
 
-// The state an entry's dot shows (see TimelineStep.css), as the extension works it out: a
-// call under way while the turn is (live), one that went fine or failed once its
-// result came, and as failed both one you stopped, which the extension shows as cut
-// short, and, once the turn is over, one that never got a result. Text and thinking
+// The state an entry's dot shows (see TimelineStep.css): a call under way while the turn
+// is (live), one that went fine or failed once its result came, and as failed both one
+// you stopped and, once the turn is over, one that never got a result. Text and thinking
 // have none.
 function dotState(step: Step, live: boolean) {
   if (!StepKinds.isTool(step)) return 'none';
@@ -42,13 +40,12 @@ const BLINK: Keyframe[] = [{ opacity: 1 }, { opacity: 0, offset: 0.5 }, { opacit
 // One entry (step, see src/components/claude-input/lib/tab-claude-manager/tab-claude/claude-steps/claudeSteps.main.ts): the call that
 // started the subagent, or a step the subagent took. A tool call has its title (see
 // ToolTitle.of) on a 20px row, as a step's row in the conversation has it, then what came
-// of it under it, as the extension shows each tool (see Body), and then footer, when
-// there is one. Text and thinking are drawn by renderText, as the conversation draws
-// Claude's own. It draws its own dot and its piece of the line that joins the dots
-// (TimelineStep.css), by whether it's the timeline's first entry (first) and its last
-// (last). While the turn is under way (live), an entry fades in over 200ms as it comes.
-// It's drawn again only when one of these changes, not each time the subagent gets a
-// new step.
+// of it under it, drawn by its tool (see Body), and then footer, when there is one. Text
+// and thinking are drawn by renderText, as the conversation draws Claude's own. It draws
+// its own dot and its piece of the line that joins the dots (TimelineStep.css), by whether
+// it's the timeline's first entry (first) and its last (last). While the turn is under way
+// (live), an entry fades in over 200ms as it comes. It's drawn again only when one of
+// these changes, not each time the subagent gets a new step.
 interface TimelineStepProps {
   step: Step;
   live?: boolean;
@@ -92,11 +89,11 @@ export const TimelineStep = memo(function TimelineStep({
   );
 });
 
-// A tool call's title, in the extension's words: "Agent: Say hello", "Bash Print hello",
-// "Read notes.txt (lines 1-20)". It's set as a step's row in the conversation sets one
-// (see StepRow), as the user asked: 12px text on a 20px row, the tool's name in the
-// chat's grey and what it acted on a little darker, with any note after it in the grey.
-// Up to two lines, then truncated.
+// A tool call's title, such as "Agent: Say hello", "Bash Print hello" or "Read notes.txt
+// (lines 1-20)". It's set as a step's row in the conversation sets one (see StepRow), as
+// the user asked: 12px text on a 20px row, the tool's name in the chat's grey and what it
+// acted on a little darker, with any note after it in the grey. Up to two lines, then
+// truncated.
 interface TitleProps {
   step: ToolStep;
 }
@@ -117,13 +114,12 @@ function Title({ step }: TitleProps) {
   );
 }
 
-// What a tool call shows under its title, as the extension draws each tool: the
-// subagent's prompt for the call that started it, and why it failed if it did, but not
-// what it answered, which Claude's reply passes on; a command with what it printed; a
-// read alone; a search with how much it found, which opens onto what it found; a
-// fetched page with where from; a write with what it did and its diff (see Diff);
-// Claude's todos; and any other tool with what it was given and answered. Why a call
-// failed shows in the box when nothing else says it.
+// What a tool call shows under its title, by its tool: the subagent's prompt for the call
+// that started it, and why it failed if it did, but not what it answered, which Claude's
+// reply passes on; a command with what it printed; a read alone; a search with how much
+// it found, which opens onto what it found; a fetched page with where from; a write with
+// what it did and its diff (see Diff); Claude's todos; and any other tool with what it
+// was given and answered. Why a call failed shows in the box when nothing else says it.
 interface BodyProps {
   step: ToolStep;
 }
@@ -189,16 +185,14 @@ function Body({ step }: BodyProps) {
         </>
       );
     default:
-      // An MCP server's tool shows only what it answered, as in the extension.
+      // An MCP server's tool shows only what it answered.
       return <ToolCallBox rows={[...(step.tool?.startsWith('mcp__') ? [] : ToolCallRows.input(step)), ...ToolCallRows.output(step)]} />;
   }
 }
 
-// The line under a title that says what came of a step ("Found 3 files"), as the
-// extension words it, 2px above and below, as a caption in the chat's grey. When
-// there's more behind it (output), it's a button that's underlined while pointed at,
-// and opens onto the output in a box under it, where the extension opens it in an
-// editor tab.
+// The line under a title that says what came of a step ("Found 3 files"), 2px above and
+// below, as a caption in the chat's grey. When there's more behind it (output), it's a
+// button that's underlined while pointed at, and opens onto the output in a box under it.
 interface OutputLineProps {
   children: ReactNode;
   output?: string;
@@ -226,10 +220,9 @@ function OutputLine({ children, output }: OutputLineProps) {
   );
 }
 
-// Claude's todos (todos: { content, status }), as the extension lists them: each item in
-// 12px text beside a 12px box, 4px apart, with 8px above and below. A done item has a
-// tick in its box, and it and its words are faded, its words struck through; the one in
-// progress has a star in its box.
+// Claude's todos (todos: { content, status }): each item in 12px text beside a 12px box,
+// 4px apart, with 8px above and below. A done item has a tick in its box, and it and its
+// words are faded, its words struck through; the one in progress has a star in its box.
 interface TodoListProps {
   // The list Claude gave TodoWrite, as it came from claude, so it's checked to be one.
   todos: unknown;
