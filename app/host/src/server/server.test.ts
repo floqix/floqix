@@ -852,11 +852,11 @@ test('says how each copy in a project’s .floqix folder is now', async (t) => {
   fs.writeFileSync(path.join(folder, '.floqix', '.mcp.json'), JSON.stringify({ mcpServers: { notes: { command: 'mine' } } }));
 
   // When
-  const response = await app.request('floqixFolderCopies', { folder });
+  const response = await app.request('floqixFolderCopies', { folder, ids: ['mcpServers/notes'] });
 
   // Then
-  const found = { id: response.id, result: { copies: await new FloqixFolder(folder).copies() } };
-  assert.deepEqual({ response, edited: found.result.copies.map((copy) => copy.edited) }, { response: found, edited: [true] });
+  const found = await new FloqixFolder(folder).copies(['mcpServers/notes']);
+  assert.deepEqual({ response, edited: found.copies?.map((copy) => copy.edited) }, { response: { id: response.id, result: found }, edited: [true] });
 });
 
 test('says why it couldn’t make a project’s .floqix folder', async (t) => {

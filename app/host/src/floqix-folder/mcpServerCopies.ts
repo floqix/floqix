@@ -29,9 +29,10 @@ export class McpServerCopies {
     return Object.keys(await this.read()).sort();
   }
 
-  // Each server in the file as it is now.
-  async found(): Promise<FoundCopy[]> {
-    return Object.entries(await this.read()).map(([name, config]) => ({ id: CopyIds.ofMcpServer(name), hash: CopyHash.ofConfig(config) }));
+  // Each server in the file whose ID is in ids, as it is now.
+  async found(ids: string[]): Promise<FoundCopy[]> {
+    const found = Object.entries(await this.read()).map(([name, config]) => ({ id: CopyIds.ofMcpServer(name), hash: CopyHash.ofConfig(config) }));
+    return found.filter(({ id }) => ids.includes(id));
   }
 
   // Writes servers in the file, beside those there, each in place of the one by its name.

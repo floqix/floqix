@@ -5,7 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import type { CopiedFile } from '../interfaces/CopiedFile.ts';
 import type { FolderCopy } from '../interfaces/FolderCopy.ts';
-import type { FoundCopy } from '../interfaces/FoundCopy.ts';
+import type { FoundCopies } from '../interfaces/FoundCopies.ts';
 import type { McpServerCopy } from '../interfaces/McpServerCopy.ts';
 import { Testing } from '../testing.ts';
 import { FloqixFolder } from './floqixFolder.ts';
@@ -32,8 +32,8 @@ function read(folder: string, ...at: string[]) {
   return fs.readFileSync(path.join(folder, '.floqix', ...at), 'utf8');
 }
 
-// Whether a copy was found as it was written, or was changed since, by its ID.
-function edited(copies: FoundCopy[]) {
+// Whether each copy found was as it was written, or had been changed since, by its ID.
+function edited({ copies = [] }: FoundCopies) {
   return Object.fromEntries(copies.map((copy) => [copy.id, copy.edited]));
 }
 
@@ -168,14 +168,14 @@ test('each copy is found with the hash that yours has, and when it was written',
     mcpServers: [{ name: 'github', config: { type: 'http', url: 'https://example.com/mcp' } }],
   };
   await new FloqixFolder(project).write(copies);
+  const ids = ['skills/deploy', 'plugins/review@acme', 'mcpServers/github'];
 
   // When
-  const found = await new FloqixFolder(project).copies();
+  const found = await new FloqixFolder(project).copies(ids);
 
   // Then
   const yours = FloqixFolder.hashesOf(copies);
-  const expected = ['skills/deploy', 'plugins/review@acme', 'mcpServers/github'].map((id) => ({ id, hash: yours.get(id), writtenAt: '2026-12-01T09:41:00.000Z', edited: false }));
-  assert.deepEqual(found, expected);
+  assert.deepEqual(found, { copies: ids.map((id) => ({ id, hash: yours.get(id), writtenAt: '2026-12-01T09:41:00.000Z', edited: false })) });
 });
 
 test('a copy that was changed in the project counts as edited, and the others do not', async () => {
@@ -187,7 +187,7 @@ test('a copy that was changed in the project counts as edited, and the others do
   fs.writeFileSync(path.join(project, '.floqix', '.mcp.json'), JSON.stringify({ mcpServers: { notes: { command: 'my-notes' }, github: { command: 'gh' } } }));
 
   // When
-  const found = await folder.copies();
+  const found = await folder.copies(['skills/deploy', 'skills/review', 'mcpServers/notes', 'mcpServers/github']);
 
   // Then
   assert.deepEqual(edited(found), { 'skills/deploy': true, 'skills/review': false, 'mcpServers/notes': true, 'mcpServers/github': false });
@@ -201,7 +201,7 @@ test('a copy written again no longer counts as edited', async () => {
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md', 'New')] });
 
   // When
-  const found = await new FloqixFolder(project).copies();
+  const found = await new FloqixFolder(project).copies(['skills/deploy']);
 
   // Then
   assert.deepEqual(edited(found), { 'skills/deploy': false });
@@ -214,10 +214,10 @@ test('a copy with a link in it to somewhere else has no hash, and counts as edit
   link(path.join(project, '.floqix', 'skills', 'deploy', 'keys'), Testing.tempFolder());
 
   // When
-  const [found] = await new FloqixFolder(project).copies();
+  const { copies } = await new FloqixFolder(project).copies(['skills/deploy']);
 
   // Then
-  assert.deepEqual({ hash: found.hash, edited: found.edited }, { hash: undefined, edited: true });
+  assert.deepEqual(copies?.map(({ hash, edited }) => ({ hash, edited })), [{ hash: undefined, edited: true }]);
 });
 
 test('a copy with no record of when it was written says only what it is now', async () => {
@@ -227,10 +227,24 @@ test('a copy with no record of when it was written says only what it is now', as
   fs.rmSync(path.join(project, '.floqix', 'copies.json'));
 
   // When
-  const [found] = await new FloqixFolder(project).copies();
+  const { copies } = await new FloqixFolder(project).copies(['skills/deploy']);
 
   // Then
-  assert.deepEqual(Object.keys(found), ['id', 'hash']);
+  assert.deepEqual(copies?.map((copy) => Object.keys(copy)), [['id', 'hash']]);
+});
+
+test('only the copies asked for are found', async () => {
+  // Given
+  const project = Testing.tempFolder();
+  const files = [file('SKILL.md')];
+  const mcpServers = [{ name: 'notes', config: {} }, { name: 'github', config: {} }];
+  await new FloqixFolder(project).write({ skills: [{ name: 'deploy', files }, { name: 'review', files }], plugins: [{ name: 'review', files }], mcpServers });
+
+  // When
+  const { copies } = await new FloqixFolder(project).copies(['skills/review', 'mcpServers/notes', 'plugins/gone']);
+
+  // Then
+  assert.deepEqual(copies?.map(({ id }) => id), ['skills/review', 'mcpServers/notes']);
 });
 
 test('looking at the copies of a project without the folder makes nothing', async () => {
@@ -238,23 +252,33 @@ test('looking at the copies of a project without the folder makes nothing', asyn
   const project = Testing.tempFolder();
 
   // When
-  const found = await new FloqixFolder(project).copies();
+  const found = await new FloqixFolder(project).copies(['skills/deploy']);
 
   // Then
-  assert.deepEqual({ found, made: fs.readdirSync(project) }, { found: [], made: [] });
+  assert.deepEqual({ found, made: fs.readdirSync(project) }, { found: { copies: [] }, made: [] });
 });
 
-test("the copies of a project whose folder isn't there, or whose .floqix is a link, are refused", async () => {
+test("a project whose own folder isn't there says so, rather than that it has no copies", async () => {
   // Given
-  const linked = Testing.tempFolder();
-  link(path.join(linked, '.floqix'), Testing.tempFolder());
-  const gone = path.join(linked, 'gone');
+  const project = path.join(Testing.tempFolder(), 'gone');
 
   // When
-  const said = await Promise.all([gone, linked].map((project) => new FloqixFolder(project).copies().catch((error: Error) => error.message)));
+  const found = await new FloqixFolder(project).copies(['skills/deploy']);
 
   // Then
-  assert.deepEqual(said, [`There's no folder at ${gone}.`, `${path.join(linked, '.floqix')} is a link, so Floqix writes nothing there.`]);
+  assert.deepEqual(found, { unavailable: 'no-folder' });
+});
+
+test('the copies of a project whose .floqix is a link are refused', async () => {
+  // Given
+  const project = Testing.tempFolder();
+  link(path.join(project, '.floqix'), Testing.tempFolder());
+
+  // When
+  const finding = new FloqixFolder(project).copies(['skills/deploy']);
+
+  // Then
+  await assert.rejects(finding, /\.floqix is a link, so Floqix writes nothing there\./);
 });
 
 test('only the user can read what was written when', { skip: WINDOWS && 'Windows has no such modes' }, async () => {

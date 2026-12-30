@@ -44,6 +44,7 @@ export class CopyRecords {
   }
 
   private static isRecord(value: unknown): value is CopyRecord {
-    return typeof value === 'object' && value !== null && 'hash' in value && typeof value.hash === 'string' && 'writtenAt' in value && typeof value.writtenAt === 'string';
+    if (typeof value !== 'object' || value === null || !('hash' in value) || !('writtenAt' in value)) return false;
+    return typeof value.hash === 'string' && typeof value.writtenAt === 'string' && !Number.isNaN(Date.parse(value.writtenAt));
   }
 }

@@ -19,6 +19,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { CustomizationCopies } from '../interfaces/CustomizationCopies.ts';
 import type { FloqixFolderContents } from '../interfaces/FloqixFolderContents.ts';
+import type { FoundCopies } from '../interfaces/FoundCopies.ts';
 import type { FoundCopy } from '../interfaces/FoundCopy.ts';
 import { ProjectFolder } from '../projectFolder.ts';
 import { Refusal } from '../refusal.ts';
@@ -89,12 +90,15 @@ It holds copies of your skills, plugins and MCP servers.
     return { skills, plugins, mcpServers };
   }
 
-  // Each copy in the folder, as it is now, none while there's no folder, as this only reads.
-  async copies() {
-    await this.check();
+  // Each copy in the folder whose ID is in ids, as it is now, none while there's no folder, as this
+  // only reads; or that the project's own folder isn't there. The app asks for those that it shows,
+  // as reading every plugin's files, in every project, can take seconds.
+  async copies(ids: string[]): Promise<FoundCopies> {
+    if (!(await this.hasProject())) return { unavailable: 'no-folder' };
+    await this.checkNoLinks();
     const records = await this.records.read();
-    const found = await Promise.all([this.skills.found(), this.plugins.found(), this.mcpServers.found()]);
-    return found.flat().map((copy) => FloqixFolder.withRecord(copy, records.get(copy.id)));
+    const found = await Promise.all([this.skills.found(ids), this.plugins.found(ids), this.mcpServers.found(ids)]);
+    return { copies: found.flat().map((copy) => FloqixFolder.withRecord(copy, records.get(copy.id))) };
   }
 
   // Writes copies in the folder, which is made first, each in place of the one there by its
@@ -117,9 +121,11 @@ It holds copies of your skills, plugins and MCP servers.
   }
 
   // Makes the folder, unless it's there already, and puts back what its .gitignore and its
-  // CLAUDE.md say, should anything have changed them.
+  // CLAUDE.md say, should anything have changed them. Refuses a project whose own folder isn't
+  // there.
   private async make() {
-    await this.check();
+    if (!(await this.hasProject())) throw new Refusal(`There's no folder at ${this.project}.`);
+    await this.checkNoLinks();
     try {
       await fs.mkdir(this.root, { recursive: true });
       await this.keepFile('.gitignore', FloqixFolder.IGNORE);
@@ -129,11 +135,9 @@ It holds copies of your skills, plugins and MCP servers.
     }
   }
 
-  // Refuses a project whose own folder isn't there, and a folder that has links (see
-  // checkNoLinks).
-  private async check() {
-    if ((await ProjectFolder.find(this.project)) !== 'folder') throw new Refusal(`There's no folder at ${this.project}.`);
-    await this.checkNoLinks();
+  // Whether the project's own folder is there.
+  private async hasProject() {
+    return (await ProjectFolder.find(this.project)) === 'folder';
   }
 
   // Refuses a folder that is a link, or has one where its copies go, as a repository from

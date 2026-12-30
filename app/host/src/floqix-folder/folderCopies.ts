@@ -31,12 +31,12 @@ export class FolderCopies {
     return names.sort();
   }
 
-  // Each copy as it is now, without the hash of one whose files can't all be read, as Floqix
-  // didn't write it so.
-  async found() {
+  // Each copy whose ID is in ids, as it is now, without the hash of one whose files can't all be
+  // read, as Floqix didn't write it so.
+  async found(ids: string[]) {
     const found: FoundCopy[] = [];
     // One at a time, as a system limits how many files an app has open at once.
-    for (const name of await this.names()) {
+    for (const name of (await this.names()).filter((each) => ids.includes(this.idOf(each)))) {
       const files = await FolderFiles.read(path.join(this.folder, name)).catch(() => undefined);
       found.push({ id: this.idOf(name), ...(files && { hash: CopyHash.ofFiles(files) }) });
     }
