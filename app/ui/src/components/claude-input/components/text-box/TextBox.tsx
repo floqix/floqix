@@ -63,7 +63,8 @@ const DICTATION_HINTS: DictationPhaseChoices<string> = {
 // EffortPicker) to onSend, and empties the box. The mode, the model and the effort level
 // stay as picked for the next message, and can change while Claude works. A new box
 // starts in the mode and with the model last picked in any chat, even in an earlier run, and
-// at the default effort level (see NextMessagePicks).
+// at the default effort level (see NextMessagePicks), which it goes by as that changes until
+// the chat has a message (started) or you've picked another (see TextBoxContents).
 //
 // While Claude works (working), what you send is queued (see ClaudeInput), and the
 // button says so. The queue (queue, the next first) shows over the box (QueuedMessages),
@@ -170,6 +171,7 @@ interface TextBoxProps {
   skills: string[];
   placeholder: string;
   unavailable?: string;
+  started: boolean;
   working: boolean;
   waiting?: WhatWaits;
   stopping: boolean;
@@ -213,6 +215,7 @@ export function TextBox({
   skills,
   placeholder,
   unavailable,
+  started,
   working,
   waiting,
   stopping,
@@ -262,7 +265,7 @@ export function TextBox({
   // What's in the box, as its chat last kept it, the text and files of a queued message
   // while you edit it, and those of a message you take back (see TextBoxContents). Each
   // puts the cursor in the box as it comes, and so does an edit ending.
-  const contents = TextBoxContents.useTextBoxContents(tabId, () => textareaRef.current?.focus(), editing, takenBack, switchedMode);
+  const contents = TextBoxContents.useTextBoxContents(tabId, started, () => textareaRef.current?.focus(), editing, takenBack, switchedMode);
   const draft = contents.draft();
   const files = contents.files();
   const permissionMode = contents.permissionMode();
@@ -337,6 +340,11 @@ export function TextBox({
   function handleStop() {
     onStop();
     textareaRef.current?.focus();
+  }
+
+  // A chat that has a message keeps the effort level it started at.
+  function handleDefaultEffortChange() {
+    if (!started) contents.followDefaultEffort();
   }
 
   // Turned on with the mouse, the microphone leaves the cursor in the text, where Enter and
@@ -598,7 +606,7 @@ export function TextBox({
             <AgentsPill agents={agents} onOpen={onOpenAgentMap} />
             <CommandsPill commands={commands} onOpen={onOpenCommands} />
             <ModelPicker models={models} onChange={contents.setModel} />
-            <EffortPicker models={models} onChange={contents.setEffort} />
+            <EffortPicker models={models} onChange={contents.setEffort} onDefaultChange={handleDefaultEffortChange} />
             <UsageLimitIndicator onOpenUsage={onOpenUsage} />
           </div>
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-1.5 gap-y-1">

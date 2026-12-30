@@ -18,14 +18,17 @@ const CLAUDE_CODE = 'claude-code';
 // the older ones: Claude Code's default, with the level that Claude Code's settings give for the
 // model picked, then every level, as the default is for a new session with any model, with a
 // check on the one that's set. Picking one sets it for the sessions you start from then on (see
-// NextMessagePicks), and leaves those there already as they are, so the menu stays open, with
-// the check moved, to show it has taken. It's folded each time the menu opens, and unfolding it
-// scrolls the menu to the levels, where the window is too short to show them otherwise.
+// NextMessagePicks), and says so through onChange, for a session without a message yet, which
+// goes by it too (see TextBoxContents). It leaves any other as it is, so the menu stays open,
+// with the check moved, to show it has taken. It's folded each time the menu opens, and
+// unfolding it scrolls the menu to the levels, where the window is too short to show them
+// otherwise.
 interface DefaultEffortPickerProps {
   models: ChatModels;
+  onChange: () => void;
 }
 
-export function DefaultEffortPicker({ models }: DefaultEffortPickerProps) {
+export function DefaultEffortPicker({ models, onChange }: DefaultEffortPickerProps) {
   const levelsRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [level, setLevel] = useState(() => NextMessagePicks.defaultEffort());
@@ -47,6 +50,7 @@ export function DefaultEffortPicker({ models }: DefaultEffortPickerProps) {
     const picked = value === CLAUDE_CODE ? undefined : value;
     NextMessagePicks.setDefaultEffort(picked);
     setLevel(picked);
+    onChange();
   }
 
   // Keeps the menu open as a row in it is picked.

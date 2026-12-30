@@ -22,6 +22,10 @@ type Writing = { text: string; files: AttachedFile[] };
 // SessionStore.kept), so a box that starts over with its chat, as when a change to its
 // code is hot-reloaded under npm run dev, has them still.
 //
+// Until the chat has a message, the box goes by the default effort level as it changes, unless
+// you've picked another in it, as that's the level a session starts at (see
+// followDefaultEffort).
+//
 // To edit a queued message, the box takes the message's text and files, and keeps what
 // you were writing aside until the edit ends, when it puts it back. Meanwhile, what's
 // kept for the chat is what you set aside, as the queued message stays in the queue. An
@@ -47,6 +51,9 @@ export class TextBoxContents {
   // that of the last mode it took.
   private takenBackId?: number;
   private switchedModeId?: string;
+  // The default effort level as it was when the box last took it, left out while it's left to
+  // Claude Code's settings.
+  private defaultEffort?: string;
 
   // A box with what its chat kept (kept), or empty, with what a new chat starts with. What
   // came back into it before is in there already (takenBackId), and so is the mode it took
@@ -55,16 +62,18 @@ export class TextBoxContents {
     this.now = { text: kept?.text ?? '', files: kept?.files ?? [], ...NextMessagePicks.of(kept) };
     this.takenBackId = takenBackId;
     this.switchedModeId = switchedModeId;
+    this.defaultEffort = NextMessagePicks.defaultEffort();
   }
 
   // What's in the box of the chat of the tab with the ID tabId, made once for the text
-  // box that calls it, which draws the box again each time it changes. onSwap is called
-  // once an edit beginning or ending, or a message coming back, has swapped what the box
-  // holds. editing is the queued message you're editing, if any, takenBack the last message
-  // that comes back into the box, if any, and switchedMode the last mode for it to take, if
-  // any.
+  // box that calls it, which draws the box again each time it changes. started says whether
+  // the chat has a message. onSwap is called once an edit beginning or ending, or a message
+  // coming back, has swapped what the box holds. editing is the queued message you're
+  // editing, if any, takenBack the last message that comes back into the box, if any, and
+  // switchedMode the last mode for it to take, if any.
   static useTextBoxContents(
     tabId: number,
+    started: boolean,
     onSwap: () => void,
     editing?: QueuedMessage,
     takenBack?: TakenBackMessage,
@@ -90,6 +99,12 @@ export class TextBoxContents {
     useLayoutEffect(() => {
       contents.takeMode(switchedMode);
     }, [switchedMode?.id]);
+
+    // Each time the tab of a chat without a message is shown, as the default effort level may
+    // have been set in another since.
+    useLayoutEffect(() => {
+      if (!started) contents.followDefaultEffort();
+    }, [started]);
 
     // Keeps what's in the box (see above): during an edit, what you set aside for it.
     useEffect(() => {
@@ -162,10 +177,19 @@ export class TextBoxContents {
     if (model !== this.now.pick.model) this.change({ ...this.now, pick: { ...this.now.pick, model } });
   };
 
-  // Sets the effort level for the next message, as picked.
-  readonly setEffort = (effort: string) => {
+  // Sets the effort level for the next message, as picked, or left out to leave it to Claude
+  // Code's settings.
+  readonly setEffort = (effort?: string) => {
     if (effort !== this.now.pick.effort) this.change({ ...this.now, pick: { ...this.now.pick, effort } });
   };
+
+  // Takes the default effort level as it's set now, in place of the one the box took before,
+  // unless another is picked in the box: for a chat without a message yet.
+  followDefaultEffort() {
+    const before = this.defaultEffort;
+    this.defaultEffort = NextMessagePicks.defaultEffort();
+    if (this.now.pick.effort === before) this.setEffort(this.defaultEffort);
+  }
 
   // Takes the model or effort level that one of claude's own commands in the chat, such as
   // /effort max, switched its claude to (switched), for the chat's later messages, as claude

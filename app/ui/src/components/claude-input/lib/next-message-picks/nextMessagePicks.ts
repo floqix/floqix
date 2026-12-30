@@ -43,7 +43,8 @@ export class NextMessagePicks {
   }
 
   // Sets the effort level that new chats start at from now on, or when it's left out, leaves it
-  // to Claude Code's settings. A chat that's there already keeps its own.
+  // to Claude Code's settings. A chat that has a message already keeps its own (see
+  // TextBoxContents.followDefaultEffort).
   static setDefaultEffort(effort?: string) {
     StartingPick.keepEffort(effort);
   }

@@ -544,6 +544,24 @@ test('a new session starts at the default effort level that is set, and the one 
   Screenshots.check({ 'text-box-effort-kept': kept, 'text-box-effort-new-session': await app.screenshot() });
 });
 
+test('a session without a message yet goes by the default effort level as it is set there, and in another', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await settledGarden(t);
+  await app.click({ name: 'Effort: Low' });
+  await app.click(DEFAULT_EFFORT);
+
+  // When
+  await app.click({ ...effortRow('Extra high'), within: DEFAULT_EFFORT_LEVELS });
+  await app.find({ ...DEFAULT_EFFORT, pattern: /Extra high$/ });
+  await app.press('Escape');
+  await app.find({ name: 'Effort: Extra high' });
+  await app.click({ selector: '[data-tab-row]', pattern: /^Session 2/ });
+  await app.find({ name: 'Effort: Extra high' });
+
+  // Then
+  Screenshots.check({ 'text-box-effort-follows-default': await app.screenshot() });
+});
+
 test('a new session starts at the effort level that Claude Code gives again, once the default is left to it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await answeredGarden(t);

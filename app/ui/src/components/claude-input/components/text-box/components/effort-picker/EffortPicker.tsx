@@ -27,15 +27,16 @@ const LOCKED_NOTE = 'Your organization sets the effort level.';
 // RowFit), which its tooltip says. It opens the effort menu, drawn as the model menu is
 // (see PickerMenu), under a small grey heading: the levels the model has, low to high, each
 // with what it's for, and a check on the one in use; then the level that new sessions start
-// at, which can be changed there (see DefaultEffortPicker). While an organization's managed
-// settings lock the level, claude offers that one alone, so the button shows it, and the menu
-// says so over it, and has no default to set.
+// at, which can be changed there, and onDefaultChange hears of it (see DefaultEffortPicker).
+// While an organization's managed settings lock the level, claude offers that one alone, so
+// the button shows it, and the menu says so over it, and has no default to set.
 interface EffortPickerProps {
   models: ChatModels;
   onChange: (effort: string) => void;
+  onDefaultChange: () => void;
 }
 
-export function EffortPicker({ models, onChange }: EffortPickerProps) {
+export function EffortPicker({ models, onChange, onDefaultChange }: EffortPickerProps) {
   if (!models.known()) return null;
   const levels = models.levels();
   if (levels.length === 0) return null;
@@ -73,7 +74,7 @@ export function EffortPicker({ models, onChange }: EffortPickerProps) {
           </DropdownMenu.RadioItem>
         ))}
       </DropdownMenu.RadioGroup>
-      {!locked && <DefaultEffortPicker models={models} />}
+      {!locked && <DefaultEffortPicker models={models} onChange={onDefaultChange} />}
     </PickerMenu>
   );
 }

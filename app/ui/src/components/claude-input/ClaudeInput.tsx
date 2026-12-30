@@ -1183,6 +1183,7 @@ export function ClaudeInput({
                       questionRequests.length > 0 ? 'Or answer in your own words' : started ? 'Message Claude' : 'Explain how this project is structured'
                     }
                     unavailable={hostUnavailable}
+                    started={started}
                     working={working}
                     waiting={waits}
                     stopping={stopping}
