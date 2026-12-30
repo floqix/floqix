@@ -124,8 +124,8 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 - `serverEnvironment.ts`: the environment that the programs the server runs get.
 - `refusal.ts`: the error a request is rejected with, saying why, which the request handlers and `processes.ts`, among others, throw.
 - `protocol.ts`: the messages, which the app is to import too. Their interfaces, such as `Requests`, are in `interfaces/`.
+- `git/`: running git, and what it says of a repository (`git.ts`), with its errors (`gitError.ts`).
 - `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the classes only it uses:
-  - `git.ts`: running git, and what it says of a worktree, with its errors (`gitError.ts`).
   - `filesCommit.ts`: the commit that takes the files of a session's worktree to its fork's.
   - `forkNames.ts`: the names to try for a worktree, `fork-1`, `fork-2` and so on.
 - `floqix-folder/`: a project's `.floqix` folder (`floqixFolder.ts`, see "The .floqix folder"), with the classes only it uses:

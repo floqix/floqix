@@ -13,8 +13,8 @@ import type { MadeWorktree } from '../interfaces/MadeWorktree.ts';
 import { Refusal } from '../refusal.ts';
 import { FilesCommit } from './filesCommit.ts';
 import { ForkNames } from './forkNames.ts';
-import { Git } from './git.ts';
-import { GitError } from './gitError.ts';
+import { Git } from '../git/git.ts';
+import { GitError } from '../git/gitError.ts';
 
 export class Worktrees {
   // What git says of a folder that's in no worktree: in no repository, whether it has looked

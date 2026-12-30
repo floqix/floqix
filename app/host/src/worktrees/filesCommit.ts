@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Git } from './git.ts';
+import { Git } from '../git/git.ts';
 
 export class FilesCommit {
   // Who the commit of a fork's files is by (see make): no one's own, as it's only

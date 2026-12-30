@@ -128,10 +128,26 @@ export class DevServer {
   // The host server's code that the main process runs too, for the app's event bus and its
   // store (see appEventBus.main.ts), the protocol it speaks with a host server (see
   // hostServerConnection.main.ts), pairing with one (see pairingAttempt.main.ts), and on the
-  // local machine, the worktrees of forks (see forks.main.ts) and the files that Claude asks to
-  // write (see sessionFiles.main.ts): each file's path from the root.
+  // local machine, the worktrees of forks (see forks.main.ts), the files that Claude asks to
+  // write (see sessionFiles.main.ts) and the .floqix folder of each project (see
+  // projectFloqixFolder.main.ts): each file's path from the root.
   private static hostCode(root: string) {
-    const files = fs.globSync('../host/src/{busEventStore,pairing,protocol,refusal,sshKeys,textFiles,bus-events/busEvent,event-bus/*,worktrees/*}.ts', { cwd: root });
+    const names = [
+      'busEventStore',
+      'folderPaths',
+      'pairing',
+      'projectFolder',
+      'protocol',
+      'refusal',
+      'sshKeys',
+      'textFiles',
+      'bus-events/busEvent',
+      'event-bus/*',
+      'floqix-folder/*',
+      'git/*',
+      'worktrees/*',
+    ];
+    const files = fs.globSync(`../host/src/{${names.join()}}.ts`, { cwd: root });
     return files.filter((file) => !file.endsWith('.test.ts'));
   }
 

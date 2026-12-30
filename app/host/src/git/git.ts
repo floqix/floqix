@@ -1,5 +1,5 @@
-// git, run for Worktrees: with its own environment and errors, and what it says of a
-// worktree and of the repository the worktree belongs to.
+// git, run for what works in a repository, such as Worktrees: with its own environment and
+// errors, and what it says of a worktree and of the repository the worktree belongs to.
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import type { Environment } from '../interfaces/Environment.ts';
