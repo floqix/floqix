@@ -94,6 +94,8 @@ As the user asked, how code in this repository is written, such as one public cl
 
 As the user asked, everything here goes by its established technical term, the word that the products and documentation for that kind of thing already use: a task has an ID, not a key, and a project's sessions run on a host, not on another computer. That holds for what the app shows, the README, the website, these notes, comments, the names in the code, commits and pull requests. The `user_facing_language` skill (`.claude/skills/user_facing_language/SKILL.md`) has the terms, and how to find one it doesn't have, and its `writing.md` says how to write anything people who use Floqix read: what the app shows, the website, the README and the rest of GitHub, and the release notes. Load it before you name something or write about it.
 
-## Code from other projects
+## Other projects and products
 
-This repository is licensed under Apache-2.0 (see `LICENSE`). Before you copy, port, or adapt anything from another open-source repository, follow the `licensing` skill (`.claude/skills/licensing/SKILL.md`): read the source's license first, stop and tell the user if it conflicts with Apache-2.0, and always remove the source project's branding.
+As the user asked, this repository's notes, comments, commits and pull requests say how our own thing works and why, never which other product does it the same way. Name another product only where the app works with it, or where its license asks for credit.
+
+This repository is licensed under Apache-2.0 (see `LICENSE`). Before you take code, text, images or anything else from another project or product, open source or not, follow the `licensing` skill (`.claude/skills/licensing/SKILL.md`).
