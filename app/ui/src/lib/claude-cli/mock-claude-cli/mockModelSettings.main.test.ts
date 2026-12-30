@@ -147,6 +147,17 @@ test("it works at the level that its project's settings lock, whichever it's sta
   assert.deepEqual([started, settings.applied().effort], ['high', 'high']);
 });
 
+test("while its project's settings lock a level, each model it offers that has levels has that one alone", () => {
+  // Given
+  const settings = new MockModelSettings([], { lockedEffortLevel: 'high' }, DEFAULT_EFFORT);
+
+  // When
+  const offered = settings.offered([{ value: 'sonnet', supportedEffortLevels: ['low', 'medium', 'high'] }, { value: 'claude-haiku-4-5' }]);
+
+  // Then
+  assert.deepEqual(offered, [{ value: 'sonnet', supportedEffortLevels: ['high'] }, { value: 'claude-haiku-4-5' }]);
+});
+
 test('/effort low printed in a turn switches it to low', () => {
   // Given
   const settings = new MockModelSettings([], {}, DEFAULT_EFFORT);

@@ -53,6 +53,13 @@ export class MockModelSettings {
     return { model: this.model, effort: this.lockedEffort ?? this.effortVariable ?? this.effort };
   }
 
+  // The models it offers, each as claude describes it (models), but that while its project's
+  // settings lock an effort level, those with levels have that one alone, as claude says it.
+  offered(models: object[]) {
+    if (this.lockedEffort === undefined) return models;
+    return models.map((model) => ('supportedEffortLevels' in model ? { ...model, supportedEffortLevels: [this.lockedEffort] } : model));
+  }
+
   // Switches to the model named name, as set_model does, and resolves with its ID, as
   // claude answers it.
   setModel(name: string) {

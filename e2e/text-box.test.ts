@@ -565,13 +565,13 @@ test('a new session starts at the effort level that Claude Code gives again, onc
   Screenshots.check({ 'text-box-effort-left-to-claude-code': await app.screenshot() });
 });
 
-test('while an organization locks the effort level, the effort picker shows that one, and says why none can be picked', { timeout: TIMEOUT }, async (t) => {
+test('while an organization locks the effort level, the effort picker shows that one alone, and says who sets it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await answeredGarden(t, { ...SONNET_AT_LOW, lockedEffortLevel: 'high' });
 
   // When
   await app.click({ name: 'Effort: High' });
-  await app.find({ pattern: /^Your organization sets the effort level/ });
+  await app.find({ name: 'Your organization sets the effort level.' });
 
   // Then
   Screenshots.check({ 'text-box-effort-locked': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/effort-picker', name: 'levels-locked', of: [EFFORT_PICKER, MENU] }] }) });

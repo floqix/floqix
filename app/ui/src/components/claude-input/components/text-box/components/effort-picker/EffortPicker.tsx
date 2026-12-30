@@ -10,7 +10,7 @@ import { MaxWarning } from './components/MaxWarning';
 
 // What the effort menu says while the level stays the same whichever is picked, as an
 // organization's managed settings can have it.
-const LOCKED_NOTE = 'Your organization sets the effort level, so one picked here wouldn’t take.';
+const LOCKED_NOTE = 'Your organization sets the effort level.';
 
 // The effort picker beside the model picker: how hard Claude works from the next message
 // on, as picked in the chat's text box, or left to Claude Code's settings, for the model
@@ -28,8 +28,8 @@ const LOCKED_NOTE = 'Your organization sets the effort level, so one picked here
 // (see PickerMenu), under a small grey heading: the levels the model has, low to high, each
 // with what it's for, and a check on the one in use; then the level that new sessions start
 // at, which can be changed there (see DefaultEffortPicker). While an organization's managed
-// settings lock the level, the button shows that one, and the menu says so over its rows,
-// which can't be picked, and has no default to set.
+// settings lock the level, claude offers that one alone, so the button shows it, and the menu
+// says so over it, and has no default to set.
 interface EffortPickerProps {
   models: ChatModels;
   onChange: (effort: string) => void;
