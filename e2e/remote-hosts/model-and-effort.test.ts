@@ -24,6 +24,10 @@ const HOSTS = [
 // ID, as an alias, such as sonnet, goes to a newer one in time.
 const SETTINGS = { model: 'claude-sonnet-5-5', modelSettings: { 'claude-sonnet-5-5': { effortLevel: 'high' } } };
 
+// The same settings, with an environment variable that sets the effort level for every model, to
+// Max, which outranks what the rest of them give.
+const AT_MAX = { ...SETTINGS, env: { CLAUDE_CODE_EFFORT_LEVEL: 'max' } };
+
 // Has each login on host, an SSH host, set variables, such as NAME=value, in your environment,
 // which the host server takes on as it starts, for claude to run in.
 async function setAtLogin(host: TestHost, variables: string) {
@@ -66,6 +70,47 @@ describe('the model and effort level that the pickers show', { concurrency: 4 },
       ]);
     });
 
+    test(`on ${a} are what you pick before a session's first message, rather than the level that CLAUDE_CODE_EFFORT_LEVEL sets there`, { timeout: TIMEOUT }, async (t) => {
+      // Given
+      const bed = await TestBed.make(t);
+      const { app } = await bed.openSession(kind, AT_MAX);
+      const chat = new Chat(app);
+      await chat.worksWith('Sonnet 5.5', 'Max');
+
+      // When
+      await chat.pickEffort('Low');
+      await ask(chat, 'Hello');
+      await chat.worksWith('Sonnet 5.5', 'Low');
+
+      // Then
+      assert.deepEqual(bed.internet.claude.requests.to('Hello'), { model: 'claude-sonnet-5-5', effort: 'low' });
+    });
+
+    test(`on ${a} are what /effort switches to, then what you pick, once Claude has worked at the level that CLAUDE_CODE_EFFORT_LEVEL sets there`, { timeout: TIMEOUT }, async (t) => {
+      // Given
+      const bed = await TestBed.make(t);
+      const { app } = await bed.openSession(kind, AT_MAX);
+      const chat = new Chat(app);
+
+      // When
+      await chat.worksWith('Sonnet 5.5', 'Max');
+      await ask(chat, 'Hello');
+      await chat.send('/effort low');
+      await chat.worksWith('Sonnet 5.5', 'Low');
+      await ask(chat, 'Are you there?');
+      await chat.pickEffort('High');
+      await ask(chat, 'And now?');
+      await chat.worksWith('Sonnet 5.5', 'High');
+
+      // Then
+      const { requests } = bed.internet.claude;
+      assert.deepEqual(['Hello', 'Are you there?', 'And now?'].map((message) => requests.to(message)), [
+        { model: 'claude-sonnet-5-5', effort: 'max' },
+        { model: 'claude-sonnet-5-5', effort: 'low' },
+        { model: 'claude-sonnet-5-5', effort: 'high' },
+      ]);
+    });
+
     test(`on ${a} are what a message queued behind /effort goes with`, { timeout: TIMEOUT }, async (t) => {
       // Given
       const bed = await TestBed.make(t);
@@ -104,7 +149,7 @@ describe('the model and effort level that the pickers show', { concurrency: 4 },
   }
 
   // A container has no environment of yours: the app's command creates it with its own.
-  test("on an SSH host are what your environment there sets, which outranks its settings, for a session you go on with too", { timeout: TIMEOUT }, async (t) => {
+  test("on an SSH host are what your environment there sets, which outranks its settings, for a session you go on with too, until /effort switches it", { timeout: TIMEOUT }, async (t) => {
     // Given
     const bed = await TestBed.make(t);
     const { host, app } = await bed.openSession(SshTestHost, SETTINGS);
@@ -118,8 +163,15 @@ describe('the model and effort level that the pickers show', { concurrency: 4 },
     await chat.worksWith('Opus 4.8', 'Max');
     await ask(chat, 'Are you there?');
     await chat.worksWith('Opus 4.8', 'Max');
+    await chat.send('/effort low');
+    await chat.worksWith('Opus 4.8', 'Low');
+    await ask(chat, 'And now?');
 
     // Then
-    assert.deepEqual(bed.internet.claude.requests.to('Are you there?'), { model: 'claude-opus-4-8', effort: 'max' });
+    const { requests } = bed.internet.claude;
+    assert.deepEqual(['Are you there?', 'And now?'].map((message) => requests.to(message)), [
+      { model: 'claude-opus-4-8', effort: 'max' },
+      { model: 'claude-opus-4-8', effort: 'low' },
+    ]);
   });
 });
