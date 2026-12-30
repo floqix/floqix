@@ -16,7 +16,7 @@ export class FloqixFolderMockRequestHandler extends MockRequestHandler {
   }
 
   isMatch(given: MockRequestInput): given is MockRequestInput {
-    return given.method === 'floqixFolder' && !this.host.old;
+    return given.method === 'floqixFolder' && !this.host.old && !this.host.withoutCopies;
   }
 
   handle({ params }: MockRequestInput) {

@@ -60,8 +60,9 @@ export class MockHosts {
   private static readonly RESTART_MS = 500;
 
   // The mock hosts that have something wrong with them, or an older host server, by the name
-  // that each has in its hostname: one from before the health checks, or from before it said
-  // what each of them found. Where claude crashes, Claude Code is installed already.
+  // that each has in its hostname: one from before the health checks, from before it said what
+  // each of them found, or from before it could keep a project's .floqix folder. Where claude
+  // crashes, Claude Code is installed already.
   private static readonly VARIANTS = new Map<string, Partial<MockHost>>([
     ['full-disk', { problem: 'low-space' }],
     ['low-memory', { problem: 'low-memory' }],
@@ -70,6 +71,7 @@ export class MockHosts {
     ['crashing-claude', { install: undefined, crashing: true }],
     ['before-checks', { healthReport: 'none' }],
     ['before-results', { healthReport: 'only-failed' }],
+    ['before-copies', { withoutCopies: true }],
   ]);
 
   // The mock hosts reached since the app started, by the line that says how to reach each,
@@ -100,11 +102,11 @@ export class MockHosts {
 
   // The host line says how to reach has been updated, by recreating its container or by its
   // host server itself, so it runs the latest version from now on, which says all that its
-  // health checks found, and its connections end, as either ends them, for the app to connect
-  // again.
+  // health checks found and keeps the projects' .floqix folders, and its connections end, as
+  // either ends them, for the app to connect again.
   static updated(line: string) {
     const host = MockHosts.hosts.get(line.trim());
-    if (host) Object.assign(host, { version: MockHosts.LATEST_VERSION, healthReport: undefined });
+    if (host) Object.assign(host, { version: MockHosts.LATEST_VERSION, healthReport: undefined, withoutCopies: undefined });
     for (const server of MockHosts.servers.get(line.trim()) ?? []) server.kill();
     MockHosts.servers.delete(line.trim());
   }
