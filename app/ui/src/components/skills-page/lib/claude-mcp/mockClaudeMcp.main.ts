@@ -5,8 +5,8 @@
 // src/lib/claude-cli/mock-claude-cli/mockClaudeCli.main.ts). Its answer is as claude gives
 // one (see McpStatusCheck in mcpStatusCheck.main.ts), with a server in each state and of
 // each kind: one on the web, connected, one waiting for you to sign in, a program that
-// failed, and a connector on your claude.ai account; and one that your home folder alone
-// has, which the page leaves out (see McpServers). They're few enough that the system MCP
+// failed, and a connector on your claude.ai account; and one set for your home folder
+// alone, which the page leaves out (see McpServers). They're few enough that the system MCP
 // servers still show under them, unfolded, in an 800 by 600 window, as the e2e tests have
 // it.
 //

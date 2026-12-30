@@ -3,9 +3,9 @@
 // (see McpServer in src/lib/bridge.ts), from what claude reported when the app asked it
 // (see McpStatusCheck in mcpStatusCheck.main.ts): each server's name, whether Claude Code
 // connects to it, where it comes from, what it runs and its tools, in the page's words,
-// A to Z; or, when claude couldn't say, why not. As the user asked, a server that only one
-// folder has is left out. And the servers removed on the page that Claude Code's settings
-// now block, which claude doesn't report, by their names.
+// A to Z; or, when claude couldn't say, why not. As the user asked, a server set for one
+// folder, rather than for every folder, is left out. And the servers removed on the page
+// that Claude Code's settings now block, which claude doesn't report, by their names.
 import type { McpCheck, McpServer } from '../../../../lib/bridge.ts';
 import type { ClaudeMcpServer } from '../../../../lib/claude-client/interfaces/ClaudeMcpServer.main.ts';
 import { McpServerConfig } from '../../../../lib/mcpServerConfig.main.ts';
@@ -36,9 +36,9 @@ export class McpServers {
     ['managed', { scope: 'managed', place: 'Managed by your organization' }],
   ]);
 
-  // Claude Code's scopes for a server that it has in one folder alone: in your settings for
-  // that folder (local), or in the folder's .mcp.json (project). claude reports your home
-  // folder's, as it's asked there (see RealClaudeMcp).
+  // Claude Code's scopes for a server set for one folder: in your settings for that folder
+  // (local), or in the folder's .mcp.json, which the folders inside it have too (project).
+  // claude reports your home folder's, as it's asked there (see RealClaudeMcp).
   private static readonly ONE_FOLDER_SCOPES = new Set<unknown>(['local', 'project']);
 
   // Where a server comes from when Claude Code names a scope the page doesn't know.
@@ -78,8 +78,8 @@ export class McpServers {
     return { problem: `Claude Code exited before it said which MCP servers it has${said ? `: ${said}` : `, with code ${String(problem.code)}.`}` };
   }
 
-  // The servers claude reported (report) that it has in every folder, each as the page
-  // lists it, by name; a report with no name is left out.
+  // The servers claude reported (report), each as the page lists it, by name. One set for
+  // one folder is left out (see ONE_FOLDER_SCOPES), and so is a report with no name.
   static fromReport(report: ClaudeMcpServer[]): McpServer[] {
     return report
       .filter((server) => !McpServers.ONE_FOLDER_SCOPES.has(server.scope))

@@ -115,7 +115,7 @@ test("where a server comes from is Claude Code's when the page doesn't know its 
   assert.deepEqual({ scope: server?.scope, place: server?.place }, { scope: 'other', place: 'Claude Code' });
 });
 
-test("a server that only one folder has is left out, in your settings for that folder or in the folder's .mcp.json", () => {
+test("a server set for one folder is left out, in your settings for that folder or in the folder's .mcp.json", () => {
   // Given
   const report = [
     { name: 'everywhere', status: 'connected', scope: 'user', config: { type: 'stdio', command: 'a' } },
