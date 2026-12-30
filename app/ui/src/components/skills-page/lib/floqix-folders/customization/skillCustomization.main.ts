@@ -4,6 +4,7 @@ import path from 'node:path';
 import { FloqixFolder } from '../../../../../../../host/src/floqix-folder/floqixFolder.ts';
 import type { CustomizationCopies } from '../../../../../../../host/src/interfaces/CustomizationCopies.ts';
 import type { FloqixFolderContents } from '../../../../../../../host/src/interfaces/FloqixFolderContents.ts';
+import { CustomizationIds } from '../../customizationIds.ts';
 import { Customization } from './customization.main.ts';
 
 export class SkillCustomization extends Customization {
@@ -11,7 +12,7 @@ export class SkillCustomization extends Customization {
 
   // The skill in folder.
   constructor(folder: string) {
-    super(path.basename(folder));
+    super(CustomizationIds.ofSkill(folder), path.basename(folder));
     this.folder = folder;
   }
 

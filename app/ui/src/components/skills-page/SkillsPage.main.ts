@@ -7,7 +7,8 @@
 // installed in Claude Code, with enabling, disabling and uninstalling one (see
 // ClaudePlugins). The + menu under a chat's text box asks for the list of skills too, to
 // install skills from it in the chat's session (see SkillList). The skills you add, and your
-// MCP servers and plugins, are copied to each of your projects too (see FloqixFolders).
+// MCP servers and plugins, are copied to each of your projects too, and the page asks how each
+// project's copies are, and has one copied again (see FloqixFolders).
 import path from 'node:path';
 import { app } from 'electron';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
@@ -108,6 +109,15 @@ Bridge.handle('skills:uninstall-plugin', async (_event, plugin) => {
   if (typeof plugin?.id !== 'string' || plugin.id === '') return { problem: "Floqix couldn't tell which plugin to uninstall." };
   return CLAUDE_PLUGINS.uninstall(plugin);
 });
+
+// How the project the page names has the copies of what the page names (see FloqixFolders).
+Bridge.handle('skills:check-copies', (_event, ids, projectId) => FLOQIX_FOLDERS.check(ids, projectId));
+
+// Copies what the page names again to the project it names, in place of the copy there.
+Bridge.handle('skills:resync-copy', (_event, id, projectId) => FLOQIX_FOLDERS.resync(id, projectId));
+
+// Tells the page of each project that Floqix has copied to by itself.
+FLOQIX_FOLDERS.onCopied((projectId) => Bridge.sendToAll('skills:copied', projectId));
 
 Bridge.handle('skills:show-in-folder', (_event, folder) => {
   if (isFolder(folder)) Skills.showInFolder(folder);

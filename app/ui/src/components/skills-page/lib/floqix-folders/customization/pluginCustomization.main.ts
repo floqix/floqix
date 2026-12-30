@@ -4,6 +4,7 @@ import { FloqixFolder } from '../../../../../../../host/src/floqix-folder/floqix
 import type { CustomizationCopies } from '../../../../../../../host/src/interfaces/CustomizationCopies.ts';
 import type { FloqixFolderContents } from '../../../../../../../host/src/interfaces/FloqixFolderContents.ts';
 import type { Plugin } from '../../../../../lib/bridge.ts';
+import { CustomizationIds } from '../../customizationIds.ts';
 import { Customization } from './customization.main.ts';
 
 export class PluginCustomization extends Customization {
@@ -11,7 +12,7 @@ export class PluginCustomization extends Customization {
 
   // The plugin with the ID id, installed in folder.
   constructor(id: string, folder: string) {
-    super(id);
+    super(CustomizationIds.ofPlugin(id), id);
     this.folder = folder;
   }
 

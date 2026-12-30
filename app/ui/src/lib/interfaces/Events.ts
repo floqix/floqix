@@ -27,4 +27,5 @@ export interface Events {
   'hosts:version': [id: number, version: HostServerVersion];
   'hosts:latest-version': [latest: LatestHostServer];
   'hosts:sign-in': [id: number, state: SignInState];
+  'skills:copied': [projectId: number];
 }
