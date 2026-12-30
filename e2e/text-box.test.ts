@@ -1,8 +1,8 @@
 // The text box under the chat, as the user picks, drops and pastes files into it, sends
 // them with a message, dictates a message instead of typing it, and picks the permission
-// mode Claude works in, its model and its effort level, or switches the level with /effort;
-// the model and effort level that its pickers show, which are those Claude works with; and
-// its row of tools in the narrowest window
+// mode Claude works in, its model and its effort level, or switches the level with /effort,
+// and sets the effort level that new sessions start at; the model and effort level that its
+// pickers show, which are those Claude works with; and its row of tools in the narrowest window
 // (see app/ui/src/components/claude-input/components/text-box/ and the notes in its folders).
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
@@ -52,6 +52,16 @@ const DICTATION_NOTE = { selector: 'div[role="alert"], div[role="status"]', with
 // A menu that a picker in the row of tools has open.
 const MENU = { selector: '[role="menu"]' };
 
+// The row at the foot of the effort menu that says the default effort level, and what it
+// unfolds.
+const DEFAULT_EFFORT = { selector: '[role="menuitem"]', pattern: /^Default for new sessions/ };
+const DEFAULT_EFFORT_LEVELS = { selector: '[role="group"][aria-label="Default for new sessions"]' };
+
+// The row of the effort level called name in the effort menu.
+function effortRow(name: string) {
+  return { selector: '[role="menuitemradio"]', pattern: new RegExp(`^${name}`) };
+}
+
 // A crop for the text box's screenshots/ folder, named name, of the box and of what else
 // shows with it (see "A component's screenshots" in app/ui/CLAUDE.md).
 function textBoxCrop(name: string, ...alongside: Target[]): Crop {
@@ -66,6 +76,12 @@ const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
 // Claude's turn as it runs the tests, which take a minute.
 const RUNNING_TESTS = runningTests(new Turn());
+
+// Claude's turn once it has tidied the notes.
+const TIDY = new Turn().thinking().reply('The notes are tidy.').lines;
+
+// Claude's turn as it runs /effort low.
+const SWITCHED_TO_LOW = new Turn().command('effort', 'low', 'Set effort level to low (this session only): Quick, straightforward implementation with minimal overhead').lines;
 
 // The effort levels that claude's current models have, low to high.
 const LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'];
@@ -358,7 +374,7 @@ test('a new chat starts in the permission mode last picked', { timeout: TIMEOUT 
 
 test('the effort picker lists the effort levels, each with what it is for', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await AppFolders.make(t).startApp({ claude: [new Turn().thinking().reply('The notes are tidy.').lines] });
+  const app = await AppFolders.make(t).startApp({ claude: [TIDY] });
   // The picker shows from the first answer on, once claude has said which level it works at.
   await app.send('Tidy the notes');
   await app.find({ name: 'The notes are tidy.' });
@@ -373,8 +389,7 @@ test('the effort picker lists the effort levels, each with what it is for', { ti
 
 test('/effort typed in the chat switches the effort level, and the effort picker shows the one Claude works at', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const switched = new Turn().command('effort', 'low', 'Set effort level to low (this session only): Quick, straightforward implementation with minimal overhead');
-  const app = await AppFolders.make(t).startApp({ claude: [new Turn().thinking().reply('The notes are tidy.').lines, switched.lines] });
+  const app = await AppFolders.make(t).startApp({ claude: [TIDY, SWITCHED_TO_LOW] });
   await app.send('Tidy the notes');
   await app.find({ name: 'Effort: Max' });
 
@@ -394,14 +409,15 @@ function settle(folders: AppFolders, settings: object) {
   folders.write(['garden', '.claude', 'settings.json'], JSON.stringify(settings));
 }
 
-// An app whose claude offers MODELS, with a project, Garden, whose Claude Code settings are
-// settings, and two new sessions in it, the first of them open.
-async function settledGarden(t: TestContext, settings: object = SONNET_AT_LOW) {
+// An app whose claude offers MODELS and answers with the turns in claude, with a project,
+// Garden, whose Claude Code settings are settings, and two new sessions in it, the first of
+// them open.
+async function settledGarden(t: TestContext, settings: object = SONNET_AT_LOW, claude = [TIDY]) {
   const folders = AppFolders.make(t);
   settle(folders, settings);
   const tabs = [1, 2].map((id) => ({ id, title: `Session ${id}`, projectId: 1 }));
   folders.sessions({ tabs, selectedId: 1, nextId: 3, projects: [{ id: 1, name: 'Garden', path: folders.folder('garden'), open: true }], nextProjectId: 2 });
-  const app = await folders.startApp({ claude: [new Turn().thinking().reply('The notes are tidy.').lines], models: MODELS });
+  const app = await folders.startApp({ claude, models: MODELS });
   return { app, folders };
 }
 
@@ -468,16 +484,97 @@ test('More models unfolds the older models', { timeout: TIMEOUT }, async (t) => 
   Screenshots.check({ 'text-box-older-models': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/model-picker', name: 'older-models-open', of: [MODEL_PICKER, MENU] }] }) });
 });
 
-test('while CLAUDE_CODE_EFFORT_LEVEL sets the effort level, the effort picker shows that one, and says why none can be picked', { timeout: TIMEOUT }, async (t) => {
+test('an effort level picked in a session overrides the one CLAUDE_CODE_EFFORT_LEVEL sets, which stays the default for new sessions', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await answeredGarden(t, { ...SONNET_AT_LOW, env: { CLAUDE_CODE_EFFORT_LEVEL: 'high' } });
 
   // When
   await app.click({ name: 'Effort: High' });
-  await app.find({ pattern: /^CLAUDE_CODE_EFFORT_LEVEL, in your Claude Code settings/ });
+  await app.click(effortRow('Medium'));
+  await app.send('Tidy them again');
+  await app.find({ name: 'The notes are tidy.', nth: 1 });
+  await app.click({ name: 'Effort: Medium' });
+  await app.find(DEFAULT_EFFORT);
 
   // Then
-  Screenshots.check({ 'text-box-effort-pinned': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/effort-picker', name: 'levels-pinned', of: [EFFORT_PICKER, MENU] }] }) });
+  Screenshots.check({ 'text-box-effort-overridden': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/effort-picker', name: 'levels-default-overridden', of: [EFFORT_PICKER, MENU] }, { component: 'claude-input/components/text-box/components/effort-picker', name: 'default-effort-picker-folded', of: [DEFAULT_EFFORT] }] }) });
+});
+
+test('/effort overrides the level that CLAUDE_CODE_EFFORT_LEVEL sets too', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await settledGarden(t, { ...SONNET_AT_LOW, env: { CLAUDE_CODE_EFFORT_LEVEL: 'high' } }, [SWITCHED_TO_LOW]);
+  await app.find({ name: 'Effort: High' });
+
+  // When
+  await app.send('/effort low');
+  await app.find({ name: 'Effort: Low' });
+
+  // Then
+  Screenshots.check({ 'text-box-effort-command-overrides': await app.screenshot() });
+});
+
+test('the default effort level for new sessions unfolds in the effort menu, with the one that Claude Code gives', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await answeredGarden(t);
+  await app.click({ name: 'Effort: Low' });
+
+  // When
+  await app.click(DEFAULT_EFFORT);
+  await app.find({ name: 'Claude Code’s default' });
+
+  // Then
+  Screenshots.check({ 'text-box-effort-default': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/effort-picker', name: 'default-effort-picker-unfolded', of: [DEFAULT_EFFORT, DEFAULT_EFFORT_LEVELS] }] }) });
+});
+
+test('a new session starts at the default effort level that is set, and the one it was set in keeps its own', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await answeredGarden(t);
+  await app.click({ name: 'Effort: Low' });
+  await app.click(DEFAULT_EFFORT);
+
+  // When
+  await app.click({ ...effortRow('Extra high'), within: DEFAULT_EFFORT_LEVELS });
+  await app.find({ ...DEFAULT_EFFORT, pattern: /Extra high$/ });
+  await app.press('Escape');
+  const kept = await app.screenshot();
+  await app.click({ name: 'New session' });
+  await app.find({ name: 'Effort: Extra high' });
+
+  // Then
+  Screenshots.check({ 'text-box-effort-kept': kept, 'text-box-effort-new-session': await app.screenshot() });
+});
+
+test('a new session starts at the effort level that Claude Code gives again, once the default is left to it', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await answeredGarden(t);
+  await app.click({ name: 'Effort: Low' });
+  await app.click(effortRow('Medium'));
+  await app.click({ name: 'Effort: Medium' });
+  await app.click(DEFAULT_EFFORT);
+  await app.click({ ...effortRow('Extra high'), within: DEFAULT_EFFORT_LEVELS });
+  await app.find({ ...DEFAULT_EFFORT, pattern: /Extra high$/ });
+
+  // When
+  await app.click(effortRow('Claude Code’s default'));
+  await app.find({ ...DEFAULT_EFFORT, pattern: /Low$/ });
+  await app.press('Escape');
+  await app.click({ name: 'New session in Garden' });
+  await app.find({ name: 'Effort: Low' });
+
+  // Then
+  Screenshots.check({ 'text-box-effort-left-to-claude-code': await app.screenshot() });
+});
+
+test('while an organization locks the effort level, the effort picker shows that one, and says why none can be picked', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await answeredGarden(t, { ...SONNET_AT_LOW, lockedEffortLevel: 'high' });
+
+  // When
+  await app.click({ name: 'Effort: High' });
+  await app.find({ pattern: /^Your organization sets the effort level/ });
+
+  // Then
+  Screenshots.check({ 'text-box-effort-locked': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/effort-picker', name: 'levels-locked', of: [EFFORT_PICKER, MENU] }] }) });
 });
 
 test('while claude has fallen back to another model for its answer, the model picker shows that one', { timeout: TIMEOUT }, async (t) => {

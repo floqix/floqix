@@ -13,7 +13,8 @@ The button beside the model picker that picks how hard Claude works, noted with 
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
 - `closed-max-warning.png`: the effort picker, closed on Max, with Max's warning.
-- `default-open.png`: the menu with the default for new sessions unfolded, on Claude Code's default.
-- `default-overridden.png`: the menu in a session at Medium, while the default for new sessions is High.
+- `default-effort-picker-folded.png`: DefaultEffortPicker, the default for new sessions at the foot of the menu, on High.
+- `default-effort-picker-unfolded.png`: DefaultEffortPicker with the levels to pick it from, on Claude Code's default.
+- `levels-default-overridden.png`: the menu in a session at Medium, while the default for new sessions is High.
 - `levels-locked.png`: the menu while an organization locks the level at High, which it says over levels that can't be picked.
 - `levels-open.png`: the menu of effort levels, each with what it's for, open on Max.
