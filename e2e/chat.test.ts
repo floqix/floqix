@@ -138,7 +138,9 @@ test("pointing at your message shows when you sent it, and at Claude's reply, wh
 
 test("while Claude works, the conversation ends in a row that says what it's doing, and for how long", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await AppFolders.make(t).startApp({ claude: [THINKING_THEN_TESTING] });
+  // Under reduced motion, whatever the machine is set to: the row looks different there than
+  // with its animations stopped.
+  const app = await AppFolders.make(t).startApp({ claude: [THINKING_THEN_TESTING], args: ['--force-prefers-reduced-motion'] });
   await app.send('Check the build');
 
   // When
