@@ -31,13 +31,12 @@ const CENTRE_HOME: CentreHomeStyle = {
 };
 
 // The panel beside the sidebar: the chat of the tab you're in (openTabId), or, in its
-// place, the page the sidebar opened (page), the Skills page (SkillsPage), which lists the
-// skills of the projects (projects) on the hosts there are (hosts), the Hosts page
-// (HostsPage), which lists those hosts, opens one's page in its place (openHostId, through
+// place, the page the sidebar opened (page), the Skills page (SkillsPage), the Hosts page
+// (HostsPage), which lists the hosts (hosts), opens one's page in its place (openHostId, through
 // onOpenHost, and onOpenHosts to go back), reconnects one through onReconnectHost and removes
-// one through onRemoveHost, the Projects page (ProjectsPage), which lists the projects, starts
-// a session in one (onAddTab), and renames it, saves its settings or deletes it
-// (onRenameProject, onSaveProjectSettings and onDeleteProject), the Performance page
+// one through onRemoveHost, the Projects page (ProjectsPage), which lists the projects
+// (projects), starts a session in one (onAddTab), and renames it, saves its settings or deletes
+// it (onRenameProject, onSaveProjectSettings and onDeleteProject), the Performance page
 // (PerformanceMonitor), the Settings page (SettingsPage), on its tab (settingsTab), which
 // picking another changes through onOpenSettings, or the Tasks page (TasksPage), which lists
 // the tasks (tasks) and opens two more in its place: a task's page (TaskPage, openTask), and
@@ -244,7 +243,7 @@ export function CentrePanel({
         {page === PanelPages.SKILLS && (
           <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
             <Profiler id="skills" onRender={recordRender}>
-              <SkillsPage hosts={hosts} projects={projects} />
+              <SkillsPage />
             </Profiler>
           </ErrorBoundary>
         )}

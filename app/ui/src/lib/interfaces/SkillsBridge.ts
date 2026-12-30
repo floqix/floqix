@@ -5,11 +5,10 @@ import type { SessionSkill } from './SessionSkill.ts';
 import type { Skill } from './Skill.ts';
 import type { SkillSearch } from './SkillSearch.ts';
 import type { TaskCustomizationsLookup } from './TaskCustomizationsLookup.ts';
-import type { Project } from './Project.ts';
 
-// The skills on the Skills page, kept in the app's data folder, finding more on disk, and
-// the skills in each project's .claude/skills; and the MCP servers and the plugins on its
-// other tabs, which Claude Code has (see SkillsPage.main.ts).
+// The skills on the Skills page, kept in the app's data folder, and finding more on disk;
+// and the MCP servers and the plugins on its other tabs, which Claude Code has (see
+// SkillsPage.main.ts).
 export interface SkillsBridge {
   // The skills in the list, in the order they were added, each as its folder is now.
   load(): Promise<Skill[]>;
@@ -37,11 +36,6 @@ export interface SkillsBridge {
   // machine when it's left out (see TaskCustomizations). The answer has none when they can't
   // be read, as while the host is offline, or claude can't say (see TaskCustomizationsLookup).
   forTask(folder?: string, hostId?: number): Promise<TaskCustomizationsLookup>;
-  // The skills in each of projects' .claude/skills, which Claude Code loads in every
-  // session in the project, read on the host each is on, or the local machine (see
-  // ProjectSkills in app/host/src/project-skills/). A project whose host can't be reached
-  // now, or whose host server is from before it could read them, has none.
-  loadProjectSkills(projects: Project[]): Promise<Skill[]>;
   // Asks claude which MCP servers Claude has in every session, and how each is, which
   // takes a few seconds, as claude connects to each (see McpCheck).
   checkMcpServers(): Promise<McpCheck>;

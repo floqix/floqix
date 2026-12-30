@@ -1,42 +1,28 @@
 import { useEffect, useRef } from 'react';
-import type { Project, Skill } from '@/lib/bridge';
+import type { Skill } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 
-// Your skills, in the order they were added, or undefined until they're read; the skills
-// in your projects' .claude/skills; and the system skills; none of either until they're
-// read.
-type Lists = { yours?: Skill[]; projects: Skill[]; system: Skill[] };
+// Your skills, in the order they were added, or undefined until they're read; and the
+// system skills, none until they're read.
+type Lists = { yours?: Skill[]; system: Skill[] };
 
-// The Skills page's lists of skills: yours, which Add skills adds to and a skill's Remove
-// takes off, kept in the app's data folder from one run to the next (see
-// SkillsPage.main.ts); those in each project's own .claude/skills, read where the project
-// is (see ProjectSkillsReader); and the system skills, which come with the app. One SkillLists
-// keeps them for the page, made for it by useSkillLists.
+// The Skills page's lists of skills: yours, which only Add skills adds to and a skill's
+// Remove takes off, kept in the app's data folder from one run to the next (see
+// SkillsPage.main.ts); and the system skills, which come with the app. One SkillLists keeps
+// them for the page, made for it by useSkillLists.
 export class SkillLists {
-  private lists: Lists = { projects: [], system: [] };
+  private lists: Lists = { system: [] };
   private readonly changes = new ChangeNotifier();
 
   // The lists of the page that calls it, made once for it, read from their folders as
-  // it opens, which draws the page again each time one changes. The projects' skills are
-  // read for projects, the app's projects, and again whenever one is added, removed or
-  // moved.
-  static useSkillLists(projects: Project[]) {
+  // it opens, which draws the page again each time one changes.
+  static useSkillLists() {
     const made = useRef<SkillLists>(null);
     made.current ??= new SkillLists();
     const lists = made.current;
     ChangeNotifier.useChanges(lists.changes);
     useEffect(() => lists.read(), [lists]);
-    const where = JSON.stringify(projects.map(({ id, name, path, hostId }) => [id, name, path, hostId]));
-    // where stands for projects, so a new array of the same projects
-    // reads nothing again.
-    useEffect(() => lists.readProjects(projects), [lists, where]);
     return lists;
-  }
-
-  // What tells skill from the others on the page: its folder, and for a project skill its
-  // project too, as two projects on different hosts can have skills in the same folder.
-  static keyOf(skill: Skill) {
-    return skill.projectId === undefined ? skill.path : `${skill.projectId}:${skill.path}`;
   }
 
   // The skills that match a search (query: the words looked for in their names, what
@@ -50,13 +36,6 @@ export class SkillLists {
   // if they can't be.
   skills() {
     return this.lists.yours;
-  }
-
-  // The skills in your projects' .claude/skills, but those you've added yourself too,
-  // which are yours, none until they're read.
-  projectSkills() {
-    const yours = new Set((this.lists.yours ?? []).map((skill) => skill.path));
-    return this.lists.projects.filter((skill) => !yours.has(skill.path));
   }
 
   // The system skills, none until they're read.
@@ -100,21 +79,6 @@ export class SkillLists {
         if (reading) this.change({ system: list });
       })
       .catch((error: unknown) => console.error("Couldn't read the system skills:", error));
-    return () => {
-      reading = false;
-    };
-  }
-
-  // Reads the skills in the .claude/skills of each of projects, until the function this
-  // gives is called, after which an answer that comes is passed over.
-  private readProjects(projects: Project[]) {
-    let reading = true;
-    window.skills
-      .loadProjectSkills(projects)
-      .then((list) => {
-        if (reading) this.change({ projects: list });
-      })
-      .catch((error: unknown) => console.error("Couldn't read the projects' skills:", error));
     return () => {
       reading = false;
     };

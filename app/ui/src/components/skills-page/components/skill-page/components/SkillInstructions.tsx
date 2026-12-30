@@ -4,13 +4,12 @@ import type { InstructionSection } from '@/components/skills-page/lib/Instructio
 // A skill's instructions drawn from their Markdown, as Claude's replies are
 // (ReplyMarkdown), a section at a time (sections), each marked with its id
 // (data-section) for the outline to scroll to. A relative link, such as to one of the
-// skill's supporting files, opens from its folder (folder), when it's on the local
-// machine.
+// skill's supporting files, opens from its folder (folder).
 //
 // Its look is a reply's, with 16px between sections, as between a reply's paragraphs.
 interface SkillInstructionsProps {
   sections: InstructionSection[];
-  folder?: string;
+  folder: string;
 }
 
 export function SkillInstructions({ sections, folder }: SkillInstructionsProps) {

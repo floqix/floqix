@@ -67,7 +67,7 @@ When Claude starts subagents, the agent map shows them all, with any subagents t
 
 ### Skills
 
-The Skills page gathers the skills you've found on your local machine, each a folder with a SKILL.md in it, and shows each one's description, the sections of its instructions, and its folder and files. Read SKILL.md opens its instructions on a page of their own, drawn from their Markdown, with an outline of their sections. Beside them, by name, it lists each project's own skills, those in its `.claude/skills`, which Claude Code loads in that project's sessions, on the local machine, in a container or on an SSH host, each ending its row with its project's name. Add skills searches a folder, and the folders in it, for more, and lists each skill once, even when a repository keeps a copy of it for each AI tool, adding the copy made for Claude Code.
+The Skills page lists the skills you've added from your local machine, each a folder with a SKILL.md in it, and shows each one's description, the sections of its instructions, and its folder and files. Read SKILL.md opens its instructions on a page of their own, drawn from their Markdown, with an outline of their sections. Add skills searches a folder, and the folders in it, for skills to add, and lists each skill once, even when a repository keeps a copy of it for each AI tool, adding the copy made for Claude Code.
 
 Under the text box, the + menu's Skills installs any of them in that session. Claude gets it at once, even in a session it's already working in, so its slash command works straight away. A session in a container or on an SSH host can't reach the skills on the local machine, so there it has only the project's own skills, those on that host and the ones that come with Floqix.
 

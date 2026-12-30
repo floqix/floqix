@@ -3,10 +3,11 @@
 The Skills page, which the sidebar's Skills row opens in the panel, in the chat's place, with three tabs across the top of its list: Skills, which it opens on, MCP servers and Plugins (see "MCP servers" and "Plugins" below). Each tab says what it lists under the page's title, with a search over it that keeps its words from one tab to the other.
 
 - The user picked the tabs from a design review, over a section for each kind on one page, one list of both with a filter, and tabs down the left as Settings has them, as VS Code and Devin Desktop give each kind a tab.
+- As the user asked, each tab lists only what you've added or set up yourself, and what comes with Floqix or with Claude Code. On Skills, that's the skills you've added with Add skills. On MCP servers and Plugins, it's what Claude has in all your projects, as the user picked: what you've set up in Claude Code for all of them, your claude.ai connectors, and what your organization manages. The page doesn't look for what a single project or folder has, such as the skills in its `.claude/skills` or the servers in its `.mcp.json`, though Claude has those in that project's sessions: a task's page names them (see "What the project gives Claude" in `src/components/task-editor/CLAUDE.md`). From 25 to 30 December 2026, the Skills tab also listed each project's own skills, until the user asked for this.
 
 ## Skills
 
-The skills you've found on your local machine, each a folder with a SKILL.md in it, kept in the app's data folder, and beside them, by name, the skills in each of your projects' own `.claude/skills` (see "Project skills" below). Each is listed with its description, with a search over them. A click opens its details beside the list, in a side panel whose left edge you drag to resize it (`SidePanel`, see `src/components/common/CLAUDE.md`): a short summary, so you see at a glance what each skill does as you click down the list. It says where the skill is (Personal, a project's name, or the folder it's in), what it's for, the sections its instructions have, how long they are, its folder and its files, with Read SKILL.md, Show in folder, and Remove, which asks first and takes it off the list without touching its folder.
+The skills you've added from your local machine, each a folder with a SKILL.md in it, which stays where it is: the app keeps only the list, in its data folder. Each is listed with its description, with a search over them. A click opens its details beside the list, in a side panel whose left edge you drag to resize it (`SidePanel`, see `src/components/common/CLAUDE.md`): a short summary, so you see at a glance what each skill does as you click down the list. It says where the skill is (Personal, a project's name, or the folder it's in), what it's for, the sections its instructions have, how long they are, its folder and its files, with Read SKILL.md, Show in folder, and Remove, which asks first and takes it off the list without touching its folder.
 
 Read SKILL.md, or one of the sections, opens the skill on a page of its own in the list's place, laid out as a task's page is: what it's for, its buttons, and its instructions drawn from their Markdown as Claude's replies are, in the panel's column, with an outline of their sections beside them where there's room, which scrolls to one. Skills, over the page, or Escape, goes back to the list and the details as you left them.
 
@@ -20,20 +21,12 @@ After your skills come the ones that come with Floqix, its system skills (see `p
 Add skills opens the system's folder picker, searches the folder picked and the folders in it for skill folders, and lists the skills it found with checkboxes, one row for each. Folders whose SKILL.md gives the same name are copies of one skill, such as a repository's copies for different AI tools: its row adds one copy, Claude Code's, in a `.claude` folder, or else the first, names that copy's folder, and lists them all, to pick another. A skill already in the list is disabled, and one with the same name as a skill in the list starts unchecked. The search leaves out `.git`, `node_modules`, the worktrees in `.claude/worktrees`, and the skill folders that Claude Code leaves out, whose name or whose parent's starts with a dot. It also leaves out the skills made for other tools, in a hidden folder other than `.claude`, such as `.cursor/skills`, which Claude Code never loads, and those in test folders, which are tests' data, saying how many. It stops after 20,000 folders, saying so.
 
 - The user picked this layout from a design review. As the user asked, it has no filters by where skills are, and Add skills sits beside the title, with the line under the title clear of it.
-- A row of yours doesn't say where its skill is: only the details do. A project skill's row does (see "Project skills").
+- As the user asked, a row doesn't say where its skill is: only the details do.
+- A project's own skills are listed once you add them with Add skills, as any other folder's are, and their details then say which project they're in.
 - The user picked Add skills' one row for each skill, however many copies the folder holds, from a design review, after the impeccable repository listed one skill 27 times, as `npx skills` offers each skill once and Font Book offers the copies of a font to pick from.
 - On the local machine, the list doesn't change what Claude loads: Claude Code loads a personal skill or a project's from where its folder is, and any skill in the sessions it's installed in (see the + menu below).
 - As the user asked, the list stays where it is as the details open, close or change width: where they reach into it, they narrow it from its right rather than move it, though that can leave room on its left (see the centre panel in `src/components/CLAUDE.md`). In a window too narrow for both, such as one 800px wide, they cover it, as beside them it would get 212px, a word to a line in places. Their ✕ or Escape then gives it back as you left it, with the focus on the row they're about.
 - The + menu under a chat's text box lists these skills, to install them in its session (see `src/components/claude-input/components/text-box/components/add-menu/CLAUDE.md`).
-
-### Project skills
-
-Claude Code loads every skill in a project's own `.claude/skills` in that project's sessions, so the list has them too, for every project in the sidebar, on the local machine, in a container or on an SSH host, read where the project is each time the page opens (see "Project skills" in `app/host/CLAUDE.md`). They're listed among yours, by name, and each row ends with a grey label: the project's name after the icon the sidebar gives where it is, a folder, a box for a container or a rack for an SSH host. Their details say "Project skill in" the project, and, for a project on the local machine, when one of your personal skills has the same name, that Claude Code loads yours in its place, as a personal skill comes before a project's.
-
-- The user picked the label on the row from a design review, over a section for each project, a switch between yours and the projects' skills, and a project picker that showed what Claude has in one project. It sets aside, for project skills alone, the rule that a row doesn't say where its skill is.
-- A project skill can't be taken off the list, as it's listed because it's in the project: its Remove is disabled, and pointing at it says to delete its folder there instead. Show in folder is there only for a project on the local machine.
-- A project you've also added a skill from by hand lists that skill once, as yours.
-- A project whose container or host the app can't reach, or whose host server is from before it could read them, lists none.
 - As the user asked, the app no longer syncs your skills to containers and hosts, which it did from 24 December 2026: a session there has the project's own skills, those on the host and the system skills, which the app sends as it starts claude there (see `plugin/CLAUDE.md` in the app's folder), and the + menu's Skills is disabled there.
 
 ## MCP servers
@@ -84,14 +77,12 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`). A ski
 - `plugins.png`: the Plugins tab, each plugin Enabled, Disabled or Failed, the built-in ones folded under a line.
 - `plugins-built-in.png`: the built-in plugins unfolded, one's details with no Uninstall.
 - `plugins-no-claude.png`: the Plugins tab saying it can't ask Claude Code, which isn't installed.
-- `project-skills.png`: a project's own skills listed among yours, each ending with its project's name.
 - `remove-mcp-server-asks.png`: an MCP server's Remove asking first, saying what removing a claude.ai connector does.
 - `remove-skill-asks.png`: Remove asking first, saying the skill's folder stays where it is.
 - `search.png`: the search open with words typed, listing only the skills that match.
 - `search-no-match.png`: a search that finds no skill, saying so, with Clear search.
 - `skill-details.png`: a personal skill's details beside the list, with its sections and its facts (`e2e/screenshots/skills-details-win32.png`).
 - `skill-details-covering.png`: the details covering the list in the narrowest window (`e2e/screenshots/skills-details-narrow-win32.png`).
-- `skill-details-project-skill.png`: a project skill's details, with Remove disabled (`e2e/screenshots/skills-project-skill-details-win32.png`).
 - `skills-list.png`: the Skills tab listing three skills, with the system skills folded under a line.
 - `system-skill-remove-disabled.png`: a system skill's details covering the list, pointing at its disabled Remove saying why.
 - `system-skills-open.png`: the system skills unfolded under your skills, saying they come with Floqix.

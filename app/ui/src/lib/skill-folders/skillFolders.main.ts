@@ -3,10 +3,10 @@
 // SkillsPage.main.ts in src/components/skills-page/) and a chat's session.
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ProjectSkill } from '../../../../host/src/interfaces/ProjectSkill.ts';
 import type { Skill } from '../bridge.ts';
 import { ClaudeConfigFolder } from '../claudeConfigFolder.main.ts';
 import { SkillFile } from './skillFile.main.ts';
+import type { SkillFolderContents } from './SkillFolderContents.main.ts';
 
 export class SkillFolders {
   // The file that makes a folder a skill, named as Claude Code names it.
@@ -71,10 +71,9 @@ export class SkillFolders {
     }
   }
 
-  // A skill as its folder holds it (read), such as one read on a project's host, given where
-  // it is (where): its name and description are what its SKILL.md says, or folderName when
-  // that gives no name.
-  static toSkill({ folder, text, files }: ProjectSkill, folderName: string, where: { scope: string; place: string }): Skill {
+  // The skill that a folder holds, given what was read from it and where it is (where): its
+  // name and description are what its SKILL.md says, or folderName when that gives no name.
+  static toSkill({ folder, text, files }: SkillFolderContents, folderName: string, where: { scope: string; place: string }): Skill {
     const file = SkillFile.parse(text);
     return {
       path: folder,

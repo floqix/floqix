@@ -1,15 +1,13 @@
 // Runs in the main process (see the top of main.ts): the skills that the Skills page lists
 // (see SkillsPage.main.ts), and the + menu under a chat's text box, each read from its folder
-// as it is now: those in your list, which the app keeps; its own, its system skills; and
-// those in your projects. It also searches a folder for skills to add to your list.
+// as it is now: those in your list, which the app keeps, and its own, its system skills. It
+// also searches a folder for skills to add to your list.
 import path from 'node:path';
 import { app } from 'electron';
 import { AppPlugin } from '../../../../lib/appPlugin.main.ts';
-import type { Project, SessionSkill, Skill, SkillSearch } from '../../../../lib/bridge.ts';
+import type { SessionSkill, Skill, SkillSearch } from '../../../../lib/bridge.ts';
 import { Desktop } from '../../../../lib/desktop.main.ts';
-import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
 import { SkillFolders } from '../../../../lib/skill-folders/skillFolders.main.ts';
-import { ProjectSkillsReader } from './projectSkillsReader.main.ts';
 import { SavedSkills } from './savedSkills.main.ts';
 import { SkillFinder } from './skill-finder/skillFinder.main.ts';
 
@@ -47,11 +45,6 @@ export class Skills {
     const folders = AppPlugin.skillFolders(AppPlugin.folder(app.getAppPath()));
     const skills = await Promise.all(folders.map((folder) => SkillFolders.readSkill(folder)));
     return skills.map((skill): Skill => ({ ...skill, scope: 'system', place: Skills.SYSTEM_PLACE }));
-  }
-
-  // The skills in the .claude/skills of each of projects, read on the host it's on, or here.
-  static inProjects(projects: Project[]): Promise<Skill[]> {
-    return ProjectSkillsReader.read(projects, (hostId) => HostClients.of(hostId) ?? {});
   }
 
   // The skills in folder, and in the folders in it, to add to your list.
