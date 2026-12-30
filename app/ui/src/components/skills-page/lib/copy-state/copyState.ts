@@ -7,7 +7,8 @@ import type { ProjectCopy } from '../ProjectCopy.ts';
 // (UncopiableCopyState); one that Floqix can't tell, as it can't reach the project's host
 // (OfflineCopyState), that host needs an update (OutdatedHostCopyState), or the project's folder
 // isn't there (NoFolderCopyState); or, on the page alone, one that's being checked
-// (CheckingCopyState) or synced (SyncingCopyState). CopyStates has one of each.
+// (CheckingCopyState) or synced (SyncingCopyState). OutOfSyncCopyState and ProblemCopyState are what
+// several of them have in common. CopyStates has one of each.
 //
 // The main process tells the page of a copy with its state as text (see CheckedCopy), so Node runs
 // this too, and finds our files by their paths, with .ts. The icon of each is in the page alone
@@ -33,15 +34,17 @@ export abstract class CopyState {
   // Whether Floqix is at work on it, which a spinner shows.
   readonly busy: boolean = false;
 
-  // What's wrong with copy, or what to do about it, beyond what its label and its time say, or ''
-  // for nothing.
+  // What's wrong with copy, or what to do about it, beyond what its label and its time say, for a
+  // line of its own, or '' for nothing.
   reason(_copy: ProjectCopy) {
     return '';
   }
 
-  // What to say of copy after the label, on one line: its reason, or else how long ago it was last
-  // synced (age, such as "6d ago", or '' where nobody knows), or '' for nothing.
+  // What to say of copy after the label, on the same line: its reason, or else how long ago it was
+  // last synced (age, such as "6d ago", or '' where nobody knows), or '' for nothing.
   note(copy: ProjectCopy, age: string) {
-    return this.reason(copy) || (age && `last synced ${age}`);
+    const reason = this.reason(copy);
+    if (reason) return `${reason[0].toLowerCase()}${reason.slice(1)}`;
+    return age && `last synced ${age}`;
   }
 }

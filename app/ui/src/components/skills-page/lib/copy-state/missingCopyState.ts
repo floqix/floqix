@@ -5,6 +5,6 @@ export class MissingCopyState extends OutOfSyncCopyState {
   readonly text = 'missing';
 
   override reason() {
-    return 'no copy there';
+    return 'No copy there';
   }
 }

@@ -27,9 +27,9 @@ export class SyncWords {
     return said.join(' ');
   }
 
-  // What stands in place of the projects while there are none.
+  // What stands in place of the projects while there are none, under a line that says so.
   static noProjects(name: string) {
-    return `No projects yet. Floqix copies ${name} to each project you add, into its .floqix folder.`;
+    return `Floqix copies ${name} to each project you add, into its .floqix folder.`;
   }
 
   // What stands in their place where it can't be copied to any (problem says why, in a sentence).
