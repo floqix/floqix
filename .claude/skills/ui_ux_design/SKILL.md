@@ -1,6 +1,6 @@
 ---
 name: ui_ux_design
-description: Design a user experience or a piece of interface before building it. First research how it's best done, in similar apps, open-source projects and published guidelines, within their licenses; then present several working options side by side, with a recommendation, for the user to review; and build nothing in the app until they pick. Use it when the user types /ui_ux_design, asks for a UI or UX design, a design review, a mockup, options or alternatives, or asks how something should look, behave or be explained to the user, such as a new page, dialog, setting, or a disabled, empty or error state. Not for a small visual fix, or a change the user has already described exactly.
+description: Design a user experience or a piece of interface before building it. First research how it's best done, in published guidelines, studies and what people already know, within their licenses; then present several working options side by side, with a recommendation, for the user to review; and build nothing in the app until they pick. Use it when the user types /ui_ux_design, asks for a UI or UX design, a design review, a mockup, options or alternatives, or asks how something should look, behave or be explained to the user, such as a new page, dialog, setting, or a disabled, empty or error state. Not for a small visual fix, or a change the user has already described exactly.
 argument-hint: "[what to design]"
 ---
 
@@ -28,13 +28,12 @@ Ask the user only when two readings of the request would lead to different desig
 Look at each of these kinds, as each answers something different:
 
 1. **This app**: how it handles the same pattern elsewhere. Matching that is often the best option.
-2. **Similar apps**: those that run coding agents, and developer tools such as editors, Git clients, CI and issue trackers.
-3. **Any product known for this pattern**, whatever it's for.
-4. **Guidelines and studies**: Nielsen Norman Group, WCAG and the ARIA Authoring Practices, Apple, Microsoft, Material, GOV.UK, and design systems such as Primer and Carbon.
+2. **Guidelines and studies**: Nielsen Norman Group, WCAG and the ARIA Authoring Practices, the operating systems' own guidelines, GOV.UK, and published design systems.
+3. **What people already know**: how the pattern usually works for someone who uses developer tools every day, so that they needn't learn it again here, and where it tends to fail them.
 
 - Search several ways: by the pattern's name, by the problem it solves, and for complaints about it, which show where it fails.
-- Open the source itself, whether documentation, a guideline or code, and check that it says what you're about to claim. A search result's summary isn't a source. Leave out what you couldn't confirm, or say that you couldn't.
-- Keep the link to each source, and note what it does, why it seems to do it, and whether its reason holds here.
+- Open the source itself, whether a guideline, a study or documentation, and check that it says what you're about to claim. A search result's summary isn't a source. Leave out what you couldn't confirm, or say that you couldn't.
+- Keep the link to each source, and note what it recommends, why, and whether its reason holds here.
 - Look for disagreement. Where good sources conflict, that's often what the options should be about.
 - Stop once new sources repeat what you have.
 
@@ -44,7 +43,7 @@ You may learn from how any product works, and describe it in your own words with
 
 - Don't copy code, styles, icons, illustrations, images or passages of text from another product or project into a review or the app, open source or not. Draw the options with this app's own components, icons and words.
 - If an option would really gain from another project's code or assets, follow the `licensing` skill before copying anything. It says which licenses fit and when to stop and ask. Say in the review what would be taken, and under which license.
-- Quote a source briefly at most. Name products as sources only, never in the interface or as if they endorsed it.
+- Quote a source briefly at most. Name one only where you cite it, never in the interface or as if it endorsed the design.
 - Don't imitate another product's branding or a look that's distinctly its own.
 
 ## 3. Work out the options
@@ -63,7 +62,7 @@ For the app, build a design review, as "Design reviews" in `app/ui/src/pages/CLA
 The review has:
 
 1. The question, and anything you assumed.
-2. What others do, each with its link, and what it means for this design.
+2. What the research found, each finding with its link, and what it means for this design.
 3. The options, side by side, each with a demo that works, what it's good at and what it costs. Demos of the same thing start from the same state, so that only the design differs, and let the user reach the states that matter.
 4. Your recommendation, and why.
 
@@ -74,4 +73,4 @@ Before you show it, open the built page and use it as they will: try each demo w
 - Tell the user the options in a line each, by letter, with your recommendation, and ask which they want. Ask separately about anything the pick doesn't settle.
 - Then stop. Don't build an option in the app or merge the review, even if one seems obvious.
 - If they want changes, change the review and report it again.
-- Once they pick, build it in the app, checking every state again. Record what they picked and what they turned down in the component's `CLAUDE.md`, and take the review's code out, as `app/ui/src/pages/CLAUDE.md` says. Its pull request shows a screenshot of every option, the pick marked, as "Screenshots of what changes on screen" in `app/ui/CLAUDE.md` says.
+- Once they pick, build it in the app, checking every state again. Record what they picked and what they turned down in the component's `CLAUDE.md`, each by what it does, and take the review's code out, as `app/ui/src/pages/CLAUDE.md` says. Its pull request shows a screenshot of every option, the pick marked, as "Screenshots of what changes on screen" in `app/ui/CLAUDE.md` says.

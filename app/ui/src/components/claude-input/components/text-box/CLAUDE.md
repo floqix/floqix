@@ -2,7 +2,7 @@
 
 The box you type a message into, with the row of tools under it. It starts one line tall and grows with your text up to ten lines, then scrolls.
 
-- As the user asked, it grows and scrolls as the message box of the Claude Code extension for VS Code does, with room for its scrollbar from the start.
+- As the user asked, it keeps room for its scrollbar from the start, so the text doesn't rewrap when the scrollbar appears.
 - Queueing and steering messages, with the send button's queue and steer states and editing a queued message in the box, are noted in `components/queued-messages/CLAUDE.md`.
 - The send button's Stop and Stopping states are part of stopping Claude while it works, and while the session waits its turn, its Stop takes back what you sent. Both are noted in `src/components/claude-input/CLAUDE.md`.
 - While Claude waits on you to allow or deny something, the box gives its place to the card noted in `components/permission-prompt/CLAUDE.md`, and keeps what you were writing.
@@ -41,21 +41,21 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
 ## SlashMenu: the menu of slash commands
 
-Typing a slash at the start of the message, or after a space, opens a menu above the text box of the slash commands the session has: Claude Code's own, your skills and the project's, plugins' skills and MCP servers' prompts. Each row has /name, what it takes after its name in grey, its description, and at its end what it is: Built-in, Skill, Plugin or MCP. Typing after the slash narrows it as Claude Code's own menu does, from the start of a name or of a word in it, ignoring - : and _, or of an alias, and failing those, anywhere in the name or description, which lists a command without picking it. Up and Down pick, Tab puts the command picked in the box with a space after it, Enter runs it, and Escape closes the menu until you type again. A path such as /etc/hosts opens nothing.
+Typing a slash at the start of the message, or after a space, opens a menu above the text box of the slash commands the session has: Claude Code's own, your skills and the project's, plugins' skills and MCP servers' prompts. Each row has /name, what it takes after its name in grey, its description, and at its end what it is: Built-in, Skill, Plugin or MCP. Typing after the slash narrows it, from the start of a name or of a word in it, ignoring - : and _, or of an alias, and failing those, anywhere in the name or description, which lists a command without picking it. Up and Down pick, Tab puts the command picked in the box with a space after it, Enter runs it, and Escape closes the menu until you type again. A path such as /etc/hosts opens nothing.
 
 - The user picked this, one list above the box (A), from a design review, over sections that also listed the Skills page's skills to install (B), a narrow menu at the cursor with a card of details (C), and the command highlighted in the box (D). The review is in the commit that added it, `bd534791`.
 - Enter runs a command only where Claude Code would, at the start of the message, sending the message with it. One that needs something after its name, whose hint starts with <, goes in the box as Tab puts it while nothing follows it, but /compact, whose hint says that it's optional, runs. With none picked, as after a typo, Enter sends what you typed.
 - It goes by the whole word that the cursor is in, not only what's before the cursor, as the command picked takes that word's place. A slash typed in front of a message, such as "review my changes", so finds the commands that match /review. It once listed them all, and Enter sent the message as /compact my changes.
 - The list comes from claude itself, its answer to the initialize request, which needs no model: from a claude started for it as the chat's would be, before the chat's own has started, and then from the chat's claude, which says when its commands change, as when you install a skill. So it's the same on the local machine, in a container and on an SSH host. It's read the first time the box takes the focus, and says it's loading until then. When claude can't say, as while the session's host is offline, it's read again once the host is back, or the next time the box takes the focus. Claude Code's commands that only work in a terminal, such as /color, are left out.
-- The skills that come with the app are listed by their short names, as the user asked of /task, rather than as /floqix:task (see `plugin/CLAUDE.md` in the app's folder), as Claude Code's own menu lists the skills of your claude.ai account. Typing /floqix finds them too. One whose short name another command has, such as a skill of yours, keeps its full name, so both can be run. A task's page has their full names (see `src/components/task-editor/CLAUDE.md`).
+- The skills that come with the app are listed by their short names, as the user asked of /task, rather than as /floqix:task (see `plugin/CLAUDE.md` in the app's folder). Typing /floqix finds them too. One whose short name another command has, such as a skill of yours, keeps its full name, so both can be run. A task's page has their full names (see `src/components/task-editor/CLAUDE.md`).
 - It's never taller than the room above the box, so it stays in the chat while the box sits in the middle of an empty one.
 
 ## Attaching files to a message
 
 With the + and its menu's Files, by dropping files on the box, or by pasting them into it. They show as tiles above your text, and above your message once it's sent. Claude gets the images inside the message, and the other files listed for it to read.
 
-- Pasting files, such as a screenshot, attaches them, as in the Claude Code extension for VS Code, which the user asked for. A copy that holds text as well, as from Excel or Word, pastes its text too, which the user chose over the extension, where only the files go in.
-- As the user asked, images go inside the message, ahead of its text, so Claude sees them without opening them, as the extension sends them.
+- As the user asked, pasting files, such as a screenshot, attaches them. A copy that holds text as well, as from Excel or Word, pastes its text too, which the user chose over pasting only the files.
+- As the user asked, images go inside the message, ahead of its text, so Claude sees them without opening them.
 
 ## Dictating a prompt instead of typing it
 
@@ -74,8 +74,8 @@ The microphone beside the send button turns the row under the text into a bar, w
 
 Once the conversation has started a subagent, a small round button after the context meter that says how many subagents are at work, "2 agents", after a dot that's green while one works, red once one failed, and grey otherwise. Pointing at it says the state. Clicking it opens the agent map (see `../agent-map/CLAUDE.md`).
 
-- As the user asked, it's the agents pill of the Claude Code extension for VS Code, which shows the subagents under its message box (see `src/components/claude-input/components/agent-step/CLAUDE.md` for where to read the extension's look), and it counts as the extension does: only the subagents at work, so it says "0 agents" once they've all ended. One in the background counts until claude says it has ended, after its turn too.
-- Where we differ from the extension: where its row is too narrow, the extension drops the count and shows a path icon before the dot; ours keeps the dot and the count, without the word "agents".
+- As the user asked, it counts only the subagents at work, so it says "0 agents" once they've all ended. One in the background counts until claude says it has ended, after its turn too.
+- Where its row is too narrow, it keeps the dot and the count, without the word "agents".
 
 ## CommandsPill: the button that opens the dialog of commands in the background
 

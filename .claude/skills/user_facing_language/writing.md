@@ -20,7 +20,7 @@ The README's: plain, specific and calm, saying what the app does in the words a 
 
 ### Grammar and punctuation
 
-- **The Oxford comma** in every list of three or more that people read: "Windows, macOS, and Linux". Every product studied for this guide uses it on its site. The notes in this repository don't, and needn't.
+- **The Oxford comma** in every list of three or more that people read: "Windows, macOS, and Linux". The notes in this repository don't use it, and needn't.
 - **No em dashes.** Nothing in this repository uses them. Use a comma, a colon, brackets or a new sentence.
 - **No comma between two verbs that share a subject:** "Start a session and follow it from the sidebar". The comma before "and" is for a list of three or more, or a new subject.
 - **One list to a sentence.** Two in one run into each other: "as many sessions as you like, locally, in containers, or on SSH hosts, with the sign-in and settings you have" reads as one list of five.
@@ -48,22 +48,22 @@ What it shows, its errors and notifications, and what it tells a screen reader. 
 
 ## On the website
 
-`site/` has its own notes, which come first: read `site/CLAUDE.md` and the whole `seo` skill before any change there, however small. What follows comes from how eight popular products in this field write their sites, studied for this guide in December 2026 (see "How others write" in [sources.md](sources.md)).
+`site/` has its own notes, which come first: read `site/CLAUDE.md` and the whole `seo` skill before any change there, however small.
 
 Where these pull against each other, the earlier one wins:
 
-1. **It says what Floqix is.** After the headline and the subheadline, someone who has never heard of it knows what kind of thing it is, what it does for them, and what sets it apart. Famous products can skip this. Floqix can't.
+1. **It says what Floqix is.** After the headline and the subheadline, someone who has never heard of it, as most visitors haven't, knows what kind of thing it is, what it does for them, and what sets it apart.
 2. **Every line is clear on first reading, by itself.** People skim: they read a heading, or one body, and nothing around it.
 3. **It's concrete:** what happens, to what, and by which mechanism. Every sentence tells the visitor something about the app, with no story for its own sake, and no benefit that any product could claim ("so your team can move faster", "The decisions stay yours.").
 4. **It has some variety.** A page where every line has the same shape reads as filled in from a template, but vary a line only where the other way is as clear. The examples below each show one shape, not the shape.
 
-- **Say what Floqix adds to Claude Code in a terminal,** which is what the reader has now. Claude shows its steps and asks before it edits a file there too, and `claude agents` lists the sessions that are waiting, so none of those is a reason to switch by itself. Running Claude Code in a container or on an SSH host that the app sets up is, and so is a diff that stays in view. The `product_features` skill says what Floqix adds, and which of it other apps have too: read it before you decide what goes on a page, and what comes first.
+- **Say what Floqix adds to Claude Code in a terminal,** which is what the reader has now. Claude shows its steps and asks before it edits a file there too, and `claude agents` lists the sessions that are waiting, so none of those is a reason to switch by itself. Running Claude Code in a container or on an SSH host that the app sets up is, and so is a diff that stays in view. The `product_features` skill says what Floqix adds, and how much each part of it counts: read it before you decide what goes on a page, and what comes first.
 - Describe the app, never the sample project in its screenshots: no names, files or code from it in the copy, the alt text or the captions.
 - Use the words people search with, which are mostly the established terms anyway, in sentences that read naturally.
 
 ### The hero
 
-- **The headline says what the reader gets, in about six words they could repeat to a colleague.** On the pages studied, it has two to nine. It names the problem Floqix ends ("Keep Claude Code working while your laptop sleeps"), or what sets it apart ("Claude Code, locally, in Docker, or over SSH"). It names real things, such as Claude Code, Docker or SSH. A line that could head any product's page ("Get more done at once") says nothing, and nor does one that could head any app for Claude Code ("Run Claude Code sessions in parallel"), as nearly all of them do that (see "What can't lead" in the `product_features` skill).
+- **The headline says what the reader gets, in about six words they could repeat to a colleague.** It names the problem Floqix ends ("Keep Claude Code working while your laptop sleeps"), or what sets it apart ("Claude Code, locally, in Docker, or over SSH"). It names real things, such as Claude Code, Docker or SSH. A line that could head any product's page ("Get more done at once") says nothing, and nor does one that could head any app for Claude Code ("Run Claude Code sessions in parallel"), as that's what anyone expects of one (see "What can't lead" in the `product_features` skill). Nor say "side by side" of sessions that run at the same time: a newcomer reads it as a split view.
 - **The subheadline names Floqix and says what it is and does,** in a sentence of about 25 words: "Floqix is an open-source desktop app that runs as many Claude Code sessions as you like, on your local machine, in containers, or on SSH hosts." A second, shorter, can say what the reader keeps or decides: "On your local machine, it uses your existing Claude Code install, sign-in, and settings." How it's built ("each session keeps one process alive") belongs in a feature, and no fact goes on the end for want of a better place ("The app is open source.").
 - **What sets the app apart is named in the hero:** being open source, running in containers and on SSH hosts, and using the Claude Code the reader has already installed, with their own sign-in and settings. It's what a developer compares products on, and the first thing to go missing in a careful rewrite. Where it takes explaining, a feature says how it works.
 - **Say what a host is for,** as "containers and SSH hosts" alone gives nobody a reason to want one: "Sessions on an SSH host keep going while your laptop sleeps." Those in a container on a remote host do too, but those in a container on the laptop itself don't, so never say it of containers in general.
@@ -72,9 +72,9 @@ Where these pull against each other, the earlier one wins:
 
 ### Feature sections
 
-- **The headings alone say what the app does.** 1 to 6 words, in sentence case, usually with no full stop: an instruction ("Fork or roll back", "Watch every step"), a short noun phrase ("One process per session"), or the feature's name, where a newcomer would understand it ("Tasks"). Use whichever is clearest, in any mix: the pages studied run from four instructions in four to none. Don't turn a verb into a noun for variety: "Fork or roll back a session", not "Session forks and rollbacks". Not a scene ("Step away from the terminal"), a riddle ("Try it another way"), a kind of thing any product has ("Integrations"), or a name that means nothing yet ("Accept Edits").
-- **The heading covers its whole body, and the body adds to it.** "Steer from your phone" can't head a body about the desktop app, the phone and an API, and a body that names the heading's subject again says something more of it. Write the body first, then the heading.
-- **A body is short: one or two sentences, about 20 words in all,** not counting a limit that matters. Of 32 compared on the pages studied, 21 are one sentence, half are under 18 words, and none is over 29. You'll know far more about the feature than fits. Pick what it does for the reader, and how, and leave the rest to the README and the docs: "allow it once, allow it for the session, or deny it", and not where the menu is or what its buttons say.
+- **The headings alone say what the app does.** 1 to 6 words, in sentence case, usually with no full stop: an instruction ("Fork or roll back", "Watch every step"), a short noun phrase ("One process per session"), or the feature's name, where a newcomer would understand it ("Tasks"). Use whichever is clearest, in any mix. Don't turn a verb into a noun for variety: "Fork or roll back a session", not "Session forks and rollbacks". Not a scene ("Step away from the terminal"), a riddle ("Try it another way"), a kind of thing any product has ("Integrations"), or a name that means nothing yet ("Accept Edits").
+- **The heading covers its whole body, and the body adds to it.** "Fork any reply" can't head a body about forking, rolling back and tasks, and a body that names the heading's subject again says something more of it. Write the body first, then the heading.
+- **A body is short: one or two sentences, about 20 words in all,** not counting a limit that matters. You'll know far more about the feature than fits. Pick what it does for the reader, and how, and leave the rest to the README and the docs: "allow it once, allow it for the session, or deny it", and not where the menu is or what its buttons say.
 - **A body makes sense without the heading.** It names its subject again, rather than starting from a pronoun: "Run sessions in parallel and follow them in the sidebar.", not "Run them in parallel." Most start with what the reader does or can do ("Fork any reply into a new session."), others with the app, by name ("Floqix restores the files Claude edited, from Claude Code's checkpoints."). One that says both, what you do and then what it does, is the easiest to follow: "Send a message while Claude works, and Floqix queues it." A phrase with no verb is only for a plain list of parts ("A diff for every changed file, and a timeline for each subagent.").
 - **Name the real mechanism,** such as a Git worktree, MCP, a cron schedule or a checkpoint, rather than an adjective. Where the list is the point, such as the editors, agents or systems the app works with, name every one, by its official name.
 - **One line on the page can be bolder than the rest, where it's true:** a flat claim (of a fork and the session it's from, "so the two never change each other's files"), or the problem it ends ("Stop checking every terminal for the one that's waiting.").
@@ -108,7 +108,7 @@ A version's notes are on its GitHub release and on the website, and both start w
 
 ### A line for each change
 
-A version's notes give each pull request one line, its title, under New, Improved or Fixed: on GitHub, on the website and in the app's What's new. So a title is written as the changelogs studied for this guide write their lines, but in the imperative and with no full stop. The website and the app show it as it is, so it has no Markdown, such as backticks.
+A version's notes give each pull request one line, its title, under New, Improved or Fixed: on GitHub, on the website and in the app's What's new. So a title is written as a line of a changelog, in the imperative and with no full stop. The website and the app show it as it is, so it has no Markdown, such as backticks.
 
 - **It starts with the kind of change,** so that nobody takes it for something they have to do: "Fix the side panel staying over the chat if you close it while it's still opening", not "Keep the chat in place as you close the side panel mid-slide".
   - "Add" for something new with a name, such as a setting, command, page or button: "Add a limit on how many of a project's sessions run at once".
@@ -119,7 +119,7 @@ A version's notes give each pull request one line, its title, under New, Improve
 - **A platform or area only some readers have** goes in the sentence: "on Windows", "in containers and on SSH hosts", rather than first with a colon, which reads as a commit's prefix.
 - The reason after a colon, "so" or "since", where it isn't obvious.
 
-A line you write by hand, anywhere else, follows the same rules as a sentence in the past tense, with its full stop: "Added…", "Fixed…", "You can now…", or what something does now, "Sessions on an SSH host now reconnect on their own after the connection drops." Settings, commands, flags, files and environment variables go in code font there, and two fixes are two lines, however alike. A fix can take a second sentence, for what led to it or what happens now: "Fixed Enter running a slash command you hadn't typed. The menu now matches the whole word, as Claude Code's own does." A new feature gets a sentence that says what it is, then one that says how to start: "Added Tasks, a page of the tasks you write down for Claude. Select New task on the Tasks page to write one."
+A line you write by hand, anywhere else, follows the same rules as a sentence in the past tense, with its full stop: "Added…", "Fixed…", "You can now…", or what something does now, "Sessions on an SSH host now reconnect on their own after the connection drops." Settings, commands, flags, files and environment variables go in code font there, and two fixes are two lines, however alike. A fix can take a second sentence, for what led to it or what happens now: "Fixed Enter running a slash command you hadn't typed. The menu now matches the whole word." A new feature gets a sentence that says what it is, then one that says how to start: "Added Tasks, a page of the tasks you write down for Claude. Select New task on the Tasks page to write one."
 
 ## Before you finish
 
@@ -132,3 +132,5 @@ Read what you wrote as the person who'll meet it, in its place: the dialog, the 
 5. On a page, read the headline and the subheadline alone: do they say what Floqix is? The headings alone: do they say what it does? Each body alone: does it make sense?
 6. Read the bodies one after another. Where most of them open or end the same way, change one or two.
 7. Where the app shows it, look at it in the app, at its narrowest width, and with a screen reader's names too.
+
+When you change this guide, give the number you want rather than a range, such as "about 20 words", as whoever writes from it aims for the top of a range.

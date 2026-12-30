@@ -10,10 +10,9 @@ const CLAUDE_AI_USAGE = 'https://claude.ai/settings/usage';
 // Settings' Usage tab: how much of your Claude plan is used, as claude last reported it
 // in any chat (see AccountUsage), kept up to date by the minute as its limits count down
 // to their resets (Clock). What the figures cover; then how the use is going, in a
-// sentence (UsageOutlook), as claude.ai's usage page opens; each limit claude reported,
-// on a card (LimitRow); and when claude reported them, with a link to claude.ai's usage
-// page, where usage credits and resets are. Until an answer has brought a reading, it
-// says so.
+// sentence (UsageOutlook); each limit claude reported, on a card (LimitRow); and when
+// claude reported them, with a link to claude.ai's usage page, where usage credits and
+// resets are. Until an answer has brought a reading, it says so.
 //
 // Its look is the Updates tab's (see UpdatesTab): "Usage" in 14px medium, what it shows
 // in 13px grey under it, the sentence in 14px medium near-black, then the limits as white

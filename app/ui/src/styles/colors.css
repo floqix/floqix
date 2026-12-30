@@ -270,8 +270,8 @@
   --color-destructive-active: color-mix(in oklab, var(--color-destructive) 20%, transparent);
 
   /* The window's buttons on Windows: the grey while pointed at (8% of near-black)
-     and pressed (12%), and the close button's red, as Windows has them, while
-     pointed at and pressed.
+     and pressed (12%), and the close button's red, the system's own, while pointed at
+     and pressed.
      In this repo: src/components/window-titlebar/components/window-controls/WindowControls.tsx. */
   --color-titlebar-hover: color-mix(in oklch, var(--color-foreground) 8%, transparent);
   --color-titlebar-active: color-mix(in oklch, var(--color-foreground) 12%, transparent);
@@ -313,8 +313,8 @@
   /* The green of what's done: the check on a tab with an answer, the check after
      copying, the checks of a container's or a host's setup and of Claude being signed
      in, a healthy host's dot and what passed on its page, lines a change added, the check
-     by a change you allowed, and the icon of an open pull request in a chat's side panel,
-     as GitHub colours one. */
+     by a change you allowed, and the icon of an open pull request in a chat's side
+     panel. */
   --color-success: #16a34a;
 
   /* Orange, for what needs a look: Bypass Permissions in the permission mode menu,
@@ -338,27 +338,24 @@
   --color-caution-heading: color-mix(in srgb, var(--color-caution) 80%, var(--color-foreground));
   --color-destructive-heading: color-mix(in srgb, var(--color-destructive) 80%, var(--color-foreground));
 
-  /* The dot of a step on a subagent's timeline once it went fine, or failed, in the
-     Claude Code extension for VS Code's own green and red, as the user asked for the
-     timeline to look as the extension's does.
+  /* The dot of a step on a subagent's timeline once it went fine, in green, or failed, in
+     red.
      In this repo: TimelineStep.css (see timeline-line). */
   --color-timeline-done: #74c991;
   --color-timeline-failed: #c74e39;
 
-  /* The dot of a subagent at work, and of the agents pill under the text box while one
-     works: the Claude Code extension for VS Code's own busy green, as the user asked for
-     subagents to show as they do there. The square of a command running in the
-     background, and of the commands pill while one runs, takes it too, so the colour says
-     the state and the shape the kind.
+  /* Green, for the dot of a subagent at work, and of the agents pill under the text box
+     while one works. The square of a command running in the background, and of the
+     commands pill while one runs, takes it too, so the colour says the state and the
+     shape the kind.
      In this repo: src/components/claude-input/components/AgentDot.tsx,
      src/components/claude-input/components/CommandIndicator.tsx,
      src/components/claude-input/components/text-box/components/AgentsPill.tsx
      and src/components/claude-input/components/text-box/components/CommandsPill.tsx. */
   --color-agents-working: #89d185;
 
-  /* The agents pill under the text box while you point at it, 10% of near-black, as the
-     Claude Code extension for VS Code darkens its pills, as the user asked for subagents
-     to show as they do there, and the pills that take its look.
+  /* The agents pill under the text box while you point at it, 10% of near-black, and the
+     pills that take its look.
      In this repo: src/components/claude-input/components/text-box/components/AgentsPill.tsx,
      src/components/claude-input/components/text-box/components/CommandsPill.tsx,
      src/components/claude-input/components/text-box/components/add-menu/components/SkillsPill.tsx

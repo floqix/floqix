@@ -1,6 +1,5 @@
-// A subagent, drawn as the Claude Code extension for VS Code draws one, as the user
-// asked. Our own code, written to look as the extension does, with the chat's colours
-// and text styles.
+// A subagent on a timeline in the conversation, as the user asked, with the chat's
+// colours and text styles.
 
 import { memo, type ReactNode } from 'react';
 import { AgentDot } from '@/components/claude-input/components/AgentDot';
@@ -10,8 +9,8 @@ import { StepKinds } from '@/lib/stepKinds';
 import { TimelineStep } from './components/timeline-step/TimelineStep';
 import { TimelineEnd } from './lib/timelineEnd';
 
-// The tools the extension leaves out of the conversation: ToolSearch, which only loads
-// the tools Claude asks for.
+// The tools left out of the conversation: ToolSearch, which only loads the tools Claude
+// asks for.
 const HIDDEN_TOOLS = new Set(['ToolSearch']);
 
 // A subagent: the call that started it (step) and the steps it took (steps, see
@@ -21,10 +20,9 @@ const HIDDEN_TOOLS = new Set(['ToolSearch']);
 // subagent, with the prompt it was given in a box under it, cut to about three lines
 // until you click it, and under that, for a subagent in the background, how it's doing
 // (see BackgroundLine). Under it come the steps the subagent takes, as it takes them,
-// each drawn as the extension draws it (see TimelineStep), its text and thinking by
-// renderText, as the conversation draws Claude's own. What the subagent answered isn't
-// shown, as there: Claude's reply passes it on. Only when the call failed does the box
-// say why.
+// each drawn by its tool (see TimelineStep), its text and thinking by renderText, as the
+// conversation draws Claude's own. What the subagent answered isn't shown, as Claude's
+// reply passes it on. Only when the call failed does the box say why.
 //
 // live says the turn is under way: its entries fade in as they come, and a call still
 // running then blinks, where once the turn is over it shows as failed.
@@ -70,10 +68,10 @@ export const AgentStep = memo(function AgentStep({ step, steps, live = false, re
   );
 }, sameAgent);
 
-// What the extension shows under the box of an agent call whose subagent works in the
-// background: how it's doing, beside its dot, as a caption in the chat's grey, 2px above
-// and below, or none below when it ends the timeline (TimelineEnd.ENDS_TIMELINE):
-// "Working in the background", with what it's doing as claude says it, or how it ended.
+// The line under the box of an agent call whose subagent works in the background: how
+// it's doing, beside its dot, as a caption in the chat's grey, 2px above and below, or
+// none below when it ends the timeline (TimelineEnd.ENDS_TIMELINE): "Working in the
+// background", with what it's doing as claude says it, or how it ended.
 interface BackgroundLineProps {
   step: ToolStep;
   live: boolean;

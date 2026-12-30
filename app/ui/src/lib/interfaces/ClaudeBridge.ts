@@ -30,9 +30,8 @@ export interface ClaudeBridge {
   // Answers the questions Claude asks you (see QuestionsAnswer). Resolves with {} once
   // claude has the answer, or { error } when it no longer waits on it.
   answerQuestions(answer: QuestionsAnswer): Promise<SendResult>;
-  // Stops a subagent of a run while it works (see StopAgentRequest), as Stop agent does
-  // in the Claude Code extension for VS Code. Resolves with {} once claude has been
-  // asked, or { error } when the run has ended.
+  // Stops a subagent of a run while it works (see StopAgentRequest). Resolves with {} once
+  // claude has been asked, or { error } when the run has ended.
   stopAgent(request: StopAgentRequest): Promise<SendResult>;
   // Reads the end of what a command in the background has printed (see TaskRequest and
   // TaskOutput), without asking the model.

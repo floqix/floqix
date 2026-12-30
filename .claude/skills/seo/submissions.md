@@ -28,8 +28,8 @@ Places that take Floqix today. "Status" says what has happened.
 | [DevHunt](https://devhunt.org) | — | Launch site for developer tools | The user submits it, signing in with GitHub. Weekly launches. | Not submitted |
 | Product Hunt | — | Launch site | The user submits it | Not submitted |
 | Peerlist, Uneed, Fazier | — | Launch sites | The user submits them | Not submitted |
-| [OpenAlternative](https://openalternative.co/submit) | — | Directory of open-source alternatives | Form: as an alternative to Conductor. Some tiers are paid, so pick the free one. Its blog has a roundup of agent orchestrators. | Not submitted |
-| [AlternativeTo](https://alternativeto.net) | — | Directory of software alternatives | The user submits it, as an alternative to Claude Code's desktop app, Conductor and Crystal | Not submitted |
+| [OpenAlternative](https://openalternative.co/submit) | — | Directory of open-source alternatives | Form, which asks what Floqix is an alternative to. Some tiers are paid, so pick the free one. Its blog has a roundup of agent orchestrators. | Not submitted |
+| [AlternativeTo](https://alternativeto.net) | — | Directory of software alternatives | The user submits it, and picks what it's an alternative to | Not submitted |
 | SaaSHub | — | Software directory | The user submits it | Not submitted |
 | [Console.dev](https://console.dev/selection-criteria) | — | Weekly newsletter on developer tools | Form or email. It prefers tools in early access or beta. | Not submitted |
 | [Changelog News](https://changelog.com/news/submit) | — | Newsletter | Form, with an account | Not submitted |
@@ -41,7 +41,7 @@ Places that take Floqix today. "Status" says what has happened.
 | There's An AI For That, Futurepedia | — | Directories of AI tools | Forms | Not submitted |
 | r/ClaudeAI, r/ChatGPTCoding, r/vibecoding, r/AI_Agents | — | Reddit | The user posts, by each one's rules for self-promotion | Not submitted |
 
-Authors of roundup articles, which assistants draw on for lists of orchestrators, can be asked by email to consider Floqix, with a one-paragraph factual description. Most are the makers of competing tools. Roundups found so far: [openalternative.co](https://openalternative.co/blog/best-ai-coding-agent-orchestrators), [agentpedia.codes](https://agentpedia.codes/blog/best-parallel-coding-agent-orchestrators-2026), [enjoy.dev](https://enjoy.dev/blog/coding-agent-orchestrators/), [defract.dev](https://defract.dev/blog/best-claude-code-orchestrators-2026), [rustman.org](https://rustman.org/wiki/conductor-parallel-agents/), [amux.io](https://amux.io/blog/best-multi-agent-orchestrators-2026/), [pivio.app](https://pivio.app/blog/best-claude-code-orchestrators-2026), [nimbalyst.com](https://nimbalyst.com/blog/best-claude-code-gui-tools-2026/), [dev.to](https://dev.to/stravukarl/best-claude-code-gui-in-2026-5-tools-compared-289i) and [crystl.dev](https://crystl.dev/blog/desktop-app-gui-multiple-claude-code-sessions/).
+Authors of roundup articles, which assistants draw on for lists of orchestrators, can be asked by email to consider Floqix, with a one-paragraph factual description. Most make a tool of their own. Roundups found so far: [openalternative.co](https://openalternative.co/blog/best-ai-coding-agent-orchestrators), [agentpedia.codes](https://agentpedia.codes/blog/best-parallel-coding-agent-orchestrators-2026), [enjoy.dev](https://enjoy.dev/blog/coding-agent-orchestrators/), [defract.dev](https://defract.dev/blog/best-claude-code-orchestrators-2026), [rustman.org](https://rustman.org/wiki/conductor-parallel-agents/), [amux.io](https://amux.io/blog/best-multi-agent-orchestrators-2026/), [pivio.app](https://pivio.app/blog/best-claude-code-orchestrators-2026), [nimbalyst.com](https://nimbalyst.com/blog/best-claude-code-gui-tools-2026/), [dev.to](https://dev.to/stravukarl/best-claude-code-gui-in-2026-5-tools-compared-289i) and [crystl.dev](https://crystl.dev/blog/desktop-app-gui-multiple-claude-code-sessions/).
 
 ## Later
 
@@ -64,10 +64,10 @@ Places that fit but don't take Floqix yet. Check the condition again when you ne
 
 ## Finding more
 
-Search GitHub's code for repositories that link to Floqix's peers, and count how many each one links to: the lists that link to several are the ones to look at.
+Search GitHub's code for repositories that link to several apps for Claude Code, and count how many each one links to: the lists that link to the most are the ones to look at. Give the script six or so such apps, taken from any of the lists above.
 
 ```sh
-for t in BloopAI/vibe-kanban smtg-ai/claude-squad stravu/crystal nimbalyst/nimbalyst generalaction/emdash johannesjo/parallel-code winfunc/opcode; do
+for t in <owner>/<repository> <owner>/<repository>; do
   gh search code "$t" --limit 60 --json repository --jq '.[].repository.nameWithOwner'
 done | sort | uniq -c | sort -rn | head -50
 ```

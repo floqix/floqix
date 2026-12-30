@@ -2,9 +2,8 @@ import type { PlanLimit, PlanUsage } from '../../../../../lib/bridge.ts';
 import { PlanLimitWords } from '../../../../../lib/planLimitWords.ts';
 import { LimitWindows } from './limitWindows.ts';
 
-// How the use of your plan is going, in a sentence, for the top of the Usage tab, as
-// claude.ai's usage page opens with one: that a limit is reached, and when it resets, or
-// else how the week is going at its pace so far.
+// How the use of your plan is going, in a sentence, for the top of the Usage tab: that a
+// limit is reached, and when it resets, or else how the week is going at its pace so far.
 export class UsageOutlook {
   // How much of the week passes before its pace says enough to go by, from 0 to 1: until
   // then, the sentence only says how much is used.

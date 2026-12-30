@@ -5,7 +5,7 @@ A panel at the right of the chat, with a tab for each thing it shows: Artifacts,
 - While a preview is open in it, as the user picked from a design review, the panel widens to leave the chat a column of 440px beside it, up to 1600px wide, and slides back to its width once you go back to the list, or open the Performance tab. Its width while it shows a preview is kept apart from its width for the list, so dragging the edge sets each on its own. So is its width on the Changes tab, which starts at 760px, room for lines of about 100 characters, and leaves the chat the same column.
 
 - The user picked this from a design review: a button that stays in the top right corner.
-- The user picked the panel opening by itself from a design review of how you'd know Claude had made something, as Claude.ai opens an artifact beside the chat as Claude makes it. It was picked over a count on the panel's button, a line in the conversation where Claude made it, a pill under the text box, a note under the button, an item that flies into the button, and the line with the count.
+- The user picked the panel opening by itself from a design review of how you'd know Claude had made something. It was picked over a count on the panel's button, a line in the conversation where Claude made it, a pill under the text box, a note under the button, an item that flies into the button, and the line with the count.
 - The chat has no top bar yet, so the button sits in the chat's top right corner, and the conversation starts under it.
 
 ## In a narrow window

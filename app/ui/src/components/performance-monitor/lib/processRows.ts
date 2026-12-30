@@ -28,8 +28,9 @@ export class ProcessRows {
 
   // How busy the app was in all, as of a reading, as a share of the whole system, in
   // percent: what its own processes and each claude it started, with what runs under it,
-  // used of it (see PerformanceReading), added up, as Task Manager counts the processes
-  // under an app. Where the claude processes couldn't be measured, its own alone.
+  // used of it (see PerformanceReading), added up, so it matches the figure the system's
+  // own task manager gives for the app. Where the claude processes couldn't be measured,
+  // its own alone.
   static appCpu(reading: PerformanceReading) {
     return [...reading.processes, ...(reading.claude ?? [])].reduce((sum, process) => sum + process.cpu, 0);
   }
