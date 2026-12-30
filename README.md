@@ -77,6 +77,8 @@ A server's details remove it from Claude Code, for every session, after asking: 
 
 The Plugins tab lists the plugins installed in Claude Code, saying which are enabled, disabled or failed to load, with the ones built into Claude Code folded away. A plugin's details say what it's for, why it failed to load if it did, and what it gives Claude: its skills, commands, subagents, hooks and MCP servers. From there you can disable or enable it, or uninstall it after Floqix asks, for every session Claude Code starts from then on. A plugin your organization manages can't be changed, and one built into Claude Code can't be uninstalled.
 
+Every project also gets a `.floqix` folder, on your local machine, in a container, or on an SSH host, with copies of the skills you've added on the Skills page, the plugins you've installed, and the MCP servers in your Claude Code settings. Each is copied once, when you add it, so a later change to a skill doesn't reach its copies. Claude doesn't load the copies by itself. An MCP server is copied with any token in its settings, so Git ignores the folder. Don't edit what's in it, as Floqix can overwrite it.
+
 ![The Skills page on its Skills tab, beside the MCP servers and Plugins tabs: five skills in a list, and the details of one, write-tests, with Read SKILL.md, its description, the sections of its instructions, and its folder and files.](docs/images/skills.png)
 
 ### Tasks
@@ -186,6 +188,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 - The CPU and memory usage of each subagent and each command, in the side panel's Performance tab, which shows only the whole session's for now.
 - Adding and signing in to MCP servers from the Skills page, and listing a project's own there, as only a task's page does: for now, Claude Code's `claude mcp` and `/mcp` do those.
 - Installing plugins and adding marketplaces from the Skills page, listing a project's own plugins there, as only a task's page does, and the plugins of Claude in a container or on an SSH host: for now, Claude Code's `claude plugin` and `/plugin` do those.
+- Updating the copies in each project's `.floqix` folder as a skill, plugin, or MCP server changes.
 
 ## Acknowledgements
 
