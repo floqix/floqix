@@ -17,7 +17,12 @@ export class Skills {
 
   // The skills in your list, in the order they were added.
   static inList(): Promise<Skill[]> {
-    return Promise.all(SavedSkills.folders().map((folder) => SkillFolders.readSkill(folder)));
+    return Promise.all(Skills.folders().map((folder) => SkillFolders.readSkill(folder)));
+  }
+
+  // The folders of the skills in your list, in the order they were added.
+  static folders() {
+    return SavedSkills.folders();
   }
 
   // Keeps the skills in folders, as the page sent them, as your list, and gives the folders of
