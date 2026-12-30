@@ -524,6 +524,7 @@ After a change to `site/host.sh`, `packaging/ssh-host/`, or what setup does, run
 - the server checks the host's health, and finds that only `claude` fails, as there's no Claude Code yet, with a result for each check it could try;
 - the server's store of its event bus's events works there, and has none yet;
 - set up again for a second app, the server goes on as it was, and pairs with that app once;
+- the server copies a skill to the `.floqix` folder of a project whose folder is the home folder, beside its own files there (see "The .floqix folder");
 - the server updates itself in place when the app asks, here to a version packed from your copy, and goes on as it was when it's then set up again with that version;
 - a port that's in use, or below 1024, is refused with the server going on, and it moves to another port and back with its keys;
 - setup says that the port is in use when another program took it before the server started, and the server has it back once that program has stopped;
