@@ -62,8 +62,14 @@ export class TestBed {
   // Puts a skill named name in your list on the Skills page, before the app starts, as Add skills
   // does: a folder on the local machine that holds files, each by its path there.
   addSkill(name: string, files: FilesByPath) {
-    for (const [file, text] of Object.entries(files)) this.folders.write(['skills', name, ...file.split('/')], text);
+    this.changeSkill(name, files);
     this.folders.write(['data', 'skills.json'], JSON.stringify({ skills: [this.folders.folder('skills', name)] }));
+  }
+
+  // Writes files into the folder of your skill named name, on the local machine, as you do in an
+  // editor.
+  changeSkill(name: string, files: FilesByPath) {
+    for (const [file, text] of Object.entries(files)) this.folders.write(['skills', name, ...file.split('/')], text);
   }
 
   // Adds an MCP server named name to Claude Code on the local machine, before the app starts, for

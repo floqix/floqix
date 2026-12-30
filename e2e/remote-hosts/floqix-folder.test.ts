@@ -1,9 +1,11 @@
 // The .floqix folder of a project on a host, for each kind of host: the app has the host server
 // there write copies of what you've added on the local machine in it, as the project is created,
-// and once the app connects to the host again, those that are missing. floqix-folder.test.ts, in
-// the folder above, has what goes in the folder on the local machine.
+// and once the app connects to the host again, those that are missing; and one that's out of sync
+// once you resync it on the Skills page. floqix-folder.test.ts, in the folder above, has what goes
+// in the folder on the local machine, and resync.test.ts what the Skills page shows of its copies.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import type { App } from '../lib/app/app.ts';
 import { Wait } from '../lib/app/wait.ts';
 import { ContainerTestHost } from './lib/test-hosts/containerTestHost.ts';
 import { SshTestHost } from './lib/test-hosts/sshTestHost.ts';
@@ -22,13 +24,31 @@ const HOSTS = [
 const SKILL = { 'SKILL.md': '---\nname: compost\ndescription: Tends the compost.\n---\n', 'scripts/turn.sh': '#!/bin/sh\necho Turned\n' };
 const MCP_SERVER = { type: 'http', url: 'https://notes.example.com/mcp', headers: { Authorization: 'Bearer test-token' } };
 
+// The skill's script once you've changed it on the local machine, and once it was changed on the
+// host.
+const YOURS = '#!/bin/sh\necho Turned twice\n';
+const THEIRS = '#!/bin/sh\necho Turned on the host\n';
+
 // Resolves once folder, on host, has the record of its copy of the MCP server, which the app
 // copies last.
 async function untilCopied(host: TestHost, folder: string) {
   await Wait.until(`the copies in ${folder}`, () => host.server.run(`grep -q mcpServers/notes ${folder}/copies.json && echo copied`));
 }
 
-describe('a project', { concurrency: 2 }, () => {
+// Resyncs the compost skill in the project on the host, on the Projects tab of the skill's page in
+// app, once the tab says that its copy there is as state says. The page looks at the copies as it
+// opens, so it's opened anew.
+async function resync(app: App, state: RegExp) {
+  await app.click({ selector: 'nav button', pattern: /^Hosts/ });
+  await app.click({ selector: 'nav button', name: 'Skills' });
+  await app.click({ selector: 'main button', pattern: /^compost/ });
+  await app.click({ selector: '[role="tab"]', pattern: /^Projects/ });
+  await app.find({ selector: 'main tbody td', pattern: state });
+  await app.click({ selector: 'button', name: 'Resync: Site' });
+  await app.find({ selector: 'main tbody td', pattern: /^Synced/ });
+}
+
+describe('a project', { concurrency: 4 }, () => {
   for (const { a, kind, folder } of HOSTS) {
     test(`on ${a} gets copies of what you've added in its .floqix folder, and again once they've gone`, { timeout: TIMEOUT }, async (t) => {
       // Given
@@ -56,6 +76,30 @@ describe('a project', { concurrency: 2 }, () => {
         ran: 'Turned',
       };
       assert.deepEqual({ files: files.split('\n').sort(), servers: JSON.parse(servers), mode, ran }, expected);
+    });
+
+    test(`on ${a} has a skill as it was until you resync it, and Resync undoes what was changed there`, { timeout: TIMEOUT }, async (t) => {
+      // Given
+      const bed = await TestBed.make(t);
+      bed.addSkill('compost', SKILL);
+      bed.addMcpServer('notes', MCP_SERVER);
+      const { host, app } = await bed.openSession(kind);
+      await untilCopied(host, folder);
+      const script = `${folder}/skills/compost/scripts/turn.sh`;
+
+      // When
+      bed.changeSkill('compost', { 'scripts/turn.sh': YOURS });
+      const before = await host.server.run(script);
+      await resync(app, /^Out of sync/);
+      const resynced = await host.server.run(script);
+      await host.server.run(`cat >${script} <<'END'\n${THEIRS}END`);
+      const changed = await host.server.run(script);
+      await resync(app, /changed in the project/i);
+      const undone = await host.server.run(script);
+
+      // Then
+      const expected = { before: 'Turned', resynced: 'Turned twice', changed: 'Turned on the host', undone: 'Turned twice' };
+      assert.deepEqual({ before, resynced, changed, undone }, expected);
     });
   }
 });
