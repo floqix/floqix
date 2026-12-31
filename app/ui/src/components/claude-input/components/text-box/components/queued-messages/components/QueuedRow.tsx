@@ -4,7 +4,7 @@ import { DeleteButton } from '@/components/common/DeleteButton';
 import { EditButton } from '@/components/common/EditButton';
 import { ReorderButton } from '@/components/common/ReorderButton';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
-import { QueueReorder } from '../lib/queueReorder';
+import { ReorderableQueue } from '../lib/reorderableQueue';
 
 // A queued message over the text box: a small ring, the message on one line (all of it
 // in its tooltip; its files' names when it's only files), and its actions. Steer, while
@@ -74,7 +74,7 @@ export function QueuedRow({
     <div
       ref={setNodeRef}
       data-dragging={isDragging || undefined}
-      style={QueueReorder.rowStyle(isDragging, transform?.y, transition)}
+      style={ReorderableQueue.rowStyle(isDragging, transform?.y, transition)}
       className={`w-full min-w-0 overflow-hidden bg-card ${isDragging ? 'relative z-10 cursor-grabbing opacity-60' : ''}`}
     >
       <div className="flex h-10 w-full min-w-0 items-center gap-2.5 overflow-hidden px-3">

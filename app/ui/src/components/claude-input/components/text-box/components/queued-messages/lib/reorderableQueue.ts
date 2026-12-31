@@ -2,12 +2,12 @@ import type { CSSProperties } from 'react';
 import { KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent, type Modifier } from '@dnd-kit/core';
 import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 
-// Dragging queued messages into another order (see QueuedMessages and QueuedRow), with
-// dnd-kit: a row's drag handle starts a drag once the pointer has moved 4px, or from the
-// keyboard, where Space picks the row up, the arrow keys move it, Space drops it and
-// Escape puts it back. The row moves only up and down, no further than the list's ends,
-// and follows the pointer at once.
-export class QueueReorder {
+// The queue over the text box, whose messages you can drag into another order (see
+// QueuedMessages and QueuedRow), with dnd-kit: a row's drag handle starts a drag once the
+// pointer has moved 4px, or from the keyboard, where Space picks the row up, the arrow keys
+// move it, Space drops it and Escape puts it back. The row moves only up and down, no
+// further than the list's ends, and follows the pointer at once.
+export class ReorderableQueue {
   // The ways a drag starts, for the list's DndContext: the pointer and the keyboard.
   static useSensors() {
     return useSensors(

@@ -5,9 +5,9 @@ import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { ChevronTones } from '@/components/common/lib/chevron-tone/chevronTones';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { QueuedRow } from './components/QueuedRow';
-import { QueueReorder } from './lib/queueReorder';
 import { QueueScroll } from './lib/queueScroll';
 import { QueueSteering } from './lib/queueSteering';
+import { ReorderableQueue } from './lib/reorderableQueue';
 
 // The messages you sent while Claude worked, waiting their turn (messages, the next
 // first; ClaudeInput keeps the queue), over the text box. A header counts them,
@@ -61,7 +61,7 @@ export function QueuedMessages({
 }: QueuedMessagesProps) {
   const [open, setOpen] = useState(true);
   const [dragging, setDragging] = useState(false);
-  const sensors = QueueReorder.useSensors();
+  const sensors = ReorderableQueue.useSensors();
   const count = messages.length;
   const ids = messages.map((message) => message.id);
   const canSteer = runId !== undefined;
@@ -90,7 +90,7 @@ export function QueuedMessages({
 
   function handleDragEnd(event: DragEndEvent) {
     setDragging(false);
-    const order = QueueReorder.orderAfter(ids, event);
+    const order = ReorderableQueue.orderAfter(ids, event);
     if (order) onReorder(order);
   }
 
@@ -128,7 +128,7 @@ export function QueuedMessages({
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
-            modifiers={[QueueReorder.upAndDownInList]}
+            modifiers={[ReorderableQueue.upAndDownInList]}
             onDragStart={handleDragStart}
             onDragCancel={handleDragCancel}
             onDragEnd={handleDragEnd}
