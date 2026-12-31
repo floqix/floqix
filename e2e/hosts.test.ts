@@ -1250,6 +1250,23 @@ test("Skills in the + menu of a session in a container opens the project's page 
   assert.deepEqual(await app.texts({ selector: 'main [role="tab"][aria-selected="true"]' }), ['Skills']);
 });
 
+test("Escape on the project's page that the + menu opened goes back to the chat in a container, where what you type goes in the text box", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await signedInSession(t);
+  await app.waitForFocus({ name: 'Prompt' });
+  await app.click({ name: 'Add files or skills' });
+  await app.click({ selector: '[role="menuitem"]', pattern: /^Skills/ });
+  await app.waitForFocus({ selector: 'main h1', name: 'Site' });
+
+  // When
+  await app.press('Escape');
+  await app.waitUntilGone({ selector: 'main h1', name: 'Site' });
+  await app.type('How does the site build?');
+
+  // Then
+  assert.equal((await app.find({ name: 'Prompt' })).value, 'How does the site build?');
+});
+
 test("a message in a chat in a container where Claude isn't signed in ends in a card that signs it in there", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await localContainer(t, { claude: [TURN], held: [new SignedIn()] });

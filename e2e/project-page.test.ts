@@ -576,6 +576,24 @@ test("Manage skills, in the + menu of a session in a project, opens the project'
   assert.deepEqual(await app.texts(OPEN_TAB), ['Skills']);
 });
 
+test("Escape on a project's page that Manage skills opened goes back to the chat, where what you type goes in the text box", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await garden(t);
+  await app.waitForFocus({ name: 'Prompt' });
+  await app.click({ name: 'Add files or skills' });
+  await app.click({ selector: '[role="menuitem"]', pattern: /^Skills/ });
+  await app.click({ name: 'Manage skills' });
+  await app.waitForFocus({ ...HEADING, name: PROJECT });
+
+  // When
+  await app.press('Escape');
+  await app.waitUntilGone(HEADING);
+  await app.type('Order seed potatoes');
+
+  // Then
+  assert.equal((await app.find({ name: 'Prompt' })).value, 'Order seed potatoes');
+});
+
 test("the + menu's Skills, in a session in a project, lists the skills that are off there to install, then those that are on", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await garden(t, [COMPOST]);
