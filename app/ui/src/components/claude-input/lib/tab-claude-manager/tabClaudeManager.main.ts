@@ -22,7 +22,7 @@ import type { ClaudeRun } from '../chat-runs/claudeRun.main.ts';
 import type { ClaudeOptions } from '../interfaces/ClaudeOptions.main.ts';
 import type { HostClaudeRecord } from '../interfaces/HostClaudeRecord.main.ts';
 import type { SentMessage } from '../interfaces/SentMessage.main.ts';
-import { ClaudeStart } from './claude-start/claudeStart.main.ts';
+import { ClaudeStarter } from './claude-starter/claudeStarter.main.ts';
 import { CustomizationsLookup } from './customizations-lookup/customizationsLookup.main.ts';
 import { HostClaudeRecords } from './hostClaudeRecords.main.ts';
 import { ReportedArtifacts } from './reportedArtifacts.main.ts';
@@ -161,7 +161,7 @@ export class TabClaudeManager {
   // skills installed in the session, as a new one has none (see TaskCustomizations). undefined
   // when claude couldn't say.
   static customizationsForTask(cwd?: string, host?: HostClient) {
-    return CustomizationsLookup.read(ClaudeStart.startForLookup('task-skills', TabClaudeManager.taskSkillsFolder(), cwd, host));
+    return CustomizationsLookup.read(ClaudeStarter.startForLookup('task-skills', TabClaudeManager.taskSkillsFolder(), cwd, host));
   }
 
   // Starts a claude for the chat in page, started with options, which the chat then works with,

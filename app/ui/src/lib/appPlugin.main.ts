@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: where the app's own Claude Code plugin is, and the skills in it, which come
 // with the app (see plugin/CLAUDE.md in the app's folder). Every chat's claude starts
-// with the plugin, so every session has them (see ClaudeStart), one on the local machine
+// with the plugin, so every session has them (see ClaudeStarter), one on the local machine
 // from its folder (see args) and one in a container or on an SSH host from its files, which
 // the app sends there (see files), and the Skills page lists them as system skills (see
 // SkillsPage.main.ts).

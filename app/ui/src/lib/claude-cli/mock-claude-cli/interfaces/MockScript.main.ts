@@ -8,7 +8,7 @@ import type { MockMessage } from './MockMessage.main.ts';
 // a command's output for it (get_task_output); and models, the models it offers, each as
 // claude describes it when the app asks (see ModelReplies.choicesOf). When they're left out,
 // it offers none, and the app asks the claude that's installed for the models that the text
-// box's menu lists (see ClaudeStart.startForModels).
+// box's menu lists (see ClaudeStarter.startForModels).
 export interface MockScript {
   turns: MockMessage[][];
   outputs: CommandOutputs;

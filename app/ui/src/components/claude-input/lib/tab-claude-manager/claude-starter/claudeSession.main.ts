@@ -1,5 +1,5 @@
 // Runs in the main process (see the top of main.ts): which of claude's sessions the claude
-// a chat works with goes on in (see ClaudeStart). Where its answers can be forked is
+// a chat works with goes on in (see ClaudeStarter). Where its answers can be forked is
 // ForkPoints's, beside TabClaude (forkPoints.main.ts). It needs nothing of Electron's, so
 // the tests beside it can load it.
 import type { ResumedSession } from '../../interfaces/ResumedSession.main.ts';

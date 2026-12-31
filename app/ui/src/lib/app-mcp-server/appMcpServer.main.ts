@@ -26,11 +26,11 @@
 // (tools/list); it calls one (tools/call) when Claude does, by the server's name and its own,
 // such as mcp__floqix__report_artifact.
 //
-// Every session's claude starts with one (see args, among ClaudeStart's in
-// src/components/claude-input/lib/tab-claude-manager/claude-start/claudeStart.main.ts), and TabClaude
-// hands it each of its messages (see answer). The Skills page lists the server as one that
-// comes with the app, with what it's for (see DESCRIPTION), which is why it's here rather than
-// with TabClaude.
+// Every session's claude starts with one (see args, among ClaudeStarter's in
+// src/components/claude-input/lib/tab-claude-manager/claude-starter/claudeStarter.main.ts),
+// and TabClaude hands it each of its messages (see answer). The Skills page lists the server
+// as one that comes with the app, with what it's for (see DESCRIPTION), which is why it's here
+// rather than with TabClaude.
 import type { AllSessions } from '../allSessions.main.ts';
 import type { Artifact, McpTool } from '../bridge.ts';
 import type { JsonRpcMessage } from '../claude-client/interfaces/JsonRpcMessage.main.ts';

@@ -60,7 +60,7 @@ export class HostClients {
   // How long the app waits, as it quits, for its processes on hosts to end, in ms.
   private static readonly QUIT_MS = 2000;
 
-  // Whether the app was started with --mock-claude (see ClaudeStart).
+  // Whether the app was started with --mock-claude (see ClaudeStarter).
   private static readonly MOCK_CLAUDE = app.commandLine.hasSwitch('mock-claude');
 
   private static readonly hosts = new Map<number, KeptHost>();

@@ -1,6 +1,6 @@
 import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { OneOffClaude } from '../../../../lib/oneOffClaude.main.ts';
-import { ClaudeStart } from './claude-start/claudeStart.main.ts';
+import { ClaudeStarter } from './claude-starter/claudeStarter.main.ts';
 import { SlashCommandReplies } from './slashCommandReplies.main.ts';
 
 // Runs in the main process (see the top of main.ts): finds out which slash commands a
@@ -13,7 +13,7 @@ export class SlashCommandLookup {
   // on one, with the skills installed in its session linked into skillsFolder; undefined when
   // claude couldn't say, as when it isn't installed or the host can't be reached in time.
   static async list(purpose: string, skillsFolder: string, cwd?: string, host?: HostClient) {
-    const { answer: start } = await OneOffClaude.ask(ClaudeStart.startForLookup(purpose, skillsFolder, cwd, host), (claude) => claude.initializationResult());
+    const { answer: start } = await OneOffClaude.ask(ClaudeStarter.startForLookup(purpose, skillsFolder, cwd, host), (claude) => claude.initializationResult());
     return start && SlashCommandReplies.menuCommandsOf(start.commands);
   }
 }

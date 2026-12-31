@@ -100,7 +100,7 @@
 // needs the local machine's files: it starts without the skills installed in the session
 // and the folders of the attached files, gets the files of the app's plugin sent to it, as
 // it can't reach the plugin's folder, and isn't asked to link the files it names, which the
-// chat can't open (see ClaudeStart). When it says it isn't signed in, its
+// chat can't open (see ClaudeStarter). When it says it isn't signed in, its
 // answer is marked (signIn), for the chat to sign it in there (see ClaudeProblems). It reads
 // its sign-in afresh for each message, so the same claude answers the next one after that.
 // The run's answer is marked in the same way where Claude Code isn't installed, for the
@@ -132,7 +132,7 @@ import { HostSignIns } from '../../../../../lib/host-sign-ins/hostSignIns.main.t
 import { HostHealths } from '../../../../../lib/host-healths/hostHealths.main.ts';
 import { SessionStore } from '../../../../../services/session-store/sessionStore.main.ts';
 import { ClaudeSteps } from './claude-steps/claudeSteps.main.ts';
-import { ClaudeStart } from '../claude-start/claudeStart.main.ts';
+import { ClaudeStarter } from '../claude-starter/claudeStarter.main.ts';
 import { ForkPoints } from './forkPoints.main.ts';
 import { contextOf } from '../../../components/text-box/components/context-meter/ContextMeter.main.ts';
 import type { ChatPage } from '../../chat-page/chatPage.main.ts';
@@ -194,10 +194,10 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   private readonly cwd?: string;
   // The host the session is on, for a chat on a host (see the top of this file).
   private readonly host?: HostClient;
-  // The app's own MCP server, which this claude starts with (see ClaudeStart).
+  // The app's own MCP server, which this claude starts with (see ClaudeStarter).
   private readonly appServer: AppMcpServer;
   // The claude that's installed, the one on the session's host, or the mock (see
-  // ClaudeStart), as what runs it knows it, and the client that has it do things, and tells
+  // ClaudeStarter), as what runs it knows it, and the client that has it do things, and tells
   // this what it does.
   private readonly cli: ClaudeCli;
   private readonly claude: ClaudeClient;
@@ -288,10 +288,10 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     this.cli =
       left && host
         ? host.takeUpClaude(left.progress)
-        : ClaudeStart.start({ ...options, tabId, appServer: this.appServer, skillsFolder: setup.skillsFolder });
+        : ClaudeStarter.start({ ...options, tabId, appServer: this.appServer, skillsFolder: setup.skillsFolder });
     this.claude = new ClaudeClient(this.cli, this, { takenUp: left !== undefined });
     const resumes = !left && (sessionId !== undefined || options.forkFrom !== undefined);
-    const starting = (model?: string) => ModelSettings.applied(ClaudeStart.startForModels(cwd, host, model));
+    const starting = (model?: string) => ModelSettings.applied(ClaudeStarter.startForModels(cwd, host, model));
     this.settings = new SettingsSwitcher(this.claude, left?.mode ?? SettingsSwitcher.claudeMode(permissionMode), pick, { host, resumes, starting });
     this.reporter = new SettingsReporter(this.settings, (inUse) => this.page.tellSettings(inUse));
     this.permissions = new SessionPermissions(tabId, this.claude, this.appServer, { folder: cwd ?? process.cwd(), host }, () => this.showPermissions());

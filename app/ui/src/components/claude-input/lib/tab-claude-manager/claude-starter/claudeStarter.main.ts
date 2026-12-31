@@ -20,7 +20,7 @@ import type { ClaudeStartOptions } from './ClaudeStartOptions.main.ts';
 import { SettingsFlag } from './settingsFlag.main.ts';
 import { MockClaudeCli } from '../../../../../lib/claude-cli/mock-claude-cli/mockClaudeCli.main.ts';
 
-export class ClaudeStart {
+export class ClaudeStarter {
   // --mock-claude has each chat work with a mock claude that calls no model
   // (MockClaudeCli, in mockClaudeCli.main.ts) in place of the claude that's installed, so
   // the chat can be tried and checked at no cost: it answers every message with the same
@@ -35,7 +35,7 @@ export class ClaudeStart {
   // MockClaudeCli.scriptIn), as the e2e tests give it, to have Claude ask before an edit,
   // start subagents or run a command in the background. A file it can't read leaves it
   // answering as without one, and says why.
-  private static readonly MOCK_SCRIPT = ClaudeStart.mockScript();
+  private static readonly MOCK_SCRIPT = ClaudeStarter.mockScript();
 
   // What a claude that only says which models it offers and what Claude Code's settings give
   // starts with (see startForModels): neither your MCP servers nor your hooks, such as those
@@ -51,9 +51,9 @@ export class ClaudeStart {
 
   // Starts the claude that a chat works with, as options says.
   static start(options: ClaudeStartOptions) {
-    const start = new ClaudeStart(options);
+    const starter = new ClaudeStarter(options);
     const { tabId, cwd, host } = options;
-    return ClaudeStart.startCli(`tab${tabId}`, start.args(), cwd, host);
+    return ClaudeStarter.startCli(`tab${tabId}`, starter.args(), cwd, host);
   }
 
   // Starts a claude only to say what it has, such as which slash commands (see
@@ -63,8 +63,8 @@ export class ClaudeStart {
   // skills and plugins from (see skillArgs), whose skills are linked into skillsFolder on the
   // local machine, as it then has the same. It calls no model, as it's sent no message.
   static startForLookup(purpose: string, skillsFolder: string, cwd?: string, host?: HostClient) {
-    const args = [...ClaudeClient.ARGS, ...ClaudeStart.skillArgs(skillsFolder, host), ...SettingsFlag.args(ClaudeStart.skillSettings(skillsFolder, host))];
-    return ClaudeStart.startCli(purpose, args, cwd, host);
+    const args = [...ClaudeClient.ARGS, ...ClaudeStarter.skillArgs(skillsFolder, host), ...SettingsFlag.args(ClaudeStarter.skillSettings(skillsFolder, host))];
+    return ClaudeStarter.startCli(purpose, args, cwd, host);
   }
 
   // Starts a claude only to say which models it offers and what Claude Code's settings give
@@ -76,8 +76,8 @@ export class ClaudeStart {
   // on a mock host, which has no other, it says nothing. It calls no model, as it's sent no
   // message.
   static startForModels(cwd?: string, host?: HostClient, model?: string): ClaudeCli {
-    const args = [...ClaudeStart.MODELS_ARGS, ...ModelPicks.args({ model })];
-    if (ClaudeStart.MOCK_SCRIPT?.models) return ClaudeStart.startCli('models', args, cwd, host);
+    const args = [...ClaudeStarter.MODELS_ARGS, ...ModelPicks.args({ model })];
+    if (ClaudeStarter.MOCK_SCRIPT?.models) return ClaudeStarter.startCli('models', args, cwd, host);
     return host ? host.startClaude('models', args, { cwd }) : new ChildProcessClaudeCli(args, cwd);
   }
 
@@ -136,7 +136,7 @@ export class ClaudeStart {
       '--permission-prompt-tool', 'stdio',
       ...appServer.args(),
       ...(host ? this.hostArgs() : this.localArgs()),
-      ...SettingsFlag.args(ClaudeStart.skillSettings(skillsFolder, host), PickedEffort.startSettings(pick.effort)),
+      ...SettingsFlag.args(ClaudeStarter.skillSettings(skillsFolder, host), PickedEffort.startSettings(pick.effort)),
       ...ClaudeSession.args(this.options),
     ];
   }
@@ -151,7 +151,7 @@ export class ClaudeStart {
     return [
       '--add-dir', Attachments.FOLDER, ...SessionPermissions.allowedFolders(tabId),
       ...SessionPermissions.ruleArgs(tabId),
-      ...ClaudeStart.skillArgs(skillsFolder, host),
+      ...ClaudeStarter.skillArgs(skillsFolder, host),
       '--append-system-prompt', FileLinks.PROMPT,
     ];
   }
@@ -179,7 +179,7 @@ export class ClaudeStart {
     const reach = MockHosts.ON ? host?.host.reach : undefined;
     const account = reach === undefined ? undefined : MockHosts.accountOf(reach);
     const isInstalled = reach === undefined || MockHosts.hasClaudeCode(reach);
-    if (ClaudeStart.MOCK_CLAUDE && isInstalled) return new MockClaudeCli(args, cwd, ClaudeStart.MOCK_SCRIPT, account);
+    if (ClaudeStarter.MOCK_CLAUDE && isInstalled) return new MockClaudeCli(args, cwd, ClaudeStarter.MOCK_SCRIPT, account);
     const plugin = host ? AppPlugin.files(AppPlugin.folder(app.getAppPath())) : undefined;
     return (host ?? HostClients.local()).startClaude(purpose, args, { cwd, plugin });
   }
