@@ -27,7 +27,7 @@ export class AppEnvironment {
       // home folder the app gets.
       CLAUDE_CONFIG_DIR: undefined,
       // Set, as in a session of Claude Code that works at an effort level of its own, it
-      // would set the level in the app too, whose effort menu then lets you pick none.
+      // would set the level that the app's sessions start at too.
       CLAUDE_CODE_EFFORT_LEVEL: undefined,
       NODE_OPTIONS: AppEnvironment.nodeOptions(),
       E2E_NOW: String(now),

@@ -331,10 +331,10 @@ test('claude is given no folders to read for a chat with no skills', () => {
   const folders: string[] = [];
 
   // When
-  const args = SessionSkills.settingsArgs(folders);
+  const given = SessionSkills.startSettings(folders);
 
   // Then
-  assert.deepEqual(args, []);
+  assert.deepEqual(given, {});
 });
 
 test("claude is given the skills' folders to read as it starts", () => {
@@ -342,10 +342,10 @@ test("claude is given the skills' folders to read as it starts", () => {
   const { folders, settings } = skillFolders();
 
   // When
-  const [flag, json] = SessionSkills.settingsArgs(folders);
+  const given = SessionSkills.startSettings(folders);
 
   // Then
-  assert.deepEqual([flag, JSON.parse(json)], ['--settings', settings]);
+  assert.deepEqual(given, settings);
 });
 
 test("claude is given the skills' folders to read again as they change while it runs", async () => {
@@ -383,7 +383,7 @@ async function chatClaude(t: TestContext) {
   fs.mkdirSync(work);
   SessionSkills.sync(chat, [one]);
 
-  const args = ['--add-dir', attachments, SessionSkills.prepare(chat), ...SessionSkills.settingsArgs(SessionSkills.linked(chat))];
+  const args = ['--add-dir', attachments, SessionSkills.prepare(chat), '--settings', JSON.stringify(SessionSkills.startSettings(SessionSkills.linked(chat)))];
   const claude = new TestClaudeProcess(args, work);
   t.after(async () => {
     await claude.stop();

@@ -5,14 +5,15 @@
 // such as /effort max, may have switched (see inUse).
 import crypto from 'node:crypto';
 import type { ModelPick, PickSwitch } from '../../../../../lib/bridge.ts';
+import type { MessageContent } from '../../../../../lib/claude-client/claudeClient.main.ts';
 import type { LocalCommandRun } from '../../../../../lib/claude-client/interfaces/LocalCommandRun.main.ts';
 import type { SettingsSwitcherOptions } from './interfaces/SettingsSwitcherOptions.main.ts';
 import type { SwitchableClaude } from './interfaces/SwitchableClaude.main.ts';
 import type { RootReportingHost } from './interfaces/RootReportingHost.main.ts';
 import { ModelReplies } from '../../model-settings/modelReplies.main.ts';
-import type { ModelSettings } from '../../model-settings/modelSettings.main.ts';
 import { ModelPicks } from '../../modelPicks.main.ts';
 import { PermissionModes } from '../../permission-mode/permissionModes.ts';
+import { PickedEffort } from '../../pickedEffort.main.ts';
 import { SwitchedPick } from '../../switchedPick.ts';
 
 export class SettingsSwitcher {
@@ -21,18 +22,19 @@ export class SettingsSwitcher {
   private static readonly NO_BYPASS_AS_ROOT = "Claude Code doesn't allow Bypass Permissions as root, which it runs as on this host. Pick another permission mode, then send the message again.";
 
   // claude's own commands that switch the model it works with and its effort level, by the
-  // names claude gives them, and what follows each to have none picked again: /model default,
-  // which goes to claude's own default, and /effort auto, which goes to the model's.
+  // names claude gives them, and what follows /model to have none picked again, which goes to
+  // claude's own default.
   private static readonly MODEL_COMMAND = 'model';
   private static readonly EFFORT_COMMAND = 'effort';
   private static readonly DEFAULT_MODEL = 'default';
-  private static readonly DEFAULT_EFFORT = 'auto';
+
+  // A message that runs /effort with something after it, such as /effort low.
+  private static readonly EFFORT_MESSAGE = /^\s*\/effort\s+\S/;
 
   private readonly claude: SwitchableClaude;
   private readonly host?: RootReportingHost;
-  // Says which model a claude that starts there now works with, with none picked (see
-  // SettingsSwitcherOptions).
-  private readonly startingModel?: () => ReturnType<typeof ModelSettings.appliedModel>;
+  // Says what a claude that starts there now works with (see SettingsSwitcherOptions).
+  private readonly starting?: (model?: string) => Promise<ModelPick>;
   // Whether claude goes on in a session that was there already, with no model picked, until
   // the model it has taken that up on has been looked at, and switched if it has to be (see
   // leaveSavedModel).
@@ -56,10 +58,10 @@ export class SettingsSwitcher {
 
   // For claude, which starts in the permission mode mode, as claude names it, with the model
   // and effort level picked (pick). SettingsSwitcherOptions says what else it takes.
-  constructor(claude: SwitchableClaude, mode: string, pick: ModelPick, { host, resumes = false, startingModel }: SettingsSwitcherOptions = {}) {
+  constructor(claude: SwitchableClaude, mode: string, pick: ModelPick, { host, resumes = false, starting }: SettingsSwitcherOptions = {}) {
     this.claude = claude;
     this.host = host;
-    this.startingModel = startingModel;
+    this.starting = starting;
     this.resumesUnpicked = resumes && pick.model === undefined;
     this.currentMode = mode;
     this.currentPick = pick;
@@ -83,6 +85,19 @@ export class SettingsSwitcher {
   // claude has said which permission mode it works in now (mode).
   modeChanged(mode: string) {
     this.currentMode = mode;
+  }
+
+  // Readies claude for the message it gets next (content), and resolves once it's ready. Only
+  // one that runs /effort with a level needs that, as claude refuses it while
+  // CLAUDE_CODE_EFFORT_LEVEL sets the level: claude first goes on at the level it works at as at
+  // one that's picked, which overrides the variable (see PickedEffort), for the command to switch
+  // it from there. A level picked in the chat has overridden it already. Once claude has said
+  // which level it works at (see inUse), it's told so at once, ahead of a message that's written
+  // without waiting for this.
+  async readyFor(content: MessageContent) {
+    if (this.currentPick.effort !== undefined || typeof content !== 'string' || !SettingsSwitcher.EFFORT_MESSAGE.test(content)) return;
+    const { effort } = this.applied ?? ModelReplies.appliedOf(await this.claude.settings());
+    await this.claude.applyFlagSettings(PickedEffort.switchSettings(effort));
   }
 
   // claude has run one of its own commands (command), such as /effort max, which may have
@@ -166,14 +181,21 @@ export class SettingsSwitcher {
     const [start, reply] = await Promise.all([this.claude.initializationResult(), this.claude.settings()]);
     const { model } = ModelReplies.appliedOf(reply);
     if (model === ModelReplies.idOf(ModelReplies.settingsModelOf(reply), start)) return undefined;
-    const starting = await this.startingModel?.();
+    const starting = await this.startingModel();
     return starting === undefined || starting === model ? undefined : this.setModel(await this.unpickedName(starting));
   }
 
   // Switches claude to the model picked (model), or, when it's left out, to the one that a
   // chat which has picked none works with.
   private async switchModel(model?: string) {
-    return this.setModel(model ?? (await this.unpickedName(await this.startingModel?.())), model);
+    return this.setModel(model ?? (await this.unpickedName(await this.startingModel())), model);
+  }
+
+  // The model, by its ID, that a claude which starts there now works with, with none picked, or
+  // undefined when it doesn't say.
+  private async startingModel() {
+    const starting = await this.starting?.();
+    return starting?.model;
   }
 
   // The name that claude's setModel takes for the model that a chat which has picked none
@@ -195,11 +217,13 @@ export class SettingsSwitcher {
     return undefined;
   }
 
-  // Switches claude to the effort level picked (effort), or, when it's left out, to the
-  // model's own default, as /effort auto does, which claude takes as null. It keeps a level
-  // that's picked in a session apart from its settings files.
+  // Switches claude to the effort level picked (effort), or, when it's left out, to the one
+  // that a chat which has picked none works at: that of a claude which starts there now, or when
+  // that doesn't say, the model's own default. claude keeps it apart from its settings files, and
+  // works at it whatever CLAUDE_CODE_EFFORT_LEVEL says (see PickedEffort).
   private async switchEffort(effort?: string) {
-    const problem = await this.claude.applyFlagSettings({ effortLevel: effort ?? null });
+    const level = effort ?? (await this.starting?.(this.currentPick.model))?.effort;
+    const problem = await this.claude.applyFlagSettings(PickedEffort.switchSettings(level));
     if (problem) return `Claude couldn't switch effort levels: ${problem}`;
     this.currentPick = { ...this.currentPick, effort };
     return undefined;
@@ -216,8 +240,9 @@ export class SettingsSwitcher {
   // what applied says, or undefined when the command switched neither the model nor the
   // effort level, which only what claude applied before can tell, as a command that fails,
   // such as /model with a model claude doesn't know, says so only in words. /model keeps the
-  // name it was given, as the model picker would, such as sonnet, and /effort the level
-  // claude applies now, unless either was told to go to the default, which picks none.
+  // name it was given, as the model picker would, such as sonnet, but for its default, which
+  // picks none. /effort keeps the level claude applies now, that of /effort auto too, which goes
+  // to the model's own default: the one a chat starts at may be another.
   private pickOf(command: LocalCommandRun, applied: ModelPick) {
     if (!this.applied) return undefined;
     const args = command.args?.trim() ?? '';
@@ -225,7 +250,7 @@ export class SettingsSwitcher {
       return { ...this.currentPick, model: SettingsSwitcher.modelNamed(args, applied.model) };
     }
     if (command.command === SettingsSwitcher.EFFORT_COMMAND && applied.effort !== this.applied.effort) {
-      return { ...this.currentPick, effort: args === SettingsSwitcher.DEFAULT_EFFORT ? undefined : applied.effort };
+      return { ...this.currentPick, effort: applied.effort };
     }
     return undefined;
   }

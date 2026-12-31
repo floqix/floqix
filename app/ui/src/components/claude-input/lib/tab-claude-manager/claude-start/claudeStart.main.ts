@@ -13,9 +13,11 @@ import { ClaudeSession } from './claudeSession.main.ts';
 import { FileLinks } from '../../../../../lib/fileLinks.main.ts';
 import { Attachments } from '../../attachments/attachments.main.ts';
 import { ModelPicks } from '../../modelPicks.main.ts';
+import { PickedEffort } from '../../pickedEffort.main.ts';
 import { SessionPermissions } from '../session-permissions/sessionPermissions.main.ts';
 import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
 import type { ClaudeStartOptions } from './ClaudeStartOptions.main.ts';
+import { SettingsFlag } from './settingsFlag.main.ts';
 import { MockClaudeCli } from '../../../../../lib/claude-cli/mock-claude-cli/mockClaudeCli.main.ts';
 
 export class ClaudeStart {
@@ -39,7 +41,7 @@ export class ClaudeStart {
   // starts with (see startForModels): neither your MCP servers nor your hooks, such as those
   // for a session's start, which it needs for neither, and which would otherwise start and
   // run each time you open a chat that hasn't started yet (see ClaudeModels).
-  private static readonly MODELS_ARGS = [...ClaudeClient.ARGS, '--strict-mcp-config', '--settings', JSON.stringify({ disableAllHooks: true })];
+  private static readonly MODELS_ARGS = [...ClaudeClient.ARGS, '--strict-mcp-config', ...SettingsFlag.args({ disableAllHooks: true })];
 
   private readonly options: ClaudeStartOptions;
 
@@ -61,7 +63,8 @@ export class ClaudeStart {
   // skills and plugins from (see skillArgs), whose skills are linked into skillsFolder on the
   // local machine, as it then has the same. It calls no model, as it's sent no message.
   static startForLookup(purpose: string, skillsFolder: string, cwd?: string, host?: HostClient) {
-    return ClaudeStart.startCli(purpose, [...ClaudeClient.ARGS, ...ClaudeStart.skillArgs(skillsFolder, host)], cwd, host);
+    const args = [...ClaudeClient.ARGS, ...ClaudeStart.skillArgs(skillsFolder, host), ...SettingsFlag.args(ClaudeStart.skillSettings(skillsFolder, host))];
+    return ClaudeStart.startCli(purpose, args, cwd, host);
   }
 
   // Starts a claude only to say which models it offers and what Claude Code's settings give
@@ -80,16 +83,20 @@ export class ClaudeStart {
 
   // The arguments that give claude its skills and plugins, beyond those Claude Code finds
   // itself: on the local machine, the chat's skills folder, which it loads the skills
-  // installed in the chat's session from, with those skills' own folders to read (see
-  // SessionSkills in sessionSkills.main.ts), and the app's own plugin, so every session has
-  // the skills that come with the app (see AppPlugin in src/lib/appPlugin.main.ts). On a
-  // host, none: claude there finds the project's own skills and those on the host itself,
-  // and gets the app's own plugin from the files startCli sends, but can't reach the local
-  // machine's skills.
+  // installed in the chat's session from (see SessionSkills in sessionSkills.main.ts), and the
+  // app's own plugin, so every session has the skills that come with the app (see AppPlugin in
+  // src/lib/appPlugin.main.ts). On a host, none: claude there finds the project's own skills
+  // and those on the host itself, and gets the app's own plugin from the files startCli sends,
+  // but can't reach the local machine's skills.
   private static skillArgs(skillsFolder: string, host?: HostClient) {
     if (host) return [];
-    const skills = SessionSkills.prepare(skillsFolder);
-    return ['--add-dir', skills, ...SessionSkills.settingsArgs(SessionSkills.linked(skills)), ...AppPlugin.args(AppPlugin.folder(app.getAppPath()))];
+    return ['--add-dir', SessionSkills.prepare(skillsFolder), ...AppPlugin.args(AppPlugin.folder(app.getAppPath()))];
+  }
+
+  // The settings that let claude read the folders of the skills installed in the chat's session,
+  // on the local machine, where they are (see skillArgs).
+  private static skillSettings(skillsFolder: string, host?: HostClient) {
+    return host ? {} : SessionSkills.startSettings(SessionSkills.linked(skillsFolder));
   }
 
   // The arguments claude starts with: those that have it talk to the app (see
@@ -106,8 +113,10 @@ export class ClaudeStart {
   // the message's is that. As root, claude refuses to start with it, so it's left out on
   // a host where it runs as root. It starts with the model and effort level picked for
   // the message, when either is (see ModelPicks.args), which holds for a session it
-  // resumes too. With no model picked, claude resumes one on the model it was saved on, so
-  // the chat then switches it to the one it works with (see SettingsSwitcher.switchPick).
+  // resumes too, and a level picked overrides the one that CLAUDE_CODE_EFFORT_LEVEL sets
+  // where claude runs (see PickedEffort). With no model picked, claude resumes a session on the
+  // model it was saved on, so the chat then switches it to the one it works with (see
+  // SettingsSwitcher.switchPick).
   // Every claude starts with the app's own MCP server, whose tools Claude reports what it
   // made with, such as a commit, for the chat's side panel, lists and reads your sessions
   // with, and reads the tasks on the Tasks page, sets their statuses and creates new ones
@@ -117,7 +126,7 @@ export class ClaudeStart {
   // the folders it may read without asking and the rest that depends on the local machine's
   // files (see localArgs), and one on a host without it (see hostArgs).
   private args() {
-    const { host, permissionMode, pick, appServer } = this.options;
+    const { host, permissionMode, pick, appServer, skillsFolder } = this.options;
     return [
       ...ClaudeClient.ARGS,
       '--replay-user-messages',
@@ -127,6 +136,7 @@ export class ClaudeStart {
       '--permission-prompt-tool', 'stdio',
       ...appServer.args(),
       ...(host ? this.hostArgs() : this.localArgs()),
+      ...SettingsFlag.args(ClaudeStart.skillSettings(skillsFolder, host), PickedEffort.startSettings(pick.effort)),
       ...ClaudeSession.args(this.options),
     ];
   }

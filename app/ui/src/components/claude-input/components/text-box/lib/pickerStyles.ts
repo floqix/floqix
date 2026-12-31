@@ -8,9 +8,10 @@ export class PickerStyles {
   // A row with a name over what it's for, as the permission mode menu's rows are (see
   // PermissionModePicker): 8px in at the sides, a 4% tint on the row under the pointer or
   // keyboard and on the one in use, and room at its end for the check on the one in use.
-  // A row that can't be picked is drawn at half strength.
+  // A row that can't be picked is drawn at half strength. One that the keyboard moves to in a
+  // menu that scrolls comes into view clear of the menu's foot (see PickerFold), 42px high.
   static readonly ROW =
-    'flex min-w-0 cursor-default items-start gap-3 rounded-md px-2 py-1.5 outline-none data-highlighted:bg-interactive-hover data-[state=checked]:bg-interactive-hover data-disabled:opacity-50';
+    'flex min-w-0 scroll-mb-10.5 cursor-default items-start gap-3 rounded-md px-2 py-1.5 outline-none data-highlighted:bg-interactive-hover data-[state=checked]:bg-interactive-hover data-disabled:opacity-50';
 
   // A row of one line, such as an older model's: ROW, with its name and check centred on
   // each other.
@@ -21,8 +22,8 @@ export class PickerStyles {
   static readonly NAME = 'text-small text-foreground';
   static readonly DESCRIPTION = 'text-caption-snug text-muted-foreground';
 
-  // A row that opens or folds more rows, such as More models: grey 12px that turns
-  // near-black under the pointer or keyboard, with its chevron at its end.
+  // A row that opens or folds more rows, such as More models (see PickerFold): grey 12px that
+  // turns near-black under the pointer or keyboard, with its chevron at its end.
   static readonly FOLD_ROW =
     'flex cursor-default items-center gap-3 rounded-md px-2 py-1.5 text-small text-muted-foreground outline-none data-highlighted:bg-interactive-hover data-highlighted:text-foreground';
 

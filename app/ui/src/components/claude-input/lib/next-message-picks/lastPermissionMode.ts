@@ -1,8 +1,7 @@
 import { PermissionModes } from '../permission-mode/permissionModes';
 
 // The permission mode last picked, in any chat, kept between runs, which a new chat starts
-// in (see NextMessagePicks), as it starts with the model and effort level last picked (see
-// LastPick).
+// in (see NextMessagePicks), as it starts with the model last picked (see StartingPick).
 export class LastPermissionMode {
   // Where the mode is kept in the page's storage.
   private static readonly KEY = 'permission-mode';

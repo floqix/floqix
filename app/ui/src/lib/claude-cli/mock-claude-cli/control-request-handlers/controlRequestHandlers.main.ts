@@ -34,7 +34,7 @@ export class ControlRequestHandlers {
     this.handlers = [
       new InterruptControlRequestHandler(stop),
       new GetSettingsControlRequestHandler(project, modelSettings),
-      new InitializeControlRequestHandler(project, models),
+      new InitializeControlRequestHandler(project, modelSettings, models),
       new McpStatusControlRequestHandler(project),
       new ReloadPluginsControlRequestHandler(),
       new GetTaskOutputControlRequestHandler(outputs),

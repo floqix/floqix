@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import type { ModelPick } from '../../../../../lib/bridge.ts';
 import type { InitializeReply } from '../../../../../lib/claude-client/interfaces/InitializeReply.main.ts';
 import type { SettingsReply } from '../../../../../lib/claude-client/interfaces/SettingsReply.main.ts';
+import { PickedEffort } from '../../pickedEffort.main.ts';
 import { SettingsSwitcher } from './settingsSwitcher.main.ts';
 
 // A claude that offers two models, keeps what it's asked to switch to, in order (asked), whose
@@ -58,7 +59,7 @@ class SwitchedClaude {
 // and a claude that starts there now works with starting, or doesn't say.
 async function resumed(claude: SwitchedClaude, model: string, starting?: string) {
   claude.applied = { ...claude.applied, model };
-  const settings = new SettingsSwitcher(claude, 'default', NO_PICK, { resumes: true, startingModel: async () => starting });
+  const settings = new SettingsSwitcher(claude, 'default', NO_PICK, { resumes: true, starting: async () => ({ model: starting }) });
   await settings.switchPick(NO_PICK);
   await settings.switchPick(NO_PICK);
   return claude.asked;
@@ -137,7 +138,7 @@ test('only what differs in what is picked for a message is switched', async () =
   await settings.switchPick({ model: 'opus', effort: 'high' });
 
   // Then
-  assert.deepEqual({ asked: claude.asked, pick: settings.pick() }, { asked: [{ effortLevel: 'high' }], pick: { model: 'opus', effort: 'high' } });
+  assert.deepEqual({ asked: claude.asked, pick: settings.pick() }, { asked: [PickedEffort.switchSettings('high')], pick: { model: 'opus', effort: 'high' } });
 });
 
 test("a chat that no longer picks a model goes back to the one Claude Code's settings name, or else to claude's own", async () => {
@@ -155,7 +156,7 @@ test("a chat that no longer picks a model goes back to the one Claude Code's set
 test("a chat that no longer picks a model goes to the one that a claude which starts there now works with, as the environment there names it", async () => {
   // Given
   const claude = new SwitchedClaude({ effective: { model: 'opus' } });
-  const settings = new SettingsSwitcher(claude, 'default', { model: 'sonnet' }, { startingModel: async () => 'claude-opus-4-8' });
+  const settings = new SettingsSwitcher(claude, 'default', { model: 'sonnet' }, { starting: async () => ({ model: 'claude-opus-4-8' }) });
 
   // When
   await settings.switchPick(NO_PICK);
@@ -164,9 +165,22 @@ test("a chat that no longer picks a model goes to the one that a claude which st
   assert.deepEqual(claude.asked, [{ model: 'claude-opus-4-8' }]);
 });
 
+test("a chat that no longer picks an effort level goes to the one that a claude which starts there now works at, with the chat's model", async () => {
+  // Given
+  const claude = new SwitchedClaude();
+  const starting = async (model?: string) => ({ effort: model === 'sonnet' ? 'max' : 'medium' });
+  const settings = new SettingsSwitcher(claude, 'default', { model: 'sonnet', effort: 'high' }, { starting });
+
+  // When
+  await settings.switchPick({ model: 'sonnet' });
+
+  // Then
+  assert.deepEqual(claude.asked, [PickedEffort.switchSettings('max')]);
+});
+
 // claude resets the level only for null. For a level that's left out, it answers that it did as
 // asked, and keeps the one it had.
-test("a chat that no longer picks an effort level goes to the model's own default, which claude takes as null", async () => {
+test("where no claude says what it would start at, a chat that no longer picks an effort level goes to the model's own default, which claude takes as null", async () => {
   // Given
   const claude = new SwitchedClaude();
   const settings = new SettingsSwitcher(claude, 'default', { effort: 'high' });
@@ -175,7 +189,7 @@ test("a chat that no longer picks an effort level goes to the model's own defaul
   await settings.switchPick(NO_PICK);
 
   // Then
-  assert.deepEqual(claude.asked, [{ effortLevel: null }]);
+  assert.deepEqual(claude.asked, [{ env: { CLAUDE_CODE_EFFORT_LEVEL: '' }, effortLevel: null }]);
 });
 
 test("claude that takes a session up on another model than Claude Code's settings give is switched to theirs, once", async () => {
@@ -292,7 +306,7 @@ test('/effort that switches the effort level makes it the pick, as a switch of i
   assert.deepEqual({ pick, from: switched?.from, to: switched?.to }, { pick: { effort: 'max' }, from: NO_PICK, to: { effort: 'max' } });
 });
 
-test('/effort auto leaves no effort level picked', async () => {
+test("/effort auto makes the model's own default the pick, as what a chat starts at may be another", async () => {
   // Given
   const applied = { model: 'claude-opus-5-5', effort: 'medium' };
 
@@ -300,7 +314,7 @@ test('/effort auto leaves no effort level picked', async () => {
   const { inUse } = await afterCommand('effort', 'auto', applied, { effort: 'high' });
 
   // Then
-  assert.deepEqual(inUse?.pick, { effort: undefined });
+  assert.deepEqual(inUse?.pick, { effort: 'medium' });
 });
 
 test('/model keeps the name of the model it was given, as the model picker would', async () => {
@@ -336,6 +350,46 @@ test('a command that switches nothing, such as /model with a model claude doesn\
   assert.deepEqual({ pick: inUse?.pick, switched: inUse?.switched }, { pick: { model: 'opus' }, switched: undefined });
 });
 
+test('before /effort with a level, claude goes on at the level it works at as at one picked, which the command can switch', async () => {
+  // Given
+  const claude = new SwitchedClaude();
+  const settings = new SettingsSwitcher(claude, 'default', NO_PICK);
+
+  // When
+  await settings.readyFor('/effort low');
+
+  // Then
+  assert.deepEqual(claude.asked, [PickedEffort.switchSettings('high')]);
+});
+
+test("once claude has said which level it works at, it's told of /effort before a message that doesn't wait for that", async () => {
+  // Given
+  const claude = new SwitchedClaude();
+  const settings = new SettingsSwitcher(claude, 'default', NO_PICK);
+  await settings.inUse();
+
+  // When
+  void settings.readyFor('/effort low');
+  const askedAtOnce = [...claude.asked];
+
+  // Then
+  assert.deepEqual(askedAtOnce, [PickedEffort.switchSettings('high')]);
+});
+
+test("no other message has claude told anything first, nor /effort alone, or with a level picked in the chat", async () => {
+  // Given
+  const [unpicked, picked] = [new SwitchedClaude(), new SwitchedClaude()];
+  const settings = new SettingsSwitcher(unpicked, 'default', NO_PICK);
+  const settingsOfPicked = new SettingsSwitcher(picked, 'default', { effort: 'high' });
+
+  // When
+  for (const content of ['Tidy the notes', '/effort', '/model opus', 'What does /effort low do?', [{ type: 'text', text: '/effort low' }]]) await settings.readyFor(content);
+  await settingsOfPicked.readyFor('/effort low');
+
+  // Then
+  assert.deepEqual([unpicked.asked, picked.asked], [[], []]);
+});
+
 test('a message queued behind a command goes with the level picked for it since the command was sent', async () => {
   // Given
   const { settings, claude } = await afterCommand('effort', 'low', { model: 'claude-opus-5-5', effort: 'low' }, { effort: 'high' });
@@ -344,7 +398,7 @@ test('a message queued behind a command goes with the level picked for it since 
   await settings.switchPick({ effort: 'medium' });
 
   // Then
-  assert.deepEqual(claude.asked, [{ effortLevel: 'medium' }]);
+  assert.deepEqual(claude.asked, [PickedEffort.switchSettings('medium')]);
 });
 
 test('a message that goes with the level from before a command, picked again since, switches claude back to it', async () => {
@@ -355,7 +409,7 @@ test('a message that goes with the level from before a command, picked again sin
   await settings.switchPick({ effort: 'high', afterSwitch: inUse?.switched?.id });
 
   // Then
-  assert.deepEqual(claude.asked, [{ effortLevel: 'high' }]);
+  assert.deepEqual(claude.asked, [PickedEffort.switchSettings('high')]);
 });
 
 test('a message queued behind a command goes with what the command switched claude to, even when it goes before claude has said what that is', async () => {

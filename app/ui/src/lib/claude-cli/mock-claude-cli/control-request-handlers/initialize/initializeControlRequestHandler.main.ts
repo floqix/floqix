@@ -3,6 +3,7 @@
 // own, one of the skills that come with it, the task skill that comes with the app, a skill, a
 // plugin's skill, an MCP server's prompt, and the skills of the project it works in; and the
 // models it offers, when it was given any (see MockScript).
+import type { MockModelSettings } from '../../mockModelSettings.main.ts';
 import type { MockProject } from '../../mockProject.main.ts';
 import { ControlRequestHandler } from '../controlRequestHandler.main.ts';
 import type { ControlRequestInput } from '../controlRequestInput.main.ts';
@@ -32,11 +33,13 @@ export class InitializeControlRequestHandler extends ControlRequestHandler {
   ];
 
   private readonly project: MockProject;
+  private readonly modelSettings: MockModelSettings;
   private readonly models?: object[];
 
-  constructor(project: MockProject, models?: object[]) {
+  constructor(project: MockProject, modelSettings: MockModelSettings, models?: object[]) {
     super();
     this.project = project;
+    this.modelSettings = modelSettings;
     this.models = models;
   }
 
@@ -46,6 +49,6 @@ export class InitializeControlRequestHandler extends ControlRequestHandler {
 
   handle() {
     const commands = [...InitializeControlRequestHandler.COMMANDS, ...this.project.skills()];
-    return new ControlRequestOutput({ commands, ...(this.models ? { models: this.models } : {}) });
+    return new ControlRequestOutput({ commands, ...(this.models ? { models: this.modelSettings.offered(this.models) } : {}) });
   }
 }
