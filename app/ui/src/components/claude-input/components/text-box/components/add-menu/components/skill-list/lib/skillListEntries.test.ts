@@ -1,9 +1,9 @@
-// Tests for how the + menu's list of skills orders them and finds the ones you type
-// (searchSkills.ts). npm test runs them.
+// Tests for the rows of the + menu's list of skills: their order, and the ones that match what
+// you type (skillListEntries.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SessionSkill } from '../../../../../../../../../lib/bridge.ts';
-import { SearchSkills } from './searchSkills.ts';
+import { SkillListEntries } from './skillListEntries.ts';
 import type { SkillListEntry } from './skillListEntry.ts';
 
 function skill(name: string, description = ''): SessionSkill {
@@ -28,7 +28,7 @@ test('lists every skill A to Z when nothing is typed', () => {
   const typed = '  ';
 
   // When
-  const found = SearchSkills.search(SKILLS, typed);
+  const found = SkillListEntries.search(SKILLS, typed);
 
   // Then
   assert.deepEqual(names(found), ['code-review', 'pdf-extract', 'pdf-forms', 'preview-pdf', 'review', 'xlsx-sheets']);
@@ -39,7 +39,7 @@ test('sorts skills A to Z by name', () => {
   const skills = SKILLS;
 
   // When
-  const sorted = SearchSkills.sortedByName(skills);
+  const sorted = SkillListEntries.sortedByName(skills);
 
   // Then
   assert.deepEqual(names(sorted), ['code-review', 'pdf-extract', 'pdf-forms', 'preview-pdf', 'review', 'xlsx-sheets']);
@@ -50,7 +50,7 @@ test('puts names that start with what was typed first, then parts of names, then
   const typed = 'pdf';
 
   // When
-  const found = SearchSkills.search(SKILLS, typed);
+  const found = SkillListEntries.search(SKILLS, typed);
 
   // Then
   assert.deepEqual(names(found), ['pdf-extract', 'pdf-forms', 'preview-pdf', 'xlsx-sheets']);
@@ -61,7 +61,7 @@ test('puts a name that is what was typed above one that starts with it', () => {
   const typed = 'Review';
 
   // When
-  const found = SearchSkills.search(SKILLS, typed);
+  const found = SkillListEntries.search(SKILLS, typed);
 
   // Then
   assert.deepEqual(names(found), ['review', 'code-review', 'preview-pdf']);
@@ -72,7 +72,7 @@ test('takes spaces as hyphens in a name', () => {
   const typed = 'pdf forms';
 
   // When
-  const found = SearchSkills.search(SKILLS, typed);
+  const found = SkillListEntries.search(SKILLS, typed);
 
   // Then
   assert.deepEqual(names(found), ['pdf-forms']);
@@ -83,7 +83,7 @@ test('needs every word in a description', () => {
   const typed = ['pull request', 'nothing like it'];
 
   // When
-  const found = typed.map((each) => names(SearchSkills.search(SKILLS, each)));
+  const found = typed.map((each) => names(SkillListEntries.search(SKILLS, each)));
 
   // Then
   assert.deepEqual(found, [['code-review'], []]);
@@ -94,7 +94,7 @@ test("lists the session's skills, then the recent ones, then all A to Z, then th
   const library: SessionSkill[] = [...SKILLS, { ...skill('house-style'), always: 'project' }];
 
   // When
-  const entries = SearchSkills.entries(library, '', ['/skills/review'], ['/skills/pdf-forms']);
+  const entries = SkillListEntries.of(library, '', ['/skills/review'], ['/skills/pdf-forms']);
 
   // Then
   assert.deepEqual(keys(entries), [
@@ -119,7 +119,7 @@ test("leaves the session's skills out of the recent ones", () => {
   const recent = ['/skills/review', '/skills/pdf-forms'];
 
   // When
-  const entries = SearchSkills.entries(SKILLS, '', ['/skills/review'], recent);
+  const entries = SkillListEntries.of(SKILLS, '', ['/skills/review'], recent);
 
   // Then
   assert.deepEqual(keys(entries).filter((key) => key.startsWith('Recently used:')), ['Recently used:/skills/pdf-forms']);
@@ -130,7 +130,7 @@ test('lists five recent skills at most, the latest first', () => {
   const recent = ['/skills/xlsx-sheets', '/skills/review', '/skills/preview-pdf', '/skills/pdf-extract', '/skills/pdf-forms', '/skills/code-review'];
 
   // When
-  const entries = SearchSkills.entries(SKILLS, '', [], recent);
+  const entries = SkillListEntries.of(SKILLS, '', [], recent);
 
   // Then
   assert.deepEqual(keys(entries).filter((key) => key.startsWith('Recently used:')), [
@@ -147,7 +147,7 @@ test('leaves out the heading of a group with no skills', () => {
   const library = SKILLS;
 
   // When
-  const entries = SearchSkills.entries(library, '', [], []);
+  const entries = SkillListEntries.of(library, '', [], []);
 
   // Then
   assert.deepEqual(keys(entries).filter((key) => key.startsWith('heading:')), ['heading:All skills']);
@@ -158,7 +158,7 @@ test('lists only the skills that match what was typed, best first, under no head
   const typed = 'pdf';
 
   // When
-  const entries = SearchSkills.entries(SKILLS, typed, ['/skills/review'], ['/skills/pdf-forms']);
+  const entries = SkillListEntries.of(SKILLS, typed, ['/skills/review'], ['/skills/pdf-forms']);
 
   // Then
   assert.deepEqual(keys(entries), ['found:/skills/pdf-extract', 'found:/skills/pdf-forms', 'found:/skills/preview-pdf', 'found:/skills/xlsx-sheets']);

@@ -1,11 +1,12 @@
-// How the + menu's list of skills (SkillList) orders them, and finds the ones you type.
-// Its tests run it in Node, which finds our files by their paths, with .ts.
+// The rows of the + menu's list of skills (SkillList): the skills in their order, under the
+// headings of their groups, or the ones that match what you type. Its tests run it in Node,
+// which finds our files by their paths, with .ts.
 import type { SessionSkill } from '../../../../../../../../../lib/bridge.ts';
 import type { SkillListEntry } from './skillListEntry.ts';
 import { SkillListHeading } from './skillListHeading.ts';
 import { SkillListSkill } from './skillListSkill.ts';
 
-export class SearchSkills {
+export class SkillListEntries {
   // How many skills used lately the list shows.
   private static readonly RECENT = 5;
 
@@ -16,15 +17,15 @@ export class SearchSkills {
   // installed lately in any session (recentAtOpen), five at most; then every skill A to
   // Z; and last the ones Claude has in the session anyway, your personal skills and the
   // project's own. Each group but the search's comes under its heading.
-  static entries(library: SessionSkill[], query: string, installedAtOpen: string[], recentAtOpen: string[]): SkillListEntry[] {
-    if (query.trim()) return SearchSkills.search(library, query).map((skill) => new SkillListSkill(`found:${skill.path}`, skill));
+  static of(library: SessionSkill[], query: string, installedAtOpen: string[], recentAtOpen: string[]): SkillListEntry[] {
+    if (query.trim()) return SkillListEntries.search(library, query).map((skill) => new SkillListSkill(`found:${skill.path}`, skill));
     const installable = library.filter((skill) => !skill.always);
     const pick = (paths: string[]) => paths.flatMap((path) => installable.filter((skill) => skill.path === path));
     return [
-      ...SearchSkills.group('In this session', pick(installedAtOpen)),
-      ...SearchSkills.group('Recently used', pick(recentAtOpen.filter((path) => !installedAtOpen.includes(path))).slice(0, SearchSkills.RECENT)),
-      ...SearchSkills.group('All skills', SearchSkills.sortedByName(installable)),
-      ...SearchSkills.group('Always on', SearchSkills.sortedByName(library.filter((skill) => skill.always))),
+      ...SkillListEntries.group('In this session', pick(installedAtOpen)),
+      ...SkillListEntries.group('Recently used', pick(recentAtOpen.filter((path) => !installedAtOpen.includes(path))).slice(0, SkillListEntries.RECENT)),
+      ...SkillListEntries.group('All skills', SkillListEntries.sortedByName(installable)),
+      ...SkillListEntries.group('Always on', SkillListEntries.sortedByName(library.filter((skill) => skill.always))),
     ];
   }
 
@@ -37,10 +38,10 @@ export class SearchSkills {
   // is empty.
   static search(skills: SessionSkill[], query: string): SessionSkill[] {
     const typed = query.trim().toLowerCase();
-    if (!typed) return SearchSkills.sortedByName(skills);
+    if (!typed) return SkillListEntries.sortedByName(skills);
     const scored: { skill: SessionSkill; score: number }[] = [];
-    for (const skill of SearchSkills.sortedByName(skills)) {
-      const value = SearchSkills.score(skill, typed);
+    for (const skill of SkillListEntries.sortedByName(skills)) {
+      const value = SkillListEntries.score(skill, typed);
       if (value !== undefined) scored.push({ skill, score: value });
     }
     // A stable sort, so skills that match as well stay A to Z.
