@@ -1,5 +1,5 @@
 // Titles a file Claude reads, with which of its lines it reads.
-import { FilePaths } from '../../../../components/message-list/lib/filePaths.ts';
+import { FilePaths } from '../../../filePaths.ts';
 import { ToolCallTitle } from '../toolCallTitle.ts';
 import { ToolTitleHandler } from '../toolTitleHandler.ts';
 import type { ToolTitleInput } from '../toolTitleInput.ts';

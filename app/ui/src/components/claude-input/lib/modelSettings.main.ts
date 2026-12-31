@@ -5,11 +5,11 @@
 // has, on a host as on the local machine, and gives it no prompt, so nothing goes to the
 // model. The class is named ModelSettings, as ClaudeSettings is the type of what it gives (see
 // src/lib/bridge.ts).
-import type { ModelOptionsAnswer } from '../../../../lib/bridge.ts';
-import type { ClaudeCli } from '../../../../lib/claude-cli/claudeCli.main.ts';
-import type { ClaudeClient } from '../../../../lib/claude-client/claudeClient.main.ts';
-import { OneOffClaude } from '../../../../lib/oneOffClaude.main.ts';
-import { PickedEffort } from '../pickedEffort.main.ts';
+import type { ModelOptionsAnswer } from '../../../lib/bridge.ts';
+import type { ClaudeCli } from '../../../lib/claude-cli/claudeCli.main.ts';
+import type { ClaudeClient } from '../../../lib/claude-client/claudeClient.main.ts';
+import { OneOffClaude } from '../../../lib/oneOffClaude.main.ts';
+import { PickedEffort } from './pickedEffort.main.ts';
 import { ModelReplies } from './modelReplies.main.ts';
 
 export class ModelSettings {

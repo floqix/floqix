@@ -36,7 +36,7 @@ import type { StreamMessage } from '../../../../../../lib/claude-client/interfac
 import type { ToolResultBlock } from '../../../../../../lib/claude-client/interfaces/ToolResultBlock.main.ts';
 import type { ToolUseResult } from '../../../../../../lib/claude-client/interfaces/ToolUseResult.main.ts';
 import { ContentBlocks } from '../../../contentBlocks.main.ts';
-import { CommandOutput } from '../commandOutput.main.ts';
+import { CommandOutput } from './commandOutput.main.ts';
 import { StepPayloads } from '../../stepPayloads.main.ts';
 import { SubagentTaskHandlers } from './subagent-task-handlers/subagentTaskHandlers.main.ts';
 import { SubagentTaskInput } from './subagent-task-handlers/subagentTaskInput.main.ts';

@@ -9,13 +9,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
-import { ChildProcessClaudeCli } from '../../../../lib/claude-cli/childProcessClaudeCli.main.ts';
-import { ClaudeClient } from '../../../../lib/claude-client/claudeClient.main.ts';
-import { RecordingClaudeCli } from '../../../../lib/claude-client/recordingClaudeCli.main.ts';
-import { TestClaudeProcess } from '../../../../lib/claude-client/testClaudeProcess.main.ts';
-import { TestEnvironment } from '../../../../lib/claude-client/testEnvironment.main.ts';
-import { ModelPicks } from '../modelPicks.main.ts';
-import { PickedEffort } from '../pickedEffort.main.ts';
+import { ChildProcessClaudeCli } from '../../../lib/claude-cli/childProcessClaudeCli.main.ts';
+import { ClaudeClient } from '../../../lib/claude-client/claudeClient.main.ts';
+import { RecordingClaudeCli } from '../../../lib/claude-client/recordingClaudeCli.main.ts';
+import { TestClaudeProcess } from '../../../lib/claude-client/testClaudeProcess.main.ts';
+import { TestEnvironment } from '../../../lib/claude-client/testEnvironment.main.ts';
+import { ModelPicks } from './modelPicks.main.ts';
+import { PickedEffort } from './pickedEffort.main.ts';
 import { ModelSettings } from './modelSettings.main.ts';
 
 // A claude that works with Opus 5.5 at Max. It switches to another effort level when it's asked

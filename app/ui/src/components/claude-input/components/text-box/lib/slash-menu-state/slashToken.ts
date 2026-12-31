@@ -1,4 +1,4 @@
-import type { TypedCommand } from './interfaces/TypedCommand.ts';
+import type { TypedCommand } from '../interfaces/TypedCommand.ts';
 
 // The slash command being typed at the cursor in the text box, for its menu (see
 // SlashMenu): a slash at the start of the message or after a space or a line break, then

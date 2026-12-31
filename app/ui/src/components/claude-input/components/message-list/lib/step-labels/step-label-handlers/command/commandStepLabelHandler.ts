@@ -1,5 +1,5 @@
 // Names a command by what Claude says it's for, which says more than the program it runs.
-import { FilePaths } from '../../../filePaths.ts';
+import { FilePaths } from '../../../../../../lib/filePaths.ts';
 import { StepLabel } from '../stepLabel.ts';
 import { StepLabelHandler } from '../stepLabelHandler.ts';
 import type { StepLabelInput } from '../stepLabelInput.ts';

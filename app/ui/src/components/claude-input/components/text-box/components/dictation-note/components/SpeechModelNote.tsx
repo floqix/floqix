@@ -4,7 +4,7 @@ import { IconButton } from '@/components/common/IconButton';
 import { MeterBar } from '@/components/common/MeterBar';
 import { MeterSizes } from '@/components/common/lib/meter-size/meterSizes';
 import { MeterTones } from '@/components/common/lib/meter-tone/meterTones';
-import { SpeechModel } from '../../../lib/speechModel';
+import { SpeechModel } from '../lib/speechModel';
 
 // The line over the text while the speech model, which transcribes what you say, isn't
 // there yet: what it's for and how big it is, before anything downloads, then how much of

@@ -7,7 +7,7 @@
 
 import { memo } from 'react';
 import { Edit, FilePlus, Spinner } from '@mynaui/icons-react';
-import { FilePaths } from '@/components/claude-input/components/message-list/lib/filePaths';
+import { FilePaths } from '@/components/claude-input/lib/filePaths';
 import { StepLabels } from '@/components/claude-input/components/message-list/lib/step-labels/stepLabels';
 import { Diff } from '@/components/claude-input/components/Diff';
 import type { ToolStep } from '@/lib/bridge';

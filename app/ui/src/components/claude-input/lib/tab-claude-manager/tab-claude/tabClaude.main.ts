@@ -140,7 +140,7 @@ import { ChatRuns } from '../../chat-runs/chatRuns.main.ts';
 import type { ClaudeRun } from '../../chat-runs/claudeRun.main.ts';
 import { ClaudeProblems } from './claude-problems/claudeProblems.main.ts';
 import { CommandOutputReader } from './commandOutputReader.main.ts';
-import { ModelSettings } from '../../model-settings/modelSettings.main.ts';
+import { ModelSettings } from '../../modelSettings.main.ts';
 import { HostClaudeRecorder } from './hostClaudeRecorder.main.ts';
 import { HostHealthSignals } from './hostHealthSignals.main.ts';
 import { SessionPermissions } from '../session-permissions/sessionPermissions.main.ts';

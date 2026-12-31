@@ -1,6 +1,6 @@
 // Its imports come by their path rather than through @/, and with their extension, so the
 // test beside this file, which Node runs, can load it.
-import type { CommitPage } from '../../../../../../../lib/bridge.ts';
+import type { CommitPage } from '../../../../../../../../lib/bridge.ts';
 import { CommitPageProblems } from './commit-page-problems/commitPageProblems.ts';
 
 // Why a commit's page can't be opened, in the few words that go with what would open it,

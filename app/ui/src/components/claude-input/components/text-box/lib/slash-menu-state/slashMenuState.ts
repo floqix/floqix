@@ -3,7 +3,7 @@ import type { SlashCommand } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import { SlashMatches } from '@/lib/slashMatches';
 import { SlashToken } from './slashToken';
-import type { SlashMenuView } from './interfaces/SlashMenuView';
+import type { SlashMenuView } from '../interfaces/SlashMenuView';
 
 // What the text box's menu of slash commands keeps between key presses (see SlashMenu):
 // where the cursor is and whether the box has the focus, as the menu opens only on a

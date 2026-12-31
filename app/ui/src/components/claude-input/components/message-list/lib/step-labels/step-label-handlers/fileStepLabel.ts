@@ -1,6 +1,6 @@
 // The name of a tool call that acted on a file or a folder (path), which it shows by its last
 // part, with the whole path when that's not all of it.
-import { FilePaths } from '../../filePaths.ts';
+import { FilePaths } from '../../../../../lib/filePaths.ts';
 import type { StepIcon } from './step-icon/stepIcon.ts';
 import { StepLabel } from './stepLabel.ts';
 

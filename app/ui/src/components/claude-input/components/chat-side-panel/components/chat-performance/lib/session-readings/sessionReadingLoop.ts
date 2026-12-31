@@ -1,6 +1,6 @@
-import { MeasuredReading } from '../measuredReading';
-import type { SessionReading } from '../sessionReading';
-import { UnmeasuredReading } from '../unmeasuredReading';
+import { MeasuredReading } from './session-reading/measuredReading';
+import type { SessionReading } from './session-reading/sessionReading';
+import { UnmeasuredReading } from './session-reading/unmeasuredReading';
 
 // Reads a session's usage from the main process now and INTERVAL_MS after each reading,
 // handing each to onReading, until it's stopped, after which a reading under way is

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { app } from 'electron';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { Attachments } from '../../lib/attachments/attachments.main.ts';
-import { ModelSettings } from '../../lib/model-settings/modelSettings.main.ts';
+import { ModelSettings } from '../../lib/modelSettings.main.ts';
 import { ModelPicks } from '../../lib/modelPicks.main.ts';
 import { ClaudeStarter } from '../../lib/tab-claude-manager/claude-starter/claudeStarter.main.ts';
 import { TabClaudeManager } from '../../lib/tab-claude-manager/tabClaudeManager.main.ts';

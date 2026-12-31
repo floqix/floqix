@@ -2,7 +2,7 @@
 // them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { CommitPage } from '../../../../../../../lib/bridge.ts';
+import type { CommitPage } from '../../../../../../../../lib/bridge.ts';
 import { CommitPageNote } from './commitPageNote.ts';
 
 test('a commit with a page has no note, and one without says why', () => {

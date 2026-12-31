@@ -43,7 +43,7 @@ import { RecentSend } from './lib/recentSend';
 import { RowFit } from './lib/rowFit';
 import { SendKeys } from './lib/sendKeys';
 import { SlashCommandList } from './lib/slashCommandList';
-import { SlashMenuState } from './lib/slashMenuState';
+import { SlashMenuState } from './lib/slash-menu-state/slashMenuState';
 import { TextBoxContents } from './lib/textBoxContents';
 import { DictatedWords } from './lib/dictated-words/dictatedWords';
 

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
-import { MeasuringReading } from '../measuringReading';
-import type { SessionReading } from '../sessionReading';
+import { MeasuringReading } from './session-reading/measuringReading';
+import type { SessionReading } from './session-reading/sessionReading';
 import { SessionReadingLoop } from './sessionReadingLoop';
 
 // What the Performance tab shows of a session, read from the main process while the tab

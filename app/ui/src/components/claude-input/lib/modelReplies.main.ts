@@ -3,12 +3,12 @@
 // to its get_settings and initialize requests (see ModelSettings in
 // modelSettings.main.ts, and TabClaude in tabClaude.main.ts), and what its messages say of
 // the model that wrote them.
-import type { ClaudeSettings, ModelChoice, ModelPick } from '../../../../lib/bridge.ts';
-import { ModelName } from '../modelName.main.ts';
-import type { InitializeReply } from '../../../../lib/claude-client/interfaces/InitializeReply.main.ts';
-import type { SettingsReply } from '../../../../lib/claude-client/interfaces/SettingsReply.main.ts';
-import type { StreamMessage } from '../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
-import type { JsonObject } from '../../../../lib/interfaces/JsonObject.ts';
+import type { ClaudeSettings, ModelChoice, ModelPick } from '../../../lib/bridge.ts';
+import { ModelName } from './modelName.main.ts';
+import type { InitializeReply } from '../../../lib/claude-client/interfaces/InitializeReply.main.ts';
+import type { SettingsReply } from '../../../lib/claude-client/interfaces/SettingsReply.main.ts';
+import type { StreamMessage } from '../../../lib/claude-client/interfaces/StreamMessage.main.ts';
+import type { JsonObject } from '../../../lib/interfaces/JsonObject.ts';
 
 export class ModelReplies {
   // The environment variable that names the model, which outranks the one that Claude Code's
