@@ -1,7 +1,7 @@
 import { Tabs } from 'radix-ui';
 import { TabStyles } from '@/components/common/lib/tabStyles';
 import { CustomizationTabs } from '@/components/skills-page/lib/customization-tab/customizationTabs';
-import type { McpAttention } from '@/components/skills-page/lib/mcp-attention/mcpAttention';
+import type { McpAttention } from '@/lib/mcp-server-lists/mcp-attention/mcpAttention';
 
 // The Skills page's three tabs, across the top of its list, as the user picked from a
 // design review: Skills; MCP servers, with an indicator after its name while a server of

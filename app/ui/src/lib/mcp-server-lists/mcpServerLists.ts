@@ -11,13 +11,13 @@ import { SignInAttention } from './mcp-attention/signInAttention';
 // removed and the system ones are none until they're read.
 type Lists = { yours?: McpServer[]; problem?: string; checking: boolean; removed: McpServer[]; system: McpServer[] };
 
-// The Skills page's MCP servers: yours, which claude says it has, each connected, failed
-// or waiting for you to sign in, asked as the page opens and whenever you ask again (see
-// SkillsPage.main.ts), which takes a few seconds, as claude connects to each; those
-// removed, which your Claude Code settings now block, read as the page opens and as one is
-// removed; and the system MCP servers, which come with the app. It removes a server of
-// yours, and puts a removed one back. One McpServerLists keeps them for the page, made
-// for it by useMcpServerLists.
+// The MCP servers that the Skills page and a project's page show: yours, which claude says it
+// has, each connected, failed or waiting for you to sign in, asked as the page opens and
+// whenever you ask again (see SkillsPage.main.ts), which takes a few seconds, as claude
+// connects to each; those removed, which your Claude Code settings now block, read as the page
+// opens and as one is removed; and the system MCP servers, which come with the app. It removes
+// a server of yours, and puts a removed one back. One McpServerLists keeps them for the page,
+// made for it by useMcpServerLists.
 export class McpServerLists {
   private lists: Lists = { checking: true, removed: [], system: [] };
   private readonly changes = new ChangeNotifier();

@@ -23,7 +23,7 @@ import { CopiedIds } from './lib/copiedIds';
 import { CustomizationCopies } from './lib/customizationCopies';
 import { CustomizationTabs } from './lib/customization-tab/customizationTabs';
 import { ListFocus } from './lib/listFocus';
-import { McpServerLists } from './lib/mcpServerLists';
+import { McpServerLists } from '../../lib/mcp-server-lists/mcpServerLists';
 import { PluginLists } from './lib/pluginLists';
 import { ProjectCopies } from '../../lib/project-copies/projectCopies';
 import { SkillLists } from '../../lib/skillLists';

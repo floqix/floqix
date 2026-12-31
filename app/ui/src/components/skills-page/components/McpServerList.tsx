@@ -3,7 +3,7 @@ import type { McpServer } from '@/lib/bridge';
 import { McpServerFold } from '@/components/skills-page/components/McpServerFold';
 import { McpServerRow } from '@/components/skills-page/components/McpServerRow';
 import type { CustomizationCopies } from '@/components/skills-page/lib/customizationCopies';
-import { McpServerLists } from '@/components/skills-page/lib/mcpServerLists';
+import { McpServerLists } from '@/lib/mcp-server-lists/mcpServerLists';
 import { McpServerWords } from '@/components/skills-page/lib/mcp-server-words/mcpServerWords';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 
