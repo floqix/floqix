@@ -143,7 +143,7 @@ import { TaskOrder } from './taskOrder';
 import type { TaskEvent } from './task-progress/taskEvent';
 import { TaskProgress } from './task-progress/taskProgress';
 import { TaskPrompt } from './taskPrompt';
-import { TaskStarts } from './taskStarts';
+import { TasksToStart } from './tasksToStart';
 import { TaskTabs } from './taskTabs';
 
 export class Sessions {
@@ -451,12 +451,12 @@ export class Sessions {
 
   // What you type or pick for the tasks with the IDs ids, in their rows, in the bar for
   // the rows selected, or on a task's page, which changes each of them alike. Those that
-  // Claude starts on then (see TaskStarts) have a tab each, for Claude to pick them up in
+  // Claude starts on then (see TasksToStart) have a tab each, for Claude to pick them up in
   // it.
   readonly changeTasks = (ids: number[], changes: Partial<TaskContents>) => {
     const before = this.now.tasks;
     const tasks = before.map((task) => (ids.includes(task.id) ? { ...task, ...changes } : task));
-    const started = TaskStarts.of(before, tasks, ids, changes);
+    const started = TasksToStart.of(before, tasks, ids, changes);
     this.change({ tasks: DeletedSessions.unmarked(tasks, started), tabs: TaskTabs.withStarted(this.now.tabs, started, this.items) });
   };
 

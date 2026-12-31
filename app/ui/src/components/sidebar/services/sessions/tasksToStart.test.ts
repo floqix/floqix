@@ -1,10 +1,9 @@
-// Tests for which tasks a change to them has Claude start on (taskStarts.ts). npm test
-// runs them.
+// Tests for the tasks that a change has Claude start on (tasksToStart.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Task } from '../../../../lib/bridge.ts';
 import { TaskStatuses } from '../../../../lib/task-status/taskStatuses.ts';
-import { TaskStarts } from './taskStarts.ts';
+import { TasksToStart } from './tasksToStart.ts';
 
 // A task at each status, in the order the status menu has them, all in one project.
 const TASKS = TaskStatuses.ALL.map(({ text }, index): Task => ({ id: index + 1, name: text, description: '', projectId: 1, status: text, priority: 'none', createdAt: 0 }));
@@ -16,7 +15,7 @@ const WITHOUT_SESSIONS = TASKS.map((task): Task => ({ ...task, sessionDeleted: t
 // before alike.
 function startedFrom(changes: Partial<Task>, before = TASKS) {
   const after = before.map((task): Task => ({ ...task, ...changes }));
-  return TaskStarts.of(before, after, before.map((task) => task.id), changes).map((task) => task.name);
+  return TasksToStart.of(before, after, before.map((task) => task.id), changes).map((task) => task.name);
 }
 
 test('setting tasks to To do has Claude start on each, but for the one that was there already', () => {
@@ -80,7 +79,7 @@ test('picking To do for one task leaves another there whose session was deleted'
   const before = [toDo, { ...toDo, id: 20 }];
 
   // When
-  const started = TaskStarts.of(before, before, [20], { status: 'todo' });
+  const started = TasksToStart.of(before, before, [20], { status: 'todo' });
 
   // Then
   assert.deepEqual(started.map((task) => task.id), [20]);

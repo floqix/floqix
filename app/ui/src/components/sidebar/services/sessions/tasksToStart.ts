@@ -1,8 +1,8 @@
 import type { Task } from '../../../../lib/bridge.ts';
 
-// Which tasks a change to them has Claude start on (see changeTasks in sessions.ts). Its
-// tests run it in Node, which finds our files by their paths, with .ts.
-export class TaskStarts {
+// The tasks that Claude starts on once some have been changed (see changeTasks in sessions.ts).
+// Its tests run it in Node, which finds our files by their paths, with .ts.
+export class TasksToStart {
   // The tasks Claude starts on, of those with the IDs ids, which a change (changes) leaves
   // as they are in after, from how they were before it (before), in the same order: each
   // that it set to To do, and each at To do already that it put in another project, where
