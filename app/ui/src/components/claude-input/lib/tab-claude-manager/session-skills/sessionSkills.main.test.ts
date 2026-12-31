@@ -367,7 +367,7 @@ async function chatClaude(t: TestContext) {
   fs.mkdirSync(work);
   SessionSkills.sync(chat, [one]);
 
-  const args = ['--add-dir', attachments, SessionSkills.prepare(chat), ...SessionSettings.args({ skillsFolder: chat }, false)];
+  const args = ['--add-dir', attachments, SessionSkills.prepare(chat), '--settings', JSON.stringify(SessionSettings.atStart({ skillsFolder: chat }, false))];
   const claude = new TestClaudeProcess(args, work);
   t.after(async () => {
     await claude.stop();

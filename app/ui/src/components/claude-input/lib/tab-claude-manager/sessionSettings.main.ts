@@ -5,19 +5,20 @@
 // SessionCustomizations). On a host, it's only the latter, as claude there has no skills installed
 // in its session, which are on the local machine.
 //
-// claude takes them all in one --settings as it starts. While it runs, it's given them again as the
-// skills installed in its session change. What it's given then goes on top of what it started with,
-// key by key, but for the folders to read, which are those it started with and those it was last
-// given.
+// claude takes them as it starts, in one --settings with whatever else the app sets for it (see
+// SettingsFlag). While it runs, it's given them again as the skills installed in its session change.
+// What it's given then goes on top of what it started with, key by key, but for the folders to read,
+// which are those it started with and those it was last given.
 import type { SessionAdditions } from './SessionAdditions.main.ts';
 import { SessionSkills } from './session-skills/sessionSkills.main.ts';
 
 export class SessionSettings {
-  // claude's arguments that start it with them, on a host (onHost) or on the local machine, or none
+  // Those that claude starts with, on a host (onHost) or on the local machine, with nothing in them
   // when there's nothing to set.
-  static args(additions: SessionAdditions, onHost: boolean) {
-    const settings = onHost ? { ...additions.customizations?.settings() } : SessionSettings.atStart(additions);
-    return Object.keys(settings).length > 0 ? ['--settings', JSON.stringify(settings)] : [];
+  static atStart({ skillsFolder, customizations }: SessionAdditions, onHost: boolean): object {
+    if (onHost) return { ...customizations?.settings() };
+    const folders = SessionSkills.linked(skillsFolder);
+    return { ...(folders.length > 0 && SessionSkills.settings(folders)), ...customizations?.settings(SessionSkills.installed(skillsFolder)) };
   }
 
   // The settings for a claude that runs on the local machine, with the skills that are installed in
@@ -26,11 +27,5 @@ export class SessionSettings {
   static whileRunning({ skillsFolder, customizations }: SessionAdditions): object {
     const folders = SessionSkills.linked(skillsFolder);
     return { ...SessionSkills.settings(folders), ...customizations?.settings(SessionSkills.installed(skillsFolder)) };
-  }
-
-  // Those a claude on the local machine starts with.
-  private static atStart({ skillsFolder, customizations }: SessionAdditions): object {
-    const folders = SessionSkills.linked(skillsFolder);
-    return { ...(folders.length > 0 && SessionSkills.settings(folders)), ...customizations?.settings(SessionSkills.installed(skillsFolder)) };
   }
 }

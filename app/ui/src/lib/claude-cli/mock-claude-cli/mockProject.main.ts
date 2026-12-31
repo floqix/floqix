@@ -46,8 +46,8 @@ export class MockProject {
     const settings = this.settings();
     if (typeof settings !== 'object' || settings === null) return {};
     // A settings file holds them by these names, when it says anything of them.
-    const { model, effortLevel, env } = settings as { model?: string; effortLevel?: string; env?: { CLAUDE_CODE_EFFORT_LEVEL?: string } };
-    return { model, effortLevel, pinnedEffort: env?.CLAUDE_CODE_EFFORT_LEVEL };
+    const { model, effortLevel, env, lockedEffortLevel } = settings as { model?: string; effortLevel?: string; env?: { CLAUDE_CODE_EFFORT_LEVEL?: string }; lockedEffortLevel?: string };
+    return { model, effortLevel, effortVariable: env?.CLAUDE_CODE_EFFORT_LEVEL, lockedEffortLevel };
   }
 
   // Its MCP servers, each as claude reports it before it has connected to it.

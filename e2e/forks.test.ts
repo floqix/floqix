@@ -33,6 +33,9 @@ function sessionRow(title: string) {
   return { selector: '[data-tab-row]', pattern: new RegExp(`^${title}( |$)`) };
 }
 
+// The effort picker in the text box's row of tools.
+const EFFORT_PICKER = { selector: 'button', pattern: /^Effort: / };
+
 // The buttons under the last reply.
 const FORK = { pattern: /^Fork this session/, nth: -1 };
 const ROLL_BACK = { name: 'Roll back to here', nth: -1 };
@@ -115,6 +118,21 @@ test("a fork's first message carries on the conversation from where it was forke
 
   // Then
   Screenshots.check({ 'forks-carried-on': await app.screenshot() });
+});
+
+test("a fork goes on at the effort level picked in the session it's forked from", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await answered(t);
+  await app.click(EFFORT_PICKER);
+  await app.click({ selector: '[role="menuitemradio"]', pattern: /^High/ });
+  await app.find({ name: 'Effort: High' });
+
+  // When
+  await app.click(FORK);
+  await app.find(sessionRow('Fork of Water the beds'));
+
+  // Then
+  Screenshots.check({ 'forks-effort': await app.screenshot() });
 });
 
 test("deleting a fork asks first, saying its worktree goes too", { timeout: TIMEOUT }, async (t) => {

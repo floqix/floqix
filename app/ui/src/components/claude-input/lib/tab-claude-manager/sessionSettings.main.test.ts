@@ -49,20 +49,15 @@ function chatFolder(root: string, folders: string[]) {
   return SessionSkills.prepare(chat);
 }
 
-// What claude's arguments (args) set.
-function settingsIn(args: string[]) {
-  return args.map((arg) => (arg === '--settings' ? arg : JSON.parse(arg)));
-}
-
 test('claude is given no settings with no skills installed in its session, and nothing off', (t) => {
   // Given
   const additions = { skillsFolder: chatFolder(tempFolder(t), []) };
 
   // When
-  const args = [false, true].map((onHost) => SessionSettings.args(additions, onHost));
+  const settings = [false, true].map((onHost) => SessionSettings.atStart(additions, onHost));
 
   // Then
-  assert.deepEqual(args, [[], []]);
+  assert.deepEqual(settings, [{}, {}]);
 });
 
 test('claude is given the folders of the skills installed in its session to read as it starts', (t) => {
@@ -71,10 +66,10 @@ test('claude is given the folders of the skills installed in its session to read
   const [docx, pdf] = ['docx', 'pdf'].map((name) => makeSkill(path.join(root, name)));
 
   // When
-  const args = SessionSettings.args({ skillsFolder: chatFolder(root, [pdf, docx]) }, false);
+  const settings = SessionSettings.atStart({ skillsFolder: chatFolder(root, [pdf, docx]) }, false);
 
   // Then
-  assert.deepEqual(settingsIn(args), ['--settings', { permissions: { additionalDirectories: [docx, pdf] } }]);
+  assert.deepEqual(settings, { permissions: { additionalDirectories: [docx, pdf] } });
 });
 
 test("what turns off what's off in the project goes in the same settings", (t) => {
@@ -85,11 +80,11 @@ test("what turns off what's off in the project goes in the same settings", (t) =
   const customizations = new LocalSessionCustomizations({ switches, skillFolders: [pdf], load: async () => NOTHING }, root, new MockClaudeMcp());
 
   // When
-  const args = SessionSettings.args({ skillsFolder: chatFolder(root, [pdf]), customizations }, false);
+  const settings = SessionSettings.atStart({ skillsFolder: chatFolder(root, [pdf]), customizations }, false);
 
   // Then
-  const settings = { permissions: { additionalDirectories: [pdf] }, skillOverrides: { '7:pdf': 'off' }, enabledPlugins: { 'review@acme': false } };
-  assert.deepEqual(settingsIn(args), ['--settings', settings]);
+  const expected = { permissions: { additionalDirectories: [pdf] }, skillOverrides: { '7:pdf': 'off' }, enabledPlugins: { 'review@acme': false } };
+  assert.deepEqual(settings, expected);
 });
 
 test("claude on a host is only given what turns off what's off in the project", (t) => {
@@ -99,10 +94,10 @@ test("claude on a host is only given what turns off what's off in the project", 
   const customizations = new HostSessionCustomizations({ switches: new ProjectSwitches(['plugins/review@acme']), skillFolders: [pdf], load: async () => NOTHING });
 
   // When
-  const args = SessionSettings.args({ skillsFolder: chatFolder(root, [pdf]), customizations }, true);
+  const settings = SessionSettings.atStart({ skillsFolder: chatFolder(root, [pdf]), customizations }, true);
 
   // Then
-  assert.deepEqual(settingsIn(args), ['--settings', { enabledPlugins: { 'review@acme': false } }]);
+  assert.deepEqual(settings, { enabledPlugins: { 'review@acme': false } });
 });
 
 test('a claude that runs may no longer read the folders of skills that have been uninstalled', (t) => {
@@ -150,7 +145,8 @@ class SkillSession {
     const customizations = new LocalSessionCustomizations({ switches, skillFolders: [folder], load }, this.project, new MockClaudeMcp());
     const skillsFolder = chatFolder(this.root, installed);
     const copies = new FloqixFolder(this.project).argsToLoad(await customizations.copies(), path.join(this.root, 'servers.mcp'), process.env);
-    this.claude = new TestClaudeProcess([...copies, '--add-dir', skillsFolder, ...SessionSettings.args({ skillsFolder, customizations }, false)], this.project);
+    const settings = JSON.stringify(SessionSettings.atStart({ skillsFolder, customizations }, false));
+    this.claude = new TestClaudeProcess([...copies, '--add-dir', skillsFolder, '--settings', settings], this.project);
     const commands = (await this.claude.client.initializationResult())?.commands;
     // claude's own list, which the tests only read.
     return ((commands ?? []) as { name: string }[]).map(({ name }) => name).filter((name) => name.includes(SKILL));

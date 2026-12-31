@@ -14,7 +14,7 @@ import { SettingsPage } from '@/components/settings-page/SettingsPage';
 import { SkillsPage } from '@/components/skills-page/SkillsPage';
 import { TaskPage } from '@/components/task-page/TaskPage';
 import { TasksPage } from '@/components/tasks-page/TasksPage';
-import type { Chat, Host, HostAddress, PermissionRequest, Project, ProjectFolderSettings, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
+import type { Chat, Host, HostAddress, MessagePicks, PermissionRequest, Project, ProjectFolderSettings, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
 import type { CentreHomeStyle } from '@/lib/interfaces/CentreHomeStyle';
 import type { OpenProjectPage } from '@/lib/interfaces/OpenProjectPage';
 import type { TaskContents } from '@/lib/interfaces/TaskContents';
@@ -139,7 +139,7 @@ interface CentrePanelProps {
   onTabDone: (id: number, failed: boolean) => void;
   onTabPermission: (id: number, request: PermissionRequest) => void;
   onTabAskingChange: (id: number, asking: boolean) => void;
-  onForkTab: (id: number, chat: Chat) => Promise<ForkResult>;
+  onForkTab: (id: number, chat: Chat, picks: MessagePicks) => Promise<ForkResult>;
   onOpenSkills: () => void;
   onOpenUsage: () => void;
   onOpenSettings: (tab: SettingsTab) => void;
@@ -260,7 +260,7 @@ export function CentrePanel({
                   onPermission={(request) => onTabPermission(tab.id, request)}
                   onAskingChange={(asking) => onTabAskingChange(tab.id, asking)}
                   onConversationChange={(chat) => sessionStore.saveChat(tab.id, chat)}
-                  onFork={(chat) => onForkTab(tab.id, chat)}
+                  onFork={(chat, picks) => onForkTab(tab.id, chat, picks)}
                   onOpenProjectSkills={project && (() => onOpenProject(project.id, ProjectPageTabs.SKILLS))}
                   onOpenSkills={onOpenSkills}
                   onOpenUsage={onOpenUsage}
