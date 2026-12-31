@@ -23,6 +23,9 @@ export class SessionStore {
   // And what needs to know the tabs, the projects and the hosts each time the page reads
   // or saves them, such as the connections to the hosts (see HostClients).
   private static readonly tabsListeners: ((tabs: unknown) => void)[] = [];
+  // And what goes by the sessions as the page has them now, which of them are at work among it,
+  // which isn't saved, such as what sets which may run (see MessageSending).
+  private static readonly pageTabsListeners: ((tabs: SavedTabs, atWork: number[]) => void)[] = [];
   // And what goes by the saved sessions only as the page opens with them, such as the images
   // of tasks deleted since (see TaskEditor.main.ts).
   private static readonly loadListeners: ((saved?: SavedTabs) => void)[] = [];
@@ -47,10 +50,15 @@ export class SessionStore {
       return { saved: { ...saved, chats } };
     });
     // The page's sessions as they are now, once it has taken in the changes of Claude's tools
-    // up to the one numbered lastTaken.
-    Bridge.handle('sessions:save-tabs', (_event, tabs, lastTaken) => {
+    // up to the one numbered lastTaken, and the IDs of the tabs at work (atWork). What goes by
+    // how they are now hears of it even when they can't be saved, such as when the disk is full.
+    Bridge.handle('sessions:save-tabs', (_event, tabs, lastTaken, atWork) => {
       const saved = SessionStore.pendingChanges.madeIn(tabs, lastTaken);
-      SessionStore.writeTabs(saved);
+      try {
+        SessionStore.writeTabs(saved);
+      } finally {
+        for (const listener of SessionStore.pageTabsListeners) listener(saved, atWork);
+      }
       for (const listener of SessionStore.tabsListeners) listener(saved);
     });
     Bridge.handle('sessions:save-chat', (_event, id, chat) => {
@@ -137,6 +145,12 @@ export class SessionStore {
   // listener checks what it takes from them.
   static onTabs(listener: (tabs: unknown) => void) {
     SessionStore.tabsListeners.push(listener);
+  }
+
+  // Calls listener with the tabs, the projects and the hosts as the page has them, and the IDs of
+  // the tabs whose sessions are at work, each time either changes.
+  static onPageTabs(listener: (tabs: SavedTabs, atWork: number[]) => void) {
+    SessionStore.pageTabsListeners.push(listener);
   }
 
   // Calls listener with the saved sessions each time the page reads them, as it opens, or

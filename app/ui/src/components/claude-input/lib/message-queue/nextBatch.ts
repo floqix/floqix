@@ -42,14 +42,13 @@ export class NextBatch {
   }
 
   // The one message they go as, in the permission mode they share, with the model and effort
-  // level they share (pick), and when you sent it, once it waits for the session's turn to run
-  // (sentAt).
+  // level they share (pick), and when you sent it, once it's in line to go (sentAt).
   asOne() {
     const { id, permissionMode, sentAt } = this.first;
     return { id, ...JoinedMessages.of([this.first, ...this.others]), permissionMode, pick: NextBatch.pickOf(this.first), sentAt };
   }
 
-  // Whether it waits for the session's turn to run already, as the one message it goes as.
+  // Whether it's in line to go already, as the one message it goes as.
   isInLine() {
     return this.first.sentAt !== undefined && this.others.length === 0;
   }

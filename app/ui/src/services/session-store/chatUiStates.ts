@@ -7,7 +7,7 @@ import { JsonStorage } from '../../lib/jsonStorage';
 
 export class ChatUiStates {
   // Each thing that a chat keeps, by its name in sessionStorage (see storageName).
-  private static readonly KEYS: (keyof ChatUiState)[] = ['queue', 'heldAnswers', 'latestChange', 'draft', 'sidePanel', 'sidePanelTab'];
+  private static readonly KEYS: (keyof ChatUiState)[] = ['queue', 'taskRun', 'heldAnswers', 'latestChange', 'draft', 'sidePanel', 'sidePanelTab'];
 
   // What the chats have kept while the page has been open, by the same names.
   private readonly keptNow = new Map<string, unknown>();
@@ -31,13 +31,16 @@ export class ChatUiStates {
     }
   }
 
+  // Forgets what the chat of the tab with the ID id has kept under key.
+  remove(id: number, key: keyof ChatUiState) {
+    const name = ChatUiStates.storageName(id, key);
+    this.keptNow.delete(name);
+    sessionStorage.removeItem(name);
+  }
+
   // Forgets all that the chat of the tab with the ID id has kept.
   delete(id: number) {
-    for (const key of ChatUiStates.KEYS) {
-      const name = ChatUiStates.storageName(id, key);
-      this.keptNow.delete(name);
-      sessionStorage.removeItem(name);
-    }
+    for (const key of ChatUiStates.KEYS) this.remove(id, key);
   }
 
   private static storageName(id: number, key: keyof ChatUiState) {

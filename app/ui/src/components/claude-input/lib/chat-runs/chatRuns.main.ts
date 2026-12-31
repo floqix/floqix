@@ -16,6 +16,14 @@ import { ClaudeRun } from './claudeRun.main.ts';
 export class ChatRuns {
   // The runs whose answers the page hasn't all saved yet, by their IDs.
   private static readonly runs = new Map<string, ClaudeRun>();
+  // What to call as what goes on in a chat's runs changes (see onChange).
+  private static readonly listeners: ((tabId: number) => void)[] = [];
+
+  // Calls listener with the ID of a chat's tab each time claude has started on a run there, or
+  // ended one, and each time what it waits on you for there changes (see atWork and asking).
+  static onChange(listener: (tabId: number) => void) {
+    ChatRuns.listeners.push(listener);
+  }
 
   // Starts a run for the chat in page, which claude has still to start on, with the ID runId,
   // which the page gave it as it asked, or the app gave a turn claude started by itself (see
@@ -76,6 +84,7 @@ export class ChatRuns {
   // conversation is rolled back.
   static forgetTab(tabId: number) {
     for (const run of ChatRuns.of(tabId)) ChatRuns.runs.delete(run.id);
+    ChatRuns.changed(tabId);
   }
 
   // Tells page each run of its chat as it is now, with its answers that the chat's
@@ -90,7 +99,14 @@ export class ChatRuns {
   }
 
   private static keep(run: ClaudeRun) {
+    const { tabId } = run.page;
     ChatRuns.runs.set(run.id, run);
+    run.onChange(() => ChatRuns.changed(tabId));
+    ChatRuns.changed(tabId);
     return run;
+  }
+
+  private static changed(tabId: number) {
+    for (const listener of ChatRuns.listeners) listener(tabId);
   }
 }

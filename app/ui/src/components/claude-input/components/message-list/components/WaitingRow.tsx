@@ -5,7 +5,7 @@ import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 
 // What shows under your message in place of "Thinking" (see ThinkingRow) while the session
 // waits its turn to run, as its project runs as many sessions as it may (see
-// ConcurrencyLimit): the hourglass its row in the sidebar has, where it is in line
+// ConcurrencyManager): the hourglass its row in the sidebar has, where it is in line
 // (position), "2nd in line", or "2nd in line with your answer" once you've answered what
 // Claude asked, and why it waits: "Website runs at most 2 concurrent sessions",
 // projectName being the project's name. After them, Start now runs the session at once
