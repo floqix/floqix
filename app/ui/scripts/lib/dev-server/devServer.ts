@@ -129,8 +129,10 @@ export class DevServer {
   // store (see appEventBus.main.ts), the protocol it speaks with a host server (see
   // hostServerConnection.main.ts), pairing with one (see pairingAttempt.main.ts), and on the
   // local machine, the worktrees of forks (see forks.main.ts), the files that Claude asks to
-  // write (see sessionFiles.main.ts) and the .floqix folder of each project (see
-  // projectFloqixFolder.main.ts): each file's path from the root.
+  // write (see sessionFiles.main.ts), the .floqix folder of each project (see
+  // projectFloqixFolder.main.ts), what a project has of its own for Claude (see
+  // localSessionCustomizations.main.ts), and folders with links in them (see
+  // sessionSkills.main.ts): each file's path from the root.
   private static hostCode(root: string) {
     const names = [
       'busEventStore',
@@ -142,9 +144,14 @@ export class DevServer {
       'sshKeys',
       'textFiles',
       'bus-events/busEvent',
+      'bus-events/retention/*',
       'event-bus/*',
       'floqix-folder/*',
+      'floqix-folder/skill-links/*',
+      'folder/*',
       'git/*',
+      'mcp-config/*',
+      'project-scope/*',
       'worktrees/*',
     ];
     const files = fs.globSync(`../host/src/{${names.join()}}.ts`, { cwd: root });
