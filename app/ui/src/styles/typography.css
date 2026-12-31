@@ -139,8 +139,8 @@
      row's end, how a server or a plugin is), SyncLabel.tsx (how the copies of one are, in
      your projects), McpServerPage.tsx (what a server runs, in font-mono), PluginPage.tsx (a
      plugin's ID, in font-mono, and when a change applies) and, in customization-page/,
-     CustomizationPage.tsx (what kept a change from being made, in red) and
-     components/projects-tab/components/CopyStatus.tsx (why a copy is as it is), and
+     CustomizationPage.tsx (what kept a change from being made, in red), and
+     src/components/CopyStatus.tsx (why a copy is as it is), and
      src/components/common/dialog/ConfirmDialog.tsx (what kept it from happening, in
      red), and in the New project dialog, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
@@ -334,9 +334,9 @@
      SkillOutline.tsx (the sections of its instructions), and in customization-page/,
      CustomizationPage.tsx (where what the page is about comes from, over its name,
      font-medium) and, in components/projects-tab/components/, CopiesTable.tsx (its column
-     headers), CopyStatus.tsx (how a copy is), ResyncButton.tsx (Resync, on its row,
-     font-medium) and SyncMeter.tsx (how many copies are in each state, with tabular-nums),
-     and in the New project dialog, in
+     headers) and SyncMeter.tsx (how many copies are in each state, with tabular-nums), and
+     src/components/CopyStatus.tsx (how a copy is) and src/components/ResyncButton.tsx
+     (Resync, on its row, font-medium), and in the New project dialog, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
      MachineList.tsx (Offline, at the end of a container's row, while the app can't
      reach it), and
