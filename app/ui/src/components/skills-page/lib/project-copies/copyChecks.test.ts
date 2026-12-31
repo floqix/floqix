@@ -65,6 +65,22 @@ test('what was last said of a copy stays until the next answer comes', async () 
   assert.deepEqual([before, checks.lastSaid(DEPLOY, 1)], [SYNCED, EDITED]);
 });
 
+test('nothing is known any more of a copy that the next answer says nothing of', async () => {
+  // Given
+  const { bridge, checks } = checksAndBridge();
+  bridge.has(1, SYNCED);
+  checks.follow([DEPLOY], [1]);
+  await taken();
+  bridge.has(1);
+
+  // When
+  bridge.tellCopied(1);
+  await taken();
+
+  // Then
+  assert.equal(checks.lastSaid(DEPLOY, 1), undefined);
+});
+
 test('it asks a project again once Floqix has copied there, and passes over one it does not follow', () => {
   // Given
   const { bridge, checks } = checksAndBridge();

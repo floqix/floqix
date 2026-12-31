@@ -1,10 +1,10 @@
 import { useRef } from 'react';
 import { AgeInWords } from '@/components/common/AgeInWords';
+import { CopyStatus } from '@/components/CopyStatus';
 import { HostName } from '@/components/HostName';
+import { ResyncButton } from '@/components/ResyncButton';
 import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
-import { CopyStatus } from './CopyStatus';
 import { ProjectHostIcon } from './ProjectHostIcon';
-import { ResyncButton } from './ResyncButton';
 
 // A project's row in the Projects tab's table (copy): its name, the host it's on, while the table
 // has a column for it (showsHost), how its copy is (CopyStatus), when it was last synced, and Resync
@@ -50,12 +50,12 @@ export function CopyRow({ copy, showsHost, onResync }: CopyRowProps) {
         </td>
       )}
       <td className="py-1.5 pl-1.5">
-        <CopyStatus copy={copy} />
+        <CopyStatus copy={copy} inTable />
       </td>
       <td className="overflow-hidden pl-1.5 @max-xl:invisible">
         <AgeInWords at={syncedAt} />
       </td>
-      <td className="pr-1 text-right">{state.needsResync && <ResyncButton copy={copy} onResync={handleResync} />}</td>
+      <td className="pr-1 text-right">{state.needsResync && <ResyncButton state={state} name={project.name} onResync={handleResync} />}</td>
     </tr>
   );
 }

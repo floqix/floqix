@@ -1,7 +1,7 @@
-import type { CustomizationsState } from '@/components/task-editor/lib/customizationsState';
-import { LoadingCustomizations } from '@/components/task-editor/lib/loadingCustomizations';
-import { ReadCustomizations } from '@/components/task-editor/lib/readCustomizations';
-import { UnreadableCustomizations } from '@/components/task-editor/lib/unreadableCustomizations';
+import type { CustomizationsState } from '@/lib/customization-store/customizationsState';
+import { LoadingCustomizations } from '@/lib/customization-store/loadingCustomizations';
+import { ReadCustomizations } from '@/lib/customization-store/readCustomizations';
+import { UnreadableCustomizations } from '@/lib/customization-store/unreadableCustomizations';
 import { SlashMatches } from '@/lib/slashMatches';
 import type { SkillCompletion } from './interfaces/SkillCompletion';
 

@@ -2,6 +2,7 @@
 // projects, hosts and sessions: which of them the search finds, and the order they're in. Its
 // tests run it in Node, which finds our files by their paths, with .ts.
 import type { Host, Project, Tab } from '../../../lib/bridge.ts';
+import { LocalMachine } from '../../../lib/localMachine.ts';
 import type { ProjectListing } from './ProjectListing.ts';
 import { LastActiveColumn } from './project-column/lastActiveColumn.ts';
 import type { ProjectColumn } from './project-column/projectColumn.ts';
@@ -46,7 +47,7 @@ export class ProjectListings {
   // Local machine counts as a host only while the table has a Host column that says it.
   static matching(listings: ProjectListing[], query: string) {
     const words = query.trim().toLowerCase();
-    const local = ProjectListings.onHosts(listings) ? 'Local machine' : '';
+    const local = ProjectListings.onHosts(listings) ? LocalMachine.NAME : '';
     return listings.filter(({ project, host }) => [project.name, project.path, host?.name ?? local].join('\n').toLowerCase().includes(words));
   }
 

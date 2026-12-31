@@ -1,9 +1,9 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { FileDrop } from '@/components/common/lib/fileDrop';
 import type { SlashCommand } from '@/lib/bridge';
-import type { CustomizationStore } from '../../lib/customizationStore';
+import type { CustomizationStore } from '@/lib/customization-store/customizationStore';
+import { ReadCustomizations } from '@/lib/customization-store/readCustomizations';
 import type { DescriptionCursor } from '../../lib/descriptionCursor';
-import { ReadCustomizations } from '../../lib/readCustomizations';
 import { SkillReferences } from '../../lib/skillReferences';
 import type { SkillReveal } from '../../lib/skillReveal';
 import { SkillCard } from './components/SkillCard';

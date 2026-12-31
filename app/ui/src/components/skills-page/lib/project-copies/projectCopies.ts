@@ -2,6 +2,7 @@
 // beside this file, which Node runs, can load it.
 import { useEffect, useRef } from 'react';
 import type { Host, Project } from '../../../../lib/bridge.ts';
+import { ProjectSwitches } from '../../../../lib/projectSwitches.ts';
 import type { CopyState } from '../copy-state/copyState.ts';
 import { CopyStates } from '../copy-state/copyStates.ts';
 import type { ProjectCopy } from '../ProjectCopy.ts';
@@ -9,11 +10,12 @@ import { CopyChecks } from './copyChecks.ts';
 import type { CopyBridge } from './interfaces/CopyBridge.ts';
 import type { CopyPlaces } from './interfaces/CopyPlaces.ts';
 
-// How the copy of each thing you've added is in each of your projects, for the Skills page, and
-// resyncing one: what the main process says of the copies (see CopyChecks), put together with the
-// projects and the hosts that the page has now. So a project's copy is there from the moment the
-// project is, Checking… until something is known of it, and one on a host is Offline as soon as the
-// app can't reach the host, and checked again once it can.
+// How the copy of each thing you've added is in each of your projects, for the Skills page, or in one
+// of them, for that project's own page, and resyncing one: what the main process says of the copies
+// (see CopyChecks), put together with the projects and the hosts that the page has now. So a
+// project's copy is there from the moment the project is, Checking… until something is known of it,
+// and one on a host is Offline as soon as the app can't reach the host, and checked again once it
+// can. What you've turned off in a project is Off there as soon as you have (see ProjectSwitches).
 export class ProjectCopies {
   // Asks again how every copy is, as you may have changed one, or what it's a copy of, outside
   // the app. It's the same function each time the page is drawn, so an effect can depend on it.
@@ -61,18 +63,19 @@ export class ProjectCopies {
 
   private copyIn(project: Project, id: string): ProjectCopy {
     const host = this.hostOf(project);
+    if (!new ProjectSwitches(project.customizationsOff).isOn(id)) return { project, host, state: CopyStates.OFF };
     const said = this.checks.lastSaid(id, project.id);
     return { project, host, state: this.stateOf(project, id, host), syncedAt: said?.syncedAt, problem: said?.problem };
   }
 
-  // How the copy of what has the ID id is in project, on host. The app can't tell once it can't
-  // reach the host, whatever was last said of the copy, and what it said while it couldn't is no
-  // longer so once it can.
+  // How the copy of what has the ID id, which is on in project, is there, on host. The app can't tell
+  // once it can't reach the host, whatever was last said of the copy. What it said while it couldn't
+  // is no longer so once it can, nor is what it said while this was off.
   private stateOf(project: Project, id: string, host?: Host): CopyState {
     const said = CopyStates.of(this.checks.lastSaid(id, project.id)?.state ?? CopyStates.CHECKING.text);
     if (host && this.places.statusOf(host.id) !== 'connected') return CopyStates.OFFLINE;
     if (this.checks.isSyncing(id, project.id)) return CopyStates.SYNCING;
-    return said === CopyStates.OFFLINE ? CopyStates.CHECKING : said;
+    return said === CopyStates.OFFLINE || said === CopyStates.OFF ? CopyStates.CHECKING : said;
   }
 
   private hostOf(project: Project) {

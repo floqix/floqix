@@ -32,13 +32,13 @@ test('what a resync would put right, or is putting right, is out of sync', () =>
 
 test('any other copy is in one group, but for one still being checked, which is in none', () => {
   // Given
-  const states = [CopyStates.SYNCED, CopyStates.OFFLINE, CopyStates.OUTDATED_HOST, CopyStates.NO_FOLDER, CopyStates.CHECKING];
+  const states = [CopyStates.SYNCED, CopyStates.OFFLINE, CopyStates.OUTDATED_HOST, CopyStates.NO_FOLDER, CopyStates.OFF, CopyStates.CHECKING];
 
   // When
   const labels = states.map(labelsOf);
 
   // Then
-  assert.deepEqual(labels, [['synced'], ['offline'], ["can't be checked"], ["can't be checked"], []]);
+  assert.deepEqual(labels, [['synced'], ['offline'], ["can't be checked"], ["can't be checked"], ['off'], []]);
 });
 
 test('the groups come in one order, each with how many are in it', () => {
@@ -51,6 +51,6 @@ test('the groups come in one order, each with how many are in it', () => {
   // Then
   assert.deepEqual(
     groups.map(({ filter, count }) => `${count} ${filter.label}`),
-    ['1 out of sync', '2 synced', '1 offline', "0 can't be checked"],
+    ['1 out of sync', '2 synced', '1 offline', "0 can't be checked", '0 off'],
   );
 });

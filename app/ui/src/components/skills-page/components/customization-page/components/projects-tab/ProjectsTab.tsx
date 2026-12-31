@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Folder } from '@mynaui/icons-react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { ToolbarSearch } from '@/components/common/ToolbarSearch';
-import { CopyStateIcon } from '@/components/skills-page/components/CopyStateIcon';
+import { CopyStateIcon } from '@/components/CopyStateIcon';
 import type { CopyFilter } from '@/components/skills-page/lib/copy-filter/copyFilter';
 import { CopyStates } from '@/components/skills-page/lib/copy-state/copyStates';
 import { CopyOrder } from '@/components/skills-page/lib/copyOrder';

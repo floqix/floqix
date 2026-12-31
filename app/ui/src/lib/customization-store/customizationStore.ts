@@ -6,14 +6,15 @@ import { LoadingCustomizations } from './loadingCustomizations';
 import { ReadCustomizations } from './readCustomizations';
 import { UnreadableCustomizations } from './unreadableCustomizations';
 
-// What Claude would have in a session that works on a task (see TaskCustomizations), for its
-// page: the skills its description can name, to complete and mark them by (see
-// DescriptionEditor), and what the project it's in gives Claude, to show under the project
-// (see ProjectField). It's read from claude as the page opens, through window.skills, in the
-// project's folder, on its host, or where the app started for No project, and read again
-// when you pick another project. What was read is kept for the app's run, so a page shows
-// what was read last at once, while it reads it again, and a read that fails leaves that in
-// place. Each page has one, made by useCustomizationStore.
+// What Claude would have in a new session in a project, or in none (see TaskCustomizations), for
+// two pages. A task's has the skills that its description can name, to complete and mark them by
+// (see DescriptionEditor), and what the project it's in gives Claude, to show under the project
+// (see ProjectField). A project's own names the project's own skills (see ProjectSkillsTab).
+// It's read from claude as the page opens, through window.skills, in the project's folder, on its
+// host, or where the app started for No project, and read again when you pick another project.
+// What was read is kept for the app's run, so a page shows what was read last at once, while it
+// reads it again, and a read that fails leaves that in place. Each page has one, made by
+// useCustomizationStore.
 export class CustomizationStore {
   // What was read last, for each project, by its ID, with its folder and host, which can change (see
   // key).
@@ -27,7 +28,7 @@ export class CustomizationStore {
   // The read under way, so the answer to one asked before a change is dropped.
   private reading?: object;
 
-  // The store of the page that calls it, for a task in project, or left out for No project, made
+  // The store of the page that calls it, for project, or left out for a task in No project, made
   // once for it, which draws the page again each time what Claude would have changes.
   static useCustomizationStore(project?: Project): CustomizationStore {
     const made = useRef<CustomizationStore>(null);

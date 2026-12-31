@@ -2,6 +2,7 @@ import { Box, Monitor, Servers } from '@mynaui/icons-react';
 import type { Host } from '@/lib/bridge';
 import { Availabilities } from '@/lib/availability/availabilities';
 import type { Availability } from '@/lib/availability/availability';
+import { LocalMachine } from '@/lib/localMachine';
 
 // The statuses of a host that its name comes with: those that keep Claude from working there.
 const PROBLEMS: Availability[] = [Availabilities.CONNECTING, Availabilities.UNHEALTHY, Availabilities.OFFLINE];
@@ -24,7 +25,7 @@ interface HostNameProps {
 export function HostName({ host, status }: HostNameProps) {
   const problem = status && PROBLEMS.includes(status) ? status : undefined;
   const Icon = !host ? Monitor : host.linux ? Servers : Box;
-  const name = host?.name ?? 'Local machine';
+  const name = host?.name ?? LocalMachine.NAME;
 
   return (
     <span className="@container block">

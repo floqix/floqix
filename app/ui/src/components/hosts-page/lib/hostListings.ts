@@ -27,7 +27,7 @@ export class HostListings {
     const localProjects = projects.filter((project) => project.hostId === undefined);
     const local: HostListing = {
       id: LocalMachine.ID,
-      name: 'Local machine',
+      name: LocalMachine.NAME,
       kind: LocalMachineKind.KIND,
       where: 'Where Floqix runs',
       status: statusOf(LocalMachine.ID),

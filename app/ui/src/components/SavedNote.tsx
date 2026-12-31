@@ -1,9 +1,8 @@
 import { Check } from '@mynaui/icons-react';
 
-// What a task's page says at its top right once it has kept a change (saved), as nothing
-// else on it does: it keeps what you type, with no button to press. Once there it stays
-// while the page is open, so it doesn't come and go as you type, and a screen reader says
-// it once.
+// What a page says once it has kept a change (saved), as nothing else on it does: a task's, at
+// its top right, which keeps what you type with no button to press, and a project's, beside the
+// Save of its settings (ProjectSettingsTab). A screen reader says it as it appears.
 //
 // Its look: "Saved" in 12px grey, 6px after a 14px green tick.
 interface SavedNoteProps {
