@@ -24,7 +24,7 @@ Add skills opens the system's folder picker, searches the folder picked and the 
 - The user picked Add skills' one row for each skill, however many copies the folder holds, from a design review, after a repository listed one skill 27 times.
 - On the local machine, the list doesn't change what Claude loads: Claude Code loads a personal skill or a project's from where its folder is, and any skill in the sessions it's installed in (see the + menu below).
 - The + menu under a chat's text box lists these skills, to install them in its session (see `src/components/claude-input/components/text-box/components/add-menu/CLAUDE.md`).
-- As the user asked, the app no longer syncs your skills to containers and hosts, which it did from 24 December 2026: a session there has the project's own skills, those on the host and the system skills, which the app sends as it starts claude there (see `plugin/CLAUDE.md` in the app's folder), and the + menu's Skills is disabled there. The copies in a project's `.floqix` there aren't that: claude doesn't load them (see "Copies in each project").
+- As the user asked, the app no longer syncs your skills to containers and hosts, which it did from 24 December 2026: a session there has the project's own skills, those on the host and the system skills, which the app sends as it starts claude there (see `plugin/CLAUDE.md` in the app's folder), and the + menu's Skills is disabled there. What it copied is still there, in `floqix_skill_sync` at the root of a project's folder, with the line it added to `.git/info/exclude`. The copies in a project's `.floqix` folder aren't that: claude doesn't load them (see "Copies in each project").
 
 ## MCP servers
 
