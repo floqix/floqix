@@ -24,7 +24,7 @@ const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
 // The project's Folder field in its settings, found by its example, as it holds an absolute
 // path, which differs from one run to the next.
-const FOLDER = { selector: '[role="dialog"] input', pattern: /my-project$/ };
+const FOLDER = { selector: 'main input', pattern: /my-project$/ };
 
 // A turn in which Claude runs the tests, which take a minute, and one that's over in twelve
 // seconds, so that another session is in line by then even where the app is slow, as on
@@ -144,9 +144,12 @@ test('Start now runs a waiting session at once, past the limit', { timeout: TIME
   Screenshots.check({ 'limit-started': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
 
-test("Change limit, where a session waits, opens the project's settings on the limit", { timeout: TIMEOUT }, async (t) => {
+test("Change limit, where a session waits, opens the project's settings on the limit, with Save in view", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await waiting(t);
+  // So low that the page has to scroll to Save, past the folder's path under the project's name, which
+  // a mask would have to cover.
+  await app.resize(800, 556);
 
   // When
   await app.click({ name: 'Change limit' });
@@ -165,6 +168,9 @@ test('raising the limit starts the session that waits', { timeout: TIMEOUT }, as
 
   // When
   await app.press('Enter');
+  await app.find({ name: 'Saved' });
+  // Back to the session's chat.
+  await app.press('Escape');
   await app.find({ pattern: /^Run the tests/ });
 
   // Then

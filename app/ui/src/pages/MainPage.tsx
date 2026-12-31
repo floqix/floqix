@@ -13,14 +13,14 @@ import { SettingsPageTabs } from '@/lib/settings-tabs/settingsPageTabs';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 
 // The app's main page, which only lays out its parts: the sidebar of tabs (Sidebar), and
-// beside it the centre panel (CentrePanel), which shows the chat of the tab you're in,
-// or a page the sidebar opened in its place, under the banner that says when a newer
-// version of the app is out (UpdateBanner) and the one that says when your plan's limit
-// is reached (UsageLimitBanner). The tabs, and what the panel shows, are kept by
-// Sessions, which says how they behave, and the page hands them to both, with each
-// chat's conversation as the app last closed with it (saved). The usage-limit indicator
-// and banner open Settings' Usage tab. React's Profiler times the sidebar for the
-// Performance page (see recordRender), as the panel times its chats and pages.
+// beside it the centre panel (CentrePanel), which shows the chat of the tab you're in, a
+// page the sidebar opened in its place, or a project's page, under the banner that says
+// when a newer version of the app is out (UpdateBanner) and the one that says when your
+// plan's limit is reached (UsageLimitBanner). The tabs, and what the panel shows, are kept
+// by Sessions, which says how they behave, and the page hands them to both, with each
+// chat's conversation as the app last closed with it (saved). The usage-limit indicator and
+// banner open Settings' Usage tab. React's Profiler times the sidebar for the Performance
+// page (see recordRender), as the panel times its chats and pages.
 interface MainPageProps {
   saved?: SavedSessions;
 }
@@ -54,7 +54,8 @@ export function MainPage({ saved }: MainPageProps) {
               onAddProject={sessions.addProject}
               onToggleProject={sessions.toggleProject}
               onRenameProject={sessions.renameProject}
-              onSaveProjectSettings={sessions.saveProjectSettings}
+              openProjectId={sessions.openProjectId}
+              onOpenProjectSettings={sessions.openProject}
               onDeleteProject={sessions.deleteProject}
               onAddHost={sessions.addHost}
               onRemoveHost={sessions.removeHost}
@@ -67,6 +68,14 @@ export function MainPage({ saved }: MainPageProps) {
           tabs={sessions.tabs}
           openTabId={sessions.openTabId}
           page={sessions.page}
+          pageUnder={sessions.pageUnder}
+          projectPages={sessions.projectPages}
+          backFrom={sessions.backFrom}
+          onOpenProject={sessions.openProject}
+          onShowProjectTab={sessions.showProjectTab}
+          onCloseProject={sessions.closeProject}
+          onStartSessionIn={sessions.startSessionIn}
+          onTurnCustomization={sessions.turnCustomization}
           settingsTab={sessions.settingsTab}
           tasks={sessions.tasks}
           openTask={sessions.openTask}

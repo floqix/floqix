@@ -11,7 +11,7 @@ export class CopyToFloqixFolderRequestHandler extends RequestHandler {
   }
 
   handle(given: RequestInput) {
-    const input = new CopyToFloqixFolderRequestInput(given);
-    return new CopyToFloqixFolderRequestOutput(new FloqixFolder(input.folder).write(input.copies).then(() => ({})));
+    const { folder, app, copies } = new CopyToFloqixFolderRequestInput(given);
+    return new CopyToFloqixFolderRequestOutput(new FloqixFolder(folder, app).write(copies).then(() => ({})));
   }
 }

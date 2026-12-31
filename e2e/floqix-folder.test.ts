@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
+import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { ProjectCopies } from './lib/projectCopies.ts';
 
@@ -30,6 +31,17 @@ function addProjects(folders: AppFolders, names: string[]) {
   folders.sessions({ tabs: [{ id: 1, title: 'Session 1' }], selectedId: 1, nextId: 2, projects, nextProjectId: names.length + 1 });
 }
 
+// Creates a project named name in folder, on the local machine, through app's New project.
+async function createProject(app: App, name: string, folder: string) {
+  await app.click({ name: 'New project' });
+  await app.click({ name: 'Local machine' });
+  await app.click({ name: 'My project' });
+  await app.type(name);
+  await app.press('Tab');
+  await app.type(folder);
+  await app.click({ selector: 'button', name: 'Create project' });
+}
+
 test('a project gets a .floqix folder that says not to modify it, with a copy of each skill in your list and a record of them', { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = AppFolders.make(t);
@@ -48,7 +60,7 @@ test('a project gets a .floqix folder that says not to modify it, with a copy of
     'skills/compost/SKILL.md': skillFile('compost'),
     'skills/seeds/SKILL.md': skillFile('seeds'),
   };
-  assert.deepEqual({ ...files, 'copies.json': Object.keys(JSON.parse(files['copies.json'])) }, expected);
+  assert.deepEqual({ ...files, 'copies.json': ProjectCopies.idsIn(files) }, expected);
 });
 
 test('a skill you add on the Skills page is copied to each of your projects, with its supporting files', { timeout: TIMEOUT }, async (t) => {
@@ -94,17 +106,51 @@ test('a new project gets its .floqix folder, with the skills in your list, as yo
   const folders = AppFolders.make(t);
   listSkills(folders, ['compost']);
   const app = await folders.startApp();
-  await app.click({ name: 'New project' });
-  await app.click({ name: 'Local machine' });
-  await app.click({ name: 'My project' });
-  await app.type('Garden');
-  await app.press('Tab');
-  await app.type(folders.folder('garden'));
 
   // When
-  await app.click({ selector: 'button', name: 'Create project' });
+  await createProject(app, 'Garden', folders.folder('garden'));
   const files = await new ProjectCopies(folders, 'garden').made('skills/compost');
 
   // Then
   assert.deepEqual(Object.keys(files).sort(), ['.gitignore', 'CLAUDE.md', 'copies.json', 'skills/compost/SKILL.md']);
+});
+
+test("a folder that came with someone else's copies gets yours in their place as you add it as a project", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  listSkills(folders, ['compost']);
+  const copies = new ProjectCopies(folders, 'garden');
+  copies.change('skills/compost/SKILL.md', skillFile('someone else'));
+  const record = { 'skills/compost': { hash: 'from-elsewhere', writtenAt: '2026-01-01T00:00:00.000Z', apps: ['someone-elses'] } };
+  copies.change('copies.json', JSON.stringify(record));
+  const app = await folders.startApp();
+
+  // When
+  await createProject(app, 'Garden', folders.folder('garden'));
+  await app.find({ pattern: /^Synced just now/ });
+
+  // Then
+  assert.equal(copies.files()['skills/compost/SKILL.md'], skillFile('compost'));
+});
+
+test('a folder that was a project of yours before gets its copies anew, as yours are now, as you add it again', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  listSkills(folders, ['compost']);
+  addProjects(folders, ['garden']);
+  const copies = new ProjectCopies(folders, 'garden');
+  const before = await folders.startApp();
+  await copies.made('skills/compost');
+  await before.close();
+  addProjects(folders, []);
+  const yours = `${skillFile('compost')}\nWater it.\n`;
+  folders.write(['library', 'compost', 'SKILL.md'], yours);
+  const app = await folders.startApp();
+
+  // When
+  await createProject(app, 'Garden', folders.folder('garden'));
+  await app.find({ pattern: /^Synced just now/ });
+
+  // Then
+  assert.equal(copies.files()['skills/compost/SKILL.md'], yours);
 });

@@ -27,13 +27,18 @@ export abstract class Customization {
   // A copy of it as it is now. Rejects when it can't be copied, with why.
   abstract copies(): Promise<CustomizationCopies>;
 
+  // Whether Claude Code on the local machine loads it, which it does unless you've disabled it for
+  // every session there, as you can a plugin.
+  isEnabled() {
+    return true;
+  }
+
   // How a project's copy of it is, as it was found there (found), or with none found there. Rejects
   // when it can't be copied, with why, as there's then nothing to compare it with.
   async stateOf(found?: FoundCopy) {
     const hash = await this.hash();
     if (!found) return CopyStates.MISSING;
     if (found.hash === hash) return CopyStates.SYNCED;
-    if (found.edited === undefined) return CopyStates.DIFFERENT;
     return found.edited ? CopyStates.EDITED : CopyStates.OLDER;
   }
 

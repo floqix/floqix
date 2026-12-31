@@ -5,7 +5,7 @@ import { SectionHeading } from '@/components/sidebar/components/SectionHeading';
 import { SessionList } from '@/components/sidebar/components/session-list/SessionList';
 import { LatestTaskStart } from '@/components/sidebar/lib/latestTaskStart';
 import { SectionFold } from '@/components/sidebar/lib/sectionFold';
-import type { Host, NewHost, NewProject, Project, ProjectFolderSettings } from '@/lib/bridge';
+import type { Host, NewHost, NewProject, Project } from '@/lib/bridge';
 import { HostStatuses } from '@/services/hostStatuses';
 import { NewProjectOpener } from '@/services/newProjectOpener';
 import type { NewProjectStart } from '@/services/NewProjectStart';
@@ -28,8 +28,9 @@ import { ProjectItem } from './components/project-item/ProjectItem';
 // Sessions, which selectedId and what else it's given (listProps: positionInLineOf,
 // onSelectTab, onRenameTab, onDeleteTab, onTabReadChange and onReorderTabs) go to. A
 // project's row folds its sessions away (onToggleProject(id)), its + starts a session in it
-// (onAddTab(id)), and its ⋮ renames it (onRenameProject(id, name)), opens its settings
-// (onSaveProjectSettings(id, settings)) or deletes it (onDeleteProject(id)).
+// (onAddTab(id)), and its ⋮ renames it (onRenameProject(id, name)), opens its page on its
+// settings (onOpenProjectSettings(id)) or deletes it (onDeleteProject(id)). The one whose page is
+// open (openProjectId, its ID) is marked as where you are.
 //
 // While any of a project's sessions are unread, or wait on you to allow something
 // (asking), the project's name is semibold and says how many, and so does the heading
@@ -54,7 +55,8 @@ interface ProjectsSectionProps extends ComponentProps<typeof SessionList> {
   onAddProject: (project: NewProject) => void;
   onToggleProject: (id: number) => void;
   onRenameProject: (id: number, name: string) => void;
-  onSaveProjectSettings: (id: number, settings: ProjectFolderSettings) => void;
+  openProjectId?: number;
+  onOpenProjectSettings: (id: number) => void;
   onDeleteProject: (id: number) => void;
   onAddHost: (host: NewHost) => Host;
   onRemoveHost: (id: number) => void;
@@ -69,7 +71,8 @@ export function ProjectsSection({
   onAddProject,
   onToggleProject,
   onRenameProject,
-  onSaveProjectSettings,
+  openProjectId,
+  onOpenProjectSettings,
   onDeleteProject,
   onAddHost,
   onRemoveHost,
@@ -138,15 +141,15 @@ export function ProjectsSection({
         name={project.name}
         path={project.path}
         host={host}
-        maxConcurrentSessions={project.maxConcurrentSessions}
         open={project.open}
+        selected={project.id === openProjectId}
         unread={projectTabs.filter((tab) => tab.unseen || tab.asking).length}
         taskStartedAt={LatestTaskStart.among(projectTabs)}
         hasWorktrees={projectTabs.some((tab) => tab.folder)}
         onToggle={() => onToggleProject(project.id)}
         onNewSession={() => onAddTab(project.id)}
         onRename={(name) => onRenameProject(project.id, name)}
-        onSaveSettings={(settings) => onSaveProjectSettings(project.id, settings)}
+        onOpenSettings={() => onOpenProjectSettings(project.id)}
         onDelete={() => onDeleteProject(project.id)}
       >
         <SessionList tabs={projectTabs} selectedId={selectedId} {...listProps} />

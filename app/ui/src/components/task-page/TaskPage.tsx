@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Message, Play } from '@mynaui/icons-react';
 import { DeletedSessionNote } from '@/components/DeletedSessionNote';
 import { PageButtons } from '@/components/common/lib/pageButtons';
+import { SavedNote } from '@/components/SavedNote';
 import { TaskEditor } from '@/components/task-editor/TaskEditor';
 import { TaskImages } from '@/components/task-editor/lib/taskImages';
 import { TaskText } from '@/components/task-editor/lib/taskText';
@@ -10,7 +11,6 @@ import type { TaskContents } from '@/lib/interfaces/TaskContents';
 import { TaskFields } from '@/lib/taskFields';
 import { ToDoNote } from '@/lib/toDoNote';
 import { ByClaudeNote } from './components/ByClaudeNote';
-import { SavedNote } from './components/SavedNote';
 
 // A task's page (task), which opens in the Tasks page's place, in the chat's: the task in
 // the editor every task's page is drawn with (TaskEditor), headed "Task", and for one that
@@ -19,7 +19,8 @@ import { SavedNote } from './components/SavedNote';
 // What you type or pick goes to onChange, with nothing to save: a project as you pick it,
 // from projects, and the name and description once you stop typing for a moment, as you
 // leave the field, and as the page closes (see TaskText), so that a key draws only this
-// page. Once it has handed on a change, it says so (SavedNote).
+// page. Once it has handed on a change, it says so (SavedNote), and goes on saying it while the
+// page is open, so that it doesn't come and go as you type.
 // It opens with the cursor at the end of the description, or, for a task with no name, as
 // New task created them before it asked for one, in the name. A name you empty comes
 // back. Tasks, over the page, goes back to the Tasks page (onBack). The page is made

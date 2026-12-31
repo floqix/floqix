@@ -7,14 +7,15 @@
 //
 // It says whether the app can reach the host (status), since when it can't (offlineSince),
 // and why (whyOffline), and what its host server said as the app last connected: which version
-// it runs (version), and whether it can update itself (updatesItself). It asks the host server
-// for what the app needs there, such as a fork's worktree (request), and runs the app's
-// processes there (run): each is told of every connection made (HostProcess.connected), to
-// start its process the first time or take it up again after a drop, and handed its events as
-// they come (HostProcess.take). The host server keeps a process running while the app is away,
-// even once the app has quit when the process outlives it (see quit). Each time it connects, it
-// ends those of this copy of the app's there that nothing here runs any more, such as one left
-// when the app last quit while the host couldn't be reached (see sweep).
+// it runs (version), whether it can update itself (updatesItself), and whether it loads a
+// project's copies (loadsCopies). It asks the host server for what the app needs there, such as
+// a fork's worktree (request), and runs the app's processes there (run): each is told of every
+// connection made (HostProcess.connected), to start its process the first time or take it up
+// again after a drop, and handed its events as they come (HostProcess.take). The host server
+// keeps a process running while the app is away, even once the app has quit when the process
+// outlives it (see quit). Each time it connects, it ends those of this copy of the app's there
+// that nothing here runs any more, such as one left when the app last quit while the host
+// couldn't be reached (see sweep).
 import type { Requests } from '../../../../../../host/src/interfaces/Requests.ts';
 import type { Method } from '../../../../../../host/src/protocol.ts';
 import type { Host, HostServerVersion } from '../../../bridge.ts';
@@ -56,8 +57,7 @@ export class HostConnection {
   private droppedAt?: number;
   // Why the last attempt to reach the host failed, until the app connects (see whyOffline).
   private failure?: string;
-  // What the host server said of itself, its version and whether it can update itself, as the
-  // app last connected, until it has.
+  // What the host server said of itself as the app last connected, until it has.
   private said?: HostServerVersion;
 
   // The connection to host, which open makes, with names for the app's processes there.
@@ -95,9 +95,9 @@ export class HostConnection {
     return this.failure;
   }
 
-  // The version of the host's host server, and whether it can update itself, as it said as the
-  // app last connected to it, which stays while the app can't reach it, or undefined until the
-  // app has connected.
+  // The version of the host's host server, and what it can do that one from before can't, as it
+  // said as the app last connected to it, which stays while the app can't reach it, or undefined
+  // until the app has connected.
   version() {
     return this.said;
   }
@@ -106,6 +106,12 @@ export class HostConnection {
   // it (see HostServerConnection.updatesItself).
   updatesItself() {
     return this.said?.updatesItself ?? false;
+  }
+
+  // Whether the claudes that the host's host server starts load the copies in their project's
+  // .floqix folder, as it said as the app last connected to it.
+  loadsCopies() {
+    return this.said?.loadsCopies ?? false;
   }
 
   // How long nothing has come from the host, in ms, though the app has a connection to it

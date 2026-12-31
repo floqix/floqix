@@ -101,9 +101,10 @@ const DICTATION_HINTS: DictationPhaseChoices<string> = {
 //
 // The menu of the + also installs skills in the chat's session: the session's skills
 // (skills, by folder) go to onSkillsChange as they change, the list of them is read for
-// the folder the session works in (folder), and the list's Manage skills opens the
-// Skills page (onOpenSkills; see AddMenu). In a session on a host (host), where Claude
-// can't reach the local machine's skills, its Skills is disabled.
+// the folder the session works in (folder) and its project (projectId), and the list's
+// Manage skills opens the project's page on its skills (onOpenProjectSkills), or in a session in
+// no project, the Skills page (onOpenSkills; see AddMenu). In a session on a host (host), where
+// Claude can't reach the local machine's skills, its Skills opens the project's page at once.
 //
 // Files attach from the menu of the + at the start of the row under the text (see
 // AddMenu), by dropping them on the box, or by pasting them into it (see handlePaste),
@@ -167,6 +168,7 @@ const DICTATION_HINTS: DictationPhaseChoices<string> = {
 // ChatSidePanel), which turns the microphone off as it does.
 interface TextBoxProps {
   tabId: number;
+  projectId?: number;
   folder?: string;
   forkedFrom?: string;
   host?: Host;
@@ -207,12 +209,14 @@ interface TextBoxProps {
   onSaveEdit: (text: string, files: SentFile[]) => void;
   onCancelEdit: () => void;
   onSkillsChange: (skills: string[]) => void;
+  onOpenProjectSkills?: () => void;
   onOpenSkills: () => void;
   onOpenUsage: () => void;
 }
 
 export function TextBox({
   tabId,
+  projectId,
   folder,
   forkedFrom,
   host,
@@ -253,6 +257,7 @@ export function TextBox({
   onSaveEdit,
   onCancelEdit,
   onSkillsChange,
+  onOpenProjectSkills,
   onOpenSkills,
   onOpenUsage,
 }: TextBoxProps) {
@@ -608,7 +613,16 @@ export function TextBox({
         {dictating && <RecordingBar dictation={dictation} onReturnToText={returnToText} />}
         <div ref={rowRef} hidden={dictating} className="@container flex flex-wrap items-center gap-x-1.5 gap-y-1 px-3 pb-3">
           <div role="group" aria-label="Message tools" className="flex min-w-0 flex-wrap items-center gap-x-0.5 gap-y-1">
-            <AddMenu folder={folder} host={host} skills={skills} onAttach={attach} onSkillsChange={onSkillsChange} onOpenSkills={onOpenSkills} />
+            <AddMenu
+              projectId={projectId}
+              folder={folder}
+              host={host}
+              skills={skills}
+              onAttach={attach}
+              onSkillsChange={onSkillsChange}
+              onOpenProjectSkills={onOpenProjectSkills}
+              onOpenSkills={onOpenSkills}
+            />
             <ContextMeter context={context} />
             <AgentsPill agents={agents} onOpen={onOpenAgentMap} />
             <CommandsPill commands={commands} onOpen={onOpenCommands} />

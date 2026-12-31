@@ -1,5 +1,5 @@
-// The look of a dialog's form, the same in every one, such as New project's, Project
-// settings' and Add a container's, so a field never looks one way where you make something
+// The look of a form, the same in every dialog and page, such as New project's, a project's
+// page's and Add a container's, so a field never looks one way where you make something
 // and another where you change it. Tailwind only finds class names written out in full, so
 // keep them whole.
 export class FormStyles {

@@ -1,11 +1,15 @@
 // What the panel beside the sidebar shows, kept in the page's sessionStorage, for the
 // page to show again once it has reloaded: a page open in the chat's place, the task or
-// the host whose page it is, and the Settings page's tab.
+// the host whose page it is, the Settings page's tab, and the projects' pages over it.
 import type { SettingsTab } from '@/lib/settings-tabs/settingsTab';
 import { SettingsPageTabs } from '@/lib/settings-tabs/settingsPageTabs';
-import type { Task } from '@/lib/bridge';
+import type { Project, Task } from '@/lib/bridge';
+import type { OpenProjectPage } from '@/lib/interfaces/OpenProjectPage';
+import { JsonStorage } from '@/lib/jsonStorage';
 import type { PanelPage } from '@/lib/panel-pages/panelPage';
 import { PanelPages } from '@/lib/panel-pages/panelPages';
+import { ProjectPageTabs } from '@/lib/project-tabs/projectPageTabs';
+import type { KeptProjectPage } from './interfaces/KeptProjectPage';
 
 export class KeptPage {
   // What the panel shows (see PanelPage), kept in the page's sessionStorage, which lasts until
@@ -22,6 +26,9 @@ export class KeptPage {
 
   // The ID of the host whose page is open, kept there too in the same way.
   private static readonly HOST_KEY = 'open-host';
+
+  // The projects' pages that are open, kept there too while any is, each over the one before it.
+  private static readonly PROJECTS_KEY = 'open-projects';
 
   // What the panel shows as the page starts: what it showed before a reload, or the chat.
   // A task's page shows again only while there's still a task with the ID taskId among
@@ -43,6 +50,22 @@ export class KeptPage {
   static hostId() {
     const kept = sessionStorage.getItem(KeptPage.HOST_KEY);
     return kept !== null && /^\d+$/.test(kept) ? Number(kept) : undefined;
+  }
+
+  // The projects' pages that were open before a reload, but for those of projects that aren't
+  // among projects any more.
+  static projectPages(projects: Project[]): OpenProjectPage[] {
+    const kept = JsonStorage.read(sessionStorage, KeptPage.PROJECTS_KEY);
+    if (!Array.isArray(kept)) return [];
+    return kept
+      .filter((page: KeptProjectPage) => projects.some((project) => project.id === page?.projectId))
+      .map(({ projectId, tab }: KeptProjectPage) => ({ projectId, tab: ProjectPageTabs.named(tab) }));
+  }
+
+  // Keeps the projects' pages that are open (pages), for projectPages to find after a reload.
+  static keepProjectPages(pages: OpenProjectPage[]) {
+    if (pages.length === 0) sessionStorage.removeItem(KeptPage.PROJECTS_KEY);
+    else JsonStorage.write(sessionStorage, KeptPage.PROJECTS_KEY, pages.map(({ projectId, tab }): KeptProjectPage => ({ projectId, tab: tab.name })));
   }
 
   // Keeps what the panel shows (page), with the ID of the task (taskId) or the host (hostId)

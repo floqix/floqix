@@ -4,17 +4,17 @@ import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { RenameField } from '@/components/common/RenameField';
 import { ProjectActions } from '@/components/project-actions/ProjectActions';
 import { UnreadCount } from '@/components/sidebar/components/UnreadCount';
-import type { ProjectFolderSettings, ProjectHost } from '@/lib/bridge';
+import type { ProjectHost } from '@/lib/bridge';
 
 // A project in the sidebar's Projects section: its row, and under it while it's open
 // (open) its sessions (children), rows as in the Sessions section, 14px in. A click on the
 // row folds the sessions away or brings them back (onToggle). The row shows the chevron
 // that says which, then the project's name (name), whose folder (path) shows when you
 // point at it, and at its end its + and ⋮ (ProjectActions), which start a session in it
-// (onNewSession), open its settings, with its folder and the limit on its concurrent sessions
-// (maxConcurrentSessions, onSaveSettings), or delete it, which asks first (onDelete,
+// (onNewSession), open its page (onOpenSettings), or delete it, which asks first (onDelete,
 // hasWorktrees). Rename, in the ⋮'s menu, turns the name into a field (RenameField), which
-// reports through onRename(name). While any of its sessions are unread, or wait on you to
+// reports through onRename(name). While its page is open (selected), the row is marked as
+// where you are, as a session's is. While any of its sessions are unread, or wait on you to
 // allow something (unread, how many), the name is semibold and near-black, as such a
 // session's title is (see SidebarTab), and their number shows after it, before the +
 // (UnreadCount), folded or not, as the user picked in a design review. Screen readers hear
@@ -35,21 +35,22 @@ import type { ProjectFolderSettings, ProjectHost } from '@/lib/bridge';
 // 14px chevron (CollapseChevron) 8px before the name, pointing down while open and right
 // while folded, turning over 150ms. Pointing at the row darkens the name and, with a
 // mouse only, tints the row 4%, at once; keyboard focus in it shows the tint alone, with
-// no focus ring. The + and ⋮ are 4px in from the row's end, always there; the name stops
-// short of them.
+// no focus ring. While its page is open, the name is near-black and the row filled with 7%,
+// whatever points at it. The + and ⋮ are 4px in from the row's end, always there; the name
+// stops short of them.
 interface ProjectItemProps {
   name: string;
   path: string;
   host?: ProjectHost;
-  maxConcurrentSessions?: number;
   open: boolean;
+  selected: boolean;
   unread?: number;
   taskStartedAt?: number;
   hasWorktrees?: boolean;
   onToggle: () => void;
   onNewSession: () => void;
   onRename: (name: string) => void;
-  onSaveSettings: (settings: ProjectFolderSettings) => void;
+  onOpenSettings: () => void;
   onDelete: () => void;
   children?: ReactNode;
 }
@@ -58,15 +59,15 @@ export function ProjectItem({
   name,
   path,
   host,
-  maxConcurrentSessions,
   open,
+  selected,
   unread = 0,
   taskStartedAt = 0,
   hasWorktrees = false,
   onToggle,
   onNewSession,
   onRename,
-  onSaveSettings,
+  onOpenSettings,
   onDelete,
   children,
 }: ProjectItemProps) {
@@ -94,8 +95,8 @@ export function ProjectItem({
     setRenaming(false);
   }
 
-  function handleSaveSettings(settings: ProjectFolderSettings) {
-    onSaveSettings(settings);
+  function handleOpenSettings() {
+    onOpenSettings();
   }
 
   function handleDelete() {
@@ -108,7 +109,9 @@ export function ProjectItem({
     <div className="flex flex-col">
       <div
         data-project-row=""
-        className="group/project relative flex h-8 w-full shrink-0 rounded-lg has-[:focus-visible]:bg-interactive-hover [@media(hover:hover)_and_(pointer:fine)]:hover:bg-interactive-hover"
+        className={`group/project relative flex h-8 w-full shrink-0 rounded-lg ${
+          selected ? 'bg-interactive-active' : 'has-[:focus-visible]:bg-interactive-hover [@media(hover:hover)_and_(pointer:fine)]:hover:bg-interactive-hover'
+        }`}
       >
         {!open && <ArrivalGlow at={taskStartedAt} intoView />}
         {renaming ? (
@@ -122,10 +125,13 @@ export function ProjectItem({
               ref={rowRef}
               type="button"
               aria-expanded={open}
+              aria-current={selected ? 'page' : undefined}
               aria-label={unread > 0 ? `Toggle ${where}, ${unread} unread` : `Toggle ${where}`}
               title={host ? `${path} on ${host.name}` : path}
               onClick={handleToggle}
-              className="flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg pr-[58px] pl-2.5 text-left text-label font-medium text-muted-foreground outline-none group-hover/project:text-foreground"
+              className={`flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg pr-[58px] pl-2.5 text-left text-label font-medium outline-none ${
+                selected ? 'text-foreground' : 'text-muted-foreground group-hover/project:text-foreground'
+              }`}
             >
               <CollapseChevron open={open} animated />
               <span className={`min-w-0 flex-1 truncate ${unread > 0 ? 'font-semibold text-foreground' : ''}`}>{name}</span>
@@ -141,13 +147,13 @@ export function ProjectItem({
             </button>
             <span className="absolute inset-y-0 right-1 flex items-center">
               <ProjectActions
-                project={{ name, path, maxConcurrentSessions }}
+                name={name}
                 host={host}
                 hasWorktrees={hasWorktrees}
                 returnFocusTo={rowRef}
                 onNewSession={handleNewSession}
                 onRename={handleRenameStart}
-                onSaveSettings={handleSaveSettings}
+                onOpenSettings={handleOpenSettings}
                 onDelete={handleDelete}
               />
             </span>

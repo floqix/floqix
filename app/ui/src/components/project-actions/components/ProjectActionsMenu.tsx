@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import { useState, type Ref } from 'react';
 import { Cog, Pencil, Trash } from '@mynaui/icons-react';
 import { EllipsisVertical } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
@@ -28,11 +28,16 @@ interface ProjectActionsMenuProps {
 }
 
 export function ProjectActionsMenu({ ref, name, inTable, onRename, onOpenSettings, onDelete }: ProjectActionsMenuProps) {
+  const [open, setOpen] = useState(false);
+
   function handleRename() {
     onRename();
   }
 
+  // The menu closes as the project's page opens, not a moment after, as it keeps the focus while
+  // it's open, and the page takes it.
   function handleOpenSettings() {
+    setOpen(false);
     onOpenSettings();
   }
 
@@ -41,14 +46,14 @@ export function ProjectActionsMenu({ ref, name, inTable, onRename, onOpenSetting
   }
 
   // Once the menu has gone, Radix puts focus back on the ⋮ a moment later. A choice may
-  // have moved it on by then, to the field to rename the project in, its settings or the
+  // have moved it on by then, to the field to rename the project in, its page or the
   // dialog that asks before deleting it, so it stays there.
   function handleCloseAutoFocus(event: Event) {
     MenuFocus.keepWhereChoiceMovedIt(event);
   }
 
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root open={open} onOpenChange={setOpen}>
       <DropdownMenu.Trigger asChild>
         <IconButton ref={ref} label={`Project actions for ${name}`}>
           <EllipsisVertical size={14} strokeWidth={1.5} aria-hidden="true" />

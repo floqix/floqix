@@ -1,4 +1,4 @@
-import { CopyStateIcon } from '@/components/skills-page/components/CopyStateIcon';
+import { CopyStateIcon } from '@/components/CopyStateIcon';
 import { CopyStates } from '@/components/skills-page/lib/copy-state/copyStates';
 import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
 import { SyncSummary } from '@/components/skills-page/lib/syncSummary';

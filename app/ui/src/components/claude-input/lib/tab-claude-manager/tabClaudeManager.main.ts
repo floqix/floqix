@@ -16,6 +16,7 @@ import { AllSessions } from '../../../../lib/allSessions.main.ts';
 import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
 import { SessionStore } from '../../../../services/session-store/sessionStore.main.ts';
+import { Customizations } from '../../../skills-page/lib/customizations.main.ts';
 import type { ChatPage } from '../chat-page/chatPage.main.ts';
 import { ChatRuns } from '../chat-runs/chatRuns.main.ts';
 import type { ClaudeRun } from '../chat-runs/claudeRun.main.ts';
@@ -23,9 +24,11 @@ import type { ClaudeOptions } from '../interfaces/ClaudeOptions.main.ts';
 import type { HostClaudeRecord } from '../interfaces/HostClaudeRecord.main.ts';
 import type { SentMessage } from '../sent-message/sentMessage.main.ts';
 import { ClaudeStart } from './claude-start/claudeStart.main.ts';
+import type { ClaudeWorkplace } from './ClaudeWorkplace.main.ts';
 import { CustomizationsLookup } from './customizations-lookup/customizationsLookup.main.ts';
 import { HostClaudeRecords } from './hostClaudeRecords.main.ts';
 import { ReportedArtifacts } from './reportedArtifacts.main.ts';
+import type { SessionAdditions } from './SessionAdditions.main.ts';
 import { SessionPermissions } from './session-permissions/sessionPermissions.main.ts';
 import { SessionSkills } from './session-skills/sessionSkills.main.ts';
 import { SlashCommandLookup } from './slashCommandLookup.main.ts';
@@ -61,12 +64,13 @@ export class TabClaudeManager {
   // (sessionId, the session of the chat's last answer) and the chat's folder (cwd).
   // Otherwise another starts for it, and the one before it ends: for the chat's first
   // message, for a fork's first, which starts the fork's own session (forkFrom; see
-  // ClaudeSession.args in claudeSession.main.ts), and once the chat's claude has been
-  // closed or has failed.
+  // ClaudeSession.args in claudeSession.main.ts), once the chat's claude has been closed or
+  // has failed, and once what's on in its project has changed, unless it's at work (see
+  // TabClaude.takes).
   static ask(run: ClaudeRun, message: SentMessage) {
     const { page } = run;
     let claude = TabClaudeManager.of(page.tabId);
-    if (claude && !claude.takes(message)) {
+    if (claude && !claude.takes(message, TabClaudeManager.customizationsOf(page.tabId))) {
       claude.end();
       claude = undefined;
     }
@@ -112,8 +116,7 @@ export class TabClaudeManager {
   // them with the chat, installed in its session (see SessionSkills): its claude, if one is
   // running, loads or drops the ones that changed at once, and is given their folders to read.
   static installSkills(tabId: number, folders: unknown) {
-    const skills = TabClaudeManager.skillsFolderOf(tabId);
-    if (SessionSkills.sync(skills, folders)) TabClaudeManager.of(tabId)?.reloadSkills(SessionSkills.linked(skills));
+    if (SessionSkills.sync(TabClaudeManager.skillsFolderOf(tabId), folders)) TabClaudeManager.of(tabId)?.reloadSkills();
   }
 
   // Takes up each claude that the app left at work on a host when it last quit (see the top
@@ -147,21 +150,26 @@ export class TabClaudeManager {
   }
 
   // The slash commands the chat of the tab with the ID tabId has, for the text box's menu,
-  // working in the folder cwd, on host when the session is on one: those its claude last said
-  // it has, or until it has, those a claude started only to say would have, left out when it
+  // working at workplace: those its claude last said it has, or else those a claude started
+  // only to say would have, until its own has said, or once what's on in its project has
+  // changed, as the chat's next message then starts another (see ask). Left out when claude
   // couldn't say (see SlashCommandLookup).
-  static async commandsOf(tabId: number, cwd?: string, host?: HostClient): Promise<SlashCommandsLookup> {
-    const known = TabClaudeManager.of(tabId)?.commands();
-    const commands = known ?? (await SlashCommandLookup.list(`commands${tabId}`, TabClaudeManager.skillsFolderOf(tabId), cwd, host));
+  static async commandsOf(tabId: number, workplace: ClaudeWorkplace): Promise<SlashCommandsLookup> {
+    const additions = TabClaudeManager.additionsOf(tabId);
+    const claude = TabClaudeManager.of(tabId);
+    const known = claude?.hasSame(additions.customizations) ? claude.commands() : undefined;
+    const commands = known ?? (await SlashCommandLookup.list(`commands${tabId}`, additions, workplace));
     return commands ? { commands } : {};
   }
 
   // What Claude would have in a session that works on a task, for the task's page (see
-  // TaskEditor), working in the folder cwd, on host when the task's project is on one, with no
-  // skills installed in the session, as a new one has none (see TaskCustomizations). undefined
-  // when claude couldn't say.
-  static customizationsForTask(cwd?: string, host?: HostClient) {
-    return CustomizationsLookup.read(ClaudeStart.startForLookup('task-skills', TabClaudeManager.taskSkillsFolder(), cwd, host));
+  // TaskEditor), working at workplace, in the project with the ID projectId, when the task has
+  // one, with no skills installed in the session, as a new one has none (see
+  // TaskCustomizations). undefined when claude couldn't say.
+  static customizationsForTask(workplace: ClaudeWorkplace, projectId?: number) {
+    const customizations = projectId === undefined ? undefined : Customizations.folders.forClaudeIn(projectId);
+    const claude = ClaudeStart.startForLookup('task-skills', { skillsFolder: TabClaudeManager.taskSkillsFolder(), customizations }, workplace);
+    return CustomizationsLookup.read(claude, customizations);
   }
 
   // Starts a claude for the chat in page, started with options, which the chat then works with,
@@ -184,11 +192,23 @@ export class TabClaudeManager {
   // what's its (see TabClaudeSetup).
   private static setupOf(tabId: number) {
     return {
+      ...TabClaudeManager.additionsOf(tabId),
       sessions: new AllSessions(SessionStore.savedTabs, TabClaudeManager.activityOf, HostClients.of, TabClaudeManager.conversationOf),
-      skillsFolder: TabClaudeManager.skillsFolderOf(tabId),
       records: TabClaudeManager.records,
       leftTab: TabClaudeManager.leftTab,
     };
+  }
+
+  // What the app adds to the session of the tab with the ID tabId, as it is now.
+  private static additionsOf(tabId: number): SessionAdditions {
+    return { skillsFolder: TabClaudeManager.skillsFolderOf(tabId), customizations: TabClaudeManager.customizationsOf(tabId) };
+  }
+
+  // What the session of the tab with the ID tabId has of what you've added to Claude, by the
+  // switches of the project it's in, if any.
+  private static customizationsOf(tabId: number) {
+    const projectId = SessionStore.savedTabs()?.tabs.find((tab) => tab.id === tabId)?.projectId;
+    return projectId === undefined ? undefined : Customizations.folders.forClaudeIn(projectId);
   }
 
   // Stops claude being the one its tab's chat works with, if it still is (see TabClaude.end).

@@ -24,7 +24,7 @@ test('the plugins you installed are copied, disabled ones too, but not those bui
 
   // Then
   assert.deepEqual(
-    copied.map((plugin) => plugin.name),
-    ['review@acme', 'off@acme'],
+    copied.map((plugin) => ({ name: plugin.name, enabled: plugin.isEnabled() })),
+    [{ name: 'review@acme', enabled: true }, { name: 'off@acme', enabled: false }],
   );
 });

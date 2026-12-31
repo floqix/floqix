@@ -1,11 +1,12 @@
 // The copies of folders in a project's .floqix folder (see FloqixFolder), its skills or its
 // plugins: a folder with a folder in it for each copy, by the copy's name.
+import { lstatSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { FolderPaths } from '../folderPaths.ts';
 import type { CopiedFile } from '../interfaces/CopiedFile.ts';
 import type { FolderCopy } from '../interfaces/FolderCopy.ts';
-import type { FoundCopy } from '../interfaces/FoundCopy.ts';
+import type { HashedCopy } from '../interfaces/HashedCopy.ts';
 import { Refusal } from '../refusal.ts';
 import { CopyHash } from './copyHash.ts';
 import { FolderFiles } from './folderFiles.ts';
@@ -34,7 +35,7 @@ export class FolderCopies {
   // Each copy whose ID is in ids, as it is now, without the hash of one whose files can't all be
   // read, as Floqix didn't write it so.
   async found(ids: string[]) {
-    const found: FoundCopy[] = [];
+    const found: HashedCopy[] = [];
     // One at a time, as a system limits how many files an app has open at once.
     for (const name of (await this.names()).filter((each) => ids.includes(this.idOf(each)))) {
       const files = await FolderFiles.read(path.join(this.folder, name)).catch(() => undefined);
@@ -54,6 +55,18 @@ export class FolderCopies {
       await fs.mkdir(to);
       for (const file of files) await FolderCopies.writeFile(path.join(to, ...file.path.split('/')), file);
     });
+  }
+
+  // Deletes the copy with the ID id, if there is one.
+  async remove(id: string) {
+    const name = (await this.names()).find((each) => this.idOf(each) === id);
+    if (name !== undefined) await Replacement.remove(path.join(this.folder, name));
+  }
+
+  // The folder of each copy that's called one of names, leaving out those that aren't there.
+  foldersOf(names: string[]) {
+    const folders = names.filter(FolderPaths.isFolderName).map((name) => path.join(this.folder, name));
+    return folders.filter((folder) => lstatSync(folder, { throwIfNoEntry: false })?.isDirectory());
   }
 
   private static async writeFile(to: string, { data, executable }: CopiedFile) {

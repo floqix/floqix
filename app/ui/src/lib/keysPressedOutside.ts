@@ -1,11 +1,12 @@
 import { useEffect, useEffectEvent, useRef, type createRef } from 'react';
 
 // The keys pressed while the keyboard focus is outside the part of the page that they work
-// in: the chat on screen (ClaudeInput), or a side panel that covers what it's about
-// (SidePanel). The focus is then on the row in the sidebar you've just clicked, or on
-// nothing, as after a click on a queued message or once the button you pressed has gone.
-// The page sends such a key to what has the focus, never to that part, so the part takes it
-// from the window here, and its keys, such as Escape, work wherever you clicked last.
+// in: the chat on screen (ClaudeInput), a side panel that covers what it's about
+// (SidePanel), or a page that Escape goes back from, such as a project's (ProjectPage). The
+// focus is then on the row in the sidebar you've just clicked, or on nothing, as after a
+// click on a queued message or once the button you pressed has gone. The page sends such a
+// key to what has the focus, never to that part, so the part takes it from the window here,
+// and its keys, such as Escape, work wherever you clicked last.
 //
 // A key stays with what it's typed in or meant for: a text field, a dialog or a menu, and
 // anything that took it for itself (defaultPrevented), which the part's handler checks.

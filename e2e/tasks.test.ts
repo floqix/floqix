@@ -1092,7 +1092,7 @@ test("Edit in a task's menu opens its page, to type on at the end of its descrip
   await app.find({ pattern: SKILLS_READ });
 
   // Then
-  Screenshots.check({ 'tasks-edited': await app.screenshot({ crops: [{ component: 'task-page', name: 'saved', of: [TASK_EDITOR] }, { component: 'task-page', name: 'saved-note', of: [SAVED] }] }) });
+  Screenshots.check({ 'tasks-edited': await app.screenshot({ crops: [{ component: 'task-page', name: 'saved', of: [TASK_EDITOR] }, { component: '', name: 'saved-note', of: [SAVED] }] }) });
 });
 
 test("a name changed on a task's page shows in its row", { timeout: TIMEOUT }, async (t) => {

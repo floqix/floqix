@@ -15,6 +15,28 @@ test("each ID is the one that a project's .floqix folder has the copy by", () =>
   assert.deepEqual(ids, [...FloqixFolder.hashesOf(copies).keys()]);
 });
 
+test("each copy that a project's .floqix folder has goes by its ID", () => {
+  // Given
+  const contents = { skills: ['deploy', 'pdf'], plugins: ['review@acme'], mcpServers: ['notes'] };
+
+  // When
+  const ids = CustomizationIds.of(contents);
+
+  // Then
+  assert.deepEqual(ids, ['skills/deploy', 'skills/pdf', 'plugins/review@acme', 'mcpServers/notes']);
+});
+
+test('IDs say what a .floqix folder would have', () => {
+  // Given
+  const contents = { skills: ['deploy', 'pdf'], plugins: ['review@acme'], mcpServers: ['notes', 'claude.ai Slack'] };
+
+  // When
+  const named = CustomizationIds.named(CustomizationIds.of(contents));
+
+  // Then
+  assert.deepEqual(named, contents);
+});
+
 test('an ID says whether it is of a plugin', () => {
   // Given
   const ids = [CustomizationIds.ofSkill('/home/sam/skills/plugins'), CustomizationIds.ofPlugin('review@acme'), CustomizationIds.ofMcpServer('plugins/review')];

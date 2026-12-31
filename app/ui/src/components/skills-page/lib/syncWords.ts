@@ -2,8 +2,8 @@ import { CopyStates } from './copy-state/copyStates.ts';
 import type { ProjectCopy } from './ProjectCopy.ts';
 
 // What the Projects tab of a page says of the copies of what's called name, beside how each of them
-// is (see CopyState): on the button that resyncs several, for screen readers on the one that resyncs
-// one, and once a resync is done, and where there's no copy to list.
+// is (see CopyState): on the button that resyncs several, which project the one that resyncs one is
+// for, once a resync is done, and where there's no copy to list.
 export class SyncWords {
   // How many projects a resync says the names of, rather than how many there are.
   private static readonly NAMED = 3;
@@ -15,9 +15,10 @@ export class SyncWords {
     return `Resync ${SyncWords.projects(due.length)}`;
   }
 
-  // What screen readers call the button that resyncs copy alone, which only says what it does.
-  static resyncOne(copy: ProjectCopy) {
-    return `${copy.state.action}: ${SyncWords.nameOf(copy)}`;
+  // The name of the project that a copy is in, with the host it's on, as two projects on two
+  // machines often have one name.
+  static nameOf({ project, host }: ProjectCopy) {
+    return host ? `${project.name} on ${host.name}` : project.name;
   }
 
   // What came of a resync, by how the copies it was for then are: where it was synced to, and where
@@ -50,11 +51,5 @@ export class SyncWords {
   // listen to.
   private static names(copies: ProjectCopy[]) {
     return copies.length > SyncWords.NAMED ? SyncWords.projects(copies.length) : SyncWords.LIST.format(copies.map(SyncWords.nameOf));
-  }
-
-  // The name of the project that a copy is in, with the host it's on, as two projects on two
-  // machines often have one name.
-  private static nameOf({ project, host }: ProjectCopy) {
-    return host ? `${project.name} on ${host.name}` : project.name;
   }
 }

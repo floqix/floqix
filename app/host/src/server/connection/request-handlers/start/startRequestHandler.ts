@@ -22,7 +22,7 @@ export class StartRequestHandler extends RequestHandler {
 
   handle(given: RequestInput) {
     const input = new StartRequestInput(given);
-    const { links, plugin, claude } = input;
-    return new StartRequestOutput(this.processes.start(input.process, input.args, input.cwd, this.listener, { links, plugin, claude }));
+    const { links, plugin, copies, claude } = input;
+    return new StartRequestOutput(this.processes.start(input.process, input.args, input.cwd, this.listener, { links, plugin, copies, claude }));
   }
 }

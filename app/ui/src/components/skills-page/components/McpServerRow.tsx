@@ -1,11 +1,12 @@
 import { SyncLabel } from '@/components/skills-page/components/SyncLabel';
+import { CustomizationLines } from '@/components/skills-page/lib/customizationLines';
 import { McpServerStatuses } from '@/components/skills-page/lib/mcp-server-status/mcpServerStatuses';
 import { McpServerWords } from '@/components/skills-page/lib/mcpServerWords';
 import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
 import type { McpServer } from '@/lib/bridge';
 
 // An MCP server in the Skills page's list, drawn as a skill's row (SkillRow): its name, what it
-// runs or is for under it (see McpServerWords.line), and at its right how many tools it gives
+// runs or is for under it (see CustomizationLines), and at its right how many tools it gives
 // Claude, or what stops it, in a colour by its state (see McpServerStatus.tone), over how its
 // copies in your projects are, for one that has any (copies; see SyncLabel). As a skill's row
 // doesn't, it doesn't say where the server comes from: its page does. A click opens its page
@@ -32,7 +33,7 @@ export function McpServerRow({ server, copies, onOpen }: McpServerRowProps) {
     >
       <div className="min-w-0 flex-1">
         <p className={`truncate text-control font-medium ${server.status === 'removed' ? 'text-muted-foreground' : 'text-foreground'}`}>{server.name}</p>
-        <p className="truncate text-caption text-muted-foreground">{McpServerWords.line(server)}</p>
+        <p className="truncate text-caption text-muted-foreground">{CustomizationLines.ofMcpServer(server)}</p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         <span className={`text-caption tabular-nums ${McpServerStatuses.of(server.status).tone}`}>{McpServerWords.status(server)}</span>

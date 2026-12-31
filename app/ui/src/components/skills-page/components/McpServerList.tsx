@@ -7,20 +7,18 @@ import { McpServerLists } from '@/components/skills-page/lib/mcpServerLists';
 import { McpServerWords } from '@/components/skills-page/lib/mcpServerWords';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 
-// What the tab says while it has no list of yours: while claude is first asked, which
-// takes a few seconds, and when it has none.
-const ASKING = 'Asking Claude Code which MCP servers it has…';
+// What the tab says when claude has none.
 const NONE = 'No MCP servers yet. Add one with claude mcp add in a terminal, or connect one to your claude.ai account, and it shows here.';
 
 // The Skills page's MCP servers tab: your servers, A to Z, as claude said them (servers),
 // each a row (McpServerRow), with how its copies in your projects are (copies), or, until
 // claude has said, that it's being asked; when it couldn't say (problem), why; with none,
-// how to add one. After them come those removed,
-// which Claude Code's settings now block (removed), folded away until you unfold them
-// (removedOpen, said through onRemovedOpenChange), when there are any; and then the
-// system MCP servers (system), folded away the same way (systemOpen, said through
-// onSystemOpenChange). A search (query) narrows them all, and says when it finds none,
-// with Clear search (onClearSearch). A click on a row opens its page (onOpenServer).
+// how to add one. After them come those removed, which Claude Code's settings now block
+// (removed), folded away until you unfold them (removedOpen, said through
+// onRemovedOpenChange), when there are any; and then the system MCP servers (system),
+// folded away the same way (systemOpen, said through onSystemOpenChange). A search (query)
+// narrows them all, and says when it finds none, with Clear search (onClearSearch). A click
+// on a row opens its page (onOpenServer).
 //
 // Its look is the skills tab's: with no list, a faint icon over a grey line, under a
 // hairline, as with no skills yet; the rows 2px apart, and each folded line 24px under
@@ -57,7 +55,7 @@ export function McpServerList({
   const shown = McpServerLists.matching(servers ?? [], query);
   const removedShown = McpServerLists.matching(removed, query);
   const systemShown = McpServerLists.matching(system, query);
-  const without = problem ?? (servers === undefined ? ASKING : servers.length === 0 ? NONE : undefined);
+  const without = problem ?? (servers === undefined ? McpServerWords.ASKING : servers.length === 0 ? NONE : undefined);
   const nothingMatches = shown.length === 0 && removedShown.length === 0 && systemShown.length === 0;
 
   function handleClearSearch() {

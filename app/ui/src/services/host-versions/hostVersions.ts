@@ -1,7 +1,8 @@
 // The version of the host server on each host, whether it can update itself, and the latest
 // version, for the Hosts page and the sidebar's Hosts row, which show which hosts have an
-// update. The main process learns the first two as it connects to a host (see HostClients), and
-// the latest from floqix.com (see LatestHostVersion), and says each, then each time it changes,
+// update; and whether claude there loads the copies of what you've added, for a project's page.
+// The main process learns all but the latest version as it connects to a host (see HostClients),
+// and that one from floqix.com (see LatestHostVersion), and says each, then each time it changes,
 // which this keeps for the page.
 //
 // One HostVersions keeps it for the whole page, a service that components are handed
@@ -18,9 +19,8 @@ export class HostVersions {
   // nothing outside it, where there's none.
   static readonly Context = ServiceContext.create<HostVersions>();
 
-  // What each host's host server said of itself as it last connected, its version and whether
-  // it can update itself, by the host's ID, for those that have connected, and the latest
-  // version, once the app has read it.
+  // What each host's host server said of itself as it last connected, by the host's ID, for those
+  // that have connected, and the latest version, once the app has read it.
   private readonly versions = new Map<number, HostServerVersion>();
   private latestVersion?: string;
   private readonly changes = new ChangeNotifier();
@@ -45,8 +45,8 @@ export class HostVersions {
     return versions;
   }
 
-  // The version of the host server on the host with the ID id, and whether it can update
-  // itself, or undefined until it has connected (see HostServerVersion).
+  // What the host server on the host with the ID id said of itself, its version among it, or
+  // undefined until it has connected (see HostServerVersion).
   versionOf(id: number) {
     return this.versions.get(id);
   }
@@ -60,6 +60,14 @@ export class HostVersions {
   // Update then has it do, with nothing to run there (see HostsBridge.update).
   updatesItself(id: number): boolean {
     return this.versions.get(id)?.updatesItself ?? false;
+  }
+
+  // Whether the host server on the host with the ID id is from before claude there loaded the
+  // copies in a project's .floqix folder, as version 1.11.0's is, so that Claude there has none of
+  // what you've added until it's updated. Not until it has connected, as nothing says so yet.
+  isBeforeCopies(id: number): boolean {
+    const said = this.versionOf(id);
+    return said !== undefined && !said.loadsCopies;
   }
 
   // The latest version of the host server, or undefined until the app has read it.

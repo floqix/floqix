@@ -17,6 +17,7 @@ import type { CommitRequest } from './CommitRequest.ts';
 import type { PreviewRequest } from './PreviewRequest.ts';
 import type { McpServer } from './McpServer.ts';
 import type { Plugin } from './Plugin.ts';
+import type { SessionPlace } from './SessionPlace.ts';
 import type { SessionSkill } from './SessionSkill.ts';
 import type { Skill } from './Skill.ts';
 import type { SkillSearch } from './SkillSearch.ts';
@@ -80,8 +81,8 @@ export interface Requests {
   'skills:choose-folder': () => FolderChoice;
   'skills:search': (folder: string) => SkillSearch;
   'skills:show-in-folder': (path: string) => void;
-  'skills:for-session': (onHost: boolean, folder?: string) => SessionSkill[];
-  'skills:for-task': (folder?: string, hostId?: number) => TaskCustomizationsLookup;
+  'skills:for-session': (place: SessionPlace) => SessionSkill[];
+  'skills:for-task': (place: SessionPlace) => TaskCustomizationsLookup;
   'skills:check-mcp-servers': () => McpCheck;
   'skills:load-system-mcp-servers': () => McpServer[];
   'skills:load-removed-mcp-servers': () => McpServer[];

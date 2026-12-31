@@ -1,5 +1,5 @@
 // The sessions, each a tab, with the projects and hosts they're in, and what the panel
-// beside the sidebar shows: the chat of the tab you're in (openTabId), or a page (page).
+// beside the sidebar shows (page): the chat of the tab you're in (openTabId), or a page.
 // The app's main page hands them to the sidebar, which lists them and changes them, and
 // to the panel, whose chats report on them. Every tab has its own chat, with its own
 // conversation and Claude session. + opens a new tab with a new chat and selects it;
@@ -13,13 +13,13 @@
 // { id, name, path, open, hostId }, open being whether the sidebar shows its tabs, and
 // hostId the host its folder is on, when it isn't on the local machine. A host is a
 // machine that sessions can run on (see Host): { id, name, address }. A new project
-// starts with one new tab in it, which is selected, with the cursor in its text box (see
-// NewProjectDialog). A tab in a project works in the project's folder: its chat starts
-// claude there, as if claude were started from that folder. A tab in none works where the
-// app was started. A fork with a worktree works in the worktree's copy of the folder it
-// was forked from (folder), whichever it's in. Deleting a project deletes its tabs, and its
-// forks' worktrees, but not its folder. Removing a host deletes its projects from the app
-// alone, and changes nothing on the host.
+// starts with one new tab in it, and its page opens (see below), whose New session goes to
+// that tab. A tab in a project works in the project's folder: its chat starts claude
+// there, as if claude were started from that folder. A tab in none works where the app was
+// started. A fork with a worktree works in the worktree's copy of the folder it was forked
+// from (folder), whichever it's in. Deleting a project deletes its tabs, and its forks'
+// worktrees, but not its folder. Removing a host deletes its projects from the app alone,
+// and changes nothing on the host.
 //
 // A tab takes its name from the latest message you send in it, until you rename it,
 // in the sidebar or with /rename in its chat; after that it keeps the name you gave it.
@@ -100,6 +100,15 @@
 // has it. Its status then follows what happens in the tab (see TaskProgress), and Claude
 // sets it too. Deleting the tab leaves the status as it was (see DeletedSessions).
 //
+// A project has a page too (see ProjectPage), as the user picked in a design review, where
+// you turn your skills, MCP servers and plugins on and off in it, and change its settings.
+// It opens once New project has created the project (addProject), and from its menu's
+// Project settings, a chat's Change limit and a chat's + menu (openProject). It opens over
+// whatever the panel shows, which stays as you left it under it (pageUnder), for its way
+// back to go back to (closeProject). The sidebar can open another project's page over it,
+// and so on (projectPages), each going back to the one it was opened over. A chat or
+// another page that opens closes them all. They stay open through a reload.
+//
 // The tabs, and each one's conversation with its claude session, are saved as they
 // change (see SessionStore), so the app opens with them as they were when it last
 // closed (saved), each chat picking up its session where it left off, as does the page
@@ -113,6 +122,7 @@
 // dev, finds them as they were.
 import { useContext } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
+import type { OpenProjectPage } from '@/lib/interfaces/OpenProjectPage';
 import type { Chat, Host, HostAddress, MessagePicks, NewHost, NewProject, PermissionRequest, ProjectAccess, ProjectFolderSettings, SavedChats, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
 import type { TaskContents } from '@/lib/interfaces/TaskContents';
 import { ChangeNotifier } from '@/lib/changeNotifier';
@@ -120,6 +130,9 @@ import { SessionStore } from '@/services/session-store/sessionStore';
 import { LocalMachine } from '@/lib/localMachine';
 import type { PanelPage } from '@/lib/panel-pages/panelPage';
 import { PanelPages } from '@/lib/panel-pages/panelPages';
+import { ProjectSwitches } from '@/lib/projectSwitches';
+import { ProjectPageTabs } from '@/lib/project-tabs/projectPageTabs';
+import type { ProjectTab } from '@/lib/project-tabs/projectTab';
 import { ServiceContext } from '@/lib/serviceContext';
 import { TaskFields } from '@/lib/taskFields';
 import type { SettingsTab } from '@/lib/settings-tabs/settingsTab';
@@ -134,9 +147,11 @@ import type { SessionsNow } from './interfaces/SessionsNow';
 import { KeptPage } from './keptPage';
 import { Notifications } from './notifications';
 import { OpeningSessions } from './openingSessions';
+import { PanelName } from './panelName';
 import { ProjectAccessList } from './projectAccessList';
 import { ProjectLine } from './projectLine';
 import { ProjectList } from './projectList';
+import { ProjectPageList } from './projectPageList';
 import { TabList } from './tabList';
 import { TaskOrder } from './taskOrder';
 import type { TaskEvent } from './task-progress/taskEvent';
@@ -169,8 +184,9 @@ export class Sessions {
     const opening = OpeningSessions.from(saved);
     this.items = new ItemFactory(opening);
     const page = KeptPage.page(opening.tasks, keptTaskId);
+    const projectPages = KeptPage.projectPages(opening.projects);
     this.now = {
-      tabs: page === PanelPages.CHAT ? TabList.withRead(opening.tabs, opening.selectedId) : opening.tabs,
+      tabs: page === PanelPages.CHAT && projectPages.length === 0 ? TabList.withRead(opening.tabs, opening.selectedId) : opening.tabs,
       selectedId: opening.selectedId,
       projects: opening.projects,
       hosts: opening.hosts,
@@ -178,6 +194,7 @@ export class Sessions {
       taskDraft: opening.taskDraft,
       projectAccess: opening.projectAccess,
       page,
+      projectPages,
       settingsTab: KeptPage.settingsTab(),
       ...(page === PanelPages.TASK && { openTaskId: keptTaskId }),
       openHostId: KeptPage.hostId(),
@@ -253,26 +270,55 @@ export class Sessions {
     return this.now.projectAccess;
   }
 
-  // What the panel shows: the chat of the tab selected, or a page in its place.
+  // What the panel shows: the chat of the tab selected, a page in its place, or a project's
+  // page over either.
   get page() {
+    return this.now.projectPages.length > 0 ? PanelPages.PROJECT : this.now.page;
+  }
+
+  // What the panel shows under the projects' pages that are open, which they go back to: the
+  // chat of the tab selected, or a page in its place. While none is open, it's what the panel
+  // shows (page).
+  get pageUnder() {
     return this.now.page;
   }
 
-  // The task whose page the panel shows, by its ID, or undefined while it shows a chat or
+  // The projects' pages that are open, each over the one before it, the last of them the one
+  // that the panel shows.
+  get projectPages() {
+    return this.now.projectPages;
+  }
+
+  // The project whose page the panel shows, by its ID, or undefined while it shows a chat or
   // another page.
+  get openProjectId() {
+    return this.now.projectPages.at(-1)?.projectId;
+  }
+
+  // What the way back of a project's page that's open (page, one of projectPages) goes back to,
+  // by its name: the project whose page it opened over, or what the panel shows under them all.
+  readonly backFrom = (page: OpenProjectPage) => {
+    const { projectPages, projects } = this.now;
+    const under = projectPages[projectPages.indexOf(page) - 1];
+    return under ? (projects.find((project) => project.id === under.projectId)?.name ?? '') : PanelName.of(this.now);
+  };
+
+  // The task whose page the panel shows, or has under a project's page, by its ID, or undefined
+  // while it shows a chat or another page.
   get openTaskId() {
     return Sessions.openTaskIdOf(this.now);
   }
 
-  // The task whose page the panel shows, or undefined while it shows a chat or another
+  // The task whose page that is, or undefined while the panel shows a chat or another
   // page.
   get openTask() {
     const id = this.openTaskId;
     return this.now.tasks.find((task) => task.id === id);
   }
 
-  // The host whose page the panel shows, by its ID, or the local machine's own (see
-  // LocalMachine), or undefined while it shows the Hosts page's table, a chat or another page.
+  // The host whose page the panel shows, or has under a project's page, by its ID, or the local
+  // machine's own (see LocalMachine), or undefined while it shows the Hosts page's table, a chat
+  // or another page.
   get openHostId() {
     return Sessions.openHostIdOf(this.now);
   }
@@ -483,17 +529,36 @@ export class Sessions {
   };
 
   // The tasks with the IDs ids go. Deleting the one whose page is open goes back to the
-  // Tasks page.
+  // Tasks page, under the projects' pages open over it.
   readonly deleteTasks = (ids: number[]) => {
+    const { projectPages } = this.now;
     const tasks = this.now.tasks.filter((task) => !ids.includes(task.id));
     const openTaskId = this.openTaskId;
-    this.change(openTaskId !== undefined && ids.includes(openTaskId) ? { tasks, page: PanelPages.TASKS } : { tasks });
+    this.change(openTaskId !== undefined && ids.includes(openTaskId) ? { tasks, page: PanelPages.TASKS, projectPages } : { tasks });
   };
 
   // Opens the Settings page on one of its tabs (tab), as the usage-limit indicator opens
   // its Usage tab, or as you pick one of its tabs.
   readonly openSettings = (tab: SettingsTab) => {
     this.change({ page: PanelPages.SETTINGS, settingsTab: tab });
+  };
+
+  // Opens the page of the project with the ID projectId, over what the panel shows: on Skills, or on
+  // another of its tabs (tab), with the cursor in the limit on its concurrent sessions when that's
+  // what you came to change (startsOnLimit; see OpenProjectPage).
+  readonly openProject = (projectId: number, tab = ProjectPageTabs.SKILLS, startsOnLimit = false) => {
+    if (!this.now.projects.some((project) => project.id === projectId)) return;
+    this.change({ projectPages: ProjectPageList.withOpened(this.now.projectPages, { projectId, tab, startsOnLimit }) });
+  };
+
+  // The tab you pick on the project's page that the panel shows.
+  readonly showProjectTab = (tab: ProjectTab) => {
+    this.change({ projectPages: ProjectPageList.onTab(this.now.projectPages, tab) });
+  };
+
+  // Goes back from the project's page that the panel shows, to what it opened over, as you left it.
+  readonly closeProject = () => {
+    this.change({ projectPages: ProjectPageList.withoutLast(this.now.projectPages) });
   };
 
   // The tabs in the order you dragged them into (ids). A tab that isn't in it, such as
@@ -554,16 +619,35 @@ export class Sessions {
 
   // A project from the New project dialog ({ name, path, hostId, maxConcurrentSessions }),
   // with the limit on its concurrent sessions, if it has one, on the local machine,
-  // or on the host with the ID hostId, open, with one new tab in it, selected, as the
-  // user asked, so its chat is there to type into right away.
+  // or on the host with the ID hostId, open, with one new tab in it. Its page opens, as the user
+  // picked in a design review, on Skills, where you turn off what Claude isn't to have there.
   readonly addProject = (given: NewProject) => {
     const project = this.items.newProject(given);
-    const tab = this.items.newTab(project.id);
     this.change({
       projects: [...this.now.projects, project],
-      tabs: [...this.now.tabs, tab],
-      selectedId: tab.id,
-      page: PanelPages.CHAT,
+      tabs: [...this.now.tabs, this.items.newTab(project.id)],
+      projectPages: ProjectPageList.withOpened(this.now.projectPages, { projectId: project.id, tab: ProjectPageTabs.SKILLS }),
+    });
+  };
+
+  // New session on the page of the project with the ID projectId: the tab the project started
+  // with, while it's the only one there and you haven't used it, or else a new one, as the
+  // sidebar's + adds.
+  readonly startSessionIn = (projectId: number) => {
+    const [first, ...others] = this.now.tabs.filter((tab) => tab.projectId === projectId);
+    const isUnused = first && others.length === 0 && !first.renamed && first.taskId === undefined && !this.hasConversation(first);
+    if (isUnused) this.selectTab(first.id);
+    else this.addTab(projectId);
+  };
+
+  // Turns the skill, MCP server or plugin with the ID id (see CustomizationIds) on or off in the
+  // project with the ID projectId. Its copy there is written, or goes (see FloqixFolders), and
+  // Claude has it, or no longer does, in the sessions there from your next message on.
+  readonly turnCustomization = (projectId: number, id: string, on: boolean) => {
+    this.change({
+      projects: this.now.projects.map((project) =>
+        project.id === projectId ? { ...project, customizationsOff: new ProjectSwitches(project.customizationsOff).turned(id, on).customizationsOff() } : project,
+      ),
     });
   };
 
@@ -713,10 +797,12 @@ export class Sessions {
   // is never drawn unread while you're in it. The tabs are saved when they, the projects,
   // the hosts, the tasks, the one you're writing, what you've let projects' sessions read or
   // the tab selected changed, and what the panel shows and the Settings page's tab when they
-  // changed.
+  // changed. A chat or a page that opens (page) closes the projects' pages that are open, unless
+  // changes has them too.
   private change(changes: Partial<SessionsNow>) {
     const before = this.now;
-    const now = { ...before, ...changes };
+    const projectPages = changes.page === undefined || before.projectPages.length === 0 ? before.projectPages : [];
+    const now = { ...before, projectPages, ...changes };
     const openTabId = Sessions.openTabIdOf(now);
     if (openTabId !== undefined && openTabId !== Sessions.openTabIdOf(before)) now.tabs = TabList.withRead(now.tabs, openTabId);
     const openTaskId = Sessions.openTaskIdOf(now);
@@ -730,10 +816,12 @@ export class Sessions {
       now.taskDraft !== before.taskDraft ||
       now.projectAccess !== before.projectAccess;
     const pageChanged = now.page !== before.page || openTaskId !== Sessions.openTaskIdOf(before) || openHostId !== Sessions.openHostIdOf(before);
-    if (!toSave && !pageChanged && now.settingsTab === before.settingsTab) return;
+    const projectPagesChanged = now.projectPages !== before.projectPages;
+    if (!toSave && !pageChanged && !projectPagesChanged && now.settingsTab === before.settingsTab) return;
     this.now = now;
     if (toSave) this.save();
     if (pageChanged) KeptPage.keepPage(now.page, openTaskId, openHostId);
+    if (projectPagesChanged) KeptPage.keepProjectPages(now.projectPages);
     if (now.settingsTab !== before.settingsTab) KeptPage.keepSettingsTab(now.settingsTab);
     this.changes.notify();
   }
@@ -770,9 +858,9 @@ export class Sessions {
   }
 
   // Deletes the chats of the tabs in the projects with the IDs ids, and gives back the
-  // changes that take the projects and their tabs out of the sessions, with what you've let
-  // their sessions read, or others read of them, and leave the projects' tasks, and the one
-  // you're writing, in no project, for the caller to make. When the tab you're in goes with
+  // changes that take the projects and their tabs out of the sessions, with their pages, and what
+  // you've let their sessions read, or others read of them, and leave the projects' tasks, and the
+  // one you're writing, in no project, for the caller to make. When the tab you're in goes with
   // them, the first tab left is selected, or a new one when none is.
   private deleteProjects(ids: number[]): Partial<SessionsNow> {
     if (ids.length === 0) return {};
@@ -784,6 +872,7 @@ export class Sessions {
     const left = projects.filter((project) => !ids.includes(project.id));
     const kept = {
       projects: left,
+      projectPages: ProjectPageList.withoutProjects(this.now.projectPages, ids),
       projectAccess: ProjectAccessList.among(this.now.projectAccess, left),
       tasks: ProjectList.tasksWithout(DeletedSessions.marked(this.now.tasks, gone), ids),
       taskDraft: ProjectList.tasksWithout([taskDraft], ids)[0],
@@ -796,8 +885,8 @@ export class Sessions {
   }
 
   // The tab whose chat you're in, in now (see openTabId).
-  private static openTabIdOf(now: SessionsNow) {
-    return now.page === PanelPages.CHAT ? now.selectedId : undefined;
+  private static openTabIdOf({ page, projectPages, selectedId }: SessionsNow) {
+    return page === PanelPages.CHAT && projectPages.length === 0 ? selectedId : undefined;
   }
 
   // The task whose page is open, in now (see openTaskId).

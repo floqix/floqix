@@ -5,6 +5,7 @@ import { CrashPanel, ErrorBoundary } from '@/components/common/error-boundary/Er
 import { HostsPage } from '@/components/hosts-page/HostsPage';
 import { PerformanceMonitor } from '@/components/performance-monitor/PerformanceMonitor';
 import { NewTaskPage } from '@/components/NewTaskPage';
+import { ProjectPage } from '@/components/project-page/ProjectPage';
 import { ProjectsPage } from '@/components/projects-page/ProjectsPage';
 import { DEFAULT_WIDTH as SIDEBAR_WIDTH } from '@/components/sidebar/Sidebar';
 import type { Sessions } from '@/components/sidebar/services/sessions/sessions';
@@ -15,10 +16,13 @@ import { TaskPage } from '@/components/task-page/TaskPage';
 import { TasksPage } from '@/components/tasks-page/TasksPage';
 import type { Chat, Host, HostAddress, MessagePicks, PermissionRequest, Project, ProjectFolderSettings, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
 import type { CentreHomeStyle } from '@/lib/interfaces/CentreHomeStyle';
+import type { OpenProjectPage } from '@/lib/interfaces/OpenProjectPage';
 import type { TaskContents } from '@/lib/interfaces/TaskContents';
 import { TaskFields } from '@/lib/taskFields';
 import type { PanelPage } from '@/lib/panel-pages/panelPage';
 import { PanelPages } from '@/lib/panel-pages/panelPages';
+import { ProjectPageTabs } from '@/lib/project-tabs/projectPageTabs';
+import type { ProjectTab } from '@/lib/project-tabs/projectTab';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { SessionStore } from '@/services/session-store/sessionStore';
 
@@ -36,8 +40,8 @@ const CENTRE_HOME: CentreHomeStyle = {
 // (HostsPage), which lists the hosts (hosts), opens one's page in its place (openHostId, through
 // onOpenHost, and onOpenHosts to go back), reconnects one through onReconnectHost and removes
 // one through onRemoveHost, the Projects page (ProjectsPage), which lists the projects
-// (projects), starts a session in one (onAddTab), and renames it, saves its settings or deletes
-// it (onRenameProject, onSaveProjectSettings and onDeleteProject), the Performance page
+// (projects), starts a session in one (onAddTab), and renames it, opens its page or deletes it
+// (onRenameProject, onOpenProject and onDeleteProject), the Performance page
 // (PerformanceMonitor), the Settings page (SettingsPage), on its tab (settingsTab), which
 // picking another changes through onOpenSettings, or the Tasks page (TasksPage), which lists
 // the tasks (tasks) and opens two more in its place: a task's page (TaskPage, openTask), and
@@ -46,22 +50,30 @@ const CENTRE_HOME: CentreHomeStyle = {
 // tasks, by their IDs, and to the draft through onNewTask and the props after it, show the
 // projects a task can be for (projects), and find the session that works on a task, if one
 // does, with sessionOf. A task's row on the Tasks page and the task's own page each have a
-// button that opens the chat of that session, through onOpenTab. Every tab in tabs has its own
-// chat (ClaudeInput), which stays open, hidden,
-// while another shows, so a reply that comes for it is there when you go back. Each picks
-// up its conversation where it was saved (restored), works in its tab's folder (folderOf)
-// on its host (hostOf), asks Claude to pick up its tab's task when it's at To do
-// (taskPromptOf, with taskImagesOf), saves its conversation as it changes, and reports on its tab, by the
+// button that opens the chat of that session, through onOpenTab.
+//
+// A project's page (ProjectPage) opens over any of these, another project's page too, one for
+// each of projectPages, the last on top. What it covers (pageUnder) is kept as you left it, for
+// its way back, named by backFrom, to go back to (onCloseProject). The page shows one of its tabs
+// (onShowProjectTab), starts a session in the project (onStartSessionIn), turns what you've added
+// on or off there (onTurnCustomization), and saves its settings (onSaveProjectSettings).
+//
+// Every tab in tabs has its own chat (ClaudeInput), which stays open, hidden, while another
+// shows, so a reply that comes for it is there when you go back. Each picks up its
+// conversation where it was saved (restored), works in its tab's folder (folderOf) on its
+// host (hostOf), asks Claude to pick up its tab's task when it's at To do (taskPromptOf,
+// with taskImagesOf), saves its conversation as it changes, and reports on its tab, by the
 // tab's ID, through onTabTaskPromptSent and the props after it. In a project (projectOf)
 // with a limit on its concurrent sessions, it says where its session is in line while that
 // waits its turn to run (positionInLineOf), reports that you've stopped it before it picked its
-// tab's task up (onTabStoppedWaiting), and can change the limit (onSaveProjectSettings). A
-// chat's + menu can open the Skills page (onOpenSkills; see AddMenu), and its usage-limit
-// indicator Settings' Usage tab (onOpenUsage; see UsageLimitIndicator). A crash in a chat or a
-// page takes only its own place (see ErrorBoundary), and React's Profilers time each one for the
-// Performance page (see recordRender). Over them all, at the top of the panel, is what the page
-// puts there (banner), such as the banner that says a newer version of the app is out (see
-// UpdateBanner), which moves them down while it shows.
+// tab's task up (onTabStoppedWaiting), and can open the project's page on the limit, to change
+// it (onOpenProject). A chat's + menu can open that page on the project's skills, or the Skills
+// page (onOpenSkills; see AddMenu), and its usage-limit indicator Settings' Usage tab
+// (onOpenUsage; see UsageLimitIndicator). A crash in a chat or a page takes only its own place
+// (see ErrorBoundary), and React's Profilers time each one for the Performance page (see
+// recordRender). Over them all, at the top of the panel, is what the page puts there (banner),
+// such as the banner that says a newer version of the app is out (see UpdateBanner), which
+// moves them down while it shows.
 //
 // Its look: 8px in from the title bar above it and the window's right and bottom edges,
 // 12px corners, in the background colour, with no edge, so nothing separates it from the
@@ -71,6 +83,14 @@ interface CentrePanelProps {
   tabs: Tab[];
   openTabId?: number;
   page: PanelPage;
+  pageUnder: PanelPage;
+  projectPages: OpenProjectPage[];
+  backFrom: Sessions['backFrom'];
+  onOpenProject: (projectId: number, tab?: ProjectTab, startsOnLimit?: boolean) => void;
+  onShowProjectTab: (tab: ProjectTab) => void;
+  onCloseProject: () => void;
+  onStartSessionIn: (projectId: number) => void;
+  onTurnCustomization: (projectId: number, id: string, on: boolean) => void;
   settingsTab: SettingsTab;
   tasks: Task[];
   openTask?: Task;
@@ -127,6 +147,14 @@ export function CentrePanel({
   tabs,
   openTabId,
   page,
+  pageUnder,
+  projectPages,
+  backFrom,
+  onOpenProject,
+  onShowProjectTab,
+  onCloseProject,
+  onStartSessionIn,
+  onTurnCustomization,
   settingsTab,
   tasks,
   openTask,
@@ -212,7 +240,7 @@ export function CentrePanel({
                   restored={restored?.[tab.id]}
                   waiting={positionInLineOf(tab)}
                   onStoppedWaiting={() => onTabStoppedWaiting(tab.id)}
-                  onSaveProjectSettings={(settings) => project && onSaveProjectSettings(project.id, settings)}
+                  onChangeLimit={() => project && onOpenProject(project.id, ProjectPageTabs.SETTINGS, true)}
                   taskPrompt={taskPromptOf(tab)}
                   taskImages={taskImagesOf(tab)}
                   onTaskPromptSent={() => onTabTaskPromptSent(tab.id)}
@@ -226,6 +254,7 @@ export function CentrePanel({
                   onAskingChange={(asking) => onTabAskingChange(tab.id, asking)}
                   onConversationChange={(chat) => sessionStore.saveChat(tab.id, chat)}
                   onFork={(chat, picks) => onForkTab(tab.id, chat, picks)}
+                  onOpenProjectSkills={project && (() => onOpenProject(project.id, ProjectPageTabs.SKILLS))}
                   onOpenSkills={onOpenSkills}
                   onOpenUsage={onOpenUsage}
                 />
@@ -233,42 +262,51 @@ export function CentrePanel({
             </ErrorBoundary>
           );
         })}
-        {page === PanelPages.SKILLS && (
-          <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
-            <Profiler id="skills" onRender={recordRender}>
-              <SkillsPage projects={projects} hosts={hosts} />
-            </Profiler>
-          </ErrorBoundary>
+        {/* A page stays under a project's page that opens over it, hidden, as you left it. */}
+        {pageUnder === PanelPages.SKILLS && (
+          <Activity mode={page === PanelPages.SKILLS ? 'visible' : 'hidden'}>
+            <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
+              <Profiler id="skills" onRender={recordRender}>
+                <SkillsPage projects={projects} hosts={hosts} />
+              </Profiler>
+            </ErrorBoundary>
+          </Activity>
         )}
-        {page === PanelPages.PERFORMANCE && (
-          <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
-            <Profiler id="performance" onRender={recordRender}>
-              <PerformanceMonitor tabs={tabs} />
-            </Profiler>
-          </ErrorBoundary>
+        {pageUnder === PanelPages.PERFORMANCE && (
+          <Activity mode={page === PanelPages.PERFORMANCE ? 'visible' : 'hidden'}>
+            <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
+              <Profiler id="performance" onRender={recordRender}>
+                <PerformanceMonitor tabs={tabs} />
+              </Profiler>
+            </ErrorBoundary>
+          </Activity>
         )}
-        {page === PanelPages.SETTINGS && (
-          <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
-            <Profiler id="settings" onRender={recordRender}>
-              <SettingsPage tab={settingsTab} onOpenTab={onOpenSettings} />
-            </Profiler>
-          </ErrorBoundary>
+        {pageUnder === PanelPages.SETTINGS && (
+          <Activity mode={page === PanelPages.SETTINGS ? 'visible' : 'hidden'}>
+            <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
+              <Profiler id="settings" onRender={recordRender}>
+                <SettingsPage tab={settingsTab} onOpenTab={onOpenSettings} />
+              </Profiler>
+            </ErrorBoundary>
+          </Activity>
         )}
-        {page === PanelPages.HOSTS && (
-          <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
-            <Profiler id="hosts" onRender={recordRender}>
-              <HostsPage
-                hosts={hosts}
-                projects={projects}
-                tabs={tabs}
-                openHostId={openHostId ?? undefined}
-                onOpenHost={onOpenHost}
-                onOpenHosts={onOpenHosts}
-                onReconnectHost={onReconnectHost}
-                onRemoveHost={onRemoveHost}
-              />
-            </Profiler>
-          </ErrorBoundary>
+        {pageUnder === PanelPages.HOSTS && (
+          <Activity mode={page === PanelPages.HOSTS ? 'visible' : 'hidden'}>
+            <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
+              <Profiler id="hosts" onRender={recordRender}>
+                <HostsPage
+                  hosts={hosts}
+                  projects={projects}
+                  tabs={tabs}
+                  openHostId={openHostId ?? undefined}
+                  onOpenHost={onOpenHost}
+                  onOpenHosts={onOpenHosts}
+                  onReconnectHost={onReconnectHost}
+                  onRemoveHost={onRemoveHost}
+                />
+              </Profiler>
+            </ErrorBoundary>
+          </Activity>
         )}
         {/* Once the Tasks page has been open, React keeps it but shows none of it while a
             chat or another page shows in its place, so coming back finds it as you left it,
@@ -305,44 +343,73 @@ export function CentrePanel({
                   tabs={tabs}
                   onNewSession={onAddTab}
                   onRenameProject={onRenameProject}
-                  onSaveProjectSettings={onSaveProjectSettings}
+                  onOpenProjectSettings={onOpenProject}
                   onDeleteProject={onDeleteProject}
                 />
               </Profiler>
             </ErrorBoundary>
           </Activity>
         )}
-        {page === PanelPages.NEW_TASK && (
-          <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
-            <Profiler id="new-task" onRender={recordRender}>
-              <NewTaskPage
-                draft={taskDraft}
-                projects={projects}
-                onChange={onChangeTaskDraft}
-                onCreate={onCreateTask}
-                onCreateAndStart={onCreateAndStartTask}
-                onCancel={onDiscardTaskDraft}
-                onBack={onOpenTasks}
-              />
-            </Profiler>
-          </ErrorBoundary>
+        {pageUnder === PanelPages.NEW_TASK && (
+          <Activity mode={page === PanelPages.NEW_TASK ? 'visible' : 'hidden'}>
+            <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
+              <Profiler id="new-task" onRender={recordRender}>
+                <NewTaskPage
+                  draft={taskDraft}
+                  projects={projects}
+                  onChange={onChangeTaskDraft}
+                  onCreate={onCreateTask}
+                  onCreateAndStart={onCreateAndStartTask}
+                  onCancel={onDiscardTaskDraft}
+                  onBack={onOpenTasks}
+                />
+              </Profiler>
+            </ErrorBoundary>
+          </Activity>
         )}
         {/* Made afresh for each task, as it keeps what you type (see TaskText). */}
-        {page === PanelPages.TASK && openTask && (
-          <ErrorBoundary key={openTask.id} fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
-            <Profiler id="task" onRender={recordRender}>
-              <TaskPage
-                task={openTask}
-                session={sessionOf(openTask)}
-                author={tabs.find((tab) => tab.id === TaskFields.claudesPart(openTask)?.author.tabId)}
-                projects={projects}
-                onChange={(changes) => onChangeTasks([openTask.id], changes)}
-                onOpenSession={onOpenTab}
-                onBack={onOpenTasks}
-              />
-            </Profiler>
-          </ErrorBoundary>
+        {pageUnder === PanelPages.TASK && openTask && (
+          <Activity key={openTask.id} mode={page === PanelPages.TASK ? 'visible' : 'hidden'}>
+            <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
+              <Profiler id="task" onRender={recordRender}>
+                <TaskPage
+                  task={openTask}
+                  session={sessionOf(openTask)}
+                  author={tabs.find((tab) => tab.id === TaskFields.claudesPart(openTask)?.author.tabId)}
+                  projects={projects}
+                  onChange={(changes) => onChangeTasks([openTask.id], changes)}
+                  onOpenSession={onOpenTab}
+                  onBack={onOpenTasks}
+                />
+              </Profiler>
+            </ErrorBoundary>
+          </Activity>
         )}
+        {projectPages.map((opened) => {
+          const project = projects.find(({ id }) => id === opened.projectId);
+          if (!project) return null;
+          return (
+            <Activity key={project.id} mode={opened === projectPages.at(-1) ? 'visible' : 'hidden'}>
+              <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
+                <Profiler id="project" onRender={recordRender}>
+                  <ProjectPage
+                    project={project}
+                    host={hosts.find(({ id }) => id === project.hostId)}
+                    tab={opened.tab}
+                    startsOnLimit={opened.startsOnLimit === true}
+                    back={backFrom(opened)}
+                    onTabChange={onShowProjectTab}
+                    onNewSession={() => onStartSessionIn(project.id)}
+                    onTurn={(id, on) => onTurnCustomization(project.id, id, on)}
+                    onSaveSettings={(settings) => onSaveProjectSettings(project.id, settings)}
+                    onOpenSkills={onOpenSkills}
+                    onBack={onCloseProject}
+                  />
+                </Profiler>
+              </ErrorBoundary>
+            </Activity>
+          );
+        })}
       </div>
     </main>
   );

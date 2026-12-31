@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import type { Project } from '@/lib/bridge';
-import type { CustomizationStore } from '../../lib/customizationStore';
-import { LoadingCustomizations } from '../../lib/loadingCustomizations';
+import type { CustomizationStore } from '@/lib/customization-store/customizationStore';
+import { LoadingCustomizations } from '@/lib/customization-store/loadingCustomizations';
 import type { SkillReference } from '../../lib/interfaces/SkillReference';
 import { CustomizationRows } from './components/customization-rows/CustomizationRows';
 import { CustomizationsLine } from './components/CustomizationsLine';

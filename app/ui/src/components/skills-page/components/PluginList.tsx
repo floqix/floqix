@@ -4,20 +4,19 @@ import { BuiltInPlugins } from '@/components/skills-page/components/BuiltInPlugi
 import { PluginRow } from '@/components/skills-page/components/PluginRow';
 import type { CustomizationCopies } from '@/components/skills-page/lib/customizationCopies';
 import { PluginLists } from '@/components/skills-page/lib/pluginLists';
+import { PluginWords } from '@/components/skills-page/lib/pluginWords';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 
-// What the tab says while it has no list of yours: while claude is first asked, and when
-// you've installed none.
-const ASKING = 'Asking Claude Code which plugins it has…';
+// What the tab says when you've installed none.
 const NONE = 'No plugins installed yet. Install one with claude plugin install in a terminal, or /plugin in Claude Code, and it shows here.';
 
 // The Skills page's Plugins tab: your plugins, A to Z, as claude said them (plugins), each
 // a row (PluginRow), with how its copies in your projects are (copies), or, until claude has
 // said, that it's being asked; when it couldn't say (problem), why; with none, how to
-// install one. After them come the plugins built into
-// Claude Code (builtIn), folded away until you unfold them (builtInOpen, said through
-// onBuiltInOpenChange). A search (query) narrows them all, and says when it finds none,
-// with Clear search (onClearSearch). A click on a row opens its page (onOpenPlugin).
+// install one. After them come the plugins built into Claude Code (builtIn), folded away
+// until you unfold them (builtInOpen, said through onBuiltInOpenChange). A search (query)
+// narrows them all, and says when it finds none, with Clear search (onClearSearch). A click
+// on a row opens its page (onOpenPlugin).
 //
 // Its look is the MCP servers tab's: with no list, a faint icon over a grey line, under a
 // hairline; the rows 2px apart, and the folded line 24px under them.
@@ -36,7 +35,7 @@ interface PluginListProps {
 export function PluginList({ plugins, builtIn, copies, problem, query, builtInOpen, onBuiltInOpenChange, onOpenPlugin, onClearSearch }: PluginListProps) {
   const shown = PluginLists.matching(plugins ?? [], query);
   const builtInShown = PluginLists.matching(builtIn, query);
-  const without = problem ?? (plugins === undefined ? ASKING : plugins.length === 0 ? NONE : undefined);
+  const without = problem ?? (plugins === undefined ? PluginWords.ASKING : plugins.length === 0 ? NONE : undefined);
 
   function handleClearSearch() {
     onClearSearch();

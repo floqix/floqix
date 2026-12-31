@@ -1,8 +1,9 @@
 // How the app's tabs across the top look, for Radix's Tabs: the Performance page's
-// (PerformanceMonitor), the Skills page's (SkillsPageTabs) and those of the page that a skill,
-// an MCP server or a plugin on it opens (CustomizationPage). Tailwind only finds class names
-// written out in full, so keep them whole. The list takes LIST, with its own place, width and
-// columns, such as mx-5 and grid-cols-2, and each tab takes TAB.
+// (PerformanceMonitor), the Skills page's (SkillsPageTabs), those of the page that a skill,
+// an MCP server or a plugin on it opens (CustomizationPage), and a project's page's
+// (ProjectPage). Tailwind only finds class names written out in full, so keep them whole.
+// The list takes LIST, with its own place, width and columns, such as mx-5 and grid-cols-2,
+// and each tab takes TAB.
 export class TabStyles {
   // The list: a grey track with 8px corners, its tabs in a grid, 2px apart and 2px in.
   static readonly LIST = 'grid gap-0.5 rounded-lg bg-secondary p-0.5';

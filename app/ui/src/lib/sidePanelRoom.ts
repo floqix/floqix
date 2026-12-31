@@ -13,8 +13,10 @@ export class SidePanelRoom {
   // Whether the element in row, which the two are in side by side, is too narrow for both:
   // measured before the window paints, and again as it changes width. While it's out of sight,
   // as a session is once you've gone to another, it has no width to go by, so it stays as it
-  // was, and a panel beside it is there as you come back rather than sliding in again.
-  static useTooNarrow(row: ReturnType<typeof createRef<HTMLElement>>) {
+  // was, and a panel beside it is there as you come back rather than sliding in again. A caller
+  // that keeps the row in an <Activity> says whether that's shown (shown), as one that starts
+  // hidden, such as the chat of a session you haven't opened yet, has no row until it is.
+  static useTooNarrow(row: ReturnType<typeof createRef<HTMLElement>>, shown = true) {
     const [tooNarrow, setTooNarrow] = useState(false);
     useLayoutEffect(() => {
       const element = row.current;
@@ -26,7 +28,7 @@ export class SidePanelRoom {
       const observer = new ResizeObserver(measure);
       observer.observe(element);
       return () => observer.disconnect();
-    }, []);
+    }, [shown]);
     return tooNarrow;
   }
 }

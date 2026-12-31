@@ -2,12 +2,15 @@ import type { Plugin, PluginContents } from '@/lib/bridge';
 import { CopiedIds } from '@/components/skills-page/lib/copiedIds';
 import { PluginScopes } from '@/components/skills-page/lib/plugin-scope/pluginScopes';
 
-// What the Skills page says of a plugin, in words: on its row, what it's for and whether
-// it's enabled, disabled or failed to load; on its page, what its state means, where
-// Claude has it and what it gives Claude; in the dialog that asks before it's uninstalled,
-// what that does; and on the line that folds away the plugins built into Claude Code, how
-// many there are.
+// What the Skills page says of a plugin, in words: on its row, whether it's enabled,
+// disabled or failed to load; on its page, what its state means, where Claude has it and
+// what it gives Claude; in the dialog that asks before it's uninstalled, what that does;
+// and on the line that folds away the plugins built into Claude Code, how many there are.
 export class PluginWords {
+  // What stands in place of your plugins, here and on a project's page, while claude is first asked
+  // which it has.
+  static readonly ASKING = 'Asking Claude Code which plugins it has…';
+
   // What the plugins built into Claude Code are, said over them once they're unfolded.
   static readonly BUILT_IN = "They're built into Claude Code. Each can be enabled or disabled, but not uninstalled.";
 
@@ -22,11 +25,6 @@ export class PluginWords {
     { names: (contents) => contents.agents, one: 'subagent', many: 'subagents' },
     { names: (contents) => contents.mcpServers, one: 'MCP server', many: 'MCP servers' },
   ];
-
-  // The line under a plugin's name on its row: what it's for, or else its ID.
-  static line(plugin: Plugin) {
-    return plugin.description || plugin.id;
-  }
 
   // Why Claude Code couldn't load a plugin, or part of it, each reason in claude's words:
   // none when it could, or while the plugin is disabled, as Claude Code doesn't load it then.

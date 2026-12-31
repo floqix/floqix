@@ -1,5 +1,5 @@
 // Runs in the main process (see the top of main.ts): what a project's Folder field beside it
-// (ProjectFolderField.tsx), in New project and Project settings, asks for through
+// (ProjectFolderField.tsx), in New project and on the project's page, asks for through
 // window.projects (see preload.ts): the system's folder picker, and whether a folder typed in
 // is there, on the local machine or on a container or SSH host.
 import fs from 'node:fs';

@@ -78,6 +78,12 @@ export class AppFolders {
     return file;
   }
 
+  // Deletes the folder at parts, from the root of these folders, with all that's in it, as you could
+  // while the app runs.
+  remove(...parts: string[]) {
+    fs.rmSync(path.join(this.root, ...parts), { recursive: true });
+  }
+
   // Makes a link at parts, from the root of these folders, to the folder to, an absolute path, as
   // a repository can have one: on Windows a junction, which takes no administrator.
   link(parts: string[], to: string) {

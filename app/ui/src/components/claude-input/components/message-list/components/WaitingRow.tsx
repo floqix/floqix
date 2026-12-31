@@ -10,7 +10,7 @@ import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 // Claude asked, and why it waits: "Website runs at most 2 concurrent sessions",
 // projectName being the project's name. After them, Start now runs the session at once
 // (onStartNow), though that takes the project past its limit, unless it can't run now, and
-// Change limit opens the project's settings on it (onChangeLimit).
+// Change limit opens the project's page on it (onChangeLimit).
 //
 // Its look is ThinkingRow's, so its words are where that row's are as one takes the other's
 // place: 14px text in the chat's grey, in a line 28px tall, starting 20px in, after the 13px

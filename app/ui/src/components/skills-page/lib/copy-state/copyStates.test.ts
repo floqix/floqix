@@ -16,13 +16,21 @@ function copyOf(state: CopyState): ProjectCopy {
 
 test('each state says why on a line of its own, where there is more to say than its label', () => {
   // Given
-  const states = [CopyStates.SYNCED, CopyStates.OLDER, CopyStates.EDITED, CopyStates.MISSING, CopyStates.OUTDATED_HOST, CopyStates.FAILED];
+  const states = [CopyStates.SYNCED, CopyStates.OLDER, CopyStates.EDITED, CopyStates.MISSING, CopyStates.OFF, CopyStates.OUTDATED_HOST, CopyStates.FAILED];
 
   // When
   const reasons = states.map((state) => state.reason(copyOf(state)));
 
   // Then
-  const expected = ['', '', 'Changed in the project', 'No copy there', 'Update build-box on the Hosts page', '.floqix/skills is a link, so Floqix writes nothing there.'];
+  const expected = [
+    '',
+    '',
+    'Changed in the project',
+    'No copy there',
+    'Turned off in the project',
+    'Update build-box on the Hosts page',
+    '.floqix/skills is a link, so Floqix writes nothing there.',
+  ];
   assert.deepEqual(reasons, expected);
 });
 

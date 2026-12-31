@@ -2,6 +2,7 @@ import type { FolderChoice, McpCheck, McpServerChange, PluginCheck, PluginChange
 import type { CheckedCopy } from './CheckedCopy.ts';
 import type { McpServer } from './McpServer.ts';
 import type { Plugin } from './Plugin.ts';
+import type { SessionPlace } from './SessionPlace.ts';
 import type { SessionSkill } from './SessionSkill.ts';
 import type { Skill } from './Skill.ts';
 import type { SkillSearch } from './SkillSearch.ts';
@@ -27,16 +28,14 @@ export interface SkillsBridge {
   // picked out.
   showInFolder(path: string): Promise<void>;
   // The skills in the list whose folders are still there, in the order they were added,
-  // as the + menu lists them for a chat whose session works in folder, or in the app's
-  // own folder when the chat has none (see SessionSkill). For a session on a host (onHost),
-  // none is there anyway, as Claude there loads none of the local machine's.
-  forSession(onHost: boolean, folder?: string): Promise<SessionSkill[]>;
-  // What Claude would have in a session that works on a task, for the task's page: the
-  // skills its description can name, and the skills, MCP servers and plugins of the project
-  // in folder, from a claude started there, on the host with the ID hostId, or the local
-  // machine when it's left out (see TaskCustomizations). The answer has none when they can't
-  // be read, as while the host is offline, or claude can't say (see TaskCustomizationsLookup).
-  forTask(folder?: string, hostId?: number): Promise<TaskCustomizationsLookup>;
+  // as the + menu lists them for a chat whose session works at place (see SessionSkill).
+  forSession(place: SessionPlace): Promise<SessionSkill[]>;
+  // What Claude would have in a session that works on a task at place, for the task's page:
+  // the skills its description can name, and the skills, MCP servers and plugins of the
+  // task's project, from a claude started there (see TaskCustomizations). The answer has none
+  // when they can't be read, as while the project's host is offline, or claude can't say (see
+  // TaskCustomizationsLookup).
+  forTask(place: SessionPlace): Promise<TaskCustomizationsLookup>;
   // Asks claude which MCP servers Claude has in every session, and how each is, which
   // takes a few seconds, as claude connects to each (see McpCheck).
   checkMcpServers(): Promise<McpCheck>;

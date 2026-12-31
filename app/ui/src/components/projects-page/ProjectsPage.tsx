@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { SortButton } from '@/components/common/SortButton';
 import { ToolbarSearch } from '@/components/common/ToolbarSearch';
-import type { Host, Project, ProjectFolderSettings, Tab } from '@/lib/bridge';
+import type { Host, Project, Tab } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { HostAvailability } from '@/lib/host-availability/hostAvailability';
 import { NewProjectOpener } from '@/services/newProjectOpener';
@@ -22,9 +22,9 @@ import { ProjectListings } from './lib/projectListings';
 // second one the other way. At the top, over the table, are the page's heading, the search, once
 // there's more than one project, and New project, which opens the same dialog as the sidebar's
 // (see NewProjectOpener). A row's + starts a session in its project (onNewSession), and its ⋮
-// renames it (onRenameProject), opens its settings (onSaveProjectSettings) or deletes it, after
-// asking (onDeleteProject). How the table is sorted and searched, and how far it's scrolled, last
-// until the app closes, so coming back finds the page as you left it (see CentrePanel).
+// renames it (onRenameProject), opens its page (onOpenProjectSettings) or deletes it, after asking
+// (onDeleteProject). How the table is sorted and searched, and how far it's scrolled, last until
+// the app closes, so coming back finds the page as you left it (see CentrePanel).
 //
 // Its look is the Hosts page's: the heading, the search and the button, over a table with 36px
 // column headers that stay at the top as it scrolls, as wide as the panel's column
@@ -35,7 +35,7 @@ interface ProjectsPageProps {
   tabs: Tab[];
   onNewSession: (projectId: number) => void;
   onRenameProject: (id: number, name: string) => void;
-  onSaveProjectSettings: (id: number, settings: ProjectFolderSettings) => void;
+  onOpenProjectSettings: (id: number) => void;
   onDeleteProject: (id: number) => void;
 }
 
@@ -45,7 +45,7 @@ export function ProjectsPage({
   tabs,
   onNewSession,
   onRenameProject,
-  onSaveProjectSettings,
+  onOpenProjectSettings,
   onDeleteProject,
 }: ProjectsPageProps) {
   const newProject = NewProjectOpener.useNewProjectOpener();
@@ -128,7 +128,7 @@ export function ProjectsPage({
                   hostStatus={listing.host && statusOf(listing.host.id)}
                   onNewSession={() => onNewSession(listing.project.id)}
                   onRename={(name) => onRenameProject(listing.project.id, name)}
-                  onSaveSettings={(settings) => onSaveProjectSettings(listing.project.id, settings)}
+                  onOpenSettings={() => onOpenProjectSettings(listing.project.id)}
                   onDelete={() => onDeleteProject(listing.project.id)}
                 />
               ))}

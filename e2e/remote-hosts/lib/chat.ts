@@ -19,8 +19,8 @@ export class Chat {
 
   readonly signInPanel: SignInPanel;
   private readonly app: App;
-  // What you sent last, which the session's row in the sidebar has as its name.
-  private lastSent = '';
+  // The name that the session's row in the sidebar has: what you sent last, but for slash commands.
+  private sessionName = '';
 
   constructor(app: App) {
     this.app = app;
@@ -29,7 +29,7 @@ export class Chat {
 
   // Sends message to Claude.
   async send(message: string) {
-    this.lastSent = message;
+    if (!message.startsWith('/')) this.sessionName = message;
     await this.app.send(message);
   }
 
@@ -100,7 +100,7 @@ export class Chat {
 
   // Goes back to it from another page, by the session's row in the sidebar.
   async open() {
-    await this.app.click({ selector: '[data-tab-select]', name: this.lastSent });
+    await this.app.click({ selector: '[data-tab-select]', name: this.sessionName });
     await this.app.find({ name: 'Prompt' });
   }
 

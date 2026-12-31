@@ -13,6 +13,12 @@ export abstract class ClaudeMcp {
   // than having Claude Code asked again.
   private underWay?: Promise<McpCheck>;
 
+  // Whether the MCP server called name is a connector on a claude.ai account, which Claude has
+  // wherever it's signed in to that account.
+  static isConnector(name: string) {
+    return McpServers.isConnector(name);
+  }
+
   // Which MCP servers Claude has in every session, and how each is, as the page lists them
   // (see McpServers).
   check() {

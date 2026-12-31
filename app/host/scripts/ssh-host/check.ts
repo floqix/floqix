@@ -29,13 +29,16 @@ const CHECK_NOW = JSON.stringify({ id: 2, method: 'health', params: { now: true 
 const LIST_EVENTS = JSON.stringify({ id: 2, method: 'busEvents', params: { limit: 100 } });
 const UPDATE = JSON.stringify({ id: 2, method: 'update', params: {} });
 
-// What an app has it copy to the project whose folder is dev's home folder: a skill.
+// What an app has it copy to the project whose folder is dev's home folder, and delete there: a
+// skill.
 const SKILL = { name: 'hello', files: [{ path: 'SKILL.md', data: Buffer.from('Say hi.').toString('base64'), executable: false }] };
-const COPY_SKILL = JSON.stringify({ id: 2, method: 'copyToFloqixFolder', params: { folder: '/home/dev', skills: [SKILL], plugins: [], mcpServers: [] } });
+const HOME_PROJECT = { folder: '/home/dev', app: 'check' };
+const COPY_SKILL = JSON.stringify({ id: 2, method: 'copyToFloqixFolder', params: { ...HOME_PROJECT, skills: [SKILL], plugins: [], mcpServers: [] } });
+const REMOVE_SKILL = JSON.stringify({ id: 2, method: 'removeFromFloqixFolder', params: { ...HOME_PROJECT, ids: ['skills/hello'] } });
 
 // What a host server at version, of which this checkout's has none, answers hello.
 function helloFrom(version = '') {
-  return { id: 1, result: { protocol: Protocol.VERSION, version, updatesItself: true } };
+  return { id: 1, result: { protocol: Protocol.VERSION, version, loadsCopies: true, updatesItself: true } };
 }
 
 function newCode() {
@@ -164,6 +167,12 @@ async function main(name: string, distribution: string) {
     // Its own files, and the project's copies, with their record.
     assert.equal(host.as('dev', 'ls ~/.floqix'), 'CLAUDE.md\nbin\ncopies.json\ndata\nnode\nserver\nskills');
     assert.equal(host.as('dev', 'ls -d /tmp/floqix-update-* 2>/dev/null || echo none'), 'none');
+  });
+
+  await CheckStep.run('deletes the copy of a skill from there, and nothing of its own', () => {
+    assert.deepEqual(host.ask([HELLO, REMOVE_SKILL], 2), [helloFrom(CheckArchive.NEWER), { id: 2, result: {} }]);
+    assert.equal(host.as('dev', 'ls ~/.floqix ~/.floqix/skills'), '/home/dev/.floqix:\nCLAUDE.md\nbin\ncopies.json\ndata\nnode\nserver\nskills\n\n/home/dev/.floqix/skills:');
+    assert.equal(client.logIn(name, hostKey, '/tmp/app_a').status, 0);
   });
 
   await CheckStep.run('goes on as it was when it’s set up again with the version it has updated itself to', () => {
