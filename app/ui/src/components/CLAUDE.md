@@ -8,6 +8,7 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `centre-panel-early-development-banner.png`: CentrePanel with the banner that says Floqix is in early development.
 - `centre-panel-new-chat.png`: CentrePanel with a new session's chat, its text box in the middle.
 - `centre-panel-performance.png`: CentrePanel with the Performance page in the chat's place, in a wider window (its tabs masked).
+- `centre-panel-project.png`: CentrePanel with a project's page in the chat's place, as it opens once you've created the project.
 - `centre-panel-projects.png`: CentrePanel with the Projects page in the chat's place, in a wider window.
 - `centre-panel-settings.png`: CentrePanel with the Settings page in the chat's place.
 - `centre-panel-skills.png`: CentrePanel with the Skills page in the chat's place.
@@ -16,6 +17,12 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `centre-panel-usage-limit-banner.png`: CentrePanel with the banner that says a usage limit is reached, and when it resets.
 - `command-box-container.png`: CommandBox for a container: Linux and macOS or Windows, Copy, the command (masked), what it installs.
 - `command-box-ssh-host.png`: CommandBox for an SSH host: Linux alone, Copy, the command (masked), who to run it as.
+- `copy-state-icon-each-state.png`: CopyStateIcon down a table's Status column: out of sync (orange triangle), couldn't sync (red circle), synced (green check), folder not found and offline (grey).
+- `copy-status-changed-in-project.png`: CopyStatus for a copy that was changed in its project, saying so.
+- `copy-status-not-copied.png`: CopyStatus for what Floqix can't copy, with why.
+- `copy-status-offline.png`: CopyStatus while the project's host is offline.
+- `copy-status-out-of-sync.png`: CopyStatus once yours has changed, with when it was last synced.
+- `copy-status-synced.png`: CopyStatus for a copy that's the same as yours.
 - `deleted-session-note-cell.png`: DeletedSessionNote in a task's Session cell: Deleted.
 - `deleted-session-note-page.png`: DeletedSessionNote on a task's own page: Session deleted.
 - `host-name-offline.png`: HostName: a container's icon and name, with a red dot and Offline after it.
@@ -27,6 +34,9 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `new-task-page-written.png`: New task written out, for Garden, as it is when you come back to it.
 - `remove-host-dialog.png`: RemoveHostDialog for a host without projects.
 - `remove-host-dialog-with-projects.png`: RemoveHostDialog for a container with projects, which go with it.
+- `resync-button.png`: ResyncButton on a project that's out of sync: Resync.
+- `resync-button-try-again.png`: ResyncButton on one that couldn't be synced: Try again.
+- `saved-note.png`: SavedNote: the check and Saved.
 - `slash-command-row-picked.png`: SlashCommandRow picked: /compact, what it takes in grey, truncated, and Built-in.
 - `slash-command-row-plugin.png`: SlashCommandRow of a plugin's skill: /task <what to do>, its description and Plugin.
 - `step-line-done-with-detail.png`: StepLine done, with its detail.
@@ -90,7 +100,7 @@ components/
 
 ## CentrePanel: the centre panel beside the sidebar
 
-With its top bar. It shows the chat of the session you're in, and while the Skills page, the Performance page, the Settings page, the Projects page, the Tasks page, a task's page, the page New task opens or the Hosts page is open, that page in the chat's place (see `src/components/skills-page/CLAUDE.md`, `src/components/performance-monitor/CLAUDE.md`, `src/components/settings-page/CLAUDE.md`, `src/components/projects-page/CLAUDE.md`, `src/components/tasks-page/CLAUDE.md`, `src/components/task-page/CLAUDE.md`, `src/components/hosts-page/CLAUDE.md` and NewTaskPage below). Opening a session goes back to its chat. While the latest version of the app isn't the one running, a banner at its top offers it (see `src/components/update-banner/CLAUDE.md`). Above that, an installed copy says Floqix is in early development, until you close that banner (see `src/components/early-development-banner/CLAUDE.md`). Under them, once one of your plan's usage limits is reached, a banner says when it resets (see `src/components/usage-limit-banner/CLAUDE.md`).
+With its top bar. It shows the chat of the session you're in, and while the Skills page, the Performance page, the Settings page, the Projects page, a project's page, the Tasks page, a task's page, the page New task opens or the Hosts page is open, that page in the chat's place (see `src/components/skills-page/CLAUDE.md`, `src/components/performance-monitor/CLAUDE.md`, `src/components/settings-page/CLAUDE.md`, `src/components/projects-page/CLAUDE.md`, `src/components/project-page/CLAUDE.md`, `src/components/tasks-page/CLAUDE.md`, `src/components/task-page/CLAUDE.md`, `src/components/hosts-page/CLAUDE.md` and NewTaskPage below). Opening a session goes back to its chat. While the latest version of the app isn't the one running, a banner at its top offers it (see `src/components/update-banner/CLAUDE.md`). Above that, an installed copy says Floqix is in early development, until you close that banner (see `src/components/early-development-banner/CLAUDE.md`). Under them, once one of your plan's usage limits is reached, a banner says when it resets (see `src/components/usage-limit-banner/CLAUDE.md`).
 
 - As the user asked, what the panel shows stays put in the window whatever the panels beside it do, the sidebar or a side panel opening, closing or changing width, rather than staying centred in the panel. It sits in `centre-column` (`src/styles/centreColumn.css`), centred on `CENTRE_HOME`, the panel's middle with the sidebar at its default width and no side panel open, and a panel that reaches into it narrows it from that side rather than moving it. Content added to the panel goes in `centre-column` too, not `mx-auto`, inside an element with `ref={ColumnArea.ref}` (`src/lib/columnArea.ts`).
 - As the user asked, a chat and every page in the panel are the same width, so going from one to another never makes what you see narrower or wider. The page's title, its text and its cards or table start at the left edge of `centre-column`, and what reaches furthest right ends at its right edge, as a chat's text box does. So put no side padding (`px-*`) on `centre-column` or around everything in it, and give no page a `max-w-*` of its own. The room at the sides in a narrow window goes on the element around it, the one with `ColumnArea.ref`: `pl-4 pr-8.5 [scrollbar-gutter:stable]` on a page that scrolls, which leaves what a chat does with its `pl-4 pr-11`. Text inside a card keeps the card's padding, and a row's hover fill may reach past the column (`-mx-2`), so that its text lines up with the title.
@@ -130,6 +140,14 @@ New project's Add a container and Add a host, and the Hosts page's Reconnect (se
 
 - As the user picked in a design review, each part's steps fold to one line, the step under way or that waits on you, over "2 of 4 steps done", which opens every step with its command and how long it took, and a step that fails opens them by itself. The user asked for every step and command to show with a green check after finding no sign that Claude Code was being installed in a container on a remote host. They picked this over a row for each step always open under the numbered steps, every step a numbered step of its own, and a log of every command in place of the numbered steps. That review is in the commit that added it, `f6efe1a0`.
 - As the user asked, every step has a test in which it fails, with mocks, to see the red ! it then gets, or the amber hand of one that waits on you, with why and what to do about it (`e2e/host-failures.test.ts`, at the repository's root). So a step you add comes with its own.
+
+## What the pages that say how a project's copies are share
+
+A skill's, a plugin's or an MCP server's page has a table of its copies, one in each project (see `src/components/skills-page/components/customization-page/components/projects-tab/CLAUDE.md`), and a project's page lists the copies in that project (see `src/components/project-page/components/project-skills-tab/CLAUDE.md`). Both say how a copy is in the same words, with the same icon and the same button: `CopyStatus`, its state and what more there is to say of it, such as when it was last synced; `CopyStateIcon`, the icon before it; and `ResyncButton`, Resync, or Try again where that failed.
+
+## SavedNote: that a page has kept a change
+
+Saved, with a check, once a page has kept what you've changed, where nothing else on it says so: at the top right of a task's page, which keeps what you type by itself, and beside Save on the Settings tab of a project's page.
 
 ## SlashCommandRow: a row of a menu of commands or skills
 

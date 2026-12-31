@@ -21,7 +21,6 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `creator-session-deleted.png`: a task Claude created in a session since deleted: its title truncated, with (session deleted).
 - `not-started.png`: a task's page as it opens: Start at its top right, its project's skills unreadable without claude.
 - `saved.png`: the page after typing in its description, saying Saved beside Start.
-- `saved-note.png`: SavedNote: the check and Saved.
 - `session-deleted.png`: a task whose session was deleted: Session deleted where Open session was.
 - `started-no-customizations.png`: a task Claude has started on: no Start, nothing named of what its project gives Claude, an empty description.
 - `started-open-session.png`: the page once Start has had Claude pick the task up: Open session in its place.

@@ -1,7 +1,7 @@
 // Tests for what the claude of a session on the local machine has of what you've added to Claude
 // (localSessionCustomizations.main.ts, with sessionCustomizations.main.ts). What the settings here do
-// in Claude Code was tried on claude 2.1.357, as the notes on the copies in each project say (see
-// "Copies in each project" in src/components/skills-page/CLAUDE.md).
+// in Claude Code was tried on claude 2.1.357, as its notes say (see "What Claude has in a project" in
+// src/components/skills-page/CLAUDE.md).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';

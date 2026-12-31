@@ -22,9 +22,9 @@ Add skills opens the system's folder picker, searches the folder picked and the 
 - As the user asked, a row doesn't say where its skill is: only its page does.
 - A project's own skills are listed once you add them with Add skills, as any other folder's are, and their pages then say which project they're in.
 - The user picked Add skills' one row for each skill, however many copies the folder holds, from a design review, after a repository listed one skill 27 times.
-- On the local machine, the list doesn't change what Claude loads: Claude Code loads a personal skill or a project's from where its folder is, and any skill in the sessions it's installed in (see the + menu below).
-- The + menu under a chat's text box lists these skills, to install them in its session (see `src/components/claude-input/components/text-box/components/add-menu/CLAUDE.md`).
-- As the user asked, the app no longer syncs your skills to containers and hosts, which it did from 24 December 2026: a session there has the project's own skills, those on the host and the system skills, which the app sends as it starts claude there (see `plugin/CLAUDE.md` in the app's folder), and the + menu's Skills is disabled there. The copies in a project's `.floqix` there aren't that: claude doesn't load them (see "Copies in each project").
+- Claude has a skill in the list in each project that it's on in (see "What Claude has in a project"). In a session outside any project, being in the list changes nothing: Claude Code loads a personal skill, and those of the folder it works in, from where they are, and any other only in the sessions it's installed in (see the + menu below).
+- The + menu under a chat's text box lists these skills, to install them in its session on the local machine, and opens the project's page on a host (see `src/components/claude-input/components/text-box/components/add-menu/CLAUDE.md`).
+- As the user asked, the app no longer syncs your skills to containers and hosts, which it did from 24 December 2026, each time one of them changed. A session there has the system skills, which the app sends as it starts claude there (see `plugin/CLAUDE.md` in the app's folder), those on the host, and in a project, its own and the copies of what's on in it, which change only when you resync them (see "Copies in each project").
 
 ## MCP servers
 
@@ -58,26 +58,43 @@ The plugins installed in Claude Code, which the app asks claude for each time th
 
 ## Copies in each project
 
-As the user asked, every project has a `.floqix` folder in its own, with copies of what you've added: the skills in your list, the plugins you've installed in Claude Code, and the MCP servers in your own Claude Code settings, those of its user scope. A `CLAUDE.md` in it says not to modify the folder, as Floqix updates it. `FloqixFolders`, in `lib/floqix-folders/`, has all of that done, by the app itself for a project on the local machine, and by the host server for one in a container or on an SSH host. What's in the folder, and how it's written, is in "The .floqix folder" in `app/host/CLAUDE.md`.
+As the user asked, every project has a `.floqix` folder in its own, with copies of what you've added, but for what you've turned off in the project (see `src/components/project-page/components/project-skills-tab/CLAUDE.md`): the skills in your list, the plugins you've installed in Claude Code, and the MCP servers in your own Claude Code settings, those of its user scope. A `CLAUDE.md` in it says not to modify the folder, as Floqix updates it. `FloqixFolders`, in `lib/floqix-folders/`, has all of that done, by the app itself for a project on the local machine, and by the host server for one in a container or on an SSH host. What's in the folder, and how it's written, is in "The .floqix folder" in `app/host/CLAUDE.md`.
 
-- As the user asked, each is copied once, as you add it, and for now not again as it changes, until you press Resync on the Projects tab of its page (see `components/customization-page/components/projects-tab/CLAUDE.md`). You add a skill on this page, so it's copied at once. A plugin or an MCP server you add in Claude Code, which doesn't tell the app, so it's copied once the app finds it: ten seconds after it starts, and each time this page opens.
+- As the user asked, each is copied once, as you add it, and for now not again as it changes, until you press Resync, on the Projects tab of its page (see `components/customization-page/components/projects-tab/CLAUDE.md`) or on the project's. You add a skill on this page, so it's copied at once. A plugin or an MCP server you add in Claude Code, which doesn't tell the app, so it's copied once the app finds it: ten seconds after it starts, and each time this page opens.
 - A project gets its folder as soon as the app has the project, with copies of all you've added by then, and one in a container or on an SSH host once the app is connected to it.
 - The app keeps no record of what it has copied where. Each folder says what it has, and gets what it lacks, so what couldn't be copied, as while a host was offline, is copied once it can be, and a copy that's deleted comes back.
+- Turning something off in a project deletes its copy there, and turning it on again copies yours as it is now. A copy that can't be deleted yet, as a plugin's that a claude still runs with, or while the host is offline, goes the next time the app fills the folder. Of two projects in one folder, a copy stays while either has it on.
 - The page asks each folder how its copies are as it opens, and as the window gets the focus, as you may have changed one, or what it's a copy of, outside the app. That changes nothing in a project: only Resync writes over a copy that's there.
 - Adding a skill to the list replaces the copies by its folder's name, so removing it from the list and adding it again gives every project the skill as it is now. Of two skills whose folders have the same name, the one you added last is copied, and the other's page says so.
 - Removing a skill, a plugin or an MCP server leaves its copies, and so does deleting a project, or giving it another folder, which leaves the one it had as it was.
 - What comes from somewhere else isn't copied: the system skills and MCP servers, which the app gives each session itself, a claude.ai connector, whose sign-in is your account's, and a plugin that's built into Claude Code or that your organization manages.
 - An MCP server is copied with all of its config, a token in it too, to a container or an SSH host as well, as Claude couldn't use the copy without it. So git ignores the folder, and only you can read the file that the servers are in.
 - A skill or a plugin isn't copied when its files come to more than 20 MB, or when it has a link that leads out of its folder, such as to your SSH keys, or to another folder (see `FolderFiles`), which its row and its page say. A host whose host server is from before it could take copies gets none until it's updated, which the rows of its projects on the Projects tab say.
-- Claude loads nothing from the folder yet, in a session on any of the three.
 - With `--mock-claude`, the app copies the mock's MCP servers, into the real folders of the projects it has on the local machine, and of the mock's plugins only changelog, once it has a folder (see `lib/claude-plugins/mockClaudePlugins.main.ts`). A mock host keeps the copies it's sent for as long as the app runs, and one with `before-copies` in its hostname takes none, as one from before copies.
+
+## What Claude has in a project
+
+Claude has what's on in a project in all of its sessions, on the local machine, in a container or on an SSH host, and not what's off. As the app starts a session's claude, it does two things for that (`SessionCustomizations`, in `lib/floqix-folders/session-customizations/`):
+
+- It names the copies in the project's `.floqix` folder that claude is to load (see "What claude loads from it" in `app/host/CLAUDE.md`, at the repository's root). On a host, those are the copies of all that's on. On the local machine, they're only the skills', as Claude Code has your MCP servers and plugins there by itself.
+- It turns off what's off, where Claude Code would have it all the same, with settings for that claude alone (`--settings`), so none of your settings files change: a skill by its folder's name (`skillOverrides`), a plugin by its ID (`enabledPlugins`), and an MCP server or a claude.ai connector by its name (`deniedMcpServers`). On the local machine, that's your personal skills, your MCP servers and your plugins, and on a host, your connectors.
+
+What comes of that:
+
+- A claude keeps what it started with. So once the project's switches or your list of skills have changed, a session's next message starts another claude on the same conversation.
+- claude starts once the copies are there, or after ten seconds without those that aren't.
+- What the project has of its own comes first: a skill in its `.claude/skills`, or an MCP server in its `.mcp.json`, is what Claude has there under that name, whether yours is on or off. The exception is a personal skill that's off, as Claude Code hides every skill of that name.
+- An MCP server that's off is off by its name, so one that you've added in Claude Code for that project alone goes with it.
+- On a host, what you've installed there yourself stays, whatever the switches say, but for a plugin with the ID of one of yours.
+- A skill installed in a session from the + menu is there even when it's off in the project, and only once when it's on.
+- Settings that turn a skill off only hide it from Claude and from the slash menu: it can still read the folder, as it can any other.
+- claude 2.1.357 did each of these. It also takes such settings while it runs, on top of those it started with, which is how a skill you install in a session reaches it at once.
 
 ## Screenshots
 
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`). A skill's own page has its crops in `components/skill-page/`, and what the pages of all three kinds share in `components/customization-page/`.
 
 - `add-skills-open.png`: Add skills open over the page, with the skills it found in the folder picked.
-- `copy-state-icon-each-state.png`: CopyStateIcon down a table's Status column: out of sync (orange triangle), couldn't sync (red circle), synced (green check), folder not found and offline (grey).
 - `empty.png`: the Skills tab with no skills yet, saying how to add them.
 - `mcp-server-page.png`: McpServerPage for one that failed to connect, on Details, with Check again and Remove.
 - `mcp-server-page-removed.png`: McpServerPage for a removed one: no tabs, Put back alone, and its state.

@@ -1,10 +1,11 @@
 # NewProjectDialog
 
-The dialog that the Projects heading's + opens, in steps: where the project's sessions run, then a name and a folder: on the local machine typed in or picked with Browse…, and in a container or on an SSH host, its absolute path there, typed in (see `src/components/project-folder-field/CLAUDE.md`). Create project adds the project with one empty session in it, and opens that session, with the cursor in its text box.
+The dialog that the Projects heading's + opens, in steps: where the project's sessions run, then a name and a folder: on the local machine typed in or picked with Browse…, and in a container or on an SSH host, its absolute path there, typed in (see `src/components/project-folder-field/CLAUDE.md`). Create project adds the project with one empty session in it, and opens the project's page, where you turn its skills, MCP servers and plugins on and off, and whose New session opens that session (see `src/components/project-page/CLAUDE.md`).
 
 - The dialog is the user's design, with its steps from design reviews (see below).
 - As the user asked, a new project starts with that empty session.
-- As the user asked, under the name and folder comes Advanced, collapsed, with the limit on the project's concurrent sessions, the same as in Project settings (see `src/components/project-advanced-section/CLAUDE.md`), so a project can be made with every setting it can later be changed to.
+- As the user asked, under the name and folder comes Advanced, collapsed, with the limit on the project's concurrent sessions, the same as on the Settings tab of the project's page (see `src/components/project-advanced-section/CLAUDE.md`), so a project can be made with every setting it can later be changed to.
+- It asks nothing about skills, as the user picked to turn those on and off on the project's page, once there is one.
 
 ## Screenshots
 

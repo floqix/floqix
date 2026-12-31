@@ -4,12 +4,13 @@ import type { CopyState } from '@/components/skills-page/lib/copy-state/copyStat
 import { LoopAnimation } from '@/lib/loopAnimation';
 
 // How a project's copy of something you've added is (state; see CopyState), as a 14px icon, on the
-// Skills page and on a project's, whose shape says it as well as its colour does: a green check in a ring once it's synced; an orange
-// triangle, as a copy that's out of sync needs you, or something that can't be copied; a red circle
-// for one that couldn't be synced; in grey, Wi-Fi crossed out for a project that's offline, a
-// question mark for one that Floqix can't check, a folder with an ✕ for one whose folder isn't
-// there, and a minus in a ring for one that you've turned it off in; and, while it's being checked
-// or synced, a grey spinner, turning. Screen readers skip it: the words beside it say the rest.
+// Skills page and on a project's, whose shape says it as well as its colour does: a green check in
+// a ring once it's synced; an orange triangle, as a copy that's out of sync needs you, or something
+// that can't be copied; a red circle for one that couldn't be synced; in grey, Wi-Fi crossed out
+// for a project that's offline, a question mark for one that Floqix can't check, a folder with an ✕
+// for one whose folder isn't there, and a minus in a ring for one that you've turned it off in;
+// and, while it's being checked or synced, a grey spinner, turning. Screen readers skip it: the
+// words beside it say the rest.
 interface CopyStateIconProps {
   state: CopyState;
 }
