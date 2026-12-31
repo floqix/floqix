@@ -1,5 +1,6 @@
 // Tests for AppFolders (appFolders.ts), with what the app's tests show only while the machine is
-// busy: that a test's folders are deleted though something works on in them once it has ended.
+// busy: that a test's folders are deleted though something works on in them once it has ended, and
+// that their files can be read while the app deletes some of them.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -29,4 +30,22 @@ test("a test's folders are deleted once a process that works on in them has ende
     roots.filter((root) => fs.existsSync(root)),
     [],
   );
+});
+
+test('a file that goes while the files of its folder are read is none of them', (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  const going = folders.write(['garden', 'beds.txt'], 'Carrots\n');
+  folders.write(['garden', 'shed.txt'], 'A spade\n');
+  const { readFileSync } = fs;
+  t.mock.method(fs, 'readFileSync', (file: string, encoding: BufferEncoding) => {
+    fs.rmSync(going, { force: true });
+    return readFileSync(file, encoding);
+  });
+
+  // When
+  const files = folders.files('garden');
+
+  // Then
+  assert.deepEqual(files, { 'shed.txt': 'A spade\n' });
 });
