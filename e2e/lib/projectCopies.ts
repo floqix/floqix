@@ -16,6 +16,10 @@ export class ProjectCopies {
   private static readonly LINKS = 'links/';
   private static readonly TEST_LINKS = ['links', 'test', '.floqix', '.claude', 'skills'];
 
+  // How the name starts of a folder that the app makes a copy or the record in, beside its place,
+  // which goes once it's there (see Replacement in app/host/src/floqix-folder/).
+  private static readonly PARTIAL = '.partial-';
+
   private readonly folders: AppFolders;
   private readonly project: string;
 
@@ -49,12 +53,13 @@ export class ProjectCopies {
     return record === undefined ? [] : Object.keys(JSON.parse(record));
   }
 
-  // What each file in the .floqix folder holds now, by its path there, but for those that a link to a
-  // copy has again. The links come only as a claude starts in the project, which the app has one do by
-  // itself too, such as while the project's page is open, so whether they're there yet is chance.
+  // What each file in the .floqix folder holds now, by its path there, but for two kinds that are there
+  // or not by chance. One is those that the app has yet to put in place, or has just put others in place
+  // of. The other is those that a link to a copy has again: the links come only as a claude starts in
+  // the project, which the app has one do by itself too, such as while the project's page is open.
   files() {
     const files = Object.entries(this.folders.files(this.project, ProjectCopies.FOLDER));
-    return Object.fromEntries(files.filter(([file]) => !file.startsWith(ProjectCopies.LINKS)));
+    return Object.fromEntries(files.filter(([file]) => !file.startsWith(ProjectCopies.LINKS) && !ProjectCopies.isPartial(file)));
   }
 
   // Changes the file at its path (file) in the .floqix folder to say text, as you could, or a
@@ -75,5 +80,9 @@ export class ProjectCopies {
     const record = JSON.parse(this.files()[ProjectCopies.RECORD]);
     record[id].writtenAt = new Date(at).toISOString();
     this.change(ProjectCopies.RECORD, JSON.stringify(record));
+  }
+
+  private static isPartial(file: string) {
+    return file.split('/').some((name) => name.startsWith(ProjectCopies.PARTIAL));
   }
 }
