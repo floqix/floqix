@@ -2,7 +2,7 @@
 # website's release notes do (see "Release notes" in site/CLAUDE.md). Every pull request takes
 # one of these four labels as it's opened (see "Worktrees" in CLAUDE.md). The app's What's new
 # leaves out the group titled Under the hood, so a new title for it goes there too (see
-# app/ui/src/lib/app-updates/release-check/releaseNotes.main.ts).
+# app/ui/src/lib/app-updates/app-releases/releaseNotes.main.ts).
 changelog:
   categories:
     - title: New

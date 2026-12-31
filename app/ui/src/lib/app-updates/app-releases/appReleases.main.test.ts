@@ -1,8 +1,8 @@
 // Tests for a release on GitHub as the app shows it, and as an update to the version running
-// (releaseCheck.main.ts). npm test runs them.
+// (appReleases.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ReleaseCheck } from './releaseCheck.main.ts';
+import { AppReleases } from './appReleases.main.ts';
 
 // GitHub's own notes for a release, as the release workflow has it write them.
 const NOTES = [
@@ -32,7 +32,7 @@ test('a newer release is the update, with its version, page, date and changes', 
   const running = '1.1.0';
 
   // When
-  const update = ReleaseCheck.offeredUpdate(RELEASE, running);
+  const update = AppReleases.offeredUpdate(RELEASE, running);
 
   // Then
   const expected = {
@@ -51,7 +51,7 @@ test('an older release is the update too, as it is another version', () => {
   const running = '1.3.0';
 
   // When
-  const update = ReleaseCheck.offeredUpdate(RELEASE, running);
+  const update = AppReleases.offeredUpdate(RELEASE, running);
 
   // Then
   const expected = {
@@ -70,7 +70,7 @@ test('a release that is the version running is no update', () => {
   const running = '1.2.0';
 
   // When
-  const update = ReleaseCheck.offeredUpdate(RELEASE, running);
+  const update = AppReleases.offeredUpdate(RELEASE, running);
 
   // Then
   assert.equal(update, undefined);
@@ -84,7 +84,7 @@ test('a release whose tag has not three numbers is no update', () => {
   ];
 
   // When
-  const updates = releases.map((release) => ReleaseCheck.offeredUpdate(release, '1.1.0'));
+  const updates = releases.map((release) => AppReleases.offeredUpdate(release, '1.1.0'));
 
   // Then
   assert.deepEqual(updates, [undefined, undefined]);
@@ -102,7 +102,7 @@ test('a draft, a pre-release, or something that is no release is no update', () 
   ];
 
   // When
-  const updates = releases.map((release) => ReleaseCheck.offeredUpdate(release, '1.1.0'));
+  const updates = releases.map((release) => AppReleases.offeredUpdate(release, '1.1.0'));
 
   // Then
   assert.deepEqual(updates, [undefined, undefined, undefined, undefined, undefined, undefined]);
@@ -113,7 +113,7 @@ test('a release without notes or a date still is one', () => {
   const release = { ...RELEASE, body: null, published_at: null };
 
   // When
-  const update = ReleaseCheck.offeredUpdate(release, '1.1.0');
+  const update = AppReleases.offeredUpdate(release, '1.1.0');
 
   // Then
   const expected = {
@@ -132,7 +132,7 @@ test("a release that carries an update file, such as Windows' latest.yml, has up
   const release = { ...RELEASE, assets: [{ name: 'floqix-1.2.0-win-x64.exe' }, { name: 'floqix-1.2.0-win-x64.exe.blockmap' }, { name: 'latest.yml' }] };
 
   // When
-  const read = ReleaseCheck.release(release);
+  const read = AppReleases.of(release);
 
   // Then
   assert.equal(read?.hasUpdateFiles, true);
@@ -148,7 +148,7 @@ test("a release that carries only installers, or whose files GitHub doesn't list
   ];
 
   // When
-  const read = releases.map((release) => ReleaseCheck.release(release)?.hasUpdateFiles);
+  const read = releases.map((release) => AppReleases.of(release)?.hasUpdateFiles);
 
   // Then
   assert.deepEqual(read, [false, false, false, false]);
@@ -159,7 +159,7 @@ test('a release reads as its version, without the v, what it changed, its page a
   const release = RELEASE;
 
   // When
-  const read = ReleaseCheck.release(release);
+  const read = AppReleases.of(release);
 
   // Then
   const expected = {

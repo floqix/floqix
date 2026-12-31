@@ -27,7 +27,7 @@ import type { AppRelease, AppUpdate, UpdateStatus } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import { GitHubReleases } from './gitHubReleases.main.ts';
 import { RecentReleases } from './recentReleases.main.ts';
-import { ReleaseCheck } from './release-check/releaseCheck.main.ts';
+import { AppReleases } from './app-releases/appReleases.main.ts';
 import { UpdateInstaller } from './update-installer/updateInstaller.main.ts';
 import { VersionNumbers } from '../versionNumbers.ts';
 
@@ -122,13 +122,13 @@ export class AppUpdates {
   }
 
   // Asks GitHub for the latest release, and keeps it when it isn't the version running,
-  // whether newer or older (see ReleaseCheck), and for the repository's releases, keeping
+  // whether newer or older (see AppReleases), and for the repository's releases, keeping
   // the recent ones (see RecentReleases).
   private static async fetchLatest() {
     try {
       const [latest, releases] = await Promise.all([GitHubReleases.latest(), GitHubReleases.list()]);
-      AppUpdates.found = ReleaseCheck.offeredUpdate(latest, AppUpdates.RUNNING);
-      const latestVersion = ReleaseCheck.release(latest)?.version;
+      AppUpdates.found = AppReleases.offeredUpdate(latest, AppUpdates.RUNNING);
+      const latestVersion = AppReleases.of(latest)?.version;
       if (releases !== undefined && latestVersion) AppUpdates.releases = RecentReleases.pick(releases, latestVersion, Date.now());
       AppUpdates.checkedAt = Date.now();
       AppUpdates.failed = false;

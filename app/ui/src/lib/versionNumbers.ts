@@ -1,7 +1,7 @@
 // A version of the app, such as 1.2.0, or a release's tag, such as v1.2.0, read as its
 // three numbers and compared as numbers, so that 1.10.0 is newer than 1.9.0. What
 // follows the numbers, such as -beta.1, is left out. The main process compares the
-// releases it finds on GitHub with it (see ReleaseCheck and RecentReleases), and the page
+// releases it finds on GitHub with it (see AppReleases and RecentReleases), and the page
 // the versions Settings lists (see RecentVersions), as it needs nothing from either.
 export class VersionNumbers {
   private static readonly VERSION = /^v?(\d+)\.(\d+)\.(\d+)/;

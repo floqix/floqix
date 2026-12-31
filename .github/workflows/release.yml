@@ -175,7 +175,7 @@ jobs:
   # development, sum the version up (from site/releases/summaries.json) and link to its notes
   # on the website (--notes, which gh puts above the notes it has GitHub write). They're
   # paragraphs, not list items, as the app's What's new lists only the notes' list items (see
-  # app/ui/src/lib/app-updates/release-check/releaseNotes.main.ts). Then it has website.yml
+  # app/ui/src/lib/app-updates/app-releases/releaseNotes.main.ts). Then it has website.yml
   # publish the website's pages, with all that has changed in them since they were last
   # published, and the version in the release notes and on the home page. As the user asked,
   # that's the one time they're published without the user saying so (see "Publishing" in
