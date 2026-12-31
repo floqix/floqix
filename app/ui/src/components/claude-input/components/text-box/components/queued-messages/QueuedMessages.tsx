@@ -6,8 +6,8 @@ import { ChevronTones } from '@/components/common/lib/chevron-tone/chevronTones'
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { QueuedRow } from './components/QueuedRow';
 import { QueueScroll } from './lib/queueScroll';
-import { QueueSteering } from './lib/queueSteering';
 import { ReorderableQueue } from './lib/reorderableQueue';
+import { SteeredMessages } from './lib/steeredMessages';
 
 // The messages you sent while Claude worked, waiting their turn (messages, the next
 // first; ClaudeInput keeps the queue), over the text box. A header counts them,
@@ -20,7 +20,7 @@ import { ReorderableQueue } from './lib/reorderableQueue';
 //
 // Steering a message into the turn Claude is working on happens here. While Claude works
 // on a run (runId, left out while it doesn't), Steer on a row, except the one being edited,
-// sends its message into the run (see QueueSteering), and so does Ctrl/Cmd+Enter in the
+// sends its message into the run (see SteeredMessages), and so does Ctrl/Cmd+Enter in the
 // empty text box for the next message: TextBox gives each of those presses a new ID, in
 // steerNextRequest.
 // A message on its way keeps its place, and its row says so; once it's gone,
@@ -68,12 +68,12 @@ export function QueuedMessages({
   // The open list keeps the newest in view as they come (see QueueScroll).
   const listRef = QueueScroll.useNewestInView(count, open);
   // Which messages are on their way into Claude's turn, and why one couldn't go (see
-  // QueueSteering).
-  const steering = QueueSteering.useQueueSteering(messages, steerNextRequest, onSteered, runId);
+  // SteeredMessages).
+  const steered = SteeredMessages.useSteeredMessages(messages, steerNextRequest, onSteered, runId);
 
   function handleSteer(id: string) {
     const message = messages.find((queued) => queued.id === id);
-    if (message) void steering.steer(message, onSteered, runId);
+    if (message) void steered.steer(message, onSteered, runId);
   }
 
   function handleToggle() {
@@ -143,8 +143,8 @@ export function QueuedMessages({
                     canSteer={canSteer && message.id !== editingId}
                     canEdit={!dictating}
                     canDelete={!dictating || message.id !== editingId}
-                    steering={steering.isUnderWay(message.id)}
-                    error={steering.errorOf(message.id)}
+                    steering={steered.isUnderWay(message.id)}
+                    error={steered.errorOf(message.id)}
                     showDragHandle={count > 1}
                     onSteer={handleSteer}
                     onEdit={onEdit}

@@ -10,13 +10,13 @@ type Steers = { underWay: Set<string>; errors: Map<string, string> };
 // What a message takes once it's on its way: it, with when it went (at).
 type OnSteered = (message: QueuedMessage & { at: number }) => void;
 
-// Steering queued messages into the turn Claude is working on (see RunningTurn.steer), for
-// the queue over the text box (see QueuedMessages): which are on their way, and why
-// steering one failed, which shows under it until Claude's turn ends, when the queued
-// messages go next, so it no longer matters. A message on its way keeps its place until
-// it's gone, and then leaves the queue. One QueueSteering is made by useQueueSteering for
-// the queue that calls it.
-export class QueueSteering {
+// The queued messages that are steered into the turn Claude is working on (see
+// RunningTurn.steer), for the queue over the text box (see QueuedMessages): which are on
+// their way, and why steering one failed, which shows under it until Claude's turn ends,
+// when the queued messages go next, so it no longer matters. A message on its way keeps its
+// place until it's gone, and then leaves the queue. One SteeredMessages is made by
+// useSteeredMessages for the queue that calls it.
+export class SteeredMessages {
   // The steers under way and those that failed, and what has the queue drawn again when
   // they change.
   private now: Steers = { underWay: new Set(), errors: new Map() };
@@ -28,32 +28,32 @@ export class QueueSteering {
     this.steeredNextFor = steerNextRequest;
   }
 
-  // The steering of the queue (messages, the next first) that calls it, made once for it,
-  // which draws the queue again each time a steer starts or ends. Claude works on the
+  // Those of the queue (messages, the next first) that calls it, made once for it, which
+  // draws the queue again each time a steer starts or ends. Claude works on the
   // claude run with the ID runId, left out while it works on none, and onSteered takes each
   // message once it's on its way. It steers the next message once for each press of
   // Ctrl/Cmd+Enter in the empty text box, which TextBox gives a new ID, in
   // steerNextRequest.
-  static useQueueSteering(messages: QueuedMessage[], steerNextRequest: number, onSteered: OnSteered, runId?: string): QueueSteering {
-    const made = useRef<QueueSteering>(null);
-    made.current ??= new QueueSteering(steerNextRequest);
-    const steering = made.current;
-    ChangeNotifier.useChanges(steering.changes);
+  static useSteeredMessages(messages: QueuedMessage[], steerNextRequest: number, onSteered: OnSteered, runId?: string): SteeredMessages {
+    const made = useRef<SteeredMessages>(null);
+    made.current ??= new SteeredMessages(steerNextRequest);
+    const steered = made.current;
+    ChangeNotifier.useChanges(steered.changes);
     const canSteer = runId !== undefined;
 
     // Once Claude's turn ends, the queued messages go next, so why a steer failed no
     // longer matters.
     useEffect(() => {
-      if (!canSteer) steering.forgetErrors();
+      if (!canSteer) steered.forgetErrors();
     }, [canSteer]);
 
     // Each new press steers the next message once: this runs again whenever the tab is
     // shown, which mustn't steer it again.
     useEffect(() => {
-      if (steering.isNewPress(steerNextRequest) && messages.length > 0) void steering.steer(messages[0], onSteered, runId);
+      if (steered.isNewPress(steerNextRequest) && messages.length > 0) void steered.steer(messages[0], onSteered, runId);
     }, [steerNextRequest]);
 
-    return steering;
+    return steered;
   }
 
   // Steers a queued message (message) into the run with the ID runId, unless Claude works
