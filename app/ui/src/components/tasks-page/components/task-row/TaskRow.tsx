@@ -3,7 +3,7 @@ import type { Checkbox as RadixCheckbox } from 'radix-ui';
 import { DeletedSessionNote } from '@/components/DeletedSessionNote';
 import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { Checkbox } from '@/components/common/Checkbox';
-import { ItemReorder } from '@/components/common/lib/itemReorder';
+import { ReorderableItem } from '@/components/common/lib/reorderableItem';
 import { ReorderGrip } from '@/components/common/reorder-list/ReorderList';
 import type { Project, Tab, Task } from '@/lib/bridge';
 import type { TaskContents } from '@/lib/interfaces/TaskContents';
@@ -89,7 +89,7 @@ export function TaskRow({
   onDelete,
 }: TaskRowProps) {
   const displayId = TaskFields.displayId(task);
-  const { item, reordering, reorderable, handle } = ItemReorder.useItemReorder(task.id);
+  const { item, reordering, reorderable, handle } = ReorderableItem.useReorderableItem(task.id);
   const { ref: dragRef, onPointerDown: startDrag, ...dragProps } = handle;
   const nameRef = useRef<HTMLButtonElement>(null);
   // The name is both what takes the focus in a new row and where a drag from the keyboard

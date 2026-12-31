@@ -5,14 +5,14 @@ import type { ReorderHandle } from '@/lib/interfaces/ReorderHandle';
 import type { ReorderListeners } from '@/lib/interfaces/ReorderListeners';
 import type { ReorderState } from './ReorderState';
 
-// How an item of a ReorderList moves as it's dragged to another position, or slides aside
-// for one that is. The component that draws the item asks for it, with useItemReorder:
+// An item of a ReorderList, which moves as it's dragged to another position, or slides aside
+// for one that is. The component that draws the item asks for it, with useReorderableItem:
 // ReorderItem, which draws a box that moves around the item, or, where a box can't go, a
 // component that moves the item's own element, such as TaskRow a table's row. That
 // component is drawn again at each step of a drag, for every item in the list, so in a list
 // that may be long it keeps what's slow to draw out of that, as TaskRow does its menus (see
 // FieldCells).
-export class ItemReorder {
+export class ReorderableItem {
   // What the ReorderList around an item tells it.
   static readonly Context = createContext<ReorderState>({ reorderable: false, takeDropClick: () => false });
 
@@ -22,8 +22,8 @@ export class ItemReorder {
   // The item whose ID in its list is id: the props to spread on the element that moves
   // (item), and what to draw it with (reordering, reorderable and handle; see
   // ReorderItemState).
-  static useItemReorder(id: UniqueIdentifier) {
-    const { reorderable, droppedId, takeDropClick } = useContext(ItemReorder.Context);
+  static useReorderableItem(id: UniqueIdentifier) {
+    const { reorderable, droppedId, takeDropClick } = useContext(ReorderableItem.Context);
     const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({
       id,
       disabled: !reorderable,
@@ -54,7 +54,7 @@ export class ItemReorder {
       // during a drag, and Chromium would lay out every one of them again for it.
       transform: y === 0 ? undefined : `translate3d(0, ${y}px, 0)`,
       // The dragged item follows the pointer, and the dropped one lands at once.
-      transition: isDragging || droppedId === id ? 'none' : (transition ?? ItemReorder.SLIDE),
+      transition: isDragging || droppedId === id ? 'none' : (transition ?? ReorderableItem.SLIDE),
     };
 
     return { item: { ref: setNodeRef, style }, reordering: isDragging, reorderable, handle };

@@ -14,7 +14,7 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { GripVertical } from 'lucide-react';
-import { ItemReorder } from '@/components/common/lib/itemReorder';
+import { ReorderableItem } from '@/components/common/lib/reorderableItem';
 import { DragEscape } from './lib/dragEscape';
 import { DropClick } from './lib/dropClick';
 import type { ReorderItemState } from './lib/ReorderItemState';
@@ -36,7 +36,7 @@ function upAndDownInList({ transform, activeNodeRect: item, containerNodeRect: l
 }
 
 // A list whose items can be dragged into another order, each item in a ReorderItem, or
-// moving its own element, as a table's row does (see ItemReorder): press an item and move
+// moving its own element, as a table's row does (see ReorderableItem): press an item and move
 // the pointer 8px to pick it up, or press Space on its handle, then drop it where it goes.
 // ids is the items' IDs in their order, and nameOf(id) names an item for screen readers,
 // which hear each pick-up, move and drop. Once one is dropped somewhere else,
@@ -121,9 +121,9 @@ export function ReorderList<Id extends UniqueIdentifier>({ ids, nameOf, disabled
       onDragEnd={handleDragEnd}
     >
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-        <ItemReorder.Context.Provider value={{ reorderable: !disabled && ids.length > 1, droppedId, takeDropClick: dropClick.take }}>
+        <ReorderableItem.Context.Provider value={{ reorderable: !disabled && ids.length > 1, droppedId, takeDropClick: dropClick.take }}>
           {children}
-        </ItemReorder.Context.Provider>
+        </ReorderableItem.Context.Provider>
       </SortableContext>
       {/* While an item is dragged, a clear layer over the whole window keeps the
           grabbing hand wherever the pointer goes, off the list too. It's put in the page's
@@ -142,7 +142,7 @@ interface ReorderItemProps {
 }
 
 export function ReorderItem({ id, children }: ReorderItemProps) {
-  const { item, reordering, reorderable, handle } = ItemReorder.useItemReorder(id);
+  const { item, reordering, reorderable, handle } = ReorderableItem.useReorderableItem(id);
 
   return (
     <div {...item} data-reordering={reordering || undefined} className={reordering ? 'relative z-10 opacity-60' : undefined}>
