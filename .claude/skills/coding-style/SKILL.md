@@ -1,6 +1,6 @@
 ---
 name: coding-style
-description: How code in this repository is written. Covers abstraction, with the code for each unit of work in one folder behind one public class, and what any project could have, such as talking to another process, kept apart from the app's business logic; classes rather than loose functions, one responsibility for each file and class, a class of its own for keeping many of one kind apart from the class that does the work for one, handlers with isMatch and handle rather than a chain of cases, objects made from classes rather than handed back as object literals of functions, methods that say what they're for and leave how it's done to classes named for it, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how to choose names that say what a thing is, how files and folders are named, a class's own folder for the classes only it uses, the base class that a mock and what it mocks both extend, in a folder with them, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, or to name or rename anything in it, and even when the user doesn't mention style.
+description: How code in this repository is written. Covers abstraction, with the code for each unit of work in one folder behind one public class, and what any project could have, such as talking to another process, kept apart from the app's business logic; how to choose the classes, each a thing that people can point at, such as an SSH host, never a protocol such as SSH or an activity such as setting a host up, and how the files in each folder show whether they're right; classes rather than loose functions, one responsibility for each file and class, a class of its own for keeping many of one kind apart from the class that does the work for one, handlers with isMatch and handle rather than a chain of cases, objects made from classes rather than handed back as object literals of functions, methods that say what they're for and leave how it's done to classes named for it, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how to choose names that say what a thing is, how files and folders are named, a class's own folder for the classes only it uses, the base class that a mock and what it mocks both extend, in a folder with them, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, or to name or rename anything in it, and even when the user doesn't mention style.
 ---
 
 # Coding style
@@ -9,7 +9,7 @@ These are the guidelines for how code in this repository is written. Follow them
 
 As the user asked, whenever you add a guideline here or change one, sweep the whole repository for it too: find every place in the code and its tests that the new guideline breaks, in the app, the host server, the end-to-end tests and the website alike, and bring each into line, so no code is left from before it. First merge the change to this file on its own, so that sessions working at the same time follow it and add no more code that breaks it, then sweep in a pull request of your own, or in several when there's a lot, each merged as the workflow in the root `CLAUDE.md` says. Don't write a guideline that leaves old code as it is until someone next changes it.
 
-The app (`app/ui/`), the host server (`app/host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Abstraction", "Classes", "One responsibility", "Many of one kind", "Handlers", "A class's folder", "Mocks", "Object literals", "What a method is for", "Counters", "TypeScript", "Choosing names", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so of these only "Choosing names" covers it.
+The app (`app/ui/`), the host server (`app/host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Abstraction", "Choosing classes", "Classes", "One responsibility", "Many of one kind", "Handlers", "A class's folder", "Mocks", "Object literals", "What a method is for", "Counters", "TypeScript", "Choosing names", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so of these only "Choosing names" covers it.
 
 ## Abstraction
 
@@ -64,6 +64,7 @@ const page = await HostClients.of(hostId)?.previewPage(file);
 - A test has to put several objects together to get the one it's about, as the tests of forks on a host once took six classes to connect to one.
 - A component makes several objects and hands each what it needs of the others, as the conversation did with the six that scroll it, now behind `ConversationScroll`.
 - Code about one thing has another's words in it, such as `stdin` or `JSON.parse` in the code of a chat.
+- A detail of one thing is among the files of something larger, as `sshPidFile.ts` is at the top of the host server (see "Checking the folders").
 
 ### Where not to add one
 
@@ -71,6 +72,62 @@ const page = await HostClients.of(hostId)?.previewPage(file);
 - Code that only looks alike stays apart. Once what two callers share needs an option for each of them, put it back in both: "prefer duplication over the wrong abstraction", as Metz says.
 - What has to be read together stays together (see "One responsibility"). Many small classes that are all public leave as much to learn as before, so count how few of them the rest of the code uses, not how short they are.
 - Abstract what the code does now, not what it might do one day.
+
+## Choosing classes
+
+As the user asked, a class is a thing: something that people who know the subject, and have never seen this code, would point at and name, such as an SSH host, an SSH server, an SSH connection or a PID file. What's done to a thing is a method of its class. So find the things before you write a class, as the rest follows from them: what's private, what goes in which folder, and what a reader can skip.
+
+The host server has two classes that aren't things. `Ssh` is named for a protocol, and nobody can point at "an SSH": there are SSH hosts, SSH clients, SSH servers and the connections between them, and what this class runs is an SSH server. `SshHostSetup` is an activity, while what it sets up, the SSH host, has no class. So what there is to know of an SSH host is spread over the two, and as both read the PID file of its SSH server, that file's class went where both could reach it. `SshPidFile` is a good class, as a PID file is a thing, but it's a detail of one SSH server, and there it is at the top of the whole program:
+
+```
+app/host/src/
+  main.ts
+  sshPidFile.ts          SshPidFile, which the two below use
+  command-handlers/
+    ssh.ts               Ssh, which runs the SSH server
+  host-server-setup/
+    ssh-host/
+      sshHostSetup.ts    SshHostSetup, which sets an SSH host up
+```
+
+With a class for each thing, `SshHost` asks its `SshServer` whether it's listening, and how the server can tell is nobody else's business:
+
+```
+app/host/src/
+  main.ts
+  host/
+    ssh-host/
+      sshHost.ts         SshHost, with setUp()
+  ssh-server/
+    sshServer.ts         SshServer, with start(), stop() and isListening()
+    sshPidFile.ts        SshPidFile, which only SshServer uses
+```
+
+What this section rests on, from Meyer's advice on finding the classes to Riel's heuristics, is in [sources.md](sources.md).
+
+### Finding the things
+
+- Say what the code does to someone who knows SSH, Docker or Git but not Floqix, in the glossary's words (see the `user_facing_language` skill): "it sets an SSH host up, by having the host server run there and authorizing the app's key on its SSH server". What you can point at in that sentence is a class, and what's done to it is a method: `host.setUp()`, `sshServer.authorize(key)`.
+- To check a name, put "an" before it, and ask what someone would point at. There's an SSH host and an SSH server, but no such thing as an SSH, and an SSH host setup is something you do.
+- Give a thing what's done to it, even where it couldn't do that by itself. No host sets itself up, but `host.setUp()` is where a reader looks for how one is set up, and what that takes stays with the rest of what there is to know of a host.
+- What there is to know of a thing is known in its class alone: which program runs it, where its files are, and what they mean. When two classes have to know the same, such as that the server listens while its PID file is there, they're halves of one thing, or the one it belongs to lacks a method, such as `isListening()`.
+
+### What isn't a thing
+
+- A protocol, a technology or a format, such as SSH, HTTP or JSON. Say which part of it the class is: the host, the client, the server, the connection, the message or the file. A program is a thing, such as Docker or Git, and so is a file of a format, such as a PNG.
+- An activity, even when its name is a noun, such as `…Setup`, `…Update`, `…Removal`, `…Lookup` or `…Check`. Ask what it's done to, and make it a method of that. One run of an activity can be a thing, when it lasts a while and other code asks how far it is, or stops it, such as a download or a recording.
+- A step in time, such as `startup/` for what a program does as it starts. What's done then is done to several things, and goes with each of them.
+
+### When it's too much for one class
+
+- What's done to a thing can be so complex that its class would be about little else. Only then does it go in a service class, which is a thing too, named for what does the work: `SshHostInitiator`, not `SshHostSetup`. It goes in the folder of the thing's class, and only that class uses it, so everyone else still calls `host.setUp()`. When most of the work is in service classes, the things are left as data, and what there is to know of each is spread out again.
+- Some things are only code's own, such as a handler with its input and output, a mock, or the class that keeps many of one kind. The sections below say when to write one.
+
+### Checking the folders
+
+- As the user asked, look at which files are in each folder, as that shows whether the classes are right. Once you've written, moved or renamed one, list its folder and read the names as someone who's new to it would: each should be something they'd expect in a folder of that name.
+- The top folder of a program, such as `app/host/src/`, holds its entry points, with their tests, and a folder for each thing that the program is made of. Any other class there reads as something that matters to the whole program, as `sshPidFile.ts` does. In the app, the same goes for the top of a `lib/` or `services/` folder: a file that's loose there is a thing by itself, and a detail of another goes in that one's folder.
+- A detail that's higher up than the thing it's a detail of, so that two classes can reach it, isn't in the wrong folder: the two are the wrong classes. Find the thing that it belongs to first, rather than another place for the file.
 
 ## Classes
 
@@ -105,11 +162,11 @@ const { exitCode } = await CommandHandlers.handle(CommandInput.of(process.argv.s
 ```
 
 - To find a file's responsibility, say what it's for in one sentence, without "and". When it takes an "and", or the comment at its top lists several jobs, each is a class of its own.
-- These are separate responsibilities, even where one thing uses them all: starting something and doing its work; accepting connections, reading what comes in on one, checking it, and carrying it out; authorizing; reading and writing files; running another program; working something out and printing or drawing it; and parsing or validating data and using it.
+- These are separate responsibilities, even where one thing uses them all: starting something and doing its work; accepting connections, reading what comes in on one, checking it, and carrying it out; authorizing; reading and writing files; running another program; working something out and printing or drawing it; and parsing or validating data and using it. Each goes in the class of the thing it's about, such as the connection, the key or the file, never in one named for what's done (see "Choosing classes").
 - Look for the seams: a group of members that share constants or fields the rest never touches, a group of static helpers about one subject, or a comment that introduces a section. Each is a class that hasn't been written yet.
-- Something has to bring the parts together, and that's a responsibility too: an entry point picks what to run, and a class such as `Setup`, in `app/host/src/command-handlers/setup/setup/setup.ts`, says the steps in order. It only calls the others, and does no step itself (see "What a method is for").
+- Something has to bring the parts together, and that's a responsibility too: an entry point picks what to run, and a method such as `ServeCommandHandler.handle()`, in `app/host/src/command-handlers/serve/serveCommandHandler.ts`, says the steps in order. It only calls the others, and does no step itself (see "What a method is for").
 - Length doesn't decide it. A long file about one thing stays whole, as do members that change the same state together: apart, a reader would have to open both to follow either. So don't split a class where the parts would have to reach into each other's fields.
-- Name each class for its responsibility (see "Choosing names"), and put it where "A class's folder" says.
+- Name each class for the thing it is (see "Choosing classes" and "Choosing names"), and put it where "A class's folder" says.
 - When a change would give a file a second responsibility, write the new class in that change, rather than add to the file and split it later. When you review code, point out a file with more than one.
 - Its tests follow it: a class taken out of another takes its tests along, into a test file beside it.
 
@@ -214,9 +271,10 @@ e2e/lib/
 - The same goes for a class that several of the folder's classes use, and nothing outside it: it goes in the folder of the closest class whose folder holds every class that uses it, as a component that several others use goes in the folder of the closest component that holds them all (see `app/ui/src/components/CLAUDE.md`). So folders nest: `app/host/src/processes/` holds `event-log/`, as only `EventLog` uses `LineReader` and `FileRange`, and nothing outside `processes/` uses `EventLog`.
 - A test belongs to what it tests and sits beside it, in its folder. So a class that only one class's test uses, such as `RecordingConnection`, which `server.test.ts` connects to the server with, goes in that class's folder too. Any other test that uses a class, such as an end-to-end test that drives `App`, uses it from outside.
 - So does an interface that only the folder's classes use, with each interface in a file of its own, in an `interfaces/` folder inside it when there's more than one (see "TypeScript").
-- Only a class gets a folder, or a mock with what it mocks (see "Mocks"), or each case of a list of handlers (see "Handlers"), or in `app/host/`, each kind of host, for what's that kind's alone (see "Where containers and SSH hosts differ" in `app/host/CLAUDE.md`, which says where those go, whatever uses them). What only a component uses goes in the component's `lib/` (see "Where files go" in `app/ui/CLAUDE.md`), what only an entry point uses stays beside it, and an interface that only another interface uses stays beside that one.
+- Only a class gets a folder, or a mock with what it mocks (see "Mocks"), or each case of a list of handlers (see "Handlers"), or in `app/host/`, each kind of host, for what's that kind's alone (see "Where containers and SSH hosts differ" in `app/host/CLAUDE.md`, which says where those go, whatever uses them). What only a component uses goes in the component's `lib/` (see "Where files go" in `app/ui/CLAUDE.md`), what only an entry point uses goes in a folder beside it, such as `app/ui/scripts/lib/`, and an interface that only another interface uses stays beside that one.
 - In the app, the folder goes where its class belongs, in the `lib/` or `services/` of what uses it (see "Where files go" in `app/ui/CLAUDE.md`), such as `app/ui/src/components/claude-input/lib/tab-claude-manager/tab-claude/`.
-- When something outside the folder has a use of its own for one of its classes, which has nothing to do with what the folder's class is for, move that class out, to the folder of the closest class that holds both, or when no class's folder does, to where a new file that both use would go. When only the folder's own class is left in it, move that back out too, and remove the folder.
+- When something outside the folder needs one of its classes, first check that the two that need it are the right classes, as that's often a sign that they aren't (see "Checking the folders"). When they are, and the use has nothing to do with what the folder's class is for, move that class out, to the folder of the closest class that holds both, or when no class's folder does, to where a new file that both use would go. When only the folder's own class is left in it, move that back out too, and remove the folder.
+- At the top of a program, such as `app/host/src/`, a class has a folder even when it's alone in it, as only the entry points are loose there (see "Checking the folders").
 
 ## Mocks
 
@@ -295,7 +353,7 @@ export class HostServerCommand {
 
 ## What a method is for
 
-As the user asked, before you write, change or review a method or a class, work out what it's for: what it does for the code that calls it, which stays the same however it's done. Its body says that and nothing more, a line for each thing it does, each a call named for what happens. How each thing is done doesn't change what the method does, so it goes in the class it's about, behind a method named for what it does, or in a class of its own when no class is about it yet (see "Classes").
+As the user asked, before you write, change or review a method or a class, work out what it's for: what it does for the code that calls it, which stays the same however it's done. Its body says that and nothing more, a line for each thing it does, each a call named for what happens. How each thing is done doesn't change what the method does, so it goes in the class it's about, behind a method named for what it does, or in a class of its own when no class is about it yet (see "Choosing classes").
 
 `ServeCommandHandler.handle()`, in `app/host/src/command-handlers/serve/serveCommandHandler.ts`, is for running the host server, with the container's SSH server beside it, until the server is told to stop. It used to work out for itself whether the container has an SSH server, which signals mean stop, and that a second signal mustn't stop it twice:
 
@@ -314,7 +372,7 @@ process.on('SIGTERM', () => stop('SIGTERM'));
 process.on('SIGINT', () => stop('SIGINT'));
 ```
 
-Whether there's an SSH server to run is for `Ssh` to know, as it knows where its config is, and the signals are for a class of their own, `StopSignals`, which stops the server once, on the first, and ends the program when it has stopped. So it says only what happens:
+Whether there's an SSH server to run is for `Ssh` to know (`SshServer`, once it's named for what it is, see "Choosing classes"), as it knows where its config is, and the signals are for a class of their own, `StopSignals`, which stops the server once, on the first, and ends the program when it has stopped. So it says only what happens:
 
 ```ts
 const ssh = Ssh.start(DATA, ServerLog.write);
@@ -328,7 +386,7 @@ StopSignals.onStop(async (signal) => {
 
 - To tell what from how, ask of each line whether the code that calls the method would see any difference if it were done another way. If it wouldn't, the line is how, and goes behind a name.
 - A method either says what happens, step by step, or does one step itself, with what that step takes, as `Ssh.start()` looks for the config. Not both: a `run()` that calls `Server.listen()` and then spells out `process.on('SIGINT')` reads at two levels at once.
-- Name a class for what it is and its public methods for what they do for the caller, such as `Ssh.start()` and `StopSignals.onStop()`, never for how they do it (see "Choosing names"). What it takes to do it, such as a path, a port or how long to wait, is the class's own: `Ssh.acceptsConnections()`, not `Ssh.listening(Ssh.PORT, 20000)`.
+- Name a class for what it is and its public methods for what they do for the caller, such as `StopSignals.onStop()`, never for how they do it (see "Choosing names"). What it takes to do it, such as a path, a port or how long to wait, is the class's own: `Ssh.acceptsConnections()`, not `Ssh.listening(Ssh.PORT, 20000)`.
 - A class is for one thing too (see "One responsibility"): its public methods are what it's for, and a job of its own inside it, such as finding where each line of a file ends, goes in a class of its own. "Counters" is this rule for a counter.
 - A component is for what it draws and what each event on it does. How it keeps a list at its end, measures an element or times something goes in a class with a hook, as how the conversation scrolls goes in `ConversationScroll.useConversationScroll()`.
 - Don't wrap what already says what it does: `server.close()` is a step as it stands. A class earns its place by putting how something is done behind a name for what is done, not by renaming a single call.
@@ -383,7 +441,7 @@ As the user asked, a name says what a thing is to the code that uses it, in word
 
 `RecordingListener`, in `app/host/src/processes/recordingListener.ts`, shows what goes wrong otherwise, as it was once `Follower`. The tests hand it to a process as its `Listener`, and it records the events the process sends it, so that a test can read them or wait for one. `Follower` said none of that. It came from the host server's own word for what a listener does with a process, "follow", and to anyone who hadn't read that code, a follower is someone who follows an account on social media.
 
-- Write a name for where it's read, by someone who hasn't opened its file: `new Follower()` in a test said nothing of what the thing was to that test. Name a thing for what it is and what it does, not for how it relates to something else.
+- Write a name for where it's read, by someone who hasn't opened its file: `new Follower()` in a test said nothing of what the thing was to that test. Name a thing for what it is and what it does, not for how it relates to something else, and a class with a noun for the thing it is, never for a protocol or an activity (see "Choosing classes").
 - Work a name out in three steps, which Feitelson's studies of how developers choose names found lead to better names: list what a reader needs to know about the thing, such as what kind of thing it is, what it does that others of its kind don't, and whether it's only for tests; choose the established term for each, or the plainest word where it has none; and put the words together, with the kind of thing last, as in `RecordingListener`.
 - Before you keep a name, ask what else someone could take it to mean, as *The Art of Readable Code* says, and choose another if a meaning it has elsewhere would mislead them.
 - Build a name from the words the code already gives the same thing: the interface it implements, the class it extends, and what its callers call it, as the tests called a `Follower` `listener`. Not from a word only this code uses that way, a metaphor or an abbreviation, which a newcomer would have to look up.
