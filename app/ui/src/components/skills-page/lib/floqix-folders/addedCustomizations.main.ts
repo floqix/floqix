@@ -20,8 +20,8 @@ export class AddedCustomizations {
   private readonly claudeMcp: ClaudeMcp;
   // What's being read, while it is, and what was last read, with whether your plugins are in it.
   private reading?: Promise<Customization[]>;
-  private lastRead: Customization[] = [];
-  private hasPlugins = false;
+  private lastRead?: Customization[];
+  private includesPlugins = false;
 
   // The skills that skills reads, the plugins that plugins has, and the MCP servers that claudeMcp
   // has.
@@ -42,7 +42,7 @@ export class AddedCustomizations {
   }
 
   // The same, once Claude Code has said which plugins you have, if it hasn't yet since the app
-  // started.
+  // started, or without them, where it can't say.
   async readWithPlugins() {
     await this.plugins.answeredOnce();
     return this.read();
@@ -50,12 +50,18 @@ export class AddedCustomizations {
 
   // What was last read, or none until something has been.
   last() {
-    return this.lastRead;
+    return this.lastRead ?? [];
   }
 
-  // Whether what was last read is all of it, your plugins too.
-  isComplete() {
-    return this.hasPlugins;
+  // Whether any of it has been read since the app started.
+  hasRead() {
+    return this.lastRead !== undefined;
+  }
+
+  // Whether what was last read has your plugins too, as it doesn't until Claude Code has said which
+  // you have.
+  hasPlugins() {
+    return this.includesPlugins;
   }
 
   // Of two that have the same ID, as skills in folders of the same name have, only the last, which
@@ -64,7 +70,7 @@ export class AddedCustomizations {
     const skills = (await this.skills()).filter((skill) => !skill.missing).map((skill) => new SkillCustomization(skill.path));
     const mcpServers = this.claudeMcp.added().map((server) => new McpServerCustomization(server));
     const all: Customization[] = [...skills, ...PluginCustomization.installedByYou(this.plugins.last()), ...mcpServers];
-    this.hasPlugins = this.plugins.hasAnswered();
+    this.includesPlugins = this.plugins.hasAnswered();
     this.lastRead = [...new Map(all.map((each) => [each.id, each])).values()];
     return this.lastRead;
   }

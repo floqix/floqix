@@ -5,6 +5,9 @@ import { test } from 'node:test';
 import { MockClaudePlugins } from '../claude-plugins/mockClaudePlugins.main.ts';
 import { ListedPlugins } from './listedPlugins.main.ts';
 
+// What Claude Code says when it can't list its plugins.
+const NO_ANSWER = { problem: "Claude Code didn't say which plugins it has in time." };
+
 test('a plugin that has changed in Claude Code is listed as it is now, once that has been asked again', async () => {
   // Given
   const claudePlugins = new MockClaudePlugins();
@@ -43,17 +46,50 @@ test("Claude Code is asked by who waits for its first answer, when nobody has as
   assert.notEqual(plugins.last().length, 0);
 });
 
-test('it says whether Claude Code has answered yet', async () => {
+test("Claude Code is asked again by who waits for its first answer, when it couldn't say the last time", async (t) => {
   // Given
-  const plugins = new ListedPlugins(new MockClaudePlugins());
+  const claudePlugins = new MockClaudePlugins();
+  t.mock.method(claudePlugins, 'check').mock.mockImplementationOnce(async () => NO_ANSWER);
+  const plugins = new ListedPlugins(claudePlugins);
+  await plugins.askAgain();
 
   // When
-  const asking = plugins.askAgain();
-  const before = plugins.hasAnswered();
-  await asking;
+  await plugins.answeredOnce();
 
   // Then
-  assert.deepEqual([before, plugins.hasAnswered()], [false, true]);
+  assert.notEqual(plugins.last().length, 0);
+});
+
+test('who waits for the first answer of a Claude Code that can never say goes on without it', async (t) => {
+  // Given
+  t.mock.method(console, 'error', () => {});
+  const claudePlugins = new MockClaudePlugins();
+  t.mock.method(claudePlugins, 'check', () => Promise.reject(new Error('spawn EBUSY')));
+  const plugins = new ListedPlugins(claudePlugins);
+  void plugins.askAgain();
+
+  // When
+  await plugins.answeredOnce();
+
+  // Then
+  assert.deepEqual(plugins.last(), []);
+});
+
+test('it says whether Claude Code has said which plugins it has yet', async (t) => {
+  // Given
+  const claudePlugins = new MockClaudePlugins();
+  t.mock.method(claudePlugins, 'check').mock.mockImplementationOnce(async () => NO_ANSWER);
+  const plugins = new ListedPlugins(claudePlugins);
+  const answered = [plugins.hasAnswered()];
+
+  // When
+  await plugins.askAgain();
+  answered.push(plugins.hasAnswered());
+  await plugins.askAgain();
+  answered.push(plugins.hasAnswered());
+
+  // Then
+  assert.deepEqual(answered, [false, false, true]);
 });
 
 test("who waits for Claude Code's first answer doesn't wait for the next, while it's asked again", async (t) => {
@@ -78,7 +114,7 @@ test("those that Claude Code last listed stay when it can't say which it has", a
   const plugins = new ListedPlugins(claudePlugins);
   await plugins.askAgain();
   const before = plugins.last();
-  t.mock.method(claudePlugins, 'check', async () => ({ problem: "Claude Code didn't say which plugins it has in time." }));
+  t.mock.method(claudePlugins, 'check', async () => NO_ANSWER);
 
   // When
   await plugins.askAgain();

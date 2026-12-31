@@ -63,6 +63,13 @@ function unlistedPlugins(t: TestContext) {
   return listedPlugins(t, () => new Promise(() => {}));
 }
 
+// The plugins in a Claude Code that says that it can't list them.
+function unlistablePlugins(t: TestContext) {
+  const claude = new MockClaudePlugins();
+  t.mock.method(claude, 'check', async () => ({ problem: "Claude Code couldn't start: spawn EBUSY" }));
+  return new ListedPlugins(claude);
+}
+
 // The app's client of a host, whose host server is a mock, once it's connected.
 async function connected(t: TestContext) {
   const client = new TestHostClient(async () => new MockHostServer({ account: new MockAccount() }));
@@ -148,6 +155,29 @@ test('a claude that has waited long enough loads what Floqix knows of, as when C
   assert.deepEqual({ skills, mcpServers }, { skills: ['deploy'], mcpServers: ['github', 'sentry', 'notes-db'] });
 });
 
+test("a claude on a host has the rest when Claude Code can't say which plugins you have", async (t) => {
+  // Given
+  const project = projectIn(ON_HOST, await connected(t));
+
+  // When
+  const { skills, mcpServers } = await new SessionCopies(project, added([folderCalled('deploy')], unlistablePlugins(t))).load();
+
+  // Then
+  assert.deepEqual({ skills, mcpServers }, { skills: ['deploy'], mcpServers: ['github', 'sentry', 'notes-db'] });
+});
+
+test("a claude starts without copies when what you've added can't be read", async (t) => {
+  // Given
+  t.mock.method(console, 'error', () => {});
+  const unreadable = new AddedCustomizations(() => Promise.reject(new Error('EIO')), new ListedPlugins(new MockClaudePlugins()), new MockClaudeMcp());
+
+  // When
+  const { skills } = await new SessionCopies(projectIn(Testing.tempFolder()), unreadable).load();
+
+  // Then
+  assert.deepEqual(skills, []);
+});
+
 test('a claude that still waits for its copies has the same as one that starts now would', () => {
   // Given
   const copies = new SessionCopies(projectIn(Testing.tempFolder()), added([]));
@@ -194,6 +224,22 @@ test("a claude doesn't have the same once a copy that it loaded has been resynce
   assert.deepEqual(same, [true, false]);
 });
 
+test("a claude doesn't have the same once a copy that it loaded has been resynced, though Claude Code can't say which plugins you have", async (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['Date'], now: 1000 });
+  const deploy = folderCalled('deploy');
+  const project = projectIn(ON_HOST, await connected(t));
+  const copies = new SessionCopies(project, added([deploy], unlistablePlugins(t)));
+  await copies.load();
+  t.mock.timers.tick(1000);
+
+  // When
+  await project.folder.resync(new SkillCustomization(deploy));
+
+  // Then
+  assert.equal(copies.isSameAs(copies.loaded()), false);
+});
+
 test("a claude doesn't have the same once you've installed a plugin that's on in its project, or uninstalled one", async (t) => {
   // Given
   const [review, lint] = [plugin('review@acme'), plugin('lint@acme')];
@@ -216,13 +262,13 @@ test("a claude doesn't have the same once you've installed a plugin that's on in
   assert.deepEqual(same, [false, false]);
 });
 
-test('a claude left at work on a host as the app quit has the same until Claude Code has listed your plugins', async (t) => {
+test('a claude left at work on a host as the app quit, with a plugin you no longer have, has the same until Claude Code has listed your plugins', async (t) => {
   // Given
-  const loaded = { ids: ['skills/gone'], at: 1000 };
   const customizations = added([folderCalled('deploy')]);
   const project = projectIn(ON_HOST, await connected(t));
   await project.folder.fill(await customizations.read());
   const copies = new SessionCopies(project, customizations);
+  const loaded = { ids: ['skills/deploy', 'plugins/gone@acme', 'mcpServers/github', 'mcpServers/sentry', 'mcpServers/notes-db'], at: Date.now() };
 
   // When
   const before = copies.isSameAs(loaded);
@@ -231,6 +277,18 @@ test('a claude left at work on a host as the app quit has the same until Claude 
 
   // Then
   assert.deepEqual([before, after], [true, false]);
+});
+
+test("a claude left at work on a host as the app quit has the same until the app has read what you've added", async (t) => {
+  // Given
+  const project = projectIn(ON_HOST, await connected(t));
+  await project.folder.fill([]);
+
+  // When
+  const same = new SessionCopies(project, added([folderCalled('deploy')])).isSameAs({ ids: ['skills/gone'], at: 1000 });
+
+  // Then
+  assert.equal(same, true);
 });
 
 test("a claude left at work on a host as the app quit has the same while the app can't reach the host", async () => {

@@ -8,7 +8,7 @@
 // load). What it then starts without, as when Claude Code is slow to list your plugins, it doesn't
 // take while it runs, nor a copy that's written once it has started, as when you resync one. So with
 // the chat's next message, another starts (see isSameAs, and TabClaudeManager.ask).
-import { setTimeout as sleep } from 'node:timers/promises';
+import timers from 'node:timers/promises';
 import type { CopiesToLoad } from '../../../../../../../host/src/interfaces/CopiesToLoad.ts';
 import { CustomizationIds } from '../../customizationIds.ts';
 import type { AddedCustomizations } from '../addedCustomizations.main.ts';
@@ -16,7 +16,8 @@ import type { KeptProject } from '../KeptProject.main.ts';
 import type { LoadedCopies } from './interfaces/LoadedCopies.main.ts';
 
 export class SessionCopies {
-  // How long claude waits for its copies at most.
+  // How long claude waits for its copies at most, on a clock that load reaches through its module, so
+  // that a test can mock it.
   private static readonly LOAD_MS = 10_000;
 
   private readonly project: KeptProject;
@@ -31,9 +32,10 @@ export class SessionCopies {
   }
 
   // Which copies claude is to load, once they're in the folder, or once it has waited for them for
-  // LOAD_MS. claude then leaves out those that aren't there yet. It never rejects.
+  // LOAD_MS. claude then leaves out those that aren't there yet. It never rejects, as claude would
+  // then never start.
   async load() {
-    await Promise.race([this.filled(), sleep(SessionCopies.LOAD_MS, undefined, { ref: false })]);
+    await Promise.race([this.filled(), timers.setTimeout(SessionCopies.LOAD_MS, undefined, { ref: false })]);
     const toLoad = this.toLoad();
     this.given = { ids: CustomizationIds.of(toLoad), at: Date.now() };
     return toLoad;
@@ -47,23 +49,35 @@ export class SessionCopies {
   // Whether a claude that was given loaded has the same as one that starts now would: the same
   // copies, none of them written since, as far as the app has seen since it started. It counts as the
   // same while it waits for them, with nothing given yet, and while Floqix can't tell, as just after
-  // the app has started, or a claude left at work on a host would be replaced for nothing.
+  // the app has started, or a claude left at work on a host would be replaced for nothing. Until
+  // Claude Code has said which plugins you have, that goes for the copies of plugins alone.
   isSameAs(loaded?: LoadedCopies) {
     if (!loaded || !this.isKnown()) return true;
-    const ids = CustomizationIds.of(this.toLoad());
-    return ids.length === loaded.ids.length && ids.every((id) => loaded.ids.includes(id)) && !this.project.folder.hasWritten(ids, loaded.at);
+    const ids = this.comparable(CustomizationIds.of(this.toLoad()));
+    const loadedIds = this.comparable(loaded.ids);
+    return ids.length === loadedIds.length && ids.every((id) => loadedIds.includes(id)) && !this.project.folder.hasWritten(ids, loaded.at);
   }
 
   // Resolves once the folder has the copies of all that's on. On a host, that takes your plugins,
   // which Claude Code hasn't listed yet just after the app has started.
   private async filled() {
     const { folder } = this.project;
-    await folder.fill(await (folder.isLocal() ? this.added.read() : this.added.readWithPlugins()));
+    try {
+      await folder.fill(await (folder.isLocal() ? this.added.read() : this.added.readWithPlugins()));
+    } catch (error) {
+      console.error(`Couldn't read what you've added to Claude, to copy it to ${folder.project}: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
-  // Whether Floqix knows what claude is to load, so that toLoad gives all of it.
+  // Whether Floqix knows what claude is to load, but for your plugins (see comparable).
   private isKnown() {
-    return this.added.isComplete() && this.project.folder.isOwn() !== undefined;
+    return this.added.hasRead() && this.project.folder.isOwn() !== undefined;
+  }
+
+  // Those of ids that Floqix can tell whether claude is to load: all of them, or all but the plugins'
+  // while it doesn't know which you have.
+  private comparable(ids: string[]) {
+    return this.added.hasPlugins() ? ids : ids.filter((id) => !CustomizationIds.isOfPlugin(id));
   }
 
   // Which copies claude is to load, by what Floqix knows now. It names none until the folder has been

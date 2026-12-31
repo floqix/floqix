@@ -88,11 +88,11 @@ test("those who ask while they're being read share what comes of it", async (t) 
   assert.equal(skills.mock.callCount(), 2);
 });
 
-test('what was last read is all of it only once Claude Code has said which plugins you have', async (t) => {
+test('what was last read has your plugins only once Claude Code has said which you have', async (t) => {
   // Given
   const plugins = listedPlugins(t);
   const added = new AddedCustomizations(reading([skillFolder('deploy')]), plugins, new MockClaudeMcp());
-  const state = () => ({ last: added.last().map(({ id }) => id), complete: added.isComplete() });
+  const state = () => ({ last: added.last().map(({ id }) => id), hasRead: added.hasRead(), hasPlugins: added.hasPlugins() });
 
   // When
   const states = [state()];
@@ -104,8 +104,8 @@ test('what was last read is all of it only once Claude Code has said which plugi
 
   // Then
   assert.deepEqual(states, [
-    { last: [], complete: false },
-    { last: ['skills/deploy', ...MCP_SERVERS], complete: false },
-    { last: ['skills/deploy', 'plugins/review@acme', ...MCP_SERVERS], complete: true },
+    { last: [], hasRead: false, hasPlugins: false },
+    { last: ['skills/deploy', ...MCP_SERVERS], hasRead: true, hasPlugins: false },
+    { last: ['skills/deploy', 'plugins/review@acme', ...MCP_SERVERS], hasRead: true, hasPlugins: true },
   ]);
 });

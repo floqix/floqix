@@ -57,6 +57,20 @@ test("Claude gives its questions' options previews in Markdown, whatever the app
   assert.equal(environment.CLAUDE_CODE_QUESTION_PREVIEW_FORMAT, 'markdown');
 });
 
+test('a command says why claude couldn\'t start for it, also where Node throws that, as while claude.exe is being updated', async (t) => {
+  // Given
+  const busy = Object.assign(new Error('spawn EBUSY'), { code: 'EBUSY' });
+  t.mock.method(ClaudeCommand, 'spawn', () => {
+    throw busy;
+  });
+
+  // When
+  const outcome = await ClaudeCommand.run(['plugin', 'list'], 1000);
+
+  // Then
+  assert.deepEqual(outcome, { stdout: '', said: '', error: busy });
+});
+
 // The Performance page measures the claude processes the app started that still run (see
 // BusyMeasures). Skipped where claude isn't installed.
 test('a claude it starts counts as running', { timeout: 60_000 }, async (t) => {
