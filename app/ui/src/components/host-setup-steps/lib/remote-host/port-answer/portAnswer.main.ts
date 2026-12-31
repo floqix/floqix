@@ -1,5 +1,5 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: what the app finds at a host's address and port (see PortProbe): something that
+// Electron: what the app finds at a host's address and port (see RemotePort): something that
 // accepts connections there (OpenPort); the host, with nothing listening on that port
 // (ClosedPort); no answer at all (NoAnswer); or that its hostname doesn't resolve
 // (UnresolvedHostname). Each is a class that extends this one.

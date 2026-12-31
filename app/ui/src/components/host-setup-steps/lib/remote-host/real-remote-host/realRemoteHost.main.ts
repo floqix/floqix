@@ -18,8 +18,8 @@ import { UnknownHostOutcome } from '../connect-outcome/unknownHostOutcome.main.t
 import type { PortAnswer } from '../port-answer/portAnswer.main.ts';
 import { RemoteHost } from '../remoteHost.main.ts';
 import { PairingAttempt } from './pairingAttempt.main.ts';
-import { PortProbe } from './portProbe.main.ts';
 import { ReconnectAttempt } from './reconnectAttempt.main.ts';
+import { RemotePort } from './remotePort.main.ts';
 
 export class RealRemoteHost extends RemoteHost {
   private readonly sshClient: RealSshClient;
@@ -31,7 +31,7 @@ export class RealRemoteHost extends RemoteHost {
   }
 
   protected look(signal: AbortSignal): Promise<PortAnswer> {
-    return PortProbe.run(this.request, signal);
+    return new RemotePort(this.request).answer(signal);
   }
 
   // It connects with the host key and the user that the app reached the host with until now,
