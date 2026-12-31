@@ -34,7 +34,8 @@ import { ProjectSkillsTab } from './components/project-skills-tab/ProjectSkillsT
 // over a line in 12px grey with where the project is, truncated past half the line, and its folder,
 // as the Projects page has it (see PathLine). New session is at the right of the two. The tabs are
 // the app's across the top (see TabStyles), 24px under them, and what the open one shows 20px under
-// those.
+// those. What takes the focus scrolls into view with 96px to spare under it, so that in a low window,
+// Save shows too as the page opens on the limit.
 interface ProjectPageProps {
   project: Project;
   host?: Host;
@@ -113,7 +114,7 @@ export function ProjectPage({
       </div>
       <div
         ref={ColumnArea.ref}
-        className="relative min-h-0 flex-1 overflow-y-auto pr-8.5 pl-4 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]"
+        className="relative min-h-0 flex-1 scroll-pb-24 overflow-y-auto pr-8.5 pl-4 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]"
       >
         <div className="centre-column @container flex flex-col gap-6 pt-8 pb-10">
           <header className="flex items-start justify-between gap-4">

@@ -21,10 +21,9 @@ const SIDEBAR = { selector: 'nav[aria-label="Sidebar"]' };
 // dots beat, a band of light sweeps its words, and its timer counts.
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
-// What shows the absolute path of the project's folder on its page, which differs from one run to
-// the next: the Folder field in its settings, found by its example, and the path under its name.
+// The project's Folder field in its settings, found by its example, as it holds an absolute
+// path, which differs from one run to the next.
 const FOLDER = { selector: 'main input', pattern: /my-project$/ };
-const FOLDER_LINE = { selector: 'main header p > span:last-child', pattern: /floqix-e2e-/ };
 
 // A turn in which Claude runs the tests, which take a minute, and one that's over in twelve
 // seconds, so that another session is in line by then even where the app is slow, as on
@@ -129,16 +128,19 @@ test('Start now runs a waiting session at once, past the limit', { timeout: TIME
   Screenshots.check({ 'limit-started': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
 
-test("Change limit, where a session waits, opens the project's settings on the limit", { timeout: TIMEOUT }, async (t) => {
+test("Change limit, where a session waits, opens the project's settings on the limit, with Save in view", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await waiting(t);
+  // So low that the page has to scroll to Save, past the folder's path under the project's name, which
+  // a mask would have to cover.
+  await app.resize(800, 556);
 
   // When
   await app.click({ name: 'Change limit' });
   await app.waitForFocus({ name: 'Max concurrent sessions' });
 
   // Then
-  Screenshots.check({ 'limit-change': await app.screenshot({ mask: [FOLDER, FOLDER_LINE] }) });
+  Screenshots.check({ 'limit-change': await app.screenshot({ mask: [FOLDER] }) });
 });
 
 test('raising the limit starts the session that waits', { timeout: TIMEOUT }, async (t) => {

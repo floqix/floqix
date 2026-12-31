@@ -11,7 +11,7 @@ A project's own page, in the chat's place. It opens once you've created the proj
 The page's Settings tab: the project's name, its folder, and under Advanced, the limit on its concurrent sessions. Nothing changes until you press Save, which then says Saved. It's laid out as New project is, field for field, and its folder and its Advanced are New project's (see `src/components/project-folder-field/CLAUDE.md` and `src/components/project-advanced-section/CLAUDE.md`), so what a project can be made with and changed to stay the same. These settings had a dialog of their own until the user picked the page.
 
 - What you've typed stays while you look at the other tab. Leaving the page drops what you haven't saved, as Cancel did in the dialog.
-- Change limit, in the chat of a session that waits its turn, opens it on the number, with Advanced expanded.
+- Change limit, in the chat of a session that waits its turn, opens it on the number, with Advanced expanded and Save in view, which a low window has to scroll to.
 
 ## Screenshots
 
