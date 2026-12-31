@@ -19,7 +19,7 @@
 // started with, and while it runs, as the links change (see SessionSettings).
 import fs from 'node:fs';
 import path from 'node:path';
-import { Deletion } from '../../../../../../../host/src/deletion.ts';
+import { Folder } from '../../../../../../../host/src/folder/folder.ts';
 import type { SkillReloadingClaude } from './SkillReloadingClaude.main.ts';
 import { NameCandidates } from '../../../../../lib/nameCandidates.main.ts';
 import { SkillFolders } from '../../../../../lib/skill-folders/skillFolders.main.ts';
@@ -113,7 +113,7 @@ export class SessionSkills {
   static remove(chatFolder: string) {
     SessionSkills.synced.delete(chatFolder);
     try {
-      Deletion.at(chatFolder);
+      Folder.delete(chatFolder);
     } catch {
       // Left, with what it has left.
     }

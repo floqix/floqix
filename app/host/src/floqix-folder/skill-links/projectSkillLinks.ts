@@ -14,7 +14,7 @@
 // network, there's a copy in its place.
 import fs from 'node:fs';
 import path from 'node:path';
-import { Deletion } from '../../deletion.ts';
+import { Folder } from '../../folder/folder.ts';
 import { CopyIds } from '../copyIds.ts';
 
 export class ProjectSkillLinks {
@@ -90,6 +90,6 @@ export class ProjectSkillLinks {
 
   // Deletes the link called name, or the copy in its place, and not what a link leads to.
   private delete(name: string) {
-    Deletion.at(path.join(this.skills, name));
+    Folder.delete(path.join(this.skills, name));
   }
 }

@@ -1,11 +1,11 @@
-// Tests for Deletion (deletion.ts). They pass on Node's own rmSync too, but for Electron's Node on
+// Tests for deleting a folder (folder.ts). They pass on Node's own rmSync too, but for Electron's Node on
 // Windows, which e2e/project-page.test.ts runs it on.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { Deletion } from './deletion.ts';
-import { Testing } from './testing.ts';
+import { Folder } from './folder.ts';
+import { Testing } from '../testing.ts';
 
 // A folder to delete (place), with a file in it and one in a folder in it, and a folder beside it
 // that has a file too (elsewhere), for a link in place to lead to.
@@ -29,7 +29,7 @@ test('a folder goes with all that is in it', () => {
   const { root, place } = twoFolders();
 
   // When
-  Deletion.at(place);
+  Folder.delete(place);
 
   // Then
   assert.deepEqual(listed(root), ['elsewhere', 'elsewhere/mine.txt']);
@@ -40,7 +40,7 @@ test('a file goes, and what is beside it stays', () => {
   const { place } = twoFolders();
 
   // When
-  Deletion.at(path.join(place, 'a.txt'));
+  Folder.delete(path.join(place, 'a.txt'));
 
   // Then
   assert.deepEqual(listed(place), ['inner', 'inner/b.txt']);
@@ -52,7 +52,7 @@ test('a link goes, and the folder it leads to stays as it was', () => {
   fs.symlinkSync(elsewhere, path.join(root, 'link'), 'junction');
 
   // When
-  Deletion.at(path.join(root, 'link'));
+  Folder.delete(path.join(root, 'link'));
 
   // Then
   assert.deepEqual(listed(root), ['elsewhere', 'elsewhere/mine.txt', 'place', 'place/a.txt', 'place/inner', 'place/inner/b.txt']);
@@ -64,7 +64,7 @@ test('a folder goes with a link in it, and the folder that leads to stays as it 
   fs.symlinkSync(elsewhere, path.join(place, 'inner', 'link'), 'junction');
 
   // When
-  Deletion.at(place);
+  Folder.delete(place);
 
   // Then
   assert.deepEqual(listed(root), ['elsewhere', 'elsewhere/mine.txt']);
@@ -76,7 +76,7 @@ test('a link that leads nowhere goes', () => {
   fs.symlinkSync(path.join(root, 'gone'), path.join(root, 'link'), 'junction');
 
   // When
-  Deletion.at(path.join(root, 'link'));
+  Folder.delete(path.join(root, 'link'));
 
   // Then
   assert.deepEqual(fs.readdirSync(root).sort(), ['elsewhere', 'place']);
@@ -87,7 +87,7 @@ test('where there is nothing, there is nothing to delete', () => {
   const { root, place } = twoFolders();
 
   // When
-  Deletion.at(path.join(place, 'gone', 'too'));
+  Folder.delete(path.join(place, 'gone', 'too'));
 
   // Then
   assert.deepEqual(listed(root), ['elsewhere', 'elsewhere/mine.txt', 'place', 'place/a.txt', 'place/inner', 'place/inner/b.txt']);
