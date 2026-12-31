@@ -210,7 +210,7 @@ As the user asked, the app forks a session by one rule wherever it runs: when th
 
 ## The .floqix folder
 
-As the user asked, every project has a `.floqix` folder, with copies of the skills, plugins and MCP servers that the user has added, but for those they've turned off in the project, and a `CLAUDE.md` that says not to modify it. When the app copies what is in "Copies in each project" in `app/ui/src/components/skills-page/CLAUDE.md`. `FloqixFolder`, in `src/floqix-folder/`, is what's written there, the same in a container, on an SSH host and on the local machine:
+As the user asked, every project has a `.floqix` folder, with copies of the skills, plugins and MCP servers that the user has added, but for those they've turned off in the project, and a `CLAUDE.md` that says not to modify it. When the app copies what is in "Copies in each project" in `app/ui/src/lib/customizations/floqix-folders/CLAUDE.md`. `FloqixFolder`, in `src/floqix-folder/`, is what's written there, the same in a container, on an SSH host and on the local machine:
 
 | In the folder | What it is |
 | --- | --- |
@@ -251,7 +251,7 @@ Claude loads nothing from the folder by itself. As the app starts a claude in th
 - claude 2.1.357 did all three, on Windows and in the container, and passed over a server whose config it couldn't read.
 - What claude has there by itself comes before a copy of the same name, which isn't loaded (`OwnCustomizations`): the project's own skills and MCP servers, and those that the user claude runs as has set up in Claude Code there. An MCP server that they've set up on a host is for that host, where the copy of one from their Windows machine may run a command that isn't there.
 - A project can be in a folder of its repository, such as `packages/web`, so its own are those in the folders above it too, as far up as claude looks (`ProjectScope`): for skills to the repository's root, or without a repository to the home folder, and for MCP servers all the way.
-- Which copies to name is up to the app (see "What Claude has in a project" in `app/ui/src/components/skills-page/CLAUDE.md`). What the folder has besides them isn't loaded, such as the copy of something the user has since removed, or one that another app wrote, and nor is a copy that isn't there, or has no record.
+- Which copies to name is up to the app (see "What Claude has in a project" in `app/ui/src/lib/customizations/floqix-folders/CLAUDE.md`). What the folder has besides them isn't loaded, such as the copy of something the user has since removed, or one that another app wrote, and nor is a copy that isn't there, or has no record.
 - `argsToLoad` doesn't check that the folder is Floqix's own (see above), as asking git takes a moment, and `start` starts claude at once, before a request to end it can come in. So the app has it checked first, with `floqixFolder`, for each claude it starts, and names nothing when that was refused, or while it has had no answer yet. Named nothing, the server leaves the folder alone.
 - When the copies can't be loaded, as when the disk is full, claude starts without them, and the server's log says why.
 

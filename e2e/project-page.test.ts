@@ -8,10 +8,10 @@
 // the Skills page, skills.test.ts the + menu's list in a session in no project, and
 // remote-hosts/floqix-folder.test.ts that Claude has what's on, and not what's off, on real hosts.
 //
-// The MCP servers and the plugin are the mock claude's (see mockClaudeMcp.main.ts and
-// mockClaudePlugins.main.ts in app/ui/src/components/skills-page/lib/). The times the copies were
-// last synced are hours or days before the tests' clock (see App.NOW), so that what the page says
-// of them doesn't change while a test runs.
+// The MCP servers and the plugin are the mock claude's (see mockClaudeMcpServers.main.ts and
+// mockClaudePlugins.main.ts in app/ui/src/lib/customizations/). The times the copies were last
+// synced are hours or days before the tests' clock (see App.NOW), so that what the page says of
+// them doesn't change while a test runs.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';

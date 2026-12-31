@@ -1,4 +1,4 @@
-import type { SessionCustomizations } from '../floqix-folders/session-customizations/sessionCustomizations.main.ts';
+import type { SessionCustomizations } from '../../../../lib/customizations/floqix-folders/session-customizations/sessionCustomizations.main.ts';
 
 // The session that SkillsInSession lists your skills for.
 export interface SkillsInSessionOptions {

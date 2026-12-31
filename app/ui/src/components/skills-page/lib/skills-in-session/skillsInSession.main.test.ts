@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { TempFolder } from '../../../../../../host/src/test-helpers/tempFolder.ts';
 import type { Skill } from '../../../../lib/bridge.ts';
-import { TestSessionCustomizations } from '../floqix-folders/session-customizations/testSessionCustomizations.main.ts';
+import { TestSessionCustomizations } from '../../../../lib/customizations/floqix-folders/session-customizations/testSessionCustomizations.main.ts';
 import { SkillsInSession } from './skillsInSession.main.ts';
 
 function skill(folder: string): Skill {

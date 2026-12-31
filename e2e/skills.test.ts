@@ -87,7 +87,7 @@ async function addLibrary(app: App) {
 
 // An app with the mock claude (--mock-claude), which has an MCP server in each
 // state (see
-// app/ui/src/components/skills-page/lib/claude-mcp-servers/mockClaudeMcpServers.main.ts), with
+// app/ui/src/lib/customizations/claude-mcp-servers/mockClaudeMcpServers.main.ts), with
 // the Skills page open on its MCP servers tab, once the tab lists them.
 async function mcpServersTab(t: TestContext) {
   const app = await AppFolders.make(t).startApp({ summingClaude: true });
@@ -98,7 +98,7 @@ async function mcpServersTab(t: TestContext) {
 }
 
 // An app with the mock claude (--mock-claude), which has plugins of each kind (see
-// app/ui/src/components/skills-page/lib/claude-plugins/mockClaudePlugins.main.ts), with the
+// app/ui/src/lib/customizations/claude-plugins/mockClaudePlugins.main.ts), with the
 // Skills page open on its Plugins tab, once the tab lists them. The changelog plugin is in a folder
 // in the home folder, as an installed one is, which the app copies to your projects.
 async function pluginsTab(t: TestContext) {

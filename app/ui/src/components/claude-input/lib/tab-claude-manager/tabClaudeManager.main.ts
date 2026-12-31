@@ -16,7 +16,7 @@ import { AllSessions } from '../../../../lib/allSessions.main.ts';
 import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
 import { SessionStore } from '../../../../services/session-store/sessionStore.main.ts';
-import { Customizations } from '../../../skills-page/lib/customizations.main.ts';
+import { Customizations } from '../../../../lib/customizations/customizations.main.ts';
 import type { ChatPage } from '../chat-page/chatPage.main.ts';
 import { ChatRuns } from '../chat-runs/chatRuns.main.ts';
 import type { ClaudeRun } from '../chat-runs/claudeRun.main.ts';

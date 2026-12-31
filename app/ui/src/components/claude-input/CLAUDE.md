@@ -7,7 +7,7 @@ A chat with Claude: the conversation, and the text box under it, which sits in t
 - When Claude is done and waits for you, it says so, for the notifications noted in `src/components/sidebar/CLAUDE.md`.
 - In a session on a task, the chat asks Claude to pick the task up while it's at To do, as a message of yours that goes after those queued, whether you've opened the chat or not (see `src/components/tasks-page/CLAUDE.md`).
 - Forking the conversation at a reply, or where you stopped Claude, and rolling it back to before one, are noted in `components/message-list/components/turn/components/reply-actions/CLAUDE.md`.
-- Every session has the skills that come with the app, noted in `plugin/CLAUDE.md` in the app's folder, and one in a project what's on there of the skills, MCP servers and plugins you've added, from your next message on once that changes (see "What Claude has in a project" in `src/components/skills-page/CLAUDE.md`).
+- Every session has the skills that come with the app, noted in `plugin/CLAUDE.md` in the app's folder, and one in a project what's on there of the skills, MCP servers and plugins you've added, from your next message on once that changes (see "What Claude has in a project" in `src/lib/customizations/floqix-folders/CLAUDE.md`).
 
 ## One claude for the whole chat
 
@@ -87,7 +87,7 @@ As the user asked, Claude there knows that its session is remote and that you ma
 Claude there can't reach the local machine's files, so for now:
 
 - Only images go with a message, inside it: another file is rejected, saying so.
-- A skill from the local machine can't be installed in the session alone, so the + menu's Skills opens the project's page, which turns one on for all of the project's sessions. Claude has the copies of what's on there (see "What Claude has in a project" in `src/components/skills-page/CLAUDE.md`), the project's own skills, those on the host, and those that come with the app, which the app sends as it starts claude there (see `plugin/CLAUDE.md` in the app's folder).
+- A skill from the local machine can't be installed in the session alone, so the + menu's Skills opens the project's page, which turns one on for all of the project's sessions. Claude has the copies of what's on there (see "What Claude has in a project" in `src/lib/customizations/floqix-folders/CLAUDE.md`), the project's own skills, those on the host, and those that come with the app, which the app sends as it starts claude there (see `plugin/CLAUDE.md` in the app's folder).
 - It isn't asked to link the files it names, which the chat couldn't open.
 - A rollback leaves the files as they are, saying so in its dialog.
 - The questions Claude asks you come without previews of their options, as the host server doesn't start claude with the setting that asks for them, as the app does on the local machine (see `ClaudeCommand.environment` in `claudeCommand.main.ts`).

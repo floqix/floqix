@@ -1,7 +1,7 @@
 import type { HostClaudeProgress } from '../../../../lib/host-clients/host-client/host-claude-cli/interfaces/HostClaudeProgress.main.ts';
 import type { ModelPick } from '../../../../lib/bridge.ts';
 import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
-import type { KeptCustomizations } from '../../../skills-page/lib/floqix-folders/session-customizations/interfaces/KeptCustomizations.main.ts';
+import type { KeptCustomizations } from '../../../../lib/customizations/floqix-folders/session-customizations/interfaces/KeptCustomizations.main.ts';
 import type { HeldAnswer } from './HeldAnswer.main.ts';
 import type { KeptCallTimes } from './KeptCallTimes.main.ts';
 import type { KeptGrants } from './KeptGrants.main.ts';

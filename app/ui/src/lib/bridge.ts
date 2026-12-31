@@ -194,7 +194,7 @@ export type { TaskCustomizations } from './interfaces/TaskCustomizations.ts';
 export type { TaskCustomizationsLookup } from './interfaces/TaskCustomizationsLookup.ts';
 
 
-// ---- MCP servers, on the Skills page (see skills-page/lib/claude-mcp-servers/) --
+// ---- MCP servers, on the Skills page (see src/lib/customizations/claude-mcp-servers/) ---
 
 export type { McpServer } from './interfaces/McpServer.ts';
 export type { McpTool } from './interfaces/McpTool.ts';
@@ -204,7 +204,7 @@ export type { McpCheck } from './interfaces/McpCheck.ts';
 // it's done, or why it couldn't be, in a sentence.
 export type McpServerChange = { problem?: string };
 
-// ---- Plugins, on the Skills page (see skills-page/lib/claude-plugins/) ------------
+// ---- Plugins, on the Skills page (see src/lib/customizations/claude-plugins/) ---
 
 export type { Plugin } from './interfaces/Plugin.ts';
 export type { PluginContents } from './interfaces/PluginContents.ts';

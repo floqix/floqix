@@ -2,7 +2,7 @@ import type { PluginContents } from './PluginContents.ts';
 
 // A Claude Code plugin installed on the local machine for every folder, as the Skills page
 // lists it (see InstalledPlugins in
-// src/components/skills-page/lib/claude-plugins/installedPlugins.main.ts):
+// src/lib/customizations/claude-plugins/installedPlugins.main.ts):
 // its ID, as Claude Code knows it, such as code-review@claude-plugins-official; its name,
 // what it's for (description, '' when it says nothing) and its version and author, when
 // it gives them; the marketplace it comes from, after the @ in its ID, which is builtin for

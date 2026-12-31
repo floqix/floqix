@@ -11,7 +11,7 @@ import { HostClients } from '../../../../../lib/host-clients/hostClients.main.ts
 import { MockHosts } from '../../../../../lib/mock-hosts/mockHosts.main.ts';
 import { ClaudeSession } from './claudeSession.main.ts';
 import { FileLinks } from '../../../../../lib/fileLinks.main.ts';
-import type { SessionCustomizations } from '../../../../skills-page/lib/floqix-folders/session-customizations/sessionCustomizations.main.ts';
+import type { SessionCustomizations } from '../../../../../lib/customizations/floqix-folders/session-customizations/sessionCustomizations.main.ts';
 import { Attachments } from '../../attachments/attachments.main.ts';
 import { ModelPicks } from '../../modelPicks.main.ts';
 import { PickedEffort } from '../../pickedEffort.main.ts';

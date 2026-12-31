@@ -5,7 +5,7 @@
 import type { ClaudeCli } from '../../../../../lib/claude-cli/claudeCli.main.ts';
 import type { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
 import { OneOffClaude } from '../../../../../lib/oneOffClaude.main.ts';
-import type { SessionCustomizations } from '../../../../skills-page/lib/floqix-folders/session-customizations/sessionCustomizations.main.ts';
+import type { SessionCustomizations } from '../../../../../lib/customizations/floqix-folders/session-customizations/sessionCustomizations.main.ts';
 import { CustomizationReplies } from './customizationReplies.main.ts';
 
 export class ClaudeCustomizations {

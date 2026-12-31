@@ -19,6 +19,7 @@ As the user asked, the code for each of these is in one folder, behind one publi
 - Whether a session would work on a host: `HostHealths`, in `host-healths/` (see "How each host is").
 - Signing Claude in on a host, with Claude Code installed there first: `HostSignIns`, in `host-sign-ins/`.
 - The tools the app gives Claude: `AppMcpServer`, in `app-mcp-server/`.
+- What you've added to Claude yourself, which Floqix copies to each of your projects: `Customizations`, in `customizations/`, has the one of each part that the app goes through: `ClaudeMcpServers`, for the MCP servers, `ClaudePlugins`, for the plugins, and `FloqixFolders`, for the copies in each project and what a session there gets of them (see `customizations/floqix-folders/CLAUDE.md`). The list of your skills is `Skills`'s, in `skills/`, and for the page, `ProjectCopies`, in `project-copies/`, says how each copy is, and resyncs it.
 - Looking for a new version of the app, and installing it: `AppUpdates`, in `app-updates/`.
 - Measuring how busy the app and the system are: `BusyMeasures`, in `busy-measures/`.
 - Hosts for an app started with `--mock-hosts`, which reaches no real one: `MockHosts`, in `mock-hosts/`. Behind it are the mock of a host server, and the claudes it runs.

@@ -81,9 +81,9 @@ export class McpServerLists {
   }
 
   // Removes server from Claude Code, for every session (see ClaudeMcpServers in
-  // lib/claude-mcp-servers/claudeMcpServers.main.ts), and once it's done, takes it out of your
-  // servers and reads the removed ones again, as a server that comes out of no settings is now
-  // blocked in them, and among them. Resolves with what came of it.
+  // src/lib/customizations/claude-mcp-servers/claudeMcpServers.main.ts), and once it's done,
+  // takes it out of your servers and reads the removed ones again, as a server that comes out
+  // of no settings is now blocked in them, and among them. Resolves with what came of it.
   async remove(server: McpServer): Promise<McpServerChange> {
     const change = await McpServerLists.asked(() => window.skills.removeMcpServer(server), "Floqix couldn't remove it.");
     if (change.problem || !this.open) return change;

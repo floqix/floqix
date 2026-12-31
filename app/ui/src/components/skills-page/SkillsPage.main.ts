@@ -12,7 +12,7 @@
 import path from 'node:path';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { Desktop } from '../../lib/desktop.main.ts';
-import { Customizations } from './lib/customizations.main.ts';
+import { Customizations } from '../../lib/customizations/customizations.main.ts';
 import { Skills } from '../../lib/skills/skills.main.ts';
 import { SkillsInSession } from './lib/skills-in-session/skillsInSession.main.ts';
 import { SystemMcpServers } from '../../lib/systemMcpServers.main.ts';

@@ -9,7 +9,7 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { FloqixFolder } from '../../../../../../host/src/floqix-folder/floqixFolder.ts';
 import { TestClaudeProcess } from '../../../../lib/claude-client/testClaudeProcess.main.ts';
-import { TestSessionCustomizations } from '../../../skills-page/lib/floqix-folders/session-customizations/testSessionCustomizations.main.ts';
+import { TestSessionCustomizations } from '../../../../lib/customizations/floqix-folders/session-customizations/testSessionCustomizations.main.ts';
 import { SessionSettings } from './sessionSettings.main.ts';
 import { SessionSkills } from './session-skills/sessionSkills.main.ts';
 

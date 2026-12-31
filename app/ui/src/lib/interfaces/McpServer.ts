@@ -1,7 +1,7 @@
 import type { McpTool } from './McpTool.ts';
 
 // An MCP server Claude has in every session, as the Skills page lists it (see ListedMcpServers
-// in src/components/skills-page/lib/claude-mcp-servers/listedMcpServers.main.ts): its name, as
+// in src/lib/customizations/claude-mcp-servers/listedMcpServers.main.ts): its name, as
 // Claude Code knows it; whether Claude Code connects to it (status), and why not, in claude's
 // words (problem); where it comes from (scope), and what the page calls that (place): User
 // scope, claude.ai, the plugin's name, or, for a system MCP server, Comes with Floqix; how
@@ -12,7 +12,7 @@ import type { McpTool } from './McpTool.ts';
 // failed; still connecting when the app stopped waiting for it (connecting); or disabled
 // in Claude Code's settings (disabled). Or, for one removed on the Skills page that Claude
 // Code's settings now block, such as a claude.ai connector, removed (see RealClaudeMcpServers
-// in skills-page/lib/claude-mcp-servers/real-claude-mcp-servers/). The page reads it
+// in src/lib/customizations/claude-mcp-servers/real-claude-mcp-servers/). The page reads it
 // as an McpServerStatus (see src/lib/mcp-server-status/).
 //
 // scope: your own Claude Code settings, for every folder (user); your claude.ai account,
