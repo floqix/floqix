@@ -12,7 +12,9 @@ const INSTALL_WORDS = { on: 'Install', off: 'Uninstall', picked: 'Installed' };
 // The add menu's list of the skills on the Skills page (library, undefined until it's
 // read, or failed), which installs one in the chat's session with a click: a search
 // field over it, with the focus, and Back to the menu's first rows (onBack); under it,
-// how many skills there are and Manage skills (onManage), which opens the Skills page.
+// how many skills there are and Manage skills (onManage), which opens the project's page
+// on its skills, or for a session in none, the Skills page. With no skills yet, it only
+// says where to add some, with Open Skills, which opens the Skills page (onOpenSkills).
 // Typing narrows the list; Up and Down move along it; Enter or a click installs the skill
 // or uninstalls it (onToggle), and the list stays open, so you can pick several; Escape
 // clears the search, then goes back. A skill installed shows a check (installed, the
@@ -34,9 +36,10 @@ interface SkillListProps {
   onToggle: (skill: SessionSkill) => void;
   onBack: () => void;
   onManage: () => void;
+  onOpenSkills: () => void;
 }
 
-export function SkillList({ library, failed, installed, recent, onToggle, onBack, onManage }: SkillListProps) {
+export function SkillList({ library, failed, installed, recent, onToggle, onBack, onManage, onOpenSkills }: SkillListProps) {
   const [query, setQuery] = useState('');
   const [installedAtOpen] = useState(installed);
   const [recentAtOpen] = useState(recent);
@@ -98,7 +101,7 @@ export function SkillList({ library, failed, installed, recent, onToggle, onBack
         </p>
         <button
           type="button"
-          onClick={onManage}
+          onClick={onOpenSkills}
           className="h-7 cursor-pointer rounded-md bg-secondary px-2.5 text-small text-secondary-foreground outline-none hover:bg-interactive-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           Open Skills

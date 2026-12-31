@@ -1,7 +1,7 @@
 import type { createRef, ReactNode } from 'react';
 import { ArrowLeft, X } from '@mynaui/icons-react';
 import { Dialog as RadixDialog } from 'radix-ui';
-import { DialogFocus } from './lib/dialogFocus';
+import { ReturnFocus } from '@/components/common/lib/returnFocus';
 
 // What the buttons share, whatever their size: 8px corners, a fill (--button-color) with
 // a 1px edge 13% darker, a faint light line along the top inside and a dark one along the
@@ -69,10 +69,9 @@ const QUIET_BUTTON =
 // default its first field or button. With none, or when the button that had focus goes,
 // the panel itself takes focus, without an outline. When it closes, focus goes back to
 // what had keyboard focus when it opened, or else to returnFocusTo, and when that's gone
-// too, to the text box of the chat on screen. With focusPromptOnClose, it goes straight
-// to that text box, as when what was done in the dialog opened a chat to type into, such
-// as a new project's first session. With focusOnClose, it goes there first, while it's
-// there, as to the sidebar's row of a host the dialog added.
+// too, to the text box of the chat on screen. With focusOnClose, it goes there first, while
+// it's there, as to the sidebar's row of a host the dialog added. It stays where what was
+// done in the dialog has put it by then, as on the page of a project it created.
 interface DialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -84,7 +83,6 @@ interface DialogProps {
   closeDisabled?: boolean;
   focusOnOpen?: ReturnType<typeof createRef<HTMLElement>>;
   returnFocusTo?: ReturnType<typeof createRef<HTMLElement>>;
-  focusPromptOnClose?: boolean;
   focusOnClose?: ReturnType<typeof createRef<HTMLElement>>;
   children?: ReactNode;
 }
@@ -100,11 +98,10 @@ export function Dialog({
   closeDisabled = false,
   focusOnOpen,
   returnFocusTo,
-  focusPromptOnClose = false,
   focusOnClose,
   children,
 }: DialogProps) {
-  const focus = DialogFocus.useDialogFocus(open);
+  const focus = ReturnFocus.useDialogFocus(open);
 
   function handleOpenAutoFocus(event: Event) {
     if (!focusOnOpen?.current) return;
@@ -118,9 +115,12 @@ export function Dialog({
     else onOpenChange(false);
   }
 
+  // Radix calls it a moment after the dialog has gone, so something has the focus by then only
+  // when what was done in the dialog put it there.
   function handleCloseAutoFocus(event: Event) {
     event.preventDefault();
-    focus.giveBack(focusPromptOnClose, focusOnClose?.current ?? undefined, returnFocusTo?.current ?? undefined);
+    if (document.activeElement !== document.body) return;
+    focus.giveBack(focusOnClose?.current ?? undefined, returnFocusTo?.current ?? undefined);
   }
 
   return (

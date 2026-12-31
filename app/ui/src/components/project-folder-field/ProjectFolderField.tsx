@@ -10,13 +10,13 @@ const FOLDER_EXAMPLE = window.appWindow?.platform === 'win32' ? 'C:\\Users\\you\
 // field.
 const HOST_FOLDER_EXAMPLE = '/home/you/code/my-project';
 
-// A project's Folder field, the same in New project and Project settings: the folder its
+// A project's Folder field, the same in New project and on the project's page: the folder its
 // sessions start in (folder), on the host it's on (host), or on the local machine when that's
 // undefined. On the local machine it's typed in or picked with Browse…, which opens the
 // system's folder picker (see ProjectFolderField.main.ts) and hands the folder picked to
 // onChange and onBrowse. On a container or SSH host, it's its absolute path there, typed in,
 // as the app can't browse a host's folders yet. Under it, a hint, or what's wrong with it
-// (problem), in red. inputRef is for the field, which the dialog may focus.
+// (problem), in red. inputRef is for the field, which its form may focus.
 interface ProjectFolderFieldProps {
   folder: string;
   host?: FolderHost;

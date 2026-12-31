@@ -4,7 +4,6 @@ import { PathLine } from '@/components/common/path-line/PathLine';
 import { RenameField } from '@/components/common/RenameField';
 import { HostName } from '@/components/HostName';
 import { ProjectActions } from '@/components/project-actions/ProjectActions';
-import type { ProjectFolderSettings } from '@/lib/bridge';
 import type { Availability } from '@/lib/availability/availability';
 import { FolderColumn } from '../lib/folderColumn';
 import type { ProjectListing } from '../lib/ProjectListing';
@@ -12,8 +11,8 @@ import type { ProjectListing } from '../lib/ProjectListing';
 // A project's row in the Projects page's table (listing): its name, the host it's on, while the
 // table has a column for it (showsHost), with whether Claude can work there (hostStatus), its
 // folder, how long ago you were last in it, and at its end the + and ⋮ of its row in the sidebar
-// (ProjectActions), which start a session in it (onNewSession), save its settings
-// (onSaveSettings) or delete it (onDelete). Rename, in the ⋮'s menu, turns the name into a field
+// (ProjectActions), which start a session in it (onNewSession), open its page on its settings
+// (onOpenSettings) or delete it (onDelete). Rename, in the ⋮'s menu, turns the name into a field
 // (RenameField), which reports the new one through onRename, and the + and ⋮ are gone until you're
 // done, as in the sidebar. A click on the row does nothing yet.
 //
@@ -26,11 +25,11 @@ interface ProjectTableRowProps {
   hostStatus?: Availability;
   onNewSession: () => void;
   onRename: (name: string) => void;
-  onSaveSettings: (settings: ProjectFolderSettings) => void;
+  onOpenSettings: () => void;
   onDelete: () => void;
 }
 
-export function ProjectTableRow({ listing, showsHost, hostStatus, onNewSession, onRename, onSaveSettings, onDelete }: ProjectTableRowProps) {
+export function ProjectTableRow({ listing, showsHost, hostStatus, onNewSession, onRename, onOpenSettings, onDelete }: ProjectTableRowProps) {
   const { project, host, hasWorktrees, lastActiveAt } = listing;
   const [renaming, setRenaming] = useState(false);
 
@@ -51,8 +50,8 @@ export function ProjectTableRow({ listing, showsHost, hostStatus, onNewSession, 
     setRenaming(false);
   }
 
-  function handleSaveSettings(settings: ProjectFolderSettings) {
-    onSaveSettings(settings);
+  function handleOpenSettings() {
+    onOpenSettings();
   }
 
   function handleDelete() {
@@ -92,13 +91,13 @@ export function ProjectTableRow({ listing, showsHost, hostStatus, onNewSession, 
         {!renaming && (
           <span className="flex justify-end">
             <ProjectActions
-              project={project}
+              name={project.name}
               host={host}
               hasWorktrees={hasWorktrees}
               inTable
               onNewSession={handleNewSession}
               onRename={handleRenameStart}
-              onSaveSettings={handleSaveSettings}
+              onOpenSettings={handleOpenSettings}
               onDelete={handleDelete}
             />
           </span>

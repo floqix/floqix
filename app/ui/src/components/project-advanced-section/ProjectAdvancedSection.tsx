@@ -3,7 +3,7 @@ import { AdvancedToggle } from './components/AdvancedToggle';
 import { LimitRadioGroup } from './components/limit-radio-group/LimitRadioGroup';
 import type { LimitDraft } from './lib/limitDraft';
 
-// A project's Advanced settings, the same in New project and in Project settings, so a
+// A project's Advanced settings, the same in New project and on the project's page, so a
 // project is made with all it can be changed to: below a line, the row that expands it
 // (AdvancedToggle), and while it's expanded (open), the limit on the project's concurrent
 // sessions (limit, LimitRadioGroup), in line with the word above, past the chevron.

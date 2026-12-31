@@ -84,14 +84,16 @@ export class OpeningSessions {
     return { tabs, selectedId, nextId, projects, nextProjectId, hosts, nextHostId, tasks, nextTaskId, taskDraft, projectAccess };
   }
 
-  // Whether something saved as a project is one: { id, name, path, open }, and hostId when
-  // it's on a host.
+  // Whether something saved as a project is one: { id, name, path, open }, with hostId when
+  // it's on a host, and customizationsOff once you've turned any of your skills, MCP servers or
+  // plugins off in it.
   private static isProject(project: Project) {
     return (
       Number.isSafeInteger(project?.id) &&
       typeof project.name === 'string' &&
       typeof project.path === 'string' &&
-      (project.hostId === undefined || Number.isSafeInteger(project.hostId))
+      (project.hostId === undefined || Number.isSafeInteger(project.hostId)) &&
+      (project.customizationsOff === undefined || (Array.isArray(project.customizationsOff) && project.customizationsOff.every((id) => typeof id === 'string')))
     );
   }
 

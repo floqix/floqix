@@ -20,9 +20,10 @@ import { TasksRow } from './components/TasksRow';
 // Sessions (SessionsSection) holds the sessions in no project, and its + asks for a new one
 // through onAddTab().
 // Projects (ProjectsSection) holds the projects (projects), each with its sessions under
-// it, and adds, folds, renames and deletes them, and saves their settings, through
-// onAddProject, onToggleProject, onRenameProject, onDeleteProject and
-// onSaveProjectSettings; a project's + asks for a session in it through onAddTab(id).
+// it, and adds, folds, renames and deletes them, and opens their pages on their settings,
+// through onAddProject, onToggleProject, onRenameProject, onDeleteProject and
+// onOpenProjectSettings, marking the one whose page is open (openProjectId); a project's +
+// asks for a session in it through onAddTab(id).
 // Projects also shows the hosts that projects can be on (hosts), and adds and removes them
 // through onAddHost and onRemoveHost. A session's row shows and reports the same in both,
 // through what else the sidebar is given (listProps: positionInLineOf, onSelectTab,
@@ -77,7 +78,8 @@ export function Sidebar({
   onAddProject,
   onToggleProject,
   onRenameProject,
-  onSaveProjectSettings,
+  openProjectId,
+  onOpenProjectSettings,
   onDeleteProject,
   onAddHost,
   onRemoveHost,
@@ -110,7 +112,8 @@ export function Sidebar({
             onAddProject={onAddProject}
             onToggleProject={onToggleProject}
             onRenameProject={onRenameProject}
-            onSaveProjectSettings={onSaveProjectSettings}
+            openProjectId={openProjectId}
+            onOpenProjectSettings={onOpenProjectSettings}
             onDeleteProject={onDeleteProject}
             onAddHost={onAddHost}
             onRemoveHost={onRemoveHost}

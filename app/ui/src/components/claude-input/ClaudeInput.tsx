@@ -13,7 +13,6 @@ import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { StepText } from './components/step-text/StepText';
 import { RollbackDialog } from './components/RollbackDialog';
 import { TextBox } from './components/text-box/TextBox';
-import { ProjectSettingsDialog } from '@/components/project-settings-dialog/ProjectSettingsDialog';
 import type { SwitchedMode } from './lib/interfaces/SwitchedMode';
 import type { TakenBackMessage } from './lib/interfaces/TakenBackMessage';
 import type { OpenedCommandCard } from './lib/interfaces/OpenedCommandCard';
@@ -55,7 +54,6 @@ import type {
   PermissionAnswer,
   PermissionRequest,
   Project,
-  ProjectFolderSettings,
   QuestionsAnswer,
   ReportedArtifact,
   RunRunEvent,
@@ -136,12 +134,12 @@ const SETTLE: Transition = { duration: 0.5, ease: [0.22, 1, 0.36, 1] }; // ease-
 // in the project's line; see ConcurrencyLimit). The conversation shows what you sent all
 // the same, with a row under it that says where the session is in line (see WaitingRow),
 // and the chat sends it once the session may run (waiting.mayRun), even while the tab is
-// hidden. From the row, you can start it now, or change the limit in the project's settings
-// (project, saved through onSaveProjectSettings), and Stop, Escape or Ctrl+C takes back what
-// waits (see stopWaiting). onLeaveLine() says that nothing waits any more, and
-// onStoppedWaiting() that what you took back was the task to pick up. What waits is saved
-// with the conversation, and waits on when the app reopens, but for an answer, as Claude no
-// longer waits on it then.
+// hidden. From the row, you can start it now, or open the project's page (project) to
+// change the limit there (onChangeLimit), and Stop, Escape or Ctrl+C takes back what waits
+// (see stopWaiting). onLeaveLine() says that nothing waits any more, and onStoppedWaiting()
+// that what you took back was the task to pick up. What waits is saved with the
+// conversation, and waits on when the app reopens, but for an answer, as Claude no longer
+// waits on it then.
 //
 // In a session that works on a task, the chat asks Claude to pick the task up while it's
 // at To do, as the user asked, with a message it sends by itself (taskPrompt, undefined
@@ -180,10 +178,11 @@ const SETTLE: Transition = { duration: 0.5, ease: [0.22, 1, 0.36, 1] }; // ease-
 // work in the background gets an answer that says so (see TabClaude.cutOff).
 //
 // Skills are installed in the session from the text box's + menu (see AddMenu), whose
-// Manage skills opens the Skills page (onOpenSkills). The chat keeps which skills are
-// installed, with the conversation, and Claude gets them as it's saved with them (see
-// TabClaudeManager.installSkills). The usage-limit indicator under the text box opens Settings'
-// Usage tab (onOpenUsage; see UsageLimitIndicator).
+// Manage skills opens the project's page on its skills (onOpenProjectSkills), or in a chat
+// in no project, the Skills page (onOpenSkills). The chat keeps which skills are installed,
+// with the conversation, and Claude gets them as it's saved with them (see
+// TabClaudeManager.installSkills). The usage-limit indicator under the text box opens
+// Settings' Usage tab (onOpenUsage; see UsageLimitIndicator).
 //
 // What Claude made in the chat and reported, its artifacts, such as the commits it made
 // and the pull requests it opened (see ChatArtifacts in lib/chatArtifacts.ts), the chat
@@ -242,7 +241,7 @@ interface ClaudeInputProps {
   onRunOrWait?: (answered: boolean) => boolean;
   onLeaveLine?: () => void;
   onStoppedWaiting?: () => void;
-  onSaveProjectSettings?: (settings: ProjectFolderSettings) => void;
+  onChangeLimit?: () => void;
   taskPrompt?: string;
   taskImages?: SentFile[];
   onTaskPromptSent?: () => void;
@@ -256,6 +255,7 @@ interface ClaudeInputProps {
   onAskingChange?: (asking: boolean) => void;
   onConversationChange?: (conversation: Chat) => void;
   onFork?: (conversation: Chat) => Promise<ForkResult>;
+  onOpenProjectSkills?: () => void;
   onOpenSkills?: () => void;
   onOpenUsage?: () => void;
 }
@@ -272,7 +272,7 @@ export function ClaudeInput({
   onRunOrWait,
   onLeaveLine,
   onStoppedWaiting,
-  onSaveProjectSettings,
+  onChangeLimit,
   taskPrompt,
   taskImages,
   onTaskPromptSent,
@@ -286,6 +286,7 @@ export function ClaudeInput({
   onAskingChange,
   onConversationChange,
   onFork,
+  onOpenProjectSkills,
   onOpenSkills,
   onOpenUsage,
 }: ClaudeInputProps) {
@@ -376,9 +377,6 @@ export function ClaudeInput({
   // The permission mode that allowing something for the session switched Claude to, the last
   // time it did, for the text box to take, or null (see answerPermission).
   const [switchedMode, setSwitchedMode] = useState<SwitchedMode>();
-  // Whether the project's settings are open, to change its limit on concurrent sessions
-  // (see WaitingRow).
-  const [limitOpen, setLimitOpen] = useState(false);
   // Whether the chat has taken up what the main process has of its runs (see the run
   // events below). Until then it can't know whether Claude is working, so a message you
   // send waits in the queue.
@@ -1154,7 +1152,7 @@ export function ClaudeInput({
                     signInHost={signInHost}
                     onAnswer={(given) => giveAnswer({ answer: given })}
                     onStartNow={hostUnavailable ? undefined : startNow}
-                    onChangeLimit={() => setLimitOpen(true)}
+                    onChangeLimit={onChangeLimit}
                     onRollback={askRollback}
                     onFork={fork}
                     onOpenCommand={openCommand}
@@ -1214,6 +1212,7 @@ export function ClaudeInput({
                     onSaveEdit={(text, files) => setQueue((now) => now.withSavedEdit({ text, files }))}
                     onCancelEdit={() => setQueue((now) => now.withoutEdit())}
                     onSkillsChange={setSkills}
+                    onOpenProjectSkills={onOpenProjectSkills}
                     onOpenSkills={() => onOpenSkills?.()}
                     onOpenUsage={() => onOpenUsage?.()}
                   />
@@ -1240,7 +1239,7 @@ export function ClaudeInput({
         </div>
         {/* Outside the chat's keys, so Escape in the map only closes it, and doesn't
             stop Claude too. A hidden chat hides its map, its commands dialog and a
-            command's card, a rollback's confirmation and the project's settings. */}
+            command's card, and a rollback's confirmation. */}
         <AgentMap
           open={mapOpen && active}
           onOpenChange={setMapOpen}
@@ -1268,16 +1267,6 @@ export function ClaudeInput({
           error={rollback.error()}
           onConfirm={rollBack}
         />
-        {project && (
-          <ProjectSettingsDialog
-            open={limitOpen && active}
-            onOpenChange={setLimitOpen}
-            project={project}
-            host={host}
-            forLimit
-            onSave={(settings) => onSaveProjectSettings?.(settings)}
-          />
-        )}
       </MotionConfig>
     </Activity>
   );
