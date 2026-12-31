@@ -14,6 +14,8 @@ export class Chat {
   private static readonly PERMISSION_PROMPT = { selector: '[aria-label="Permission prompt"]' };
   // The effort picker under the text box.
   private static readonly EFFORT_PICKER = { selector: 'button', pattern: /^Effort: / };
+  // The button that stops Claude, which the text box has for as long as Claude works.
+  private static readonly STOP_BUTTON = { selector: 'button', name: 'Stop turn' };
 
   readonly signInPanel: SignInPanel;
   private readonly app: App;
@@ -34,6 +36,13 @@ export class Chat {
   // Waits until Claude has said text.
   async replied(text: string) {
     await this.app.find({ name: text.trim() }, { limit: Chat.LONGEST_MS });
+  }
+
+  // Waits until the turn has ended, which it does a moment after Claude's reply shows. An app
+  // that closes before then leaves claude at work on the host, and goes on with it as it opens
+  // again.
+  async turnEnded() {
+    await this.app.waitUntilGone(Chat.STOP_BUTTON, { limit: Chat.LONGEST_MS });
   }
 
   // Waits until the chat says that its host is offline, and gives what it says, where the

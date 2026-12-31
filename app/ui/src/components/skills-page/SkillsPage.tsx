@@ -71,10 +71,10 @@ import { WindowFocus } from './lib/windowFocus';
 //
 // Plugins: the plugins installed in Claude Code, which claude says as the page opens, and as
 // you come back to the window, each enabled, disabled or failed (PluginList, see PluginLists),
-// with those built into Claude Code folded away as the system skills are. Each opens its page (PluginPage), whose Disable
-// or Enable has Claude Code load it or not from now on, and whose Uninstall asks first
-// (UninstallPluginDialog), and then uninstalls it from Claude Code. One built in can't be
-// uninstalled, and one your organization manages can't be changed.
+// with those built into Claude Code folded away as the system skills are. Each opens its page
+// (PluginPage), whose Disable or Enable has Claude Code load it or not from now on, and whose
+// Uninstall asks first (UninstallPluginDialog), and then uninstalls it from Claude Code. One
+// built in can't be uninstalled, and one your organization manages can't be changed.
 //
 // Its look: with no skills yet, a faint icon over a grey line and a grey button, under a
 // hairline. The title is as the app's Performance page has it, in 21px semibold, with a
