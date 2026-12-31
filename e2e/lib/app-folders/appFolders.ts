@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { TestContext } from 'node:test';
 import { App } from '../app/app.ts';
+import { Wait } from '../app/wait.ts';
 import { GitRepository } from './gitRepository.ts';
 import { LocalEventStore } from './localEventStore.ts';
 import type { AppOptions } from '../interfaces/AppOptions.ts';
@@ -134,11 +135,18 @@ export class AppFolders {
     return this.openedEventStore;
   }
 
-  // Closes each app still running in them, then deletes them.
+  // Closes each app still running in them, then deletes them, once nothing works in them any
+  // more: Windows deletes no folder that a process works in, and Chromium's helpers can end
+  // after the app has, by many seconds on a busy machine.
   private async dispose() {
     for (const app of this.apps) await app.dispose();
     this.openedEventStore?.close();
-    // On Windows, Chromium's helpers can hold a file in it for a moment after the app quits.
-    fs.rmSync(this.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    await Wait.until("the last process in the test's folders to end", async () => this.delete(), { interval: 200 });
+  }
+
+  // Deletes them, or throws while a process works in one, on Windows.
+  private delete() {
+    fs.rmSync(this.root, { recursive: true, force: true });
+    return true;
   }
 }
