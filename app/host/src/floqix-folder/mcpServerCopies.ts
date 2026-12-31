@@ -1,12 +1,13 @@
 // The copies of MCP servers in a project's .floqix folder (see FloqixFolder), in its .mcp.json,
 // which has them as Claude Code has those of a project: each server's config by its name, under
 // mcpServers.
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { FoundCopy } from '../interfaces/FoundCopy.ts';
 import type { JsonObject } from '../interfaces/JsonObject.ts';
 import type { McpServerCopy } from '../interfaces/McpServerCopy.ts';
+import { McpConfig } from '../mcpConfig.ts';
 import { CopyHash } from './copyHash.ts';
 import { CopyIds } from './copyIds.ts';
 import { Replacement } from './replacement.ts';
@@ -52,7 +53,7 @@ export class McpServerCopies {
   // Writes those of the servers called names that are in the file to a file at to, for claude to
   // start with, which only the user can read either, and says whether there were any.
   writeConfig(names: string[], to: string) {
-    const servers = Object.entries(this.readNow()).filter(([name]) => names.includes(name));
+    const servers = Object.entries(McpConfig.read(this.file).servers()).filter(([name]) => names.includes(name));
     if (servers.length === 0) return false;
     // A file that's there already would keep the mode it has.
     rmSync(to, { force: true });
@@ -68,26 +69,6 @@ export class McpServerCopies {
 
   // The config of each server in the file, by its name, or none while the file isn't there.
   private async read() {
-    return McpServerCopies.serversIn(await fs.readFile(this.file, 'utf8').catch(() => ''));
-  }
-
-  // The same, without waiting, for a claude that's about to start.
-  private readNow() {
-    try {
-      return McpServerCopies.serversIn(readFileSync(this.file, 'utf8'));
-    } catch {
-      return {};
-    }
-  }
-
-  // The config of each server in text, what the file holds, or none when that's something else, as
-  // only Floqix writes it.
-  private static serversIn(text: string): JsonObject {
-    try {
-      const { mcpServers } = JSON.parse(text);
-      return typeof mcpServers === 'object' && !Array.isArray(mcpServers) ? { ...mcpServers } : {};
-    } catch {
-      return {};
-    }
+    return McpConfig.parse(await fs.readFile(this.file, 'utf8').catch(() => '')).servers();
   }
 }

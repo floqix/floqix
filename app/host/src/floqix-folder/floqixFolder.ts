@@ -38,7 +38,7 @@ import { FolderCopies } from './folderCopies.ts';
 import { FolderFiles } from './folderFiles.ts';
 import { FolderLocks } from './folderLocks.ts';
 import { McpServerCopies } from './mcpServerCopies.ts';
-import { OwnSkills } from './ownSkills.ts';
+import { OwnCustomizations } from './ownCustomizations.ts';
 import { Replacement } from './replacement.ts';
 import { SkillLinks } from './skillLinks.ts';
 import { WriteProblem } from './writeProblem.ts';
@@ -122,10 +122,11 @@ It holds copies of your skills, plugins and MCP servers.
   }
 
   // The arguments that have a claude that runs in the environment env load the copies called what
-  // contents says, leaving out those that aren't there, and a skill that it has there by that name
-  // already, as it would list the copy as a second one. claude reads the MCP servers' config from a
-  // file, which this writes at mcpConfig, for that claude alone, as the folder's own can have more
-  // of them.
+  // contents says, leaving out those that aren't there, and those of what it has there by that name
+  // already (see OwnCustomizations). It would list the copy of a skill as a second one, and take the
+  // copy of an MCP server in place of what it has, though that may be the one set up for this machine.
+  // claude reads the MCP servers' config from a file, which this writes at mcpConfig, for that claude
+  // alone, as the folder's own can have more of them.
   //
   // It doesn't check that the folder is Floqix's own, as that takes Git a moment and claude starts at
   // once. So whoever names copies has to have found that out, with prepare, and to name none
@@ -133,13 +134,15 @@ It holds copies of your skills, plugins and MCP servers.
   argsToLoad({ skills, plugins, mcpServers }: FloqixFolderContents, mcpConfig: string, env: NodeJS.ProcessEnv) {
     if (skills.length === 0 && plugins.length === 0 && mcpServers.length === 0) return [];
     this.checkNoLinks();
-    const own = new OwnSkills(this.project, env);
-    const skillFolders = this.skills.foldersOf(skills.filter((name) => !own.has(name)));
+    const own = new OwnCustomizations(this.project, env);
+    const skillFolders = this.skills.foldersOf(skills.filter((name) => !own.hasSkill(name)));
     this.links.set(skillFolders);
+    const ownServers = own.mcpServers();
+    const servers = mcpServers.filter((name) => !ownServers.includes(name));
     return [
       ...(skillFolders.length > 0 ? ['--add-dir', this.root] : []),
       ...this.plugins.foldersOf(plugins).flatMap((folder) => ['--plugin-dir', folder]),
-      ...(this.mcpServers.writeConfig(mcpServers, mcpConfig) ? ['--mcp-config', mcpConfig] : []),
+      ...(this.mcpServers.writeConfig(servers, mcpConfig) ? ['--mcp-config', mcpConfig] : []),
     ];
   }
 

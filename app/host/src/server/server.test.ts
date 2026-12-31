@@ -363,7 +363,7 @@ test('starts claude with the copies in its project’s .floqix folder that the a
   const app = await greeted(t);
   const folder = Testing.tempFolder();
   const files = [{ path: 'SKILL.md', data: '', executable: false }];
-  // One that whoever runs the tests has no personal skill by the name of (see OwnSkills).
+  // One that whoever runs the tests has no personal skill by the name of (see OwnCustomizations).
   const skill = 'made-for-a-test-of-floqix';
   await app.request('copyToFloqixFolder', { folder, skills: [{ name: skill, files }], plugins: [], mcpServers: [] });
 
