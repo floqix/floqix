@@ -9,7 +9,6 @@ import { UsageLimitBanner } from '@/components/usage-limit-banner/UsageLimitBann
 import { WindowTitlebar } from '@/components/window-titlebar/WindowTitlebar';
 import type { SavedSessions } from '@/lib/bridge';
 import { PanelPages } from '@/lib/panel-pages/panelPages';
-import { ProjectPageTabs } from '@/lib/project-tabs/projectPageTabs';
 import { SettingsPageTabs } from '@/lib/settings-tabs/settingsPageTabs';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 
@@ -56,7 +55,7 @@ export function MainPage({ saved }: MainPageProps) {
               onToggleProject={sessions.toggleProject}
               onRenameProject={sessions.renameProject}
               openProjectId={sessions.openProjectId}
-              onOpenProjectSettings={(id) => sessions.openProject(id, ProjectPageTabs.SETTINGS)}
+              onOpenProjectSettings={sessions.openProject}
               onDeleteProject={sessions.deleteProject}
               onAddHost={sessions.addHost}
               onRemoveHost={sessions.removeHost}

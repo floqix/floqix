@@ -27,9 +27,9 @@ const DAY = 24 * HOUR;
 // The project that most tests start with, whose folder is called what it is.
 const PROJECT = 'Garden';
 
-// The page of a project, whichever it is, its tabs, and what its Skills tab shows.
+// The page of a project, whichever it is, which of its tabs is open, and what its Skills tab shows.
 const PAGE = { selector: 'main section:has(> div > button):has([role="tablist"][aria-label="About the project"])' };
-const SKILLS_TAB = { selector: 'main [role="tab"]', name: 'Skills' };
+const OPEN_TAB = { selector: 'main [role="tab"][aria-selected="true"]' };
 const TAB_PANEL = { selector: 'main [role="tabpanel"]' };
 const SWITCHES = { selector: '[role="switch"]', within: TAB_PANEL };
 const SEARCH = { selector: 'input[type="search"]', within: TAB_PANEL };
@@ -97,17 +97,9 @@ async function garden(t: TestContext, off: string[] = []) {
   return { app, folders };
 }
 
-// Opens the page of app's project named name, on its Skills tab, from its menu in the sidebar, which
-// opens it on its settings.
-async function openSkills(app: App, name = PROJECT) {
-  await openSettings(app, name);
-  await app.click(SKILLS_TAB);
-  await app.find(SEARCH);
-}
-
-// Opens the page of app's project named name on its Settings tab, as Project settings in its menu
-// does, and waits for the menu to go, as Escape is the menu's until then.
-async function openSettings(app: App, name = PROJECT) {
+// Opens the page of app's project named name, from its menu in the sidebar, and waits for the menu
+// to go, as Escape is the menu's until then.
+async function openPage(app: App, name = PROJECT) {
   await app.click({ name: `Project actions for ${name}` });
   await app.click({ selector: '[role="menuitem"]', pattern: /^Project settings/ });
   await app.find({ ...HEADING, name });
@@ -175,13 +167,13 @@ test("a project's page counts what's on of each kind, and says how the copy of e
   const { app, folders } = await garden(t, ['skills/seeds', 'mcpServers/sentry']);
   for (const name of ['deploy', 'seed-data']) folders.write([PROJECT, '.claude', 'skills', name, 'SKILL.md'], skillFile(name, 'One of the project itself.'));
   // The app asks Claude Code for your MCP servers and plugins as the page opens, and copies them then.
-  await openSkills(app);
+  await openPage(app);
   await changeCopies(folders);
   await app.press('Escape');
   await app.waitForFocus({ name: 'Prompt' });
 
   // When
-  await openSkills(app);
+  await openPage(app);
   await app.waitForCount({ name: 'Out of sync', within: TAB_PANEL }, 2);
   await app.find({ pattern: /^Claude also has deploy and seed-data/ });
   // High enough for all of it.
@@ -231,7 +223,7 @@ test("turning a skill off deletes its copy in the project's folder, and leaves t
   const { app, folders } = await garden(t);
   const copies = new ProjectCopies(folders, PROJECT);
   for (const name of SKILLS.keys()) await copies.made(`skills/${name}`);
-  await openSkills(app);
+  await openPage(app);
 
   // When
   await app.click(switchOf('compost'));
@@ -247,7 +239,7 @@ test("turning a skill on copies it to the project's folder, as it is now", { tim
   const { app, folders } = await garden(t, [COMPOST]);
   const changed = skillFile('compost', SKILLS.get('compost') ?? '', 'Layer greens and browns, and turn them weekly.');
   folders.write(['library', 'compost', 'SKILL.md'], changed);
-  await openSkills(app);
+  await openPage(app);
 
   // When
   await app.click(switchOf('compost'));
@@ -260,7 +252,7 @@ test("turning a skill on copies it to the project's folder, as it is now", { tim
 test('what you turn off stays off, and the page stays open, as the app reloads', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await garden(t);
-  await openSkills(app);
+  await openPage(app);
   await app.click(switchOf('compost'));
   await app.find({ name: '2 of 3 on' });
 
@@ -279,7 +271,7 @@ test("Resync, on a project's page, puts your skill in place of the project's cop
   const copies = new ProjectCopies(folders, PROJECT);
   await copies.made(COMPOST);
   copies.change(COMPOST_FILE, skillFile('compost', SKILLS.get('compost') ?? '', 'Layer greens and browns, and water them.'));
-  await openSkills(app);
+  await openPage(app);
 
   // When
   await app.click({ selector: 'button', name: 'Resync: compost' });
@@ -292,7 +284,7 @@ test("Resync, on a project's page, puts your skill in place of the project's cop
 test("a project's page searches the skills, MCP servers and plugins at once, by their names and what they're for", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await garden(t);
-  await openSkills(app);
+  await openPage(app);
   await app.click(SEARCH);
 
   // When
@@ -307,7 +299,7 @@ test("a project's page searches the skills, MCP servers and plugins at once, by 
 test("a search on a project's page that finds nothing says so and offers to clear it", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await garden(t);
-  await openSkills(app);
+  await openPage(app);
   await app.click(SEARCH);
 
   // When
@@ -321,7 +313,7 @@ test("a search on a project's page that finds nothing says so and offers to clea
 test("Escape in the search on a project's page clears it, and leaves the page open", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await garden(t);
-  await openSkills(app);
+  await openPage(app);
   await app.click(SEARCH);
   await app.type('keep');
   await app.waitForCount(SWITCHES, 2);
@@ -339,8 +331,7 @@ test("Open Skills, on a project's page with none, opens the Skills page", { time
   const folders = AppFolders.make(t);
   addProject(folders, { name: PROJECT, path: folders.folder(PROJECT) });
   const app = await folders.startApp();
-  await openSettings(app);
-  await app.click(SKILLS_TAB);
+  await openPage(app);
 
   // When
   await app.click({ name: 'Open Skills' });
@@ -360,7 +351,7 @@ test("while a project's host is offline, its page says so, and what comes of tur
   const app = await folders.startApp({ args: new HeldEvents(folders, []).args });
 
   // When
-  await openSkills(app);
+  await openPage(app);
   await app.waitForCount({ name: 'Offline', within: TAB_PANEL }, 2);
 
   // Then
@@ -392,7 +383,7 @@ test("what Claude has in no session has a switch that's off and disabled, which 
   await app.find({ selector: 'main button', name: 'Enable' });
 
   // When
-  await openSkills(app);
+  await openPage(app);
   await app.find({ name: "Can't be copied", within: rowOf('seeds') });
   await app.waitForCount({ name: 'Synced', within: TAB_PANEL }, 4);
   // High enough for all of it.
@@ -424,7 +415,7 @@ test('in the narrowest window, a project’s page keeps long names and every but
   copies.change(`skills/${long}/SKILL.md`, skillFile(long, 'Changed in the project.'));
 
   // When
-  await openSkills(app, name);
+  await openPage(app, name);
   await app.find({ name: 'Out of sync', within: TAB_PANEL });
   await app.resize(App.NARROWEST, 900);
 
@@ -443,7 +434,7 @@ test("the button over a project's page goes back to the page it opened over, wit
   await app.click({ selector: 'header button', name: 'New task' });
   await app.waitForFocus({ selector: 'input', name: 'Name' });
   await app.type('Order seed potatoes');
-  await openSettings(app);
+  await openPage(app);
 
   // When
   await app.click({ selector: 'main button', name: 'New task' });
@@ -458,7 +449,7 @@ test("Escape on a project's page goes back to the chat it opened over, with what
   const { app } = await garden(t);
   await app.click({ name: 'Prompt' });
   await app.type('Order seed potatoes');
-  await openSettings(app);
+  await openPage(app);
 
   // When
   await app.press('Escape');
@@ -491,6 +482,19 @@ test("a project's page that you opened with the keyboard takes the focus to its 
   assert.equal(await app.until('something to have the focus', 'document.activeElement?.getAttribute("aria-label")'), `Project actions for ${PROJECT}`);
 });
 
+test("Project settings, in a project's menu, opens the project's page on its skills", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await garden(t);
+  await app.click({ name: `Project actions for ${PROJECT}` });
+
+  // When
+  await app.click({ selector: '[role="menuitem"]', pattern: /^Project settings/ });
+  await app.waitForFocus({ ...HEADING, name: PROJECT });
+
+  // Then
+  assert.deepEqual(await app.texts(OPEN_TAB), ['Skills']);
+});
+
 test("Manage skills, in the + menu of a session in a project, opens the project's page on its skills", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await garden(t);
@@ -503,7 +507,7 @@ test("Manage skills, in the + menu of a session in a project, opens the project'
   await app.waitForFocus({ ...HEADING, name: PROJECT });
 
   // Then
-  assert.deepEqual(await app.texts({ selector: 'main [role="tab"][aria-selected="true"]' }), ['Skills']);
+  assert.deepEqual(await app.texts(OPEN_TAB), ['Skills']);
 });
 
 test("the + menu's Skills, in a session in a project, lists the skills that are off there to install, then those that are on", { timeout: TIMEOUT }, async (t) => {

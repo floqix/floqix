@@ -11,10 +11,10 @@ import type { ProjectListing } from '../lib/ProjectListing';
 // A project's row in the Projects page's table (listing): its name, the host it's on, while the
 // table has a column for it (showsHost), with whether Claude can work there (hostStatus), its
 // folder, how long ago you were last in it, and at its end the + and ⋮ of its row in the sidebar
-// (ProjectActions), which start a session in it (onNewSession), open its page on its settings
-// (onOpenSettings) or delete it (onDelete). Rename, in the ⋮'s menu, turns the name into a field
-// (RenameField), which reports the new one through onRename, and the + and ⋮ are gone until you're
-// done, as in the sidebar. A click on the row does nothing yet.
+// (ProjectActions), which start a session in it (onNewSession), open its page (onOpenSettings) or
+// delete it (onDelete). Rename, in the ⋮'s menu, turns the name into a field (RenameField), which
+// reports the new one through onRename, and the + and ⋮ are gone until you're done, as in the
+// sidebar. A click on the row does nothing yet.
 //
 // Its look: a 40px row with a hairline under it, tinted 4% as you point at it, as the Tasks page's
 // are, with the name in 13px medium near-black. A long name is truncated, or where its column is

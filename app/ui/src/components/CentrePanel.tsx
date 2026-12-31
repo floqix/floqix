@@ -40,8 +40,8 @@ const CENTRE_HOME: CentreHomeStyle = {
 // (HostsPage), which lists the hosts (hosts), opens one's page in its place (openHostId, through
 // onOpenHost, and onOpenHosts to go back), reconnects one through onReconnectHost and removes
 // one through onRemoveHost, the Projects page (ProjectsPage), which lists the projects
-// (projects), starts a session in one (onAddTab), and renames it, opens its settings or deletes
-// it (onRenameProject, onOpenProject and onDeleteProject), the Performance page
+// (projects), starts a session in one (onAddTab), and renames it, opens its page or deletes it
+// (onRenameProject, onOpenProject and onDeleteProject), the Performance page
 // (PerformanceMonitor), the Settings page (SettingsPage), on its tab (settingsTab), which
 // picking another changes through onOpenSettings, or the Tasks page (TasksPage), which lists
 // the tasks (tasks) and opens two more in its place: a task's page (TaskPage, openTask), and
@@ -87,7 +87,7 @@ interface CentrePanelProps {
   pageUnder: PanelPage;
   projectPages: OpenProjectPage[];
   backFrom: Sessions['backFrom'];
-  onOpenProject: (projectId: number, tab: ProjectTab, startsOnLimit?: boolean) => void;
+  onOpenProject: (projectId: number, tab?: ProjectTab, startsOnLimit?: boolean) => void;
   onShowProjectTab: (tab: ProjectTab) => void;
   onCloseProject: () => void;
   onStartSessionIn: (projectId: number) => void;
@@ -350,7 +350,7 @@ export function CentrePanel({
                   tabs={tabs}
                   onNewSession={onAddTab}
                   onRenameProject={onRenameProject}
-                  onOpenProjectSettings={(id) => onOpenProject(id, ProjectPageTabs.SETTINGS)}
+                  onOpenProjectSettings={onOpenProject}
                   onDeleteProject={onDeleteProject}
                 />
               </Profiler>

@@ -11,9 +11,9 @@ import type { ProjectHost } from '@/lib/bridge';
 // row folds the sessions away or brings them back (onToggle). The row shows the chevron
 // that says which, then the project's name (name), whose folder (path) shows when you
 // point at it, and at its end its + and ⋮ (ProjectActions), which start a session in it
-// (onNewSession), open its page on its settings (onOpenSettings), or delete it, which asks first
-// (onDelete, hasWorktrees). Rename, in the ⋮'s menu, turns the name into a field (RenameField),
-// which reports through onRename(name). While its page is open (selected), the row is marked as
+// (onNewSession), open its page (onOpenSettings), or delete it, which asks first (onDelete,
+// hasWorktrees). Rename, in the ⋮'s menu, turns the name into a field (RenameField), which
+// reports through onRename(name). While its page is open (selected), the row is marked as
 // where you are, as a session's is. While any of its sessions are unread, or wait on you to
 // allow something (unread, how many), the name is semibold and near-black, as such a
 // session's title is (see SidebarTab), and their number shows after it, before the +

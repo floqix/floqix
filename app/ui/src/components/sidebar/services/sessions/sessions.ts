@@ -567,10 +567,10 @@ export class Sessions {
     this.change({ page: PanelPages.SETTINGS, settingsTab: tab });
   };
 
-  // The page of the project with the ID projectId, which opens on its tab tab, over what the panel
-  // shows, or with the cursor in the limit on its concurrent sessions (startsOnLimit; see
-  // OpenProjectPage).
-  readonly openProject = (projectId: number, tab: ProjectTab, startsOnLimit = false) => {
+  // Opens the page of the project with the ID projectId, over what the panel shows: on Skills, or on
+  // another of its tabs (tab), with the cursor in the limit on its concurrent sessions when that's
+  // what you came to change (startsOnLimit; see OpenProjectPage).
+  readonly openProject = (projectId: number, tab = ProjectPageTabs.SKILLS, startsOnLimit = false) => {
     if (!this.now.projects.some((project) => project.id === projectId)) return;
     this.change({ projectPages: ProjectPageList.withOpened(this.now.projectPages, { projectId, tab, startsOnLimit }) });
   };

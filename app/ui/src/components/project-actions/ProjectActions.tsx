@@ -8,7 +8,7 @@ import { ProjectActionsMenu } from './components/ProjectActionsMenu';
 // What you can do to a project (name, on the host host, if it's on one) at the end of its row,
 // the same wherever it has one: a + that starts a session in it (onNewSession), which says
 // "New session" when you point at it, and the ⋮ menu (ProjectActionsMenu). Rename there has the
-// row turn the name into a field (onRename); Project settings opens the project's page on them
+// row turn the name into a field (onRename); Project settings opens the project's page
 // (onOpenSettings); and Delete project asks first (ConfirmDialog), then calls onDelete, and when
 // any of its sessions are forks with worktrees of their own (hasWorktrees), says those go too.
 // The dialog gives the focus to returnFocusTo as it closes, such as the row's own button, or

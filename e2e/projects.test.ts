@@ -1,8 +1,8 @@
 // The projects in the sidebar: New project, which adds one with an empty session, a
 // project's menu, which renames and deletes it, its + and chevron, and how it shows the
 // sessions in it that are unread (see app/ui/src/components/sidebar/components/
-// projects-section/ and the notes in its folders); and its settings, which its menu opens on its
-// own page, with its name, its folder and the limit on its concurrent sessions (see
+// projects-section/ and the notes in its folders); and its settings, on the page of its own that its
+// menu opens, with its name, its folder and the limit on its concurrent sessions (see
 // app/ui/src/components/project-page/). project-page.test.ts has the rest of that page.
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -116,11 +116,12 @@ async function openGardenMenu(app: App) {
   await app.click({ name: 'Project actions for Garden' });
 }
 
-// Opens the settings of app's project Garden, from its menu.
+// Opens the settings of app's project Garden, on the page that its menu opens on its skills.
 async function openGardenSettings(app: App) {
   await openGardenMenu(app);
   await app.click({ selector: '[role="menuitem"]', pattern: /^Project settings/ });
   await app.find({ ...HEADING, name: 'Garden' });
+  await app.click({ selector: 'main [role="tab"]', name: 'Settings' });
 }
 
 test("Local machine, on New project's first step, goes on to the project's name and folder", { timeout: TIMEOUT }, async (t) => {
@@ -251,7 +252,7 @@ test("Rename in a project's menu renames it in place", { timeout: TIMEOUT }, asy
   Screenshots.check({ 'projects-renamed': await app.screenshot() });
 });
 
-test("Project settings in a project's menu opens its settings, with Advanced collapsed", { timeout: TIMEOUT }, async (t) => {
+test("Settings, on a project's page, has its name and its folder, with Advanced collapsed", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await garden(t);
 
