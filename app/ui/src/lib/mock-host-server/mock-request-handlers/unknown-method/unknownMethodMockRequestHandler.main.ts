@@ -1,13 +1,14 @@
 // Refuses what a host server from before previews, forks' worktrees, installing Claude Code,
-// project skills, checking a new project's folder, health checks, reading a file that Claude asks
-// to write and the events of its event bus doesn't know, as that one does.
+// project skills, a project's .floqix folder, checking a new project's folder, health checks,
+// reading a file that Claude asks to write and the events of its event bus doesn't know, as that
+// one does.
 import type { MockHost } from '../../../interfaces/MockHost.main.ts';
 import { MockRequestHandler } from '../mockRequestHandler.main.ts';
 import type { MockRequestInput } from '../mockRequestInput.main.ts';
 import { MockRequestOutput } from '../mockRequestOutput.main.ts';
 
 export class UnknownMethodMockRequestHandler extends MockRequestHandler {
-  private static readonly METHODS = ['previewPage', 'makeWorktree', 'install', 'projectSkills', 'checkFolder', 'health', 'readTextFile', 'busEvents'];
+  private static readonly METHODS = ['previewPage', 'makeWorktree', 'install', 'projectSkills', 'floqixFolder', 'copyToFloqixFolder', 'checkFolder', 'health', 'readTextFile', 'busEvents'];
 
   private readonly host: MockHost;
 

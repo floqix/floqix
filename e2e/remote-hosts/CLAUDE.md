@@ -39,6 +39,7 @@ Each file is about one step, from the address you enter to a session that Claude
 - `sessions.test.ts`: a session on a host that goes wrong while Claude works there, or before your next message.
 - `model-and-effort.test.ts`: the model and effort level that a chat's pickers show, which have to be those that claude there asks its server for: as Claude Code's settings on the host give them, once you've picked others or typed /model and /effort, while `CLAUDE_CODE_EFFORT_LEVEL` sets the level there too, for a message queued behind /effort, and once the settings have changed while the app was closed.
 - `changes.test.ts`: a change that Claude asks to make to a file there, which the chat compares with the file before you allow it.
+- `floqix-folder.test.ts`: the `.floqix` folder of a project there, with its copies of what you've added on the local machine.
 - `host-server-update.test.ts`: updating the host server on a host from the app's Hosts page.
 
 As the user asked, containers and SSH hosts share all of it: each test runs for both (`HOSTS` in its file), but for those about something that only one of them has.
@@ -51,6 +52,7 @@ As the user asked, containers and SSH hosts share all of it: each test runs for 
 - Go on until it works again. When holds the whole story: what goes wrong, what the app says of it, what you then do about it, and the step being done. Then compares all that was said in one assertion.
 - They compare it word for word, so a change to what the app, its command or the host server says changes these tests too.
 - Wait for what the app says, never for a time. Once a host has been offline, or the app has opened again, wait for `chat.online()` before you send a message, as the text box keeps it until then.
+- Wait for `chat.turnEnded()` before you close the app after a reply, unless the test is about a session that's at work then. Claude's reply shows a moment before its turn ends, and an app that closes in between leaves claude running on the host. The app then goes on with that claude, which still works with the model it started with, whatever has changed in Claude Code's settings.
 - The tests in a file run side by side, and share only the runner. So one that takes something of the runner's, such as a port, takes one that no other test does, as `claude-sign-in.test.ts` does. Take a port below 22000: the runner's own programs pick theirs from there to 31999, as `e2e.yml` has them do, which leaves those from 32768 up to claude's sign-in on a host, as the app has to listen on the same port here as claude does there.
 - Sign Claude in with `signIn`. claude picks one of some 7,000 ports for its sign-in, so the claudes of two tests' hosts pick the same now and then, and as only one of their apps can listen on it here, the other asks for a code, which `signIn` gives it, as you would. A test that's about how the sign-in goes opens the page and authorizes it itself, as `claude-sign-in.test.ts` does.
 - Run a new test ten times or so on a scratch branch before it merges, as every pull request waits for these, and one that fails now and then holds them all up.
