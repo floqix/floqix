@@ -30,7 +30,7 @@ import { ProjectSwitches } from '../../../../lib/projectSwitches.ts';
 import { SessionStore } from '../../../../services/session-store/sessionStore.main.ts';
 import type { ClaudeMcpServers } from '../claude-mcp-servers/claudeMcpServers.main.ts';
 import type { ClaudePlugins } from '../claude-plugins/claudePlugins.main.ts';
-import { CopyStates } from '../copy-state/copyStates.ts';
+import { CopyStates } from '../../../../lib/copy-state/copyStates.ts';
 import { CustomizationIds } from '../customizationIds.ts';
 import { Skills } from '../skills/skills.main.ts';
 import { SkillCustomization } from './customization/skillCustomization.main.ts';

@@ -1,4 +1,4 @@
-import type { CopyState } from '@/components/skills-page/lib/copy-state/copyState';
+import type { CopyState } from '@/lib/copy-state/copyState';
 
 // The button that copies yours to one project again (onResync), at the end of its row, on the Skills
 // page and on a project's: Resync, or Try again where that failed the last time, by how the copy is

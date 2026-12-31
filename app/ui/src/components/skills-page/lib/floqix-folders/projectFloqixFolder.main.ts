@@ -26,8 +26,8 @@ import type { FoundCopy } from '../../../../../../host/src/protocol/interfaces/F
 import type { CheckedCopy } from '../../../../lib/bridge.ts';
 import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { ProjectSwitches } from '../../../../lib/projectSwitches.ts';
-import type { CopyState } from '../copy-state/copyState.ts';
-import { CopyStates } from '../copy-state/copyStates.ts';
+import type { CopyState } from '../../../../lib/copy-state/copyState.ts';
+import { CopyStates } from '../../../../lib/copy-state/copyStates.ts';
 import { CustomizationIds } from '../customizationIds.ts';
 import type { Customization } from './customization/customization.main.ts';
 

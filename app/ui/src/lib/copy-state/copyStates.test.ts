@@ -2,7 +2,7 @@
 // it). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ProjectCopy } from '../ProjectCopy.ts';
+import type { ProjectCopy } from '../../components/skills-page/lib/project-copies/interfaces/ProjectCopy.ts';
 import type { CopyState } from './copyState.ts';
 import { CopyStates } from './copyStates.ts';
 

@@ -1,4 +1,4 @@
-import type { ProjectCopy } from '../../../../../../lib/ProjectCopy.ts';
+import type { ProjectCopy } from '../../../../../../lib/project-copies/interfaces/ProjectCopy.ts';
 import type { CopyFilter } from './copyFilter.ts';
 import { OffFilter } from './offFilter.ts';
 import { OfflineFilter } from './offlineFilter.ts';

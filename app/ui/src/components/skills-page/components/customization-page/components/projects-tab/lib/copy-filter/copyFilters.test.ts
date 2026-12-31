@@ -2,9 +2,9 @@
 // them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { CopyState } from '../../../../../../lib/copy-state/copyState.ts';
-import { CopyStates } from '../../../../../../lib/copy-state/copyStates.ts';
-import type { ProjectCopy } from '../../../../../../lib/ProjectCopy.ts';
+import type { CopyState } from '../../../../../../../../lib/copy-state/copyState.ts';
+import { CopyStates } from '../../../../../../../../lib/copy-state/copyStates.ts';
+import type { ProjectCopy } from '../../../../../../lib/project-copies/interfaces/ProjectCopy.ts';
 import { CopyFilters } from './copyFilters.ts';
 
 // A copy in a project of its own for each of states.

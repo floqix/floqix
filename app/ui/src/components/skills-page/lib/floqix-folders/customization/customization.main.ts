@@ -6,7 +6,7 @@ import { FloqixFolder } from '../../../../../../../host/src/floqix-folder/floqix
 import type { CustomizationCopies } from '../../../../../../../host/src/protocol/interfaces/CustomizationCopies.ts';
 import type { FloqixFolderContents } from '../../../../../../../host/src/protocol/interfaces/FloqixFolderContents.ts';
 import type { FoundCopy } from '../../../../../../../host/src/protocol/interfaces/FoundCopy.ts';
-import { CopyStates } from '../../copy-state/copyStates.ts';
+import { CopyStates } from '../../../../../lib/copy-state/copyStates.ts';
 
 export abstract class Customization {
   // Its ID, which each of its copies has too (see CustomizationIds).

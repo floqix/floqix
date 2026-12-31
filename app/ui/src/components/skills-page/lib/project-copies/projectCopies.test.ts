@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CheckedCopy, Host, Project } from '../../../../lib/bridge.ts';
-import { CopyStates } from '../copy-state/copyStates.ts';
-import type { ProjectCopy } from '../ProjectCopy.ts';
+import { CopyStates } from '../../../../lib/copy-state/copyStates.ts';
+import type { ProjectCopy } from './interfaces/ProjectCopy.ts';
 import { CheckedCopies } from './checkedCopies.ts';
 import { ProjectCopies } from './projectCopies.ts';
 import { RecordingCopyBridge } from './recordingCopyBridge.ts';

@@ -1,4 +1,4 @@
-import type { ProjectCopy } from '../ProjectCopy.ts';
+import type { ProjectCopy } from '../../components/skills-page/lib/project-copies/interfaces/ProjectCopy.ts';
 import { CopyState } from './copyState.ts';
 
 // The host server in the project's container or on its SSH host is from before claude there loaded

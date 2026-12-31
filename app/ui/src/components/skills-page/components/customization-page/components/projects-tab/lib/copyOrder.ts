@@ -1,7 +1,7 @@
 import { useRef } from 'react';
-import type { CopyState } from '../../../../../lib/copy-state/copyState.ts';
-import { CopyStates } from '../../../../../lib/copy-state/copyStates.ts';
-import type { ProjectCopy } from '../../../../../lib/ProjectCopy.ts';
+import type { CopyState } from '../../../../../../../lib/copy-state/copyState.ts';
+import { CopyStates } from '../../../../../../../lib/copy-state/copyStates.ts';
+import type { ProjectCopy } from '../../../../../lib/project-copies/interfaces/ProjectCopy.ts';
 
 // The order that the table of a page's Projects tab has the projects in: first those that need a
 // resync, then those that don't, and last those that Floqix can't tell of, such as one on a host

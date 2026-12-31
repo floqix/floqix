@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { CheckCircle, DangerCircle, DangerTriangle, FolderX, MinusCircle, QuestionCircle, Spinner, WifiOff } from '@mynaui/icons-react';
-import type { CopyState } from '@/components/skills-page/lib/copy-state/copyState';
+import type { CopyState } from '@/lib/copy-state/copyState';
 import { LoopAnimation } from '@/lib/loopAnimation';
 
 // How a project's copy of something you've added is (state; see CopyState), as a 14px icon, on the

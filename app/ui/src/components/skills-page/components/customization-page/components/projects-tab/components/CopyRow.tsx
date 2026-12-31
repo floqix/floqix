@@ -3,7 +3,7 @@ import { AgeInWords } from '@/components/common/AgeInWords';
 import { CopyStatus } from '@/components/CopyStatus';
 import { HostName } from '@/components/HostName';
 import { ResyncButton } from '@/components/ResyncButton';
-import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
+import type { ProjectCopy } from '@/components/skills-page/lib/project-copies/interfaces/ProjectCopy';
 import { SyncWords } from '@/components/skills-page/components/customization-page/components/projects-tab/lib/syncWords';
 import { ProjectHostIcon } from './ProjectHostIcon';
 

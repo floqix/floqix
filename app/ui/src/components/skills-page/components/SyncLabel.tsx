@@ -1,6 +1,6 @@
 import { CopyStateIcon } from '@/components/CopyStateIcon';
-import { CopyStates } from '@/components/skills-page/lib/copy-state/copyStates';
-import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
+import { CopyStates } from '@/lib/copy-state/copyStates';
+import type { ProjectCopy } from '@/components/skills-page/lib/project-copies/interfaces/ProjectCopy';
 import { SyncSummary } from '@/components/skills-page/lib/syncSummary';
 
 // How the copies of something you've added are (copies, one in each project), at the end of its row
