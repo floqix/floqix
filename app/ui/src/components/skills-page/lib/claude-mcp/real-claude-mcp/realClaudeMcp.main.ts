@@ -9,6 +9,7 @@ import { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main
 import { ClaudeMcp } from '../claudeMcp.main.ts';
 import { McpStatusCheck } from '../mcpStatusCheck.main.ts';
 import { McpServerRemoval } from './mcp-server-removal/mcpServerRemoval.main.ts';
+import { UserMcpServers } from './userMcpServers.main.ts';
 
 export class RealClaudeMcp extends ClaudeMcp {
   // How long the app waits for claude to say which MCP servers it has, as it connects to
@@ -30,5 +31,9 @@ export class RealClaudeMcp extends ClaudeMcp {
 
   protected blockedNames() {
     return McpServerRemoval.removed();
+  }
+
+  protected inYourSettings() {
+    return UserMcpServers.read();
   }
 }

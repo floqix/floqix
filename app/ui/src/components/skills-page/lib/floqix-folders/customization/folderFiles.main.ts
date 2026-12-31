@@ -1,0 +1,70 @@
+// Runs in the main process (see the top of main.ts), and in the tests, as it needs no
+// Electron: the files of a skill's or a plugin's folder on the local machine, each as it is,
+// to copy to a project's .floqix folder (see FolderCopy in app/host/src/interfaces/).
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { FloqixFolder } from '../../../../../../../host/src/floqix-folder/floqixFolder.ts';
+import type { CopiedFile } from '../../../../../../../host/src/interfaces/CopiedFile.ts';
+
+export class FolderFiles {
+  // The most the files may come to, in bytes, as they go to a host in one request, which its
+  // host server takes up to 64 MB of (see Server in app/host/src/server/).
+  private static readonly MAX_BYTES = 20 * 1024 * 1024;
+
+  // What's left out, wherever it is: git's own folder, or file, of a repository, and as a skill's
+  // folder can be a project too, the copies that Floqix keeps there, with your MCP servers' tokens.
+  private static readonly LEFT_OUT = new Set(['.git', FloqixFolder.NAME]);
+
+  // The files in folder, and in the folders in it. Rejects when they can't all be copied, with
+  // why, rather than have a copy arrive with a part of it missing.
+  static async read(folder: string): Promise<CopiedFile[]> {
+    const root = await fs.realpath(folder);
+    const paths = await FolderFiles.pathsIn(root, root);
+    const sizes = await Promise.all(paths.map(async (file) => (await fs.stat(file)).size));
+    if (sizes.reduce((total, size) => total + size, 0) > FolderFiles.MAX_BYTES) throw new Error('Its files come to more than 20 MB, the most Floqix copies.');
+    const files: CopiedFile[] = [];
+    // One at a time, as a system limits how many files an app has open at once.
+    for (const file of paths) files.push(await FolderFiles.readFile(file, root));
+    return files;
+  }
+
+  // The file at its path (file), in root. Windows doesn't say which files are programs, so one
+  // that starts as a script does counts as one too.
+  private static async readFile(file: string, root: string): Promise<CopiedFile> {
+    const [data, { mode }] = await Promise.all([fs.readFile(file), fs.stat(file)]);
+    const executable = (mode & 0o111) !== 0 || data.subarray(0, 2).toString('latin1') === '#!';
+    return { path: path.relative(root, file).split(path.sep).join('/'), data: data.toString('base64'), executable };
+  }
+
+  // The paths of the files in folder, and in the folders in it. A link to a file in root counts
+  // as that file. One that leads out of root, such as to your SSH keys, or to a folder, can't be
+  // copied.
+  private static async pathsIn(folder: string, root: string): Promise<string[]> {
+    const entries = await fs.readdir(folder, { withFileTypes: true });
+    const found = await Promise.all(
+      entries
+        .filter((entry) => !FolderFiles.isLeftOut(entry.name, folder))
+        .map(async (entry) => {
+          const at = path.join(folder, entry.name);
+          if (entry.isDirectory()) return FolderFiles.pathsIn(at, root);
+          if (!entry.isSymbolicLink()) return entry.isFile() ? [at] : [];
+          if (!(await FolderFiles.leadsToFileIn(at, root))) throw new Error(`${path.relative(root, at)} is a link that can't be copied. Put the file itself in its place.`);
+          return [at];
+        }),
+    );
+    return found.flat();
+  }
+
+  // Whether what's called name in folder is left out: what LEFT_OUT says, and the worktrees in a
+  // project's .claude/worktrees, which are copies of the project.
+  private static isLeftOut(name: string, folder: string) {
+    return FolderFiles.LEFT_OUT.has(name) || (name === 'worktrees' && path.basename(folder) === '.claude');
+  }
+
+  // Whether link leads to a file in root.
+  private static async leadsToFileIn(link: string, root: string) {
+    const target = await fs.realpath(link).catch(() => undefined);
+    if (target === undefined || !target.startsWith(root + path.sep)) return false;
+    return (await fs.stat(target)).isFile();
+  }
+}
