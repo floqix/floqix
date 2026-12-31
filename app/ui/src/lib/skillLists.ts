@@ -7,12 +7,12 @@ import { IdSource } from '@/lib/idSource';
 // system skills, none until they're read.
 type Lists = { yours?: Skill[]; system: Skill[] };
 
-// The Skills page's lists of skills: yours, which only Add skills adds to and a skill's
-// Remove takes off, kept in the app's data folder from one run to the next (see
-// SkillsPage.main.ts); and the system skills, which come with the app. Each is read from its
-// folder as the page opens, and again whenever the page asks (readAgain), as you may have
-// changed one in another program. One SkillLists keeps them for the page, made for it by
-// useSkillLists.
+// The lists of skills that the Skills page and a project's page show: yours, which only Add
+// skills adds to and a skill's Remove takes off, kept in the app's data folder from one run to
+// the next (see SkillsPage.main.ts); and the system skills, which come with the app. Each is
+// read from its folder as the page opens, and again whenever the page asks (readAgain), as you
+// may have changed one in another program. One SkillLists keeps them for a page, made for it
+// by useSkillLists.
 export class SkillLists {
   private lists: Lists = { system: [] };
   private readonly changes = new ChangeNotifier();

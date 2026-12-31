@@ -5,7 +5,7 @@ import { McpServerLists } from '@/components/skills-page/lib/mcpServerLists';
 import { McpServerWords } from '@/components/skills-page/lib/mcp-server-words/mcpServerWords';
 import { PluginLists } from '@/components/skills-page/lib/pluginLists';
 import { PluginWords } from '@/components/skills-page/lib/plugin-words/pluginWords';
-import { SkillLists } from '@/components/skills-page/lib/skillLists';
+import { SkillLists } from '@/lib/skillLists';
 import { SyncWords } from '@/lib/syncWords';
 import { WindowFocus } from '@/lib/windowFocus';
 import type { Host, Project } from '@/lib/bridge';
