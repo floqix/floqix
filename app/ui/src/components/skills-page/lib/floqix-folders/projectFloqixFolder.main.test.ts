@@ -157,23 +157,37 @@ test("what's off in a project isn't copied there, whether it was added before or
   assert.deepEqual(fs.readdirSync(path.join(project, '.floqix', 'skills')), ['review']);
 });
 
-test('turning one off deletes its copy, and turning it on again makes another', async () => {
+test('turning one off deletes its copy, and leaves the others', async () => {
   // Given
   const project = Testing.tempFolder();
   const folder = new ProjectFloqixFolder(project);
   const skills = ['deploy', 'review'].map((name) => new SkillCustomization(skillFolder(name)));
   await folder.fill(skills);
-  const copied = () => fs.readdirSync(path.join(project, '.floqix', 'skills'));
 
   // When
   folder.switchTo(new ProjectSwitches(['skills/deploy']));
   await folder.fill(skills);
-  const off = copied();
-  folder.switchTo(new ProjectSwitches());
-  await folder.fill(skills);
 
   // Then
-  assert.deepEqual([off, copied()], [['review'], ['deploy', 'review']]);
+  assert.deepEqual(fs.readdirSync(path.join(project, '.floqix', 'skills')), ['review']);
+});
+
+test('turning one on again copies yours as it is now', async () => {
+  // Given
+  const project = Testing.tempFolder();
+  const folder = new ProjectFloqixFolder(project);
+  const skill = skillFolder('deploy', 'Before');
+  await folder.fill([new SkillCustomization(skill)]);
+  folder.switchTo(new ProjectSwitches(['skills/deploy']));
+  await folder.fill([new SkillCustomization(skill)]);
+  fs.writeFileSync(path.join(skill, 'SKILL.md'), 'After');
+
+  // When
+  folder.switchTo(new ProjectSwitches());
+  await folder.fill([new SkillCustomization(skill)]);
+
+  // Then
+  assert.equal(read(project, 'skills', 'deploy', 'SKILL.md'), 'After');
 });
 
 test("the copy of something that's off is deleted once you no longer have it too", async () => {
