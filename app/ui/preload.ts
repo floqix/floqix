@@ -42,6 +42,8 @@ expose('claude', {
   stop: invoke('claude:stop'),
   answerPermission: invoke('claude:answer-permission'),
   answerQuestions: invoke('claude:answer-questions'),
+  startNow: invoke('claude:start-now'),
+  takeBack: invoke('claude:take-back'),
   stopAgent: invoke('claude:stop-agent'),
   taskOutput: invoke('claude:task-output'),
   stopTask: invoke('claude:stop-task'),
@@ -65,6 +67,7 @@ expose('sessions', {
   onTaskCreated: subscribe('sessions:task-created'),
   onTasksDeleted: subscribe('sessions:tasks-deleted'),
   onAccessAllowed: subscribe('sessions:access-allowed'),
+  onWaits: subscribe('sessions:waits'),
 });
 
 expose('notifications', {

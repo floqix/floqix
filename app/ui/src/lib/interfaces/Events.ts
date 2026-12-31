@@ -1,5 +1,6 @@
 import type { HostHealth, HostServerVersion, LatestHostServer, LocalSetupState, RemoteSetupState, RunEvent, SignInState } from '../bridge.ts';
 import type { ProjectAccess } from './ProjectAccess.ts';
+import type { SessionWait } from './SessionWait.ts';
 import type { SettingsInUse } from './SettingsInUse.ts';
 import type { SlashCommand } from './SlashCommand.ts';
 import type { SpeechModelStatus } from './SpeechModelStatus.ts';
@@ -16,6 +17,7 @@ export interface Events {
   'sessions:task-created': [task: Task, number: number];
   'sessions:tasks-deleted': [taskIds: number[], number: number];
   'sessions:access-allowed': [access: ProjectAccess, number: number];
+  'sessions:waits': [waits: SessionWait[]];
   'notifications:open': [tabId: number];
   'window:maximized': [maximized: boolean];
   'updates:status': [status: UpdateStatus];

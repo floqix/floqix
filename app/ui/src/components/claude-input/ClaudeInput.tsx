@@ -32,6 +32,8 @@ import { KeptSidePanel } from './lib/kept-side-panel/keptSidePanel';
 import { MessageQueue } from './lib/message-queue/messageQueue';
 import { MessageToResend } from './lib/messageToResend';
 import { NextMessagePicks } from './lib/next-message-picks/nextMessagePicks';
+import type { NextMessage } from './lib/next-messages/nextMessage';
+import { NextMessages } from './lib/next-messages/nextMessages';
 import { Rollback } from './lib/rollback/rollback';
 import { RollbackConfirmation } from './lib/rollback-confirmation/rollbackConfirmation';
 import { RunEvents } from './lib/run-events/runEvents';
@@ -70,11 +72,11 @@ import { IdSource } from '@/lib/idSource';
 import type { HeldAnswer } from '@/lib/interfaces/HeldAnswer';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import type { MessageToQueue } from '@/lib/interfaces/MessageToQueue';
+import type { RequestAnswer } from '@/lib/interfaces/RequestAnswer';
 import type { WrittenMessage } from '@/lib/interfaces/WrittenMessage';
 import { KeysPressedOutside } from '@/lib/keysPressedOutside';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { RestoredChats } from '@/lib/restoredChats';
-import { SavedModelPick } from '@/lib/savedModelPick';
 import { SessionStore } from '@/services/session-store/sessionStore';
 import { SidePanelRoom } from '@/lib/sidePanelRoom';
 import { ColumnArea } from '@/lib/columnArea';
@@ -129,19 +131,18 @@ const SETTLE: Transition = { duration: 0.5, ease: [0.22, 1, 0.36, 1] }; // ease-
 // has answered it (see nextGoes), so the session stays marked failed until you've
 // picked it up again.
 //
-// As the user asked, a project can have a limit on its concurrent sessions, so before the
-// chat has Claude work on anything, a message, one that waited in the queue, the task to
-// pick up, or your answer to what Claude asked (answered), it asks whether the session may
-// run (onRunOrWait(answered)). While it may not, it waits its turn (waiting, its position
-// in the project's line; see ConcurrencyLimit). The conversation shows what you sent all
-// the same, with a row under it that says where the session is in line (see WaitingRow),
-// and the chat sends it once the session may run (waiting.mayRun), even while the tab is
-// hidden. From the row, you can start it now, or change the limit in the project's settings
-// (project, saved through onSaveProjectSettings), and Stop, Escape or Ctrl+C takes back what
-// waits (see stopWaiting). onLeaveLine() says that nothing waits any more, and
-// onStoppedWaiting() that what you took back was the task to pick up. What waits is saved
-// with the conversation, and waits on when the app reopens, but for an answer, as Claude no
-// longer waits on it then.
+// Whatever has Claude work, a message, one that waited in the queue, the task to pick up, or
+// your answer to what Claude asked, goes on the app's event bus, in the main process (see
+// MessageSending), which has it until Claude goes on with it. As the user asked, a project can
+// have a limit on its concurrent sessions, so that can take until it's the session's turn to
+// run (see ConcurrencyManager). While it waits its turn (waiting, its position in the project's
+// line), the conversation shows what you sent all the same, with a row under it that says where
+// the session is in line (see WaitingRow), and Claude begins on it once its turn has come, even
+// while the tab is hidden (see begin). From the row, you can start it now, or change the limit in
+// the project's settings (project, saved through onSaveProjectSettings), and Stop, Escape or
+// Ctrl+C takes back what waits (see stopWaiting). onStoppedWaiting() says that what you took
+// back was the task to pick up. What waits is saved with the conversation too, and waits on when
+// the app reopens, but for an answer, as Claude no longer waits on it then.
 //
 // In a session that works on a task, the chat asks Claude to pick the task up while it's
 // at To do, as the user asked, with a message it sends by itself (taskPrompt, undefined
@@ -223,7 +224,7 @@ const SETTLE: Transition = { duration: 0.5, ease: [0.22, 1, 0.36, 1] }; // ease-
 // as it was. When this chat's folder is in a git repository, the fork works in a git
 // worktree of its own (cwd), and its first message tells its Claude the folders its
 // conversation worked in before it was forked (formerFolders), whose files are the other
-// sessions' (see ForkNote in lib/message-sending/forkNote.main.ts). Otherwise it
+// sessions' (see ForkNote in lib/sent-message/forkNote.main.ts). Otherwise it
 // works in this chat's folder too.
 //
 // While Claude isn't working, the conversation can be rolled back to before one of its
@@ -240,8 +241,6 @@ interface ClaudeInputProps {
   formerFolders?: string[];
   restored?: SavedChat;
   waiting?: PositionInLine;
-  onRunOrWait?: (answered: boolean) => boolean;
-  onLeaveLine?: () => void;
   onStoppedWaiting?: () => void;
   onSaveProjectSettings?: (settings: ProjectFolderSettings) => void;
   taskPrompt?: string;
@@ -270,8 +269,6 @@ export function ClaudeInput({
   formerFolders,
   restored,
   waiting,
-  onRunOrWait,
-  onLeaveLine,
   onStoppedWaiting,
   onSaveProjectSettings,
   taskPrompt,
@@ -333,11 +330,18 @@ export function ClaudeInput({
   // messages yet, as when the last one is uninstalled.
   const hadSkills = useRef(skills.length > 0);
   // The messages waiting their turn, and which of them you're editing in the text box (see
-  // MessageQueue). Once Claude has nothing else to do and the session has to wait its turn to
-  // run, the first is the one that waits. A chat that starts over has them still, and so does
-  // one the app reopens on, which saved them with its conversation.
+  // MessageQueue). Once Claude has nothing else to do, the first is in line to go (see
+  // nextMessage). A chat that starts over has them still, and so does one the app reopens on,
+  // which saved them with its conversation.
   const [queue, setQueue] = useState(() => new MessageQueue(sessionStore.kept(tabId, 'queue') ?? opening?.queue));
   const queueMessages = queue.messages();
+  // The run that's to pick up the session's task, once the message that asks Claude to is in line
+  // to go (see nextMessage). A chat that starts over has it still, and one that opens while its
+  // session waits its turn to pick the task up, as the app reopens, has one from the start.
+  const [taskRun, setTaskRun] = useState(() => {
+    const since = taskPrompt !== undefined && waiting?.answered === false && !queue.inLine() ? waiting.since : undefined;
+    return sessionStore.kept(tabId, 'taskRun') ?? (since === undefined ? undefined : newTaskRun(since));
+  });
   // The row the chat and its side panel are in, what the side panel shows there, which the chat
   // keeps too, and whether it covers the chat, as it does while it's open in a row too narrow
   // for both.
@@ -364,8 +368,9 @@ export function ClaudeInput({
   // IDs of those said through onPermission already.
   const [permissions, setPermissions] = useState<PermissionRequest[]>([]);
   const toldPermissions = useRef(new Set<string>());
-  // Your answers to those, until claude has them: on their way, or held until it's the
-  // session's turn to run (see giveAnswer). A chat that starts over has the held ones still.
+  // Your answers to those, until claude has them: on their way, or held, as they can have to
+  // wait for the session's turn to run (see giveAnswer). A chat that starts over has the held
+  // ones still.
   const [givenAnswers, setGivenAnswers] = useState(() => new GivenAnswers(sessionStore.kept(tabId, 'heldAnswers')));
   // What you sent last, while it's to go again now that Claude is signed in on the chat's
   // host (see sendAgain and ResentMessage).
@@ -398,8 +403,9 @@ export function ClaudeInput({
   const sentWith = useRef<MessagePicks>(null);
   // The rollback you've asked for, while its confirmation is open (see rollBack).
   const rollback = RollbackConfirmation.useRollbackConfirmation();
-  // The run working now, what Claude waits on you for in it, the messages and the
-  // artifacts, as of the last change, for the run events.
+  // The run working now, what Claude waits on you for in it, the messages, the artifacts, the
+  // queue and your answers, as of the last change, for the run events and what else the main
+  // process answers.
   const runIdNow = useRef<string>(null);
   const permissionsNow = useRef(permissions);
   const messagesNow = useRef(messages);
@@ -410,45 +416,51 @@ export function ClaudeInput({
   useLayoutEffect(() => {
     artifactsNow.current = artifacts;
   }, [artifacts]);
-  // False once the chat has gone, so a run it started no longer reports to the page. Its
-  // session leaves the line then, as with a chat that crashed: nothing here would send what
-  // waits, and those behind it would wait for good.
+  const queueNow = useRef(queue);
+  useLayoutEffect(() => {
+    queueNow.current = queue;
+  }, [queue]);
+  const givenAnswersNow = useRef(givenAnswers);
+  useLayoutEffect(() => {
+    givenAnswersNow.current = givenAnswers;
+  }, [givenAnswers]);
+  // False once the chat has gone, so a run it started no longer reports to the page.
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
-      onLeaveLine?.();
     };
   }, []);
   const working = workingSince !== undefined;
   const failed = messages.at(-1)?.role === 'error';
+  // Whether a command or subagent works on in the background of Claude's latest answer.
+  const hasBackgroundWork = claudeBusy && !working;
+  // Whether the project has a limit on its concurrent sessions, so that what you send can have
+  // to wait for the session's turn to run (see begin).
+  const limited = project?.maxConcurrentSessions !== undefined;
+  // What goes again, and the task to pick up, are in line only while they're there to go.
   const messageToResend = useMemo(() => MessageToResend.in(messages), [messages]);
-  // What waits for the session's turn to run, if anything does (see onRunOrWait above):
-  // your message, the first in the queue once Claude has nothing else to do; what you sent
-  // before, to go again (resend); the message that asks Claude to pick up the session's
-  // task (taskWaits), which goes before any you send meanwhile; or your answers to what
-  // Claude waits on you for (waitingAnswers), in the middle of its turn.
-  const heldMessage = working ? undefined : queue.inLine();
-  const taskWaits = !working && !heldMessage && !resend && taskPrompt !== undefined && waiting?.answered === false;
-  const messageWaits = heldMessage !== undefined || resend !== undefined || taskWaits;
+  if (resend && !messageToResend) setResend(undefined);
+  if (taskRun && taskPrompt === undefined) setTaskRun(undefined);
+  // The message in line to go to Claude next, until Claude begins on it, if there's one (see
+  // NextMessages): yours, the first in the queue once Claude has nothing else to do; what you
+  // sent before, to go again (resend); or the one that asks Claude to pick up the session's task
+  // (taskRun), which goes before any you send meanwhile.
+  const nextMessage = NextMessages.useNextMessage({ working, hasBackgroundWork, queue, messageToResend, resent: resend, taskPrompt, taskImages, taskRun });
+  const messageWaits = nextMessage !== undefined;
+  const nextNow = useRef(nextMessage);
+  useLayoutEffect(() => {
+    nextNow.current = nextMessage;
+  }, [nextMessage]);
+  // What waits for the session's turn to run, while it has to: that message, or your answers to
+  // what Claude waits on you for, in the middle of its turn.
   const waitingAnswers = useMemo(() => givenAnswers.waiting(permissions), [givenAnswers, permissions]);
   const waits = waitingAnswers.length > 0 ? new AnswerWaits() : messageWaits ? new MessageWaits() : undefined;
-  // The conversation as the chat shows it: with the message that waits at its end, as if it
-  // had gone.
-  const waitingSince = waiting?.since;
-  const shown = useMemo(() => {
-    if (resend) return MessageToResend.in(conversation)?.sentAgain(resend.id, resend.account) ?? conversation;
-    if (heldMessage) {
-      const { text, files, sentAt = openedAt } = heldMessage;
-      return Conversation.withWaiting(conversation, { text, files, at: sentAt }, openedAt);
-    }
-    if (taskWaits && taskPrompt !== undefined) {
-      return Conversation.withWaiting(conversation, { text: taskPrompt, files: taskImages, at: waitingSince ?? openedAt }, openedAt);
-    }
-    return conversation;
-  }, [conversation, resend, heldMessage, taskWaits, taskPrompt, taskImages, waitingSince]);
-  const queued = useMemo(() => (heldMessage ? queueMessages.slice(1) : queueMessages), [queueMessages, heldMessage]);
+  // The conversation as the chat shows it: with the message in line at its end, as if it had
+  // gone, and the queue without it.
+  const shown = useMemo(() => nextMessage?.shownIn(conversation, openedAt) ?? conversation, [conversation, nextMessage]);
+  const queued = useMemo(() => queueMessages.filter((message) => message.id !== nextMessage?.id), [queueMessages, nextMessage]);
   const started = shown.length > 0;
   // The chat's host, while the conversation ends with Claude not being signed in there, for
   // a card to sign it in, and send what it couldn't start on, if there's any (see
@@ -459,13 +471,15 @@ export function ClaudeInput({
   // may run: not after an answer that was an error, as the user asked, until you've sent your
   // next message, which goes first, so the session stays marked failed until you pick it up
   // again (see MessageQueue.nextGoes).
-  const nextGoes = queue.nextGoes(failed) && !taskWaits;
+  const nextGoes = queue.nextGoes(failed);
   // Whether Claude is asked to pick up the session's task as soon as it isn't working, when
-  // no queued message goes first (see taskPrompt above): only while the app reaches the
+  // no queued message goes first (see taskPrompt above): only once the app reaches the
   // session's host, but even when Claude's latest answer was an error, as you've set the
   // task to To do for Claude to go on with it.
-  const taskGoes = taskPrompt !== undefined && !hostUnavailable;
-  const asking = givenAnswers.unanswered(permissions).length > 0;
+  const taskGoes = taskPrompt !== undefined && (!hostUnavailable || taskRun !== undefined);
+  // Whether Claude waits on you, which it does until you've answered all it asks: with an answer
+  // it goes on with, until it does, or the session waits its turn to.
+  const asking = givenAnswers.unanswered(permissions).length > 0 || (waitingAnswers.length > 0 && !waiting);
   // What Claude waits on you for, apart: the questions it asks you, which the
   // conversation asks where Claude asked them (see QuestionStep), and the rest, to allow
   // or deny, which take the text box's place (see PermissionPrompt). Those whose answer is
@@ -521,9 +535,7 @@ export function ClaudeInput({
     if (caughtUp) onAskingChange?.(asking);
   }, [asking, caughtUp]);
 
-  // Whether a command or subagent works on in the background of Claude's latest answer, said
-  // as asking is.
-  const hasBackgroundWork = claudeBusy && !working;
+  // Said as asking is.
   useLayoutEffect(() => {
     if (caughtUp) onBackgroundWorkChange?.(hasBackgroundWork);
   }, [hasBackgroundWork, caughtUp]);
@@ -542,79 +554,121 @@ export function ClaudeInput({
   // Claude is done: once its answer has come and nothing is at work, or once the answer that
   // came is an error, unless the next queued message, or the one that asks Claude to pick up
   // a task, goes now (see below), which keeps the session at work (see WorkReport). A chat
-  // that starts over tells it at once that its session was at work (atWork), before any chat
-  // asks whether its own may run, so the project's limit counts it.
+  // that starts over tells it at once that its session was at work (atWork).
   const workReport = WorkReport.useWorkReport({ busy: atWork, working, nextGoes: nextGoes || taskGoes, failed, messages }, onWorkingChange, onDone);
 
-  // Shows the prompt, with when it was sent and the files attached to it, and asks claude
-  // (see ask) in the permission mode picked for it, with the model and effort level picked
-  // for it (pick), in a new run. The prompt keeps the run's ID (runId), so a chat that takes
-  // the run up can tell what it asked. Each file is { name, size, path, preview }, as the
-  // text box hands it over. One that waited for the session's turn was sent before now
-  // (sentAt, a Date.now() time).
-  function run(text: string, permissionMode: string, files: SentFile[], pick: ModelPick, sentAt = Date.now()) {
-    const id = crypto.randomUUID();
-    setMessages((list) => [...list, { role: 'user', text, at: sentAt, files, runId: id }]);
-    void ask(id, sentAt, text, permissionMode, files, pick);
+  // What goes to Claude next comes in line in the first effect below, once Claude isn't
+  // working: the next queued message, unless you're editing it, or Claude's latest answer was an
+  // error: then it waits for you, and the rest with it (nextGoes). When none goes, it's the one
+  // that asks Claude to pick up the session's task, if it's at To do (taskGoes). The effects run
+  // before the window paints, as what they set here and in the sidebar then shows in the same
+  // frame. A run the chat has only begun to take up (runIdNow) goes before them.
+  useLayoutEffect(() => {
+    if (!caughtUp || working || messageWaits || runIdNow.current !== null) return;
+    const now = Date.now();
+    if (nextGoes) setQueue((queued) => queued.withNextInLine(now));
+    else if (taskGoes) setTaskRun(newTaskRun(now));
+  }, [caughtUp, working, messageWaits, nextGoes, taskGoes]);
+
+  // The message in line goes on the bus (see ask), and Claude begins on it once the session may
+  // run, which the chat shows once it hears so (see takeUp), or in a project without a limit, at
+  // once. It goes again when what it goes with changes, such as the folder the session works in.
+  // One that's no longer next is taken back, as when Claude starts a turn by itself, which the
+  // queue waits for, or when the task is no longer at To do.
+  const onBus = useRef<string>(undefined);
+  useLayoutEffect(() => {
+    if (!caughtUp) return;
+    const next = runIdNow.current === null ? nextMessage : undefined;
+    if (onBus.current !== undefined && onBus.current !== next?.id) void takeBack();
+    if (!next) return;
+    if (limited) onBus.current = next.id;
+    else begin(next, Date.now());
+    void ask(next);
+  }, [caughtUp, limited, nextMessage, cwd]);
+
+  // The session leaves the line when it waited its turn as the app closed, with something that
+  // the chat has no longer, such as what was to go again (see resend).
+  const nothingWaits = !messageWaits && !nextGoes && taskPrompt === undefined;
+  useLayoutEffect(() => {
+    if (caughtUp && !working && runIdNow.current === null && nothingWaits && waiting?.answered === false) void takeBack();
+  }, [caughtUp, working, nothingWaits, waiting?.answered]);
+
+  // Has the main process have Claude work on a message (next), in this chat's session, folder and
+  // host, with the files for Claude to read, in a run with the message's ID (see
+  // MessageSending.ask). What comes of it comes as run events (see below). One that can't go is in
+  // the conversation all the same, with what went wrong as its answer.
+  async function ask(next: NextMessage) {
+    const startedAt = Date.now();
+    const { error } = await BridgeRequest.result(() =>
+      window.claude.ask({
+        runId: next.id,
+        tabId,
+        prompt: next.text,
+        ...next.sessionToAsk(claudeSession),
+        permissionMode: next.permissionMode,
+        pick: next.pick,
+        files: next.files.map((file) => file.path),
+        cwd,
+        formerFolders: formerFolders ?? [],
+        hostId: host?.id,
+        sentAt: next.sentAt,
+      }),
+    );
+    if (!error || !alive.current) return;
+    if (nextNow.current?.id === next.id) flushSync(() => begin(next, startedAt));
+    if (runIdNow.current === next.id) take(next.id, { id: `${next.id}:ask`, error, startedAt, at: Date.now(), final: true });
   }
 
-  // Sends a prompt in the conversation to the claude CLI (see ClaudeInput.main.ts), with
-  // the files for Claude to read, in a new run with the ID id, and tells the sidebar
-  // (onMessage, onWorkingChange), with when you sent it (sentAt, a Date.now() time). What
-  // comes of it comes as run events (see below).
-  async function ask(id: string, sentAt: number, text: string, permissionMode: string, files: SentFile[], pick: ModelPick) {
-    const startedAt = Date.now();
-    sentWith.current = { permissionMode, pick };
-    runIdNow.current = id;
-    setRunId(id);
+  // Claude begins on the message in line (next), at startedAt (a Date.now() time): it's in the
+  // conversation from now on, as the chat's run, and the sidebar is told (onMessage,
+  // onWorkingChange), with when you sent it.
+  function begin(next: NextMessage, startedAt: number) {
+    onBus.current = undefined;
+    nextNow.current = undefined;
+    runIdNow.current = next.id;
+    sentWith.current = { permissionMode: next.permissionMode, pick: next.pick };
+    next.beginIn(claudeSession);
+    setRunId(next.id);
     setSteps([]);
     askFor([]);
     setStopping(false);
     setWorkingSince(startedAt);
-    if (!SlashCommand.matches(text)) onMessage?.(text);
-    onWorkingChange?.(true, sentAt);
-    const started = await BridgeRequest.result(() =>
-      window.claude.ask({
-        runId: id,
-        tabId,
-        prompt: text,
-        ...claudeSession.forAsk(),
-        permissionMode,
-        pick,
-        files: files.map((file) => file.path),
-        cwd,
-        formerFolders: formerFolders ?? [],
-        hostId: host?.id,
-      }),
-    );
-    // A run that couldn't start ends with what went wrong.
-    if (started?.error && alive.current) {
-      take(id, { id: `${id}:ask`, error: started.error, startedAt, at: Date.now(), final: true });
-    }
+    setMessages((list) => next.begunIn(list));
+    setQueue((now) => now.without(next.id));
+    setTaskRun(undefined);
+    setResend(undefined);
+    if (next.picksUpTask) onTaskPromptSent?.();
+    if (!SlashCommand.matches(next.text)) onMessage?.(next.text);
+    onWorkingChange?.(true, next.sentAt);
+  }
+
+  // Takes the message in line off the bus, and resolves with { error } when it's too late, as
+  // Claude has begun on it.
+  function takeBack(): Promise<SendResult> {
+    onBus.current = undefined;
+    return BridgeRequest.result(() => window.claude.takeBack(tabId));
+  }
+
+  // The run that's to pick up the session's task, in line since sentAt (a Date.now() time), with
+  // the picks the text box has for the next message.
+  function newTaskRun(sentAt: number) {
+    return { id: crypto.randomUUID(), sentAt, ...NextMessagePicks.of(sessionStore.kept(tabId, 'draft')) };
+  }
+
+  // The picks in the text box have changed (picks), which the message that asks Claude to pick up
+  // the task goes with, for as long as it's in line.
+  function updatePicks({ permissionMode, pick }: MessagePicks) {
+    setTaskRun((run) => (run && (run.permissionMode !== permissionMode || run.pick !== pick) ? { ...run, permissionMode, pick } : run));
   }
 
   // Sends what you sent last again, which Claude couldn't start on as it wasn't signed in
   // on the chat's host (see MessageToResend), now that it is, as account when claude names
-  // one: as soon as the session may run (see goAgain), unless another message of yours waits
-  // to.
+  // one, unless another message of yours is in line to go. It goes as it did before, or in a
+  // chat that has reopened since, as the text box is set.
   function sendAgain(account?: string) {
     if (!MessageToResend.in(messagesNow.current) || messageWaits || runIdNow.current !== null) return;
-    setResend({ id: crypto.randomUUID(), account });
-  }
-
-  // Asks Claude again what it couldn't start on (see sendAgain), in the run with the ID id.
-  // It goes as it did before, or in a chat that has reopened since, as the text box is set.
-  // claude's session goes back to before it, so Claude gets it once. That takes another
-  // claude, so while this one still has work in the background, which would end with it, the
-  // session stays as it is.
-  function goAgain({ id, account }: ResentMessage) {
-    const message = MessageToResend.in(messagesNow.current);
-    const sent = sentWith.current ?? sessionStore.kept(tabId, 'draft');
-    setResend(undefined);
-    if (!message || !sent) return;
-    if (message.knowsResumeAt && !claudeBusy) claudeSession.rolledBack(message.resumeAt);
-    setMessages((list) => MessageToResend.in(list)?.sentAgain(id, account) ?? list);
-    void ask(id, Date.now(), message.text, sent.permissionMode, message.files, SavedModelPick.of(sent.pick));
+    const picks = sentWith.current ?? NextMessagePicks.of(sessionStore.kept(tabId, 'draft'));
+    setResend({ id: crypto.randomUUID(), sentAt: Date.now(), account, ...picks });
   }
 
   // Once Claude is signed in on the chat's host, from here or from anywhere else in the
@@ -680,21 +734,29 @@ export function ClaudeInput({
   }
 
   // A run of this chat's that the main process has, as the chat takes it up (see below),
-  // or that it tells the chat to take up as Claude starts on it, such as a turn Claude
-  // starts by itself when a command it ran in the background ends: its answers that the
-  // conversation wasn't saved with go into it, and one still working becomes the chat's
-  // run, with when Claude started on what it's answering now (turnStartedAt), the steps
-  // it has taken on it so far, what it waits on you for (asked), and whether you've
-  // stopped it (stopped).
+  // or that it tells the chat to take up as Claude starts on it, which is the message in line,
+  // once the session may run (see begin), or a turn Claude starts by itself, as when a command
+  // it ran in the background ends: its answers that the conversation wasn't saved with go into
+  // it, and one still working becomes the chat's run, with when Claude started on what it's
+  // answering now (turnStartedAt), the steps it has taken on it so far, what it waits on you for
+  // (asked), and whether you've stopped it (stopped).
   function takeUp({ runId: id, finished, stopping: stopped, turnStartedAt, steps: taken, permissions: asked, answers }: RunRunEvent) {
+    const next = nextNow.current;
+    const begins = next?.id === id;
+    const isKnown = runIdNow.current === id;
+    // At once, so that the chat and the sidebar never show for a frame that it's no longer in
+    // line, but isn't worked on either.
+    if (begins) flushSync(() => begin(next, turnStartedAt));
     runIdNow.current = id;
     for (const answer of answers) take(id, answer);
     if (finished) return;
-    setRunId(id);
-    setWorkingSince(turnStartedAt);
     setSteps(givenAnswers.inSteps(taken, asked ?? []));
     askFor(asked ?? []);
+    if (isKnown) return;
     setStopping(Boolean(stopped));
+    if (begins) return;
+    setRunId(id);
+    setWorkingSince(turnStartedAt);
     const lastSent = messagesNow.current.findLast((message) => message.role === 'user');
     onWorkingChange?.(true, lastSent?.at ?? turnStartedAt);
   }
@@ -756,6 +818,8 @@ export function ClaudeInput({
   // change, for when the app reopens (see Chat).
   const handedOver = useRef(false);
   useEffect(() => {
+    // Claude has begun on what this was drawn with in line, so the next change has it, at once.
+    if (nextMessage?.id === runIdNow.current) return;
     if (skills.length > 0) hadSkills.current = true;
     if (messages.length === 0 && queue.isEmpty() && !hadSkills.current && !handedOver.current) return;
     handedOver.current = true;
@@ -771,13 +835,17 @@ export function ClaudeInput({
   }, [messages, context, skills, artifacts, atWork, queueMessages]);
 
   // The queue is kept as it changes, so a chat that starts over still has it (see above),
-  // and so are the answers you've given that haven't gone.
+  // and so are the run that's to pick up the task, and the answers held.
   useEffect(() => {
     sessionStore.keep(tabId, 'queue', queueMessages);
   }, [queueMessages]);
 
   useEffect(() => {
-    sessionStore.keep(tabId, 'heldAnswers', givenAnswers.unsent());
+    sessionStore.keep(tabId, 'taskRun', taskRun);
+  }, [taskRun]);
+
+  useEffect(() => {
+    sessionStore.keep(tabId, 'heldAnswers', givenAnswers.toKeep());
   }, [givenAnswers]);
 
   // Opens the change that the permission prompt asks about in the side panel, all of it, or
@@ -792,105 +860,34 @@ export function ClaudeInput({
     diffRef.current?.focus({ preventScroll: true });
   }
 
-  // Whether the session may run now, with a message, or with your answer to what Claude
-  // asked (answered), rather than wait its turn (see onRunOrWait above).
-  function mayRun(answered: boolean) {
-    return onRunOrWait?.(answered) ?? true;
-  }
-
-  // What has Claude work next goes in the effects below, each asking whether the session may
-  // run: as Claude stops working, and again whenever there could be room for the session
-  // (waiting.mayRun). They run before the window paints, as what they set here and in the
-  // sidebar then shows in the same frame. A run the chat has only begun to take up
-  // (runIdNow) goes before them.
-
-  // The session leaves the line once nothing of it waits, as when you've taken back what
-  // did, or its task is no longer at To do.
-  const waitsAnswered = waiting?.answered;
-  useLayoutEffect(() => {
-    if (!caughtUp || waitsAnswered === undefined) return;
-    const stillWaits = waitsAnswered ? waitingAnswers.length > 0 : nextGoes || resend !== undefined || taskPrompt !== undefined;
-    if (!stillWaits) onLeaveLine?.();
-  }, [caughtUp, waitsAnswered, waitingAnswers, nextGoes, resend, taskPrompt]);
-
-  // Your answers to what Claude asked go first, together. They don't wait while Claude waits
-  // on you for something else as well, as the session doesn't run until you've answered
-  // that, nor go while Claude is stopping, which drops what it asked.
-  useLayoutEffect(() => {
-    if (!caughtUp || stopping || hostUnavailable || waitingAnswers.length === 0) return;
-    if (asking || mayRun(true)) sendWaitingAnswers();
-  }, [caughtUp, stopping, hostUnavailable, waitingAnswers, asking, waiting?.mayRun]);
-
-  // Then what you sent before Claude was signed in on the chat's host (see sendAgain).
-  useLayoutEffect(() => {
-    if (!caughtUp || working || runIdNow.current !== null || hostUnavailable || !resend) return;
-    if (mayRun(false)) goAgain(resend);
-  }, [caughtUp, working, hostUnavailable, resend, waiting?.mayRun]);
-
-  // Then the next queued message, unless you're editing it, or Claude's latest answer was an
-  // error: then it waits for you, and the rest with it (nextGoes). While the session waits
-  // its turn, the message does at the front of the queue (see MessageQueue.withNextInLine),
-  // and in a session on a host, until the app reaches it.
-  useLayoutEffect(() => {
-    if (!caughtUp || working || runIdNow.current !== null || !nextGoes || (heldMessage && hostUnavailable)) return;
-    if (mayRun(false)) sendNext();
-    else setQueue(queue.withNextInLine(Date.now()));
-  }, [caughtUp, working, hostUnavailable, queue, nextGoes, waiting?.mayRun]);
-
-  // And when no queued message goes, the one that asks Claude to pick up the session's task,
-  // if it's at To do (see taskGoes).
-  useLayoutEffect(() => {
-    if (!caughtUp || working || runIdNow.current !== null || nextGoes || !taskGoes) return;
-    if (mayRun(false)) sendTaskPrompt();
-  }, [caughtUp, working, nextGoes, taskGoes, waiting?.mayRun]);
-
-  // Sends the message that goes next from the queue. Those released by a stop go together,
-  // as one (see releaseQueue).
-  function sendNext() {
-    const next = queue.next();
-    if (!next) return;
-    setQueue(queue.withoutNext());
-    run(next.text, next.permissionMode, next.files, next.pick, next.sentAt);
-  }
-
-  // Asks Claude to pick up the session's task, with the picks the text box has for the next
-  // message.
-  function sendTaskPrompt() {
-    if (taskPrompt === undefined) return;
-    const { permissionMode, pick } = NextMessagePicks.of(sessionStore.kept(tabId, 'draft'));
-    onTaskPromptSent?.();
-    run(taskPrompt, permissionMode, taskImages ?? [], pick, waitingSince);
-  }
-
-  // Sends your answers that wait for the session's turn, which no longer waits then.
-  function sendWaitingAnswers() {
-    onLeaveLine?.();
-    for (const each of waitingAnswers) void sendAnswer(each);
-  }
-
   // Runs the session now, as you ask while it waits its turn (see WaitingRow), though that
   // takes its project past the limit.
   function startNow() {
-    if (waitingAnswers.length > 0) sendWaitingAnswers();
-    else if (resend) goAgain(resend);
-    else if (heldMessage) sendNext();
-    else if (taskWaits) sendTaskPrompt();
+    void window.claude.startNow(tabId);
   }
 
-  // Takes back what waits for the session's turn, before Claude has started on it, from the
-  // text box's Stop button, Escape or Ctrl+C, as they stop Claude while it works: your
-  // message goes back in the text box, with those queued after it, one of which would wait
-  // in its place otherwise, but for one you're editing. Claude isn't asked to pick up the
-  // task either, and what was to go again, now that Claude is signed in, is yours to send
-  // again from its card.
-  function stopWaiting() {
-    if (resend) {
-      setResend(undefined);
+  // Takes back the message that waits for the session's turn (next), before Claude has begun on
+  // it, from the text box's Stop button, Escape or Ctrl+C, as they stop Claude while it works, or
+  // stops Claude, when it has begun on it meanwhile: your message goes back in the text box, with
+  // those queued after it, one of which would wait in its place otherwise, but for one you're
+  // editing. Claude isn't asked to pick up the task either, and what was to go again, now that
+  // Claude is signed in, is yours to send again from its card.
+  async function stopWaiting(next: NextMessage) {
+    const { error } = await takeBack();
+    if (!alive.current) return;
+    if (error) {
+      void stop();
       return;
     }
-    if (taskWaits) onStoppedWaiting?.();
-    giveBack(queue.toTakeBack());
-    setQueue(queue.withoutTakenBack());
+    // At once, so that no message queued after it goes in its place meanwhile.
+    flushSync(() => {
+      setResend(undefined);
+      setTaskRun(undefined);
+      if (next.goesAgain) return;
+      if (next.picksUpTask) onStoppedWaiting?.();
+      giveBack(queueNow.current.toTakeBack());
+      setQueue((now) => now.withoutTakenBack());
+    });
   }
 
   // Puts messages you sent (messages) back in the text box, as one (see TextBox).
@@ -957,21 +954,21 @@ export function ClaudeInput({
       dictation.cancel();
       return;
     }
-    if ((!working && !messageWaits) || !StopKeys.isStopKey(event)) return;
+    if ((!working && !nextMessage) || !StopKeys.isStopKey(event)) return;
     event.preventDefault();
-    if (working) stop();
-    else stopWaiting();
+    if (nextMessage) void stopWaiting(nextMessage);
+    else void stop();
   }
 
   const chatRef = KeysPressedOutside.useKeysPressedOutside<HTMLDivElement>(active, handleKeyDown);
 
-  // A message from the text box: sent now, or queued while Claude works or while
-  // messages wait their turn, or while the chat is still taking up its runs. Messages
-  // that wait for it, after Claude's latest answer was an error (see nextGoes), don't
-  // hold it back: it goes first. When the session has to wait its turn to run, so does the
-  // message, at the front of the queue, and the session takes its name all the same. While
-  // Claude waits on your answer to the questions it asks you, it answers them in your own
-  // words instead (see answerInOwnWords).
+  // A message from the text box: sent now, as the first in line to go (see nextMessage), or
+  // queued while Claude works or while messages wait their turn, or while the chat is still
+  // taking up its runs. Messages that wait for it, after Claude's latest answer was an error
+  // (see nextGoes), don't hold it back: it goes first. In a project with a limit, the session
+  // takes its name at once, as it may have to wait its turn. While Claude waits on your answer
+  // to the questions it asks you, it answers them in your own words instead (see
+  // answerInOwnWords).
   function send(text: string, permissionMode: string, files: SentFile[], pick: ModelPick) {
     const [asked] = givenAnswers.unanswered(questionRequests);
     const id = runIdNow.current;
@@ -982,12 +979,10 @@ export function ClaudeInput({
     const message = { id: crypto.randomUUID(), text, files, permissionMode, pick };
     if (!caughtUp || working || messageWaits || (!queue.isEmpty() && !failed)) {
       setQueue((now) => now.withLast(message));
-    } else if (mayRun(false)) {
-      run(text, permissionMode, files, pick);
-    } else {
-      setQueue((now) => now.withFirst({ ...message, sentAt: Date.now() }));
-      if (!SlashCommand.matches(text)) onMessage?.(text);
+      return;
     }
+    setQueue((now) => now.withFirst({ ...message, sentAt: Date.now() }));
+    if (limited && !SlashCommand.matches(text)) onMessage?.(text);
   }
 
   // Answers the questions Claude asks you in its request with the ID requestId, in the run
@@ -1017,44 +1012,63 @@ export function ClaudeInput({
   }
 
   // Your answer to something Claude waits on you for (given), from the card that asks you,
-  // or in your own words from the text box: it goes to claude at once, unless Claude would
-  // go on from it while the session has to wait its turn to run. Then it's held until it's
-  // the session's turn (see waitingAnswers). It never waits while Claude waits on you for
-  // something else as well, nor when it denies what Claude asked, which stops Claude.
-  // Resolves with why it couldn't go, for the card to say.
+  // or in your own words from the text box, which the main process gives to claude at once,
+  // unless Claude would go on from it while the session has to wait its turn to run. So in a
+  // project with a limit, one that Claude goes on from is held (see holdAnswer). That's never one
+  // that denies what Claude asked, which stops Claude, nor one that leaves Claude waiting on you
+  // for something else as well. Resolves with why it couldn't go, for the card to say: then
+  // claude no longer waits on it, as when you've just stopped Claude, and one in your own words
+  // is queued, as any other message sent while Claude works.
   async function giveAnswer(given: HeldAnswer): Promise<SendResult> {
-    const { requestId } = given.answer;
-    const denies = RequestAnswers.isPermissionAnswer(given.answer) && given.answer.decision === 'deny';
-    const others = givenAnswers.unanswered(permissions).some((request) => request.id !== requestId);
-    if (denies || others || mayRun(true)) return sendAnswer(given);
-    setGivenAnswers((now) => now.holding(given));
-    setSteps((list) => givenAnswers.holding(given).inSteps(list, permissions));
-    return {};
-  }
-
-  // Sends your answer to claude, which takes what it asked off its requests once it has it.
-  // If claude no longer waits on it, as when you've just stopped Claude, one in your own
-  // words is queued, as any other message sent while Claude works.
-  async function sendAnswer({ answer, message }: HeldAnswer): Promise<SendResult> {
+    const { answer, message } = given;
+    const denies = RequestAnswers.isPermissionAnswer(answer) && answer.decision === 'deny';
+    const others = givenAnswers.unanswered(permissions).some((request) => request.id !== answer.requestId);
+    if (limited && !denies && !others) {
+      setGivenAnswers((now) => now.holding(given));
+      setSteps((list) => givenAnswers.holding(given).inSteps(list, permissions));
+      void holdAnswer(answer);
+      return {};
+    }
     setGivenAnswers((now) => now.sending([answer.requestId]));
-    const result = await BridgeRequest.result(() =>
-      RequestAnswers.isPermissionAnswer(answer) ? window.claude.answerPermission(answer) : window.claude.answerQuestions(answer),
-    );
-    if (!result.error || !alive.current) return result;
+    const result = await answerClaude(answer);
     const { error } = result;
+    if (!error || !alive.current) return result;
     setGivenAnswers((now) => now.notSent(answer.requestId, error));
     if (message) setQueue((now) => now.withLast({ id: crypto.randomUUID(), ...message }));
     return result;
   }
 
-  // Lets go of each answer once claude has it, or has dropped what it was to. What you wrote
-  // in one that hadn't gone, as when Claude's turn ends in an error meanwhile, goes to the
-  // front of the queue.
+  // Holds your answer (answer) until claude has it, which can take until it's the session's turn
+  // to run. When claude drops what it asked before then, as when its turn ends in an error, what
+  // you wrote in the answer goes to the front of the queue, unless you've taken it back (see stop).
+  async function holdAnswer(answer: RequestAnswer) {
+    const { error } = await answerClaude(answer);
+    if (!alive.current) return;
+    if (!error) {
+      setGivenAnswers((now) => now.taken(answer.requestId));
+      return;
+    }
+    const message = givenAnswersNow.current.messageOf(answer.requestId);
+    setGivenAnswers((now) => now.notSent(answer.requestId, error));
+    if (message) setQueue((now) => now.withFirst({ id: crypto.randomUUID(), ...message }));
+  }
+
+  // Resolves once claude has your answer (answer), or with { error } when it no longer waits on it.
+  function answerClaude(answer: RequestAnswer) {
+    return BridgeRequest.result(() =>
+      RequestAnswers.isPermissionAnswer(answer) ? window.claude.answerPermission(answer) : window.claude.answerQuestions(answer),
+    );
+  }
+
+  // A chat that starts over holds the answers it held again, to hear what comes of them.
   useEffect(() => {
-    if (!caughtUp) return;
-    const undelivered = givenAnswers.undelivered(permissions).map((message) => ({ id: crypto.randomUUID(), ...message }));
-    if (undelivered.length > 0) setQueue((now) => now.withFirst(...undelivered));
-    setGivenAnswers((now) => now.withoutGone(permissions));
+    if (caughtUp) for (const { answer } of givenAnswers.toKeep()) void holdAnswer(answer);
+  }, [caughtUp]);
+
+  // Lets go of each answer that went straight to claude once claude has it, or has dropped what
+  // it was to.
+  useEffect(() => {
+    if (caughtUp) setGivenAnswers((now) => now.withoutGone(permissions));
   }, [caughtUp, givenAnswers, permissions]);
 
   // A message steered into Claude's turn, from the queue or straight from the text box
@@ -1186,6 +1200,7 @@ export function ClaudeInput({
                     started={started}
                     working={working}
                     waiting={waits}
+                    inLine={waits !== undefined && waiting !== undefined}
                     stopping={stopping}
                     runId={runId}
                     queue={queued}
@@ -1205,7 +1220,8 @@ export function ClaudeInput({
                     commands={commandsSummary}
                     onOpenCommands={() => setCommandsOpen(true)}
                     onSend={send}
-                    onStop={messageWaits ? stopWaiting : stop}
+                    onPicksChange={updatePicks}
+                    onStop={() => void (nextMessage ? stopWaiting(nextMessage) : stop())}
                     onAnswer={answerPermission}
                     onDiffToggle={toggleDiff}
                     onSteered={addSteered}

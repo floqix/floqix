@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { Dictation } from '@/components/claude-input/lib/dictation/dictation';
 import type { DictationPhaseChoices } from '@/components/claude-input/lib/dictation/dictation-phase/DictationPhaseChoices';
 import type { CommandsSummary } from '@/components/claude-input/lib/interfaces/CommandsSummary';
@@ -9,6 +9,7 @@ import { WhatWaits } from '@/components/claude-input/lib/what-waits/whatWaits';
 import type {
   ContextReading,
   Host,
+  MessagePicks,
   ModelPick,
   PermissionRequest,
   SentFile,
@@ -61,10 +62,11 @@ const DICTATION_HINTS: DictationPhaseChoices<string> = {
 // message, the permission mode picked beside the button, the files attached to it, and
 // the model and effort level picked after the context meter (see ModelPicker and
 // EffortPicker) to onSend, and empties the box. The mode, the model and the effort level
-// stay as picked for the next message, and can change while Claude works. A new box
-// starts in the mode and with the model last picked in any chat, even in an earlier run, and
-// at the default effort level (see NextMessagePicks), which it goes by as that changes until
-// the chat has a message (started) or you've picked another (see TextBoxContents).
+// stay as picked for the next message, can change while Claude works, and go to
+// onPicksChange(picks) as they do. A new box starts in the mode and with the model last picked
+// in any chat, even in an earlier run, and at the default effort level (see NextMessagePicks),
+// which it goes by as that changes until the chat has a message (started) or you've picked
+// another (see TextBoxContents).
 //
 // While Claude works (working), what you send is queued (see ClaudeInput), and the
 // button says so. The queue (queue, the next first) shows over the box (QueuedMessages),
@@ -78,7 +80,7 @@ const DICTATION_HINTS: DictationPhaseChoices<string> = {
 // you can still say something else instead.
 //
 // It's the same while a message you sent waits for the session's turn to run (waiting; see
-// ConcurrencyLimit): what you send then is queued behind it, and Stop takes it back, which
+// ConcurrencyManager): what you send then is queued behind it, and Stop takes it back, which
 // puts it in the box again (takenBack), before anything you've written since. While an
 // answer of yours to what Claude asked waits, Claude is in the middle of its turn, so the
 // button stops that.
@@ -159,10 +161,10 @@ const DICTATION_HINTS: DictationPhaseChoices<string> = {
 //
 // While the conversation ends in the card that signs Claude in on the chat's host
 // (signingIn; see SignInCard), the box stays as it is, and the cursor goes to it once the
-// card has gone, unless something else took the focus, as it does once the session no
-// longer waits its turn, whose row has buttons too (see WaitingRow), and once the chat's
-// side panel no longer covers the box (covered; see ChatSidePanel), which turns the
-// microphone off as it does.
+// card has gone, unless something else took the focus, as it does once the session is no
+// longer in its project's line (inLine), whose row in the conversation has buttons too (see
+// WaitingRow), and once the chat's side panel no longer covers the box (covered; see
+// ChatSidePanel), which turns the microphone off as it does.
 interface TextBoxProps {
   tabId: number;
   folder?: string;
@@ -174,6 +176,7 @@ interface TextBoxProps {
   started: boolean;
   working: boolean;
   waiting?: WhatWaits;
+  inLine: boolean;
   stopping: boolean;
   runId?: string;
   queue: QueuedMessage[];
@@ -193,6 +196,7 @@ interface TextBoxProps {
   commands?: CommandsSummary;
   onOpenCommands: () => void;
   onSend: (text: string, permissionMode: string, files: SentFile[], pick: ModelPick) => void;
+  onPicksChange: (picks: MessagePicks) => void;
   onStop: () => void;
   onAnswer: (request: PermissionRequest, decision: string) => void;
   onDiffToggle: () => void;
@@ -218,6 +222,7 @@ export function TextBox({
   started,
   working,
   waiting,
+  inLine,
   stopping,
   runId,
   queue,
@@ -237,6 +242,7 @@ export function TextBox({
   commands,
   onOpenCommands,
   onSend,
+  onPicksChange,
   onStop,
   onAnswer,
   onDiffToggle,
@@ -256,11 +262,11 @@ export function TextBox({
   RowFit.useRowFit(rowRef, textareaRef);
   const asking = permissions.length > 0;
   // Once nothing waits on you, the box is back, and so is the cursor in it, as it is once
-  // the session no longer waits its turn, or nothing covers the box (see
-  // PermissionPromptFocus). Apart, as an answer of yours can begin to wait its turn just as
-  // the card you gave it on goes.
+  // the session is no longer in line, or nothing covers the box (see PermissionPromptFocus).
+  // Apart, as an answer of yours can begin to wait its turn just as the card you gave it on
+  // goes.
   PermissionPromptFocus.useReturnToBox(asking || signingIn, textareaRef);
-  PermissionPromptFocus.useReturnToBox(waiting !== undefined, textareaRef);
+  PermissionPromptFocus.useReturnToBox(inLine, textareaRef);
   PermissionPromptFocus.useReturnToBox(covered, textareaRef);
   // What's in the box, as its chat last kept it, the text and files of a queued message
   // while you edit it, and those of a message you take back (see TextBoxContents). Each
@@ -270,6 +276,9 @@ export function TextBox({
   const files = contents.files();
   const permissionMode = contents.permissionMode();
   const pick = contents.pick();
+  useEffect(() => {
+    onPicksChange({ permissionMode, pick });
+  }, [permissionMode, pick]);
   const models = ClaudeModels.useChatModels(tabId, { folder, hostId: host?.id, forkedFrom }, unavailable === undefined, pick, contents.takeSwitch);
   const [dragging, setDragging] = useState(false);
   // Whether Ctrl/Cmd is held down in the box, which makes the button steer.

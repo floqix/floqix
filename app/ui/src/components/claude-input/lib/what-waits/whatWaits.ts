@@ -1,4 +1,4 @@
-// What of a chat's waits for the session's turn to run (see ConcurrencyLimit): your
+// What of a chat's waits for the session's turn to run (see ConcurrencyManager): your
 // message (MessageWaits), or your answer to what Claude asked (AnswerWaits), as ClaudeInput
 // works it out and the text box shows it, whose button stops what waits.
 export abstract class WhatWaits {

@@ -225,7 +225,7 @@ test('the Events tab has a message that you send, which the app puts on an event
   const [metadata = ''] = await app.texts({ selector: 'pre' });
 
   // Then
-  assert.equal(JSON.parse(metadata).message.content, 'How are the beds?');
+  assert.equal(JSON.parse(metadata).message.prompt, 'How are the beds?');
 });
 
 test('opening a session from the Performance page goes back to its chat', { timeout: TIMEOUT }, async (t) => {

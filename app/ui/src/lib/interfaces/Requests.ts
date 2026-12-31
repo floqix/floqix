@@ -38,6 +38,8 @@ export interface Requests {
   'claude:stop': (runId: string) => SendResult;
   'claude:answer-permission': (answer: PermissionAnswer) => SendResult;
   'claude:answer-questions': (answer: QuestionsAnswer) => SendResult;
+  'claude:start-now': (tabId: number) => void;
+  'claude:take-back': (tabId: number) => SendResult;
   'claude:stop-agent': (request: StopAgentRequest) => SendResult;
   'claude:task-output': (request: TaskRequest) => TaskOutput;
   'claude:stop-task': (request: TaskRequest) => SendResult;
@@ -48,7 +50,7 @@ export interface Requests {
   'claude:settings': (folder?: string, hostId?: number, model?: string) => ModelOptionsAnswer;
   'claude:slash-commands': (tabId: number, folder?: string, hostId?: number) => SlashCommandsLookup;
   'sessions:load': () => LoadedSessions;
-  'sessions:save-tabs': (tabs: SavedTabs, lastTaken: number) => void;
+  'sessions:save-tabs': (tabs: SavedTabs, lastTaken: number, atWork: number[]) => void;
   'sessions:save-chat': (id: number, chat: Chat) => void;
   'sessions:delete-chat': (id: number) => void;
   'notifications:show': (tabId: number, title: string, body: string) => void;

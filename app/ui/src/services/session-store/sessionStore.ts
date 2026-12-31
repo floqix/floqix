@@ -20,6 +20,7 @@ import { useContext } from 'react';
 import type { Chat, ProjectAccess, Task, TaskContents } from '@/lib/bridge';
 import type { OpenTabs } from '../../lib/interfaces/OpenTabs';
 import type { ChatUiState } from '../../lib/interfaces/ChatUiState';
+import type { SessionWait } from '../../lib/interfaces/SessionWait';
 import { RestoredChats } from '../../lib/restoredChats';
 import { ChatUiStates } from './chatUiStates';
 import { ServiceContext } from '@/lib/serviceContext';
@@ -74,10 +75,19 @@ export class SessionStore {
   // (projectAccess). Whether Claude is working in a tab, has work in the background there, or
   // is asking you to allow something, isn't saved: none is when the app opens. Nor is when
   // Claude last started on a tab's task, which its row lights up for at that moment alone.
-  // That a tab's session waits its turn to run is saved, as it waits again then.
+  // That a tab's session waits its turn to run is saved, as it waits again then. The main process
+  // is told which sessions are at work now all the same, as only so many of a project's may be
+  // (see ConcurrencyManager): one that asks you something, or waits its turn, isn't.
   saveTabs({ tabs, ...rest }: OpenTabs) {
     const kept = tabs.map(({ working: _working, hasBackgroundWork: _hasBackgroundWork, asking: _asking, taskStartedAt: _taskStartedAt, ...tab }) => tab);
-    window.sessions.saveTabs({ tabs: kept, ...rest }, this.lastTaken).catch(SessionStore.reportFailure);
+    const atWork = tabs.filter((tab) => tab.working && !tab.asking && !tab.waiting).map((tab) => tab.id);
+    window.sessions.saveTabs({ tabs: kept, ...rest }, this.lastTaken, atWork).catch(SessionStore.reportFailure);
+  }
+
+  // Calls listener with every session that waits its turn to run, each time that changes (see
+  // ConcurrencyManager). It returns a function that stops the calls.
+  onWaits(listener: (waits: SessionWait[]) => void) {
+    return window.sessions.onWaits(listener);
   }
 
   // Calls listener each time Claude changes a task, with the task's ID (taskId) and what it
@@ -151,9 +161,10 @@ export class SessionStore {
   }
 
   // Keeps value under key for the chat of the tab with the ID id (see the top of this
-  // file).
-  keep<K extends keyof ChatUiState>(id: number, key: K, value: ChatUiState[K]) {
-    this.uiStates.set(id, key, value);
+  // file), or nothing any more when it's left out.
+  keep<K extends keyof ChatUiState>(id: number, key: K, value?: ChatUiState[K]) {
+    if (value === undefined) this.uiStates.remove(id, key);
+    else this.uiStates.set(id, key, value);
   }
 
   private static reportFailure(error: unknown) {

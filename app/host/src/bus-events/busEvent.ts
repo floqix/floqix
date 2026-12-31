@@ -15,8 +15,8 @@ export abstract class BusEvent {
   // What removes the event from the bus. With NoRetention, which each kind has unless it says
   // otherwise, the event only passes through: all who are subscribed as it's published get it,
   // and it's gone once they have handled it, or at once when there's no one. With
-  // UntilConsumedRetention, it stays until the first subscriber has consumed it, however long
-  // that takes, and no other gets it (see UnconsumedEvents).
+  // UntilAcknowledgedRetention, it stays until it's acknowledged, however long that takes, and
+  // whoever subscribes or reads the bus meanwhile gets it too (see UnacknowledgedEvents).
   readonly retention: Retention = new NoRetention();
 
   // The event's details, as JSON can hold them, for whoever looks at them once it's gone (see

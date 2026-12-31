@@ -1,6 +1,7 @@
 // The list of tabs, as the sidebar has them, with a change made to it: a tab read, added or
-// moved, and the tab to go to once one is deleted.
+// moved, those whose sessions wait their turn to run, and the tab to go to once one is deleted.
 import type { Tab } from '../../../../lib/bridge.ts';
+import type { SessionWait } from '../../../../lib/interfaces/SessionWait.ts';
 
 export class TabList {
   // The tabs, with the one whose ID is id marked read (see the top of sessions.ts). When
@@ -28,6 +29,21 @@ export class TabList {
       if (tab.projectId !== projectId || tab.folder !== undefined) return tab;
       return { ...tab, projectFolder: hasConversation(tab) ? (tab.projectFolder ?? folder) : undefined };
     });
+  }
+
+  // The tabs, with those whose sessions wait their turn to run as waits says, and no others (see
+  // ConcurrencyManager). One that begins to wait with a message no longer works meanwhile, as
+  // between two of its queued messages, while one that waits with your answer is still in the
+  // middle of what Claude works on. When nothing changes, they're the same list.
+  static withWaits(tabs: Tab[], waits: SessionWait[]) {
+    const now = tabs.map((tab) => {
+      const wait = waits.find(({ tabId }) => tabId === tab.id);
+      if (wait?.since === tab.waiting?.since && wait?.answered === tab.waiting?.answered) return tab;
+      if (!wait) return { ...tab, waiting: undefined };
+      const { since, answered } = wait;
+      return { ...tab, waiting: { since, answered }, working: answered && tab.working };
+    });
+    return now.some((tab, index) => tab !== tabs[index]) ? now : tabs;
   }
 
   // The tabs in the order of ids, and after them, in the order they were, any that aren't

@@ -24,10 +24,10 @@ export class Conversation {
     return answers.filter((answer) => !Conversation.leavesOut(answer)).reduce((before, answer) => Conversation.withAnswer(before, answer), messages);
   }
 
-  // The conversation (messages) as the chat shows it while a message you sent (message)
-  // waits for the session's turn to run (see ConcurrencyLimit): with the message at its end,
-  // where it stays once it goes. One you sent before the chat opened, at openedAt (a
-  // Date.now() time), is drawn in place, as the rest of the conversation is.
+  // The conversation (messages) as the chat shows it while a message (message) is in line to
+  // go to Claude (see NextMessage), as one that waits for the session's turn to run is: with
+  // the message at its end, where it stays once it goes. One sent before the chat opened, at
+  // openedAt (a Date.now() time), is drawn in place, as the rest of the conversation is.
   static withWaiting(messages: ChatMessage[], message: UserMessageContent, openedAt: number): ChatMessage[] {
     return [...messages, { ...message, role: 'user', ...(message.at < openedAt ? { restored: true } : {}) }];
   }

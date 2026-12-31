@@ -53,16 +53,14 @@ const CENTRE_HOME: CentreHomeStyle = {
 // on its host (hostOf), asks Claude to pick up its tab's task when it's at To do
 // (taskPromptOf, with taskImagesOf), saves its conversation as it changes, and reports on its tab, by the
 // tab's ID, through onTabTaskPromptSent and the props after it. In a project (projectOf)
-// with a limit on its concurrent sessions, it asks whether its session may run before
-// Claude works on anything (onTabRunOrWait), says where the session is in line while it
-// waits its turn (positionInLineOf) and when nothing of it waits any more
-// (onTabLeaveLine, onTabStoppedWaiting), and can change the limit
-// (onSaveProjectSettings). A chat's + menu can open the Skills page (onOpenSkills; see
-// AddMenu), and its usage-limit indicator Settings' Usage tab (onOpenUsage; see
-// UsageLimitIndicator). A crash in a chat or a page takes only its own place (see
-// ErrorBoundary), and React's Profilers time each one for the Performance page (see
-// recordRender). Over them all, at the top of the panel, is what the page puts there
-// (banner), such as the banner that says a newer version of the app is out (see
+// with a limit on its concurrent sessions, it says where its session is in line while that
+// waits its turn to run (positionInLineOf), reports that you've stopped it before it picked its
+// tab's task up (onTabStoppedWaiting), and can change the limit (onSaveProjectSettings). A
+// chat's + menu can open the Skills page (onOpenSkills; see AddMenu), and its usage-limit
+// indicator Settings' Usage tab (onOpenUsage; see UsageLimitIndicator). A crash in a chat or a
+// page takes only its own place (see ErrorBoundary), and React's Profilers time each one for the
+// Performance page (see recordRender). Over them all, at the top of the panel, is what the page
+// puts there (banner), such as the banner that says a newer version of the app is out (see
 // UpdateBanner), which moves them down while it shows.
 //
 // Its look: 8px in from the title bar above it and the window's right and bottom edges,
@@ -105,8 +103,6 @@ interface CentrePanelProps {
   projectOf: Sessions['projectOf'];
   hostOf: Sessions['hostOf'];
   positionInLineOf: Sessions['positionInLineOf'];
-  onTabRunOrWait: (id: number, answered: boolean) => boolean;
-  onTabLeaveLine: (id: number) => void;
   onTabStoppedWaiting: (id: number) => void;
   onSaveProjectSettings: (id: number, settings: ProjectFolderSettings) => void;
   taskPromptOf: Sessions['taskPromptOf'];
@@ -163,8 +159,6 @@ export function CentrePanel({
   projectOf,
   hostOf,
   positionInLineOf,
-  onTabRunOrWait,
-  onTabLeaveLine,
   onTabStoppedWaiting,
   onSaveProjectSettings,
   taskPromptOf,
@@ -217,8 +211,6 @@ export function CentrePanel({
                   formerFolders={tab.formerFolders}
                   restored={restored?.[tab.id]}
                   waiting={positionInLineOf(tab)}
-                  onRunOrWait={(answered) => onTabRunOrWait(tab.id, answered)}
-                  onLeaveLine={() => onTabLeaveLine(tab.id)}
                   onStoppedWaiting={() => onTabStoppedWaiting(tab.id)}
                   onSaveProjectSettings={(settings) => project && onSaveProjectSettings(project.id, settings)}
                   taskPrompt={taskPromptOf(tab)}

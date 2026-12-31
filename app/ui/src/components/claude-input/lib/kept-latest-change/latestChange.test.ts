@@ -155,12 +155,23 @@ test("a change you allowed stays so while your answer waits for the session's tu
   assert.equal(next, latest);
 });
 
+test('a change you allowed stays so once claude has the answer that waited, whichever the chat hears of first', () => {
+  // Given
+  const latest = notes('allowed');
+
+  // When
+  const next = [HELD, HELD.taken(NOTES.id)].map((answers) => LatestChange.of([], answers, latest));
+
+  // Then
+  assert.deepEqual(next, [latest, latest]);
+});
+
 test('a change that Claude dropped while your answer waited is stopped, as nothing was allowed', () => {
   // Given
   const latest = notes('allowed');
 
   // When
-  const next = LatestChange.of([], HELD, latest);
+  const next = LatestChange.of([], HELD.notSent(NOTES.id, 'Claude no longer waits on this.'), latest);
 
   // Then
   assert.deepEqual(next, notes('stopped'));
