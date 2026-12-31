@@ -27,7 +27,7 @@ export class MockLocalContainer extends LocalContainer {
   ];
 
   // How long each thing takes, in ms.
-  private static readonly LOOK_MS = 700;
+  private static readonly FIND_MS = 700;
   private static readonly DOWNLOAD_MS = 4600;
   private static readonly SAY_MS = 100;
   private static readonly EXTRACT_MS = 1200;
@@ -39,15 +39,19 @@ export class MockLocalContainer extends LocalContainer {
   // Whether the image has come.
   private hasImage = false;
 
-  async find(signal: AbortSignal): Promise<ContainerState> {
-    await sleep(MockLocalContainer.LOOK_MS, undefined, { signal });
+  connect() {
+    return MockHosts.command(HostLine.LOCAL_MACHINE);
+  }
+
+  protected async find(signal: AbortSignal): Promise<ContainerState> {
+    await sleep(MockLocalContainer.FIND_MS, undefined, { signal });
     if (!MockEvents.hasHappened(OutsideEvents.DOCKER_RUNNING, Date.now(), 0)) throw new Error('error during connect: Docker is a mock, which a test has yet to start.');
     return MockHosts.has(HostLine.LOCAL_MACHINE) ? ContainerStates.RUNNING : ContainerStates.MISSING;
   }
 
   // Says how much has come at least once, even when a test has had it all come from the
   // start, as docker does of an image that isn't on the machine yet.
-  async downloadImage(onLine: (line: PullLine) => void, signal: AbortSignal) {
+  protected async downloadImage(onLine: (line: PullLine) => void, signal: AbortSignal) {
     const began = Date.now();
     do {
       MockLocalContainer.say(onLine, MockEvents.HELD ? MockLocalContainer.HELD_SHARE : (Date.now() - began) / MockLocalContainer.DOWNLOAD_MS);
@@ -58,7 +62,7 @@ export class MockLocalContainer extends LocalContainer {
     this.hasImage = true;
   }
 
-  async create(signal: AbortSignal) {
+  protected async create(signal: AbortSignal) {
     if (!this.hasImage) throw new Error(`Error response from daemon: No such image: ${ContainerImage.NAME}:${ContainerImage.TAG}`);
     await sleep(MockLocalContainer.START_MS, undefined, { signal });
     await MockEvents.happens(OutsideEvents.STARTED, 0);
@@ -69,14 +73,10 @@ export class MockLocalContainer extends LocalContainer {
   }
 
   // Leaves the mock's container there, as create recreates it.
-  async remove(_signal: AbortSignal) {}
+  protected async remove(_signal: AbortSignal) {}
 
   // It's never asked for, as the mock's container is never stopped.
-  async start(_signal: AbortSignal) {}
-
-  connect() {
-    return MockHosts.command(HostLine.LOCAL_MACHINE);
-  }
+  protected async start(_signal: AbortSignal) {}
 
   // Says that share of each layer has come, from 0 to 1.
   private static say(onLine: (line: PullLine) => void, share: number) {

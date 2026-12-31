@@ -34,25 +34,25 @@ export class RealLocalContainer extends LocalContainer {
     return Docker.exec(this.name, ['host-server', 'connect']);
   }
 
-  async find(signal: AbortSignal) {
+  protected async find(signal: AbortSignal) {
     const status = await Docker.statusOf(this.name, signal);
     if (status === undefined) return ContainerStates.MISSING;
     return status === 'running' || status === 'restarting' ? ContainerStates.RUNNING : ContainerStates.STOPPED;
   }
 
-  downloadImage(onLine: (line: PullLine) => void, signal: AbortSignal) {
+  protected downloadImage(onLine: (line: PullLine) => void, signal: AbortSignal) {
     return new DockerImage(ContainerImage.NAME, ContainerImage.TAG).download(onLine, signal);
   }
 
-  async create(signal: AbortSignal) {
+  protected async create(signal: AbortSignal) {
     await Docker.create(ContainerImage.NAME, this.settings(), signal);
   }
 
-  async remove(signal: AbortSignal) {
+  protected async remove(signal: AbortSignal) {
     await Docker.remove(this.name, signal);
   }
 
-  async start(signal: AbortSignal) {
+  protected async start(signal: AbortSignal) {
     await Docker.start(this.name, signal);
   }
 

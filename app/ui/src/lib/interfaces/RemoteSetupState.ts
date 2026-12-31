@@ -1,7 +1,7 @@
 import type { HostProblem } from '../bridge.ts';
 
 // Where waiting for a remote host's host server has got to, which the app's command starts, in
-// a container or on an SSH host (see RemoteSetup in remoteSetup.main.ts), at a step:
+// a container or on an SSH host (see RemoteHost in remoteHost.main.ts), at a step:
 // - 'look': the app is looking for it at the address and port, with what it found there
 //   last (found): nothing yet, as it's still looking ('looking'); no answer ('no-answer');
 //   that the hostname doesn't resolve ('unresolved'); the host, with nothing listening on

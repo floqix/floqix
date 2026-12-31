@@ -31,14 +31,14 @@ export class ScriptedLocalContainer extends LocalContainer {
     };
   }
 
-  async find(_signal: AbortSignal) {
+  protected async find(_signal: AbortSignal) {
     this.asked.push('find');
     const look = ScriptedLocalContainer.next(this.looks);
     if (!look) throw new Error('Nothing to answer.');
     return look();
   }
 
-  async downloadImage(onLine: (line: PullLine) => void, signal: AbortSignal) {
+  protected async downloadImage(onLine: (line: PullLine) => void, signal: AbortSignal) {
     this.asked.push('download');
     signal.addEventListener('abort', () => this.asked.push('download stopped'));
     this.lines.forEach(onLine);
@@ -46,16 +46,16 @@ export class ScriptedLocalContainer extends LocalContainer {
     if (this.downloadError) throw this.downloadError;
   }
 
-  async create(_signal: AbortSignal) {
+  protected async create(_signal: AbortSignal) {
     this.asked.push('create');
     if (this.createError) throw this.createError;
   }
 
-  async remove(_signal: AbortSignal) {
+  protected async remove(_signal: AbortSignal) {
     this.asked.push('remove');
   }
 
-  async start(_signal: AbortSignal) {
+  protected async start(_signal: AbortSignal) {
     this.asked.push('start');
     if (this.startError) throw this.startError;
   }

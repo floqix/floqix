@@ -152,7 +152,7 @@ export type { FolderChoice } from './interfaces/FolderChoice.ts';
 // another.
 export type HostProblem = { what: string; fix: string };
 
-// A host that the app pairs with (see RemoteSetup in remoteSetup.main.ts): its kind, as the host
+// A host that the app pairs with (see RemoteHost in remoteHost.main.ts): its kind, as the host
 // server names it (see HostKind): 'container', the app's container, or 'ssh-host', an SSH host,
 // where Claude runs directly, as one of its users; the address and port of the SSH server that
 // the app's command starts there, as they were given; the one-time pairing code in that command;

@@ -2,7 +2,8 @@ import type { LocalSetupState } from '@/lib/bridge';
 
 // Updating the container on the local machine, which the app does itself, as a host's
 // Update asks (see UpdateHostDialog): the main process downloads the latest image and
-// recreates the container from it, keeping its volumes (see LocalSetup).
+// recreates the container from it, keeping its volumes (see LocalContainer in
+// localContainer.main.ts).
 export class LocalContainerUpdate {
   // Starts it under a name of its own, and passes on what the main process says of it
   // (onSetup) until it ends, however it ends.

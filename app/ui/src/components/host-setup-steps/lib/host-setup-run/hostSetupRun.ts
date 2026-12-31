@@ -13,9 +13,9 @@ import type { SetupBridge } from './SetupBridge.ts';
 // Setting a host up, for the steps that show it (HostSetupSteps): the address you give, which
 // says where the host is, and what the app has done or found there.
 // For a container on the local machine, the main process gets it running itself (see
-// LocalSetup in localSetup.main.ts); anywhere else, and for an SSH host wherever it is, it
-// looks for the host server that the command starts, and pairs with it (see RemoteSetup in
-// remoteSetup.main.ts). It goes on by itself from the moment there's an address, and says
+// LocalContainer in localContainer.main.ts); anywhere else, and for an SSH host wherever it is,
+// it looks for the host server that the command starts, and pairs with it (see RemoteHost in
+// remoteHost.main.ts). It goes on by itself from the moment there's an address, and says
 // where it has got to each time it moves on, which this keeps for the page. A change to the
 // address or the port starts it over there. One HostSetupRun is made for what shows the steps,
 // by useHostSetupRun, and stops as it goes.
