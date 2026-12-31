@@ -1,4 +1,4 @@
-import { HostLine } from './hostLine.ts';
+import { HostLine } from '../hostLine.ts';
 
 // The command that sets an SSH host up, which Add a host gives you to run there. It runs a
 // script from floqix.com (site/host.sh, at the repository's root), which installs the app's
@@ -11,10 +11,6 @@ import { HostLine } from './hostLine.ts';
 // host's list of processes. It's one line, as the container's is.
 export class SshHostCommand {
   private static readonly SCRIPT = 'https://floqix.com/host.sh';
-
-  // The lowest port it takes, as only root can listen on a lower one, and the SSH server runs
-  // as you.
-  static readonly LOWEST_PORT = 1024;
 
   // The command, for the app's public key (appKey, as AppKey gives it: "ssh-ed25519 AAAA…
   // floqix-app"), a pairing code (code), and the port for the SSH server, which goes in only

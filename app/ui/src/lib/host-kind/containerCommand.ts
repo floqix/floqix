@@ -1,6 +1,6 @@
-import type { CommandSystem } from './command-system/commandSystem.ts';
-import { ContainerImage } from './containerImage.ts';
-import { HostLine } from './hostLine.ts';
+import type { CommandSystem } from '../command-system/commandSystem.ts';
+import { ContainerImage } from '../containerImage.ts';
+import { HostLine } from '../hostLine.ts';
 
 // The command that starts the app's container on a remote host, which Add a container gives
 // you to run there. As the user asked, it's short and the same on each system, with the

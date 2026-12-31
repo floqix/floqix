@@ -4,8 +4,8 @@
 // setup itself, as the command does.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CommandSystems } from './command-system/commandSystems.ts';
-import { HostLine } from './hostLine.ts';
+import { CommandSystems } from '../command-system/commandSystems.ts';
+import { HostLine } from '../hostLine.ts';
 import { ContainerCommand } from './containerCommand.ts';
 
 // An app key, as AppKey gives it, and a pairing code, as PairingCode makes them.

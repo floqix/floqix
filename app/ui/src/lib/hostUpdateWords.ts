@@ -2,12 +2,10 @@
 // says when it's too old for something, such as forking a session there, or showing a page
 // that Claude made there.
 import type { Host } from './bridge.ts';
+import { HostKinds } from './host-kind/hostKinds.ts';
 import { HostLine } from './hostLine.ts';
 
 export class HostUpdateWords {
-  // The lowest port the app's own SSH server listens on, on an SSH host.
-  private static readonly LOWEST_PORT = 1024;
-
   // That host's host server is too old for action, such as 'fork a session', and where to
   // update it.
   static tooOld(host: Host, action: string) {
@@ -20,7 +18,7 @@ export class HostUpdateWords {
   // that server's usual port, which takes adding it again, at the same address (see HostList).
   // That ends each claude there, so Claude has to be done first.
   static steps({ linux }: Host) {
-    if (!linux || linux.port >= HostUpdateWords.LOWEST_PORT) return 'Update it on the Hosts page.';
+    if (!linux || linux.port >= HostKinds.SSH_HOST.lowestPort) return 'Update it on the Hosts page.';
     return `To update it, wait until Claude is done there, then add the host again from New project, at the same address, on port ${HostLine.DEFAULT_PORT}.`;
   }
 }

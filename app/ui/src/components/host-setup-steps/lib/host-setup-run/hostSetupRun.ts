@@ -3,11 +3,11 @@
 import { useEffect, useRef } from 'react';
 import type { Host } from '../../../../lib/bridge.ts';
 import { ChangeNotifier } from '../../../../lib/changeNotifier.ts';
+import { HostKinds } from '../../../../lib/host-kind/hostKinds.ts';
 import { SshTarget } from '../../../../lib/host-target/sshTarget.ts';
 import { HostLine } from '../../../../lib/hostLine.ts';
 import { PairingCode } from '../../../../lib/pairingCode.ts';
 import type { HostSetupView } from '../HostSetupView.ts';
-import { SshHostCommand } from '../../../../lib/sshHostCommand.ts';
 import type { SetupBridge } from './SetupBridge.ts';
 
 // Setting a host up, for the steps that show it (HostSetupSteps): the address you give, which
@@ -158,8 +158,9 @@ export class HostSetupRun {
       this.change({ problem: { onPort: true, text: 'The port must be a number from 1 to 65535.' }, remoteSetup: undefined });
       return;
     }
-    if (this.now.kind === 'ssh-host' && port < SshHostCommand.LOWEST_PORT) {
-      const text = `The port must be a number from ${SshHostCommand.LOWEST_PORT} to 65535, as only root can listen on a lower one.`;
+    const { lowestPort } = HostKinds.of(this.now.kind);
+    if (port < lowestPort) {
+      const text = `The port must be a number from ${lowestPort} to 65535, as only root can listen on a lower one.`;
       this.change({ problem: { onPort: true, text }, remoteSetup: undefined });
       return;
     }
@@ -187,7 +188,7 @@ export class HostSetupRun {
     const target = HostLine.read(known?.reach ?? '');
     if (!(target instanceof SshTarget)) return HostLine.DEFAULT_PORT;
     const { port } = target.addresses.find((each) => each.host === known?.address) ?? target.addresses[0] ?? { port: HostLine.DEFAULT_PORT };
-    return kind === 'ssh-host' && port < SshHostCommand.LOWEST_PORT ? HostLine.DEFAULT_PORT : port;
+    return port < HostKinds.of(kind).lowestPort ? HostLine.DEFAULT_PORT : port;
   }
 
   // Whether it's a container on the local machine, where the app needs no port, as it reaches
