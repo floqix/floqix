@@ -30,10 +30,11 @@ async function setAtLogin(host: TestHost, variables: string) {
   await host.user(`echo 'export ${variables}' >>~/.profile && systemctl --user restart floqix`);
 }
 
-// Sends message in chat, and waits until Claude has replied to it.
+// Sends message in chat, and waits until Claude has replied to it and the turn has ended.
 async function ask(chat: Chat, message: string) {
   await chat.send(message);
   await chat.replied(ModelReplies.to(message));
+  await chat.turnEnded();
 }
 
 describe('the model and effort level that the pickers show', { concurrency: 4 }, () => {
