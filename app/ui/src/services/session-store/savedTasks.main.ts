@@ -4,11 +4,11 @@
 // delete (see ListTasksTool, GetTaskTool, SetTaskStatusTool, CreateTaskTool, UpdateTaskTool and
 // DeleteTasksTool in app-mcp-server/). They're read from the saved sessions each time, as you
 // may change a task, or delete it, while Claude works.
-import type { SessionStore } from '../services/session-store/sessionStore.main.ts';
-import type { ClaudeTaskDraft, SavedTabs, Task, TaskAuthor } from './bridge.ts';
-import type { ClaudeTaskFields } from './interfaces/ClaudeTaskFields.ts';
-import type { TaskContents } from './interfaces/TaskContents.ts';
-import { TaskFields } from './taskFields.ts';
+import type { SessionStore } from './sessionStore.main.ts';
+import type { ClaudeTaskDraft, SavedTabs, Task, TaskAuthor } from '../../lib/bridge.ts';
+import type { ClaudeTaskFields } from '../../lib/interfaces/ClaudeTaskFields.ts';
+import type { TaskContents } from '../../lib/interfaces/TaskContents.ts';
+import { TaskFields } from '../../lib/taskFields.ts';
 
 // What changes of a task: each of its fields that does, as it is from then on, with
 // projectId there but undefined for a task moved to no project; and what Claude may change

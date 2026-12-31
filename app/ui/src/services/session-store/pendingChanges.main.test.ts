@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SavedTabs, Task } from '../../lib/bridge.ts';
-import { MockSavedTabs } from '../../lib/mockSavedTabs.main.ts';
+import { MockSavedTabs } from './mockSavedTabs.main.ts';
 import { PendingChanges } from './pendingChanges.main.ts';
 
 // The sessions as the page saves them with the only task at status, that task's status in

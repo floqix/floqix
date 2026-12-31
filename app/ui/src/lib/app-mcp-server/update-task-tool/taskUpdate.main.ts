@@ -2,7 +2,7 @@
 // Electron: what Claude asks UpdateTaskTool to change of a task, as it gave it, checked, and
 // what that changes of the task as it is.
 import type { Task } from '../../bridge.ts';
-import type { ClaudeTaskChanges } from '../../savedTasks.main.ts';
+import type { ClaudeTaskChanges } from '../../../services/session-store/savedTasks.main.ts';
 import { TaskPriorities } from '../../task-priority/taskPriorities.ts';
 import type { ProjectFinder } from '../projectFinder.main.ts';
 import { SetTaskStatusTool } from '../setTaskStatusTool.main.ts';

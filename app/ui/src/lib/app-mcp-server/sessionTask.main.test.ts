@@ -1,7 +1,7 @@
 // Tests for the task a session works on (sessionTask.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MockSavedTabs } from '../mockSavedTabs.main.ts';
+import { MockSavedTabs } from '../../services/session-store/mockSavedTabs.main.ts';
 import { SessionTask } from './sessionTask.main.ts';
 
 test('a session started on a task works on that task', () => {

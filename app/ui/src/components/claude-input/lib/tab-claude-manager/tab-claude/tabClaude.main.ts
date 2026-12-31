@@ -130,8 +130,6 @@ import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfa
 import type { HostClient } from '../../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { HostSignIns } from '../../../../../lib/host-sign-ins/hostSignIns.main.ts';
 import { HostHealths } from '../../../../../lib/host-healths/hostHealths.main.ts';
-import { SavedProjectAccess } from '../../../../../lib/savedProjectAccess.main.ts';
-import { SavedTasks } from '../../../../../lib/savedTasks.main.ts';
 import { SessionStore } from '../../../../../services/session-store/sessionStore.main.ts';
 import { ClaudeSteps } from './claude-steps/claudeSteps.main.ts';
 import { ClaudeStart } from '../claude-start/claudeStart.main.ts';
@@ -283,8 +281,8 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     this.appServer = new AppMcpServer(this.reportArtifact, {
       tabId,
       sessions: setup.sessions,
-      access: new SavedProjectAccess(SessionStore.savedTabs, SessionStore.allowAccess),
-      tasks: new SavedTasks(SessionStore.savedTabs, SessionStore.changeTask, SessionStore.addTask, SessionStore.deleteTasks),
+      access: SessionStore.savedProjectAccess(),
+      tasks: SessionStore.savedTasks(),
       onHost: this.onHost(),
     });
     this.cli =

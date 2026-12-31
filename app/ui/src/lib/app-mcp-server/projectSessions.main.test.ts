@@ -2,7 +2,7 @@
 // (projectSessions.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MockSavedTabs } from '../mockSavedTabs.main.ts';
+import { MockSavedTabs } from '../../services/session-store/mockSavedTabs.main.ts';
 import { ProjectSessions } from './projectSessions.main.ts';
 
 test('the sessions in no project come first, then the projects on the local machine, then those on each host', () => {

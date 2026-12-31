@@ -4,8 +4,8 @@
 // reads another (see ReadSessionTool in app-mcp-server/), and adds to it once you allow what
 // Claude asks for (see RequestAccessTool, beside it). It's read from the saved sessions each
 // time, as you may revoke it while Claude works.
-import type { SessionStore } from '../services/session-store/sessionStore.main.ts';
-import type { ProjectAccess } from './bridge.ts';
+import type { SessionStore } from './sessionStore.main.ts';
+import type { ProjectAccess } from '../../lib/bridge.ts';
 
 export class SavedProjectAccess {
   // How the saved sessions are read, and how what you've allowed is saved with them (see

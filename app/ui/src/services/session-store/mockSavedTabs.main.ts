@@ -2,11 +2,11 @@
 // sessions the app has saved, which only SessionStore can read, as it needs Electron: two
 // sessions, kept in memory, the first on no task (ON_NO_TASK) and the second on T-12
 // (ON_TASK), which is the only task until a test adds others.
-import { AllSessions } from './allSessions.main.ts';
-import type { Host, Project, ProjectAccess, SavedTab, SavedTabs, SavedTask, Task, TaskContents } from './bridge.ts';
-import type { NamedProject } from './interfaces/NamedProject.ts';
-import type { NamedTask } from './interfaces/NamedTask.ts';
-import type { ConversationNow } from './interfaces/ConversationNow.main.ts';
+import { AllSessions } from '../../lib/allSessions.main.ts';
+import type { Host, Project, ProjectAccess, SavedTab, SavedTabs, SavedTask, Task, TaskContents } from '../../lib/bridge.ts';
+import type { NamedProject } from '../../lib/interfaces/NamedProject.ts';
+import type { NamedTask } from '../../lib/interfaces/NamedTask.ts';
+import type { ConversationNow } from '../../lib/interfaces/ConversationNow.main.ts';
 import { SavedProjectAccess } from './savedProjectAccess.main.ts';
 import { SavedTasks } from './savedTasks.main.ts';
 

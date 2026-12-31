@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AllSessions } from './allSessions.main.ts';
-import { MockSavedTabs } from './mockSavedTabs.main.ts';
+import { MockSavedTabs } from '../services/session-store/mockSavedTabs.main.ts';
 import { SessionStates } from './session-state/sessionStates.ts';
 
 test('each session says what Claude is doing in it now, which the app saves nowhere', () => {

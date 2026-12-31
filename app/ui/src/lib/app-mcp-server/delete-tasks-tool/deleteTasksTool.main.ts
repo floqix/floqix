@@ -4,7 +4,7 @@
 // You're asked each time (see asks in AppMcpTool), once for all the tasks of a call, as the
 // Tasks page asks you once for all the rows you've selected.
 import type { Task } from '../../bridge.ts';
-import type { SavedTasks } from '../../savedTasks.main.ts';
+import type { SavedTasks } from '../../../services/session-store/savedTasks.main.ts';
 import { TaskFields } from '../../taskFields.ts';
 import type { AppMcpTool } from '../interfaces/AppMcpTool.main.ts';
 import type { AskedPermission } from '../interfaces/AskedPermission.main.ts';

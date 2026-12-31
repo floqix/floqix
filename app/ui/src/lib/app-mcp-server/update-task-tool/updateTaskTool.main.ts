@@ -8,7 +8,7 @@
 // SetTaskStatusTool.
 import type { AllSessions } from '../../allSessions.main.ts';
 import type { Task } from '../../bridge.ts';
-import type { ClaudeTaskChanges, SavedTasks } from '../../savedTasks.main.ts';
+import type { ClaudeTaskChanges, SavedTasks } from '../../../services/session-store/savedTasks.main.ts';
 import type { SessionTask } from '../sessionTask.main.ts';
 import { TaskFields } from '../../taskFields.ts';
 import { TaskPriorities } from '../../task-priority/taskPriorities.ts';

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Task } from '../bridge.ts';
-import { MockSavedTabs } from '../mockSavedTabs.main.ts';
+import { MockSavedTabs } from '../../services/session-store/mockSavedTabs.main.ts';
 import { SessionTask } from './sessionTask.main.ts';
 import { SetTaskStatusTool } from './setTaskStatusTool.main.ts';
 

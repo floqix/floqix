@@ -1,7 +1,7 @@
 // Tests for finding the project Claude names (projectFinder.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MockSavedTabs } from '../mockSavedTabs.main.ts';
+import { MockSavedTabs } from '../../services/session-store/mockSavedTabs.main.ts';
 import { ProjectFinder } from './projectFinder.main.ts';
 import { ProjectSessions } from './projectSessions.main.ts';
 

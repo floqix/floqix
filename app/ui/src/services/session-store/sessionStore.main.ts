@@ -8,10 +8,11 @@ import { app } from 'electron';
 import type { Chat, ProjectAccess, SavedChat, SavedChats, SavedTabs, Task, TaskContents } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { JsonFile } from '../../lib/jsonFile.main.ts';
-import { SavedTasks } from '../../lib/savedTasks.main.ts';
 import { NoPickNulls } from './noPickNulls.main.ts';
 import { NoProjectNulls } from './noProjectNulls.main.ts';
 import { PendingChanges } from './pendingChanges.main.ts';
+import { SavedProjectAccess } from './savedProjectAccess.main.ts';
+import { SavedTasks } from './savedTasks.main.ts';
 
 export class SessionStore {
   // What else in the main process needs to know once a tab's conversation is saved or
@@ -92,32 +93,16 @@ export class SessionStore {
     return saved;
   }
 
-  // Changes the task whose ID is taskId, as Claude does (changes; see SetTaskStatusTool in
-  // app-mcp-server/), for the page to show.
-  static changeTask(taskId: number, changes: Partial<TaskContents>) {
-    const number = SessionStore.change((saved) => SavedTasks.withChanged(saved, taskId, changes));
-    Bridge.sendToAll('sessions:task-changed', taskId, changes, number);
+  // Every task, as Claude's tools read them and change them (see AppMcpServer), for the page to
+  // show.
+  static savedTasks() {
+    return new SavedTasks(SessionStore.savedTabs, SessionStore.changeTask, SessionStore.addTask, SessionStore.deleteTasks);
   }
 
-  // Adds task, which Claude has just created (see CreateTaskTool there), after the others, for
-  // the page to show.
-  static addTask(task: Task) {
-    const number = SessionStore.change((saved) => SavedTasks.withNew(saved, task));
-    Bridge.sendToAll('sessions:task-created', task, number);
-  }
-
-  // Deletes the tasks whose IDs are taskIds, as you've just allowed Claude to in a chat (see
-  // DeleteTasksTool there), for the page to show without them.
-  static deleteTasks(taskIds: number[]) {
-    const number = SessionStore.change((saved) => SavedTasks.without(saved, taskIds));
-    Bridge.sendToAll('sessions:tasks-deleted', taskIds, number);
-  }
-
-  // Lets the sessions in one project read those in another (access), as you've just allowed in
-  // a chat (see RequestAccessTool in app-mcp-server/), for the page to list in Settings.
-  static allowAccess(access: ProjectAccess) {
-    const number = SessionStore.change((saved) => ({ ...saved, projectAccess: [...(saved.projectAccess ?? []), access] }));
-    Bridge.sendToAll('sessions:access-allowed', access, number);
+  // Which projects' sessions may read those in another, as Claude's tools go by it, and add to
+  // it once you allow more.
+  static savedProjectAccess() {
+    return new SavedProjectAccess(SessionStore.savedTabs, SessionStore.allowAccess);
   }
 
   // Calls listener with the tab's ID and its conversation each time a tab's
@@ -143,6 +128,34 @@ export class SessionStore {
   // with undefined when none are saved yet.
   static onLoad(listener: (saved?: SavedTabs) => void) {
     SessionStore.loadListeners.push(listener);
+  }
+
+  // Changes the task whose ID is taskId, as Claude does (changes; see SetTaskStatusTool in
+  // app-mcp-server/), for the page to show.
+  private static changeTask(taskId: number, changes: Partial<TaskContents>) {
+    const number = SessionStore.change((saved) => SavedTasks.withChanged(saved, taskId, changes));
+    Bridge.sendToAll('sessions:task-changed', taskId, changes, number);
+  }
+
+  // Adds task, which Claude has just created (see CreateTaskTool there), after the others, for
+  // the page to show.
+  private static addTask(task: Task) {
+    const number = SessionStore.change((saved) => SavedTasks.withNew(saved, task));
+    Bridge.sendToAll('sessions:task-created', task, number);
+  }
+
+  // Deletes the tasks whose IDs are taskIds, as you've just allowed Claude to in a chat (see
+  // DeleteTasksTool there), for the page to show without them.
+  private static deleteTasks(taskIds: number[]) {
+    const number = SessionStore.change((saved) => SavedTasks.without(saved, taskIds));
+    Bridge.sendToAll('sessions:tasks-deleted', taskIds, number);
+  }
+
+  // Lets the sessions in one project read those in another (access), as you've just allowed in
+  // a chat (see RequestAccessTool in app-mcp-server/), for the page to list in Settings.
+  private static allowAccess(access: ProjectAccess) {
+    const number = SessionStore.change((saved) => ({ ...saved, projectAccess: [...(saved.projectAccess ?? []), access] }));
+    Bridge.sendToAll('sessions:access-allowed', access, number);
   }
 
   // Makes a change of Claude's tools in the saved sessions (make), and gives its number, for

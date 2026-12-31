@@ -10,7 +10,7 @@ import type { Artifact } from '../bridge.ts';
 import type { ClaudeClient } from '../claude-client/claudeClient.main.ts';
 import type { JsonRpcMessage } from '../claude-client/interfaces/JsonRpcMessage.main.ts';
 import { TestClaudeProcess } from '../claude-client/testClaudeProcess.main.ts';
-import { MockSavedTabs } from '../mockSavedTabs.main.ts';
+import { MockSavedTabs } from '../../services/session-store/mockSavedTabs.main.ts';
 import { AppMcpServer } from './appMcpServer.main.ts';
 
 // How long claude has to connect to the server and say so, as it reads its settings

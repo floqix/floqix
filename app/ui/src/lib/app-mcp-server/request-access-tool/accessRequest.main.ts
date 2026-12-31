@@ -4,7 +4,7 @@
 // with, whatever they're called by the time you answer.
 import type { ProjectAccess } from '../../bridge.ts';
 import type { ProjectAccessWords } from '../../projectAccessWords.ts';
-import type { SavedProjectAccess } from '../../savedProjectAccess.main.ts';
+import type { SavedProjectAccess } from '../../../services/session-store/savedProjectAccess.main.ts';
 import type { ToolPermission } from '../interfaces/ToolPermission.main.ts';
 
 export class AccessRequest implements ToolPermission {

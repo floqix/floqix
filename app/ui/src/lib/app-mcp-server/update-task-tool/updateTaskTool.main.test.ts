@@ -2,7 +2,7 @@
 // works on (updateTaskTool.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MockSavedTabs } from '../../mockSavedTabs.main.ts';
+import { MockSavedTabs } from '../../../services/session-store/mockSavedTabs.main.ts';
 import { SessionTask } from '../sessionTask.main.ts';
 import { UpdateTaskTool } from './updateTaskTool.main.ts';
 

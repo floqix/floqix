@@ -2,7 +2,7 @@
 // list it reads (sessionList.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MockSavedTabs } from '../../mockSavedTabs.main.ts';
+import { MockSavedTabs } from '../../../services/session-store/mockSavedTabs.main.ts';
 import { ListSessionsTool } from './listSessionsTool.main.ts';
 
 const MINUTE = 60_000;

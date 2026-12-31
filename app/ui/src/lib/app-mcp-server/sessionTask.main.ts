@@ -2,7 +2,7 @@
 // Electron: the task a session works on, for a session started on one (see taskId in
 // Tab), which the app's own MCP server lets the session's Claude read, and set the status
 // of, without naming it (see TaskFinder).
-import type { SavedTasks } from '../savedTasks.main.ts';
+import type { SavedTasks } from '../../services/session-store/savedTasks.main.ts';
 
 export class SessionTask {
   // What Claude is told once its session no longer works on a task (see now).

@@ -2,7 +2,7 @@
 // (listTasksTool.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MockSavedTabs } from '../mockSavedTabs.main.ts';
+import { MockSavedTabs } from '../../services/session-store/mockSavedTabs.main.ts';
 import { ListTasksTool } from './listTasksTool.main.ts';
 
 test('Claude gets every task, in the order you keep them, by the names the Tasks page shows', () => {

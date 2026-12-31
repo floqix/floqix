@@ -8,7 +8,7 @@ import { Wait } from '../../../../../../../host/src/test-helpers/wait.ts';
 import { AppMcpServer } from '../../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import type { PermissionResult } from '../../../../../lib/claude-client/interfaces/PermissionResult.main.ts';
 import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
-import { MockSavedTabs } from '../../../../../lib/mockSavedTabs.main.ts';
+import { MockSavedTabs } from '../../../../../services/session-store/mockSavedTabs.main.ts';
 import { SampleAsks } from './sampleAsks.main.ts';
 import { SessionPermissions } from './sessionPermissions.main.ts';
 
