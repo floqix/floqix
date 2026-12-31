@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { Testing } from '../../../../../host/src/testing.ts';
-import type { Skill } from '../../../lib/bridge.ts';
-import { TestSessionCustomizations } from './floqix-folders/session-customizations/testSessionCustomizations.main.ts';
+import { Testing } from '../../../../../../host/src/testing.ts';
+import type { Skill } from '../../../../lib/bridge.ts';
+import { TestSessionCustomizations } from '../floqix-folders/session-customizations/testSessionCustomizations.main.ts';
 import { SkillsInSession } from './skillsInSession.main.ts';
 
 function skill(folder: string): Skill {

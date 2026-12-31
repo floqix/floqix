@@ -1,8 +1,8 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the skills in your list as the + menu lists them for a chat's session (see SkillList),
 // each with whether Claude has it there anyway (see SessionSkill).
-import type { SessionSkill, Skill } from '../../../lib/bridge.ts';
-import { SkillFolders } from '../../../lib/skill-folders/skillFolders.main.ts';
+import type { SessionSkill, Skill } from '../../../../lib/bridge.ts';
+import { SkillFolders } from '../../../../lib/skill-folders/skillFolders.main.ts';
 import type { SkillsInSessionOptions } from './SkillsInSessionOptions.main.ts';
 
 export class SkillsInSession {
