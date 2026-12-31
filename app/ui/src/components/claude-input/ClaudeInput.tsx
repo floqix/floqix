@@ -342,7 +342,7 @@ export function ClaudeInput({
   // keeps too, and whether it covers the chat, as it does while it's open in a row too narrow
   // for both.
   const rowRef = useRef<HTMLDivElement>(null);
-  const sidePanel = KeptSidePanel.useKeptSidePanel(tabId, SidePanelRoom.useTooNarrow(rowRef));
+  const sidePanel = KeptSidePanel.useKeptSidePanel(tabId, SidePanelRoom.useTooNarrow(rowRef, active));
   const sidePanelCovers = sidePanel.now.covers();
   // What you're dictating into the text box, which the chat keeps for its Escape (see
   // handleKeyDown).
