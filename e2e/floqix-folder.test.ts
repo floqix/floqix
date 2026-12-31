@@ -121,7 +121,7 @@ test("a folder that came with someone else's copies gets yours in their place as
   listSkills(folders, ['compost']);
   const copies = new ProjectCopies(folders, 'garden');
   copies.change('skills/compost/SKILL.md', skillFile('someone else'));
-  const record = { apps: ['someone-elses'], copies: { 'skills/compost': { hash: 'from-elsewhere', writtenAt: '2026-01-01T00:00:00.000Z' } } };
+  const record = { 'skills/compost': { hash: 'from-elsewhere', writtenAt: '2026-01-01T00:00:00.000Z', apps: ['someone-elses'] } };
   copies.change('copies.json', JSON.stringify(record));
   const app = await folders.startApp();
 

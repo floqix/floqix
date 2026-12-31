@@ -199,34 +199,40 @@ test("copies that another app wrote, as in a project from someone else's machine
   assert.deepEqual(contents, { skills: [], plugins: [], mcpServers: [] });
 });
 
-test('two apps can use one folder, each going by what either writes from then on', async () => {
+test('a copy that two apps have is as either of them wrote it last, for both', async () => {
   // Given
   const project = Testing.tempFolder();
-  await folderOf(project, ANOTHER_APP).prepare();
+  const [theirs, yours] = ['Theirs', 'Yours'].map((text) => ({ skills: [{ name: 'deploy', files: [file('SKILL.md', text)] }], plugins: [], mcpServers: [] }));
+  await folderOf(project, ANOTHER_APP).write(theirs);
+  await folderOf(project).write(yours);
+
+  // When
+  const found = await Promise.all([APP, ANOTHER_APP].map((app) => folderOf(project, app).copies(['skills/deploy'])));
+
+  // Then
+  const hash = FloqixFolder.hashesOf(yours).get('skills/deploy');
+  assert.deepEqual(found.map(({ copies = [] }) => copies.map((copy) => ({ hash: copy.hash, edited: copy.edited }))), [[{ hash, edited: false }], [{ hash, edited: false }]]);
+});
+
+test("an app that comes to another's folder, and writes copies of its own there, leaves that one its own", async () => {
+  // Given
+  const project = Testing.tempFolder();
+  const theirs = folderOf(project, ANOTHER_APP);
+  await theirs.write({ skills: [], plugins: [{ name: 'lint@acme', files: [file('hooks/lint.js')] }], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
+  await folderOf(project).prepare();
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md')] });
 
   // When
-  const contents = await folderOf(project, ANOTHER_APP).prepare();
+  const contents = await theirs.prepare();
 
   // Then
-  assert.deepEqual(contents.skills, ['deploy']);
+  assert.deepEqual(contents, { skills: [], plugins: ['lint@acme'], mcpServers: ['notes'] });
 });
 
-test("another app's copies stay where they are, as a claude of its own may run with one", async () => {
+test("a record that doesn't read as one, or doesn't say which apps have the copy, counts for no app", async () => {
   // Given
-  const project = Testing.tempFolder();
-  await folderOf(project, ANOTHER_APP).write({ skills: [], plugins: [{ name: 'lint@acme', files: [file('hooks/lint.js', 'lint();')] }], mcpServers: [] });
-
-  // When
-  await folderOf(project).prepare();
-
-  // Then
-  assert.equal(read(project, 'plugins', 'lint@acme', 'hooks', 'lint.js'), 'lint();');
-});
-
-test("a record that doesn't read as one, or is from before it said whose it is, counts for no app", async () => {
-  // Given
-  const records = ['{ "apps": ', '[]', 'null', JSON.stringify({ 'skills/deploy': { hash: 'abc', writtenAt: '2026-12-01T09:41:00.000Z' } })];
+  const written = { hash: 'abc', writtenAt: '2026-12-01T09:41:00.000Z' };
+  const records = ['{ "skills/deploy": ', '[]', 'null', ...[written, { ...written, apps: APP }, { ...written, apps: [] }].map((record) => JSON.stringify({ 'skills/deploy': record }))];
   const projects = records.map((text) => {
     const project = withUnrecorded();
     fs.writeFileSync(path.join(project, '.floqix', 'copies.json'), text);
@@ -609,7 +615,41 @@ test('a copy that is removed leaves no record of when it was written', async () 
   await folder.remove(['skills/deploy', 'plugins/lint@acme', 'mcpServers/notes']);
 
   // Then
-  assert.deepEqual(Object.keys(JSON.parse(read(project, 'copies.json')).copies).sort(), ['mcpServers/github', 'plugins/critic@acme', 'skills/review']);
+  assert.deepEqual(Object.keys(JSON.parse(read(project, 'copies.json'))).sort(), ['mcpServers/github', 'plugins/critic@acme', 'skills/review']);
+});
+
+test("a copy that is removed stays for another app that has it, and for that one's claude", async () => {
+  // Given
+  const { project, folder } = await filled();
+  const theirs = folderOf(project, ANOTHER_APP);
+  const files = [file('SKILL.md')];
+  await theirs.write({ skills: [{ name: 'deploy', files }], plugins: [{ name: 'lint@acme', files }], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
+  const args = theirs.argsToLoad(PROJECT_ID, { skills: ['deploy'], plugins: [], mcpServers: [] }, path.join(Testing.tempFolder(), 'chat.mcp'), NOTHING_SET_UP);
+
+  // When
+  await folder.remove(['skills/deploy', 'plugins/lint@acme', 'mcpServers/notes']);
+
+  // Then
+  const left = { yours: await folder.prepare(), theirs: await theirs.prepare(), found: skillsFound(args) };
+  const expected = {
+    yours: { skills: ['review'], plugins: ['critic@acme'], mcpServers: ['github'] },
+    theirs: { skills: ['deploy'], plugins: ['lint@acme'], mcpServers: ['notes'] },
+    found: ['deploy'],
+  };
+  assert.deepEqual(left, expected);
+});
+
+test('a copy that two apps have is deleted, with its record, once both have removed it', async () => {
+  // Given
+  const project = Testing.tempFolder();
+  const apps = [folderOf(project), folderOf(project, ANOTHER_APP)];
+  for (const folder of apps) await folder.write({ skills: [{ name: 'deploy', files: [file('SKILL.md')] }], plugins: [], mcpServers: [] });
+
+  // When
+  for (const folder of apps) await folder.remove(['skills/deploy']);
+
+  // Then
+  assert.deepEqual({ skills: fs.readdirSync(path.join(project, '.floqix', 'skills')), records: JSON.parse(read(project, 'copies.json')) }, { skills: [], records: {} });
 });
 
 test('a copy that another program has open stays, with its record, and the others that are removed go', async (t) => {
@@ -624,7 +664,7 @@ test('a copy that another program has open stays, with its record, and the other
   // When
   const problem = await folder.remove(['skills/deploy', 'skills/review', 'plugins/lint@acme', 'mcpServers/notes']).catch(String);
   const left = await folder.prepare();
-  const recorded = Object.keys(JSON.parse(read(project, 'copies.json')).copies).sort();
+  const recorded = Object.keys(JSON.parse(read(project, 'copies.json'))).sort();
 
   // Then
   const expected = {

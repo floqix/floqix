@@ -97,8 +97,8 @@ export interface Requests {
   // is deleted (see Worktrees.remove). Answers once git is done.
   removeWorktree: { params: { folder: string }; result: Empty };
   // Makes the .floqix folder of the project in folder, an absolute path, unless it's there
-  // already, and answers with what it has copies of (see FloqixFolder), going by those written for
-  // the app that asks, whose ID is app, here and in the three below (see CopyRecords). A server from
+  // already, and answers with what it has copies of (see FloqixFolder), going by those that the app
+  // that asks has there, whose ID is app, here and in the three below (see CopyRecords). A server from
   // before that rejects it as a method it doesn't have, so Protocol.VERSION didn't change for it, and
   // the app then leaves the project without one.
   floqixFolder: { params: { folder: string; app: string }; result: FloqixFolderContents };
@@ -107,10 +107,10 @@ export interface Requests {
   // written. A server that has floqixFolder has this too.
   copyToFloqixFolder: { params: { folder: string; app: string; skills: FolderCopy[]; plugins: FolderCopy[]; mcpServers: McpServerCopy[] }; result: Empty };
   // Deletes the copies in that folder whose IDs are in ids, as they've been turned off in the
-  // project, but for a plugin that a claude which still runs was started with (see
-  // FloqixFolder.remove), which the app asks for again later. A server from before that rejects it
-  // as a method it doesn't have, so Protocol.VERSION didn't change for it, and the copies then
-  // stay, though no claude loads them.
+  // project, but for one that another app has there too, and for a plugin that a claude which still
+  // runs was started with (see FloqixFolder.remove), which the app asks for again later. A server from
+  // before that rejects it as a method it doesn't have, so Protocol.VERSION didn't change for it, and
+  // the copies then stay, though no claude loads them.
   removeFromFloqixFolder: { params: { folder: string; app: string; ids: string[] }; result: Empty };
   // How each copy in that folder whose ID is in ids is now, for the app to tell which are the same
   // as yours, or that the project's own folder isn't there (see FloqixFolder.copies). It only

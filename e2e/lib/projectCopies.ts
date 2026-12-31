@@ -46,7 +46,7 @@ export class ProjectCopies {
   // The IDs of the copies that the record among files (see files) has, or none while there's no record.
   static idsIn(files: FilesByPath) {
     const record = files[ProjectCopies.RECORD];
-    return record === undefined ? [] : Object.keys(JSON.parse(record).copies);
+    return record === undefined ? [] : Object.keys(JSON.parse(record));
   }
 
   // What each file in the .floqix folder holds now, by its path there, but for those that a link to a
@@ -73,7 +73,7 @@ export class ProjectCopies {
   // Date.now() time by the app's clock.
   setSyncedAt(id: string, at: number) {
     const record = JSON.parse(this.files()[ProjectCopies.RECORD]);
-    record.copies[id].writtenAt = new Date(at).toISOString();
+    record[id].writtenAt = new Date(at).toISOString();
     this.change(ProjectCopies.RECORD, JSON.stringify(record));
   }
 }

@@ -1,19 +1,20 @@
-// What Floqix last wrote in a project's .floqix folder (see FloqixFolder), which the folder keeps
-// in its copies.json (see CopiesJson): the hash of each copy as it was written, and when, by the
-// copy's ID (see FoundCopy). So the app can say when a copy was last synced, and when it's no longer
-// the same as yours, whether that's because it was changed in the project.
+// What Floqix last wrote in a project's .floqix folder (see FloqixFolder), which the folder keeps in
+// its copies.json: a record of each copy there, by the copy's ID (see FoundCopy):
 //
-// The file says which apps the folder is of too, by their IDs (see InstanceId in the app), and the
-// records count for those alone. What else is in the folder, Floqix didn't write for the app: a
-// project from someone else's machine can bring their folder along, with their copies and a record of
-// them, which Claude would take for yours. So an app that comes to a folder that isn't of it starts the
-// records anew (takeOver), and then copies everything there itself. A folder can be of several apps,
-// as of yours on two machines that share an SSH host, or the two would take it from each other each
-// time.
+//   { "skills/deploy": { "hash": "5d41…", "writtenAt": "2026-…", "apps": ["9b2f…"] } }
+//
+// It has the copy's hash as it was written, and when, so that the app can say when the copy was last
+// synced, and when it's no longer the same as yours, whether that's because it was changed in the
+// project.
+//
+// It also names the apps that have the copy there, by their IDs (see InstanceId in the app), and counts
+// for those alone. What else is in the folder, Floqix didn't write for the app: a project from someone
+// else's machine can bring their folder along, with their copies and the records of them, which Claude
+// would take for yours. Several apps can have one copy, as yours on two machines that share an SSH host
+// do. Each then goes by what any of them wrote there last, and the copy stays until none has it.
 import { readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { CopiesJson } from './copiesJson.ts';
 import type { CopyRecord } from './CopyRecord.ts';
 import { Replacement } from './replacement.ts';
 
@@ -33,50 +34,81 @@ export class CopyRecords {
     this.app = app;
   }
 
-  // Each copy's record, by the copy's ID, or none while the folder isn't of the app.
+  // The record of each copy that the app has there, by the copy's ID.
   async read() {
-    return this.recordsIn(await this.kept());
+    return this.ofApp(await this.all());
   }
 
   // The same, without waiting, as for a claude that's about to start.
   readNow() {
     try {
-      return this.recordsIn(CopiesJson.parse(readFileSync(this.file, 'utf8')));
+      return this.ofApp(CopyRecords.parse(readFileSync(this.file, 'utf8')));
     } catch {
       return new Map<string, CopyRecord>();
     }
   }
 
-  // Has the folder be of the app, and of those it was of already. One that wasn't of the app loses
-  // every record, though not the copies, as a claude of another app's may still run with one.
-  async takeOver() {
-    const { apps } = await this.kept();
-    if (!apps.includes(this.app)) await this.write(new CopiesJson([...apps, this.app]));
+  // Whether another app has the copy with the ID id there.
+  async isAnothers(id: string) {
+    return this.others((await this.all()).get(id)).length > 0;
   }
 
-  // Records that the copies in hashes, each one's hash by its ID, have just been written.
+  // Records that the copies in hashes, each one's hash by its ID, have just been written for the app.
+  // The others that had one there still have it.
   async add(hashes: Map<string, string>) {
-    const kept = await this.kept();
+    const records = await this.all();
     const writtenAt = new Date().toISOString();
-    for (const [id, hash] of hashes) kept.records.set(id, { hash, writtenAt });
-    await this.write(kept);
+    for (const [id, hash] of hashes) records.set(id, { hash, writtenAt, apps: [...this.others(records.get(id)), this.app] });
+    await this.write(records);
   }
 
-  // Forgets the copy with the ID id, which has just been deleted.
+  // Records that the app no longer has the copy with the ID id there. Once no app has it, its record
+  // goes.
   async remove(id: string) {
-    const kept = await this.kept();
-    if (kept.records.delete(id)) await this.write(kept);
+    const records = await this.all();
+    const record = records.get(id);
+    if (!record) return;
+    const apps = this.others(record);
+    if (apps.length > 0) records.set(id, { ...record, apps });
+    else records.delete(id);
+    await this.write(records);
   }
 
-  private recordsIn({ apps, records }: CopiesJson) {
-    return apps.includes(this.app) ? records : new Map<string, CopyRecord>();
+  // Those of records that name the app.
+  private ofApp(records: Map<string, CopyRecord>) {
+    return new Map([...records].filter(([, { apps }]) => apps.includes(this.app)));
   }
 
-  private async kept() {
-    return CopiesJson.parse(await fs.readFile(this.file, 'utf8').catch(() => ''));
+  // The other apps that record names, or none without a record.
+  private others(record?: CopyRecord) {
+    return record?.apps.filter((app) => app !== this.app) ?? [];
   }
 
-  private async write(json: CopiesJson) {
-    await Replacement.at(this.file, (to) => fs.writeFile(to, json.text(), { mode: CopyRecords.MODE }));
+  // The record of each copy there, whichever apps have it, by the copy's ID.
+  private async all() {
+    return CopyRecords.parse(await fs.readFile(this.file, 'utf8').catch(() => ''));
+  }
+
+  private async write(records: Map<string, CopyRecord>) {
+    const text = JSON.stringify(Object.fromEntries(records), null, 2);
+    await Replacement.at(this.file, (to) => fs.writeFile(to, `${text}\n`, { mode: CopyRecords.MODE }));
+  }
+
+  // The records that text, what the file says, has, leaving out what doesn't read as one, which is all
+  // of it for no text, as where there's no such file.
+  private static parse(text: string) {
+    try {
+      const records: [string, unknown][] = Object.entries(JSON.parse(text));
+      return new Map(records.filter((entry): entry is [string, CopyRecord] => CopyRecords.isRecord(entry[1])));
+    } catch {
+      return new Map<string, CopyRecord>();
+    }
+  }
+
+  private static isRecord(value: unknown): value is CopyRecord {
+    if (typeof value !== 'object' || value === null || !('hash' in value) || !('writtenAt' in value) || !('apps' in value)) return false;
+    const { hash, writtenAt, apps } = value;
+    const isWritten = typeof hash === 'string' && typeof writtenAt === 'string' && !Number.isNaN(Date.parse(writtenAt));
+    return isWritten && Array.isArray(apps) && apps.every((app) => typeof app === 'string');
   }
 }

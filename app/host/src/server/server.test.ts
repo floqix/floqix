@@ -858,7 +858,7 @@ test('makes a project’s .floqix folder, and lists what it has copies of', asyn
   const response = await app.request('floqixFolder', { folder, app: APP });
 
   // Then
-  const expected = { response: { id: response.id, result: { skills: [], plugins: [], mcpServers: [] } }, made: ['.gitignore', 'CLAUDE.md', 'copies.json'] };
+  const expected = { response: { id: response.id, result: { skills: [], plugins: [], mcpServers: [] } }, made: ['.gitignore', 'CLAUDE.md'] };
   assert.deepEqual({ response, made: fs.readdirSync(path.join(folder, '.floqix')).sort() }, expected);
 });
 

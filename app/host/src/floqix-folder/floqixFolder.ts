@@ -6,7 +6,8 @@
 //
 // The skills are in skills/, a folder each, the plugins in plugins/, a folder each too, and the MCP
 // servers in .mcp.json. Beside them, copies.json says what Floqix last wrote as each copy, when, and
-// for which apps (see CopyRecords): what else the folder has is no copy, and counts for nothing here.
+// which apps have it there (see CopyRecords): what else the folder has is no copy of the app's, and
+// counts for nothing here.
 // CLAUDE.md says not to change any of it, and .gitignore keeps it all out of the project's repository.
 // A claude that starts in the project loads the copies that the app names (see argsToLoad), the skills
 // through links to them (see SkillLinks).
@@ -118,10 +119,11 @@ It holds copies of your skills, plugins and MCP servers.
   }
 
   // Deletes the copies whose IDs are in ids, with their records, as they've been turned off in the
-  // project, and makes nothing where there are none. It leaves the plugins that pluginsInUse names
-  // once it's this one's turn, as a claude that has loaded one still runs what's in it, such as its
-  // hooks. Where one can't be deleted, as while another program has it open, the others go all the
-  // same, and then it rejects with why.
+  // project, and makes nothing where there are none. One that another app has there too stays, and is
+  // that one's alone from then on. It leaves the plugins that pluginsInUse names once it's this one's
+  // turn, as a claude that has loaded one still runs what's in it, such as its hooks. Where one can't
+  // be deleted, as while another program has it open, the others go all the same, and then it rejects
+  // with why.
   remove(ids: string[], pluginsInUse: () => string[] = () => []) {
     return FolderLocks.withLock(this.project, () => this.removeUnused(ids, pluginsInUse));
   }
@@ -198,14 +200,19 @@ It holds copies of your skills, plugins and MCP servers.
     if (problems.length > 0) throw WriteProblem.of(problems[0]);
   }
 
-  // Deletes the copy with the ID id, if there is one, with the links to it and its record, which stays
-  // for as long as the copy does.
+  // Takes the copy with the ID id from the app: deletes it, unless another app has it there too, and
+  // then records that the app no longer has it, as the record stays for as long as the copy does.
   private async removeCopy(id: string) {
+    if (!(await this.records.isAnothers(id))) await this.deleteCopy(id);
+    await this.records.remove(id);
+  }
+
+  // Deletes the copy with the ID id, if there is one, with the links to it.
+  private async deleteCopy(id: string) {
     await this.mcpServers.remove(id);
     this.links.remove(id);
     await this.skills.remove(id);
     await this.plugins.remove(id);
-    await this.records.remove(id);
   }
 
   // Those of contents that have a record in records.
@@ -222,9 +229,8 @@ It holds copies of your skills, plugins and MCP servers.
     return record ? [{ ...copy, writtenAt: record.writtenAt, edited: copy.hash !== record.hash }] : [];
   }
 
-  // Makes the folder, unless it's there already, for the app too (see CopyRecords.takeOver), and puts
-  // back what its .gitignore and its CLAUDE.md say, should anything have changed them. Refuses a
-  // project whose own folder isn't there.
+  // Makes the folder, unless it's there already, and puts back what its .gitignore and its CLAUDE.md
+  // say, should anything have changed them. Refuses a project whose own folder isn't there.
   private async make() {
     if (!(await this.hasProject())) throw new Refusal(`There's no folder at ${this.project}.`);
     await this.checkOwn();
@@ -232,7 +238,6 @@ It holds copies of your skills, plugins and MCP servers.
       await fs.mkdir(this.root, { recursive: true });
       await this.keepFile('.gitignore', FloqixFolder.IGNORE);
       await this.keepFile('CLAUDE.md', FloqixFolder.NOTE);
-      await this.records.takeOver();
     } catch (error) {
       throw WriteProblem.of(error);
     }
