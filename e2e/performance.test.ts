@@ -11,6 +11,7 @@ import { ProcessEventLostEvent } from '../app/host/src/bus-events/processEventLo
 import { SessionStateChangedEvent } from '../app/host/src/bus-events/sessionStateChangedEvent.ts';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
+import { HeldEvents } from './lib/heldEvents.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 
@@ -52,6 +53,21 @@ const TURN: { state: string; previous?: string; at: string; for: number }[] = [
   { state: 'running', previous: 'requires_action', at: '09:13:21.950', for: 1 },
   { state: 'idle', previous: 'running', at: '09:13:48.007', for: 1 },
 ];
+
+// The sessions of an app with an SSH host, build-box, and a container on another remote host,
+// potting-shed, neither of which it can reach.
+const OFFLINE_HOSTS_SESSIONS = {
+  tabs: [{ id: 1, title: 'Session 1' }],
+  selectedId: 1,
+  nextId: 2,
+  projects: [],
+  nextProjectId: 1,
+  hosts: [
+    { id: 1, name: 'build-box', address: 'build-box', reach: 'floqix@build-box:2222 ssh-ed25519 AAAA', linux: { user: 'me', port: 2222 } },
+    { id: 2, name: 'potting-shed', address: 'potting-shed', reach: 'claude@potting-shed:2222 ssh-ed25519 AAAA' },
+  ],
+  nextHostId: 3,
+};
 
 // Adds that turn's events to the event store of the app in folders, after one of another type.
 function addEvents(folders: AppFolders) {
@@ -138,7 +154,7 @@ test('the Events tab says that there are no events yet, until the event bus has 
   Screenshots.check({ 'performance-no-events': await app.screenshot({ mask: [TABS], crops: [{ component: 'performance-monitor/components/events-section', name: 'empty', of: [EVENT_BUS] }] }) });
 });
 
-test('the Events tab lists every event that the event bus received, the one still on it first', { timeout: TIMEOUT }, async (t) => {
+test('Refresh on the Events tab lists an event that has come in since, the one still on the event bus first', { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = AppFolders.make(t);
   addEvents(folders);
@@ -148,13 +164,33 @@ test('the Events tab lists every event that the event bus received, the one stil
 
   // When
   // It comes in only now, as what's on the bus as the host server first opens the store was left
-  // there by one that was killed, so it counts as removed.
+  // there by one that was killed, so it counts as removed. The tab reads it only on Refresh, which
+  // says what came of that for a few seconds, and then when it was.
   const event = new SessionStateChangedEvent('floqix-e2e-tab2', '5a0c7be1-3d42-4f8e-9b16-d27c40e8f3a5', 'running', undefined);
   folders.eventStore().add(event, { receivedAt: App.NOW - 5_000 });
-  await app.find({ name: 'On the bus' });
+  await app.click({ selector: 'button', name: 'Refresh' });
+  await app.find({ name: '1 new event' });
+  await app.find({ name: 'Updated just now' });
 
   // Then
   Screenshots.check({ 'performance-events': await app.screenshot({ mask: [TABS], crops: [{ component: '', name: 'centre-panel-performance', of: [CENTRE_PANEL] }, { component: 'sidebar', name: 'performance-row-selected', of: [{ selector: 'nav button', name: 'Performance' }] }, { component: 'performance-monitor', name: 'events-tab', of: [MAIN] }, { component: 'performance-monitor/components/events-section', name: 'table', of: [EVENT_BUS] }] }) });
+});
+
+test("the Events tab names the SSH host and the container that it couldn't reach, as events may be missing", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  folders.sessions(OFFLINE_HOSTS_SESSIONS);
+  addEvents(folders);
+  const app = await folders.startApp({ args: new HeldEvents(folders, []).args });
+  // High enough for the whole table, which has each event's dates under its type at this width.
+  await app.resize(800, 720);
+
+  // When
+  await openEvents(app);
+  await app.find({ name: 'Some events may be missing' });
+
+  // Then
+  Screenshots.check({ 'performance-events-hosts-offline': await app.screenshot({ mask: [TABS], crops: [{ component: 'performance-monitor/components/events-section', name: 'hosts-offline', of: [EVENT_BUS] }] }) });
 });
 
 test('a click on an event opens its metadata beside the table, or over it in the narrowest window', { timeout: TIMEOUT }, async (t) => {
