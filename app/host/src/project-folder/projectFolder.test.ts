@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { ProjectFolder } from './projectFolder.ts';
-import { Testing } from './testing.ts';
+import { Testing } from '../testing.ts';
 
 test('a folder that is there is found as a folder', async () => {
   // Given

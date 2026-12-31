@@ -3,7 +3,7 @@
 // answers (see protocol.ts). What each request asks for is RequestHandlers' to do. It's the
 // listener of the processes it follows, which send it their events.
 import type { Readable, Writable } from 'node:stream';
-import { IncomingLines } from '../../incomingLines.ts';
+import { IncomingLines } from '../../incoming-lines/incomingLines.ts';
 import type { Listener } from '../interfaces/Listener.ts';
 import type { Processes } from '../processes/processes.ts';
 import type { Requests } from '../../protocol/interfaces/Requests.ts';

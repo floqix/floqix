@@ -1,7 +1,7 @@
 // host-server run <program>: runs a program, with its arguments, in this one's place, with
 // the environment a terminal of the user's has.
 import { spawn } from 'node:child_process';
-import { ServerLog } from '../../serverLog.ts';
+import { ServerLog } from '../../server-log/serverLog.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
 import { SshHost } from '../../host/ssh-host/sshHost.ts';
 import { CommandHandler } from '../commandHandler.ts';

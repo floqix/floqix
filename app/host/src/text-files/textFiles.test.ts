@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { Testing } from './testing.ts';
+import { Testing } from '../testing.ts';
 import { TextFiles } from './textFiles.ts';
 
 // The path of a new file that holds contents.

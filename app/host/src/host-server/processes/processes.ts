@@ -35,7 +35,7 @@ import { Protocol } from '../../protocol/protocol.ts';
 import { RealClaudeCli } from '../../claude-cli/realClaudeCli.ts';
 import { RealClaudeInstaller } from '../../claude-installer/realClaudeInstaller.ts';
 import { Refusal } from '../../protocol/refusal.ts';
-import { ServerEnvironment } from '../../serverEnvironment.ts';
+import { ServerEnvironment } from '../../server-environment/serverEnvironment.ts';
 import { SessionStatePublisher } from './sessionStatePublisher.ts';
 
 export class Processes {

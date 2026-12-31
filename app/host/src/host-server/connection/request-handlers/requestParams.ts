@@ -1,7 +1,7 @@
 // The params of a request, each checked to be what it should as it's read, as anything can
 // come in on a connection. An invalid one is rejected, saying why.
 import path from 'node:path';
-import { FolderPaths } from '../../../folderPaths.ts';
+import { FolderPaths } from '../../../folder-paths/folderPaths.ts';
 import type { FileTexts } from '../../../protocol/interfaces/FileTexts.ts';
 import type { JsonObject } from '../../../protocol/interfaces/JsonObject.ts';
 import { Protocol } from '../../../protocol/protocol.ts';

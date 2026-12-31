@@ -10,7 +10,7 @@ import path from 'node:path';
 import { finished } from 'node:stream';
 import { RealHealthChecks } from '../../health-checks/real-health-checks/realHealthChecks.ts';
 import { HostServer } from '../../host-server/hostServer.ts';
-import { ServerLog } from '../../serverLog.ts';
+import { ServerLog } from '../../server-log/serverLog.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
 import { StopSignals } from '../stopSignals.ts';
 import { CommandHandler } from '../commandHandler.ts';

@@ -14,7 +14,7 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { SessionStateChangedEvent } from '../../bus-events/sessionStateChangedEvent.ts';
 import type { EventBus } from '../../event-bus/eventBus.ts';
-import { IncomingLines } from '../../incomingLines.ts';
+import { IncomingLines } from '../../incoming-lines/incomingLines.ts';
 import type { StateMessage } from './interfaces/StateMessage.ts';
 
 export class SessionStatePublisher {

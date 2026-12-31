@@ -2,7 +2,7 @@
 // plugins: a folder with a folder in it for each copy, by the copy's name.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { FolderPaths } from '../folderPaths.ts';
+import { FolderPaths } from '../folder-paths/folderPaths.ts';
 import type { CopiedFile } from '../protocol/interfaces/CopiedFile.ts';
 import type { FolderCopy } from '../protocol/interfaces/FolderCopy.ts';
 import type { FoundCopy } from '../protocol/interfaces/FoundCopy.ts';

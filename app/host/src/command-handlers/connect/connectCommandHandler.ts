@@ -6,7 +6,7 @@
 // The container's SSH server runs this whatever command it's asked for. Only an app that took
 // the container for an SSH host asks for one, so it's told which it reached instead.
 import net from 'node:net';
-import { ServerLog } from '../../serverLog.ts';
+import { ServerLog } from '../../server-log/serverLog.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
 import { WrongHostKind } from '../../protocol/wrongHostKind.ts';
 import { CommandHandler } from '../commandHandler.ts';

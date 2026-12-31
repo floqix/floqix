@@ -24,7 +24,7 @@ import type { CustomizationCopies } from '../protocol/interfaces/CustomizationCo
 import type { FloqixFolderContents } from '../protocol/interfaces/FloqixFolderContents.ts';
 import type { FoundCopies } from '../protocol/interfaces/FoundCopies.ts';
 import type { FoundCopy } from '../protocol/interfaces/FoundCopy.ts';
-import { ProjectFolder } from '../projectFolder.ts';
+import { ProjectFolder } from '../project-folder/projectFolder.ts';
 import { Refusal } from '../protocol/refusal.ts';
 import { CopyHash } from './copyHash.ts';
 import { CopyIds } from './copyIds.ts';

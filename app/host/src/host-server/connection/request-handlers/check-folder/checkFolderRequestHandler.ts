@@ -1,5 +1,5 @@
 // Says what's at the folder a new project is to work in (see ProjectFolder.find).
-import { ProjectFolder } from '../../../../projectFolder.ts';
+import { ProjectFolder } from '../../../../project-folder/projectFolder.ts';
 import { RequestHandler } from '../requestHandler.ts';
 import type { RequestInput } from '../requestInput.ts';
 import { CheckFolderRequestInput } from './checkFolderRequestInput.ts';

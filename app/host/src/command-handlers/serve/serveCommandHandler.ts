@@ -10,7 +10,7 @@ import { RealHealthChecks } from '../../health-checks/real-health-checks/realHea
 import { HostServer } from '../../host-server/hostServer.ts';
 import { RealHostServerUpdater } from '../../host-server-updater/real-host-server-updater/realHostServerUpdater.ts';
 import { PairingCodes } from '../../pairing-codes/pairingCodes.ts';
-import { ServerLog } from '../../serverLog.ts';
+import { ServerLog } from '../../server-log/serverLog.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
 import { SshHost } from '../../host/ssh-host/sshHost.ts';
 import { SshServer } from '../../ssh-server/sshServer.ts';

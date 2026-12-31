@@ -29,7 +29,7 @@
 // packaging/ssh-host/floqix, which takes the same commands.
 import { CommandHandlers } from './command-handlers/commandHandlers.ts';
 import { CommandInput } from './command-handlers/commandInput.ts';
-import { ServerLog } from './serverLog.ts';
+import { ServerLog } from './server-log/serverLog.ts';
 import { SetupProblem } from './host/setupProblem.ts';
 
 try {

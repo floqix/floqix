@@ -5,7 +5,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import type { TextFile } from './protocol/interfaces/TextFile.ts';
+import type { TextFile } from '../protocol/interfaces/TextFile.ts';
 
 export class TextFiles {
   // The biggest file that's read, in bytes.

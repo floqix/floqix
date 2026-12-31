@@ -3,7 +3,7 @@
 import { AppKey } from '../../app-key/appKey.ts';
 import { PairingCodes } from '../../pairing-codes/pairingCodes.ts';
 import { PairingCode } from '../../pairing-codes/pairing-code/pairingCode.ts';
-import { ServerLog } from '../../serverLog.ts';
+import { ServerLog } from '../../server-log/serverLog.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
 import { SshServer } from '../../ssh-server/sshServer.ts';
 import { CommandHandler } from '../commandHandler.ts';

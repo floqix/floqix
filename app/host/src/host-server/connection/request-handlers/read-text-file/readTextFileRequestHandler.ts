@@ -1,5 +1,5 @@
 // Reads a file that Claude asks to write, as text (see TextFiles.read).
-import { TextFiles } from '../../../../textFiles.ts';
+import { TextFiles } from '../../../../text-files/textFiles.ts';
 import { RequestHandler } from '../requestHandler.ts';
 import type { RequestInput } from '../requestInput.ts';
 import { ReadTextFileRequestInput } from './readTextFileRequestInput.ts';

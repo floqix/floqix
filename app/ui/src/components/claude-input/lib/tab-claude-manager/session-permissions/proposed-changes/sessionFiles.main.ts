@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no Electron:
 // what the files that a session's Claude names hold now, on the machine Claude works on. On the
 // local machine the app reads them itself (see TextFiles), and on a host its host server does.
-import { TextFiles } from '../../../../../../../../host/src/textFiles.ts';
+import { TextFiles } from '../../../../../../../../host/src/text-files/textFiles.ts';
 import type { HostClient } from '../../../../../../lib/host-clients/host-client/hostClient.main.ts';
 import type { SessionFile } from './SessionFile.main.ts';
 
