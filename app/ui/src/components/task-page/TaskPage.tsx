@@ -16,11 +16,10 @@ import { SavedNote } from './components/SavedNote';
 // the editor every task's page is drawn with (TaskEditor), headed "Task", and for one that
 // Claude created, or changed what it says, in which session (ByClaudeNote), whose chat it
 // opens if you haven't deleted it since (author), as Open session does the other's, below.
-// What you type or pick goes to onChange, with nothing to save, as Linear's and Notion's
-// pages keep theirs: a project as you pick it, from projects, and the name and description
-// once you stop typing for a moment, as you leave the field, and as the page closes (see
-// TaskText), so that a key draws only this page. Once it has handed on a change, it says so
-// (SavedNote).
+// What you type or pick goes to onChange, with nothing to save: a project as you pick it,
+// from projects, and the name and description once you stop typing for a moment, as you
+// leave the field, and as the page closes (see TaskText), so that a key draws only this
+// page. Once it has handed on a change, it says so (SavedNote).
 // It opens with the cursor at the end of the description, or, for a task with no name, as
 // New task created them before it asked for one, in the name. A name you empty comes
 // back. Tasks, over the page, goes back to the Tasks page (onBack). The page is made

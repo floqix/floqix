@@ -63,7 +63,3 @@ All of these are preprints or vendor blogs, so take the numbers as signs, not fa
 
 - Show HN is for "something you've made that other people can play with". Not for landing pages or sign-ups. ([Show HN guidelines](https://news.ycombinator.com/showhn.html))
 - Guides recommend a plain title that says what the tool is, a first comment from the maker, Tuesday to Thursday, and staying in the thread for the first hour, and warn against voting rings. ([Lucas F. Costa](https://www.lucasfcosta.com/hn-launch), [Amplify Partners](https://www.amplifypartners.com/blog-posts/how-not-to-launch-your-developer-tool), opinion)
-
-## The field Floqix is in
-
-In December 2026, roundups of Claude Code GUIs and session managers named Anthropic's own desktop app (rebuilt around parallel sessions in April 2026), Nimbalyst, Opcode, CodePilot, CloudCLI, Orbit, ccplus, Gooey, Claude Squad and crystl. None named Floqix. ([Claude's blog](https://claude.com/blog/claude-code-desktop-redesign), [dev.to, "Best Claude Code GUI in 2026"](https://dev.to/stravukarl/best-claude-code-gui-in-2026-5-tools-compared-289i), [crystl](https://crystl.dev/blog/desktop-app-gui-multiple-claude-code-sessions/))

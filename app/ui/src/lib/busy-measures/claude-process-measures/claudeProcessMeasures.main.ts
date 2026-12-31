@@ -1,10 +1,10 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: how busy each claude the app started was, with everything still running under
 // it (see ClaudeProcessReading), from one reading of the system's processes to the next
-// (see SystemProcesses), as Task Manager counts the processes under an app. As the user
-// asked, what runs apart from a claude isn't counted: a process whose parent has ended,
-// such as a server left running by a command that has ended, and one another program
-// runs for it, such as a page opened in the browser or a Docker container.
+// (see SystemProcesses). As the user asked, what runs apart from a claude isn't counted:
+// a process whose parent has ended, such as a server left running by a command that has
+// ended, and one another program runs for it, such as a page opened in the browser or a
+// Docker container.
 import type { ClaudeProcessReading } from '../../bridge.ts';
 import type { SystemProcess } from '../SystemProcess.main.ts';
 import { ProcessTree } from './processTree.main.ts';

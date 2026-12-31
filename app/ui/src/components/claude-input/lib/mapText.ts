@@ -1,5 +1,4 @@
-// The words and figures the chat's map of its subagents gives (see AgentMap), in the
-// forms the Claude Code extension for VS Code gives them, as the user asked: a subagent's
+// The words and figures the chat's map of its subagents gives (see AgentMap): a subagent's
 // name, how long it has worked, and how many tokens it and the conversation have used;
 // and on a subagent's card (see AgentCard), what it is, its prompt, why it failed or its
 // report, and how many tool calls it has made. The types come by their path rather than
@@ -80,8 +79,8 @@ export class MapText {
 
   // How many tool calls a subagent's card lists (shown), and how many claude says the
   // subagent has made (made), when it says more: "3", or "3 of 14 shown". While the
-  // subagent works (working), the calls it's making are still on their way, so the
-  // extension says so only when more than ten are missing.
+  // subagent works (working), the calls it's making are still on their way, so it says so
+  // only when more than ten are missing.
   static callCount(shown: number, working: boolean, made?: number) {
     return made !== undefined && made - shown > (working ? 10 : 0) ? `${shown} of ${made} shown` : String(shown);
   }

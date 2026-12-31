@@ -1,10 +1,9 @@
 // Adapted from the reference design's row for a file an agent changed; see
 // THIRD_PARTY_NOTICES.md. Modified from the original: written for the steps this app
 // keeps (see src/components/claude-input/lib/tab-claude-manager/tab-claude/claude-steps/claudeSteps.main.ts), with icons from our set;
-// shown on its own with its diff open, never folded away, as the Claude Code extension
-// for VS Code shows a change, as the user asked; and, as the user asked, the file named
-// by its path, wrapped onto more lines at any character, as that extension wraps a
-// path, rather than by its name alone, truncated.
+// shown on its own with its diff open, never folded away, as the user asked; and, as the
+// user asked, the file named by its path, wrapped onto more lines at any character,
+// rather than by its name alone, truncated.
 
 import { memo } from 'react';
 import { Edit, FilePlus, Spinner } from '@mynaui/icons-react';
@@ -33,13 +32,12 @@ const NAME = 'text-path-name';
 //
 // The file is named by its path from the folder Claude works in (cwd), such as
 // src\notes.txt, or by its absolute path when it's anywhere else, as the user asked. A
-// path too long for the line wraps at any character, as the Claude Code extension for
-// VS Code wraps one, so each line is full and the file's name always shows. The lines
-// it wraps onto start under "Edited", with the icon beside the first.
+// path too long for the line wraps at any character, so each line is full and the file's
+// name always shows. The lines it wraps onto start under "Edited", with the icon beside
+// the first.
 //
-// Under the line is the change itself, open and never folded away, as the Claude Code
-// extension for VS Code shows it, as the user asked, as a diff (see Diff.tsx beside
-// this file), or why the write failed, in red.
+// Under the line is the change itself, open and never folded away, as the user asked, as
+// a diff (see Diff.tsx beside this file), or why the write failed, in red.
 //
 // Drawn again only when its step or folder changes, as its diff can be hundreds of lines
 // and the conversation is drawn again with each step Claude takes.

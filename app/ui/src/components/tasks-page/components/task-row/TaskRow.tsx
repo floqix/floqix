@@ -18,16 +18,16 @@ import { TaskMenu } from './components/TaskMenu';
 // How long after a task was created its row is new, in ms: about as long as it lights up.
 const NEW_FOR_MS = 1200;
 
-// A task's row in the Tasks page's table, a field in each column, as Jira's list has
-// them: a checkbox that selects it (selected, onSelect), its ID, which says the day the
-// task was created when you point at it, and whether Claude created it, its name, or "New
-// task" while it has none, which opens its page (onOpen), its other fields, which you change
-// in their cells (FieldCells, from projects, onChange), then, once Claude has picked the task
-// up in a session (session), a button that opens that session (OpenSessionButton,
-// onOpenSession), which says where it is in line while it waits its turn (positionInLine), or
-// that the session was deleted (DeletedSessionNote), and a ⋮ whose menu edits the task, marks
-// it as done or deletes it (TaskMenu, onDelete). What you do is reported with the task's ID,
-// or the session's.
+// A task's row in the Tasks page's table, a field in each column: a checkbox that selects
+// it (selected, onSelect), its ID, which says the day the task was created when you point
+// at it, and whether Claude created it, its name, or "New task" while it has none, which
+// opens its page (onOpen), its other fields, which you change in their cells (FieldCells,
+// from projects, onChange), then, once Claude has picked the task up in a session
+// (session), a button that opens that session (OpenSessionButton, onOpenSession), which
+// says where it is in line while it waits its turn (positionInLine), or that the session
+// was deleted (DeletedSessionNote), and a ⋮ whose menu edits the task, marks it as done or
+// deletes it (TaskMenu, onDelete). What you do is reported with the task's ID, or the
+// session's.
 //
 // As the user asked, a click on the row itself, such as on its ID or the empty space in a
 // cell, rather than on one of its buttons, opens the task, as its name does (onOpen). With
