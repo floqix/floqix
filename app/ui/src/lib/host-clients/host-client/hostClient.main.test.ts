@@ -18,7 +18,6 @@ import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
 import type { ConnectCommand } from '../../hostServerConnection.main.ts';
 import { JsonLines } from '../../jsonLines.main.ts';
 import { MockAccount } from '../../mockAccount.main.ts';
-import { MockBusEvents } from '../../mock-host-server/mock-request-handlers/bus-events/mockBusEvents.main.ts';
 import { MockHostServer } from '../../mock-host-server/mockHostServer.main.ts';
 import { TestHostServer } from '../../testHostServer.main.ts';
 import { TestHostClient } from './testHostClient.main.ts';
@@ -295,19 +294,6 @@ test("a host the app can't reach can't list its events", async (t) => {
 
   // Then
   await assert.rejects(listing, /^Error: build-box is offline\.$/);
-});
-
-test('the local machine lists its events once its host server has started', async (t) => {
-  // Given
-  const client = clientOf(t, async () => new MockHostServer({ account: new MockAccount() }), TestHostClient.LOCAL_MACHINE);
-  const listing = client.busEvents(100);
-
-  // When
-  client.connect();
-  const list = await listing;
-
-  // Then
-  assert.deepEqual(list, MockBusEvents.list(100));
 });
 
 test("a session forks on a host into a worktree of the session's repository there", { skip: !HAS_GIT }, async (t) => {

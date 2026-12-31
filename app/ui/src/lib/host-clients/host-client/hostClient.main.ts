@@ -92,6 +92,12 @@ export class HostClient implements HostConnectionStatus {
     this.connection.connect(asked);
   }
 
+  // Tries to reach the host now, as you asked for it, unless the app can already, and resolves
+  // once the attempt has ended, whether or not it got there (see status).
+  tryNow() {
+    return this.connection.tryNow();
+  }
+
   // How long nothing has come from the host, in ms, though the app is connected to it, or 0
   // while it isn't.
   silentFor() {
@@ -216,11 +222,9 @@ export class HostClient implements HostConnectionStatus {
 
   // The newest events that the event bus there has received, up to limit of them, or undefined
   // when there's no newer list than the one whose revision is seen, nor any at all where the host
-  // server is from before it stored them. The local machine's is asked once it has started, as the
-  // app starts it itself. Rejects when any other can't be asked, as while the app can't reach the
-  // host, and when it can't say.
+  // server is from before it stored them. Rejects while the app can't reach the host, and when the
+  // host server can't say.
   async busEvents(limit: number, seen?: string) {
-    if (this.isLocal()) await this.connection.untilConnected();
     try {
       return (await this.connection.request('busEvents', { limit, seen })).list;
     } catch (error) {

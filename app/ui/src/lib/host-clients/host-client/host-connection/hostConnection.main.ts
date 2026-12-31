@@ -44,6 +44,8 @@ export class HostConnection {
   // Whether an attempt to reach the host is under way, and whether you asked for it.
   private trying = false;
   private asked = false;
+  // The last attempt, which resolves once it has ended, however it did.
+  private attempt?: Promise<void>;
   // The next attempt, while one waits its time.
   private retry?: ReturnType<typeof setTimeout>;
   // Set once the app no longer has the host (see close).
@@ -133,8 +135,15 @@ export class HostConnection {
   connect(asked = false) {
     if (this.closed || this.server) return;
     if (asked) this.asked = true;
-    if (!this.trying) void this.tryToConnect();
+    if (!this.trying) this.attempt = this.tryToConnect();
     this.tellStatus();
+  }
+
+  // Tries to reach the host now, as you asked for it (see connect), and resolves once the attempt
+  // has ended, whether or not it got there, or at once while the app has a connection to it.
+  async tryNow() {
+    this.connect(true);
+    await this.attempt;
   }
 
   // The app reaches the host another way from now on (host), through the connections that
