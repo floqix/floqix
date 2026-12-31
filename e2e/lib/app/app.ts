@@ -41,6 +41,9 @@ export class App {
   // test has shortened them (see shortenLongWaits).
   private static readonly LONG_WAIT_MS = 60_000;
   private static readonly SHORTENED = 100;
+  // How many times slower the page's animations run once a test has slowed them (see
+  // slowAnimations).
+  private static readonly SLOWED = 100;
 
   // Whether React has mounted the page: its root element has its container's key. A page
   // that's reloading is marked first (see reload), so it's never taken for the new one.
@@ -292,6 +295,13 @@ export class App {
       const wait = window.setTimeout;
       window.setTimeout = (done, ms, ...args) => wait(done, ms >= ${App.LONG_WAIT_MS} ? ms / ${App.SHORTENED} : ms, ...args);
     })()`);
+  }
+
+  // Has the page's animations run a hundred times slower from now on, for what a user can do
+  // only while one runs, such as clicking a menu's button again while the menu fades out,
+  // which takes 100 ms: a click of the test's can come before that's over or after it.
+  async slowAnimations() {
+    await this.page.send('Animation.setPlaybackRate', { playbackRate: 1 / App.SLOWED });
   }
 
   // Reloads the page, as the crash panel's Reload does, and waits until React has
