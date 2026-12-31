@@ -189,6 +189,8 @@ describe('a project', { concurrency: 4 }, () => {
       const { host, app } = await bed.openSession(kind);
       await untilCopied(host, folder);
       const chat = new Chat(app);
+      await chat.send('Hello');
+      await chat.replied(ModelReplies.to('Hello'));
       await chat.send('/compost');
       await chat.replied(INSTRUCTIONS);
       await chat.turnEnded();
