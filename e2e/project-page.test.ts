@@ -281,6 +281,23 @@ test("Resync, on a project's page, puts your skill in place of the project's cop
   assert.equal(copies.files()[COMPOST_FILE], skillFile('compost', SKILLS.get('compost') ?? ''));
 });
 
+test("a skill that you change while a project's page is open can be resynced there once you come back to the window", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app, folders } = await garden(t);
+  const changed = skillFile('compost', SKILLS.get('compost') ?? '', 'Layer greens and browns, and turn them weekly.');
+  await openPage(app);
+  await app.find({ name: 'Synced', within: rowOf('compost') });
+  folders.write(['library', 'compost', 'SKILL.md'], changed);
+
+  // When
+  await app.comeBack();
+  await app.click({ selector: 'button', name: 'Resync: compost' });
+  await app.find({ name: 'Synced', within: rowOf('compost') });
+
+  // Then
+  assert.equal(new ProjectCopies(folders, PROJECT).files()[COMPOST_FILE], changed);
+});
+
 test("a project's page searches the skills, MCP servers and plugins at once, by their names and what they're for", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await garden(t);
