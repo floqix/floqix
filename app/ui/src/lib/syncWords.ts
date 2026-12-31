@@ -1,9 +1,10 @@
-import { CopyStates } from '../../../../../../../lib/copy-state/copyStates.ts';
-import type { ProjectCopy } from '../../../../../../../lib/project-copies/interfaces/ProjectCopy.ts';
+import { CopyStates } from './copy-state/copyStates.ts';
+import type { ProjectCopy } from './project-copies/interfaces/ProjectCopy.ts';
 
-// What the Projects tab of a page says of the copies of what's called name, beside how each of them
-// is (see CopyState): on the button that resyncs several, which project the one that resyncs one is
-// for, once a resync is done, and where there's no copy to list.
+// What the Projects tab of a skill's, an MCP server's or a plugin's page says of the copies of
+// what's called name, beside how each of them is (see CopyState): on the button that resyncs
+// several, which project the one that resyncs one is for, once a resync is done, as a
+// project's own page says it too, and where there's no copy to list.
 export class SyncWords {
   // How many projects a resync says the names of, rather than how many there are.
   private static readonly NAMED = 3;

@@ -7,7 +7,7 @@ import type { CopyFilter } from '@/components/skills-page/components/customizati
 import { CopyStates } from '@/lib/copy-state/copyStates';
 import { CopyOrder } from '@/components/skills-page/components/customization-page/components/projects-tab/lib/copyOrder';
 import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
-import { SyncWords } from '@/components/skills-page/components/customization-page/components/projects-tab/lib/syncWords';
+import { SyncWords } from '@/lib/syncWords';
 import { CopiesTable } from './components/CopiesTable';
 import { ResyncAllButton } from './components/ResyncAllButton';
 import { SyncMeter } from './components/SyncMeter';

@@ -1,9 +1,9 @@
 // Tests for what the Projects tab says of the copies (syncWords.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { CopyState } from '../../../../../../../lib/copy-state/copyState.ts';
-import { CopyStates } from '../../../../../../../lib/copy-state/copyStates.ts';
-import type { ProjectCopy } from '../../../../../../../lib/project-copies/interfaces/ProjectCopy.ts';
+import type { CopyState } from './copy-state/copyState.ts';
+import { CopyStates } from './copy-state/copyStates.ts';
+import type { ProjectCopy } from './project-copies/interfaces/ProjectCopy.ts';
 import { SyncWords } from './syncWords.ts';
 
 const { SYNCED, OLDER, FAILED, OFFLINE } = CopyStates;
