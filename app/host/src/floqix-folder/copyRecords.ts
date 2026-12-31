@@ -62,11 +62,10 @@ export class CopyRecords {
     await this.write(kept);
   }
 
-  // Forgets the copies whose IDs are in ids, which have just been deleted.
-  async remove(ids: string[]) {
+  // Forgets the copy with the ID id, which has just been deleted.
+  async remove(id: string) {
     const kept = await this.kept();
-    const known = ids.filter((id) => kept.records.delete(id));
-    if (known.length > 0) await this.write(kept);
+    if (kept.records.delete(id)) await this.write(kept);
   }
 
   private recordsIn({ apps, records }: CopiesJson) {

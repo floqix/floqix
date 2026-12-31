@@ -51,7 +51,7 @@ test('a copy that is removed loses its link in every project', () => {
   for (const project of projects) project.set([copy]);
 
   // When
-  links.remove(['skills/deploy']);
+  links.remove('skills/deploy');
 
   // Then
   assert.deepEqual(projects.map(({ folder }) => fs.readdirSync(path.join(folder, '.claude', 'skills'))), [[], [], []]);

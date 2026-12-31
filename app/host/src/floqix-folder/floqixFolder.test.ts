@@ -612,6 +612,29 @@ test('a copy that is removed leaves no record of when it was written', async () 
   assert.deepEqual(Object.keys(JSON.parse(read(project, 'copies.json')).copies).sort(), ['mcpServers/github', 'plugins/critic@acme', 'skills/review']);
 });
 
+test('a copy that another program has open stays, with its record, and the others that are removed go', async (t) => {
+  // Given
+  const { project, folder } = await filled();
+  const { rename } = fs.promises;
+  t.mock.method(fs.promises, 'rename', (from: string, to: string) => {
+    if (path.basename(from) === 'deploy') return Promise.reject(Object.assign(new Error('EPERM: operation not permitted'), { code: 'EPERM', syscall: 'rename' }));
+    return rename(from, to);
+  });
+
+  // When
+  const problem = await folder.remove(['skills/deploy', 'skills/review', 'plugins/lint@acme', 'mcpServers/notes']).catch(String);
+  const left = await folder.prepare();
+  const recorded = Object.keys(JSON.parse(read(project, 'copies.json')).copies).sort();
+
+  // Then
+  const expected = {
+    problem: "Error: Floqix can't replace the files there. Another program may be using them.",
+    left: { skills: ['deploy'], plugins: ['critic@acme'], mcpServers: ['github'] },
+    recorded: ['mcpServers/github', 'plugins/critic@acme', 'skills/deploy'],
+  };
+  assert.deepEqual({ problem, left, recorded }, expected);
+});
+
 test('a plugin that is in use stays, with its record', async () => {
   // Given
   const { folder } = await filled();

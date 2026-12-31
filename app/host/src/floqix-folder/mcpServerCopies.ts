@@ -43,10 +43,10 @@ export class McpServerCopies {
     await this.keep({ ...(await this.read()), ...added });
   }
 
-  // Takes the servers whose IDs are in ids out of the file.
-  async remove(ids: string[]) {
+  // Takes the server with the ID id out of the file, if it's in it.
+  async remove(id: string) {
     const servers = Object.entries(await this.read());
-    const left = servers.filter(([name]) => !ids.includes(CopyIds.ofMcpServer(name)));
+    const left = servers.filter(([name]) => CopyIds.ofMcpServer(name) !== id);
     if (left.length < servers.length) await this.keep(Object.fromEntries(left));
   }
 

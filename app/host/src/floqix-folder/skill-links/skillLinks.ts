@@ -30,9 +30,9 @@ export class SkillLinks {
     return new ProjectSkillLinks(path.join(this.folder, hash.slice(0, SkillLinks.NAME_LENGTH)));
   }
 
-  // Removes the links to the copies whose IDs are in ids, whichever projects they're for.
-  remove(ids: string[]) {
-    for (const links of this.all()) links.remove(ids);
+  // Removes the links to the copy with the ID id, whichever projects they're for.
+  remove(id: string) {
+    for (const links of this.all()) links.remove(id);
   }
 
   private all() {

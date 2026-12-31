@@ -57,9 +57,10 @@ export class FolderCopies {
     });
   }
 
-  // Deletes the copies whose IDs are in ids.
-  async remove(ids: string[]) {
-    for (const name of (await this.names()).filter((each) => ids.includes(this.idOf(each)))) await Replacement.remove(path.join(this.folder, name));
+  // Deletes the copy with the ID id, if there is one.
+  async remove(id: string) {
+    const name = (await this.names()).find((each) => this.idOf(each) === id);
+    if (name !== undefined) await Replacement.remove(path.join(this.folder, name));
   }
 
   // The folder of each copy that's called one of names, leaving out those that aren't there.

@@ -107,7 +107,7 @@ test('only the links to the copies that are removed go', () => {
   links.set(copies);
 
   // When
-  links.remove(['skills/deploy', 'plugins/review']);
+  for (const id of ['skills/deploy', 'plugins/review']) links.remove(id);
 
   // Then
   assert.deepEqual(found(linksFolder), { review: 'review' });
@@ -128,7 +128,7 @@ test("nothing goes from where a link in place of one of the links' folders leads
   });
 
   // When
-  for (const { links } of linked) links.remove(['skills/deploy']);
+  for (const { links } of linked) links.remove('skills/deploy');
 
   // Then
   assert.deepEqual(linked.filter(({ yours }) => !fs.existsSync(yours)), []);

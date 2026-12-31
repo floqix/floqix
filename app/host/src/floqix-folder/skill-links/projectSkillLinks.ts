@@ -47,11 +47,11 @@ export class ProjectSkillLinks {
     for (const copy of copies) if (!linked.includes(path.basename(copy))) this.link(copy);
   }
 
-  // Removes the links to the copies whose IDs are in ids. It touches nothing when one of the folders is
-  // itself a link, as a project from elsewhere can have one: that may lead to your own skills.
-  remove(ids: string[]) {
+  // Removes the link to the copy with the ID id, if there is one. It touches nothing when one of the
+  // folders is itself a link, as a project from elsewhere can have one: that may lead to your own skills.
+  remove(id: string) {
     if (!this.hasOwnFolders()) return;
-    for (const name of this.names()) if (ids.includes(CopyIds.ofSkill(name))) this.delete(name);
+    for (const name of this.names()) if (CopyIds.ofSkill(name) === id) this.delete(name);
   }
 
   // Whether each of the folders is there, and is no link.

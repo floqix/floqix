@@ -120,7 +120,8 @@ It holds copies of your skills, plugins and MCP servers.
   // Deletes the copies whose IDs are in ids, with their records, as they've been turned off in the
   // project, and makes nothing where there are none. It leaves the plugins that pluginsInUse names
   // once it's this one's turn, as a claude that has loaded one still runs what's in it, such as its
-  // hooks.
+  // hooks. Where one can't be deleted, as while another program has it open, the others go all the
+  // same, and then it rejects with why.
   remove(ids: string[], pluginsInUse: () => string[] = () => []) {
     return FolderLocks.withLock(this.project, () => this.removeUnused(ids, pluginsInUse));
   }
@@ -190,17 +191,21 @@ It holds copies of your skills, plugins and MCP servers.
   private async removeUnused(ids: string[], pluginsInUse: () => string[]) {
     await this.checkOwn();
     const inUse = pluginsInUse().map(CopyIds.ofPlugin);
-    const toRemove = ids.filter((id) => !inUse.includes(id));
-    try {
-      // First, as they can hold a token.
-      await this.mcpServers.remove(toRemove);
-      this.links.remove(toRemove);
-      await this.skills.remove(toRemove);
-      await this.plugins.remove(toRemove);
-      await this.records.remove(toRemove);
-    } catch (error) {
-      throw WriteProblem.of(error);
+    const problems: unknown[] = [];
+    for (const id of ids.filter((each) => !inUse.includes(each))) {
+      await this.removeCopy(id).catch((error: unknown) => problems.push(error));
     }
+    if (problems.length > 0) throw WriteProblem.of(problems[0]);
+  }
+
+  // Deletes the copy with the ID id, if there is one, with the links to it and its record, which stays
+  // for as long as the copy does.
+  private async removeCopy(id: string) {
+    await this.mcpServers.remove(id);
+    this.links.remove(id);
+    await this.skills.remove(id);
+    await this.plugins.remove(id);
+    await this.records.remove(id);
   }
 
   // Those of contents that have a record in records.
