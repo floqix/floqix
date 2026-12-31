@@ -2,7 +2,7 @@
 // npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { McpServer, Plugin, Skill } from '../../../lib/bridge.ts';
+import type { McpServer, Plugin, Skill } from './bridge.ts';
 import { CustomizationLines } from './customizationLines.ts';
 
 const DEPLOY: Skill = { path: '/skills/deploy', name: 'deploy', description: 'Ships the shop.', instructions: '', files: [], scope: 'personal', place: 'Personal' };

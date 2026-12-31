@@ -3,7 +3,7 @@
 import type { McpServer, Plugin, Skill } from '../../../../../lib/bridge.ts';
 import { CopiedIds } from '../../../../../lib/copiedIds.ts';
 import { CustomizationIds } from '../../../../../lib/customizationIds.ts';
-import { CustomizationLines } from '../../../../skills-page/lib/customizationLines.ts';
+import { CustomizationLines } from '../../../../../lib/customizationLines.ts';
 import type { SwitchableCustomization } from './SwitchableCustomization.ts';
 
 export class SwitchableCustomizations {

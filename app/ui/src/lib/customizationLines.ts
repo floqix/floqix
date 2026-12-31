@@ -1,4 +1,4 @@
-import type { McpServer, Plugin, Skill } from '../../../lib/bridge.ts';
+import type { McpServer, Plugin, Skill } from './bridge.ts';
 
 // The line under the name of a skill, an MCP server or a plugin, the same in the Skills page's list
 // (SkillRow, McpServerRow and PluginRow) and on a project's page (SwitchRow): what it's for, or what

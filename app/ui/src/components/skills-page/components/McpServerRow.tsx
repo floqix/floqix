@@ -1,5 +1,5 @@
 import { SyncLabel } from '@/components/skills-page/components/SyncLabel';
-import { CustomizationLines } from '@/components/skills-page/lib/customizationLines';
+import { CustomizationLines } from '@/lib/customizationLines';
 import { McpServerStatuses } from '@/lib/mcp-server-status/mcpServerStatuses';
 import { McpServerWords } from '@/lib/mcp-server-words/mcpServerWords';
 import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
