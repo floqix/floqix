@@ -4,7 +4,7 @@ import { McpServerScope } from '@/components/skills-page/lib/mcp-server-scope/mc
 // it out of.
 export class UserMcpServerScope extends McpServerScope {
   readonly text = 'user';
-  readonly whereClaudeHasIt = "Claude has it in every session, as it's in your Claude Code settings.";
+  readonly whereClaudeHasIt = "Claude has it in your sessions, as it's in your Claude Code settings, except in projects where you've turned it off.";
 
   removalQuestion(name: string) {
     return `Remove ${name}?`;

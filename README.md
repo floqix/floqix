@@ -73,7 +73,7 @@ Each project has a page with a switch for each of those skills, and for each of 
 
 Under the text box, the + menu's Skills installs a skill in that session alone, even one that's off in its project. Claude gets it at once, even in a session it's already working in, so its slash command works straight away. In a container or on an SSH host, where Claude can't reach the skills on your local machine, Skills opens the project's page instead.
 
-The page's MCP servers tab lists the MCP servers Claude has in every session, from your Claude Code settings and your claude.ai account, as Claude Code connects to each: how many tools each gives Claude, or that it needs you to sign in or failed to connect, which also marks the tab. Under them, folded away as the skills that come with Floqix are, are the servers that come with it, such as the one Claude reports its commits, pull requests and previews through.
+The Skills page's MCP servers tab lists the MCP servers in your Claude Code settings and your claude.ai account, as Claude Code connects to each: how many tools each gives Claude, or that it needs you to sign in or failed to connect, which also marks the tab. Under them, folded away as the skills that come with Floqix are, are the servers that come with it, such as the one Claude reports its commits, pull requests and previews through.
 
 A server's page removes it from Claude Code, for every session, after asking: one in your Claude Code settings is removed from them, and a claude.ai connector, which stays on your account, is blocked in your settings until you put it back. The servers that come with Floqix can't be removed.
 
