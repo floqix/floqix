@@ -70,8 +70,9 @@ export class Git {
   //
   // The app asks this of a project as it opens it, whoever made it. So git answers for a repository
   // that another user owns too, as one that's mounted into a container can be, which it otherwise
-  // refuses to read (safe.directory), and starts nothing that a repository can name for it to: a
-  // program that watches its files (core.fsmonitor), or one that fetches what it lacks.
+  // refuses to read (safe.directory), as most versions before 2.38 do all the same. And it starts
+  // nothing that a repository can name for it to: a program that watches its files
+  // (core.fsmonitor), or one that fetches what it lacks.
   static async tracks(cwd: string, name: string) {
     if (!Git.isInCheckout(cwd)) return false;
     const args = ['-c', 'safe.directory=*', '-c', 'core.fsmonitor=false', 'ls-files', '--', `:(icase)${name}`];
