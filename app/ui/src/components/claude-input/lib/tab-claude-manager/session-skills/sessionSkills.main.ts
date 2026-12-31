@@ -16,7 +16,7 @@
 // Before Claude reads a file through a link, claude checks where the link leads, and asks
 // you first unless that's in a folder Claude may read. So claude is also given each
 // skill's own folder to read, as the user asked: as it starts, in the settings it's
-// started with (see settingsArgs), and while it runs, in place of the ones it had (see
+// started with (see startSettings), and while it runs, in place of the ones it had (see
 // reload).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -85,16 +85,16 @@ export class SessionSkills {
       .sort((a, b) => a.localeCompare(b));
   }
 
-  // claude's arguments that start it with the skills' folders (folders; see linked) to
-  // read.
-  static settingsArgs(folders: string[]) {
-    return folders.length > 0 ? ['--settings', JSON.stringify(SessionSkills.settings(folders))] : [];
+  // The settings that claude starts with to read the skills' folders (folders; see linked), or
+  // none when there are none (see SettingsFlag).
+  static startSettings(folders: string[]) {
+    return folders.length > 0 ? SessionSkills.settings(folders) : {};
   }
 
   // Has a claude that runs (claude) take the links as they are now, and resolves with the
   // skills it then has loaded, or with undefined when it couldn't: it's given the skills'
   // folders (folders; see linked) to read, in place of the ones it was given before, as it
-  // started too, by changing the settings it was started with (see settingsArgs), and then
+  // started too, by changing the settings it was started with (see startSettings), and then
   // loads its skills again.
   static async reload(claude: SkillReloadingClaude, folders: string[]) {
     const [, skills] = await Promise.all([claude.applyFlagSettings(SessionSkills.settings(folders)), claude.reloadSkills()]);

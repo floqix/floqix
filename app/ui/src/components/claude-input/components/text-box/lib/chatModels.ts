@@ -2,6 +2,7 @@
 // the tests beside this file, which Node runs, can load it.
 import type { ClaudeSettings, ModelChoice, ModelPick, SettingsInUse } from '../../../../../lib/bridge.ts';
 import { EffortLevels } from './effortLevels.ts';
+import type { ChatModelsOptions } from './interfaces/ChatModelsOptions.ts';
 
 // What the pickers under a chat's text box show (see ModelPicker and EffortPicker), for the
 // model and effort level picked in the box (pick): the models claude offers where the chat's
@@ -10,7 +11,8 @@ import { EffortLevels } from './effortLevels.ts';
 // the pick, they're what it said. Otherwise, as before the chat's first message or once
 // you've picked another, they're what the chat's next message goes with: the model and effort
 // level picked, and for what's left unpicked, what Claude Code's settings give where the
-// chat's claude works (defaults), which claude says (see ClaudeModels).
+// chat's claude works (defaults, and unpickedEffort for the model picked), which claude says
+// (see ClaudeModels).
 export class ChatModels {
   // claude's own name for its default model, which the model menu's Default stands for in
   // place of it (see current).
@@ -19,15 +21,17 @@ export class ChatModels {
   private readonly pick: ModelPick;
   private readonly choices: ModelChoice[];
   private readonly defaults?: ClaudeSettings;
+  private readonly unpickedEffort?: string;
+  private readonly isEffortLocked: boolean;
   private readonly inUse?: SettingsInUse;
 
-  // For the pick, with the models claude offers (choices), what Claude Code's settings give
-  // (defaults), and what claude last said the chat works with (inUse), each left out until
-  // claude has said.
-  constructor(pick: ModelPick, choices: ModelChoice[], defaults?: ClaudeSettings, inUse?: SettingsInUse) {
+  // For the pick, with what claude has said (see ChatModelsOptions).
+  constructor(pick: ModelPick, { choices = [], defaults, unpickedEffort, effortLocked = false, inUse }: ChatModelsOptions = {}) {
     this.pick = pick;
     this.choices = choices;
     this.defaults = defaults;
+    this.unpickedEffort = unpickedEffort;
+    this.isEffortLocked = effortLocked;
     this.inUse = inUse;
   }
 
@@ -106,28 +110,31 @@ export class ChatModels {
   }
 
   // The effort level the chat works at, or undefined when none is known: the one its claude
-  // said; or else the one CLAUDE_CODE_EFFORT_LEVEL sets, which outranks any picked, or the one
-  // picked, or the one Claude Code's settings give, or for a model that hasn't it, the
-  // highest below it the model has, as Claude Code falls back.
+  // said; or else the one picked, unless the level is locked, or the one Claude Code's settings
+  // give, or for a model that hasn't it, the highest below it the model has, as Claude Code
+  // falls back.
   effort() {
     const said = this.said();
     if (said) return said.effort === undefined ? undefined : EffortLevels.named(said.effort);
-    const wanted = this.pinned().find((each) => each.effort)?.effort ?? this.pick.effort ?? this.defaults?.effort;
+    const picked = this.isEffortLocked ? undefined : this.pick.effort;
+    const wanted = picked ?? this.unpickedEffort ?? this.defaults?.effort;
     return wanted === undefined ? undefined : EffortLevels.fallback(this.levels(), wanted);
   }
 
-  // Whether the CLAUDE_CODE_EFFORT_LEVEL environment variable sets the effort level where the
-  // chat's claude works, which outranks any level picked.
-  effortPinned() {
-    return this.pinned().length > 0;
+  // The effort level that Claude Code's settings give for the model picked, which a new session
+  // with it starts at while no other default is set in the app (see DefaultEffortPicker): the
+  // one the chat's claude said, while the chat has picked none, or else the one that claude said
+  // where it works; undefined until either has.
+  claudeCodeEffort() {
+    const said = this.pick.effort === undefined ? this.said() : undefined;
+    const level = said?.effort ?? this.unpickedEffort;
+    return level === undefined ? undefined : EffortLevels.named(level);
   }
 
-  // What claude has said while CLAUDE_CODE_EFFORT_LEVEL sets the effort level: what the
-  // chat's claude last said, which sees it in Claude Code's settings, and what claude said
-  // where that works, which sees it in the environment too (see ModelSettings in
-  // modelSettings.main.ts), each left out when it isn't set there.
-  private pinned() {
-    return [this.inUse?.settings, this.defaults].filter((each) => each !== undefined).filter((each) => each.effortPinned);
+  // Whether the effort level stays the same where the chat's claude works, whichever is picked,
+  // as an organization's managed settings can have it.
+  effortLocked() {
+    return this.isEffortLocked;
   }
 
   // What the chat's claude last said it works with, while that's for the model and effort

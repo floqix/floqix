@@ -292,12 +292,12 @@ test('the next turn opens in the permission mode the app switched to', async (t)
   assert.equal(cli.printed.at(-1)?.permissionMode, 'acceptEdits');
 });
 
-test('the model and effort level the app switches to are those it then says it applies, the model by its ID', async (t) => {
+test('the model and effort level the app switches to are those it then says it applies, the model by its ID, whatever CLAUDE_CODE_EFFORT_LEVEL set before the app emptied it', async (t) => {
   // Given
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
-  const cli = new RecordingMockClaudeCli();
+  const cli = new RecordingMockClaudeCli(['--settings', '{ "env": { "CLAUDE_CODE_EFFORT_LEVEL": "high" } }']);
   cli.write(controlLine('model', { subtype: 'set_model', model: 'sonnet' }));
-  cli.write(controlLine('effort', { subtype: 'apply_flag_settings', settings: { effortLevel: 'low' } }));
+  cli.write(controlLine('effort', { subtype: 'apply_flag_settings', settings: { env: { CLAUDE_CODE_EFFORT_LEVEL: '' }, effortLevel: 'low' } }));
 
   // When
   cli.write(controlLine('settings', { subtype: 'get_settings' }));

@@ -296,8 +296,8 @@ export class TabClaude implements ClaudeListener, RunningClaude {
         : ClaudeStart.start({ ...options, tabId, appServer: this.appServer, skillsFolder: setup.skillsFolder });
     this.claude = new ClaudeClient(this.cli, this, { takenUp: left !== undefined });
     const resumes = !left && (sessionId !== undefined || options.forkFrom !== undefined);
-    const startingModel = () => ModelSettings.appliedModel(ClaudeStart.startForModels(cwd, host));
-    this.settings = new SettingsSwitcher(this.claude, left?.mode ?? SettingsSwitcher.claudeMode(permissionMode), pick, { host, resumes, startingModel });
+    const starting = (model?: string) => ModelSettings.applied(ClaudeStart.startForModels(cwd, host, model));
+    this.settings = new SettingsSwitcher(this.claude, left?.mode ?? SettingsSwitcher.claudeMode(permissionMode), pick, { host, resumes, starting });
     this.reporter = new SettingsReporter(this.settings, (inUse) => this.page.tellSettings(inUse));
     this.permissions = new SessionPermissions(tabId, this.claude, this.appServer, { folder: cwd ?? process.cwd(), host }, () => this.showPermissions());
     this.recorder = new HostClaudeRecorder(tabId, this.cli, setup.records, () => this.records());
@@ -465,6 +465,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     if (waited) run.show();
     run.leavesLine();
     const problem = (await this.settings.switchMode(wanted)) ?? (await this.settings.switchPick(pick));
+    if (!problem) await this.settings.readyFor(content);
     // claude may have ended meanwhile, which ended the run too.
     if (this.current !== run) return;
     this.starting = undefined;
@@ -987,6 +988,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
 
   // Sends claude a message steered into the run it works on (its content), with the ID id.
   steer(id: string, content: MessageContent) {
+    void this.settings.readyFor(content);
     this.write(id, content);
   }
 

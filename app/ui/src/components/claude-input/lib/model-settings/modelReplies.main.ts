@@ -11,10 +11,6 @@ import type { StreamMessage } from '../../../../lib/claude-client/interfaces/Str
 import type { JsonObject } from '../../../../lib/interfaces/JsonObject.ts';
 
 export class ModelReplies {
-  // The environment variable that sets the effort level, which outranks a level picked in a
-  // session, as Claude Code says of it.
-  private static readonly EFFORT_VARIABLE = 'CLAUDE_CODE_EFFORT_LEVEL';
-
   // The environment variable that names the model, which outranks the one that Claude Code's
   // settings files name, but not one picked in a session.
   private static readonly MODEL_VARIABLE = 'ANTHROPIC_MODEL';
@@ -22,18 +18,14 @@ export class ModelReplies {
   // claude's own name for its default model.
   private static readonly DEFAULT_MODEL = 'default';
 
-  // The model and effort level from claude's answer to get_settings (reply): { model,
-  // effort, effortPinned }, the model by its name (see ModelName.of), the effort as claude
-  // names it ('low', 'medium', 'high', 'xhigh' or 'max'), or left out when the model has
-  // no effort levels, and whether CLAUDE_CODE_EFFORT_LEVEL sets the effort in Claude Code's
-  // settings, which outranks any level picked. Of one that only the environment claude runs in
-  // sets, the answer says nothing (see ModelSettings.isEffortPinned). Undefined when it
-  // doesn't name a model.
+  // The model and effort level from claude's answer to get_settings (reply): { model, effort
+  // }, the model by its name (see ModelName.of), and the effort as claude names it ('low',
+  // 'medium', 'high', 'xhigh' or 'max'), or left out when the model has no effort levels.
+  // Undefined when it doesn't name a model.
   static settingsOf(reply?: SettingsReply) {
     const applied = reply?.applied;
     if (typeof applied?.model !== 'string') return undefined;
-    const effortPinned = ModelReplies.variableOf(ModelReplies.EFFORT_VARIABLE, reply) !== undefined;
-    const settings: ClaudeSettings = { model: ModelName.of(applied.model), ...(applied.effort ? { effort: applied.effort } : {}), effortPinned };
+    const settings: ClaudeSettings = { model: ModelName.of(applied.model), ...(applied.effort ? { effort: applied.effort } : {}) };
     return settings;
   }
 

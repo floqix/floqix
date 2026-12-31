@@ -28,18 +28,7 @@ test('the settings say the model by its name, and its effort level', () => {
   const settings = ModelReplies.settingsOf(reply);
 
   // Then
-  assert.deepEqual(settings, { model: 'Opus 5.5', effort: 'high', effortPinned: false });
-});
-
-test('CLAUDE_CODE_EFFORT_LEVEL in Claude Code\'s settings pins the effort level', () => {
-  // Given
-  const reply = { applied: { model: 'claude-opus-5-5', effort: 'max' }, effective: { env: { CLAUDE_CODE_EFFORT_LEVEL: 'max' } } };
-
-  // When
-  const settings = ModelReplies.settingsOf(reply);
-
-  // Then
-  assert.equal(settings?.effortPinned, true);
+  assert.deepEqual(settings, { model: 'Opus 5.5', effort: 'high' });
 });
 
 test('an answer that names no model gives no settings', () => {

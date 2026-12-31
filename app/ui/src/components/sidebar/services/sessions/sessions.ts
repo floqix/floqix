@@ -114,7 +114,7 @@
 // dev, finds them as they were.
 import { useContext } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
-import type { Chat, Host, HostAddress, NewHost, NewProject, PermissionRequest, ProjectAccess, ProjectFolderSettings, SavedChats, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
+import type { Chat, Host, HostAddress, MessagePicks, NewHost, NewProject, PermissionRequest, ProjectAccess, ProjectFolderSettings, SavedChats, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
 import type { TaskContents } from '@/lib/interfaces/TaskContents';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import { SessionStore } from '@/services/session-store/sessionStore';
@@ -359,9 +359,9 @@ export class Sessions {
   // files; and its Claude is told the folders the conversation worked in before
   // (formerFolders). Otherwise the fork works in the tab's folder too, the one it kept from
   // before its project's folder changed included. Its chat starts from
-  // chat, which is saved for it first. Resolves with what kept the fork from opening
-  // ({ error }), such as a host that's offline, or with {}.
-  readonly forkTab = async (id: number, chat: Chat): Promise<ForkResult> => {
+  // chat, which is saved for it first, with picks picked in its text box. Resolves with what
+  // kept the fork from opening ({ error }), such as a host that's offline, or with {}.
+  readonly forkTab = async (id: number, chat: Chat, picks: MessagePicks): Promise<ForkResult> => {
     const source = this.now.tabs.find((tab) => tab.id === id);
     if (!source) return {};
     const hostId = this.hostOf(source)?.id;
@@ -376,6 +376,7 @@ export class Sessions {
       made.folder === undefined || made.from === undefined ? source : { folder: made.folder, formerFolders: [...(source.formerFolders ?? []), made.from], projectFolder: undefined };
     const tab: Tab = { ...this.items.newTab(source.projectId), title: ItemName.from(`Fork of ${source.title}`), folder, formerFolders, projectFolder };
     this.store.saveChat(tab.id, chat);
+    this.store.keep(tab.id, 'draft', { text: '', files: [], ...picks });
     this.change({
       tabs: TabList.withTabUnder(this.now.tabs, id, tab),
       selectedId: tab.id,

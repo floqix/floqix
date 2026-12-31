@@ -76,7 +76,7 @@ test("switched to no effort level, it goes to the default one, whatever its proj
 
 test("while its project's settings set CLAUDE_CODE_EFFORT_LEVEL, it works at that level, whichever it's started with or switched to", () => {
   // Given
-  const settings = new MockModelSettings(['--effort', 'low'], { pinnedEffort: 'high' }, DEFAULT_EFFORT);
+  const settings = new MockModelSettings(['--effort', 'low'], { effortVariable: 'high' }, DEFAULT_EFFORT);
   const started = settings.applied().effort;
 
   // When
@@ -84,6 +84,78 @@ test("while its project's settings set CLAUDE_CODE_EFFORT_LEVEL, it works at tha
 
   // Then
   assert.deepEqual([started, settings.applied().effort], ['high', 'high']);
+});
+
+test('started with settings that empty CLAUDE_CODE_EFFORT_LEVEL, it works at the level it was started with', () => {
+  // Given
+  const args = ['--effort', 'low', '--settings', '{ "env": { "CLAUDE_CODE_EFFORT_LEVEL": "" } }'];
+  const settings = new MockModelSettings(args, { effortVariable: 'high' }, DEFAULT_EFFORT);
+
+  // When
+  const { effort } = settings.applied();
+
+  // Then
+  assert.equal(effort, 'low');
+});
+
+test('started with --settings twice, it takes only the last, as claude does', () => {
+  // Given
+  const args = ['--effort', 'low', '--settings', '{ "env": { "CLAUDE_CODE_EFFORT_LEVEL": "" } }', '--settings', '{ "disableAllHooks": true }'];
+  const settings = new MockModelSettings(args, { effortVariable: 'high' }, DEFAULT_EFFORT);
+
+  // When
+  const { effort } = settings.applied();
+
+  // Then
+  assert.equal(effort, 'high');
+});
+
+test('once CLAUDE_CODE_EFFORT_LEVEL is emptied as it runs, it works at the level it is switched to', () => {
+  // Given
+  const settings = new MockModelSettings([], { effortVariable: 'high' }, DEFAULT_EFFORT);
+
+  // When
+  settings.setEffortVariable('');
+  settings.setEffort('medium');
+
+  // Then
+  assert.equal(settings.applied().effort, 'medium');
+});
+
+test('/effort low switches nothing while CLAUDE_CODE_EFFORT_LEVEL sets the level, as claude refuses it', () => {
+  // Given
+  const settings = new MockModelSettings([], { effortVariable: 'high' }, DEFAULT_EFFORT);
+
+  // When
+  settings.commandRan({ command: 'effort', args: 'low' });
+  settings.setEffortVariable('');
+
+  // Then
+  assert.equal(settings.applied().effort, DEFAULT_EFFORT);
+});
+
+test("it works at the level that its project's settings lock, whichever it's started with or switched to", () => {
+  // Given
+  const settings = new MockModelSettings(['--effort', 'low'], { effortVariable: 'max', lockedEffortLevel: 'high' }, DEFAULT_EFFORT);
+  const started = settings.applied().effort;
+
+  // When
+  settings.setEffortVariable('');
+  settings.setEffort('medium');
+
+  // Then
+  assert.deepEqual([started, settings.applied().effort], ['high', 'high']);
+});
+
+test("while its project's settings lock a level, each model it offers that has levels has that one alone", () => {
+  // Given
+  const settings = new MockModelSettings([], { lockedEffortLevel: 'high' }, DEFAULT_EFFORT);
+
+  // When
+  const offered = settings.offered([{ value: 'sonnet', supportedEffortLevels: ['low', 'medium', 'high'] }, { value: 'claude-haiku-4-5' }]);
+
+  // Then
+  assert.deepEqual(offered, [{ value: 'sonnet', supportedEffortLevels: ['high'] }, { value: 'claude-haiku-4-5' }]);
 });
 
 test('/effort low printed in a turn switches it to low', () => {

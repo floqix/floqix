@@ -64,15 +64,15 @@ test('its settings are those in its .claude/settings.json', (t) => {
   assert.deepEqual(settings, { enabledPlugins: { 'garden@community': true } });
 });
 
-test('the model and effort level to work with are those its settings give, with the level that their environment sets', (t) => {
+test('the model and effort level to work with are those its settings give, with the level that their environment sets, and the one they lock', (t) => {
   // Given
-  const project = projectWith(t, { '.claude/settings.json': '{ "model": "sonnet", "effortLevel": "low", "env": { "CLAUDE_CODE_EFFORT_LEVEL": "high" } }' });
+  const project = projectWith(t, { '.claude/settings.json': '{ "model": "sonnet", "effortLevel": "low", "env": { "CLAUDE_CODE_EFFORT_LEVEL": "high" }, "lockedEffortLevel": "medium" }' });
 
   // When
   const settings = project.modelSettings();
 
   // Then
-  assert.deepEqual(settings, { model: 'sonnet', effortLevel: 'low', pinnedEffort: 'high' });
+  assert.deepEqual(settings, { model: 'sonnet', effortLevel: 'low', effortVariable: 'high', lockedEffortLevel: 'medium' });
 });
 
 test('settings that say nothing of the model give none of them', (t) => {
@@ -83,7 +83,7 @@ test('settings that say nothing of the model give none of them', (t) => {
   const settings = project.modelSettings();
 
   // Then
-  assert.deepEqual(settings, { model: undefined, effortLevel: undefined, pinnedEffort: undefined });
+  assert.deepEqual(settings, { model: undefined, effortLevel: undefined, effortVariable: undefined, lockedEffortLevel: undefined });
 });
 
 test("a folder that isn't there gives nothing", () => {
