@@ -1,9 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: how one host is, the local machine too: whether a session would work there. The
-// host server there checks its host by itself (see HostHealth in app/host/src/hostHealth.ts),
-// and this asks it over and over what it last found, for as long as the app is connected to
-// it. When something there has just gone wrong, or been put right, it has the host check
-// itself at once (checkNow).
+// host server there checks its host by itself (see HostHealth in
+// app/host/src/host-server/hostHealth.ts), and this asks it over and over what it last found,
+// for as long as the app is connected to it. When something there has just gone wrong, or been
+// put right, it has the host check itself at once (checkNow).
 //
 // Whether the host answers at all is for the app to find out, as a host that's gone can't say
 // so, nor why the app can't reach it (see HostClient.whyOffline). Once nothing has come from

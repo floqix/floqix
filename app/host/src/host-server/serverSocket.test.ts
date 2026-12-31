@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import net from 'node:net';
+import { text } from 'node:stream/consumers';
+import { test, type TestContext } from 'node:test';
+import { ServerSocket } from './serverSocket.ts';
+import { Testing } from '../testing.ts';
+
+// The socket at path, which says hello to each connection and ends it. It's closed when the test
+// t ends.
+function greetingSocket(t: TestContext, path: string) {
+  const socket = new ServerSocket(path, (connection) => connection.end('hello'));
+  t.after(() => socket.close());
+  return socket;
+}
+
+test('hands each connection that comes in to its server', async (t) => {
+  // Given
+  const path = Testing.socketPath();
+  await greetingSocket(t, path).listen();
+
+  // When
+  const said = await text(net.connect(path));
+
+  // Then
+  assert.equal(said, 'hello');
+});
+
+test('won’t listen where a server answers already', async (t) => {
+  // Given
+  const path = Testing.socketPath();
+  await greetingSocket(t, path).listen();
+
+  // When
+  const listening = greetingSocket(t, path).listen();
+
+  // Then
+  await assert.rejects(listening, /running at .* already/);
+});
+
+test('listens where a server that was killed left its socket file', { skip: process.platform === 'win32' && 'a named pipe, which Windows has for a socket, leaves no file' }, async (t) => {
+  // Given
+  const path = Testing.socketPath();
+  fs.writeFileSync(path, '');
+
+  // When
+  await greetingSocket(t, path).listen();
+  const said = await text(net.connect(path));
+
+  // Then
+  assert.equal(said, 'hello');
+});

@@ -1,0 +1,71 @@
+// A host server: what runs claude for the app on a host, and for the sessions on the local
+// machine (see CLAUDE.md, beside src/). It keeps the claude processes, and answers what the
+// app asks of them and of the host, on each connection that the app has to it. Its parts tell
+// each other what has happened through its event bus.
+import type { Readable, Writable } from 'node:stream';
+import { BusEventStore } from '../busEventStore.ts';
+import { EventBus } from '../event-bus/eventBus.ts';
+import { Connection } from './connection/connection.ts';
+import type { ConnectionOptions } from './connection/ConnectionOptions.ts';
+import { HostHealth } from './hostHealth.ts';
+import type { HostServerOptions } from './HostServerOptions.ts';
+import { MessageDispatcher } from './messageDispatcher.ts';
+import { Processes } from './processes/processes.ts';
+import { ServerSocket } from './serverSocket.ts';
+
+export class HostServer {
+  // Its processes, its event bus, and what that has received, which a test can use as the server
+  // does.
+  readonly processes: Processes;
+  readonly eventBus: EventBus;
+  readonly busEvents: BusEventStore;
+  private readonly log: (message: string) => void;
+  private readonly connectionOptions: ConnectionOptions;
+  // Where it listens, if it does.
+  private socket?: ServerSocket;
+
+  // It has the processes of the server that kept its records in dataDir before it, and starts
+  // none by itself.
+  constructor({
+    dataDir,
+    eventsDir = dataDir,
+    kind = 'container',
+    version = '',
+    claude,
+    claudeInstaller,
+    browser,
+    pairingCodes,
+    healthChecks,
+    updater,
+    log = () => {},
+  }: HostServerOptions) {
+    this.log = log;
+    this.busEvents = new BusEventStore(() => eventsDir, log);
+    this.eventBus = new EventBus(log, this.busEvents);
+    this.processes = new Processes({ dataDir, claude, claudeInstaller, browser, eventBus: this.eventBus, log });
+    new MessageDispatcher(this.processes, this.eventBus);
+    const health = healthChecks && new HostHealth(healthChecks, this.eventBus, log);
+    this.connectionOptions = { kind, version, pairingCodes, health, updater, busEvents: this.busEvents };
+  }
+
+  // Listens at socketPath, a Unix socket's path (a named pipe's in the tests on Windows), and
+  // serves each connection that comes in. It rejects when a host server listens there already.
+  async listen(socketPath: string) {
+    this.socket = new ServerSocket(socketPath, (connection) => this.serve(connection, connection));
+    await this.socket.listen();
+  }
+
+  // Serves one connection, whose requests come in on input, and whose answers and events go to
+  // output: the same stream for a socket, or a program's stdin and stdout.
+  serve(input: Readable, output: Writable) {
+    new Connection(input, output, this.processes, this.log, this.connectionOptions);
+  }
+
+  // Stops listening, and ends every process, killing those that go on after graceMs, which
+  // records how each ended. Then it's done with its event bus's store too.
+  async stop(graceMs?: number) {
+    this.socket?.close();
+    await this.processes.shutdown(graceMs);
+    this.busEvents.close();
+  }
+}

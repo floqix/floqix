@@ -5,16 +5,11 @@
 // checks its host's health for the apps that ask, stores the events that its event bus receives,
 // and updates itself when an app asks, which stops it in the same way.
 // What it does as it starts on one kind of host alone, a setting turns on (see ServerSettings).
-import { BusEventStore } from '../../busEventStore.ts';
 import { RealClaudeCli } from '../../claude-cli/realClaudeCli.ts';
-import { EventBus } from '../../event-bus/eventBus.ts';
 import { RealHealthChecks } from '../../health-checks/real-health-checks/realHealthChecks.ts';
+import { HostServer } from '../../host-server/hostServer.ts';
 import { RealHostServerUpdater } from '../../host-server-updater/real-host-server-updater/realHostServerUpdater.ts';
-import { HostHealth } from '../../hostHealth.ts';
-import { MessageDispatcher } from '../../messageDispatcher.ts';
 import { PairingCodes } from '../../pairing-codes/pairingCodes.ts';
-import { Processes } from '../../processes/processes.ts';
-import { Server } from '../../server/server.ts';
 import { ServerLog } from '../../serverLog.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
 import { SshHost } from '../../host/ssh-host/sshHost.ts';
@@ -32,13 +27,17 @@ export class ServeCommandHandler extends CommandHandler {
   async handle() {
     const { SOCKET, DATA, BROWSER, KIND, VERSION, ARCHIVE, LOGIN, UPDATE_CLAUDE } = ServerSettings;
     if (LOGIN) await SshHost.enterLoginEnvironment();
-    const busEvents = new BusEventStore(() => DATA, ServerLog.write);
-    const eventBus = new EventBus(ServerLog.write, busEvents);
-    const processes = new Processes({ dataDir: DATA, browser: BROWSER, eventBus, log: ServerLog.write });
-    new MessageDispatcher(processes, eventBus);
-    const health = new HostHealth(new RealHealthChecks({ dataDir: DATA, memory: true }), eventBus, ServerLog.write);
-    const updater = new RealHostServerUpdater({ archive: ARCHIVE, kind: KIND, version: VERSION, stop: StopSignals.stop, log: ServerLog.write });
-    const server = await Server.listen(SOCKET, processes, ServerLog.write, new PairingCodes(DATA), KIND, VERSION, health, updater, busEvents);
+    const server = new HostServer({
+      dataDir: DATA,
+      kind: KIND,
+      version: VERSION,
+      browser: BROWSER,
+      pairingCodes: new PairingCodes(DATA),
+      healthChecks: new RealHealthChecks({ dataDir: DATA, memory: true }),
+      updater: new RealHostServerUpdater({ archive: ARCHIVE, kind: KIND, version: VERSION, stop: StopSignals.stop, log: ServerLog.write }),
+      log: ServerLog.write,
+    });
+    await server.listen(SOCKET);
     ServerLog.write(`listening at ${SOCKET}, with its records in ${DATA}`);
     const sshServer = new SshServer(DATA, ServerLog.write);
     sshServer.start();
@@ -46,9 +45,7 @@ export class ServeCommandHandler extends CommandHandler {
     StopSignals.onStop(async (signal) => {
       ServerLog.write(`${signal}: ending every process`);
       sshServer.stop();
-      server.close();
-      await processes.shutdown();
-      busEvents.close();
+      await server.stop();
     });
     return new ServeCommandOutput();
   }
