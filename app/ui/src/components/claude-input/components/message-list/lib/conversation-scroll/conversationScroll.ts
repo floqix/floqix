@@ -1,7 +1,7 @@
 import { useRef, type createRef, type KeyboardEvent } from 'react';
 import type { ChatMessage } from '@/lib/bridge';
 import { EdgeFade } from './edgeFade';
-import { FollowEnd } from './followEnd';
+import { ScrollPosition } from './scrollPosition';
 import { Minimap } from './minimap';
 import { PromptNavigation } from './prompt-navigation/promptNavigation';
 import { ScrollKeys } from './scrollKeys';
@@ -11,7 +11,7 @@ import { TurnPlaces } from './turnPlaces';
 // hands on what you do in the list:
 //
 // - While you're at the end, the list stays there as the conversation grows, with your latest
-//   message near the top, and sending one brings you back (see FollowEnd).
+//   message near the top, and sending one brings you back (see ScrollPosition).
 // - The minimap at its right edge is its scrollbar (minimap, which TurnMinimap draws).
 // - The bar over it keeps your last message in view once it has scrolled away, and goes to
 //   the ones before and after it (navigation, which LastPromptBar draws).
@@ -30,19 +30,19 @@ export class ConversationScroll {
   // What scrolls the list from its minimap, and what takes you to a message you sent.
   readonly minimap: Minimap;
   readonly navigation: PromptNavigation;
-  private readonly follow: FollowEnd;
+  private readonly position: ScrollPosition;
   private readonly fade: EdgeFade;
 
   private constructor(
     listRef: ReturnType<typeof createRef<HTMLDivElement>>,
     contentRef: ReturnType<typeof createRef<HTMLDivElement>>,
     spacerRef: ReturnType<typeof createRef<HTMLDivElement>>,
-    parts: { follow: FollowEnd; minimap: Minimap; navigation: PromptNavigation; fade: EdgeFade },
+    parts: { position: ScrollPosition; minimap: Minimap; navigation: PromptNavigation; fade: EdgeFade },
   ) {
     this.listRef = listRef;
     this.contentRef = contentRef;
     this.spacerRef = spacerRef;
-    this.follow = parts.follow;
+    this.position = parts.position;
     this.minimap = parts.minimap;
     this.navigation = parts.navigation;
     this.fade = parts.fade;
@@ -54,13 +54,13 @@ export class ConversationScroll {
     const listRef = useRef<HTMLDivElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
     const spacerRef = useRef<HTMLDivElement>(null);
-    const follow = FollowEnd.useFollowEnd(listRef, contentRef, spacerRef, messages, live);
+    const position = ScrollPosition.useScrollPosition(listRef, contentRef, spacerRef, messages, live);
     const turns = TurnPlaces.useTurnPlaces(listRef, contentRef);
-    const minimap = Minimap.useTurnMinimap(listRef, contentRef, turns, follow);
-    const navigation = PromptNavigation.usePromptNavigation(listRef, contentRef, turns, follow);
+    const minimap = Minimap.useTurnMinimap(listRef, contentRef, turns, position);
+    const navigation = PromptNavigation.usePromptNavigation(listRef, contentRef, turns, position);
     const fade = EdgeFade.useEdgeFade(listRef, contentRef);
     const scroll = useRef<ConversationScroll>(null);
-    scroll.current ??= new ConversationScroll(listRef, contentRef, spacerRef, { follow, minimap, navigation, fade });
+    scroll.current ??= new ConversationScroll(listRef, contentRef, spacerRef, { position, minimap, navigation, fade });
     return scroll.current;
   }
 
@@ -68,7 +68,7 @@ export class ConversationScroll {
   // end nor is at it. Not following isn't enough, as the end can come to you, with nowhere to
   // jump.
   static useOffersLatest(scroll: ConversationScroll) {
-    const following = FollowEnd.useFollowing(scroll.follow);
+    const following = ScrollPosition.useFollowing(scroll.position);
     const atEnd = Minimap.useAtEnd(scroll.minimap);
     return !following && !atEnd;
   }
@@ -86,7 +86,7 @@ export class ConversationScroll {
 
   // The list scrolled (its onScroll).
   readonly scrolled = () => {
-    this.follow.scrolled();
+    this.position.scrolled();
     this.minimap.measure();
     this.navigation.measure();
     this.fade.sync();
@@ -94,34 +94,34 @@ export class ConversationScroll {
 
   // The browser finished a scroll (its onScrollEnd).
   readonly scrollEnded = () => {
-    this.follow.scrollEnded();
+    this.position.scrollEnded();
   };
 
   // You turned the wheel over the list, by deltaY. One that could take you up the
   // conversation lets the scroll it causes decide whether you stay at the end, and so do a
   // swipe and a key.
   wheeled(deltaY: number) {
-    this.follow.wheeled(deltaY);
+    this.position.wheeled(deltaY);
   }
 
   // You swiped the list.
   readonly swiped = () => {
-    this.follow.pause();
+    this.position.pause();
   };
 
   // You pressed a key in the list (event).
   readonly keyPressed = (event: KeyboardEvent) => {
-    if (ScrollKeys.scrollsUp(event)) this.follow.pause();
+    if (ScrollKeys.scrollsUp(event)) this.position.pause();
   };
 
   // You opened more of the conversation, such as with "Show more" under a long message you
   // sent: the list stays where it is, rather than pull what you're opening away from you.
   stay() {
-    this.follow.release();
+    this.position.release();
   }
 
   // Back to the latest message, as you asked.
   readonly jumpToLatest = () => {
-    this.follow.jumpToLatest();
+    this.position.jumpToLatest();
   };
 }

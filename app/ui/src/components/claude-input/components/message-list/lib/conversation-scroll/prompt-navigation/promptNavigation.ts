@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type createRef } from 'react';
 import { ChangeNotifier } from '@/lib/changeNotifier';
-import { FollowEnd } from '../followEnd';
+import { ScrollPosition } from '../scrollPosition';
 import type { TurnPlaces } from '../turnPlaces';
 import { EndFurtherDown } from './further-down/endFurtherDown';
 import type { FurtherDown } from './further-down/furtherDown';
@@ -16,7 +16,7 @@ import { NearestTurn } from './nearestTurn';
 //   comes back into view, and the one before it takes its place, so going to the previous
 //   one again and again takes you up the conversation, message by message.
 // - The next one is the closest under where going to a message puts it (see
-//   FollowEnd.goTo), whether it's in view or not. After the last one comes the
+//   ScrollPosition.goTo), whether it's in view or not. After the last one comes the
 //   conversation's end.
 // - While the list glides, they're the ones there will be where it lands, so a second
 //   click goes one further, and the bar goes straight to the message it will show rather
@@ -34,28 +34,28 @@ export class PromptNavigation {
   private readonly listRef: ReturnType<typeof createRef<HTMLElement>>;
   // Where the messages you sent are in the list, and what moves it.
   private readonly turns: TurnPlaces;
-  private readonly follow: FollowEnd;
+  private readonly position: ScrollPosition;
   private readonly changes = new ChangeNotifier();
   private previous = -1;
   private furtherDown: FurtherDown = PromptNavigation.NOTHING;
 
-  private constructor(listRef: ReturnType<typeof createRef<HTMLElement>>, turns: TurnPlaces, follow: FollowEnd) {
+  private constructor(listRef: ReturnType<typeof createRef<HTMLElement>>, turns: TurnPlaces, position: ScrollPosition) {
     this.listRef = listRef;
     this.turns = turns;
-    this.follow = follow;
+    this.position = position;
   }
 
   // The navigation of a conversation's list, for the component that calls it, made once
   // for it. listRef is the scrolling element, contentRef the element inside it that holds
-  // the messages, turns where those you sent are, and follow what moves the list.
+  // the messages, turns where those you sent are, and position where the list is scrolled to.
   static usePromptNavigation(
     listRef: ReturnType<typeof createRef<HTMLElement>>,
     contentRef: ReturnType<typeof createRef<HTMLElement>>,
     turns: TurnPlaces,
-    follow: FollowEnd,
+    position: ScrollPosition,
   ) {
     const navigation = useRef<PromptNavigation>(null);
-    navigation.current ??= new PromptNavigation(listRef, turns, follow);
+    navigation.current ??= new PromptNavigation(listRef, turns, position);
 
     // While the list is shown: in a hidden tab React stops its effects.
     useLayoutEffect(
@@ -84,7 +84,7 @@ export class PromptNavigation {
     const list = this.listRef.current;
     // Not shown, as in a hidden tab: nothing to measure.
     if (!list || list.clientHeight === 0) return;
-    const previous = NearestTurn.above(this.turns.all(), this.follow.headedFor());
+    const previous = NearestTurn.above(this.turns.all(), this.position.headedFor());
     const furtherDown = this.findFurtherDown(list);
     if (previous === this.previous && furtherDown === this.furtherDown) return;
     this.previous = previous;
@@ -95,8 +95,8 @@ export class PromptNavigation {
   // To the previous message.
   goToPrevious() {
     const places = this.turns.afresh();
-    const previous = NearestTurn.above(places, this.follow.headedFor());
-    if (previous !== -1) this.follow.goTo(places[previous].top);
+    const previous = NearestTurn.above(places, this.position.headedFor());
+    if (previous !== -1) this.position.goTo(places[previous].top);
     this.measure();
   }
 
@@ -106,8 +106,8 @@ export class PromptNavigation {
     if (!list) return;
     const places = this.turns.afresh();
     const next = NearestTurn.below(places, this.landingLine(list));
-    if (next === -1) this.follow.jumpToLatest();
-    else this.follow.goTo(places[next].top);
+    if (next === -1) this.position.jumpToLatest();
+    else this.position.goTo(places[next].top);
     this.measure();
   }
 
@@ -116,7 +116,7 @@ export class PromptNavigation {
   scrollBy(px: number) {
     const list = this.listRef.current;
     if (!list) return;
-    this.follow.pause();
+    this.position.pause();
     list.scrollTop += px;
   }
 
@@ -133,13 +133,13 @@ export class PromptNavigation {
   }
 
   private findFurtherDown(list: HTMLElement): FurtherDown {
-    if (this.follow.atEnd()) return PromptNavigation.NOTHING;
+    if (this.position.atEnd()) return PromptNavigation.NOTHING;
     return NearestTurn.below(this.turns.all(), this.landingLine(list)) === -1 ? PromptNavigation.END : PromptNavigation.MESSAGE;
   }
 
   // Where going to a message puts it, in what the list scrolls, with the list where it is,
   // or where it's going.
   private landingLine(list: HTMLElement) {
-    return this.follow.headedFor() + FollowEnd.promptInset(list);
+    return this.position.headedFor() + ScrollPosition.promptInset(list);
   }
 }

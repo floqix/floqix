@@ -2,9 +2,9 @@ import { useLayoutEffect, useRef, type createRef } from 'react';
 import type { ChatMessage } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 
-// Keeps a scrolling list at its end while you're reading there, so the newest thing in
-// it holds its distance from what sits under the list, as the conversation ends a fixed
-// distance above the text box. It moves like this:
+// Where a scrolling list is scrolled to. It stays at the list's end while you're reading there,
+// so the newest thing in it holds its distance from what sits under the list, as the
+// conversation ends a fixed distance above the text box. It moves like this:
 //
 // - While you're at the end, the list stays there as its content grows or the list is
 //   resized. A move of up to 48px happens at once. A longer one glides with the
@@ -45,8 +45,8 @@ import { ChangeNotifier } from '@/lib/changeNotifier';
 //   opened away from you.
 // - With reduced motion, or while the window is hidden, every move happens at once.
 //
-// One FollowEnd follows one list, made by useFollowEnd for the component that calls it.
-export class FollowEnd {
+// One ScrollPosition is made by useScrollPosition for the component that calls it, for its list.
+export class ScrollPosition {
   private static readonly AT_ONCE_PX = 48;
   private static readonly AWAY_PX = 64;
   // A scroll event within this distance of where we sent the list is ours, not yours.
@@ -98,21 +98,21 @@ export class FollowEnd {
     this.messageCount = messageCount;
   }
 
-  // The following of a conversation's list, for the component that calls it, made once
+  // Where a conversation's list is scrolled to, for the component that calls it, made once
   // for it. listRef is the scrolling element, contentRef the element inside it that holds
   // the messages, and spacerRef the empty element after that; the list follows when the
   // list or its content changes size. A message you sent carries data-turn-start, and
   // one that joins the conversation (messages) brings you back to the end. live says
   // whether Claude is working on a reply.
-  static useFollowEnd(
+  static useScrollPosition(
     listRef: ReturnType<typeof createRef<HTMLElement>>,
     contentRef: ReturnType<typeof createRef<HTMLElement>>,
     spacerRef: ReturnType<typeof createRef<HTMLElement>>,
     messages: ChatMessage[],
     live: boolean,
   ) {
-    const follower = useRef<FollowEnd>(null);
-    follower.current ??= new FollowEnd(
+    const position = useRef<ScrollPosition>(null);
+    position.current ??= new ScrollPosition(
       listRef,
       contentRef,
       spacerRef,
@@ -123,30 +123,30 @@ export class FollowEnd {
     // again when the tab comes back. A layout effect, so the list is at its end before
     // it's painted.
     useLayoutEffect(
-      () => follower.current?.watch(),
+      () => position.current?.watch(),
       [listRef, contentRef],
     );
 
     // A message you send brings you back to the end, even if you had scrolled up.
-    useLayoutEffect(() => follower.current?.conversationChanged(messages), [messages]);
+    useLayoutEffect(() => position.current?.conversationChanged(messages), [messages]);
 
     // While Claude works, a small nudge up returns to the end by itself.
-    useLayoutEffect(() => follower.current?.setLive(live), [live]);
+    useLayoutEffect(() => position.current?.setLive(live), [live]);
 
-    return follower.current;
+    return position.current;
   }
 
-  // Whether follow keeps the list at its end now, for the component that calls it, drawn
+  // Whether position stays at the list's end now, for the component that calls it, drawn
   // again each time that starts or stops.
-  static useFollowing(follow: FollowEnd) {
-    return ChangeNotifier.useValue(follow.changes, () => follow.following);
+  static useFollowing(position: ScrollPosition) {
+    return ChangeNotifier.useValue(position.changes, () => position.following);
   }
 
   // How far below the top of the scrolling list a message you sent parks, in px: where
   // your latest one sits at the end, and where pressing a turn's tick in the minimap puts
   // that turn's message (see Minimap), as going to one does (goTo).
   static promptInset(list: HTMLElement) {
-    return Math.max(FollowEnd.PROMPT_INSET_MIN_PX, Math.round(list.clientHeight * FollowEnd.PROMPT_INSET_SHARE));
+    return Math.max(ScrollPosition.PROMPT_INSET_MIN_PX, Math.round(list.clientHeight * ScrollPosition.PROMPT_INSET_SHARE));
   }
 
   // A scroll event (the list's onScroll). Ours are recognised by where they land; any
@@ -157,13 +157,13 @@ export class FollowEnd {
     const top = list.scrollTop;
     const up = this.wentUp(top);
     if (this.isOurs(top)) return;
-    const fromEnd = FollowEnd.endOf(list) - top;
-    if (fromEnd >= FollowEnd.AWAY_PX || (up && fromEnd > FollowEnd.OURS_PX)) {
+    const fromEnd = ScrollPosition.endOf(list) - top;
+    if (fromEnd >= ScrollPosition.AWAY_PX || (up && fromEnd > ScrollPosition.OURS_PX)) {
       this.setFollowing(false);
       this.glideFrom = undefined;
       // Your own nudge, or the scrolling that carries on after it, re-arms the return
       // while it stays near the end.
-      if (this.nudging() && fromEnd <= FollowEnd.relatchBand(list)) this.scheduleRelatch();
+      if (this.nudging() && fromEnd <= ScrollPosition.relatchBand(list)) this.scheduleRelatch();
       else this.clearRelatch();
     } else if (!up) {
       this.clearRelatch();
@@ -211,13 +211,13 @@ export class FollowEnd {
   goTo(top: number) {
     const list = this.listRef.current;
     if (!list) return;
-    const end = FollowEnd.endOf(list);
-    const place = Math.min(end, Math.max(0, top - FollowEnd.promptInset(list)));
+    const end = ScrollPosition.endOf(list);
+    const place = Math.min(end, Math.max(0, top - ScrollPosition.promptInset(list)));
     const from = this.headedFor();
-    if (place > from && end - place < FollowEnd.AWAY_PX) return this.jumpToLatest();
+    if (place > from && end - place < ScrollPosition.AWAY_PX) return this.jumpToLatest();
     this.jumping();
     this.setFollowing(false);
-    if (FollowEnd.atOnce()) return this.jump(list, place);
+    if (ScrollPosition.atOnce()) return this.jump(list, place);
     this.glideLastScreen(list, place, from);
   }
 
@@ -248,7 +248,7 @@ export class FollowEnd {
   // nowhere further down to go.
   atEnd() {
     const list = this.listRef.current;
-    return this.following || !list || FollowEnd.endOf(list) - this.headedFor() < FollowEnd.OURS_PX;
+    return this.following || !list || ScrollPosition.endOf(list) - this.headedFor() < ScrollPosition.OURS_PX;
   }
 
   // Follows the sizes of the list and its content until the returned function is called.
@@ -295,7 +295,7 @@ export class FollowEnd {
   }
 
   private gliding() {
-    return this.glideFrom !== undefined && performance.now() - this.aimedAt < FollowEnd.GLIDE_LIMIT_MS;
+    return this.glideFrom !== undefined && performance.now() - this.aimedAt < ScrollPosition.GLIDE_LIMIT_MS;
   }
 
   // Whether a scroll that landed at top is one of ours: where our last move sent the
@@ -303,12 +303,12 @@ export class FollowEnd {
   private isOurs(top: number) {
     const { sentTo, glideFrom } = this;
     if (sentTo === undefined) return false;
-    if (Math.abs(top - sentTo) < FollowEnd.OURS_PX) return true;
+    if (Math.abs(top - sentTo) < ScrollPosition.OURS_PX) return true;
     return (
       this.gliding() &&
       glideFrom !== undefined &&
-      top >= Math.min(glideFrom, sentTo) - FollowEnd.OURS_PX &&
-      top <= Math.max(glideFrom, sentTo) + FollowEnd.OURS_PX
+      top >= Math.min(glideFrom, sentTo) - ScrollPosition.OURS_PX &&
+      top <= Math.max(glideFrom, sentTo) + ScrollPosition.OURS_PX
     );
   }
 
@@ -322,8 +322,8 @@ export class FollowEnd {
   private glideLanded(list: HTMLElement) {
     if (this.glideFrom === undefined) return false;
     const top = list.scrollTop;
-    if (this.sentTo !== undefined && Math.abs(top - this.sentTo) < FollowEnd.OURS_PX) return true;
-    return !this.glidesUp() && FollowEnd.endOf(list) - top < FollowEnd.OURS_PX;
+    if (this.sentTo !== undefined && Math.abs(top - this.sentTo) < ScrollPosition.OURS_PX) return true;
+    return !this.glidesUp() && ScrollPosition.endOf(list) - top < ScrollPosition.OURS_PX;
   }
 
   // Whether the list went up since the last scroll event, now that one has landed at top.
@@ -336,7 +336,7 @@ export class FollowEnd {
   // Whether you're nudging the list: a return to the end is pending after a nudge, or you
   // reached for the list (wheel, touch, keys, minimap) just now.
   private nudging() {
-    return this.relatchTimer !== undefined || performance.now() - this.intentAt < FollowEnd.RELATCH_INTENT_MS;
+    return this.relatchTimer !== undefined || performance.now() - this.intentAt < ScrollPosition.RELATCH_INTENT_MS;
   }
 
   // Whether the following is held for a moment, so the scroll you're causing decides (see
@@ -382,7 +382,7 @@ export class FollowEnd {
     let height = 0;
     if (latest) {
       const below = Math.max(0, content.offsetHeight - latest.offsetTop);
-      height = Math.max(0, Math.round(list.clientHeight - FollowEnd.promptInset(list) - below));
+      height = Math.max(0, Math.round(list.clientHeight - ScrollPosition.promptInset(list) - below));
     }
     if (Math.abs(spacer.offsetHeight - height) > 0.5) spacer.style.height = `${height}px`;
   }
@@ -431,17 +431,17 @@ export class FollowEnd {
     const from = this.headedFor();
     if (this.glidesUp()) this.stopGlide(list);
     this.sizeSpacer(list);
-    const end = FollowEnd.endOf(list);
-    if (FollowEnd.atOnce()) return this.jump(list, end);
+    const end = ScrollPosition.endOf(list);
+    if (ScrollPosition.atOnce()) return this.jump(list, end);
     if (this.gliding()) {
       // Let a glide under way land, unless the end has moved far from where it's
       // going. Once it lands, scrollEnded catches up with the rest.
-      if (this.sentTo === undefined || Math.abs(end - this.sentTo) > FollowEnd.AT_ONCE_PX) this.glide(list, end);
+      if (this.sentTo === undefined || Math.abs(end - this.sentTo) > ScrollPosition.AT_ONCE_PX) this.glide(list, end);
       return;
     }
     const distance = end - list.scrollTop;
     const far = distance > list.clientHeight;
-    if (distance <= FollowEnd.AT_ONCE_PX || (far && !afterSend)) return this.jump(list, end);
+    if (distance <= ScrollPosition.AT_ONCE_PX || (far && !afterSend)) return this.jump(list, end);
     this.glideLastScreen(list, end, from);
   }
 
@@ -458,7 +458,7 @@ export class FollowEnd {
     if (!this.following || this.holding()) return;
     this.stopGlide(list);
     this.sizeSpacer(list);
-    this.jump(list, FollowEnd.endOf(list));
+    this.jump(list, ScrollPosition.endOf(list));
   }
 
   private clearRelatch() {
@@ -474,9 +474,9 @@ export class FollowEnd {
       this.relatchTimer = undefined;
       const list = this.listRef.current;
       if (!list || this.following || !this.live) return;
-      if (FollowEnd.endOf(list) - list.scrollTop > FollowEnd.relatchBand(list)) return;
+      if (ScrollPosition.endOf(list) - list.scrollTop > ScrollPosition.relatchBand(list)) return;
       this.jumpToLatest();
-    }, FollowEnd.RELATCH_AFTER_MS);
+    }, ScrollPosition.RELATCH_AFTER_MS);
   }
 
   // Stops a glide where it is and holds the following for a moment, so the scroll you're
@@ -485,11 +485,11 @@ export class FollowEnd {
     const list = this.listRef.current;
     if (list) this.stopGlide(list);
     this.sentTo = undefined;
-    this.pausedUntil = performance.now() + FollowEnd.PAUSE_MS;
+    this.pausedUntil = performance.now() + ScrollPosition.PAUSE_MS;
     clearTimeout(this.pauseTimer);
     this.pauseTimer = setTimeout(() => {
       this.endHold();
       this.follow();
-    }, FollowEnd.PAUSE_MS);
+    }, ScrollPosition.PAUSE_MS);
   }
 }
