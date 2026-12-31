@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import type { ProjectCustomizations, TaskCustomizations } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
-import type { CustomizationsState } from './customizationsState';
-import { LoadingCustomizations } from './loadingCustomizations';
-import { ReadCustomizations } from './readCustomizations';
-import { UnreadableCustomizations } from './unreadableCustomizations';
+import type { CustomizationsState } from './customizations-state/customizationsState';
+import { LoadingCustomizations } from './customizations-state/loadingCustomizations';
+import { ReadCustomizations } from './customizations-state/readCustomizations';
+import { UnreadableCustomizations } from './customizations-state/unreadableCustomizations';
 
 // What Claude would have in a session that works on a task (see TaskCustomizations), for its
 // page: the skills its description can name, to complete and mark them by (see

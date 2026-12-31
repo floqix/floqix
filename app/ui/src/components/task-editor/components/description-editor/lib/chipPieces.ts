@@ -1,5 +1,5 @@
 import type { SlashCommand } from '../../../../../lib/bridge.ts';
-import { SkillReferences } from '../../../lib/skillReferences.ts';
+import { SkillReferences } from '../../../lib/skill-references/skillReferences.ts';
 import type { ChipPiece } from './chipPiece.ts';
 import { SkillPiece } from './skillPiece.ts';
 import { TextPiece } from './textPiece.ts';

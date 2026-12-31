@@ -2,8 +2,8 @@
 // runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { SlashCommand } from '../../../lib/bridge.ts';
-import type { SkillReference } from './interfaces/SkillReference.ts';
+import type { SlashCommand } from '../../../../lib/bridge.ts';
+import type { SkillReference } from '../interfaces/SkillReference.ts';
 import { SkillReferences } from './skillReferences.ts';
 
 const SKILLS: SlashCommand[] = [

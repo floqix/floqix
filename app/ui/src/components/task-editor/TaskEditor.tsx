@@ -12,7 +12,7 @@ import { SkillList } from './components/SkillList';
 import { TaskImageTile } from './components/task-image-tile/TaskImageTile';
 import { CustomizationStore } from './lib/customizationStore';
 import { DescriptionCursor } from './lib/descriptionCursor';
-import { SkillReferences } from './lib/skillReferences';
+import { SkillReferences } from './lib/skill-references/skillReferences';
 import { SkillReveal } from './lib/skillReveal';
 import type { TaskImages } from './lib/taskImages';
 import type { TaskText } from './lib/taskText';

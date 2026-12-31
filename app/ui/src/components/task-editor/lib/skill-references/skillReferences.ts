@@ -1,6 +1,6 @@
-import type { SlashCommand } from '../../../lib/bridge.ts';
+import type { SlashCommand } from '../../../../lib/bridge.ts';
 import { EditDistance } from './editDistance.ts';
-import type { SkillReference } from './interfaces/SkillReference.ts';
+import type { SkillReference } from '../interfaces/SkillReference.ts';
 
 // The skills a task's description names, for its page to mark: each /name at the start of
 // the text or after a space, a line break or a bracket, without the punctuation that ends a
