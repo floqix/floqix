@@ -1,4 +1,4 @@
-// Tests for the app's SSH client (sshClient.main.ts). Some of them run the system's ssh,
+// Tests for the app's SSH client (realSshClient.main.ts). Some of them run the system's ssh,
 // against a server that only takes the connections it gets, so they skip themselves where
 // there's no ssh. npm test runs them.
 import assert from 'node:assert/strict';
@@ -9,8 +9,8 @@ import net, { type AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { SshTarget } from '../host-target/sshTarget.ts';
-import { SshClient } from './sshClient.main.ts';
+import { SshTarget } from '../../host-target/sshTarget.ts';
+import { RealSshClient } from './realSshClient.main.ts';
 
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X';
 
@@ -48,7 +48,7 @@ test('connects once to a host with one address', { skip: !hasSsh && 'ssh is not 
   });
 
   // When
-  const command = await new SshClient(folder).connect(new SshTarget(SshClient.USER, [{ host: '127.0.0.1', port }], KEY));
+  const command = await new RealSshClient(folder).connect(new SshTarget(RealSshClient.USER, [{ host: '127.0.0.1', port }], KEY));
   t.after(() => command.kill());
   await spoken.promise;
 
@@ -61,7 +61,7 @@ test('says what ssh said of an unverified connection that went nowhere, once it 
   const folder = dataFolder(t);
   fs.mkdirSync(path.join(folder, 'ssh'));
   const port = await listeningPort(t, (socket) => socket.destroy());
-  const connection = await new SshClient(folder).connectUnverified('127.0.0.1', port);
+  const connection = await new RealSshClient(folder).connectUnverified('127.0.0.1', port);
   t.after(() => connection.close());
 
   // When
@@ -82,7 +82,7 @@ test("tells an SSH server that refused the app's key from a connection that drop
   ];
 
   // When
-  const refused = said.map((each) => SshClient.refusedKey(each));
+  const refused = said.map((each) => RealSshClient.refusedKey(each));
 
   // Then
   assert.deepEqual(refused, [true, false, false, false]);

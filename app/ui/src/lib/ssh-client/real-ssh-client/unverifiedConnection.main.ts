@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 import { once } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ConnectCommand } from '../hostServerConnection.main.ts';
+import type { ConnectCommand } from '../../hostServerConnection.main.ts';
 import { AppKey } from './appKey.main.ts';
 import { KnownHosts } from './knownHosts.main.ts';
 import { SshArguments } from './sshArguments.main.ts';

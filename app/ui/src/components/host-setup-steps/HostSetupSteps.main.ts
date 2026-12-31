@@ -12,7 +12,7 @@ import { MockLocalContainer } from '../../lib/local-container/mockLocalContainer
 import { RealLocalContainer } from '../../lib/local-container/real-local-container/realLocalContainer.main.ts';
 import { MockHosts } from '../../lib/mockHosts.main.ts';
 import { SetupProblems } from '../../lib/setupProblems.main.ts';
-import { SshClient } from '../../lib/ssh-client/sshClient.main.ts';
+import { RealSshClient } from '../../lib/ssh-client/real-ssh-client/realSshClient.main.ts';
 import { PairingRequests } from './lib/pairingRequests.main.ts';
 import { MockRemoteHost } from './lib/remote-host/mockRemoteHost.main.ts';
 import { RealRemoteHost } from './lib/remote-host/real-remote-host/realRemoteHost.main.ts';
@@ -28,7 +28,7 @@ const remoteHost = (request: PairingRequest) => (MockHosts.ON ? new MockRemoteHo
 // generated.
 Bridge.handle('hosts:app-key', async (): Promise<AppKeyResult> => {
   try {
-    return { key: await new SshClient(app.getPath('userData')).publicKey() };
+    return { key: await new RealSshClient(app.getPath('userData')).publicKey() };
   } catch (error) {
     const { what, fix } = SetupProblems.ofKey(error);
     return { error: `${what} ${fix}` };

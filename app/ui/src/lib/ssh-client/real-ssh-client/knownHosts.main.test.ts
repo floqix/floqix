@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { SshTarget } from '../host-target/sshTarget.ts';
-import { HostLine } from '../hostLine.ts';
+import { SshTarget } from '../../host-target/sshTarget.ts';
+import { HostLine } from '../../hostLine.ts';
 import { KnownHosts } from './knownHosts.main.ts';
 
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X';

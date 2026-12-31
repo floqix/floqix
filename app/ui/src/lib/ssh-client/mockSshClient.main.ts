@@ -1,0 +1,13 @@
+// Runs in the main process (see the top of main.ts): a mock of the app's SSH client, in an app
+// started with --mock-hosts, which runs no ssh: it joins the app to a mock of the host server
+// on the host it logs in to, once that host has been set up (see MockHosts).
+import type { SshTarget } from '../host-target/sshTarget.ts';
+import { HostLine } from '../hostLine.ts';
+import { MockHosts } from '../mockHosts.main.ts';
+import { SshClient } from './sshClient.main.ts';
+
+export class MockSshClient extends SshClient {
+  connect(target: SshTarget) {
+    return MockHosts.command(HostLine.lineOf(target));
+  }
+}

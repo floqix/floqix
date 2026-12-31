@@ -4,8 +4,8 @@
 // ~/.ssh.
 import fs from 'node:fs';
 import path from 'node:path';
-import { HostLine } from '../hostLine.ts';
-import type { SshTarget } from '../host-target/sshTarget.ts';
+import { HostLine } from '../../hostLine.ts';
+import type { SshTarget } from '../../host-target/sshTarget.ts';
 import { AppKey } from './appKey.main.ts';
 
 export class KnownHosts {

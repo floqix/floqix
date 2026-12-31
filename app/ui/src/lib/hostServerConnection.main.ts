@@ -2,7 +2,7 @@
 // Electron: a connection to the host server in the app's container on a host (see
 // app/host/CLAUDE.md, at the repository's root), through the command that joins the two
 // (ConnectCommand): docker exec on the local machine, or ssh to a remote host, running
-// host-server connect there (see HostReach). It speaks the host server's protocol
+// host-server connect there (see HostClients). It speaks the host server's protocol
 // (app/host/src/protocol/protocol.ts), a line of JSON each way: it sends the app's requests and
 // resolves each with its answer (request), and hands on the events of the processes the
 // connection follows as they come (onEvent). open says hello first, as the server takes
