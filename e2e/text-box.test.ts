@@ -52,6 +52,9 @@ const DICTATION_NOTE = { selector: 'div[role="alert"], div[role="status"]', with
 // A menu that a picker in the row of tools has open.
 const MENU = { selector: '[role="menu"]' };
 
+// The row at the foot of the model menu that unfolds the older models.
+const MORE_MODELS = { selector: '[role="menuitem"]', name: 'More models' };
+
 // The row at the foot of the effort menu that says the default effort level, and what it
 // unfolds.
 const DEFAULT_EFFORT = { selector: '[role="menuitem"]', pattern: /^Default for new sessions/ };
@@ -465,10 +468,10 @@ test('the model picker lists the models Claude Code offers, with the older ones 
 
   // When
   await app.click({ name: 'Model: Sonnet 5.5' });
-  await app.find({ name: 'More models' });
+  await app.find(MORE_MODELS);
 
   // Then
-  Screenshots.check({ 'text-box-models': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/model-picker', name: 'models-open', of: [MODEL_PICKER, MENU] }, textBoxCrop('models-open', MENU)] }) });
+  Screenshots.check({ 'text-box-models': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/model-picker', name: 'models-open', of: [MODEL_PICKER, MENU] }, textBoxCrop('models-open', MENU), { component: 'claude-input/components/text-box', name: 'picker-fold-folded', of: [MORE_MODELS] }] }) });
 });
 
 test('More models unfolds the older models', { timeout: TIMEOUT }, async (t) => {
@@ -477,11 +480,11 @@ test('More models unfolds the older models', { timeout: TIMEOUT }, async (t) => 
   await app.click({ name: 'Model: Sonnet 5.5' });
 
   // When
-  await app.click({ name: 'More models' });
+  await app.click(MORE_MODELS);
   await app.find({ name: 'Haiku 4.5' });
 
   // Then
-  Screenshots.check({ 'text-box-older-models': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/model-picker', name: 'older-models-open', of: [MODEL_PICKER, MENU] }] }) });
+  Screenshots.check({ 'text-box-older-models': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/model-picker', name: 'older-models-open', of: [MODEL_PICKER, MENU] }, { component: 'claude-input/components/text-box', name: 'picker-fold-unfolded', of: [MORE_MODELS, { selector: '[role="menuitemradio"]', name: 'Haiku 4.5' }] }] }) });
 });
 
 test('an effort level picked in a session overrides the one CLAUDE_CODE_EFFORT_LEVEL sets, which stays the default for new sessions', { timeout: TIMEOUT }, async (t) => {
@@ -524,6 +527,22 @@ test('the default effort level for new sessions unfolds in the effort menu, with
 
   // Then
   Screenshots.check({ 'text-box-effort-default': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/effort-picker', name: 'default-effort-picker-unfolded', of: [DEFAULT_EFFORT, DEFAULT_EFFORT_LEVELS] }] }) });
+});
+
+test('in a window too low for the whole effort menu, the default effort level stays in sight at its foot, clear of the level the keyboard moves to', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await settledGarden(t);
+  await app.resize(App.NARROWEST, 400);
+  await app.click({ name: 'Effort: Low' });
+
+  // When
+  for (const level of ['Low', 'Medium', 'High', 'Extra high', 'Max']) {
+    await app.press('ArrowDown');
+    await app.waitForFocus(effortRow(level));
+  }
+
+  // Then
+  Screenshots.check({ 'text-box-effort-low-window': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box', name: 'picker-fold-over-scrolled-rows', of: [MENU] }] }) });
 });
 
 test('a new session starts at the default effort level that is set, and the one it was set in keeps its own', { timeout: TIMEOUT }, async (t) => {
