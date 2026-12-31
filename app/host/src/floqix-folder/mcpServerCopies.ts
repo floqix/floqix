@@ -16,7 +16,7 @@ export class McpServerCopies {
   private static readonly FILE = '.mcp.json';
 
   // Who may read the file: only the user it's written as, as an MCP server's config can hold a
-  // token.
+  // token. On Windows, which has no such modes, it's whoever may read the project's folder.
   private static readonly MODE = 0o600;
 
   private readonly file: string;

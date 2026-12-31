@@ -21,8 +21,8 @@ import { Replacement } from './replacement.ts';
 export class CopyRecords {
   private static readonly FILE = 'copies.json';
 
-  // Who may read the file: only the user it's written as, as with the MCP servers' own (see
-  // McpServerCopies), as a hash can give away what it's of when that's short.
+  // Who may read the file: only the user it's written as, as with the MCP servers' own, but on
+  // Windows (see McpServerCopies), as a hash can give away what it's of when that's short.
   private static readonly MODE = 0o600;
 
   private readonly file: string;
