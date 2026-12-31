@@ -3,6 +3,11 @@
 // quits meanwhile, is never there by halves, and a link in its place, as a repository from
 // elsewhere can have, is replaced rather than followed. Or it puts nothing there (remove), in the
 // same way.
+//
+// A file goes over the one there in one step, so that there's one to read all the while, as a claude
+// that's about to start reads the record of the copies without waiting its turn (see FloqixFolder).
+// Nothing goes over a folder with something in it, so that is moved away first, and for a moment
+// there's none.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -28,6 +33,7 @@ export class Replacement {
       const made = path.join(partial, 'new');
       const old = path.join(partial, 'old');
       await make(made);
+      if (await Replacement.putOver(made, place)) return;
       await Replacement.moveIfThere(place, old);
       await Replacement.move(made, place).catch(async (error: unknown) => {
         await Replacement.moveIfThere(old, place).catch(() => {});
@@ -39,6 +45,20 @@ export class Replacement {
   // Deletes what's at place, if anything.
   static async remove(place: string) {
     await Replacement.beside(place, (partial) => Replacement.moveIfThere(place, path.join(partial, 'old')));
+  }
+
+  // Moves the file at made over the one at place, and says whether it could: not when either is no
+  // file, nor when Windows refuses it, as while a program has the one at place open, or when that's
+  // read-only. Windows still lets one like that be moved away.
+  private static async putOver(made: string, place: string) {
+    try {
+      const found = await Promise.all([fs.lstat(made), fs.lstat(place)]);
+      if (!found.every((each) => each.isFile())) return false;
+      await fs.rename(made, place);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   // Has work done with a folder of its own beside place (partial), which goes once it's done, with

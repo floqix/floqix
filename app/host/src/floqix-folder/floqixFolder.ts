@@ -21,7 +21,9 @@
 //
 // What's asked of one project's folder is done one thing at a time (see FolderLocks), as another
 // app that's connected to the host can ask at the same time. Only argsToLoad doesn't wait its turn,
-// as claude starts at once: it does all it does in one step, which nothing else can come between.
+// as claude starts at once, so it can come in the middle of a write. The record of the copies is there
+// to read all the same (see Replacement). A copy that's just being replaced may not be, and claude
+// starts without it.
 import { lstatSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
