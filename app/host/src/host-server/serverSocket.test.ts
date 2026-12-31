@@ -6,10 +6,11 @@ import { test, type TestContext } from 'node:test';
 import { ServerSocket } from './serverSocket.ts';
 import { TestSocket } from '../test-helpers/testSocket.ts';
 
-// The socket at path, which says hello to each connection and ends it. It's closed when the test
-// t ends.
+// The socket at path, which says hello to each connection and ends it, even one that has gone by
+// then, as another server's does that only looks whether one answers there. It's closed when the
+// test t ends.
 function greetingSocket(t: TestContext, path: string) {
-  const socket = new ServerSocket(path, (connection) => connection.end('hello'));
+  const socket = new ServerSocket(path, (connection) => connection.on('error', () => {}).end('hello'));
   t.after(() => socket.close());
   return socket;
 }
