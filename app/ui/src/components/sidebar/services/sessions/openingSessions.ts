@@ -21,7 +21,9 @@ export class OpeningSessions {
   // reopens ending in an error starts marked failed, so its alert is there from the start
   // rather than popping in, as does one the app was closed on while Claude was at work
   // (cutShort, see RestoredChats.opened), which also starts unread, as the note saying so
-  // is new. A tab whose session waited its turn is in line still, as it was, unless it was
+  // is new. One that Claude is still at work in, as when the page reloads, starts as working,
+  // unless it's failed (see WorkReport), so that it counts against its project's limit from the
+  // start. A tab whose session waited its turn is in line still, as it was, unless it was
   // cut short, as an answer of yours that waits goes with what Claude asked. One that has no
   // conversation yet works in its project's folder, though version 1.9.0 had it keep the one
   // the project had before (projectFolder; see Sessions.saveProjectSettings). Tabs saved
@@ -47,11 +49,13 @@ export class OpeningSessions {
     const projectIds = new Set(projects.map((project) => project.id));
     const tabs = (saved?.tabs?.length ? saved.tabs : [OpeningSessions.FIRST_TAB]).map(({ seenAt, projectId, ...tab }): Tab => {
       const chat = saved?.chats?.[tab.id];
+      const failed = RestoredChats.messagesOf(chat).at(-1)?.role === 'error';
       return {
         ...tab,
         ...OpeningSessions.projectField(projectIds, projectId),
         title: tab.title === `Tab ${tab.id}` && !tab.renamed ? `Session ${tab.id}` : tab.title,
-        failed: RestoredChats.messagesOf(chat).at(-1)?.role === 'error',
+        failed,
+        working: chat?.atWork === true && !failed,
         unseen: Boolean(chat?.cutShort) || (tab.unseen ?? (tab.answeredAt ?? 0) > (seenAt ?? 0)),
         waiting: chat?.cutShort ? undefined : tab.waiting,
         projectFolder: ClaudeConversation.isIn(chat) ? tab.projectFolder : undefined,

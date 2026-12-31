@@ -1,7 +1,7 @@
 import type { PlaceInLine } from './interfaces/PlaceInLine.ts';
 
 // How the app says what a project's limit on its concurrent sessions does (see
-// ConcurrencyLimit): where a session that waits its turn is in line, and how many sessions
+// ConcurrencyManager): where a session that waits its turn is in line, and how many sessions
 // the project runs at the same time.
 export class ConcurrencyLimitWords {
   // The endings of 1st, 2nd, 3rd and 4th, by the names Intl gives them.

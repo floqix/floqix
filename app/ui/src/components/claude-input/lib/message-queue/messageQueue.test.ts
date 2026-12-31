@@ -1,6 +1,6 @@
 // Tests for the messages that wait their turn in a chat (messageQueue.ts): what goes next, one
-// message at a time or, once stopping Claude has released them, together, how it waits for the
-// session's turn to run, and how you change the queue. npm test runs them.
+// message at a time or, once stopping Claude has released them, together, how it's in line
+// until Claude begins on it, and how you change the queue. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ModelPick, SentFile } from '../../../../lib/bridge.ts';
@@ -9,8 +9,7 @@ import { MessageQueue } from './messageQueue.ts';
 
 // A queued message with the ID id, saying text, released by a stop unless held says it
 // was queued after one, in the permission mode mode, with the files files, with the model
-// and effort level pick, when it has one, and waiting for the session's turn to run since
-// sentAt, when it does.
+// and effort level pick, when it has one, and in line to go since sentAt, when it is.
 function queued(
   id: string,
   text: string,
@@ -24,12 +23,12 @@ function file(name: string): SentFile {
   return { name, size: 1, path: `C:\\files\\${name}` };
 }
 
-// The texts of what goes from queue, in turn, each once what goes before it has gone, until
-// nothing more does.
+// The texts of what goes from queue, in turn, each once Claude has begun on what goes before it,
+// until nothing more does.
 function turns(queue: MessageQueue): string[] {
-  const texts = [];
-  for (let left = queue, next = left.next(); next; left = left.withoutNext(), next = left.next()) texts.push(next.text);
-  return texts;
+  const inLine = queue.withNextInLine(5_000);
+  const next = inLine.inLine();
+  return next ? [next.text, ...turns(inLine.without(next.id))] : [];
 }
 
 // The IDs of the messages in queue, the next first.
@@ -56,25 +55,6 @@ test('without a stop, the queue goes one message at a time', () => {
 
   // Then
   assert.deepEqual(texts, ['First', 'Second']);
-});
-
-test('the messages a stop released go as one message with all their files', () => {
-  // Given
-  const queue = new MessageQueue(released());
-
-  // When
-  const next = queue.next();
-
-  // Then
-  const expected = {
-    id: 'a',
-    text: 'Fix the test\n\nThen the build\n\nAnd the notes',
-    files: [file('error.png'), file('notes.txt')],
-    permissionMode: 'auto',
-    pick: {},
-    sentAt: undefined,
-  };
-  assert.deepEqual(next, expected);
 });
 
 test('a message queued after the stop goes on its own, after the released ones', () => {
@@ -142,7 +122,7 @@ test('messages going together go with the model and effort level they were queue
   const queue = new MessageQueue([queued('a', 'Fix the test', { pick }), queued('b', 'Then the build', { pick })]);
 
   // When
-  const next = queue.next();
+  const next = queue.withNextInLine(5_000).inLine();
 
   // Then
   assert.deepEqual(next?.pick, pick);
@@ -154,7 +134,7 @@ test('the message you are editing holds the queue, and goes with the rest once t
 
   // When
   const whileEditing = turns(queue);
-  const onceDone = turns(queue.withoutNext().withoutEdit());
+  const onceDone = turns(queue.without('a').withoutEdit());
 
   // Then
   assert.deepEqual([whileEditing, onceDone], [['First'], ['Second\n\nThird']]);
@@ -179,7 +159,7 @@ test('the next message goes unless there is none, you are editing it, or the lat
   assert.deepEqual(goes, [true, false, false, true, false, true]);
 });
 
-test("what goes next waits for the session's turn to run as the one message it goes as, before the rest", () => {
+test('the messages a stop released are in line as one message with all their files, before the rest', () => {
   // Given
   const later = queued('d', 'Later', { held: true });
   const queue = new MessageQueue([...released(), later]);
@@ -199,7 +179,7 @@ test("what goes next waits for the session's turn to run as the one message it g
   assert.deepEqual(inLine.messages(), [first, later]);
 });
 
-test("a message that waits for the session's turn already goes on waiting as it is", () => {
+test('a message in line already stays in line as it is', () => {
   // Given
   const queue = new MessageQueue([queued('a', 'First', { held: true, sentAt: 5_000 }), queued('b', 'Second')]);
 
@@ -210,7 +190,7 @@ test("a message that waits for the session's turn already goes on waiting as it 
   assert.equal(again, queue);
 });
 
-test("messages released with one that waits for the session's turn wait as one with it, from when it was sent", () => {
+test('messages released with one in line are in line as one with it, since when it was sent', () => {
   // Given
   const queue = new MessageQueue([queued('a', 'First', { sentAt: 5_000 }), queued('b', 'Second')]);
 
@@ -222,7 +202,7 @@ test("messages released with one that waits for the session's turn wait as one w
   assert.deepEqual(inLine.messages(), expected);
 });
 
-test("a message that waits for the session's turn goes on its own, even before released ones", () => {
+test('a message in line goes on its own, even before released ones', () => {
   // Given
   const queue = new MessageQueue([queued('a', 'First', { held: true, sentAt: 5_000 }), queued('b', 'Second'), queued('c', 'Third')]);
 
@@ -233,7 +213,7 @@ test("a message that waits for the session's turn goes on its own, even before r
   assert.deepEqual(texts, ['First', 'Second\n\nThird']);
 });
 
-test("the message in line is the first, once it waits for the session's turn and you aren't editing it", () => {
+test("the message in line is the first, once it's in line to go and you aren't editing it", () => {
   // Given
   const queue = waiting();
   const inLine = queue.withNextInLine(5_000);

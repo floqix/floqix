@@ -17,6 +17,7 @@ const REQUEST: AskRequest = {
   files: [],
   cwd: os.tmpdir(),
   formerFolders: [],
+  sentAt: 1000,
 };
 
 // Where a fork's first message starts its session from.

@@ -44,11 +44,10 @@
 // notifications), and clicking it opens the tab, as a click on its row does.
 //
 // A project can have a limit on its concurrent sessions, as the user asked (see Project),
-// which you set in its settings (saveProjectSettings). So before a chat sends a message, or
-// your answer to what Claude asked, it asks whether its session may run (runOrWait). While
-// the project runs as many sessions as it may, the session waits its turn in line instead
-// (waiting; see ConcurrencyLimit), and its chat sends what waits once it may
-// (positionInLineOf).
+// which you set in its settings (saveProjectSettings). While it runs as many as it may, a
+// session you send a message, or answer, waits its turn in line instead (waiting), which the
+// main process sees to (see ConcurrencyManager), and tells the page of each time that changes.
+// The sidebar and the session's chat then say where in the line it is (positionInLineOf).
 //
 // The Skills and Performance rows at the sidebar's foot open the Skills page and the
 // Performance page in the panel, in the chat's place (page), with no tab selected in the
@@ -126,7 +125,6 @@ import { TaskFields } from '@/lib/taskFields';
 import type { SettingsTab } from '@/lib/settings-tabs/settingsTab';
 import { SettingsPageTabs } from '@/lib/settings-tabs/settingsPageTabs';
 import { ClaudeConversation } from './claudeConversation';
-import { ConcurrencyLimit } from './concurrencyLimit';
 import { DeletedSessions } from './deletedSessions';
 import { ForkWorktrees } from './forkWorktrees';
 import { HostList } from './hostList';
@@ -137,6 +135,7 @@ import { KeptPage } from './keptPage';
 import { Notifications } from './notifications';
 import { OpeningSessions } from './openingSessions';
 import { ProjectAccessList } from './projectAccessList';
+import { ProjectLine } from './projectLine';
 import { ProjectList } from './projectList';
 import { TabList } from './tabList';
 import { TaskOrder } from './taskOrder';
@@ -212,6 +211,10 @@ export class Sessions {
     // deleted since Claude asked.
     store.onAccessAllowed((access) => {
       this.change({ projectAccess: ProjectAccessList.among([...this.now.projectAccess, access], this.now.projects) });
+    });
+    // Which sessions wait their turn to run (see above).
+    store.onWaits((waits) => {
+      this.change({ tabs: TabList.withWaits(this.now.tabs, waits) });
     });
   }
 
@@ -325,9 +328,10 @@ export class Sessions {
   private readonly hostIdOf = (tab: Tab) => this.hostOf(tab)?.id;
 
   // Where a tab's session is in its project's line while it waits its turn to run (see
-  // ConcurrencyLimit), or undefined while it doesn't.
+  // ProjectLine), or undefined while it doesn't.
   readonly positionInLineOf = (tab: Tab) => {
-    return this.concurrencyLimitOf(tab).positionOf(tab);
+    const tabs = this.now.tabs.filter((each) => each.projectId === tab.projectId);
+    return new ProjectLine(tabs, this.projectOf(tab)?.maxConcurrentSessions).positionOf(tab);
   };
 
   // The tab whose session works on a task, or undefined while none does: Claude hasn't
@@ -472,35 +476,6 @@ export class Sessions {
     this.change({ tasks: this.tasksAfter(TaskProgress.PICKED_UP, id) });
   };
 
-  // Whether the session of the tab with the ID id may run now, with a message, or with your
-  // answer to what Claude asked (answered), as its chat asks before it sends either:
-  // always, unless its project runs as many sessions as it may (see ConcurrencyLimit). Then
-  // the session waits its turn in line, from now, or from when it joined it, and its chat
-  // asks again once it may run (see positionInLineOf). Once you've answered, the session no
-  // longer waits on you, whether it runs or waits, so one that runs counts again at once.
-  readonly runOrWait = (id: number, answered: boolean): boolean => {
-    const { tabs } = this.now;
-    const tab = tabs.find((each) => each.id === id);
-    if (!tab) return true;
-    const mayRun = this.concurrencyLimitOf(tab).mayRun(tab, answered);
-    if (mayRun ? !answered : tab.waiting?.answered === answered) return mayRun;
-    const waiting = mayRun ? undefined : { since: tab.waiting?.since ?? Date.now(), answered };
-    const changed = answered ? { ...tab, asking: false, waiting } : { ...tab, working: false, waiting };
-    this.change({
-      tabs: tabs.map((each) => (each === tab ? changed : each)),
-      ...(answered ? { tasks: this.tasksAfter(TaskProgress.WORKING, id) } : {}),
-    });
-    return mayRun;
-  };
-
-  // The session of the tab with the ID id leaves the line, as its chat has nothing that
-  // waits any more, or sends it without waiting.
-  readonly leaveLine = (id: number) => {
-    const { tabs } = this.now;
-    if (!tabs.some((tab) => tab.id === id && tab.waiting)) return;
-    this.change({ tabs: tabs.map((tab) => (tab.id === id ? { ...tab, waiting: undefined } : tab)) });
-  };
-
   // You've stopped the session of the tab with the ID id while it waited its turn to pick
   // its task up, which leaves the task without a status, as nothing picks it up now.
   readonly updateStoppedWaiting = (id: number) => {
@@ -630,7 +605,7 @@ export class Sessions {
   // sessions start in (path), and the most of its sessions that may run at the same time
   // (maxConcurrentSessions), or undefined for any number. The limit applies at once: those in
   // line run while there's room for them, and none that runs is stopped (see
-  // ConcurrencyLimit). A new folder is for the sessions made from now on, as the user picked,
+  // ConcurrencyManager). A new folder is for the sessions made from now on, as the user picked,
   // and for those that have no conversation yet: the others keep working in the folder they
   // had, unless it isn't there any more (folderGone), as when you've moved it.
   readonly saveProjectSettings = (id: number, { name, path, maxConcurrentSessions, folderGone }: ProjectFolderSettings) => {
@@ -773,14 +748,6 @@ export class Sessions {
   // you last picked, which it keeps.
   private nextTaskDraft(): TaskDraft {
     return { ...OpeningSessions.EMPTY_DRAFT, projectId: this.now.taskDraft.projectId };
-  }
-
-  // Which sessions of a tab's project may run now (see ConcurrencyLimit). In no project, a
-  // session always may.
-  private concurrencyLimitOf(tab: Tab) {
-    const project = this.projectOf(tab);
-    const tabs = project ? this.now.tabs.filter((each) => each.projectId === project.id) : [tab];
-    return new ConcurrencyLimit(tabs, project?.maxConcurrentSessions);
   }
 
   // Removes the worktrees of the forks among gone, the tabs being deleted, of tabs, each on

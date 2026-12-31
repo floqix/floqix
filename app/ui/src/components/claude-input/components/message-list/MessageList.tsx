@@ -68,7 +68,7 @@ const LEAVE: Transition = { duration: 0.12, ease: [0.22, 1, 0.36, 1] }; // ease-
 // says Claude waits for your answer.
 //
 // While the session waits its turn to run, in the project named projectName (waiting; see
-// ConcurrencyLimit), with your last message or with your answer to what Claude asked, a row
+// ConcurrencyManager), with your last message or with your answer to what Claude asked, a row
 // says where it is in line in the live row's place, from which you can start it now
 // (onStartNow) or change the project's limit (onChangeLimit; see WaitingRow).
 //
