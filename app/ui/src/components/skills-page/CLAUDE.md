@@ -81,8 +81,8 @@ Claude has what's on in a project in all of its sessions, on the local machine, 
 
 What comes of that:
 
-- A claude keeps what it started with. So once the project's switches or your list of skills have changed, a session's next message starts another claude on the same conversation, even if the app was closed meanwhile. One that's still at work, if only on a command or a subagent in the background, takes the message all the same, as starting another would stop that.
-- claude starts once the copies are there, or after ten seconds without those that aren't.
+- A claude keeps what it started with. So once you've turned something on or off in the project, or the copies that claude loads have changed, as when you add a skill to your list or resync one, a session's next message starts another claude on the same conversation (see `SessionCustomizations.isSameAs`). That goes for a claude that was left at work on a host as the app quit too, but for a copy that was resynced before then. One that's still at work, if only on a command or a subagent in the background, takes the message all the same, as starting another would stop that.
+- claude starts once the copies are there, or after ten seconds without those that aren't, which a session then has from its next message on.
 - Two projects in one folder, such as the front end and the back end of one repository, can have other things on in each, and Claude has in each what's on there.
 - What the project has of its own comes first: a skill in its `.claude/skills`, or an MCP server in its `.mcp.json`, is what Claude has there under that name, whether yours is on or off. Those in the folders above it count too, as Claude Code looks there as well (see "What claude loads from it" in `app/host/CLAUDE.md`). The exception is a personal skill that's off, as Claude Code hides every skill of that name.
 - A skill goes by its folder's name, so one that's off takes your personal skill of that name with it, as that may be a link to it, or another copy.

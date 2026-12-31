@@ -9,31 +9,31 @@
 // has only what's there (see HostSessionCustomizations).
 //
 // A claude keeps what it started with for as long as it runs. So once the switches have changed, or
-// the skills in your list have (see isSameAs), the chat's next message starts another (see
-// TabClaudeManager.ask).
+// the skills in your list or the copies have (see isSameAs), the chat's next message starts another
+// (see TabClaudeManager.ask).
 import path from 'node:path';
-import type { CopiesToLoad } from '../../../../../../../host/src/interfaces/CopiesToLoad.ts';
 import { ProjectSwitches } from '../../../../../lib/projectSwitches.ts';
 import { ClaudeMcp } from '../../claude-mcp/claudeMcp.main.ts';
 import { CustomizationIds } from '../../customizationIds.ts';
 import type { KeptCustomizations } from './interfaces/KeptCustomizations.main.ts';
 import type { SessionCustomizationsOptions } from './interfaces/SessionCustomizationsOptions.main.ts';
+import type { SessionCopies } from './sessionCopies.main.ts';
 
 export abstract class SessionCustomizations {
   private readonly switches: ProjectSwitches;
   // As the links to the skills installed in a session lead to them (see SessionSkills.installed).
   protected readonly skillFolders: string[];
-  private readonly load: () => Promise<CopiesToLoad>;
+  private readonly sessionCopies: SessionCopies;
 
-  constructor({ switches, skillFolders, load }: SessionCustomizationsOptions) {
+  constructor({ switches, skillFolders, copies }: SessionCustomizationsOptions) {
     this.switches = switches;
     this.skillFolders = skillFolders.map((folder) => path.resolve(folder));
-    this.load = load;
+    this.sessionCopies = copies;
   }
 
-  // Which copies claude is to load, once they're in the project's folder. It never rejects.
+  // Which copies claude is to load, once they're in the project's folder (see SessionCopies.load).
   copies() {
-    return this.load();
+    return this.sessionCopies.load();
   }
 
   // The settings that turn off what claude would have by itself, given the skills installed in its
@@ -64,13 +64,15 @@ export abstract class SessionCustomizations {
 
   // What the app keeps of these with a claude that starts with them (see isSameAs).
   kept(): KeptCustomizations {
-    return { customizationsOff: this.switches.customizationsOff(), skillFolders: this.skillFolders };
+    const copies = this.sessionCopies.loaded();
+    return { customizationsOff: this.switches.customizationsOff(), skillFolders: this.skillFolders, ...(copies && { copies }) };
   }
 
   // Whether a claude that started with kept, or with nothing of a project, has the same as one that
   // starts with these.
   isSameAs(kept?: KeptCustomizations) {
-    return kept !== undefined && this.switches.isSameAs(new ProjectSwitches(kept.customizationsOff)) && this.skillFolders.join('\n') === kept.skillFolders.join('\n');
+    if (!kept || !this.switches.isSameAs(new ProjectSwitches(kept.customizationsOff))) return false;
+    return this.skillFolders.join('\n') === kept.skillFolders.join('\n') && this.sessionCopies.isSameAs(kept.copies);
   }
 
   // Whether the skill in folder is on in the project.

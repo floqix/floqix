@@ -10,9 +10,9 @@ import type { KeptRun } from './KeptRun.main.ts';
 // What the app keeps of a claude at work on a host, to take it up when it opens again (see
 // HostClaudeRecords, and TabClaudeManager.takeUp), beyond what claude's own messages say, which
 // the app reads again then: the tab whose chat it works for (tabId), the host (hostId), the
-// session's folder there (cwd), and how far the app had got with it (progress); what it
-// started with by its project's switches (customizations), which may have changed since, and
-// which a record from before there were any leaves out; the session it works in, its permission
+// session's folder there (cwd), and how far the app had got with it (progress); what its
+// project gave it as it started (customizations), which may have changed since, and which a
+// record from before projects gave any leaves out; the session it works in, its permission
 // mode as claude names it (mode), and the model and effort level picked (pick); the run it works
 // on (run); the answer held back at the end of its last turn (held); the messages that wait for
 // it (waiting), the next first; the IDs of the messages it hasn't taken in (untaken), and of the

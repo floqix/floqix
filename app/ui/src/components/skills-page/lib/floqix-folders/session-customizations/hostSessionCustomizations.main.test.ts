@@ -3,24 +3,12 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
-import { ProjectSwitches } from '../../../../../lib/projectSwitches.ts';
-import { HostSessionCustomizations } from './hostSessionCustomizations.main.ts';
-
-const TO_LOAD = { folder: '/workspace/garden', app: 'this-app', projectId: 1, skills: ['pdf'], plugins: [], mcpServers: [] };
+import { TestSessionCustomizations } from './testSessionCustomizations.main.ts';
 
 // What the claude of a session has with what has its ID in off turned off in its project.
 function customizations(off: string[]) {
-  const skillFolders = ['deploy', 'pdf'].map((name) => path.resolve('/home/sam/skills', name));
-  return new HostSessionCustomizations({ switches: new ProjectSwitches(off), skillFolders, load: async () => TO_LOAD });
+  return TestSessionCustomizations.onHost(['deploy', 'pdf'].map((name) => path.resolve('/home/sam/skills', name)), off);
 }
-
-test('claude on a host loads the copies there', async () => {
-  // When
-  const copies = await customizations(['skills/deploy']).copies();
-
-  // Then
-  assert.deepEqual(copies, TO_LOAD);
-});
 
 test("claude on a host has a skill from its copy when it's in your list and on", () => {
   // When

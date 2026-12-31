@@ -1,32 +1,43 @@
-// For the tests outside this folder: what the claude of a session in a project has of what you've
-// added to Claude (see SessionCustomizations), with the skills in skillFolders in your list, and what
-// has its ID in off turned off in the project. Your MCP servers are the mock's (see MockClaudeMcp).
+// For the tests: what the claude of a session in a project has of what you've added to Claude (see
+// SessionCustomizations), with the skills in skillFolders in your list, and what has its ID in off
+// turned off in the project. Your MCP servers and your plugins are the mocks' (see MockClaudeMcp and
+// MockClaudePlugins).
+import { TestHostClient } from '../../../../../lib/host-clients/host-client/testHostClient.main.ts';
 import { ProjectSwitches } from '../../../../../lib/projectSwitches.ts';
+import { SkillFolders } from '../../../../../lib/skill-folders/skillFolders.main.ts';
 import { MockClaudeMcp } from '../../claude-mcp/mockClaudeMcp.main.ts';
-import { SkillCustomization } from '../customization/skillCustomization.main.ts';
+import { MockClaudePlugins } from '../../claude-plugins/mockClaudePlugins.main.ts';
+import { AddedCustomizations } from '../addedCustomizations.main.ts';
+import { ListedPlugins } from '../listedPlugins.main.ts';
 import { ProjectFloqixFolder } from '../projectFloqixFolder.main.ts';
 import { HostSessionCustomizations } from './hostSessionCustomizations.main.ts';
 import { LocalSessionCustomizations } from './localSessionCustomizations.main.ts';
+import { SessionCopies } from './sessionCopies.main.ts';
 
 export class TestSessionCustomizations {
-  // The app that the tests are, and the project, by their IDs.
+  // The app that the tests are, by its ID.
   private static readonly APP = 'this-app';
-  private static readonly PROJECT_ID = 1;
 
   // In the project in folder, on the local machine, which gets its .floqix folder once the copies
-  // are asked for.
-  static local(folder: string, skillFolders: string[], off: string[]) {
-    const switches = new ProjectSwitches(off);
-    const floqixFolder = new ProjectFloqixFolder(folder, TestSessionCustomizations.APP);
-    floqixFolder.switchTo(switches);
-    const skills = skillFolders.map((each) => new SkillCustomization(each));
-    const load = () => floqixFolder.toLoad(skills, { id: TestSessionCustomizations.PROJECT_ID, folder: floqixFolder, switches }, new Promise(() => {}));
-    return new LocalSessionCustomizations({ switches, skillFolders, load }, folder, new MockClaudeMcp());
+  // are asked for. Your personal skills are in the folder personal, or where Claude Code has them.
+  static local(folder: string, skillFolders: string[], off: string[], personal?: string) {
+    const options = TestSessionCustomizations.options(new ProjectFloqixFolder(folder, TestSessionCustomizations.APP), skillFolders, off);
+    return new LocalSessionCustomizations(options, folder, new MockClaudeMcp(), personal);
   }
 
-  // In a project on a host, where there are no copies.
+  // In a project on a host that the app never reaches.
   static onHost(skillFolders: string[], off: string[]) {
-    const load = async () => ({ folder: '', app: TestSessionCustomizations.APP, projectId: TestSessionCustomizations.PROJECT_ID, skills: [], plugins: [], mcpServers: [] });
-    return new HostSessionCustomizations({ switches: new ProjectSwitches(off), skillFolders, load });
+    const host = new TestHostClient(() => Promise.reject(new Error('No route to host')));
+    return new HostSessionCustomizations(TestSessionCustomizations.options(new ProjectFloqixFolder('/workspace/garden', TestSessionCustomizations.APP, host), skillFolders, off));
+  }
+
+  // Of the project whose .floqix folder is folder.
+  private static options(folder: ProjectFloqixFolder, skillFolders: string[], off: string[]) {
+    const switches = new ProjectSwitches(off);
+    folder.switchTo(switches);
+    const plugins = new ListedPlugins(new MockClaudePlugins());
+    void plugins.askAgain();
+    const added = new AddedCustomizations(() => Promise.all(skillFolders.map((each) => SkillFolders.readSkill(each))), plugins, new MockClaudeMcp());
+    return { switches, skillFolders, copies: new SessionCopies({ id: 1, folder, switches }, added) };
   }
 }

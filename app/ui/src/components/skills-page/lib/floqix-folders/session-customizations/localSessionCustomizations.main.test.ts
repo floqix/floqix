@@ -7,9 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { Testing } from '../../../../../../../host/src/testing.ts';
-import { ProjectSwitches } from '../../../../../lib/projectSwitches.ts';
-import { MockClaudeMcp } from '../../claude-mcp/mockClaudeMcp.main.ts';
-import { LocalSessionCustomizations } from './localSessionCustomizations.main.ts';
+import { TestSessionCustomizations } from './testSessionCustomizations.main.ts';
 
 // Your personal skills' folder, which has the skill deploy, and one elsewhere with skills in it.
 const PERSONAL = Testing.tempFolder();
@@ -28,8 +26,7 @@ function writeSkill(skills: string, name: string) {
 // the skills in skillFolders in your list. Your MCP servers are the mock's: github, sentry and
 // notes-db, and the connector claude.ai Linear.
 function customizations(off: string[], skillFolders: string[] = [], project = Testing.tempFolder()) {
-  const load = async () => ({ folder: project, app: 'this-app', projectId: 1, skills: [], plugins: [], mcpServers: [] });
-  return new LocalSessionCustomizations({ switches: new ProjectSwitches(off), skillFolders, load }, project, new MockClaudeMcp(), PERSONAL);
+  return TestSessionCustomizations.local(project, skillFolders, off, PERSONAL);
 }
 
 test('with everything on, claude needs no settings', () => {
@@ -180,4 +177,29 @@ test('a claude has the same as another only while the same is on, of the same sk
 
   // Then
   assert.deepEqual(same, [true, false, false, false]);
+});
+
+test('the app keeps with a claude which copies it was given to load, once it has been', async () => {
+  // Given
+  const all = customizations([], [path.join(PERSONAL, 'deploy')]);
+  const before = all.kept();
+
+  // When
+  await all.copies();
+
+  // Then
+  assert.deepEqual([before.copies, all.kept().copies?.ids], [undefined, ['skills/deploy']]);
+});
+
+test('a claude that was given other copies to load than one that starts now would be has not the same', async () => {
+  // Given
+  const now = customizations([], [path.join(PERSONAL, 'deploy')]);
+  await now.copies();
+  const kept = now.kept();
+
+  // When
+  const same = [kept, { ...kept, copies: { ids: [], at: Date.now() } }].map((each) => now.isSameAs(each));
+
+  // Then
+  assert.deepEqual(same, [true, false]);
 });

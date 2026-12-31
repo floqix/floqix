@@ -20,7 +20,6 @@
 //
 // The claude of a session in a project has what's on there: it starts with the copies, and with
 // what turns off the rest (see forClaudeIn).
-import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
 import { AppInstance } from '../../../../lib/app-instance/appInstance.main.ts';
 import type { CheckedCopy } from '../../../../lib/bridge.ts';
@@ -32,34 +31,29 @@ import type { ClaudePlugins } from '../claude-plugins/claudePlugins.main.ts';
 import { CopyStates } from '../copy-state/copyStates.ts';
 import { CustomizationIds } from '../customizationIds.ts';
 import { Skills } from '../skills/skills.main.ts';
-import type { Customization } from './customization/customization.main.ts';
-import { McpServerCustomization } from './customization/mcpServerCustomization.main.ts';
-import { PluginCustomization } from './customization/pluginCustomization.main.ts';
 import { SkillCustomization } from './customization/skillCustomization.main.ts';
+import { AddedCustomizations } from './addedCustomizations.main.ts';
 import { AddedFolders } from './addedFolders.main.ts';
 import type { KeptProject } from './KeptProject.main.ts';
 import { ListedPlugins } from './listedPlugins.main.ts';
 import { ProjectFloqixFolder } from './projectFloqixFolder.main.ts';
 import { HostSessionCustomizations } from './session-customizations/hostSessionCustomizations.main.ts';
 import { LocalSessionCustomizations } from './session-customizations/localSessionCustomizations.main.ts';
+import { SessionCopies } from './session-customizations/sessionCopies.main.ts';
 
 export class FloqixFolders {
   // How long after the app starts it first asks Claude Code for your plugins, so as not to slow
   // the start.
   private static readonly FIRST_MS = 10_000;
 
-  // How long a claude that's about to start waits at most for its project's copies to be there. They
-  // nearly always are already, and one that starts sooner than them only lacks those that aren't.
-  private static readonly LOAD_MS = 10_000;
-
   private readonly plugins: ListedPlugins;
   private readonly claudeMcp: ClaudeMcp;
+  // What you've added, which is what's copied.
+  private readonly customizations: AddedCustomizations;
   // Each folder, by where its project is (see keep), and each project, by its ID.
   private folders = new Map<string, ProjectFloqixFolder>();
   private projects = new Map<number, KeptProject>();
-  private readonly added = new AddedFolders();
-  // What you've added, while it's being read (see customizations).
-  private reading?: Promise<Customization[]>;
+  private readonly addedFolders = new AddedFolders();
   // What to call once Floqix has copied to a project (see onCopied).
   private readonly copiedListeners: ((projectId: number) => void)[] = [];
 
@@ -69,6 +63,7 @@ export class FloqixFolders {
   constructor(claudePlugins: ClaudePlugins, claudeMcp: ClaudeMcp) {
     this.plugins = new ListedPlugins(claudePlugins);
     this.claudeMcp = claudeMcp;
+    this.customizations = new AddedCustomizations(Skills.inList, this.plugins, claudeMcp);
     SessionStore.onTabs((tabs) => this.keep(tabs));
     HostClients.onClient((client) =>
       client.onStatus((status) => {
@@ -105,7 +100,7 @@ export class FloqixFolders {
     const project = this.projects.get(projectId);
     if (!project) return undefined;
     const { folder, switches } = project;
-    const options = { switches, skillFolders: Skills.folders(), load: () => this.copiesToLoad(project) };
+    const options = { switches, skillFolders: Skills.folders(), copies: new SessionCopies(project, this.customizations) };
     return folder.isLocal() ? new LocalSessionCustomizations(options, folder.project, this.claudeMcp) : new HostSessionCustomizations(options);
   }
 
@@ -116,7 +111,7 @@ export class FloqixFolders {
   // its answer.
   async check(ids: string[], projectId: number) {
     if (ids.some(CustomizationIds.isOfPlugin)) await this.plugins.answered();
-    const customizations = await this.customizations();
+    const customizations = await this.customizations.read();
     const project = this.projects.get(projectId);
     if (!project) return [];
     return project.folder.check(customizations.filter(({ id }) => ids.includes(id) && project.switches.isOn(id)));
@@ -126,7 +121,7 @@ export class FloqixFolders {
   // and says how the copy then is. Claude Code says first which version of a plugin it has now.
   async resync(id: string, projectId: number): Promise<CheckedCopy> {
     if (CustomizationIds.isOfPlugin(id)) await this.plugins.askAgain();
-    const customization = (await this.customizations()).find((each) => each.id === id);
+    const customization = (await this.customizations.read()).find((each) => each.id === id);
     const project = this.projects.get(projectId);
     if (!project) return { id, state: CopyStates.FAILED.text, problem: "Floqix can't find the project." };
     if (!project.switches.isOn(id)) return { id, state: CopyStates.OFF.text };
@@ -140,7 +135,7 @@ export class FloqixFolders {
   // connect to yet, as it has no client of it, is left out until it can.
   private keep(tabs: unknown) {
     const saved = FloqixFolders.projectsIn(tabs);
-    const added = this.added.among(saved.map(FloqixFolders.placeOf));
+    const added = this.addedFolders.among(saved.map(FloqixFolders.placeOf));
     const before = this.folders;
     this.folders = new Map();
     this.projects = new Map();
@@ -164,19 +159,10 @@ export class FloqixFolders {
     return folder.switchTo(ProjectSwitches.shared(sharing.map(({ switches }) => switches)));
   }
 
-  // Which copies a claude that starts in project is to load, once they're there, or once it has
-  // waited for them for LOAD_MS (see ProjectFloqixFolder.toLoad). On a host, it needs your plugins
-  // listed first, which Claude Code hasn't done yet just after the app has started.
-  private async copiesToLoad(project: KeptProject) {
-    const late = sleep(FloqixFolders.LOAD_MS, undefined, { ref: false });
-    if (!project.folder.isLocal()) await Promise.race([this.plugins.answeredOnce(), late]);
-    return project.folder.toLoad(await this.customizations(), project, late);
-  }
-
   // Copies to each of folders what it has no copy of yet, and deletes there what's off.
   private async fill(folders: ProjectFloqixFolder[]) {
     if (folders.length === 0) return;
-    const customizations = await this.customizations();
+    const customizations = await this.customizations.read();
     await this.copyTo(folders, (folder) => folder.fill(customizations));
   }
 
@@ -184,7 +170,7 @@ export class FloqixFolders {
   // off.
   private async refill(folders: ProjectFloqixFolder[]) {
     if (folders.length === 0) return;
-    const customizations = await this.customizations();
+    const customizations = await this.customizations.read();
     await this.copyTo(folders, (folder) => folder.refill(customizations));
   }
 
@@ -199,25 +185,6 @@ export class FloqixFolders {
         }
       }),
     );
-  }
-
-  // What you've added that is copied, as it is now. Those who ask while it's being read share what
-  // comes of it, so that each skill and plugin is read once for the copies in every project to be
-  // compared with it, when they're all checked together.
-  private customizations() {
-    this.reading ??= this.readCustomizations().finally(() => {
-      this.reading = undefined;
-    });
-    return this.reading;
-  }
-
-  // Of two that have the same ID, as skills in folders of the same name have, only the last, which
-  // you added later, is copied.
-  private async readCustomizations(): Promise<Customization[]> {
-    const skills = (await Skills.inList()).filter((skill) => !skill.missing).map((skill) => new SkillCustomization(skill.path));
-    const mcpServers = this.claudeMcp.added().map((server) => new McpServerCustomization(server));
-    const all = [...skills, ...PluginCustomization.installedByYou(this.plugins.last()), ...mcpServers];
-    return [...new Map(all.map((each) => [each.id, each])).values()];
   }
 
   // Where a project is: its folder (path) and the host that's on (hostId), if it isn't on the local

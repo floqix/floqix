@@ -10,6 +10,7 @@ import type { ClaudePlugins } from '../claude-plugins/claudePlugins.main.ts';
 export class ListedPlugins {
   private readonly claudePlugins: ClaudePlugins;
   private plugins: Plugin[] = [];
+  private hasAnswer = false;
   // What was last asked of Claude Code, and what was asked first, answered or not.
   private asked = Promise.resolve();
   private first?: Promise<void>;
@@ -21,6 +22,11 @@ export class ListedPlugins {
   // The plugins, as Claude Code last listed them, or none until it has.
   last() {
     return this.plugins;
+  }
+
+  // Whether Claude Code has answered since the app started, so that last gives those it has.
+  hasAnswered() {
+    return this.hasAnswer;
   }
 
   // Asks Claude Code for them again, and resolves once it has answered. When it can't say which
@@ -45,5 +51,6 @@ export class ListedPlugins {
   private async ask() {
     const { plugins } = await this.claudePlugins.check();
     this.plugins = plugins ?? this.plugins;
+    this.hasAnswer = true;
   }
 }

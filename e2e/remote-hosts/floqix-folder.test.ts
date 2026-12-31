@@ -29,13 +29,19 @@ const HOSTS = [
 // What a skill tells Claude to do, its files, with a script among them, and an MCP server's config,
 // with a token in it.
 const INSTRUCTIONS = 'Turn the compost once a week.';
-const SKILL = { 'SKILL.md': `---\nname: compost\ndescription: Tends the compost.\n---\n${INSTRUCTIONS}\n`, 'scripts/turn.sh': '#!/bin/sh\necho Turned\n' };
+const SKILL = { 'SKILL.md': skillFile(INSTRUCTIONS), 'scripts/turn.sh': '#!/bin/sh\necho Turned\n' };
 const MCP_SERVER = { type: 'http', url: 'https://notes.example.com/mcp', headers: { Authorization: 'Bearer test-token' } };
 
-// The skill's script once you've changed it on the local machine, and once it was changed on the
-// host.
+// What the skill tells Claude to do once you've changed it on the local machine, its script once
+// you've changed that there, and once it was changed on the host.
+const YOUR_INSTRUCTIONS = 'Turn the compost twice a week.';
 const YOURS = '#!/bin/sh\necho Turned twice\n';
 const THEIRS = '#!/bin/sh\necho Turned on the host\n';
+
+// The SKILL.md of the compost skill, which tells Claude to do what instructions says.
+function skillFile(instructions: string) {
+  return `---\nname: compost\ndescription: Tends the compost.\n---\n${instructions}\n`;
+}
 
 // The config of an MCP server that writes whose it is in ~/started on the host each time a claude
 // there starts it, and does no more, so claude can't connect to it.
@@ -170,6 +176,29 @@ describe('a project', { concurrency: 4 }, () => {
       await chat.replied(`${HeldReply.START}Here it is.`);
       await chat.send('/compost');
       await chat.replied(INSTRUCTIONS);
+
+      // Then
+      assert.equal(await host.server.run('ls ~/.claude/projects/*/*.jsonl | wc -l'), '1');
+    });
+
+    test(`on ${a} gives Claude a skill as you've resynced it, from your next message on`, { timeout: TIMEOUT }, async (t) => {
+      // Given
+      const bed = await TestBed.make(t);
+      bed.addSkill('compost', SKILL);
+      bed.addMcpServer('notes', MCP_SERVER);
+      const { host, app } = await bed.openSession(kind);
+      await untilCopied(host, folder);
+      const chat = new Chat(app);
+      await chat.send('/compost');
+      await chat.replied(INSTRUCTIONS);
+      await chat.turnEnded();
+
+      // When
+      bed.changeSkill('compost', { 'SKILL.md': skillFile(YOUR_INSTRUCTIONS) });
+      await resync(app, /^Out of sync/);
+      await chat.open();
+      await chat.send('/compost');
+      await chat.replied(YOUR_INSTRUCTIONS);
 
       // Then
       assert.equal(await host.server.run('ls ~/.claude/projects/*/*.jsonl | wc -l'), '1');

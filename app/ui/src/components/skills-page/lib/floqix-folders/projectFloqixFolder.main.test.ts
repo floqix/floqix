@@ -19,23 +19,13 @@ import { PluginCustomization } from './customization/pluginCustomization.main.ts
 import { SkillCustomization } from './customization/skillCustomization.main.ts';
 import { ProjectFloqixFolder } from './projectFloqixFolder.main.ts';
 
-// For a claude that waits for its copies as long as it takes.
-const NEVER = new Promise<void>(() => {});
-
-// The app that the tests are, and the project, by their IDs.
+// The app that the tests are, by its ID.
 const APP = 'this-app';
-const PROJECT_ID = 1;
 
 // The .floqix folder of the project in the folder project, on the local machine, or on the host that
 // client is the app's client of.
 function folderOf(project: string, client?: HostClient) {
   return new ProjectFloqixFolder(project, APP, client);
-}
-
-// The project that a claude starts in, whose .floqix folder is folder, with what has its ID in off
-// turned off.
-function projectIn(folder: ProjectFloqixFolder, off: string[] = []) {
-  return { id: PROJECT_ID, folder, switches: new ProjectSwitches(off) };
 }
 
 // A skill called name, whose SKILL.md says text, in a folder of the test's own.
@@ -244,85 +234,59 @@ test('a folder says whether what it should have changes', () => {
   assert.deepEqual(changed, [false, true, false, true]);
 });
 
-test('a claude on the local machine loads the skills that are on, once they are there', async () => {
-  // Given
-  const project = Testing.tempFolder();
-  const folder = folderOf(project);
-  const customizations = [
-    ...['deploy', 'review'].map((name) => new SkillCustomization(skillFolder(name))),
-    new PluginCustomization('review@acme', skillFolder('review')),
-    new McpServerCustomization({ name: 'notes', config: { command: 'notes' } }),
-  ];
-
-  // When
-  const toLoad = await folder.toLoad(customizations, projectIn(folder, ['skills/review']), NEVER);
-
-  // Then
-  const expected = { toLoad: { folder: project, app: APP, projectId: PROJECT_ID, skills: ['deploy'], plugins: [], mcpServers: [] }, copied: ['deploy', 'review'] };
-  assert.deepEqual({ toLoad, copied: fs.readdirSync(path.join(project, '.floqix', 'skills')) }, expected);
-});
-
-test("a claude on a host loads the plugins and MCP servers that are on too, but not a plugin that's disabled", async (t) => {
-  // Given
-  const client = clientOf(t, async () => new MockHostServer({ account: new MockAccount() }));
-  await client.connected();
-  const customizations = [
-    new SkillCustomization(skillFolder('deploy')),
-    new PluginCustomization('review@acme', skillFolder('review')),
-    new PluginCustomization('lint@acme', skillFolder('lint'), false),
-    new McpServerCustomization({ name: 'notes', config: { command: 'notes' } }),
-  ];
-
-  const folder = folderOf('/workspace/garden', client);
-
-  // When
-  const toLoad = await folder.toLoad(customizations, projectIn(folder), NEVER);
-
-  // Then
-  assert.deepEqual(toLoad, { folder: '/workspace/garden', app: APP, projectId: PROJECT_ID, skills: ['deploy'], plugins: ['review@acme'], mcpServers: ['notes'] });
-});
-
-test("a claude loads nothing from a folder that Floqix can't use, such as one that came with the project's repository", async (t) => {
+test("a folder is Floqix's own once it has been filled, unless Floqix can't use it, or its host can't make one yet", async (t) => {
   // Given
   errorsOf(t);
-  const project = Testing.tempFolder();
-  linkSkills(project);
-  const folder = folderOf(project);
+  const client = clientOf(t, async () => new MockHostServer({ account: new MockAccount(), old: true }));
+  await client.connected();
+  const withLink = Testing.tempFolder();
+  linkSkills(withLink);
+  const folders = [folderOf(Testing.tempFolder()), folderOf(withLink), folderOf('/workspace/garden', client)];
 
   // When
-  const toLoad = await folder.toLoad([new SkillCustomization(skillFolder('deploy'))], projectIn(folder), NEVER);
+  const own = [folders.map((folder) => folder.isOwn())];
+  for (const folder of folders) await folder.fill([]);
+  own.push(folders.map((folder) => folder.isOwn()));
 
   // Then
-  assert.deepEqual(toLoad.skills, []);
+  assert.deepEqual(own, [
+    [undefined, undefined, undefined],
+    [true, false, false],
+  ]);
 });
 
-test("a claude that has waited long enough loads what's there by then", async () => {
+test("a folder on a host is still Floqix's own while the app can't reach the host", async (t) => {
   // Given
-  const late = Promise.withResolvers<void>();
-  const slow = new SkillCustomization(skillFolder('slow'));
-  slow.copies = () => {
-    late.resolve();
-    return new Promise(() => {});
-  };
-  const folder = folderOf(Testing.tempFolder());
+  const server = new MockHostServer({ account: new MockAccount() });
+  const client = clientOf(t, async () => server);
+  await client.connected();
+  const folder = folderOf('/workspace/garden', client);
+  await folder.fill([]);
+  server.kill();
+  await Testing.waitFor(() => client.status() !== 'connected');
 
   // When
-  const toLoad = await folder.toLoad([slow], projectIn(folder), late.promise);
+  await folder.fill([]);
 
   // Then
-  assert.deepEqual(toLoad.skills, ['slow']);
+  assert.equal(folder.isOwn(), true);
 });
 
-test("a claude that has waited long enough loads nothing while it isn't known whether Floqix can use the folder", async () => {
+test('a folder says whether one of some copies has been written since a time', async (t) => {
   // Given
-  const late = Promise.resolve();
+  stopTimeAt(t, 1000);
   const folder = folderOf(Testing.tempFolder());
+  await folder.fill([new SkillCustomization(skillFolder('deploy'))]);
 
   // When
-  const toLoad = await folder.toLoad([new SkillCustomization(skillFolder('deploy'))], projectIn(folder), late);
+  const written = [
+    { ids: ['skills/review', 'skills/deploy'], since: 999 },
+    { ids: ['skills/deploy'], since: 1000 },
+    { ids: ['skills/review'], since: 0 },
+  ].map(({ ids, since }) => folder.hasWritten(ids, since));
 
   // Then
-  assert.deepEqual(toLoad.skills, []);
+  assert.deepEqual(written, [true, false, false]);
 });
 
 test("a skill that can't be copied is logged, and the rest are copied", async (t) => {

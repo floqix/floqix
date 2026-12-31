@@ -43,6 +43,19 @@ test("Claude Code is asked by who waits for its first answer, when nobody has as
   assert.notEqual(plugins.last().length, 0);
 });
 
+test('it says whether Claude Code has answered yet', async () => {
+  // Given
+  const plugins = new ListedPlugins(new MockClaudePlugins());
+
+  // When
+  const asking = plugins.askAgain();
+  const before = plugins.hasAnswered();
+  await asking;
+
+  // Then
+  assert.deepEqual([before, plugins.hasAnswered()], [false, true]);
+});
+
 test("who waits for Claude Code's first answer doesn't wait for the next, while it's asked again", async (t) => {
   // Given
   const claudePlugins = new MockClaudePlugins();
