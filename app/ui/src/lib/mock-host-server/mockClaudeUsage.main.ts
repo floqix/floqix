@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: a mock of a claude on a host that's asked how much of the account's plan is used
-// (see SignInVerification), which it asks Anthropic with its sign-in. It answers as claude
+// (see SavedSignIn), which it asks Anthropic with its sign-in. It answers as claude
 // 2.1.357 did in December 2026, but for the figures, which are made up: with the plan's limits
 // when Anthropic accepts the sign-in, and otherwise without them.
 import { JsonLines } from '../jsonLines.main.ts';
