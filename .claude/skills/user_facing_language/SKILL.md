@@ -126,6 +126,7 @@ Claude Code's own words, as the app runs it.
 | copy, yours | version, original | A skill, an MCP server or a plugin as a project's `.floqix` folder has it, and the one on your local machine that it was copied from. |
 | synced, out of sync | up to date, outdated, stale | Whether a copy is the same as yours. One that was changed in its project is out of sync too. |
 | resync; last synced | update, refresh, push | Copy yours again, over the copy that's there, and when a copy was last written. |
+| on, off; turn on, turn off | enabled, disabled, installed, picked, added to the project | Whether Claude has a skill, an MCP server or a plugin of yours in a project's sessions, which a switch on the project's page sets. A plugin that's disabled in Claude Code is on in no project. |
 | connected, connecting, needs sign-in, failed, disabled | on, waiting, broken, off | An MCP server's states. In a sentence, it failed to connect. |
 | user, project, local and managed scope | | Where an MCP server or a setting comes from: your own settings, a project's, your own for one project, or your organization's. |
 | in-process MCP server | | One that runs inside the app rather than in a process of its own. |

@@ -76,6 +76,7 @@ A line each, after what's above.
 | Each session's CPU and memory | Counts the commands that Claude runs too. Local machine only. It goes well beside the limit on concurrent sessions |
 | Background commands | A list of what Claude left running, with each one's output as it prints and a button to stop it |
 | What a session made | The pages, commits and pull requests, each kept with the session that made it. A page opens in the side panel, with its scripts running. Not a preview of a dev server |
+| Your skills, MCP servers and plugins in a container or on an SSH host | Claude has those you've turned on in the project there too, as Floqix copies them, where you'd otherwise copy each to the host yourself. A change gets there only once you resync it, and an MCP server that runs a program needs that program there |
 | Claude knowing your other sessions | Ask it which ones wait for you. It reads another project's only once you allow it |
 | Dictation | It's transcribed on your machine. English only |
 | Going back to an earlier version | A comfort in an app that's in early development, and no reason to pick one |
@@ -106,5 +107,5 @@ What the reader takes for granted. Each belongs in the text once, and a picture 
 | Queue a message, or steer the turn | |
 | Steps as they happen, folded after, with the diffs | Each changed file's diff stays in view once the steps fold |
 | Context meter, usage limits, model and effort | |
-| Skills, MCP servers and plugins on a page | Each one's page says which projects have an older copy of it, in containers and on SSH hosts too, and resyncs them. Claude doesn't load those copies yet, so it's no reason to pick Floqix |
+| Skills, MCP servers and plugins on a page | A project's page has a switch for each, for all of the project's sessions. Each one's page says which projects have an older copy of it, and resyncs them |
 | Slash menu, files and images in a message, Markdown replies, in-place updates | |

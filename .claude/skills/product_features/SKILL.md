@@ -21,7 +21,7 @@ Floqix is an open-source desktop app for Claude Code. **What sets it apart is wh
 | --- | --- |
 | **Lead**: the headline or subheadline, the first picture, the first feature | Claude Code on your local machine, in a container, or on an SSH host |
 | **Show**: a section each, with a picture, in this order | 1. Tasks that Claude picks up and keeps up to date, with a limit on how many sessions run at once. 2. Claude asking first, with the whole change in front of you. 3. A fork of any reply in its own worktree, and rolling back. 4. The agent map. |
-| **Mention**: a line each | Each session's CPU and memory, the list of background commands, the pages, commits and pull requests a session made, reading another project's sessions only once you allow it, dictation transcribed on your machine, going back to an earlier version |
+| **Mention**: a line each | Each session's CPU and memory, your skills, MCP servers and plugins in a container or on an SSH host too, the list of background commands, the pages, commits and pull requests a session made, reading another project's sessions only once you allow it, dictation transcribed on your machine, going back to an earlier version |
 | **Trust**: short facts, by the download and in the subheadline where they fit | Open source, for Claude Code alone, the Claude Code you've installed with your own sign-in and settings, no account, no telemetry, Windows, macOS and Linux, in early development |
 | **Expected**: once, in passing, never the headline, the first feature or all that a picture shows | Sessions side by side with their states, notifications, steps and diffs, queue and steer, question cards, the slash menu, the Skills page, the context meter, usage limits, the model picker, files and images in a message |
 
