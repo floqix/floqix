@@ -64,7 +64,7 @@ const page = await HostClients.of(hostId)?.previewPage(file);
 - A test has to put several objects together to get the one it's about, as the tests of forks on a host once took six classes to connect to one.
 - A component makes several objects and hands each what it needs of the others, as the conversation did with the six that scroll it, now behind `ConversationScroll`.
 - Code about one thing has another's words in it, such as `stdin` or `JSON.parse` in the code of a chat.
-- A detail of one thing is among the files of something larger, as `sshPidFile.ts` is at the top of the host server (see "Checking the folders").
+- A detail of one thing is among the files of something larger, as `sshPidFile.ts` once was at the top of the host server (see "Checking the folders").
 
 ### Where not to add one
 
@@ -77,7 +77,7 @@ const page = await HostClients.of(hostId)?.previewPage(file);
 
 As the user asked, a class is a thing: something that people who know the subject, and have never seen this code, would point at and name, such as an SSH host, an SSH server, an SSH connection or a PID file. What's done to a thing is a method of its class. So find the things before you write a class, as the rest follows from them: what's private, what goes in which folder, and what a reader can skip.
 
-The host server has two classes that aren't things. `Ssh` is named for a protocol, and nobody can point at "an SSH": there are SSH hosts, SSH clients, SSH servers and the connections between them, and what this class runs is an SSH server. `SshHostSetup` is an activity, while what it sets up, the SSH host, has no class. So what there is to know of an SSH host is spread over the two, and as both read the PID file of its SSH server, that file's class went where both could reach it. `SshPidFile` is a good class, as a PID file is a thing, but it's a detail of one SSH server, and there it is at the top of the whole program:
+The host server once had two classes that weren't things. `Ssh` was named for a protocol, and nobody can point at "an SSH": there are SSH hosts, SSH clients, SSH servers and the connections between them, and what that class ran was an SSH server. `SshHostSetup` was an activity, while what it set up, the SSH host, had no class. So what there was to know of an SSH host was spread over the two, and as both read the PID file of its SSH server, that file's class went where both could reach it. `SshPidFile` is a good class, as a PID file is a thing, but it's a detail of one SSH server, and there it was at the top of the whole program:
 
 ```
 app/host/src/
@@ -90,14 +90,15 @@ app/host/src/
       sshHostSetup.ts    SshHostSetup, which sets an SSH host up
 ```
 
-With a class for each thing, `SshHost` asks its `SshServer` whether it's listening, and how the server can tell is nobody else's business:
+Now there's a class for each thing. `SshHost` asks its `SshServer` whether it's listening, and how the server can tell is nobody else's business:
 
 ```
 app/host/src/
   main.ts
   host/
+    host.ts              Host, with setUp()
     ssh-host/
-      sshHost.ts         SshHost, with setUp()
+      sshHost.ts         SshHost, which extends Host
   ssh-server/
     sshServer.ts         SshServer, with start(), stop() and isListening()
     sshPidFile.ts        SshPidFile, which only SshServer uses
@@ -126,7 +127,7 @@ What this section rests on, from Meyer's advice on finding the classes to Riel's
 ### Checking the folders
 
 - As the user asked, look at which files are in each folder, as that shows whether the classes are right. Once you've written, moved or renamed one, list its folder and read the names as someone who's new to it would: each should be something they'd expect in a folder of that name.
-- The top folder of a program, such as `app/host/src/`, holds its entry points, with their tests, and a folder for each thing that the program is made of. Any other class there reads as something that matters to the whole program, as `sshPidFile.ts` does. In the app, the same goes for the top of a `lib/` or `services/` folder: a file that's loose there is a thing by itself, and a detail of another goes in that one's folder.
+- The top folder of a program, such as `app/host/src/`, holds its entry points, with their tests, and a folder for each thing that the program is made of. Any other class there reads as something that matters to the whole program, as `sshPidFile.ts` did. In the app, the same goes for the top of a `lib/` or `services/` folder: a file that's loose there is a thing by itself, and a detail of another goes in that one's folder.
 - A detail that's higher up than the thing it's a detail of, so that two classes can reach it, isn't in the wrong folder: the two are the wrong classes. Find the thing that it belongs to first, rather than another place for the file.
 
 ## Classes
@@ -355,7 +356,7 @@ export class HostServerCommand {
 
 As the user asked, before you write, change or review a method or a class, work out what it's for: what it does for the code that calls it, which stays the same however it's done. Its body says that and nothing more, a line for each thing it does, each a call named for what happens. How each thing is done doesn't change what the method does, so it goes in the class it's about, behind a method named for what it does, or in a class of its own when no class is about it yet (see "Choosing classes").
 
-`ServeCommandHandler.handle()`, in `app/host/src/command-handlers/serve/serveCommandHandler.ts`, is for running the host server, with the container's SSH server beside it, until the server is told to stop. It used to work out for itself whether the container has an SSH server, which signals mean stop, and that a second signal mustn't stop it twice:
+`ServeCommandHandler.handle()`, in `app/host/src/command-handlers/serve/serveCommandHandler.ts`, is for running the host server, with its SSH server beside it, until it's told to stop. It used to work out for itself whether there's an SSH server to run, which signals mean stop, and that a second signal mustn't stop it twice:
 
 ```ts
 const ssh = fs.existsSync(Ssh.SSHD_CONFIG) ? new Ssh(DATA, log) : undefined;
@@ -372,24 +373,24 @@ process.on('SIGTERM', () => stop('SIGTERM'));
 process.on('SIGINT', () => stop('SIGINT'));
 ```
 
-Whether there's an SSH server to run is for `Ssh` to know (`SshServer`, once it's named for what it is, see "Choosing classes"), as it knows where its config is, and the signals are for a class of their own, `StopSignals`, which stops the server once, on the first, and ends the program when it has stopped. So it says only what happens:
+Whether there's an SSH server to run is for `SshServer` to know, as `Ssh` is called now, since it knows where its config is. What it takes to stop the host server is for `HostServer` to know, and the signals are for a class of their own, `StopSignals`, which stops the server once, on the first, and ends the program when it has stopped. So it says only what happens:
 
 ```ts
-const ssh = Ssh.start(DATA, ServerLog.write);
+const sshServer = new SshServer(DATA, ServerLog.write);
+sshServer.start();
 StopSignals.onStop(async (signal) => {
   ServerLog.write(`${signal}: ending every process`);
-  ssh?.stop();
-  server.close();
-  await processes.shutdown();
+  sshServer.stop();
+  await server.stop();
 });
 ```
 
 - To tell what from how, ask of each line whether the code that calls the method would see any difference if it were done another way. If it wouldn't, the line is how, and goes behind a name.
-- A method either says what happens, step by step, or does one step itself, with what that step takes, as `Ssh.start()` looks for the config. Not both: a `run()` that calls `Server.listen()` and then spells out `process.on('SIGINT')` reads at two levels at once.
-- Name a class for what it is and its public methods for what they do for the caller, such as `StopSignals.onStop()`, never for how they do it (see "Choosing names"). What it takes to do it, such as a path, a port or how long to wait, is the class's own: `Ssh.acceptsConnections()`, not `Ssh.listening(Ssh.PORT, 20000)`.
+- A method either says what happens, step by step, or does one step itself, with what that step takes, as `SshServer.start()` looks for its config. Not both: a `handle()` that calls `server.listen()` and then spells out `process.on('SIGINT')` reads at two levels at once.
+- Name a class for what it is and its public methods for what they do for the caller, such as `StopSignals.onStop()`, never for how they do it (see "Choosing names"). What it takes to do it, such as a path, a port or how long to wait, is the class's own: `sshServer.acceptsConnections()`, not `sshServer.isListening(PORT, 20000)`.
 - A class is for one thing too (see "One responsibility"): its public methods are what it's for, and a job of its own inside it, such as finding where each line of a file ends, goes in a class of its own. "Counters" is this rule for a counter.
 - A component is for what it draws and what each event on it does. How it keeps a list at its end, measures an element or times something goes in a class with a hook, as how the conversation scrolls goes in `ConversationScroll.useConversationScroll()`.
-- Don't wrap what already says what it does: `server.close()` is a step as it stands. A class earns its place by putting how something is done behind a name for what is done, not by renaming a single call.
+- Don't wrap what already says what it does: `server.stop()` is a step as it stands. A class earns its place by putting how something is done behind a name for what is done, not by renaming a single call.
 - Saying what code is for changes how it reads, not what it does: keep its behaviour, its messages and its timing as they were, and let the tests show it.
 
 ## Counters
