@@ -9,8 +9,8 @@ import MCR from 'monocart-coverage-reports';
 // each file line by line, and coverage-summary.md and coverage-details.md are the tables of
 // the whole and of each file that GitHub shows in each job's summary.
 export class CoverageReport {
-  static readonly FOLDER = path.join(import.meta.dirname, 'coverage');
-  private static readonly REPOSITORY = path.join(import.meta.dirname, '..');
+  static readonly FOLDER = path.join(import.meta.dirname, '..', 'coverage');
+  private static readonly REPOSITORY = path.join(import.meta.dirname, '..', '..');
   private static readonly UI = path.join(CoverageReport.REPOSITORY, 'app', 'ui');
 
   // Deletes the last run's report, with its badge.

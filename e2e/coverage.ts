@@ -5,8 +5,8 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { CoverageBadge } from './coverageBadge.ts';
-import { CoverageReport } from './coverageReport.ts';
+import { CoverageBadge } from './lib/coverageBadge.ts';
+import { CoverageReport } from './lib/coverageReport.ts';
 
 // A failed run leaves no report behind, rather than the last one's.
 CoverageReport.delete();

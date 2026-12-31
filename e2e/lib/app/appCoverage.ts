@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { AppProcess } from './app-process/appProcess.ts';
 import type { DevTools } from './dev-tools/devTools.ts';
-import { Wait } from './wait.ts';
+import { Wait } from '../wait.ts';
 
 // The app's coverage, which the tests collect when coverage.ts runs them, with
 // NODE_V8_COVERAGE naming the folder it goes in: V8 writes what the main process ran as

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
-import { InstalledClaude } from './lib/installedClaude.ts';
+import { InstalledClaude } from './lib/installed-claude/installedClaude.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 

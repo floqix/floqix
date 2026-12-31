@@ -1,4 +1,4 @@
-import { TimeLimit } from '../../../../../../lib/app/timeLimit.ts';
+import { TimeLimit } from '../../../../../../lib/timeLimit.ts';
 
 // A reply that the model has started on, and goes on with only once a test has it finish,
 // so that Claude is at work for as long as the test needs (see ModelReplies.hold).

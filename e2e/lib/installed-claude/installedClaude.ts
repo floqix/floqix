@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { AppFolders } from './app-folders/appFolders.ts';
-import type { TurnLine } from './interfaces/TurnLine.ts';
+import type { AppFolders } from '../app-folders/appFolders.ts';
+import type { TurnLine } from '../interfaces/TurnLine.ts';
 
 // A claude installed in the home folder the app sees, where Claude Code's installer puts it,
 // for a test of what --mock-claude leaves out: the host server on the local machine, which runs

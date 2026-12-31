@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DevTools } from '../../lib/app/dev-tools/devTools.ts';
 import type { AppFolders } from '../../lib/app-folders/appFolders.ts';
-import { Wait } from '../../lib/app/wait.ts';
+import { Wait } from '../../lib/wait.ts';
 import type { LocalPrograms } from './localPrograms.ts';
 import { PreparedFiles } from './preparedFiles.ts';
 

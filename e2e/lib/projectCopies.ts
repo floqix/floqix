@@ -1,5 +1,5 @@
 import type { AppFolders } from './app-folders/appFolders.ts';
-import { Wait } from './app/wait.ts';
+import { Wait } from './wait.ts';
 
 // The copies of what you've added that the app keeps in a project's .floqix folder, on the local
 // machine, for a test of them. A copy goes by its ID, such as skills/compost, which the folder's

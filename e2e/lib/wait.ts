@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { AppProcess } from './app-process/appProcess.ts';
+import type { AppProcess } from './app/app-process/appProcess.ts';
 
 // What a wait calls each time it checks (see Wait.until): it finds something once what
 // the wait is for has come about, and until then nothing: something falsy, such as

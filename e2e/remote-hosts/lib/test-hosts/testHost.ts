@@ -1,4 +1,4 @@
-import { Wait } from '../../../lib/app/wait.ts';
+import { Wait } from '../../../lib/wait.ts';
 import { Docker } from '../docker.ts';
 import { PreparedFiles } from '../preparedFiles.ts';
 import { Programs } from '../programs.ts';

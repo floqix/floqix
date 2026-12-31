@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
-import { HeldEvents } from './lib/heldEvents.ts';
+import { HeldEvents } from './lib/held-events/heldEvents.ts';
 import { ProjectCopies } from './lib/projectCopies.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 

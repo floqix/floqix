@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { App } from '../lib/app/app.ts';
-import { Wait } from '../lib/app/wait.ts';
+import { Wait } from '../lib/wait.ts';
 import { ContainerTestHost } from './lib/test-hosts/containerTestHost.ts';
 import { SshTestHost } from './lib/test-hosts/sshTestHost.ts';
 import type { TestHost } from './lib/test-hosts/testHost.ts';

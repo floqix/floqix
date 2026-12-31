@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { AppFolders } from './app-folders/appFolders.ts';
+import type { AppFolders } from '../app-folders/appFolders.ts';
 import { ClaudeCodeDownloaded } from './outside-events/claudeCodeDownloaded.ts';
 import { ClaudeCodeSetUp } from './outside-events/claudeCodeSetUp.ts';
 import { CommandRan } from './outside-events/commandRan.ts';
