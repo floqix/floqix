@@ -11,7 +11,8 @@
 // copied once Floqix finds it: a while after the app starts, as the Skills page or a project's
 // opens, and as you come back to the window while it's open. A project gets its folder, with copies
 // of all you've added by then, as soon as the app has the project, or the first time after that
-// that it's connected to the project's container or SSH host.
+// that it's connected to the project's container or SSH host. When you've just added it, they're
+// copied anew, whatever its folder has from before (see AddedFolders).
 //
 // The app keeps no record of what it has copied where: each folder says what it has, and gets
 // what it lacks. So what couldn't be copied, as while a host was offline, is copied later, what
@@ -34,6 +35,7 @@ import type { Customization } from './customization/customization.main.ts';
 import { McpServerCustomization } from './customization/mcpServerCustomization.main.ts';
 import { PluginCustomization } from './customization/pluginCustomization.main.ts';
 import { SkillCustomization } from './customization/skillCustomization.main.ts';
+import { AddedFolders } from './addedFolders.main.ts';
 import type { KeptProject } from './KeptProject.main.ts';
 import { ListedPlugins } from './listedPlugins.main.ts';
 import { ProjectFloqixFolder } from './projectFloqixFolder.main.ts';
@@ -54,6 +56,7 @@ export class FloqixFolders {
   // Each folder, by where its project is (see keep), and each project, by its ID.
   private folders = new Map<string, ProjectFloqixFolder>();
   private projects = new Map<number, KeptProject>();
+  private readonly added = new AddedFolders();
   // What you've added, while it's being read (see customizations).
   private reading?: Promise<Customization[]>;
   // What to call once Floqix has copied to a project (see onCopied).
@@ -131,21 +134,26 @@ export class FloqixFolders {
   }
 
   // Keeps each project in what the page saved (tabs), with its folder, and fills the folders that
-  // are new here, and those where something has been turned on or off. A project whose container or
-  // SSH host the app can't connect to yet, as it has no client of it, is left out until it can.
+  // are new here, and those where something has been turned on or off. One that you've just added a
+  // project in has everything copied anew. A project whose container or SSH host the app can't
+  // connect to yet, as it has no client of it, is left out until it can.
   private keep(tabs: unknown) {
+    const saved = FloqixFolders.projectsIn(tabs);
+    const added = this.added.among(saved.map(FloqixFolders.placeOf));
     const before = this.folders;
     this.folders = new Map();
     this.projects = new Map();
-    for (const { id, path: project, hostId, customizationsOff } of FloqixFolders.projectsIn(tabs)) {
-      const host = hostId === undefined ? undefined : HostClients.of(hostId);
-      if (hostId !== undefined && !host) continue;
-      const key = `${hostId ?? HostClients.LOCAL_ID}:${project}`;
-      const folder = this.folders.get(key) ?? before.get(key) ?? new ProjectFloqixFolder(project, host);
-      this.folders.set(key, folder);
-      this.projects.set(id, { folder, switches: new ProjectSwitches(customizationsOff) });
+    for (const project of saved) {
+      const host = project.hostId === undefined ? undefined : HostClients.of(project.hostId);
+      if (project.hostId !== undefined && !host) continue;
+      const place = FloqixFolders.placeOf(project);
+      const folder = this.folders.get(place) ?? before.get(place) ?? new ProjectFloqixFolder(project.path, host);
+      this.folders.set(place, folder);
+      this.projects.set(project.id, { folder, switches: new ProjectSwitches(project.customizationsOff) });
     }
-    void this.fill([...this.folders].filter(([key, folder]) => this.switchFolder(folder) || !before.has(key)).map(([, folder]) => folder));
+    const changed = [...this.folders].filter(([place, folder]) => this.switchFolder(folder) || !before.has(place));
+    void this.refill(changed.filter(([place]) => added.has(place)).map(([, folder]) => folder));
+    void this.fill(changed.filter(([place]) => !added.has(place)).map(([, folder]) => folder));
   }
 
   // Has folder go by what's on in the projects there, and says whether that changes what it should
@@ -169,6 +177,14 @@ export class FloqixFolders {
     if (folders.length === 0) return;
     const customizations = await this.customizations();
     await this.copyTo(folders, (folder) => folder.fill(customizations));
+  }
+
+  // Copies to each of folders all that's on there, in place of any copies there, and deletes what's
+  // off.
+  private async refill(folders: ProjectFloqixFolder[]) {
+    if (folders.length === 0) return;
+    const customizations = await this.customizations();
+    await this.copyTo(folders, (folder) => folder.refill(customizations));
   }
 
   // Has copy copy to each of folders, all at once, and tells the listeners of each project as its
@@ -201,6 +217,12 @@ export class FloqixFolders {
     const mcpServers = this.claudeMcp.added().map((server) => new McpServerCustomization(server));
     const all = [...skills, ...PluginCustomization.installedByYou(this.plugins.last()), ...mcpServers];
     return [...new Map(all.map((each) => [each.id, each])).values()];
+  }
+
+  // Where a project is: its folder (path) and the host that's on (hostId), if it isn't on the local
+  // machine.
+  private static placeOf({ path, hostId = HostClients.LOCAL_ID }: { path: string; hostId?: number }) {
+    return `${hostId}:${path}`;
   }
 
   // Each project in what the page saved (tabs), with where it is and what's off in it, checked, as

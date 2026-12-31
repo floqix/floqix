@@ -128,6 +128,21 @@ test('copies asked for at once are written one after another, so none is lost', 
   assert.deepEqual(Object.keys(JSON.parse(read(project, '.mcp.json')).mcpServers), names);
 });
 
+test("a folder that has copies from before is refilled with yours as they are now, without what's off", async () => {
+  // Given
+  const project = Testing.tempFolder();
+  await new ProjectFloqixFolder(project).fill([new SkillCustomization(skillFolder('deploy', 'Before')), new SkillCustomization(skillFolder('review'))]);
+  const folder = new ProjectFloqixFolder(project);
+  folder.switchTo(new ProjectSwitches(['skills/review']));
+
+  // When
+  await folder.refill([new SkillCustomization(skillFolder('deploy', 'After')), new SkillCustomization(skillFolder('review'))]);
+
+  // Then
+  const skills = fs.readdirSync(path.join(project, '.floqix', 'skills')).map((name) => [name, read(project, 'skills', name, 'SKILL.md')]);
+  assert.deepEqual(skills, [['deploy', 'After']]);
+});
+
 test("what's off in a project isn't copied there, whether it was added before or after", async () => {
   // Given
   const project = Testing.tempFolder();

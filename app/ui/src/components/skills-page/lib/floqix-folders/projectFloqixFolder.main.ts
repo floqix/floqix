@@ -71,6 +71,17 @@ export class ProjectFloqixFolder {
     await this.startFilling(customizations).filled;
   }
 
+  // Copies all of customizations that are on, each in place of any copy there by its name, deletes
+  // the copies of what's off, and resolves once that's done.
+  refill(customizations: Customization[]) {
+    return this.next(async () => {
+      const contents = await this.prepare();
+      if (!contents) return;
+      await this.deleteOff(contents);
+      await this.copyAll(customizations);
+    });
+  }
+
   // Which copies a claude that starts in the project is to load, with the folder filled first (see
   // fill): those of customizations that are on in it (switches) and enabled in Claude Code. On the
   // local machine, those are only the skills, as Claude Code has your plugins and MCP servers there
