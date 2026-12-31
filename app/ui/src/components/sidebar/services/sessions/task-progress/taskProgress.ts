@@ -21,7 +21,7 @@ import { WorkingEvent } from './workingEvent.ts';
 // finds our files by their paths, with .ts.
 export class TaskProgress {
   // What happens in a session: Claude is asked to pick the task up; you stop the session
-  // while it waits its turn to be asked (see ConcurrencyLimit); you send it a message, or
+  // while it waits its turn to be asked (see ConcurrencyManager); you send it a message, or
   // one goes again once Claude is signed in on its host; it's at work, as once you've
   // answered what it asked, or as it goes on by itself, or at work again after an error had
   // stopped it; it waits on you to allow something or to answer its questions; it's done,

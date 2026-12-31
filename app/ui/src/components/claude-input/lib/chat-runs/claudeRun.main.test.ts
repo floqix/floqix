@@ -167,6 +167,49 @@ test('claude waits on you in a run while a request of its does', () => {
   assert.deepEqual(asks, [true, false]);
 });
 
+test('claude waits on you for each of its requests, until you stop it', () => {
+  // Given
+  const { run } = runUnderWay();
+  run.showPermissions([REQUEST, { ...REQUEST, id: 'r2' }]);
+  const before = run.asked();
+
+  // When
+  run.stop();
+
+  // Then
+  assert.deepEqual([before, run.asked()], [['r1', 'r2'], []]);
+});
+
+test('a run keeps which of its requests claude has your answer to', () => {
+  // Given
+  const { run } = runUnderWay();
+  run.answerPermission('r1', 'allow');
+  run.answerPermission('r2', 'allow');
+
+  // When
+  const has = ['r1', 'r2'].map((requestId) => run.hasAnswerTo(requestId));
+
+  // Then
+  assert.deepEqual(has, [true, false]);
+});
+
+test('a listener hears each time what claude waits on you for changes, and once the run ends', () => {
+  // Given
+  const { run } = runUnderWay();
+  const heard: boolean[][] = [];
+  run.onChange(() => heard.push([run.atWork(), run.asks()]));
+
+  // When
+  run.showPermissions([REQUEST]);
+  run.showStep(STEP);
+  run.showPermissions([]);
+  run.answer({ reply: 'First.' });
+  run.end({ reply: 'Last.' });
+
+  // Then
+  assert.deepEqual(heard, [[true, true], [true, false], [false, false]]);
+});
+
 test('a step that changes takes the place of what it was', () => {
   // Given
   const { run } = runUnderWay();

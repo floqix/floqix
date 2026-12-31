@@ -24,7 +24,7 @@ const POP = 'animate-in fade-in-0 zoom-in-60 duration-200 ease-[cubic-bezier(0.2
 // in a circle takes the spinner's place, in a darker amber than the light theme's
 // (needs-input); a question isn't an error, so it never takes the red. While the session
 // waits its turn to run, as its project runs as many as it may (waiting; see
-// ConcurrencyLimit), lucide's hourglass, as Myna has none, at the same weight, in the
+// ConcurrencyManager), lucide's hourglass, as Myna has none, at the same weight, in the
 // sidebar's grey (muted-foreground), as nothing in it needs you; given where the session is
 // in line (positionInLine), pointing at it says so (WaitingTooltip). Once Claude has
 // stopped, while its latest answer is an error (failed), Myna's alert circle in the light

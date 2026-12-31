@@ -10,10 +10,11 @@ import { NextBatch } from './nextBatch.ts';
 // waiting then (released), which go at once, as one message (see NextBatch). Those you queue
 // after that go as usual.
 //
-// What goes next may have to wait for the session's turn to run, as its project runs as many
-// sessions as it may (see ConcurrencyLimit). It's one message from then on (withNextInLine),
-// which the conversation shows rather than the queue, and stopping takes it back, with the
-// rest of the queue, for the text box (toTakeBack).
+// Once Claude has nothing else to do, what goes next is in line to go (withNextInLine): it's
+// one message from then on, which the conversation shows rather than the queue, and it leaves
+// the queue as Claude begins on it. That's at once, unless it has to wait for the session's turn
+// to run, as its project runs as many sessions as it may (see ConcurrencyManager). Then stopping
+// takes it back, with the rest of the queue, for the text box (toTakeBack).
 //
 // It never changes: what becomes of the queue gives another, for the chat to keep in its
 // place, or the same one when nothing changes, so the chat doesn't render for nothing.
@@ -44,20 +45,13 @@ export class MessageQueue {
   // Whether the next message goes as soon as Claude isn't working and the session may run, as
   // it does unless you're editing it, or Claude's latest answer was an error (failed): as the
   // user asked of a session cut off or stopped by a problem, the queue then waits until you've
-  // sent your next message, which goes first. One that waits for the session's turn already
-  // goes all the same.
+  // sent your next message, which goes first. One that's in line to go already does all the same.
   nextGoes(failed: boolean): boolean {
     const [first] = this.list;
     return first !== undefined && first.id !== this.editingId && (!failed || first.sentAt !== undefined);
   }
 
-  // What goes next, as the one message it goes as, or undefined while nothing does.
-  next() {
-    return NextBatch.of(this.list, this.editingId)?.asOne();
-  }
-
-  // The message that waits for the session's turn to run, or undefined when none does, or
-  // while you're editing it.
+  // The message in line to go, or undefined when none is, or while you're editing it.
   inLine() {
     const [first] = this.list;
     return first?.sentAt !== undefined && first.id !== this.editingId ? first : undefined;
@@ -79,14 +73,8 @@ export class MessageQueue {
     return new MessageQueue([...messages, ...this.list], this.editingId);
   }
 
-  // Once what goes next has gone.
-  withoutNext(): MessageQueue {
-    const batch = NextBatch.of(this.list, this.editingId);
-    return batch ? new MessageQueue(batch.restOf(this.list), this.editingId) : this;
-  }
-
-  // Once what goes next waits for the session's turn to run, from at (a Date.now() time): as
-  // the one message it goes as, before the rest.
+  // Once what goes next is in line to go, since at (a Date.now() time): as the one message it
+  // goes as, before the rest.
   withNextInLine(at: number): MessageQueue {
     const batch = NextBatch.of(this.list, this.editingId);
     if (!batch || batch.isInLine()) return this;
@@ -105,14 +93,14 @@ export class MessageQueue {
     return new MessageQueue(this.list.filter((message) => message.id === this.editingId), this.editingId);
   }
 
-  // Once the message with the ID id is out of it, as you've deleted it, or steered it into
-  // Claude's turn. That ends an edit of it.
+  // Once the message with the ID id is out of it, as Claude has begun on it, or you've deleted
+  // it, or steered it into Claude's turn. That ends an edit of it.
   without(id: string): MessageQueue {
     return new MessageQueue(this.list.filter((message) => message.id !== id), id === this.editingId ? undefined : this.editingId);
   }
 
   // Once you've dragged its messages into the order of ids. A message that isn't in ids, as
-  // the queue isn't shown with the one that waits for the session's turn to run, stays first.
+  // the queue isn't shown with the one in line to go, stays first.
   reordered(ids: string[]): MessageQueue {
     const moved = ids.map((id) => this.list.find((message) => message.id === id)).filter((message) => message !== undefined);
     return new MessageQueue([...this.list.filter((message) => !ids.includes(message.id)), ...moved], this.editingId);

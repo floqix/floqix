@@ -11,7 +11,9 @@ import type { ModelPick } from './ModelPick.ts';
 // or left out to start claude where the app started. formerFolders are, for a fork with a
 // worktree, the folders its conversation worked in before it was forked into cwd, and empty
 // for any other. hostId is the ID of the host the session's project is on, whose claude
-// answers, with cwd a folder there, or left out for a session on the local machine.
+// answers, with cwd a folder there, or left out for a session on the local machine. sentAt is
+// when you sent it, or when it came to go next (a Date.now() time), which gives the session its
+// place in line when it has to wait its turn to run (see ConcurrencyManager).
 export interface AskRequest {
   runId: string;
   tabId: number;
@@ -24,4 +26,5 @@ export interface AskRequest {
   cwd?: string;
   formerFolders: string[];
   hostId?: number;
+  sentAt: number;
 }

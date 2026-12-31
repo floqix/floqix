@@ -8,17 +8,18 @@ import { RequestAnswers } from './requestAnswers.ts';
 
 // Your answers to what Claude waits on you for in a chat, such as to allow a tool, from
 // when you give each until claude has it (see giveAnswer in ClaudeInput.tsx). Most go to claude
-// at once, and are only on their way for a moment. While the session's project runs as many
-// sessions as it may, an answer Claude would go on from is held instead, until it's the
-// session's turn to run (see ConcurrencyLimit).
+// at once, and are only on their way for a moment. In a project with a limit on its concurrent
+// sessions, one that Claude goes on from is held instead: the main process has it, and gives it
+// to claude once it's the session's turn to run (see ConcurrencyManager), which can be at once.
 //
 // Each of its methods that takes claude's requests (requests) reads them as claude has them
 // now, as it can drop one by itself, such as when its turn ends. It never changes: what
 // becomes of an answer gives another, for the chat to keep in its place.
 export class GivenAnswers {
-  // The answers held, those that have gone since among them until claude has them, and the
-  // IDs of the requests whose answers are on their way, held before or not. Then why the last
-  // answer to each request couldn't go, by the request's ID, for those that couldn't.
+  // The answers held, until the main process says what came of each, as a request goes both once
+  // claude has your answer and once it has dropped it, and the IDs of the requests whose answers
+  // go straight to claude. Then why the last answer to each request couldn't go, by the
+  // request's ID, for those that couldn't.
   private readonly held: HeldAnswer[];
   private readonly onTheirWay: string[];
   private readonly errors: ReadonlyMap<string, string>;
@@ -51,21 +52,14 @@ export class GivenAnswers {
     return this.errors.get(id);
   }
 
-  // The answers that wait for the session's turn to run.
+  // The answers held that Claude still waits for.
   waiting(requests: PermissionRequest[]): HeldAnswer[] {
-    return this.unsent().filter(({ answer }) => requests.some(({ id }) => id === answer.requestId));
+    return this.held.filter(({ answer }) => requests.some(({ id }) => id === answer.requestId));
   }
 
-  // The answers held that haven't gone, for the chat to keep.
-  unsent(): HeldAnswer[] {
-    return this.held.filter(({ answer }) => !this.onTheirWay.includes(answer.requestId));
-  }
-
-  // What you wrote in answers held for a request claude has dropped, which has nowhere to go
-  // but the queue.
-  undelivered(requests: PermissionRequest[]): MessageToQueue[] {
-    const waiting = this.waiting(requests);
-    return GivenAnswers.messagesOf(this.unsent().filter((each) => !waiting.includes(each)));
+  // The answers held, for the chat to keep, and to give again as it starts over.
+  toKeep(): HeldAnswer[] {
+    return this.held;
   }
 
   // The steps Claude has taken in its turn (steps), with each call whose questions you've
@@ -81,9 +75,15 @@ export class GivenAnswers {
     });
   }
 
-  // What you wrote in the answers that wait.
+  // What you wrote in the answers held.
   messages(): MessageToQueue[] {
-    return GivenAnswers.messagesOf(this.unsent());
+    return this.held.flatMap(({ message }) => (message ? [message] : []));
+  }
+
+  // What you wrote in the answer held to the request with the ID id, if you wrote it in your own
+  // words.
+  messageOf(id: string) {
+    return this.held.find(({ answer }) => answer.requestId === id)?.message;
   }
 
   // Once answer is held.
@@ -96,6 +96,11 @@ export class GivenAnswers {
     return new GivenAnswers(this.held, [...this.onTheirWay, ...ids], this.errorsBut(ids));
   }
 
+  // Once claude has the answer held to the request with the ID id.
+  taken(id: string): GivenAnswers {
+    return new GivenAnswers(this.held.filter(({ answer }) => answer.requestId !== id), this.onTheirWay, this.errors);
+  }
+
   // Once the answer to the request with the ID id couldn't go, because of error, so it's yours
   // to answer again, if claude still waits on it.
   notSent(id: string, error: string): GivenAnswers {
@@ -106,21 +111,20 @@ export class GivenAnswers {
     );
   }
 
-  // Once what you wrote in the answers that wait is back in the text box, so it doesn't go
-  // to the queue as well.
+  // Once what you wrote in the answers held is back in the text box, so it doesn't go to the
+  // queue as well.
   withoutMessages(): GivenAnswers {
     return new GivenAnswers(this.held.map(({ answer }) => ({ answer })), this.onTheirWay, this.errors);
   }
 
-  // Once claude has dropped every request that isn't in requests, or has its answer: the
-  // same ones when it hasn't, so the chat doesn't render for nothing.
+  // Once claude has dropped every request that isn't in requests, or has its answer, but for the
+  // answers held: the same ones when it hasn't, so the chat doesn't render for nothing.
   withoutGone(requests: PermissionRequest[]): GivenAnswers {
     const isThere = (id: string) => requests.some((request) => request.id === id);
-    const held = this.held.filter(({ answer }) => isThere(answer.requestId));
     const onTheirWay = this.onTheirWay.filter(isThere);
     const errors = this.errorsBut([...this.errors.keys()].filter((id) => !isThere(id)));
-    if (held.length === this.held.length && onTheirWay.length === this.onTheirWay.length && errors.size === this.errors.size) return this;
-    return new GivenAnswers(held, onTheirWay, errors);
+    if (onTheirWay.length === this.onTheirWay.length && errors.size === this.errors.size) return this;
+    return new GivenAnswers(this.held, onTheirWay, errors);
   }
 
   private isHeld(id: string) {
@@ -130,9 +134,5 @@ export class GivenAnswers {
   // Why answers couldn't go, but for those to the requests with the IDs ids.
   private errorsBut(ids: string[]) {
     return new Map([...this.errors].filter(([id]) => !ids.includes(id)));
-  }
-
-  private static messagesOf(answers: HeldAnswer[]) {
-    return answers.flatMap(({ message }) => (message ? [message] : []));
   }
 }

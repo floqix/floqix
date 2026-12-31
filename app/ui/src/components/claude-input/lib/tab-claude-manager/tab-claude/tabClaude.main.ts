@@ -158,7 +158,7 @@ import type { ClaudeOptions } from '../../interfaces/ClaudeOptions.main.ts';
 import type { HostClaudeRecord } from '../../interfaces/HostClaudeRecord.main.ts';
 import type { HeldAnswer } from '../../interfaces/HeldAnswer.main.ts';
 import type { RunningClaude } from '../../interfaces/RunningClaude.main.ts';
-import type { SentMessage } from '../../interfaces/SentMessage.main.ts';
+import type { SentMessage } from '../../sent-message/sentMessage.main.ts';
 import type { TabClaudeSetup } from '../TabClaudeSetup.main.ts';
 
 // A run waiting its turn (see take), with its message (content), the permission mode it goes

@@ -13,8 +13,8 @@ export class LatestChange {
   // (givenAnswers). The same one while nothing about it has changed, so the chat doesn't render for
   // nothing.
   //
-  // An answer that couldn't go leaves the change waiting for another. One that's held until it's
-  // the session's turn to run counts for nothing once Claude has dropped what it was to.
+  // An answer that couldn't go leaves the change waiting for another, or counts for nothing when
+  // Claude has dropped what it was to.
   static of(requests: PermissionRequest[], givenAnswers: GivenAnswers, latest?: AskedChange) {
     const [first] = givenAnswers.toAsk(requests).filter((request) => !request.questions);
     if (first?.change && !givenAnswers.isOnItsWay(first.id)) {
@@ -23,9 +23,9 @@ export class LatestChange {
       return isKnown ? latest : asked;
     }
     if (!latest || latest.state === 'stopped' || requests.some(({ id }) => id === latest.id)) return latest;
-    const isUnsent = givenAnswers.unsent().some(({ answer }) => answer.requestId === latest.id);
+    const couldNotGo = givenAnswers.errorOf(latest.id) !== undefined;
     const stopped: AskedChange = { ...latest, state: 'stopped' };
-    return latest.state === 'waiting' || isUnsent ? stopped : latest;
+    return latest.state === 'waiting' || couldNotGo ? stopped : latest;
   }
 
   // The latest change (latest) once you've answered (decision) the request with the ID id, which
