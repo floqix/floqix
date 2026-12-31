@@ -1,6 +1,6 @@
 import { SshHostServer } from './host-servers/sshHostServer.ts';
 import { HostDisk } from './hostDisk.ts';
-import { TestHost } from './testHost.ts';
+import { TestHost } from './test-host/testHost.ts';
 
 // One that the app sets up as an SSH host, where Claude runs directly, as dev.
 export class SshTestHost extends TestHost {

@@ -5,11 +5,11 @@ import type { FilesByPath } from '../../lib/interfaces/FilesByPath.ts';
 import { Browser } from './browser.ts';
 import { Chat } from './chat.ts';
 import { HostServerVersions } from './hostServerVersions.ts';
-import { HostSetupDialog } from './hostSetupDialog.ts';
+import { HostSetupDialog } from './host-dialog/hostSetupDialog.ts';
 import { LocalPrograms } from './localPrograms.ts';
 import { MockInternet } from './mock-internet/mockInternet.ts';
 import { LocalDockerTestHost } from './test-hosts/localDockerTestHost.ts';
-import type { TestHost } from './test-hosts/testHost.ts';
+import type { TestHost } from './test-hosts/test-host/testHost.ts';
 import { TestNetwork } from './testNetwork.ts';
 
 // The class of a kind of host, or of one that something is wrong with.

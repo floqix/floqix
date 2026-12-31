@@ -1,4 +1,4 @@
-import type { TestHost } from './testHost.ts';
+import type { TestHost } from './test-host/testHost.ts';
 
 // A disk of its own for a folder of a test's host, which is soon full: it has only as much
 // room as the test gives it.

@@ -1,9 +1,9 @@
-import type { App } from '../../lib/app/app.ts';
-import type { Target } from '../../lib/app/interfaces/Target.ts';
-import type { Browser } from './browser.ts';
+import type { App } from '../../../lib/app/app.ts';
+import type { Target } from '../../../lib/app/interfaces/Target.ts';
+import type { Browser } from '../browser.ts';
 import { HostDialog } from './hostDialog.ts';
-import { SignInPanel } from './signInPanel.ts';
-import { TextField } from './textField.ts';
+import { SignInPanel } from '../signInPanel.ts';
+import { TextField } from '../textField.ts';
 
 // The dialog that sets a host up, as you use it: New project's, as you add a container or an
 // SSH host in it and then a project there, or Reconnect's, for a host that the app has

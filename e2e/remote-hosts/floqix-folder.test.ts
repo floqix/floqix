@@ -9,7 +9,7 @@ import type { App } from '../lib/app/app.ts';
 import { Wait } from '../lib/wait.ts';
 import { ContainerTestHost } from './lib/test-hosts/containerTestHost.ts';
 import { SshTestHost } from './lib/test-hosts/sshTestHost.ts';
-import type { TestHost } from './lib/test-hosts/testHost.ts';
+import type { TestHost } from './lib/test-hosts/test-host/testHost.ts';
 import { TestBed } from './lib/testBed.ts';
 
 const TIMEOUT = 300_000;

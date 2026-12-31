@@ -1,5 +1,5 @@
-import { PreparedFiles } from '../lib/preparedFiles.ts';
-import { Programs } from '../lib/programs.ts';
+import { PreparedFiles } from '../../lib/preparedFiles.ts';
+import { Programs } from '../../lib/programs.ts';
 
 // The certificates of the mock internet: an authority of its own, which the tests' hosts
 // trust beside those they come with, and one certificate, which the authority has issued for

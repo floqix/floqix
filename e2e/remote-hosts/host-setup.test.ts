@@ -4,7 +4,7 @@
 // it is real but Claude's server (see CLAUDE.md).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HostSetupDialog } from './lib/hostSetupDialog.ts';
+import { HostSetupDialog } from './lib/host-dialog/hostSetupDialog.ts';
 import { ModelReplies } from './lib/mock-internet/sites/mock-claude-server/model-replies/modelReplies.ts';
 import { SignedInPageRequestHandler } from './lib/mock-internet/sites/mock-claude-server/request-handlers/signed-in-page/signedInPageRequestHandler.ts';
 import { ContainerTestHost } from './lib/test-hosts/containerTestHost.ts';

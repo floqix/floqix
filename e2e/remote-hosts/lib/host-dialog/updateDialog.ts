@@ -1,4 +1,4 @@
-import type { App } from '../../lib/app/app.ts';
+import type { App } from '../../../lib/app/app.ts';
 import { HostDialog } from './hostDialog.ts';
 
 // The dialog that updates the host server on a host, as you use it, which Update to opens on

@@ -1,7 +1,7 @@
 import { Docker } from '../docker.ts';
 import { ContainerHostServer } from './host-servers/containerHostServer.ts';
 import { HostDisk } from './hostDisk.ts';
-import { TestHost } from './testHost.ts';
+import { TestHost } from './test-host/testHost.ts';
 
 // One with Docker, which the app runs its container on, where Claude runs.
 export class ContainerTestHost extends TestHost {

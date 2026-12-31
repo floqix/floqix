@@ -5,7 +5,7 @@
 // seen to.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { HostSetupDialog } from './lib/hostSetupDialog.ts';
+import { HostSetupDialog } from './lib/host-dialog/hostSetupDialog.ts';
 import { ContainerTestHost } from './lib/test-hosts/containerTestHost.ts';
 import { SshTestHost } from './lib/test-hosts/sshTestHost.ts';
 import { TestBed } from './lib/testBed.ts';

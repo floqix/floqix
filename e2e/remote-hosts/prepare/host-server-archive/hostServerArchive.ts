@@ -1,14 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { HostServerVersions } from '../lib/hostServerVersions.ts';
-import { PreparedFiles } from '../lib/preparedFiles.ts';
-import { Programs } from '../lib/programs.ts';
+import { HostServerVersions } from '../../lib/hostServerVersions.ts';
+import { PreparedFiles } from '../../lib/preparedFiles.ts';
+import { Programs } from '../../lib/programs.ts';
 
 // The host server that SSH hosts are set up with, and that both kinds of host update themselves
 // to, as this checkout packs it, and as the website would publish it, in each version (see
 // HostServerVersions, and FloqixSite).
 export class HostServerArchive {
-  private static readonly PACK = path.join(import.meta.dirname, '..', '..', '..', 'app', 'host', 'packaging', 'pack.sh');
+  private static readonly PACK = path.join(import.meta.dirname, '..', '..', '..', '..', 'app', 'host', 'packaging', 'pack.sh');
 
   static async pack() {
     for (const version of HostServerVersions.ALL) await Programs.check('sh', [HostServerArchive.PACK, PreparedFiles.hostServer(version), version]);

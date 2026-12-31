@@ -1,4 +1,4 @@
-import type { App } from '../../lib/app/app.ts';
+import type { App } from '../../../lib/app/app.ts';
 
 // What the app's dialogs about a host have in common, as you use them: the one that sets it up
 // (HostSetupDialog), and the one that updates it (UpdateDialog). Each may have a command for you

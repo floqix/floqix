@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { HostServerVersions } from './lib/hostServerVersions.ts';
-import { HostSetupDialog } from './lib/hostSetupDialog.ts';
+import { HostSetupDialog } from './lib/host-dialog/hostSetupDialog.ts';
 import { CorruptedDownload } from './lib/mock-internet/faults/corruptedDownload.ts';
 import { CutOffDownload } from './lib/mock-internet/faults/cutOffDownload.ts';
 import type { Fault } from './lib/mock-internet/faults/fault.ts';
@@ -22,7 +22,7 @@ import { PreparedFiles } from './lib/preparedFiles.ts';
 import { ContainerTestHost } from './lib/test-hosts/containerTestHost.ts';
 import { SshTestHost } from './lib/test-hosts/sshTestHost.ts';
 import { TestBed } from './lib/testBed.ts';
-import { UpdateDialog } from './lib/updateDialog.ts';
+import { UpdateDialog } from './lib/host-dialog/updateDialog.ts';
 
 const TIMEOUT = 480_000;
 const { INSTALLED, NEWER } = HostServerVersions;

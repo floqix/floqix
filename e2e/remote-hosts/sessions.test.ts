@@ -7,13 +7,13 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { Chat } from './lib/chat.ts';
-import { HostSetupDialog } from './lib/hostSetupDialog.ts';
+import { HostSetupDialog } from './lib/host-dialog/hostSetupDialog.ts';
 import { UnknownHostname } from './lib/mock-internet/faults/unknownHostname.ts';
 import { HeldReply } from './lib/mock-internet/sites/mock-claude-server/model-replies/heldReply.ts';
 import { ModelReplies } from './lib/mock-internet/sites/mock-claude-server/model-replies/modelReplies.ts';
 import { ContainerTestHost } from './lib/test-hosts/containerTestHost.ts';
 import { SshTestHost } from './lib/test-hosts/sshTestHost.ts';
-import type { TestHost } from './lib/test-hosts/testHost.ts';
+import type { TestHost } from './lib/test-hosts/test-host/testHost.ts';
 import { TestBed } from './lib/testBed.ts';
 
 const TIMEOUT = 480_000;

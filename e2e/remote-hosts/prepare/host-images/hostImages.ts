@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { Docker } from '../lib/docker.ts';
-import { PreparedFiles } from '../lib/preparedFiles.ts';
-import { Programs } from '../lib/programs.ts';
+import { Docker } from '../../lib/docker.ts';
+import { PreparedFiles } from '../../lib/preparedFiles.ts';
+import { Programs } from '../../lib/programs.ts';
 
-// The images of the tests' hosts, which host-image/Dockerfile builds, one for each of its
-// targets, and the SSH key that you log in to them with.
+// The images of the tests' hosts, which the Dockerfile beside this file builds, one for each
+// of its targets, and the SSH key that you log in to them with.
 export class HostImages {
-  private static readonly DOCKERFILE = path.join(import.meta.dirname, 'host-image', 'Dockerfile');
+  private static readonly DOCKERFILE = path.join(import.meta.dirname, 'Dockerfile');
   private static readonly TARGETS = ['test-host', 'test-docker-host'];
 
   static async build() {

@@ -1,18 +1,18 @@
-import { Wait } from '../../../lib/wait.ts';
-import { Docker } from '../docker.ts';
-import { PreparedFiles } from '../preparedFiles.ts';
-import { Programs } from '../programs.ts';
-import type { TestNetwork } from '../testNetwork.ts';
-import type { InstalledHostServer } from './host-servers/installedHostServer.ts';
-import type { HostDisk } from './hostDisk.ts';
+import { Wait } from '../../../../lib/wait.ts';
+import { Docker } from '../../docker.ts';
+import { PreparedFiles } from '../../preparedFiles.ts';
+import { Programs } from '../../programs.ts';
+import type { TestNetwork } from '../../testNetwork.ts';
+import type { InstalledHostServer } from '../host-servers/installedHostServer.ts';
+import type { HostDisk } from '../hostDisk.ts';
 import { HostFirewall } from './hostFirewall.ts';
-import type { CommandRun } from './interfaces/CommandRun.ts';
-import type { ProgramResult } from '../interfaces/ProgramResult.ts';
+import type { CommandRun } from '../interfaces/CommandRun.ts';
+import type { ProgramResult } from '../../interfaces/ProgramResult.ts';
 import { TerminalText } from './terminalText.ts';
 
 // A Linux host of a test's own, on the test's network, that the app sets up and runs Claude
 // on for real: a container in the runner's Docker that runs systemd, as a host does (see
-// prepare/host-image/Dockerfile), with a user, dev, who may use sudo. What a test has go
+// prepare/host-images/Dockerfile), with a user, dev, who may use sudo. What a test has go
 // wrong there goes wrong for real, such as another program listening on the port. What
 // differs between the app's two kinds of host is in SshTestHost and ContainerTestHost.
 export abstract class TestHost {

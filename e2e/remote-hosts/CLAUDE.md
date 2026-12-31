@@ -70,10 +70,11 @@ Then raise `VERSION` to it on a branch, and see what changed. When it's claude's
 
 ## Its files
 
-- `prepare/`: gets the runner ready, once, before the tests start (`prepare.ts`): the mock internet's certificates (`certificates.ts`), the hosts' images (`hostImages.ts`, from `host-image/`), and what the mock internet publishes, the container's image (`containerImage.ts`, with `container-image/`) and the host server's archive (`hostServerArchive.ts`), each in the versions that `lib/hostServerVersions.ts` names.
+- `prepare/`: gets the runner ready, once, before the tests start (`prepare.ts`): the mock internet's certificates (`certificates/`), the hosts' images (`host-images/`), and what the mock internet publishes, the container's image (`container-image/`) and the host server's archive (`host-server-archive/`), each in the versions that `lib/hostServerVersions.ts` names.
 - `lib/testBed.ts`: what a test has to itself, on a network of its own (`testNetwork.ts`).
-- `lib/test-hosts/`: the hosts (`testHost.ts`), with a class for each kind, for one that lacks Docker or systemd, and for the Docker of the local machine (`localDockerTestHost.ts`); the app's host server on each (`host-servers/`); and a host's firewall, its disk, and what its terminal shows.
+- `lib/test-hosts/`: the hosts, with a class for each kind, for one that lacks Docker or systemd, and for the Docker of the local machine (`localDockerTestHost.ts`), all of which extend `TestHost` (`test-host/testHost.ts`, with a host's firewall and what its terminal shows); the app's host server on each (`host-servers/`); and a host's disk (`hostDisk.ts`).
 - `lib/mock-internet/`: the mock internet (`mockInternet.ts`), with its DNS server, its web server, its sites, the mock Claude server among them, and the faults that a site can have.
-- `lib/hostSetupDialog.ts`, `lib/updateDialog.ts`, with what the two have in common (`lib/hostDialog.ts`), `lib/signInPanel.ts`, `lib/chat.ts` and `lib/textField.ts`: the parts of the app that the tests use, as you use them.
+- `lib/host-dialog/`: the dialogs about a host, the one that sets it up (`hostSetupDialog.ts`) and the one that updates it (`updateDialog.ts`), with what the two have in common (`hostDialog.ts`).
+- `lib/signInPanel.ts`, `lib/chat.ts` and `lib/textField.ts`: the other parts of the app that the tests use, as you use them.
 - `lib/localPrograms.ts`, `lib/browser.ts`, `lib/hostsFile.ts` and `lib/takenPorts.ts`: the local machine, with its programs, its browser, its `/etc/hosts` and its ports.
 - `lib/throwawayMachine.ts`, `lib/docker.ts`, `lib/programs.ts` and `lib/preparedFiles.ts`: the runner itself, with its Docker, the programs that the tests run there, and what `prepare/` made.
