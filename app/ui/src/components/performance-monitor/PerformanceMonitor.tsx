@@ -21,7 +21,7 @@ import { SetupSection } from './components/SetupSection';
 import { TypingSection } from './components/TypingSection';
 import { BusEventReadings } from './lib/busEventReadings';
 import { MonitorReadings } from './lib/monitorReadings';
-import { MonitorTones } from './lib/monitorTones';
+import { MonitorTones } from './lib/tone/monitorTones';
 import { FigureFormat } from '@/lib/figureFormat';
 import { PartNames } from './lib/partNames';
 import { TablePlace } from './lib/table-place/tablePlace';

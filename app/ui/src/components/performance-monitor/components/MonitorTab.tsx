@@ -1,7 +1,7 @@
 import { DangerCircle, DangerTriangle } from '@mynaui/icons-react';
 import { Tabs } from 'radix-ui';
 import { TabStyles } from '@/components/common/lib/tabStyles';
-import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
+import { MonitorTones } from '@/components/performance-monitor/lib/tone/monitorTones';
 import type { Tone } from '@/components/performance-monitor/lib/tone/tone';
 
 // The indicator of a tab whose figures are worth a look, or likely slow the app: a

@@ -1,6 +1,6 @@
 import { CardSection } from '@/components/common/CardSection';
 import { MonitorRow } from '@/components/performance-monitor/components/MonitorRow';
-import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
+import { MonitorTones } from '@/components/performance-monitor/lib/tone/monitorTones';
 import type { Tab } from '@/lib/bridge';
 import { FigureFormat } from '@/lib/figureFormat';
 import type { PageNow } from '@/lib/interfaces/PageNow';

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
+import { MonitorTones } from '@/components/performance-monitor/lib/tone/monitorTones';
 import type { Tone } from '@/components/performance-monitor/lib/tone/tone';
 
 // A row in a section's card on the Performance page (see CardSection): what it

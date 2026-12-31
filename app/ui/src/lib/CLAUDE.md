@@ -21,6 +21,7 @@ As the user asked, the code for each of these is in one folder, behind one publi
 - The tools the app gives Claude: `AppMcpServer`, in `app-mcp-server/`.
 - Looking for a new version of the app, and installing it: `AppUpdates`, in `app-updates/`.
 - Measuring how busy the app and the system are: `BusyMeasures`, in `busy-measures/`.
+- Hosts for an app started with `--mock-hosts`, which reaches no real one: `MockHosts`, in `mock-hosts/`. Behind it are the mock of a host server, and the claudes it runs.
 - What the page and the main process send each other: `Bridge`, in `bridge/`, with its channels typed in `bridge.ts`.
 - Running the `claude` that's installed, for a chat, a question or one of its commands: `ClaudeCommand`, in `claude-command/`. Behind it are where it's installed, what it's run with, and which claudes still run.
 - What the app opens outside its window, such as a link in your browser, a file in its app or the folder picker: `Desktop`, in `desktop.main.ts`. In a hidden app, it opens nothing.

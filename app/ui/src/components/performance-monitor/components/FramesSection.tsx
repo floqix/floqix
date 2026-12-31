@@ -5,7 +5,7 @@ import { ColumnWidth72 } from '@/components/performance-monitor/lib/column-width
 import { ColumnWidth160 } from '@/components/performance-monitor/lib/column-width/columnWidth160';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
 import type { ScriptSummary } from '@/components/performance-monitor/lib/interfaces/ScriptSummary';
-import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
+import { MonitorTones } from '@/components/performance-monitor/lib/tone/monitorTones';
 import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
 import { FigureFormat } from '@/lib/figureFormat';
 import type { PageMeasures } from '@/lib/interfaces/PageMeasures';

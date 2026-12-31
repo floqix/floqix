@@ -2,9 +2,9 @@
 // npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { PageMeasures } from '../../../lib/interfaces/PageMeasures.ts';
-import type { PageNow } from '../../../lib/interfaces/PageNow.ts';
-import type { PerformanceReading } from '../../../lib/interfaces/PerformanceReading.ts';
+import type { PageMeasures } from '../../../../lib/interfaces/PageMeasures.ts';
+import type { PageNow } from '../../../../lib/interfaces/PageNow.ts';
+import type { PerformanceReading } from '../../../../lib/interfaces/PerformanceReading.ts';
 import { MonitorTones } from './monitorTones.ts';
 
 // What the page measured since it loaded: keys pressed in all, of which those measured

@@ -1,14 +1,14 @@
 // How the Performance page rates its figures. Nothing here reads the page, so its test
 // runs it in Node, which doesn't know the @/ alias, so it imports by path (see
 // performanceStats.ts).
-import type { PageMeasures } from '../../../lib/interfaces/PageMeasures.ts';
-import type { PageNow } from '../../../lib/interfaces/PageNow.ts';
-import type { PerformanceReading } from '../../../lib/interfaces/PerformanceReading.ts';
-import { PerformanceStats } from './performance-stats/performanceStats.ts';
-import { BadTone } from './tone/badTone.ts';
-import { NormalTone } from './tone/normalTone.ts';
-import type { Tone } from './tone/tone.ts';
-import { WarnTone } from './tone/warnTone.ts';
+import type { PageMeasures } from '../../../../lib/interfaces/PageMeasures.ts';
+import type { PageNow } from '../../../../lib/interfaces/PageNow.ts';
+import type { PerformanceReading } from '../../../../lib/interfaces/PerformanceReading.ts';
+import { PerformanceStats } from '../performance-stats/performanceStats.ts';
+import { BadTone } from './badTone.ts';
+import { NormalTone } from './normalTone.ts';
+import type { Tone } from './tone.ts';
+import { WarnTone } from './warnTone.ts';
 
 // How each figure on the Performance page reads (see Tone), by the thresholds the page
 // colours it by, and how each of the page's tabs reads, by the worst of the figures it
