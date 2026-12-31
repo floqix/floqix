@@ -223,7 +223,7 @@ async function main() {
     const app = await container.connect();
     const project = { folder: '/workspace', app: 'check' };
     await app.request('copyToFloqixFolder', { ...project, ...COPIES });
-    await app.request('start', { process: 'copies', args: APP_ARGS, cwd: project.folder, copies: { ...project, skills: ['greet'], plugins: ['review@acme'], mcpServers: ['notes'] } });
+    await app.request('start', { process: 'copies', args: APP_ARGS, cwd: project.folder, copies: { ...project, projectId: 1, skills: ['greet'], plugins: ['review@acme'], mcpServers: ['notes'] } });
     await app.request('write', { process: 'copies', input: 1, data: INITIALIZE });
     await app.request('write', { process: 'copies', input: 2, data: LIST_MCP_SERVERS });
     await app.until((events) => ProcessOutput.mcpServers(events).length > 0, 60000);

@@ -135,7 +135,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `folderCopies.ts`: the copies of skills, or of plugins, a folder each.
   - `folderFiles.ts`: the files of a skill's or a plugin's folder, yours or a copy.
   - `mcpServerCopies.ts`: the copies of MCP servers, in its `.mcp.json`.
-  - `skillLinks.ts`: the links that have claude load copies of skills, in its `.claude/skills`.
+  - `skill-links/`: the links that have claude load copies of skills, all of a folder's (`skillLinks.ts`), and those of one project there (`projectSkillLinks.ts`).
   - `ownCustomizations.ts`: the skills and MCP servers that claude has in the project without the copies.
   - `copyHash.ts`: the hash of what a copy holds, and `copyIds.ts`, the ID it goes by.
   - `copyRecords.ts`: what was last written as each copy, when, and for which apps, in its `copies.json`, and `copiesJson.ts`, what that file says.
@@ -220,7 +220,7 @@ As the user asked, every project has a `.floqix` folder, with copies of the skil
 | `skills/<name>/` | A copy of each skill's folder, by its folder's name. |
 | `plugins/<ID>/` | A copy of each plugin's folder, by its ID, such as `code-review@claude-plugins-official`. |
 | `.mcp.json` | The MCP servers, each as Claude Code's settings have it, under `mcpServers`. Only the user can read it, as it can hold a token. |
-| `.claude/skills/<name>` | A link to the copy of each skill that the claude which started last loads (see "What claude loads from it"). |
+| `links/<hash>/` | For each project in the folder, links to the copies of the skills that its claudes load (see "What claude loads from it"). |
 | `copies.json` | The IDs of the apps that the folder is of, and the hash of each copy as it was last written, and when, by the copy's ID, such as `skills/deploy`. Only the user can read it, as a hash can give away a short token. |
 
 - The host server writes it for a project on its host, and the app runs the same code itself for a project on the local machine, as it does `Worktrees`, so it has to work on Windows and macOS as well.
@@ -240,7 +240,9 @@ As the user asked, every project has a `.floqix` folder, with copies of the skil
 
 Claude loads nothing from the folder by itself. As the app starts a claude in the project, it names the copies that claude is to load (`copies`), and `FloqixFolder.argsToLoad` gives the arguments that have it do so, which go before the app's own:
 
-- **Skills:** `--add-dir <project>/.floqix`, as claude loads the skills in the `.claude/skills` of a folder it's given that way. The folder's own has a link to each copy to be loaded, and to no other (`SkillLinks`). The links are in the project rather than with each claude's files, as Claude goes on using the path it loaded a skill from when another claude takes the conversation up. A claude that runs watches them, so within seconds it has the skills that the last one to start has. Where claude has another skill by the same name, it lists the copy as a second one, such as `.floqix:deploy`.
+- **Skills:** `--add-dir <project>/.floqix/links/<hash>/.floqix`, as claude loads the skills in the `.claude/skills` of a folder it's given that way. That one has a link to each copy to be loaded, and to no other (`SkillLinks`). The links are in the project rather than with each claude's files, as Claude goes on using the path it loaded a skill from when another claude takes the conversation up. A claude that runs watches them, so within seconds it has the skills that the last of the project's to start has. Where claude has another skill by the same name, it lists the copy as a second one, by the name of the folder it's given, such as `.floqix:deploy`.
+  - Each project has links of its own, in a folder named for a hash of the app's ID and the project's. Two projects can be in one folder, as for the front end and the back end of one repository, with other skills on in each, and two apps can have a project there: with one set of links, a claude that starts for one would take skills from those that run for the others.
+  - `--add-dir <project>/.floqix/skills`, the folder of the copies, comes with it. Before Claude reads a file, claude looks at where the links on its path lead, so without it, a claude that works outside the project's folder, as in a fork's worktree, asks the user before Claude reads a file that comes with a skill.
 - **Plugins:** `--plugin-dir` with the folder of each.
 - **MCP servers:** `--mcp-config` with a file that has the config of those alone, `<name>.mcp` beside the process's records, until the app forgets the process. Of two servers with one name, claude takes the last it's given, so the app's own stays, and one it's given comes before one that it finds by itself.
 
@@ -250,7 +252,6 @@ Claude loads nothing from the folder by itself. As the app starts a claude in th
 - Which copies to name is up to the app (see "What Claude has in a project" in `app/ui/src/components/skills-page/CLAUDE.md`). What the folder has besides them isn't loaded, such as the copy of something the user has since removed, or one that another app wrote, and nor is a copy that isn't there, or has no record.
 - `argsToLoad` doesn't check that the folder is Floqix's own (see above), as asking git takes a moment, and `start` starts claude at once, before a request to end it can come in. So the app has it checked first, with `floqixFolder`, for each claude it starts, and names nothing when that was refused or got no answer in time. Named nothing, the server leaves the folder alone.
 - When the copies can't be loaded, as when the disk is full, claude starts without them, and the server's log says why.
-- Two apps that name different skills for one project take each other's links away, so a session there can lose a skill until its next claude starts.
 
 ## Health checks
 

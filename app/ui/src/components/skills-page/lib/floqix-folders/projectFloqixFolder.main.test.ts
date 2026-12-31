@@ -22,13 +22,20 @@ import { ProjectFloqixFolder } from './projectFloqixFolder.main.ts';
 // For a claude that waits for its copies as long as it takes.
 const NEVER = new Promise<void>(() => {});
 
-// The app that the tests are, by its ID.
+// The app that the tests are, and the project, by their IDs.
 const APP = 'this-app';
+const PROJECT_ID = 1;
 
 // The .floqix folder of the project in the folder project, on the local machine, or on the host that
 // client is the app's client of.
 function folderOf(project: string, client?: HostClient) {
   return new ProjectFloqixFolder(project, APP, client);
+}
+
+// The project that a claude starts in, whose .floqix folder is folder, with what has its ID in off
+// turned off.
+function projectIn(folder: ProjectFloqixFolder, off: string[] = []) {
+  return { id: PROJECT_ID, folder, switches: new ProjectSwitches(off) };
 }
 
 // A skill called name, whose SKILL.md says text, in a folder of the test's own.
@@ -248,10 +255,10 @@ test('a claude on the local machine loads the skills that are on, once they are 
   ];
 
   // When
-  const toLoad = await folder.toLoad(customizations, new ProjectSwitches(['skills/review']), NEVER);
+  const toLoad = await folder.toLoad(customizations, projectIn(folder, ['skills/review']), NEVER);
 
   // Then
-  const expected = { toLoad: { folder: project, app: APP, skills: ['deploy'], plugins: [], mcpServers: [] }, copied: ['deploy', 'review'] };
+  const expected = { toLoad: { folder: project, app: APP, projectId: PROJECT_ID, skills: ['deploy'], plugins: [], mcpServers: [] }, copied: ['deploy', 'review'] };
   assert.deepEqual({ toLoad, copied: fs.readdirSync(path.join(project, '.floqix', 'skills')) }, expected);
 });
 
@@ -266,11 +273,13 @@ test("a claude on a host loads the plugins and MCP servers that are on too, but 
     new McpServerCustomization({ name: 'notes', config: { command: 'notes' } }),
   ];
 
+  const folder = folderOf('/workspace/garden', client);
+
   // When
-  const toLoad = await folderOf('/workspace/garden', client).toLoad(customizations, new ProjectSwitches(), NEVER);
+  const toLoad = await folder.toLoad(customizations, projectIn(folder), NEVER);
 
   // Then
-  assert.deepEqual(toLoad, { folder: '/workspace/garden', app: APP, skills: ['deploy'], plugins: ['review@acme'], mcpServers: ['notes'] });
+  assert.deepEqual(toLoad, { folder: '/workspace/garden', app: APP, projectId: PROJECT_ID, skills: ['deploy'], plugins: ['review@acme'], mcpServers: ['notes'] });
 });
 
 test("a claude loads nothing from a folder that Floqix can't use, such as one that came with the project's repository", async (t) => {
@@ -278,9 +287,10 @@ test("a claude loads nothing from a folder that Floqix can't use, such as one th
   errorsOf(t);
   const project = Testing.tempFolder();
   linkSkills(project);
+  const folder = folderOf(project);
 
   // When
-  const toLoad = await folderOf(project).toLoad([new SkillCustomization(skillFolder('deploy'))], new ProjectSwitches(), NEVER);
+  const toLoad = await folder.toLoad([new SkillCustomization(skillFolder('deploy'))], projectIn(folder), NEVER);
 
   // Then
   assert.deepEqual(toLoad.skills, []);
@@ -294,9 +304,10 @@ test("a claude that has waited long enough loads what's there by then", async ()
     late.resolve();
     return new Promise(() => {});
   };
+  const folder = folderOf(Testing.tempFolder());
 
   // When
-  const toLoad = await folderOf(Testing.tempFolder()).toLoad([slow], new ProjectSwitches(), late.promise);
+  const toLoad = await folder.toLoad([slow], projectIn(folder), late.promise);
 
   // Then
   assert.deepEqual(toLoad.skills, ['slow']);
@@ -305,9 +316,10 @@ test("a claude that has waited long enough loads what's there by then", async ()
 test("a claude that has waited long enough loads nothing while it isn't known whether Floqix can use the folder", async () => {
   // Given
   const late = Promise.resolve();
+  const folder = folderOf(Testing.tempFolder());
 
   // When
-  const toLoad = await folderOf(Testing.tempFolder()).toLoad([new SkillCustomization(skillFolder('deploy'))], new ProjectSwitches(), late);
+  const toLoad = await folder.toLoad([new SkillCustomization(skillFolder('deploy'))], projectIn(folder), late);
 
   // Then
   assert.deepEqual(toLoad.skills, []);

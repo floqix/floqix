@@ -28,7 +28,7 @@ function writeSkill(skills: string, name: string) {
 // the skills in skillFolders in your list. Your MCP servers are the mock's: github, sentry and
 // notes-db, and the connector claude.ai Linear.
 function customizations(off: string[], skillFolders: string[] = [], project = Testing.tempFolder()) {
-  const load = async () => ({ folder: project, app: 'this-app', skills: [], plugins: [], mcpServers: [] });
+  const load = async () => ({ folder: project, app: 'this-app', projectId: 1, skills: [], plugins: [], mcpServers: [] });
   return new LocalSessionCustomizations({ switches: new ProjectSwitches(off), skillFolders, load }, project, new MockClaudeMcp(), PERSONAL);
 }
 

@@ -83,13 +83,16 @@ async function startedHostClaude(t: TestContext, options: { links?: boolean } = 
   return started;
 }
 
-// A project with a copy of a skill called deploy in its .floqix folder, and that copy, for a
-// claude to load.
+// The skill that the project below has a copy of, which whoever runs the tests has no personal skill by
+// the name of, as claude would have that one rather than the copy.
+const SKILL = 'made-for-a-test-of-floqix';
+
+// A project with a copy of SKILL in its .floqix folder, and that copy, for a claude to load.
 async function projectWithCopy(): Promise<CopiesToLoad> {
   const [folder, app] = [Testing.tempFolder(), 'this-app'];
   const files = [{ path: 'SKILL.md', data: Buffer.from('Deploy it.').toString('base64'), executable: false }];
-  await new FloqixFolder(folder, app).write({ skills: [{ name: 'deploy', files }], plugins: [], mcpServers: [] });
-  return { folder, app, skills: ['deploy'], plugins: [], mcpServers: [] };
+  await new FloqixFolder(folder, app).write({ skills: [{ name: SKILL, files }], plugins: [], mcpServers: [] });
+  return { folder, app, projectId: 1, skills: [SKILL], plugins: [], mcpServers: [] };
 }
 
 // The messages to Claude that come to the event bus of the host server (server), from now on.
@@ -141,15 +144,15 @@ test('starts claude with the copies in its project that it is to load, once they
   // Given
   const written = Promise.withResolvers<CopiesToLoad>();
   const { recording } = await hostClaude(t, { copies: () => written.promise });
-  const copies = await projectWithCopy();
 
   // When
-  written.resolve(copies);
+  written.resolve(await projectWithCopy());
   await Testing.waitFor(() => recording.lines.length > 0);
 
   // Then
+  // claude looks for skills in the .claude/skills of a folder that it's given with --add-dir, here first.
   const [{ args }] = recording.lines as [{ args: string[] }];
-  assert.deepEqual(args, ['--add-dir', path.join(copies.folder, '.floqix'), '-p']);
+  assert.deepEqual([args[0], fs.readdirSync(path.join(args[1], '.claude', 'skills'))], ['--add-dir', [SKILL]]);
 });
 
 test('a claude that is stopped before its copies are there never starts', async (t) => {

@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { ProjectSwitches } from '../../../../../lib/projectSwitches.ts';
 import { HostSessionCustomizations } from './hostSessionCustomizations.main.ts';
 
-const TO_LOAD = { folder: '/workspace/garden', app: 'this-app', skills: ['pdf'], plugins: [], mcpServers: [] };
+const TO_LOAD = { folder: '/workspace/garden', app: 'this-app', projectId: 1, skills: ['pdf'], plugins: [], mcpServers: [] };
 
 // What the claude of a session has with what has its ID in off turned off in its project.
 function customizations(off: string[]) {

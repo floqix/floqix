@@ -10,6 +10,7 @@ import type { McpServerCopy } from '../interfaces/McpServerCopy.ts';
 import { Refusal } from '../refusal.ts';
 import { Testing } from '../testing.ts';
 import { FloqixFolder } from './floqixFolder.ts';
+import { SkillLinks } from './skill-links/skillLinks.ts';
 
 const HAS_GIT = !spawnSync('git', ['--version']).error;
 const WINDOWS = process.platform === 'win32';
@@ -21,6 +22,10 @@ const NOTHING_SET_UP = { CLAUDE_CONFIG_DIR: path.join(Testing.tempFolder(), 'no-
 // The app whose folder it is in the tests, and another app, by their IDs.
 const APP = 'this-app';
 const ANOTHER_APP = 'another-app';
+
+// The project it's of there, and another in the same folder, by the IDs that the app knows them by.
+const PROJECT_ID = 1;
+const ANOTHER_PROJECT_ID = 2;
 
 // The .floqix folder of the project in the folder project, for the app whose ID is app.
 function folderOf(project: string, app = APP) {
@@ -49,6 +54,18 @@ function read(folder: string, ...at: string[]) {
 // Whether each copy found was as it was written, or had been changed since, by its ID.
 function edited({ copies = [] }: FoundCopies) {
   return Object.fromEntries(copies.map((copy) => [copy.id, copy.edited]));
+}
+
+// The links to skills that the project in folder has there, for the app and the project of the tests.
+function linksOf(folder: string) {
+  return new SkillLinks(path.join(folder, '.floqix'), APP).of(PROJECT_ID);
+}
+
+// The folders of the skills that a claude started with args finds, by their names: it looks in the
+// .claude/skills of each folder that it's given with --add-dir.
+function skillsFound(args: string[]) {
+  const given = args.filter((_, index) => args[index - 1] === '--add-dir').map((folder) => path.join(folder, '.claude', 'skills'));
+  return given.filter((folder) => fs.existsSync(folder)).flatMap((folder) => fs.readdirSync(folder));
 }
 
 // The .floqix folder of a new project, with copies of the skills deploy and review, of the plugins
@@ -639,11 +656,12 @@ test('claude is given the copies it is to load, but for one that is not there', 
   const mcpConfig = path.join(Testing.tempFolder(), 'chat.mcp');
 
   // When
-  const args = folder.argsToLoad({ skills: ['deploy', 'gone'], plugins: ['critic@acme', 'gone@acme'], mcpServers: ['notes', 'gone'] }, mcpConfig, NOTHING_SET_UP);
+  const args = folder.argsToLoad(PROJECT_ID, { skills: ['deploy', 'gone'], plugins: ['critic@acme', 'gone@acme'], mcpServers: ['notes', 'gone'] }, mcpConfig, NOTHING_SET_UP);
 
   // Then
   const root = path.join(project, '.floqix');
-  assert.deepEqual(args, ['--add-dir', root, '--plugin-dir', path.join(root, 'plugins', 'critic@acme'), '--mcp-config', mcpConfig]);
+  const skills = ['--add-dir', linksOf(project).folder, '--add-dir', path.join(root, 'skills')];
+  assert.deepEqual(args, [...skills, '--plugin-dir', path.join(root, 'plugins', 'critic@acme'), '--mcp-config', mcpConfig]);
 });
 
 test('claude is given nothing for the kinds it is to load none of', async () => {
@@ -651,7 +669,7 @@ test('claude is given nothing for the kinds it is to load none of', async () => 
   const { folder } = await filled();
 
   // When
-  const args = folder.argsToLoad({ skills: [], plugins: ['../../elsewhere'], mcpServers: ['gone'] }, path.join(Testing.tempFolder(), 'chat.mcp'), NOTHING_SET_UP);
+  const args = folder.argsToLoad(PROJECT_ID, { skills: [], plugins: ['../../elsewhere'], mcpServers: ['gone'] }, path.join(Testing.tempFolder(), 'chat.mcp'), NOTHING_SET_UP);
 
   // Then
   assert.deepEqual(args, []);
@@ -666,37 +684,49 @@ test('claude is given nothing that Floqix has no record of writing for the app',
   const { project } = await filled();
 
   // When
-  const args = [folderOf(unrecorded), folderOf(project, ANOTHER_APP)].map((folder) => folder.argsToLoad(contents, mcpConfig, NOTHING_SET_UP));
+  const args = [folderOf(unrecorded), folderOf(project, ANOTHER_APP)].map((folder) => folder.argsToLoad(PROJECT_ID, contents, mcpConfig, NOTHING_SET_UP));
 
   // Then
   assert.deepEqual(args, [[], []]);
 });
 
-test('claude finds each skill it is to load, and no other, as the last to start has them', async () => {
+test("claude finds each skill it is to load, and no other, as the last of the project's to start has them", async () => {
   // Given
-  const { project, folder } = await filled();
+  const { folder } = await filled();
   const mcpConfig = path.join(Testing.tempFolder(), 'chat.mcp');
-  folder.argsToLoad({ skills: ['deploy'], plugins: [], mcpServers: [] }, mcpConfig, NOTHING_SET_UP);
+  folder.argsToLoad(PROJECT_ID, { skills: ['deploy'], plugins: [], mcpServers: [] }, mcpConfig, NOTHING_SET_UP);
 
   // When
-  folder.argsToLoad({ skills: ['review'], plugins: [], mcpServers: [] }, mcpConfig, NOTHING_SET_UP);
+  const args = folder.argsToLoad(PROJECT_ID, { skills: ['review'], plugins: [], mcpServers: [] }, mcpConfig, NOTHING_SET_UP);
 
   // Then
-  const skills = path.join(project, '.floqix', '.claude', 'skills');
-  assert.deepEqual(fs.readdirSync(skills).map((name) => [name, fs.readdirSync(path.join(skills, name))]), [['review', ['SKILL.md']]]);
+  assert.deepEqual(skillsFound(args), ['review']);
+});
+
+test('the claudes of two projects in one folder find the skills of their own, whichever starts last', async () => {
+  // Given
+  const { folder } = await filled();
+  const mcpConfig = path.join(Testing.tempFolder(), 'chat.mcp');
+  const first = folder.argsToLoad(PROJECT_ID, { skills: ['deploy'], plugins: [], mcpServers: [] }, mcpConfig, NOTHING_SET_UP);
+
+  // When
+  const second = folder.argsToLoad(ANOTHER_PROJECT_ID, { skills: ['review'], plugins: [], mcpServers: [] }, mcpConfig, NOTHING_SET_UP);
+
+  // Then
+  assert.deepEqual([first, second].map(skillsFound), [['deploy'], ['review']]);
 });
 
 test('a claude that is to load nothing leaves the folder as it is', async () => {
   // Given
-  const { project, folder } = await filled();
+  const { folder } = await filled();
   const mcpConfig = path.join(Testing.tempFolder(), 'chat.mcp');
-  folder.argsToLoad({ skills: ['deploy'], plugins: [], mcpServers: [] }, mcpConfig, NOTHING_SET_UP);
+  const before = folder.argsToLoad(PROJECT_ID, { skills: ['deploy'], plugins: [], mcpServers: [] }, mcpConfig, NOTHING_SET_UP);
 
   // When
-  folder.argsToLoad({ skills: [], plugins: [], mcpServers: [] }, mcpConfig, NOTHING_SET_UP);
+  folder.argsToLoad(PROJECT_ID, { skills: [], plugins: [], mcpServers: [] }, mcpConfig, NOTHING_SET_UP);
 
   // Then
-  assert.deepEqual(fs.readdirSync(path.join(project, '.floqix', '.claude', 'skills')), ['deploy']);
+  assert.deepEqual(skillsFound(before), ['deploy']);
 });
 
 test('a skill that the project has by that name, or the user has as a personal one, is not loaded from its copy', async () => {
@@ -709,7 +739,7 @@ test('a skill that the project has by that name, or the user has as a personal o
   fs.writeFileSync(path.join(claudeCode, 'skills', 'review', 'SKILL.md'), '');
 
   // When
-  const args = folder.argsToLoad({ skills: ['deploy', 'review'], plugins: [], mcpServers: [] }, path.join(Testing.tempFolder(), 'chat.mcp'), { CLAUDE_CONFIG_DIR: claudeCode });
+  const args = folder.argsToLoad(PROJECT_ID, { skills: ['deploy', 'review'], plugins: [], mcpServers: [] }, path.join(Testing.tempFolder(), 'chat.mcp'), { CLAUDE_CONFIG_DIR: claudeCode });
 
   // Then
   assert.deepEqual(args, []);
@@ -723,7 +753,7 @@ test('an MCP server that the project has by that name, or the user has set up th
   fs.writeFileSync(path.join(claudeCode, '.claude.json'), JSON.stringify({ mcpServers: { github: { command: '/usr/bin/gh' } } }));
 
   // When
-  const args = folder.argsToLoad({ skills: [], plugins: [], mcpServers: ['notes', 'github'] }, path.join(Testing.tempFolder(), 'chat.mcp'), { CLAUDE_CONFIG_DIR: claudeCode });
+  const args = folder.argsToLoad(PROJECT_ID, { skills: [], plugins: [], mcpServers: ['notes', 'github'] }, path.join(Testing.tempFolder(), 'chat.mcp'), { CLAUDE_CONFIG_DIR: claudeCode });
 
   // Then
   assert.deepEqual(args, []);
@@ -731,14 +761,14 @@ test('an MCP server that the project has by that name, or the user has set up th
 
 test('claude no longer finds a skill once its copy is removed', async () => {
   // Given
-  const { project, folder } = await filled();
-  folder.argsToLoad({ skills: ['deploy', 'review'], plugins: [], mcpServers: [] }, path.join(Testing.tempFolder(), 'chat.mcp'), NOTHING_SET_UP);
+  const { folder } = await filled();
+  const args = folder.argsToLoad(PROJECT_ID, { skills: ['deploy', 'review'], plugins: [], mcpServers: [] }, path.join(Testing.tempFolder(), 'chat.mcp'), NOTHING_SET_UP);
 
   // When
   await folder.remove(['skills/deploy']);
 
   // Then
-  assert.deepEqual(fs.readdirSync(path.join(project, '.floqix', '.claude', 'skills')), ['review']);
+  assert.deepEqual(skillsFound(args), ['review']);
 });
 
 test('claude is given only the config of the MCP servers it is to load', async () => {
@@ -747,7 +777,7 @@ test('claude is given only the config of the MCP servers it is to load', async (
   const mcpConfig = path.join(Testing.tempFolder(), 'chat.mcp');
 
   // When
-  folder.argsToLoad({ skills: [], plugins: [], mcpServers: ['github'] }, mcpConfig, NOTHING_SET_UP);
+  folder.argsToLoad(PROJECT_ID, { skills: [], plugins: [], mcpServers: ['github'] }, mcpConfig, NOTHING_SET_UP);
 
   // Then
   assert.deepEqual(JSON.parse(fs.readFileSync(mcpConfig, 'utf8')), { mcpServers: { github: { command: 'gh' } } });
@@ -760,23 +790,27 @@ test('only the user can read the config claude is given, whoever could read the 
   fs.writeFileSync(mcpConfig, '', { mode: 0o644 });
 
   // When
-  folder.argsToLoad({ skills: [], plugins: [], mcpServers: ['github'] }, mcpConfig, NOTHING_SET_UP);
+  folder.argsToLoad(PROJECT_ID, { skills: [], plugins: [], mcpServers: ['github'] }, mcpConfig, NOTHING_SET_UP);
 
   // Then
   assert.equal(fs.statSync(mcpConfig).mode & 0o777, 0o600);
 });
 
-test('a folder whose skills for claude are a link is refused, and nothing is written where it leads', async () => {
+test('a folder with a link on the way to the skills for claude is refused, and nothing is written where it leads', async () => {
   // Given
-  const { project, folder } = await filled();
-  const elsewhere = Testing.tempFolder();
-  link(path.join(project, '.floqix', '.claude'), elsewhere);
+  // A project for each folder on the way, with a link in its place.
+  const way = [path.join('.floqix', 'links'), ...linksOf('').folders];
+  const projects = await Promise.all(way.map(async (at) => ({ ...(await filled()), at, elsewhere: Testing.tempFolder() })));
+  for (const { project, at, elsewhere } of projects) link(path.join(project, at), elsewhere);
 
   // When
-  const refused = Testing.failsWith(() => folder.argsToLoad({ skills: ['deploy'], plugins: [], mcpServers: [] }, path.join(elsewhere, 'chat.mcp'), NOTHING_SET_UP), Refusal);
+  const said = projects.map(({ folder, elsewhere }) => {
+    const load = () => folder.argsToLoad(PROJECT_ID, { skills: ['deploy'], plugins: [], mcpServers: [] }, path.join(elsewhere, 'chat.mcp'), NOTHING_SET_UP);
+    return { refused: Testing.failsWith(load, Refusal), written: fs.readdirSync(elsewhere) };
+  });
 
   // Then
-  assert.deepEqual({ refused, written: fs.readdirSync(elsewhere) }, { refused: true, written: [] });
+  assert.deepEqual(said, way.map(() => ({ refused: true, written: [] })));
 });
 
 test("a folder that came with the project's repository is refused, however its name is written", { skip: !HAS_GIT }, async () => {

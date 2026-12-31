@@ -30,6 +30,7 @@ export class StartRequestInput extends RequestInput {
   private static copiesIn({ params }: RequestInput) {
     const copies = params.paramsIfAny('copies');
     if (!copies) return undefined;
-    return { folder: copies.folder(), app: copies.text('app'), skills: copies.texts('skills'), plugins: copies.texts('plugins'), mcpServers: copies.texts('mcpServers') };
+    const named = { skills: copies.texts('skills'), plugins: copies.texts('plugins'), mcpServers: copies.texts('mcpServers') };
+    return { folder: copies.folder(), app: copies.text('app'), projectId: copies.count('projectId', 1), ...named };
   }
 }

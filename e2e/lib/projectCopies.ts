@@ -11,8 +11,10 @@ export class ProjectCopies {
   private static readonly FOLDER = '.floqix';
   private static readonly RECORD = 'copies.json';
 
-  // Where the folder has the links that claude loads its copies of skills through.
-  private static readonly LINKS = '.claude/skills/';
+  // Where the folder has the links that claude loads its copies of skills through, in a folder for
+  // each project there, and where those of a test go, by a name that's no project's.
+  private static readonly LINKS = 'links/';
+  private static readonly TEST_LINKS = ['links', 'test', '.floqix', '.claude', 'skills'];
 
   private readonly folders: AppFolders;
   private readonly project: string;
@@ -61,10 +63,10 @@ export class ProjectCopies {
     this.folders.write([this.project, ProjectCopies.FOLDER, ...file.split('/')], text);
   }
 
-  // Makes a link called name where claude loads the copies of skills through, to the folder to, an
-  // absolute path. The app makes those to the copies only as a claude starts (see files).
+  // Makes a link called name among those that claude loads the copies of skills through, to the folder
+  // to, an absolute path. The app makes those to the copies only as a claude starts (see files).
   link(name: string, to: string) {
-    this.folders.link([this.project, ProjectCopies.FOLDER, ...ProjectCopies.LINKS.split('/').filter(Boolean), name], to);
+    this.folders.link([this.project, ProjectCopies.FOLDER, ...ProjectCopies.TEST_LINKS, name], to);
   }
 
   // Has the copy with the ID id, once it's made, have been last synced at the time at, a

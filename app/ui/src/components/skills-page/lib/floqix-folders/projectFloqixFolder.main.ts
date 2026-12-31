@@ -28,6 +28,7 @@ import type { CopyState } from '../copy-state/copyState.ts';
 import { CopyStates } from '../copy-state/copyStates.ts';
 import { CustomizationIds } from '../customizationIds.ts';
 import type { Customization } from './customization/customization.main.ts';
+import type { KeptProject } from './KeptProject.main.ts';
 
 export class ProjectFloqixFolder {
   // The project's own folder, an absolute path on the machine it's on.
@@ -85,21 +86,22 @@ export class ProjectFloqixFolder {
     });
   }
 
-  // Which copies a claude that starts in the project is to load, with the folder filled first (see
-  // fill): those of customizations that are on in it (switches) and enabled in Claude Code. On the
-  // local machine, those are only the skills, as Claude Code has your plugins and MCP servers there
-  // itself. When late resolves before the folder is filled, claude starts with what's there by then.
+  // Which copies a claude that starts in the project with the ID id is to load, one of those in this
+  // folder, with the folder filled first (see fill): those of customizations that are on in it (switches)
+  // and enabled in Claude Code. On the local machine, those are only the skills, as Claude Code has your
+  // plugins and MCP servers there itself. When late resolves before the folder is filled, claude starts
+  // with what's there by then.
   //
   // It names none until the folder has been found to be Floqix's own, as claude would load what
   // someone else put in it as yours (see FloqixFolder.argsToLoad).
-  async toLoad(customizations: Customization[], switches: ProjectSwitches, late: Promise<void>): Promise<CopiesToLoad> {
+  async toLoad(customizations: Customization[], { id: projectId, switches }: KeptProject, late: Promise<void>): Promise<CopiesToLoad> {
     const { prepared, filled } = this.startFilling(customizations);
     const isOwn = (await Promise.race([prepared, late])) !== undefined;
     await Promise.race([filled, late]);
     const toLoad = customizations.filter((customization) => isOwn && customization.isEnabled() && switches.isOn(customization.id));
     const { skills, plugins, mcpServers } = CustomizationIds.named(toLoad.map(({ id }) => id));
     const named = this.isLocal() ? { skills, plugins: [], mcpServers: [] } : { skills, plugins, mcpServers };
-    return { folder: this.project, app: this.app, ...named };
+    return { folder: this.project, app: this.app, projectId, ...named };
   }
 
   // Copies all of customizations that are on, each in place of any copy there by its name.

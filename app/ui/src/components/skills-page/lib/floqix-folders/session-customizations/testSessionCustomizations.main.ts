@@ -9,8 +9,9 @@ import { HostSessionCustomizations } from './hostSessionCustomizations.main.ts';
 import { LocalSessionCustomizations } from './localSessionCustomizations.main.ts';
 
 export class TestSessionCustomizations {
-  // The app that the tests are, by its ID.
+  // The app that the tests are, and the project, by their IDs.
   private static readonly APP = 'this-app';
+  private static readonly PROJECT_ID = 1;
 
   // In the project in folder, on the local machine, which gets its .floqix folder once the copies
   // are asked for.
@@ -19,13 +20,13 @@ export class TestSessionCustomizations {
     const floqixFolder = new ProjectFloqixFolder(folder, TestSessionCustomizations.APP);
     floqixFolder.switchTo(switches);
     const skills = skillFolders.map((each) => new SkillCustomization(each));
-    const load = () => floqixFolder.toLoad(skills, switches, new Promise(() => {}));
+    const load = () => floqixFolder.toLoad(skills, { id: TestSessionCustomizations.PROJECT_ID, folder: floqixFolder, switches }, new Promise(() => {}));
     return new LocalSessionCustomizations({ switches, skillFolders, load }, folder, new MockClaudeMcp());
   }
 
   // In a project on a host, where there are no copies.
   static onHost(skillFolders: string[], off: string[]) {
-    const load = async () => ({ folder: '', app: TestSessionCustomizations.APP, skills: [], plugins: [], mcpServers: [] });
+    const load = async () => ({ folder: '', app: TestSessionCustomizations.APP, projectId: TestSessionCustomizations.PROJECT_ID, skills: [], plugins: [], mcpServers: [] });
     return new HostSessionCustomizations({ switches: new ProjectSwitches(off), skillFolders, load });
   }
 }

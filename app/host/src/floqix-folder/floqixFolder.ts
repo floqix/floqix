@@ -9,7 +9,7 @@
 // for which apps (see CopyRecords): what else the folder has is no copy, and counts for nothing here.
 // CLAUDE.md says not to change any of it, and .gitignore keeps it all out of the project's repository.
 // A claude that starts in the project loads the copies that the app names (see argsToLoad), the skills
-// through the links in .claude/skills (see SkillLinks).
+// through links to them (see SkillLinks).
 //
 // The app tells whether a copy is the same as yours by its hash, which the folder gives for each
 // copy in it (copies), and which the app works out for yours with the same code (hashesOf).
@@ -43,7 +43,7 @@ import { FolderLocks } from './folderLocks.ts';
 import { McpServerCopies } from './mcpServerCopies.ts';
 import { OwnCustomizations } from './ownCustomizations.ts';
 import { Replacement } from './replacement.ts';
-import { SkillLinks } from './skillLinks.ts';
+import { SkillLinks } from './skill-links/skillLinks.ts';
 import { WriteProblem } from './writeProblem.ts';
 
 export class FloqixFolder {
@@ -79,7 +79,7 @@ It holds copies of your skills, plugins and MCP servers.
     this.skills = new FolderCopies(path.join(this.root, 'skills'), CopyIds.ofSkill);
     this.plugins = new FolderCopies(path.join(this.root, 'plugins'), CopyIds.ofPlugin);
     this.mcpServers = new McpServerCopies(this.root);
-    this.links = new SkillLinks(this.root);
+    this.links = new SkillLinks(this.root, app);
     this.records = new CopyRecords(this.root, app);
   }
 
@@ -125,28 +125,33 @@ It holds copies of your skills, plugins and MCP servers.
     return FolderLocks.withLock(this.project, () => this.removeUnused(ids, pluginsInUse));
   }
 
-  // The arguments that have a claude that runs in the environment env load the copies called what
-  // contents says, leaving out those that aren't there, or that Floqix has no record of writing for the
-  // app, and those of what it has there by that name already (see OwnCustomizations). It would list the
-  // copy of a skill as a second one, and take the copy of an MCP server in place of what it has, though
-  // that may be the one set up for this machine.
+  // The arguments that have a claude that runs in the environment env, for the project that the app
+  // knows by the ID projectId, load the copies called what contents says, leaving out those that aren't
+  // there, or that Floqix has no record of writing for the app, and those of what it has there by that
+  // name already (see OwnCustomizations). It would list the copy of a skill as a second one, and take the
+  // copy of an MCP server in place of what it has, though that may be the one set up for this machine.
   // claude reads the MCP servers' config from a file, which this writes at mcpConfig, for that claude
   // alone, as the folder's own can have more of them.
+  //
+  // claude finds the skills through their links, and is given the folder of the copies too. It goes by
+  // where a link leads, so a claude that works outside the project's folder, as in a fork's worktree,
+  // would otherwise ask you before it reads a file that comes with a skill.
   //
   // It doesn't check that the folder is Floqix's own, as that takes Git a moment and claude starts at
   // once. So whoever names copies has to have found that out, with prepare, and to name none
   // otherwise, which leaves the folder as it is.
-  argsToLoad(contents: FloqixFolderContents, mcpConfig: string, env: NodeJS.ProcessEnv) {
+  argsToLoad(projectId: number, contents: FloqixFolderContents, mcpConfig: string, env: NodeJS.ProcessEnv) {
     if (contents.skills.length === 0 && contents.plugins.length === 0 && contents.mcpServers.length === 0) return [];
-    this.checkNoLinks();
+    const links = this.links.of(projectId);
+    this.checkNoLinks(links.folders);
     const { skills, plugins, mcpServers } = FloqixFolder.recorded(contents, this.records.readNow());
     const own = new OwnCustomizations(this.project, env);
     const skillFolders = this.skills.foldersOf(skills.filter((name) => !own.hasSkill(name)));
-    this.links.set(skillFolders);
+    links.set(skillFolders);
     const ownServers = own.mcpServers();
     const servers = mcpServers.filter((name) => !ownServers.includes(name));
     return [
-      ...(skillFolders.length > 0 ? ['--add-dir', this.root] : []),
+      ...(skillFolders.length > 0 ? ['--add-dir', links.folder, '--add-dir', this.skills.folder] : []),
       ...this.plugins.foldersOf(plugins).flatMap((folder) => ['--plugin-dir', folder]),
       ...(this.mcpServers.writeConfig(servers, mcpConfig) ? ['--mcp-config', mcpConfig] : []),
     ];
@@ -254,11 +259,12 @@ It holds copies of your skills, plugins and MCP servers.
     }
   }
 
-  // Refuses a folder that is a link, or has one where its copies or the links to them go, as a
-  // repository from elsewhere can have one, which would have the app write anywhere on the machine.
-  // It says which from the project's folder, as the app says it beside the project's name.
-  private checkNoLinks() {
-    for (const folder of [this.root, this.skills.folder, this.plugins.folder, this.links.parent, this.links.folder]) {
+  // Refuses a folder that is a link, or has one where its copies or the links to them go, or in place
+  // of one of more, the folders in it that are about to be written in. A project from elsewhere can have
+  // one, which would have the app write anywhere on the machine. It says which from the project's
+  // folder, as the app says it beside the project's name.
+  private checkNoLinks(more: string[] = []) {
+    for (const folder of [this.root, this.skills.folder, this.plugins.folder, this.links.folder, ...more]) {
       const found = lstatSync(folder, { throwIfNoEntry: false });
       if (found?.isSymbolicLink()) throw new Refusal(`${path.relative(this.project, folder).replaceAll('\\', '/')} is a link, so Floqix writes nothing there.`);
     }

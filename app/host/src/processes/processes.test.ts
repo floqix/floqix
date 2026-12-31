@@ -170,7 +170,7 @@ async function copiesInProject() {
   const [folder, app] = [Testing.tempFolder(), 'this-app'];
   const files = [{ path: 'README.md', data: '', executable: false }];
   await new FloqixFolder(folder, app).write({ skills: [], plugins: [{ name: 'lint@acme', files }], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
-  return { folder, app, skills: [], plugins: ['lint@acme'], mcpServers: ['notes'] };
+  return { folder, app, projectId: 1, skills: [], plugins: ['lint@acme'], mcpServers: ['notes'] };
 }
 
 // The process 'done', which has a plugin and an MCP server of its project's, followed by
@@ -415,7 +415,7 @@ test('starts claude without the copies when it can’t load them', async (t) => 
   const listener = new RecordingListener();
 
   // When
-  processes.start('chat', ['-p'], folder, listener, { copies: { folder, app: 'this-app', skills: ['deploy'], plugins: [], mcpServers: [] } });
+  processes.start('chat', ['-p'], folder, listener, { copies: { folder, app: 'this-app', projectId: 1, skills: ['deploy'], plugins: [], mcpServers: [] } });
   await listener.until((events) => Testing.printed(events).length === 1);
 
   // Then

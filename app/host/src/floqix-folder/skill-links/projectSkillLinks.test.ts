@@ -1,14 +1,14 @@
-// Tests for SkillLinks (skillLinks.ts). What claude is started with for them is tested beside
-// FloqixFolder.
+// Tests for ProjectSkillLinks (projectSkillLinks.ts). What claude is started with for them is tested
+// beside FloqixFolder.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { Testing } from '../testing.ts';
-import { SkillLinks } from './skillLinks.ts';
+import { Testing } from '../../testing.ts';
+import { ProjectSkillLinks } from './projectSkillLinks.ts';
 
-// A .floqix folder with copies of the skills called names, each with a file that says its name,
-// and where the links to them go.
+// Copies of the skills called names, in a folder of their own, each with a file that says its name,
+// the links to them, which there are none of yet, and where those go.
 function copiesOf(...names: string[]) {
   const root = Testing.tempFolder();
   const copies = names.map((name) => path.join(root, 'skills', name));
@@ -16,7 +16,8 @@ function copiesOf(...names: string[]) {
     fs.mkdirSync(copy, { recursive: true });
     fs.writeFileSync(path.join(copy, 'SKILL.md'), path.basename(copy));
   }
-  return { root, copies, linksFolder: path.join(root, '.claude', 'skills') };
+  const links = new ProjectSkillLinks(path.join(root, 'links'));
+  return { root, copies, links, linksFolder: path.join(links.folder, '.claude', 'skills') };
 }
 
 // What each skill's file says, by the name that it's found under in folder.
@@ -26,10 +27,10 @@ function found(folder: string) {
 
 test('each copy is found through a link by its name', () => {
   // Given
-  const { root, copies, linksFolder } = copiesOf('deploy', 'review');
+  const { links, copies, linksFolder } = copiesOf('deploy', 'review');
 
   // When
-  new SkillLinks(root).set(copies);
+  links.set(copies);
 
   // Then
   assert.deepEqual(found(linksFolder), { deploy: 'deploy', review: 'review' });
@@ -37,8 +38,7 @@ test('each copy is found through a link by its name', () => {
 
 test('a copy that loses its link stays as it was', () => {
   // Given
-  const { root, copies } = copiesOf('deploy');
-  const links = new SkillLinks(root);
+  const { root, copies, links } = copiesOf('deploy');
   links.set(copies);
 
   // When
@@ -50,8 +50,7 @@ test('a copy that loses its link stays as it was', () => {
 
 test('a link that is right already stays, for a claude that watches it', () => {
   // Given
-  const { root, copies, linksFolder } = copiesOf('deploy', 'review');
-  const links = new SkillLinks(root);
+  const { copies, links, linksFolder } = copiesOf('deploy', 'review');
   links.set(copies);
   const before = fs.lstatSync(path.join(linksFolder, 'deploy'), { bigint: true });
 
@@ -65,14 +64,14 @@ test('a link that is right already stays, for a claude that watches it', () => {
 
 test('a link takes the place of what else has its name', () => {
   // Given
-  const { root, copies, linksFolder } = copiesOf('deploy', 'review');
+  const { copies, links, linksFolder } = copiesOf('deploy', 'review');
   const elsewhere = copiesOf('elsewhere').copies[0];
   fs.mkdirSync(path.join(linksFolder, 'deploy'), { recursive: true });
   fs.writeFileSync(path.join(linksFolder, 'deploy', 'SKILL.md'), 'mine');
   fs.symlinkSync(elsewhere, path.join(linksFolder, 'review'), 'junction');
 
   // When
-  new SkillLinks(root).set(copies);
+  links.set(copies);
 
   // Then
   assert.deepEqual(found(linksFolder), { deploy: 'deploy', review: 'review' });
@@ -80,12 +79,12 @@ test('a link takes the place of what else has its name', () => {
 
 test('a link that leads nowhere, as once the project has been moved, is replaced', () => {
   // Given
-  const { root, copies, linksFolder } = copiesOf('deploy');
+  const { root, copies, links, linksFolder } = copiesOf('deploy');
   fs.mkdirSync(linksFolder, { recursive: true });
   fs.symlinkSync(path.join(root, 'moved', 'skills', 'deploy'), path.join(linksFolder, 'deploy'), 'junction');
 
   // When
-  new SkillLinks(root).set(copies);
+  links.set(copies);
 
   // Then
   assert.deepEqual(found(linksFolder), { deploy: 'deploy' });
@@ -93,11 +92,44 @@ test('a link that leads nowhere, as once the project has been moved, is replaced
 
 test('with nothing to link, no folder is made for the links', () => {
   // Given
-  const { root } = copiesOf('deploy');
+  const { root, links } = copiesOf('deploy');
 
   // When
-  new SkillLinks(root).set([]);
+  links.set([]);
 
   // Then
   assert.deepEqual(fs.readdirSync(root), ['skills']);
+});
+
+test('only the links to the copies that are removed go', () => {
+  // Given
+  const { copies, links, linksFolder } = copiesOf('deploy', 'review');
+  links.set(copies);
+
+  // When
+  links.remove(['skills/deploy', 'plugins/review']);
+
+  // Then
+  assert.deepEqual(found(linksFolder), { review: 'review' });
+});
+
+test("nothing goes from where a link in place of one of the links' folders leads", () => {
+  // Given
+  // For each of them, links with one in its place, to a folder that has a skill of yours where the
+  // links would be.
+  const linked = copiesOf().links.folders.map((_, level) => {
+    const { links, linksFolder } = copiesOf();
+    const [elsewhere, place] = [Testing.tempFolder(), links.folders[level]];
+    const yours = path.join(elsewhere, path.relative(place, linksFolder), 'deploy');
+    fs.mkdirSync(yours, { recursive: true });
+    fs.mkdirSync(path.dirname(place), { recursive: true });
+    fs.symlinkSync(elsewhere, place, 'junction');
+    return { links, yours };
+  });
+
+  // When
+  for (const { links } of linked) links.remove(['skills/deploy']);
+
+  // Then
+  assert.deepEqual(linked.filter(({ yours }) => !fs.existsSync(yours)), []);
 });

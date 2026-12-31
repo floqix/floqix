@@ -371,18 +371,19 @@ test('starts claude with the copies in its project’s .floqix folder that the a
   await app.request('copyToFloqixFolder', { folder, app: APP, skills: [{ name: skill, files }], plugins: [], mcpServers: [] });
 
   // When
-  await app.request('start', { process: 'chat', args: ['-p'], cwd: folder, copies: { folder, app: APP, skills: [skill], plugins: [], mcpServers: [] } });
+  await app.request('start', { process: 'chat', args: ['-p'], cwd: folder, copies: { folder, app: APP, projectId: 1, skills: [skill], plugins: [], mcpServers: [] } });
   await app.until((events) => Testing.printed(events).length === 1);
 
   // Then
+  // claude looks for skills in the .claude/skills of a folder that it's given with --add-dir, here first.
   const [started] = Testing.printed(app.events) as [{ args: string[] }];
-  assert.deepEqual(started.args, ['--add-dir', path.join(folder, '.floqix'), '-p']);
+  assert.deepEqual([started.args[0], fs.readdirSync(path.join(started.args[1], '.claude', 'skills'))], ['--add-dir', [skill]]);
 });
 
 test('rejects copies that aren’t named by strings', async (t) => {
   // Given
   const app = await greeted(t);
-  const copies = { folder: Testing.tempFolder(), app: APP, skills: [7], plugins: [], mcpServers: [] };
+  const copies = { folder: Testing.tempFolder(), app: APP, projectId: 1, skills: [7], plugins: [], mcpServers: [] };
 
   // When
   const response = await app.raw(JSON.stringify({ id: 14, method: 'start', params: { process: 'x', args: [], copies } }), 14);
@@ -882,7 +883,7 @@ test('deletes copies from a project’s .floqix folder, but for a plugin that cl
   const folder = Testing.tempFolder();
   const files = [{ path: 'SKILL.md', data: '', executable: false }];
   await app.request('copyToFloqixFolder', { folder, app: APP, skills: [{ name: 'deploy', files }], plugins: [{ name: 'lint@acme', files }], mcpServers: [] });
-  await app.request('start', { process: 'chat', args: [], cwd: folder, copies: { folder, app: APP, skills: [], plugins: ['lint@acme'], mcpServers: [] } });
+  await app.request('start', { process: 'chat', args: [], cwd: folder, copies: { folder, app: APP, projectId: 1, skills: [], plugins: ['lint@acme'], mcpServers: [] } });
 
   // When
   await app.request('removeFromFloqixFolder', { folder, app: APP, ids: ['skills/deploy', 'plugins/lint@acme'] });

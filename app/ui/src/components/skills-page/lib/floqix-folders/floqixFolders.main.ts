@@ -150,7 +150,7 @@ export class FloqixFolders {
       const place = FloqixFolders.placeOf(project);
       const folder = this.folders.get(place) ?? before.get(place) ?? new ProjectFloqixFolder(project.path, AppInstance.id(), host);
       this.folders.set(place, folder);
-      this.projects.set(project.id, { folder, switches: new ProjectSwitches(project.customizationsOff) });
+      this.projects.set(project.id, { id: project.id, folder, switches: new ProjectSwitches(project.customizationsOff) });
     }
     const changed = [...this.folders].filter(([place, folder]) => this.switchFolder(folder) || !before.has(place));
     void this.refill(changed.filter(([place]) => added.has(place)).map(([, folder]) => folder));
@@ -167,10 +167,10 @@ export class FloqixFolders {
   // Which copies a claude that starts in project is to load, once they're there, or once it has
   // waited for them for LOAD_MS (see ProjectFloqixFolder.toLoad). On a host, it needs your plugins
   // listed first, which Claude Code hasn't done yet just after the app has started.
-  private async copiesToLoad({ folder, switches }: KeptProject) {
+  private async copiesToLoad(project: KeptProject) {
     const late = sleep(FloqixFolders.LOAD_MS, undefined, { ref: false });
-    if (!folder.isLocal()) await Promise.race([this.plugins.answeredOnce(), late]);
-    return folder.toLoad(await this.customizations(), switches, late);
+    if (!project.folder.isLocal()) await Promise.race([this.plugins.answeredOnce(), late]);
+    return project.folder.toLoad(await this.customizations(), project, late);
   }
 
   // Copies to each of folders what it has no copy of yet, and deletes there what's off.
