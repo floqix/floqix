@@ -1,7 +1,7 @@
 import type { SetupStep } from '../../../../../../lib/interfaces/SetupStep.ts';
 import { SetupStepStates } from '../../../../../../lib/setup-step-state/setupStepStates.ts';
 
-// Where a host server that updates itself has got to (see HostServerUpdate): installing the
+// Where a host server that updates itself has got to (see RemoteHostServer): installing the
 // latest version (InstallingVersion); restarting, with the version it installed
 // (RestartingHostServer); or neither, as it couldn't install it (InstallFailed). Each is a class
 // that extends this one, and says its two steps, as the Hosts page's Update shows them (see

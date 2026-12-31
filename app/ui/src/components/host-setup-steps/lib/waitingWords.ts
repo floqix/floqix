@@ -1,10 +1,10 @@
 import { HostLine } from '../../../lib/hostLine.ts';
 import { HostKinds } from '../../../lib/host-kind/hostKinds.ts';
 import type { HostSetupView } from './HostSetupView.ts';
-import { HostFound } from './host-lookup/hostFound.ts';
-import { HostnameUnresolved } from './host-lookup/hostnameUnresolved.ts';
-import { NoAnswerYet } from './host-lookup/noAnswerYet.ts';
-import { StillLooking } from './host-lookup/stillLooking.ts';
+import { HostFound } from './address-state/hostFound.ts';
+import { HostnameUnresolved } from './address-state/hostnameUnresolved.ts';
+import { NoAnswerYet } from './address-state/noAnswerYet.ts';
+import { StillLooking } from './address-state/stillLooking.ts';
 
 // What the steps that set a host up say of it, from what the app has found there (see
 // HostSetupView): what it's called, and whether it's reachable; and while the app waits for
@@ -18,11 +18,11 @@ export class WaitingWords {
     return HostLine.hostOf(host.address) ?? 'the host';
   }
 
-  // What the app has found of the host itself (see HostLookup), or nothing while it hasn't
+  // What the app has found of the host itself (see AddressState), or nothing while it hasn't
   // looked, or no longer does. The local machine is always there. On a remote host, a port
   // that accepts a connection, or refuses one, means that the host is reachable, whatever
   // listens on it.
-  static lookup({ localSetup, remoteSetup }: HostSetupView) {
+  static addressState({ localSetup, remoteSetup }: HostSetupView) {
     if (localSetup) return new HostFound();
     if (!remoteSetup || remoteSetup.step === 'failed') return undefined;
     if (remoteSetup.step !== 'look') return new HostFound();

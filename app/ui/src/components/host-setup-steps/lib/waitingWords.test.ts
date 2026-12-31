@@ -5,10 +5,10 @@ import { test } from 'node:test';
 import type { RemoteSetupState } from '../../../lib/bridge.ts';
 import type { HostSetupView } from './HostSetupView.ts';
 import { WaitingWords } from './waitingWords.ts';
-import { HostFound } from './host-lookup/hostFound.ts';
-import { HostnameUnresolved } from './host-lookup/hostnameUnresolved.ts';
-import { NoAnswerYet } from './host-lookup/noAnswerYet.ts';
-import { StillLooking } from './host-lookup/stillLooking.ts';
+import { HostFound } from './address-state/hostFound.ts';
+import { HostnameUnresolved } from './address-state/hostnameUnresolved.ts';
+import { NoAnswerYet } from './address-state/noAnswerYet.ts';
+import { StillLooking } from './address-state/stillLooking.ts';
 
 // A host at an address the app looks for its container at, where what it has found is in look
 // (a look step), with the command copied long enough ago to be overdue, or not.
@@ -43,7 +43,7 @@ test('the local machine is found from the start, and stays found when something 
   const setups = [{ step: 'docker' }, { step: 'failed', at: 'start', problem: { what: '', fix: '' } }] as const;
 
   // When
-  const said = setups.map((localSetup) => WaitingWords.lookup({ kind: 'container', address: 'localhost', port: '2222', localSetup, overdue: false }));
+  const said = setups.map((localSetup) => WaitingWords.addressState({ kind: 'container', address: 'localhost', port: '2222', localSetup, overdue: false }));
 
   // Then
   assert.deepEqual(said, [new HostFound(), new HostFound()]);
@@ -54,7 +54,7 @@ test('a port that accepts connections there, or refuses them, means the host is 
   const found = ['looking', 'no-answer', 'unresolved', 'port-closed', 'unauthorized', 'code-expired'] as const;
 
   // When
-  const said = found.map((each) => WaitingWords.lookup(hostWith({ step: 'look', found: each })));
+  const said = found.map((each) => WaitingWords.addressState(hostWith({ step: 'look', found: each })));
 
   // Then
   assert.deepEqual(said, [new StillLooking(), new NoAnswerYet(), new HostnameUnresolved(), new HostFound(), new HostFound(), new HostFound()]);
@@ -65,7 +65,7 @@ test('the host is found while the app pairs with its container, and once it has,
   const setups = [{ step: 'pair' }, { step: 'connected', reach: 'floqix@192.168.1.20:2222 ssh-ed25519 AAAA' }, { step: 'failed', problem: { what: '', fix: '' } }] as const;
 
   // When
-  const said = setups.map((remoteSetup) => WaitingWords.lookup({ kind: 'container', address: '192.168.1.20', port: '2222', remoteSetup, overdue: false }));
+  const said = setups.map((remoteSetup) => WaitingWords.addressState({ kind: 'container', address: '192.168.1.20', port: '2222', remoteSetup, overdue: false }));
 
   // Then
   assert.deepEqual(said, [new HostFound(), new HostFound(), undefined]);

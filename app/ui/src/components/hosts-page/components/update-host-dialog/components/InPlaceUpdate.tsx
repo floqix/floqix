@@ -2,7 +2,7 @@ import { SetupStepSummary } from '@/components/setup-step-summary/SetupStepSumma
 import type { Host } from '@/lib/bridge';
 import type { InPlaceUpdateState } from '../lib/in-place-update-state/inPlaceUpdateState';
 import { InPlaceUpdateSteps } from '../lib/inPlaceUpdateSteps';
-import { RestartWait } from '../lib/restartWait';
+import { RemoteHostServer } from '../lib/remoteHostServer';
 import { UpdateCommand } from './UpdateCommand';
 
 // The update of a remote host (host) whose host server updates itself, to latest, once Update
@@ -19,7 +19,7 @@ interface InPlaceUpdateProps {
 }
 
 export function InPlaceUpdate({ host, latest, state, onRetry }: InPlaceUpdateProps) {
-  const overdue = RestartWait.useOverdue(state);
+  const overdue = RemoteHostServer.useOverdue(state);
   const { name } = host;
   const failed = state.isFailed();
 
