@@ -171,13 +171,14 @@ async function hostsOn(t: TestContext, { held = [], hostVersion, ...options }: H
 }
 
 // The same, with New project open on what adds the kind of host that tile adds, which asks for
-// the host's address.
+// the host's address, once the command to run there shows. That waits for the app to have
+// generated its key, which can take seconds on a busy machine, and moves what's under it down.
 async function adding(t: TestContext, tile: typeof CONTAINER_TILE, options: HostOptions = {}) {
   const { app, events } = await hostsOn(t, options);
   await app.click({ name: 'New project' });
   await app.click(ADD_HOST_ROW);
   await app.click(tile);
-  await app.find(ADDRESS_FIELD);
+  await app.find(COMMAND);
   return { app, events };
 }
 
@@ -270,10 +271,12 @@ test("a port that an SSH host's user can't listen on says so under it", { timeou
 test("the command to run on a host is replaced by why the app has no SSH key for it, when it couldn't generate one", { timeout: TIMEOUT }, async (t) => {
   // Given
   // This folder has no programs in it, so no ssh-keygen.
-  const path = import.meta.dirname;
+  const { app } = await hostsOn(t, { path: import.meta.dirname });
+  await app.click({ name: 'New project' });
+  await app.click(ADD_HOST_ROW);
 
   // When
-  const { app } = await adding(t, CONTAINER_TILE, { path });
+  await app.click(CONTAINER_TILE);
   await app.find({ pattern: /^ssh-keygen isn't installed/ });
 
   // Then
@@ -441,6 +444,7 @@ test("an SSH host that hasn't come back from the restart that ends its update sa
   // When
   await app.click(UPDATE_BUTTON);
   await app.find({ name: 'Still no answer from build-box' });
+  await app.find(COMMAND);
   // The app tries it again every few seconds, and from then on waits for an answer.
   await app.find({ name: 'Connecting', within: { selector: 'tbody tr', pattern: /^build-box/ } });
 

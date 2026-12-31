@@ -154,13 +154,14 @@ async function hostsOn(t: TestContext, { held = [], hostVersion, ...options }: H
   return { app, events };
 }
 
-// The same, with New project open on Add a container, which asks for the host's address.
+// The same, with New project open on Add a container, which asks for the host's address, once the
+// command to run there shows, which waits for the app to have generated its key.
 async function addingContainer(t: TestContext, options: HostOptions = {}) {
   const { app, events } = await hostsOn(t, options);
   await app.click({ name: 'New project' });
   await app.click(ADD_HOST_ROW);
   await app.click(CONTAINER_TILE);
-  await app.find(ADDRESS_FIELD);
+  await app.find({ ...COMMAND, pattern: /docker run/ });
   return { app, events };
 }
 
