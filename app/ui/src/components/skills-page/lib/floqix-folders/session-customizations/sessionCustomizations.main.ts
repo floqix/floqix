@@ -83,10 +83,10 @@ export abstract class SessionCustomizations {
   // Whether claude has your MCP server called name without its copy.
   protected abstract hasMcpServer(name: string): boolean;
 
-  // Whether the copy in the project is of the skill in folder, for claude to load. Of the skills in
-  // your list whose folders have the same name, it's of the last (see FloqixFolders).
+  // Whether claude has the skill in folder from its copy in the project. Of the skills in your list
+  // whose folders have the same name, the copy is of the last (see FloqixFolders).
   private isLoaded(folder: string) {
     const id = CustomizationIds.ofSkill(folder);
-    return this.isOn(folder) && this.skillFolders.findLast((each) => CustomizationIds.ofSkill(each) === id) === folder;
+    return this.isCopied(path.basename(folder)) && this.skillFolders.findLast((each) => CustomizationIds.ofSkill(each) === id) === folder;
   }
 }

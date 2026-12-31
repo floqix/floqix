@@ -4,7 +4,7 @@
 // your list that are neither your personal ones nor the project's own.
 import fs from 'node:fs';
 import path from 'node:path';
-import { JsonFile } from '../../../../../lib/jsonFile.main.ts';
+import { ProjectScope } from '../../../../../../../host/src/projectScope.ts';
 import { SkillFolders } from '../../../../../lib/skill-folders/skillFolders.main.ts';
 import type { ClaudeMcp } from '../../claude-mcp/claudeMcp.main.ts';
 import { CustomizationIds } from '../../customizationIds.ts';
@@ -12,7 +12,7 @@ import { SessionCustomizations } from './sessionCustomizations.main.ts';
 import type { SessionCustomizationsOptions } from './SessionCustomizationsOptions.main.ts';
 
 export class LocalSessionCustomizations extends SessionCustomizations {
-  private readonly project: string;
+  private readonly scope: ProjectScope;
   private readonly claudeMcp: ClaudeMcp;
   private readonly personal: string;
 
@@ -20,30 +20,28 @@ export class LocalSessionCustomizations extends SessionCustomizations {
   // personal skills' folder (personal).
   constructor(options: SessionCustomizationsOptions, project: string, claudeMcp: ClaudeMcp, personal = SkillFolders.personalSkillsFolder()) {
     super(options);
-    this.project = project;
+    this.scope = new ProjectScope(project);
     this.claudeMcp = claudeMcp;
     this.personal = personal;
   }
 
   // One that the project has a skill of its own by the same name for isn't: claude has the project's.
   override isCopied(name: string) {
-    return super.isCopied(name) && !fs.existsSync(path.join(this.project, '.claude', 'skills', name, SkillFolders.SKILL_FILE));
+    return super.isCopied(name) && !this.scope.hasSkill(name);
   }
 
+  // A personal skill counts by its name alone, as the one in your list can be what a link there leads
+  // to, or another copy of it. One of the project's counts only when it's the one in your list, as
+  // another by that name isn't yours to turn off.
   protected hasSkill(name: string) {
-    const id = CustomizationIds.ofSkill(name);
-    return this.skillFolders.some((folder) => CustomizationIds.ofSkill(folder) === id && SkillFolders.isFoundByClaude(folder, this.project, this.personal));
+    const inList = this.skillFolders.filter((folder) => CustomizationIds.ofSkill(folder) === CustomizationIds.ofSkill(name));
+    const isPersonal = fs.existsSync(path.join(this.personal, name, SkillFolders.SKILL_FILE));
+    return inList.some((folder) => isPersonal || this.scope.includesSkill(folder));
   }
 
   // One that the project has an MCP server of its own by the same name for isn't yours to turn off:
   // Claude Code uses the project's there anyway.
   protected hasMcpServer(name: string) {
-    return this.claudeMcp.added().some((server) => server.name === name) && !this.hasProjectOwn(name);
-  }
-
-  private hasProjectOwn(name: string) {
-    const read = JsonFile.read(path.join(this.project, '.mcp.json'));
-    const servers = typeof read === 'object' && read !== null && 'mcpServers' in read ? read.mcpServers : undefined;
-    return typeof servers === 'object' && servers !== null && Object.hasOwn(servers, name);
+    return this.claudeMcp.added().some((server) => server.name === name) && !this.scope.mcpServers().includes(name);
   }
 }

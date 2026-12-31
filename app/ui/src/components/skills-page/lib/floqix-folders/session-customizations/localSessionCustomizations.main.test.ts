@@ -11,9 +11,18 @@ import { ProjectSwitches } from '../../../../../lib/projectSwitches.ts';
 import { MockClaudeMcp } from '../../claude-mcp/mockClaudeMcp.main.ts';
 import { LocalSessionCustomizations } from './localSessionCustomizations.main.ts';
 
-// Your personal skills' folder, and one elsewhere with skills in it.
-const PERSONAL = path.resolve('/home/sam/.claude/skills');
+// Your personal skills' folder, which has the skill deploy, and one elsewhere with skills in it.
+const PERSONAL = Testing.tempFolder();
 const DOWNLOADS = path.resolve('/home/sam/skills');
+writeSkill(PERSONAL, 'deploy');
+
+// Writes a skill called name in the folder skills, and gives its own folder.
+function writeSkill(skills: string, name: string) {
+  const skill = path.join(skills, name);
+  fs.mkdirSync(skill, { recursive: true });
+  fs.writeFileSync(path.join(skill, 'SKILL.md'), '');
+  return skill;
+}
 
 // What the claude of a session in project has with what has its ID in off turned off there, and with
 // the skills in skillFolders in your list. Your MCP servers are the mock's: github, sentry and
@@ -37,13 +46,41 @@ test('with everything on, claude needs no settings', () => {
 test("a skill that's off is hidden where Claude Code finds it by itself: a personal one, or the project's own", () => {
   // Given
   const project = Testing.tempFolder();
-  const skills = [path.join(PERSONAL, 'deploy'), path.join(project, '.claude', 'skills', 'seed-data'), path.join(DOWNLOADS, 'pdf')];
+  const skills = [path.join(PERSONAL, 'deploy'), writeSkill(path.join(project, '.claude', 'skills'), 'seed-data'), path.join(DOWNLOADS, 'pdf')];
 
   // When
   const settings = customizations(['skills/deploy', 'skills/seed-data', 'skills/pdf'], skills, project).settings();
 
   // Then
   assert.deepEqual(settings, { skillOverrides: { deploy: 'off', 'seed-data': 'off' } });
+});
+
+test("a skill that's off is hidden where you have a personal one by its name, such as a link to it", () => {
+  // When
+  const settings = customizations(['skills/deploy'], [path.join(DOWNLOADS, 'deploy')]).settings();
+
+  // Then
+  assert.deepEqual(settings, { skillOverrides: { deploy: 'off' } });
+});
+
+test("a personal skill that you've taken off your list isn't hidden, as nothing would show that it's off", () => {
+  // When
+  const settings = customizations(['skills/deploy'], []).settings();
+
+  // Then
+  assert.deepEqual(settings, {});
+});
+
+test("the project's own skill isn't hidden when another by its name is off", () => {
+  // Given
+  const project = Testing.tempFolder();
+  writeSkill(path.join(project, '.claude', 'skills'), 'pdf');
+
+  // When
+  const settings = customizations(['skills/pdf'], [path.join(DOWNLOADS, 'pdf')], project).settings();
+
+  // Then
+  assert.deepEqual(settings, {});
 });
 
 test("a skill that's off isn't hidden in a session it's installed in", () => {
@@ -66,6 +103,19 @@ test('a skill that is on in the project, and installed in the session too, is li
 
   // Then
   assert.deepEqual(settings, { skillOverrides: { '7:pdf': 'off' } });
+});
+
+test('a skill installed in the session is still there where the project has one of its own by that name', () => {
+  // Given
+  const project = Testing.tempFolder();
+  writeSkill(path.join(project, '.claude', 'skills'), 'pdf');
+  const pdf = path.join(DOWNLOADS, 'pdf');
+
+  // When
+  const settings = customizations([], [pdf], project).settings(new Map([['7:pdf', pdf]]));
+
+  // Then
+  assert.deepEqual(settings, {});
 });
 
 test('of two skills whose folders have one name, the one that the project has no copy of is still there when it is installed', () => {
@@ -110,9 +160,7 @@ test("an MCP server that's off isn't blocked where the project has one of its ow
 test("claude has a skill from its copy when it's in your list and on, unless the project has one of its own by that name", () => {
   // Given
   const project = Testing.tempFolder();
-  const own = path.join(project, '.claude', 'skills', 'deploy');
-  fs.mkdirSync(own, { recursive: true });
-  fs.writeFileSync(path.join(own, 'SKILL.md'), '');
+  writeSkill(path.join(project, '.claude', 'skills'), 'deploy');
   const inList = ['pdf', 'deploy', 'draw'].map((name) => path.join(DOWNLOADS, name));
 
   // When
