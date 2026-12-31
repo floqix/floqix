@@ -8,10 +8,10 @@
 // As the user asked, each is copied once, as you add it, and not again as it changes, until you
 // resync it on the Skills page (resync), which says how each project's copies are (check). You
 // add a skill here, so it's copied at once, but a plugin or an MCP server in Claude Code, so it's
-// copied once Floqix finds it: a while after the app starts, and as the Skills page opens. A
-// project gets its folder, with copies of all you've added by then, as soon as the app has the
-// project, or the first time after that that it's connected to the project's container or SSH
-// host.
+// copied once Floqix finds it: a while after the app starts, as the Skills page or a project's
+// opens, and as you come back to the window while it's open. A project gets its folder, with copies
+// of all you've added by then, as soon as the app has the project, or the first time after that
+// that it's connected to the project's container or SSH host.
 //
 // The app keeps no record of what it has copied where: each folder says what it has, and gets
 // what it lacks. So what couldn't be copied, as while a host was offline, is copied later, what
@@ -21,19 +21,21 @@
 // what turns off the rest (see forClaudeIn).
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
-import type { CheckedCopy, Plugin } from '../../../../lib/bridge.ts';
+import type { CheckedCopy } from '../../../../lib/bridge.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
 import { ProjectSwitches } from '../../../../lib/projectSwitches.ts';
 import { SessionStore } from '../../../../services/session-store/sessionStore.main.ts';
 import type { ClaudeMcp } from '../claude-mcp/claudeMcp.main.ts';
 import type { ClaudePlugins } from '../claude-plugins/claudePlugins.main.ts';
 import { CopyStates } from '../copy-state/copyStates.ts';
+import { CustomizationIds } from '../customizationIds.ts';
 import { Skills } from '../skills/skills.main.ts';
 import type { Customization } from './customization/customization.main.ts';
 import { McpServerCustomization } from './customization/mcpServerCustomization.main.ts';
 import { PluginCustomization } from './customization/pluginCustomization.main.ts';
 import { SkillCustomization } from './customization/skillCustomization.main.ts';
 import type { KeptProject } from './KeptProject.main.ts';
+import { ListedPlugins } from './listedPlugins.main.ts';
 import { ProjectFloqixFolder } from './projectFloqixFolder.main.ts';
 import { HostSessionCustomizations } from './session-customizations/hostSessionCustomizations.main.ts';
 import { LocalSessionCustomizations } from './session-customizations/localSessionCustomizations.main.ts';
@@ -47,14 +49,11 @@ export class FloqixFolders {
   // nearly always are already, and one that starts sooner than them only lacks those that aren't.
   private static readonly LOAD_MS = 10_000;
 
-  private readonly claudePlugins: ClaudePlugins;
+  private readonly plugins: ListedPlugins;
   private readonly claudeMcp: ClaudeMcp;
   // Each folder, by where its project is (see keep), and each project, by its ID.
   private folders = new Map<string, ProjectFloqixFolder>();
   private projects = new Map<number, KeptProject>();
-  // Your plugins, as Claude Code last listed them, or none until it has, and whether it has.
-  private plugins: Plugin[] = [];
-  private arePluginsListed = false;
   // What you've added, while it's being read (see customizations).
   private reading?: Promise<Customization[]>;
   // What to call once Floqix has copied to a project (see onCopied).
@@ -64,7 +63,7 @@ export class FloqixFolders {
   // the MCP servers that claudePlugins and claudeMcp have. HostClients, imported above, hears of
   // the page's hosts first, so a project's host has its client by the time the project is here.
   constructor(claudePlugins: ClaudePlugins, claudeMcp: ClaudeMcp) {
-    this.claudePlugins = claudePlugins;
+    this.plugins = new ListedPlugins(claudePlugins);
     this.claudeMcp = claudeMcp;
     SessionStore.onTabs((tabs) => this.keep(tabs));
     HostClients.onClient((client) =>
@@ -91,7 +90,7 @@ export class FloqixFolders {
   // Copies to every project what it has no copy of yet, once Claude Code has said which plugins
   // it has now.
   async copyMissing() {
-    await this.listPlugins();
+    await this.plugins.askAgain();
     await this.fill([...this.folders.values()]);
   }
 
@@ -109,16 +108,20 @@ export class FloqixFolders {
   // How the copies in the project with the ID projectId are of what has its ID in ids, and is
   // copied, once what's being copied there is done. What's off there has none, whatever the folder
   // still has. None for a project that the page hasn't saved yet, or one on a host that the app has
-  // no way to reach.
+  // no way to reach. While Claude Code is being asked for your plugins, those of a plugin wait for
+  // its answer.
   async check(ids: string[], projectId: number) {
+    if (ids.some(CustomizationIds.isOfPlugin)) await this.plugins.answered();
+    const customizations = await this.customizations();
     const project = this.projects.get(projectId);
     if (!project) return [];
-    return project.folder.check((await this.customizations()).filter(({ id }) => ids.includes(id) && project.switches.isOn(id)));
+    return project.folder.check(customizations.filter(({ id }) => ids.includes(id) && project.switches.isOn(id)));
   }
 
   // Copies what has the ID id to the project with the ID projectId, in place of the copy there,
-  // and says how the copy then is.
+  // and says how the copy then is. Claude Code says first which version of a plugin it has now.
   async resync(id: string, projectId: number): Promise<CheckedCopy> {
+    if (CustomizationIds.isOfPlugin(id)) await this.plugins.askAgain();
     const customization = (await this.customizations()).find((each) => each.id === id);
     const project = this.projects.get(projectId);
     if (!project) return { id, state: CopyStates.FAILED.text, problem: "Floqix can't find the project." };
@@ -152,18 +155,12 @@ export class FloqixFolders {
     return folder.switchTo(ProjectSwitches.shared(sharing.map(({ switches }) => switches)));
   }
 
-  private async listPlugins() {
-    const { plugins } = await this.claudePlugins.check();
-    this.plugins = plugins ?? this.plugins;
-    this.arePluginsListed = true;
-  }
-
   // Which copies a claude that starts in project is to load, once they're there, or once it has
   // waited for them for LOAD_MS (see ProjectFloqixFolder.toLoad). On a host, it needs your plugins
   // listed first, which Claude Code hasn't done yet just after the app has started.
   private async copiesToLoad({ folder, switches }: KeptProject) {
     const late = sleep(FloqixFolders.LOAD_MS, undefined, { ref: false });
-    if (!folder.isLocal() && !this.arePluginsListed) await Promise.race([this.listPlugins(), late]);
+    if (!folder.isLocal()) await Promise.race([this.plugins.answeredOnce(), late]);
     return folder.toLoad(await this.customizations(), switches, late);
   }
 
@@ -202,7 +199,7 @@ export class FloqixFolders {
   private async readCustomizations(): Promise<Customization[]> {
     const skills = (await Skills.inList()).filter((skill) => !skill.missing).map((skill) => new SkillCustomization(skill.path));
     const mcpServers = this.claudeMcp.added().map((server) => new McpServerCustomization(server));
-    const all = [...skills, ...PluginCustomization.installedByYou(this.plugins), ...mcpServers];
+    const all = [...skills, ...PluginCustomization.installedByYou(this.plugins.last()), ...mcpServers];
     return [...new Map(all.map((each) => [each.id, each])).values()];
   }
 

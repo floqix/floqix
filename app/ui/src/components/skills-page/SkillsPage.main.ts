@@ -75,8 +75,8 @@ Bridge.handle('skills:put-back-mcp-server', async (_event, name) => {
 });
 
 // Asks claude which plugins are installed in Claude Code, and whether each is enabled, as
-// the page opens (see ClaudePlugins). A plugin or an MCP server that's new since is copied to
-// each project then.
+// the page opens, and as you come back to the window (see ClaudePlugins). A plugin or an MCP
+// server that's new since is copied to each project then.
 Bridge.handle('skills:check-plugins', () => {
   void Customizations.folders.copyMissing();
   return Customizations.plugins.check();

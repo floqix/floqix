@@ -25,6 +25,18 @@ test('the button says how many projects it resyncs, or tries those that have all
   assert.deepEqual(labels, ['Resync 2 projects', 'Resync 1 project', 'Try again']);
 });
 
+test("a copy's project goes by its name, and the host that it's on", () => {
+  // Given
+  const host = { id: 1, name: 'build-box', address: 'build-box' };
+  const copies = [copyIn('shop', OLDER), { ...copyIn('shop', OLDER), host }];
+
+  // When
+  const names = copies.map(SyncWords.nameOf);
+
+  // Then
+  assert.deepEqual(names, ['shop', 'shop on build-box']);
+});
+
 test('a resync that worked names the projects, up to three of them', () => {
   // Given
   const names = ['shop', 'docs', 'mobile-app', 'ranking'];
@@ -34,6 +46,18 @@ test('a resync that worked names the projects, up to three of them', () => {
 
   // Then
   assert.deepEqual(results, ['Synced deploy to shop.', 'Synced deploy to shop and docs.', 'Synced deploy to shop, docs, and mobile-app.', 'Synced deploy to 4 projects.']);
+});
+
+test('it says which host a project is on, as one on another machine may have the same name', () => {
+  // Given
+  const host = { id: 1, name: 'build-box', address: 'build-box' };
+  const copies = [copyIn('shop', SYNCED), { ...copyIn('shop', SYNCED), host }];
+
+  // When
+  const result = SyncWords.result('deploy', copies);
+
+  // Then
+  assert.equal(result, 'Synced deploy to shop and shop on build-box.');
 });
 
 test("a resync that didn't work everywhere says where not, and why", () => {

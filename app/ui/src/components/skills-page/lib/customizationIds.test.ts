@@ -37,6 +37,17 @@ test('IDs say what a .floqix folder would have', () => {
   assert.deepEqual(named, contents);
 });
 
+test('an ID says whether it is of a plugin', () => {
+  // Given
+  const ids = [CustomizationIds.ofSkill('/home/sam/skills/plugins'), CustomizationIds.ofPlugin('review@acme'), CustomizationIds.ofMcpServer('plugins/review')];
+
+  // When
+  const ofPlugins = ids.map(CustomizationIds.isOfPlugin);
+
+  // Then
+  assert.deepEqual(ofPlugins, [false, true, false]);
+});
+
 test("a skill's ID is its folder's name, however the path is written", () => {
   // Given
   const folders = ['/home/sam/skills/deploy', '/home/sam/skills/deploy/', 'C:\\Users\\sam\\skills\\deploy'];

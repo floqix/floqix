@@ -45,7 +45,8 @@ import { WindowFocus } from './lib/windowFocus';
 // back over it, or Escape, goes back to the list as you left it, with the focus on the row,
 // and so does removing what it's of, once that's done. Each row says how its copies are too
 // (see SyncLabel). They're checked as the page opens, and again as you come back to the
-// window, as you may have changed a skill in your editor meanwhile (see ProjectCopies).
+// window, as you may have changed a skill in your editor, or updated a plugin in a terminal,
+// meanwhile (see ProjectCopies).
 //
 // Skills: the skills you've added from your local machine, each a folder with a SKILL.md in
 // it, kept in the app's data folder (see SkillsPage.main.ts) and read from their folders
@@ -68,9 +69,9 @@ import { WindowFocus } from './lib/windowFocus';
 // removed one's Put back has Claude Code load it again. Those that come with the app can't
 // be removed.
 //
-// Plugins: the plugins installed in Claude Code, which claude says as the page opens, each
-// enabled, disabled or failed (PluginList, see PluginLists), with those built into Claude
-// Code folded away as the system skills are. Each opens its page (PluginPage), whose Disable
+// Plugins: the plugins installed in Claude Code, which claude says as the page opens, and as
+// you come back to the window, each enabled, disabled or failed (PluginList, see PluginLists),
+// with those built into Claude Code folded away as the system skills are. Each opens its page (PluginPage), whose Disable
 // or Enable has Claude Code load it or not from now on, and whose Uninstall asks first
 // (UninstallPluginDialog), and then uninstalls it from Claude Code. One built in can't be
 // uninstalled, and one your organization manages can't be changed.
@@ -96,7 +97,7 @@ export function SkillsPage({ projects, hosts }: SkillsPageProps) {
   const system = lists.system();
   // The MCP servers, which claude says as the page opens.
   const mcp = McpServerLists.useMcpServerLists();
-  // The plugins, which claude says as the page opens.
+  // The plugins, which claude says as the page opens, and as you come back to the window.
   const plugins = PluginLists.usePluginLists();
   const [tab, setTab] = useState(CustomizationTabs.SKILLS);
   // Whether the system skills, the removed MCP servers and the system MCP servers are
@@ -144,7 +145,10 @@ export function SkillsPage({ projects, hosts }: SkillsPageProps) {
   const statuses = HostStatuses.useHostStatuses();
   const projectCopies = ProjectCopies.useProjectCopies(window.skills, copiedIdsInTab(), { projects, hosts, statusOf: (id) => statuses.statusOf(id) });
   const copies = new CustomizationCopies(projectCopies, list);
+  // What the copies are compared with is read again first, as checking them waits for claude to
+  // have said which plugins it has once it's being asked.
   WindowFocus.useWindowFocus(lists.readAgain);
+  WindowFocus.useWindowFocus(plugins.check);
   WindowFocus.useWindowFocus(projectCopies.checkAgain);
 
   // The IDs of what the open tab lists that Floqix copies to your projects. The copies of the

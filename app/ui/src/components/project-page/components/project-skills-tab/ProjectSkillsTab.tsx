@@ -31,10 +31,10 @@ import { SwitchableCustomizations } from './lib/switchableCustomizations';
 // .floqix folder is, and resyncs it (see ProjectCopies), as its own page does for every project.
 //
 // The skills are read as the page opens and as you come back to the window, and claude is asked for
-// the MCP servers and the plugins as it opens, which takes a few seconds. Until they're known, those
-// known last are listed (LastAnswers), or that claude is being asked. With no skills yet, the tab
-// says where to add some (NoSkills, onOpenSkills). Under it all are what Claude has there besides
-// these, and that the host is offline (ProjectNotes).
+// the plugins then too, and for the MCP servers as the page opens, which takes a few seconds. Until
+// they're known, those known last are listed (LastAnswers), or that claude is being asked. With no
+// skills yet, the tab says where to add some (NoSkills, onOpenSkills). Under it all are what Claude
+// has there besides these, and that the host is offline (ProjectNotes).
 //
 // Its look: 20px between its parts, the line at its top in 13px grey.
 interface ProjectSkillsTabProps {
@@ -68,7 +68,10 @@ export function ProjectSkillsTab({ project, host, onTurn, onOpenSkills }: Projec
 
   const copiedIds = all.filter(({ isCopied, isAvailable }) => isCopied && isAvailable).map(({ id }) => id);
   const copies = ProjectCopies.useProjectCopies(window.skills, copiedIds, { projects: [project], hosts: host ? [host] : [], statusOf: (id) => statuses.statusOf(id) });
+  // What the copies are compared with is read again first, as checking them waits for claude to have
+  // said which plugins it has once it's being asked.
   WindowFocus.useWindowFocus(lists.readAgain);
+  WindowFocus.useWindowFocus(plugins.check);
   WindowFocus.useWindowFocus(copies.checkAgain);
 
   function handleTurn({ id }: SwitchableCustomization, on: boolean) {

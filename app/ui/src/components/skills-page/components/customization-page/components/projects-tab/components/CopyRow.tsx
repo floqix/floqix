@@ -4,6 +4,7 @@ import { CopyStatus } from '@/components/CopyStatus';
 import { HostName } from '@/components/HostName';
 import { ResyncButton } from '@/components/ResyncButton';
 import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
+import { SyncWords } from '@/components/skills-page/lib/syncWords';
 import { ProjectHostIcon } from './ProjectHostIcon';
 
 // A project's row in the Projects tab's table (copy): its name, the host it's on, while the table
@@ -55,7 +56,7 @@ export function CopyRow({ copy, showsHost, onResync }: CopyRowProps) {
       <td className="overflow-hidden pl-1.5 @max-xl:invisible">
         <AgeInWords at={syncedAt} />
       </td>
-      <td className="pr-1 text-right">{state.needsResync && <ResyncButton state={state} name={project.name} onResync={handleResync} />}</td>
+      <td className="pr-1 text-right">{state.needsResync && <ResyncButton state={state} name={SyncWords.nameOf(copy)} onResync={handleResync} />}</td>
     </tr>
   );
 }

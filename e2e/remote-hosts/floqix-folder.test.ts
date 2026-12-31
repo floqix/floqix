@@ -50,7 +50,7 @@ async function resync(app: App, state: RegExp) {
   await app.click({ selector: 'main button', pattern: /^compost/ });
   await app.click({ selector: '[role="tab"]', pattern: /^Projects/ });
   await app.find({ selector: 'main tbody td', pattern: state });
-  await app.click({ selector: 'button', name: 'Resync: Site' });
+  await app.click({ selector: 'button', pattern: /^Resync: Site on / });
   await app.find({ selector: 'main tbody td', pattern: /^Synced/ });
 }
 

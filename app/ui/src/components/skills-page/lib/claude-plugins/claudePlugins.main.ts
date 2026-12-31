@@ -11,17 +11,23 @@ import { InstalledPlugins } from './installedPlugins.main.ts';
 import { PluginChanges } from './pluginChanges.main.ts';
 
 export abstract class ClaudePlugins {
-  // The check of the plugins under way, which a page that asks meanwhile shares, rather
-  // than having Claude Code asked again.
-  private underWay?: Promise<PluginCheck>;
+  // The check of the plugins that's under way, or was last, and the one after it, once
+  // someone has asked for it.
+  private underWay: Promise<unknown> = Promise.resolve();
+  private next?: Promise<PluginCheck>;
 
   // Which plugins are installed, and whether each is enabled, as the page lists them (see
-  // InstalledPlugins).
+  // InstalledPlugins). Claude Code is asked once at a time: all who ask while it's answering
+  // share its next answer, as the one it's working on may be from before what they ask
+  // about, such as a plugin that you've just disabled.
   check() {
-    this.underWay ??= this.checked().finally(() => {
-      this.underWay = undefined;
+    this.next ??= this.underWay.then(() => {
+      this.next = undefined;
+      const check = this.checked();
+      this.underWay = check.catch(() => {});
+      return check;
     });
-    return this.underWay;
+    return this.next;
   }
 
   // Has Claude Code load plugin from now on (enabled), or no longer, in the settings that
