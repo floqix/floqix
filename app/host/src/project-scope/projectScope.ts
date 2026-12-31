@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { McpConfig } from './mcpConfig.ts';
+import { McpConfig } from '../mcp-config/mcpConfig.ts';
 
 export class ProjectScope {
   // The project's folder, then each folder above it.

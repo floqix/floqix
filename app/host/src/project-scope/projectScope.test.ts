@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { ProjectScope } from './projectScope.ts';
-import { Testing } from './testing.ts';
+import { Testing } from '../testing.ts';
 
 // Writes a skill called name in the .claude/skills of folder.
 function writeSkill(folder: string, name: string) {

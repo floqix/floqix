@@ -4,8 +4,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { McpConfig } from '../mcpConfig.ts';
-import { ProjectScope } from '../projectScope.ts';
+import { McpConfig } from '../mcp-config/mcpConfig.ts';
+import { ProjectScope } from '../project-scope/projectScope.ts';
 
 export class OwnCustomizations {
   private readonly scope: ProjectScope;

@@ -116,8 +116,8 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 - `incomingLines.ts`: the lines that come in on a stream, put together from the chunks they come in: the app's requests on a connection, and what claude prints.
 - `wrongHostKind.ts`: what the server says to an app that expected the other kind of host.
 - `projectFolder.ts`: what's at a project's folder, as `checkFolder` answers.
-- `projectScope.ts`: the skills and MCP servers that a project has of its own, which Claude Code finds by itself (see "What claude loads from it").
-- `mcpConfig.ts`: JSON that Claude Code keeps MCP servers in, such as a project's `.mcp.json`.
+- `project-scope/`: the skills and MCP servers that a project has of its own, which Claude Code finds by itself (`projectScope.ts`, see "What claude loads from it").
+- `mcp-config/`: JSON that Claude Code keeps MCP servers in, such as a project's `.mcp.json` (`mcpConfig.ts`).
 - `textFiles.ts`: what a file that Claude asks to write holds, as `readTextFile` answers.
 - `hostHealth.ts`: how this host is, as `health` answers: when the health checks run, and what they last found (see "Health checks").
 - `health-checks/`: the health checks: trying each thing (`real-health-checks/realHealthChecks.ts`), and the mock of them that the tests run (`mockHealthChecks.ts`), with the base class they share. With the first:

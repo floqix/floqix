@@ -4,7 +4,7 @@
 // your list that are neither your personal ones nor the project's own.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ProjectScope } from '../../../../../../../host/src/projectScope.ts';
+import { ProjectScope } from '../../../../../../../host/src/project-scope/projectScope.ts';
 import { SkillFolders } from '../../../../../lib/skill-folders/skillFolders.main.ts';
 import type { ClaudeMcp } from '../../claude-mcp/claudeMcp.main.ts';
 import { CustomizationIds } from '../../customizationIds.ts';

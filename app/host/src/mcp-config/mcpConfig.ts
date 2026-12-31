@@ -2,7 +2,7 @@
 // server by its name, under mcpServers. Nothing promises what it holds, so what isn't as it should
 // be counts as nothing.
 import { readFileSync } from 'node:fs';
-import type { JsonObject } from './interfaces/JsonObject.ts';
+import type { JsonObject } from '../interfaces/JsonObject.ts';
 
 export class McpConfig {
   private readonly config: JsonObject;
