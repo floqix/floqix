@@ -74,8 +74,8 @@ export class MessageSending {
   // has read it, or that the session waits its turn.
   //
   // The page sends a message again, in the same run, once what it goes with has changed, such as
-  // the model picked, or its chat has started over. It then takes its own place on the bus, or
-  // nothing more comes of it, when Claude has begun on it meanwhile.
+  // the folder the session works in, or its chat has started over. It then takes its own place on
+  // the bus, or nothing more comes of it, when Claude has begun on it meanwhile.
   static ask(page: ChatPage, request: AskRequest): SendResult {
     if (ChatRuns.get(request.runId)?.page.tabId === page.tabId) return {};
     const problem = AskRequestCheck.problemWith(request);
