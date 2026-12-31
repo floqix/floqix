@@ -38,9 +38,9 @@ import { SendButton } from './components/SendButton';
 import { SlashMenu } from './components/slash-menu/SlashMenu';
 import { UsageLimitIndicator } from './components/usage-limit-indicator/UsageLimitIndicator';
 import { ArgumentHint } from './lib/argumentHint';
+import { LastSentMessage } from './lib/lastSentMessage';
 import { MessageFiles } from './lib/messageFiles';
 import { PermissionPromptFocus } from './lib/permissionPromptFocus';
-import { RecentSend } from './lib/recentSend';
 import { RowFit } from './lib/rowFit';
 import { SendKeys } from './lib/sendKeys';
 import { SlashCommandList } from './lib/slashCommandList';
@@ -296,7 +296,7 @@ export function TextBox({
   const steerNextIds = IdSource.useIdSource();
   const [steerNextRequest, setSteerNextRequest] = useState(0);
   // Whether the box sent a message too lately for Ctrl/Cmd+Enter to steer the next one.
-  const recentSend = RecentSend.useRecentSend();
+  const lastSentMessage = LastSentMessage.useLastSentMessage();
   const slashCommands = SlashCommandList.useSlashCommandList(tabId, skills, unavailable === undefined, folder, host?.id);
   const slashMenu = SlashMenuState.useSlashMenuState();
   const slashListId = useId();
@@ -328,7 +328,7 @@ export function TextBox({
     onSend(message, permissionMode, MessageFiles.asSent(files), pick);
     // The thumbnails go with the message, which shows them, so they're kept.
     contents.clear();
-    recentSend.record();
+    lastSentMessage.record();
     // A click leaves the focus on the button, which the empty box then
     // disables, so put the cursor back in the box for the next message.
     textareaRef.current?.focus();
@@ -345,7 +345,7 @@ export function TextBox({
     if (result.error) return;
     // Anything typed while it went stays.
     contents.clearUnlessChanged(steeredDraft, steeredFiles);
-    recentSend.record();
+    lastSentMessage.record();
   }
 
   // A press leaves the focus on the button, which turns back into the disabled send
@@ -467,7 +467,7 @@ export function TextBox({
     else if (editing) saveEdit();
     else if (!SendKeys.holdsSteer(event) || !working) send();
     else if (sendable) steer();
-    else if (unavailable === undefined && queue.length > 0 && !recentSend.isRecent()) {
+    else if (unavailable === undefined && queue.length > 0 && !lastSentMessage.isRecent()) {
       setSteerNextRequest(steerNextIds.newId());
     }
   }
