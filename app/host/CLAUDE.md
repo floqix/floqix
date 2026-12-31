@@ -135,7 +135,8 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `folderCopies.ts`: the copies of skills, or of plugins, a folder each.
   - `folderFiles.ts`: the files of a skill's or a plugin's folder, yours or a copy.
   - `mcpServerCopies.ts`: the copies of MCP servers, in its `.mcp.json`.
-  - `skillLinks.ts`: the links that have claude load copies of skills, in its `.claude/skills`, and `ownSkills.ts`, the skills that claude has in the project without them.
+  - `skillLinks.ts`: the links that have claude load copies of skills, in its `.claude/skills`.
+  - `ownCustomizations.ts`: the skills and MCP servers that claude has in the project without the copies.
   - `copyHash.ts`: the hash of what a copy holds, and `copyIds.ts`, the ID it goes by.
   - `copyRecords.ts`: what was last written as each copy, and when, in its `copies.json`.
   - `writeProblem.ts`: why the system wouldn't write a file there, in plain words.
