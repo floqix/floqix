@@ -10,6 +10,9 @@ export class ProjectCopies {
   private static readonly FOLDER = '.floqix';
   private static readonly RECORD = 'copies.json';
 
+  // Where the folder has the links that claude loads its copies of skills through.
+  private static readonly LINKS = '.claude/skills/';
+
   private readonly folders: AppFolders;
   private readonly project: string;
 
@@ -20,7 +23,7 @@ export class ProjectCopies {
   }
 
   // Waits until the app has made the copy with the ID id, and gives what each file in the .floqix
-  // folder then holds, by its path there.
+  // folder then holds (see files).
   made(id: string) {
     return Wait.until(`the copy of ${id} in ${this.project}`, async () => {
       const files = this.files();
@@ -29,7 +32,7 @@ export class ProjectCopies {
   }
 
   // Waits until the app has deleted the copy with the ID id, once it was made, and gives what each
-  // file in the .floqix folder then holds, as made does.
+  // file in the .floqix folder then holds (see files).
   gone(id: string) {
     return Wait.until(`the copy of ${id} in ${this.project} to go`, async () => {
       const files = this.files();
@@ -37,9 +40,12 @@ export class ProjectCopies {
     });
   }
 
-  // What each file in the .floqix folder holds now, by its path there.
+  // What each file in the .floqix folder holds now, by its path there, but for those that a link to a
+  // copy has again. The links come only as a claude starts in the project, which the app has one do by
+  // itself too, such as while the project's page is open, so whether they're there yet is chance.
   files() {
-    return this.folders.files(this.project, ProjectCopies.FOLDER);
+    const files = Object.entries(this.folders.files(this.project, ProjectCopies.FOLDER));
+    return Object.fromEntries(files.filter(([file]) => !file.startsWith(ProjectCopies.LINKS)));
   }
 
   // Changes the file at its path (file) in the .floqix folder to say text, as you could, or a
