@@ -55,7 +55,7 @@ As the user asked, each component's folder has a `screenshots/` folder of crops 
 The tests start the app that's built in `app/ui/`, so first, in `app/ui/`, run `npm install` and `npm run build`. Then, here, `npm test`, which needs no `npm install` here, or `node --test <file>` for one file. `npm run coverage` runs them and reports their coverage (see "Coverage"), and `npm run typecheck` checks the types, both after `npm install` here. `node --test "lib/**/*.test.ts"` runs only the tests in `lib/`, which need no app built. `npm test` runs those in `remote-hosts/lib/` too, but none of the tests of remote hosts themselves.
 
 - The files run side by side, each in a process of its own, and each file's tests one after another.
-- Each step that waits, such as for the page to stop changing, times out after a minute, and each call to the page after 30 seconds, with a message that names what it waited for, where what the page showed then is (`results/<test>-<system>-failed.png`), and the end of what the app printed.
+- Each step that waits, such as for the page to stop changing, times out after a minute, and each call to the page after 30 seconds, with a message that names what it waited for, where what the page showed then is (`results/<test>-<system>-failed.png`), and the end of what the app printed. The app has two minutes to quit, as it can take nearly one while several sessions run their tests at once, and what it started has a minute more to end, before the test's folders are deleted.
 - `E2E_TRACE=1` prints how long each wait took, to find what makes a test slow.
 
 ## Writing a test
