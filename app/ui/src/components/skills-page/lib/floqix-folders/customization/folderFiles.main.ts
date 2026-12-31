@@ -3,6 +3,7 @@
 // to copy to a project's .floqix folder (see FolderCopy in app/host/src/interfaces/).
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { FloqixFolder } from '../../../../../../../host/src/floqix-folder/floqixFolder.ts';
 import type { CopiedFile } from '../../../../../../../host/src/interfaces/CopiedFile.ts';
 
 export class FolderFiles {
@@ -10,8 +11,9 @@ export class FolderFiles {
   // host server takes up to 64 MB of (see Server in app/host/src/server/).
   private static readonly MAX_BYTES = 20 * 1024 * 1024;
 
-  // What's left out: git's own folder, or file, of a folder that is a repository.
-  private static readonly GIT = '.git';
+  // What's left out, wherever it is: git's own folder, or file, of a repository, and as a skill's
+  // folder can be a project too, the copies that Floqix keeps there, with your MCP servers' tokens.
+  private static readonly LEFT_OUT = new Set(['.git', FloqixFolder.NAME]);
 
   // The files in folder, and in the folders in it. Rejects when they can't all be copied, with
   // why, rather than have a copy arrive with a part of it missing.
@@ -41,7 +43,7 @@ export class FolderFiles {
     const entries = await fs.readdir(folder, { withFileTypes: true });
     const found = await Promise.all(
       entries
-        .filter((entry) => entry.name !== FolderFiles.GIT)
+        .filter((entry) => !FolderFiles.isLeftOut(entry.name, folder))
         .map(async (entry) => {
           const at = path.join(folder, entry.name);
           if (entry.isDirectory()) return FolderFiles.pathsIn(at, root);
@@ -51,6 +53,12 @@ export class FolderFiles {
         }),
     );
     return found.flat();
+  }
+
+  // Whether what's called name in folder is left out: what LEFT_OUT says, and the worktrees in a
+  // project's .claude/worktrees, which are copies of the project.
+  private static isLeftOut(name: string, folder: string) {
+    return FolderFiles.LEFT_OUT.has(name) || (name === 'worktrees' && path.basename(folder) === '.claude');
   }
 
   // Whether link leads to a file in root.

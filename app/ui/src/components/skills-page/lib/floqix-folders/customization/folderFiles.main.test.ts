@@ -47,6 +47,31 @@ test("git's own folder, or file, is left out", async () => {
   assert.deepEqual(files.map((file) => file.path).sort(), ['.gitignore', 'SKILL.md']);
 });
 
+test("the copies that Floqix keeps in a project are left out, as a skill's folder can be a project too", async () => {
+  // Given
+  const folder = folderWith(['SKILL.md', ''], ['.floqix/.mcp.json', '{}'], ['.floqix/skills/pdf/SKILL.md', ''], ['examples/site/.floqix/CLAUDE.md', '']);
+
+  // When
+  const files = await FolderFiles.read(folder);
+
+  // Then
+  assert.deepEqual(
+    files.map((file) => file.path),
+    ['SKILL.md'],
+  );
+});
+
+test('the worktrees that Claude Code makes in a project are left out, but not another folder called that', async () => {
+  // Given
+  const folder = folderWith(['SKILL.md', ''], ['.claude/settings.json', '{}'], ['.claude/worktrees/fix/SKILL.md', ''], ['docs/worktrees/list.md', '']);
+
+  // When
+  const files = await FolderFiles.read(folder);
+
+  // Then
+  assert.deepEqual(files.map((file) => file.path).sort(), ['.claude/settings.json', 'SKILL.md', 'docs/worktrees/list.md']);
+});
+
 test('a folder reached through a link is read where it leads', async () => {
   // Given
   const link = path.join(Testing.tempFolder(), 'deploy');
