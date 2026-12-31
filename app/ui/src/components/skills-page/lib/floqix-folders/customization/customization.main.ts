@@ -39,7 +39,6 @@ export abstract class Customization {
     const hash = await this.hash();
     if (!found) return CopyStates.MISSING;
     if (found.hash === hash) return CopyStates.SYNCED;
-    if (found.edited === undefined) return CopyStates.DIFFERENT;
     return found.edited ? CopyStates.EDITED : CopyStates.OLDER;
   }
 

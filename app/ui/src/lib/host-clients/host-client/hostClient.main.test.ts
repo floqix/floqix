@@ -25,6 +25,9 @@ import { TestHostClient } from './testHostClient.main.ts';
 
 const HAS_GIT = !spawnSync('git', ['--version']).error;
 
+// The ID of the app that asks for the copies in a project's .floqix folder.
+const APP = 'this-app';
+
 // The app's client of host, whose host server open joins it to, closed once the test t is
 // done. It's offline until it connects.
 function clientOf(t: TestContext, open: () => Promise<ConnectCommand>, host?: Host) {
@@ -169,10 +172,10 @@ test("a project's .floqix folder is made on its host, and has the copies written
   // Given
   const { server, client } = await connectedContainer(t);
   const files = [{ path: 'SKILL.md', data: Buffer.from('# Deploy').toString('base64'), executable: false }];
-  await client.copyToFloqixFolder(server.folder, { skills: [{ name: 'deploy', files }], plugins: [], mcpServers: [] });
+  await client.copyToFloqixFolder(server.folder, APP, { skills: [{ name: 'deploy', files }], plugins: [], mcpServers: [] });
 
   // When
-  const contents = await client.floqixFolder(server.folder);
+  const contents = await client.floqixFolder(server.folder, APP);
 
   // Then
   assert.deepEqual(contents, { skills: ['deploy'], plugins: [], mcpServers: [] });
@@ -183,7 +186,7 @@ test('a host whose host server is from before it could make a .floqix folder has
   const client = await outdated(t);
 
   // When
-  const contents = await client.floqixFolder('/workspace/garden');
+  const contents = await client.floqixFolder('/workspace/garden', APP);
 
   // Then
   assert.equal(contents, undefined);
@@ -194,7 +197,7 @@ test("a .floqix folder that can't be made says why", async (t) => {
   const { server, client } = await connectedContainer(t);
 
   // When
-  const making = client.floqixFolder(path.join(server.folder, 'gone'));
+  const making = client.floqixFolder(path.join(server.folder, 'gone'), APP);
 
   // Then
   await assert.rejects(making, /There's no folder at/);
@@ -204,13 +207,13 @@ test("copies are deleted from a project's .floqix folder on its host, by their I
   // Given
   const { server, client } = await connectedContainer(t);
   const mcpServers = ['notes', 'search'].map((name) => ({ name, config: { command: name } }));
-  await client.copyToFloqixFolder(server.folder, { skills: [], plugins: [], mcpServers });
+  await client.copyToFloqixFolder(server.folder, APP, { skills: [], plugins: [], mcpServers });
 
   // When
-  await client.removeFromFloqixFolder(server.folder, ['mcpServers/notes']);
+  await client.removeFromFloqixFolder(server.folder, APP, ['mcpServers/notes']);
 
   // Then
-  assert.deepEqual(await client.floqixFolder(server.folder), { skills: [], plugins: [], mcpServers: ['search'] });
+  assert.deepEqual(await client.floqixFolder(server.folder, APP), { skills: [], plugins: [], mcpServers: ['search'] });
 });
 
 test('a host whose host server is from before it could delete copies keeps them', async (t) => {
@@ -218,7 +221,7 @@ test('a host whose host server is from before it could delete copies keeps them'
   const client = await outdated(t);
 
   // When
-  const removing = client.removeFromFloqixFolder('/workspace/garden', ['mcpServers/notes']);
+  const removing = client.removeFromFloqixFolder('/workspace/garden', APP, ['mcpServers/notes']);
 
   // Then
   await assert.doesNotReject(removing);
@@ -227,10 +230,10 @@ test('a host whose host server is from before it could delete copies keeps them'
 test("how each copy in a project's .floqix folder is comes from its host", async (t) => {
   // Given
   const { server, client } = await connectedContainer(t);
-  await client.copyToFloqixFolder(server.folder, { skills: [], plugins: [], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
+  await client.copyToFloqixFolder(server.folder, APP, { skills: [], plugins: [], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
 
   // When
-  const { copies } = await client.floqixFolderCopies(server.folder, ['mcpServers/notes']);
+  const { copies } = await client.floqixFolderCopies(server.folder, APP, ['mcpServers/notes']);
 
   // Then
   assert.deepEqual(copies?.map(({ id, edited }) => ({ id, edited })), [{ id: 'mcpServers/notes', edited: false }]);
@@ -241,7 +244,7 @@ test("a host whose host server is from before it could say how a project's copie
   const client = await outdated(t);
 
   // When
-  const found = await client.floqixFolderCopies('/workspace/garden', ['mcpServers/notes']);
+  const found = await client.floqixFolderCopies('/workspace/garden', APP, ['mcpServers/notes']);
 
   // Then
   assert.deepEqual(found, { unavailable: 'outdated' });

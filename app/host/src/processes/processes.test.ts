@@ -167,10 +167,10 @@ function filesIn(folder: string) {
 
 // The copies of a plugin and an MCP server in the .floqix folder of a project, for claude to load.
 async function copiesInProject() {
-  const folder = Testing.tempFolder();
+  const [folder, app] = [Testing.tempFolder(), 'this-app'];
   const files = [{ path: 'README.md', data: '', executable: false }];
-  await new FloqixFolder(folder).write({ skills: [], plugins: [{ name: 'lint@acme', files }], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
-  return { folder, skills: [], plugins: ['lint@acme'], mcpServers: ['notes'] };
+  await new FloqixFolder(folder, app).write({ skills: [], plugins: [{ name: 'lint@acme', files }], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
+  return { folder, app, skills: [], plugins: ['lint@acme'], mcpServers: ['notes'] };
 }
 
 // The process 'done', which has a plugin and an MCP server of its project's, followed by
@@ -415,7 +415,7 @@ test('starts claude without the copies when it can’t load them', async (t) => 
   const listener = new RecordingListener();
 
   // When
-  processes.start('chat', ['-p'], folder, listener, { copies: { folder, skills: ['deploy'], plugins: [], mcpServers: [] } });
+  processes.start('chat', ['-p'], folder, listener, { copies: { folder, app: 'this-app', skills: ['deploy'], plugins: [], mcpServers: [] } });
   await listener.until((events) => Testing.printed(events).length === 1);
 
   // Then

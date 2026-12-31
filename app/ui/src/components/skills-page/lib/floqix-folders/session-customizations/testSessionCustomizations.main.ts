@@ -9,11 +9,14 @@ import { HostSessionCustomizations } from './hostSessionCustomizations.main.ts';
 import { LocalSessionCustomizations } from './localSessionCustomizations.main.ts';
 
 export class TestSessionCustomizations {
+  // The app that the tests are, by its ID.
+  private static readonly APP = 'this-app';
+
   // In the project in folder, on the local machine, which gets its .floqix folder once the copies
   // are asked for.
   static local(folder: string, skillFolders: string[], off: string[]) {
     const switches = new ProjectSwitches(off);
-    const floqixFolder = new ProjectFloqixFolder(folder);
+    const floqixFolder = new ProjectFloqixFolder(folder, TestSessionCustomizations.APP);
     floqixFolder.switchTo(switches);
     const skills = skillFolders.map((each) => new SkillCustomization(each));
     const load = () => floqixFolder.toLoad(skills, switches, new Promise(() => {}));
@@ -22,7 +25,7 @@ export class TestSessionCustomizations {
 
   // In a project on a host, where there are no copies.
   static onHost(skillFolders: string[], off: string[]) {
-    const load = async () => ({ folder: '', skills: [], plugins: [], mcpServers: [] });
+    const load = async () => ({ folder: '', app: TestSessionCustomizations.APP, skills: [], plugins: [], mcpServers: [] });
     return new HostSessionCustomizations({ switches: new ProjectSwitches(off), skillFolders, load });
   }
 }

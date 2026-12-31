@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { MessageReceivedEvent } from '../../../../../../host/src/bus-events/messageReceivedEvent.ts';
+import { FloqixFolder } from '../../../../../../host/src/floqix-folder/floqixFolder.ts';
 import type { CopiesToLoad } from '../../../../../../host/src/interfaces/CopiesToLoad.ts';
 import { Testing } from '../../../../../../host/src/testing.ts';
 import type { Host } from '../../../bridge.ts';
@@ -84,12 +85,11 @@ async function startedHostClaude(t: TestContext, options: { links?: boolean } = 
 
 // A project with a copy of a skill called deploy in its .floqix folder, and that copy, for a
 // claude to load.
-function projectWithCopy(): CopiesToLoad {
-  const folder = Testing.tempFolder();
-  const copy = path.join(folder, '.floqix', 'skills', 'deploy');
-  fs.mkdirSync(copy, { recursive: true });
-  fs.writeFileSync(path.join(copy, 'SKILL.md'), 'Deploy it.');
-  return { folder, skills: ['deploy'], plugins: [], mcpServers: [] };
+async function projectWithCopy(): Promise<CopiesToLoad> {
+  const [folder, app] = [Testing.tempFolder(), 'this-app'];
+  const files = [{ path: 'SKILL.md', data: Buffer.from('Deploy it.').toString('base64'), executable: false }];
+  await new FloqixFolder(folder, app).write({ skills: [{ name: 'deploy', files }], plugins: [], mcpServers: [] });
+  return { folder, app, skills: ['deploy'], plugins: [], mcpServers: [] };
 }
 
 // The messages to Claude that come to the event bus of the host server (server), from now on.
@@ -141,7 +141,7 @@ test('starts claude with the copies in its project that it is to load, once they
   // Given
   const written = Promise.withResolvers<CopiesToLoad>();
   const { recording } = await hostClaude(t, { copies: () => written.promise });
-  const copies = projectWithCopy();
+  const copies = await projectWithCopy();
 
   // When
   written.resolve(copies);
@@ -165,7 +165,7 @@ test('a claude that is stopped before its copies are there never starts', async 
 
   // When
   claude.stop();
-  written.resolve(projectWithCopy());
+  written.resolve(await projectWithCopy());
   await Testing.waitFor(() => recording.ended !== undefined);
 
   // Then
@@ -186,7 +186,7 @@ test('a connection that drops before the copies are there has the next one start
   // When
   await server.dropConnections();
   await Testing.waitFor(() => asked === 2);
-  written.resolve(projectWithCopy());
+  written.resolve(await projectWithCopy());
   await Testing.waitFor(() => recording.lines.length > 0);
 
   // Then

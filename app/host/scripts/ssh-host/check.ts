@@ -32,8 +32,9 @@ const UPDATE = JSON.stringify({ id: 2, method: 'update', params: {} });
 // What an app has it copy to the project whose folder is dev's home folder, and delete there: a
 // skill.
 const SKILL = { name: 'hello', files: [{ path: 'SKILL.md', data: Buffer.from('Say hi.').toString('base64'), executable: false }] };
-const COPY_SKILL = JSON.stringify({ id: 2, method: 'copyToFloqixFolder', params: { folder: '/home/dev', skills: [SKILL], plugins: [], mcpServers: [] } });
-const REMOVE_SKILL = JSON.stringify({ id: 2, method: 'removeFromFloqixFolder', params: { folder: '/home/dev', ids: ['skills/hello'] } });
+const HOME_PROJECT = { folder: '/home/dev', app: 'check' };
+const COPY_SKILL = JSON.stringify({ id: 2, method: 'copyToFloqixFolder', params: { ...HOME_PROJECT, skills: [SKILL], plugins: [], mcpServers: [] } });
+const REMOVE_SKILL = JSON.stringify({ id: 2, method: 'removeFromFloqixFolder', params: { ...HOME_PROJECT, ids: ['skills/hello'] } });
 
 // What a host server at version, of which this checkout's has none, answers hello.
 function helloFrom(version = '') {

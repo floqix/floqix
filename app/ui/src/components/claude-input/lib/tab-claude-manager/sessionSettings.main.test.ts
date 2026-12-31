@@ -131,7 +131,8 @@ class SkillSession {
   async skillNames(folder: string, off: string[], installed: string[]) {
     const customizations = TestSessionCustomizations.local(this.project, [folder], off);
     const skillsFolder = chatFolder(this.root, installed);
-    const copies = new FloqixFolder(this.project).argsToLoad(await customizations.copies(), path.join(this.root, 'servers.mcp'), process.env);
+    const toLoad = await customizations.copies();
+    const copies = new FloqixFolder(this.project, toLoad.app).argsToLoad(toLoad, path.join(this.root, 'servers.mcp'), process.env);
     const settings = JSON.stringify(SessionSettings.atStart({ skillsFolder, customizations }, false));
     this.claude = new TestClaudeProcess([...copies, '--add-dir', skillsFolder, '--settings', settings], this.project);
     const commands = (await this.claude.client.initializationResult())?.commands;

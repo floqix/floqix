@@ -22,6 +22,7 @@
 // what turns off the rest (see forClaudeIn).
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
+import { AppInstance } from '../../../../lib/app-instance/appInstance.main.ts';
 import type { CheckedCopy } from '../../../../lib/bridge.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
 import { ProjectSwitches } from '../../../../lib/projectSwitches.ts';
@@ -147,7 +148,7 @@ export class FloqixFolders {
       const host = project.hostId === undefined ? undefined : HostClients.of(project.hostId);
       if (project.hostId !== undefined && !host) continue;
       const place = FloqixFolders.placeOf(project);
-      const folder = this.folders.get(place) ?? before.get(place) ?? new ProjectFloqixFolder(project.path, host);
+      const folder = this.folders.get(place) ?? before.get(place) ?? new ProjectFloqixFolder(project.path, AppInstance.id(), host);
       this.folders.set(place, folder);
       this.projects.set(project.id, { folder, switches: new ProjectSwitches(project.customizationsOff) });
     }

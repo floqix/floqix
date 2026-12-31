@@ -1,6 +1,5 @@
 import { CheckingCopyState } from './checkingCopyState.ts';
 import type { CopyState } from './copyState.ts';
-import { DifferentCopyState } from './differentCopyState.ts';
 import { EditedCopyState } from './editedCopyState.ts';
 import { FailedCopyState } from './failedCopyState.ts';
 import { MissingCopyState } from './missingCopyState.ts';
@@ -19,7 +18,6 @@ export class CopyStates {
   static readonly SYNCED: CopyState = new SyncedCopyState();
   static readonly OLDER: CopyState = new OlderCopyState();
   static readonly EDITED: CopyState = new EditedCopyState();
-  static readonly DIFFERENT: CopyState = new DifferentCopyState();
   static readonly MISSING: CopyState = new MissingCopyState();
   static readonly FAILED: CopyState = new FailedCopyState();
   static readonly UNCOPIABLE: CopyState = new UncopiableCopyState();
@@ -34,7 +32,6 @@ export class CopyStates {
     CopyStates.SYNCED,
     CopyStates.OLDER,
     CopyStates.EDITED,
-    CopyStates.DIFFERENT,
     CopyStates.MISSING,
     CopyStates.FAILED,
     CopyStates.UNCOPIABLE,

@@ -32,6 +32,8 @@ import type { Customization } from './customization/customization.main.ts';
 export class ProjectFloqixFolder {
   // The project's own folder, an absolute path on the machine it's on.
   readonly project: string;
+  // This copy of the app's ID, as only the copies that it wrote count (see AppInstance.id).
+  private readonly app: string;
   // The app's client of the container or the SSH host it's on, or none on the local machine.
   private readonly host?: HostClient;
   // What's on in the project, or in all those that are in the same folder, taken together.
@@ -43,8 +45,9 @@ export class ProjectFloqixFolder {
   // Why each copy that couldn't be written the last time wasn't, by the copy's ID.
   private readonly problems = new Map<string, string>();
 
-  constructor(project: string, host?: HostClient) {
+  constructor(project: string, app: string, host?: HostClient) {
     this.project = project;
+    this.app = app;
     this.host = host;
   }
 
@@ -95,7 +98,8 @@ export class ProjectFloqixFolder {
     await Promise.race([filled, late]);
     const toLoad = customizations.filter((customization) => isOwn && customization.isEnabled() && switches.isOn(customization.id));
     const { skills, plugins, mcpServers } = CustomizationIds.named(toLoad.map(({ id }) => id));
-    return this.isLocal() ? { folder: this.project, skills, plugins: [], mcpServers: [] } : { folder: this.project, skills, plugins, mcpServers };
+    const named = this.isLocal() ? { skills, plugins: [], mcpServers: [] } : { skills, plugins, mcpServers };
+    return { folder: this.project, app: this.app, ...named };
   }
 
   // Copies all of customizations that are on, each in place of any copy there by its name.
@@ -153,7 +157,7 @@ export class ProjectFloqixFolder {
     const off = CustomizationIds.of(contents).filter((id) => !this.switches.isOn(id));
     if (off.length === 0) return;
     try {
-      await (this.host ? this.host.removeFromFloqixFolder(this.project, off) : new FloqixFolder(this.project).remove(off));
+      await (this.host ? this.host.removeFromFloqixFolder(this.project, this.app, off) : this.local().remove(off));
       for (const id of off) this.syncedAt.delete(id);
     } catch (error) {
       if (this.isReachable()) console.error(`Couldn't delete the copies of what's off from ${FloqixFolder.NAME} in ${this.project}: ${ProjectFloqixFolder.wordsOf(error)}`);
@@ -165,7 +169,7 @@ export class ProjectFloqixFolder {
   // could make one.
   private async prepare() {
     try {
-      return await (this.host ? this.host.floqixFolder(this.project) : new FloqixFolder(this.project).prepare());
+      return await (this.host ? this.host.floqixFolder(this.project, this.app) : this.local().prepare());
     } catch (error) {
       if (this.isReachable()) console.error(`Couldn't make ${FloqixFolder.NAME} in ${this.project}: ${ProjectFloqixFolder.wordsOf(error)}`);
       return undefined;
@@ -184,7 +188,7 @@ export class ProjectFloqixFolder {
   // Writes copies there, of what has the ID id, and says how the copy then is, and doesn't reject.
   private async write(id: string, copies: CustomizationCopies) {
     try {
-      await (this.host ? this.host.copyToFloqixFolder(this.project, copies) : new FloqixFolder(this.project).write(copies));
+      await (this.host ? this.host.copyToFloqixFolder(this.project, this.app, copies) : this.local().write(copies));
     } catch (error) {
       if (!this.isReachable()) return this.copyIn(CopyStates.OFFLINE, id);
       this.problems.set(id, ProjectFloqixFolder.wordsOf(error));
@@ -213,7 +217,7 @@ export class ProjectFloqixFolder {
 
   // The copies there whose IDs are in ids, or why they can't be told.
   private async found(ids: string[]): Promise<FoundCopies> {
-    return this.host ? this.host.floqixFolderCopies(this.project, ids) : new FloqixFolder(this.project).copies(ids);
+    return this.host ? this.host.floqixFolderCopies(this.project, this.app, ids) : this.local().copies(ids);
   }
 
   // Remembers when the copy with the ID id was last synced (writtenAt), or that nobody knows.
@@ -242,6 +246,11 @@ export class ProjectFloqixFolder {
   private copyIn(state: CopyState, id: string, problem?: string): CheckedCopy {
     const syncedAt = this.syncedAt.get(id);
     return { id, state: state.text, ...(syncedAt !== undefined && { syncedAt }), ...(problem !== undefined && { problem }) };
+  }
+
+  // The folder itself, on the local machine.
+  private local() {
+    return new FloqixFolder(this.project, this.app);
   }
 
   private isReachable() {

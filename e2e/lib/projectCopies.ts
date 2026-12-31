@@ -1,5 +1,6 @@
 import type { AppFolders } from './app-folders/appFolders.ts';
 import { Wait } from './app/wait.ts';
+import type { FilesByPath } from './interfaces/FilesByPath.ts';
 
 // The copies of what you've added that the app keeps in a project's .floqix folder, on the local
 // machine, for a test of them. A copy goes by its ID, such as skills/compost, which the folder's
@@ -27,7 +28,7 @@ export class ProjectCopies {
   made(id: string) {
     return Wait.until(`the copy of ${id} in ${this.project}`, async () => {
       const files = this.files();
-      return id in JSON.parse(files[ProjectCopies.RECORD] ?? '{}') ? files : undefined;
+      return ProjectCopies.idsIn(files).includes(id) ? files : undefined;
     });
   }
 
@@ -36,8 +37,14 @@ export class ProjectCopies {
   gone(id: string) {
     return Wait.until(`the copy of ${id} in ${this.project} to go`, async () => {
       const files = this.files();
-      return id in JSON.parse(files[ProjectCopies.RECORD] ?? '{}') ? undefined : files;
+      return ProjectCopies.idsIn(files).includes(id) ? undefined : files;
     });
+  }
+
+  // The IDs of the copies that the record among files (see files) has, or none while there's no record.
+  static idsIn(files: FilesByPath) {
+    const record = files[ProjectCopies.RECORD];
+    return record === undefined ? [] : Object.keys(JSON.parse(record).copies);
   }
 
   // What each file in the .floqix folder holds now, by its path there, but for those that a link to a
@@ -64,7 +71,7 @@ export class ProjectCopies {
   // Date.now() time by the app's clock.
   setSyncedAt(id: string, at: number) {
     const record = JSON.parse(this.files()[ProjectCopies.RECORD]);
-    record[id].writtenAt = new Date(at).toISOString();
+    record.copies[id].writtenAt = new Date(at).toISOString();
     this.change(ProjectCopies.RECORD, JSON.stringify(record));
   }
 }

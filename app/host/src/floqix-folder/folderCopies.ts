@@ -6,7 +6,7 @@ import path from 'node:path';
 import { FolderPaths } from '../folderPaths.ts';
 import type { CopiedFile } from '../interfaces/CopiedFile.ts';
 import type { FolderCopy } from '../interfaces/FolderCopy.ts';
-import type { FoundCopy } from '../interfaces/FoundCopy.ts';
+import type { HashedCopy } from '../interfaces/HashedCopy.ts';
 import { Refusal } from '../refusal.ts';
 import { CopyHash } from './copyHash.ts';
 import { FolderFiles } from './folderFiles.ts';
@@ -35,7 +35,7 @@ export class FolderCopies {
   // Each copy whose ID is in ids, as it is now, without the hash of one whose files can't all be
   // read, as Floqix didn't write it so.
   async found(ids: string[]) {
-    const found: FoundCopy[] = [];
+    const found: HashedCopy[] = [];
     // One at a time, as a system limits how many files an app has open at once.
     for (const name of (await this.names()).filter((each) => ids.includes(this.idOf(each)))) {
       const files = await FolderFiles.read(path.join(this.folder, name)).catch(() => undefined);

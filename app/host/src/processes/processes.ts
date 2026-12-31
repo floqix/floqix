@@ -175,7 +175,7 @@ export class Processes {
     const { name, copies } = proc;
     if (!copies) return [];
     try {
-      return new FloqixFolder(copies.folder).argsToLoad(copies, this.files.mcpConfigOf(name), this.environmentOf(proc));
+      return new FloqixFolder(copies.folder, copies.app).argsToLoad(copies, this.files.mcpConfigOf(name), this.environmentOf(proc));
     } catch (error) {
       this.log(`${name} starts without the copies in ${copies.folder}: ${error instanceof Error ? error.message : String(error)}`);
       return [];

@@ -4,7 +4,7 @@
 import { rmSync, writeFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { FoundCopy } from '../interfaces/FoundCopy.ts';
+import type { HashedCopy } from '../interfaces/HashedCopy.ts';
 import type { JsonObject } from '../interfaces/JsonObject.ts';
 import type { McpServerCopy } from '../interfaces/McpServerCopy.ts';
 import { McpConfig } from '../mcpConfig.ts';
@@ -32,7 +32,7 @@ export class McpServerCopies {
   }
 
   // Each server in the file whose ID is in ids, as it is now.
-  async found(ids: string[]): Promise<FoundCopy[]> {
+  async found(ids: string[]): Promise<HashedCopy[]> {
     const found = Object.entries(await this.read()).map(([name, config]) => ({ id: CopyIds.ofMcpServer(name), hash: CopyHash.ofConfig(config) }));
     return found.filter(({ id }) => ids.includes(id));
   }

@@ -21,7 +21,7 @@ function labelsOf(state: CopyState) {
 
 test('what a resync would put right, or is putting right, is out of sync', () => {
   // Given
-  const states = [CopyStates.OLDER, CopyStates.EDITED, CopyStates.DIFFERENT, CopyStates.MISSING, CopyStates.FAILED, CopyStates.SYNCING];
+  const states = [CopyStates.OLDER, CopyStates.EDITED, CopyStates.MISSING, CopyStates.FAILED, CopyStates.SYNCING];
 
   // When
   const labels = states.map(labelsOf);

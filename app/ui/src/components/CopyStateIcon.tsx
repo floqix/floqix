@@ -21,7 +21,6 @@ const ICONS = new Map<string, ReactNode>([
   ['synced', <CheckCircle size={14} aria-hidden="true" className="shrink-0 text-success" />],
   ['older', <DangerTriangle size={14} aria-hidden="true" className="shrink-0 text-warning" />],
   ['edited', <DangerTriangle size={14} aria-hidden="true" className="shrink-0 text-warning" />],
-  ['different', <DangerTriangle size={14} aria-hidden="true" className="shrink-0 text-warning" />],
   ['missing', <DangerTriangle size={14} aria-hidden="true" className="shrink-0 text-warning" />],
   ['uncopiable', <DangerTriangle size={14} aria-hidden="true" className="shrink-0 text-warning" />],
   ['failed', <DangerCircle size={14} aria-hidden="true" className="shrink-0 text-destructive" />],

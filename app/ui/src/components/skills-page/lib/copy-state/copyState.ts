@@ -2,14 +2,13 @@ import type { ProjectCopy } from '../ProjectCopy.ts';
 
 // How a project's copy of something you've added is: the same as yours (SyncedCopyState); out of
 // sync, as yours has changed since (OlderCopyState), the copy was changed in the project
-// (EditedCopyState), either of the two (DifferentCopyState), or there's none (MissingCopyState);
-// one that couldn't be synced (FailedCopyState), or that can't be made at all
-// (UncopiableCopyState); one that Floqix can't tell, as it can't reach the project's host
-// (OfflineCopyState), that host needs an update (OutdatedHostCopyState), or the project's folder
-// isn't there (NoFolderCopyState); none, as you've turned it off in the project (OffCopyState); or,
-// on the page alone, one that's being checked (CheckingCopyState) or synced (SyncingCopyState).
-// OutOfSyncCopyState and ProblemCopyState are what several of them have in common. CopyStates has
-// one of each.
+// (EditedCopyState), or there's none (MissingCopyState); one that couldn't be synced
+// (FailedCopyState), or that can't be made at all (UncopiableCopyState); one that Floqix can't tell,
+// as it can't reach the project's host (OfflineCopyState), that host needs an update
+// (OutdatedHostCopyState), or the project's folder isn't there (NoFolderCopyState); none, as you've
+// turned it off in the project (OffCopyState); or, on the page alone, one that's being checked
+// (CheckingCopyState) or synced (SyncingCopyState). OutOfSyncCopyState and ProblemCopyState are what
+// several of them have in common. CopyStates has one of each.
 //
 // The main process tells the page of a copy with its state as text (see CheckedCopy), so Node runs
 // this too, and finds our files by their paths, with .ts. The icon of each is in the page alone

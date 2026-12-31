@@ -18,6 +18,15 @@ const WINDOWS = process.platform === 'win32';
 // machine that the tests run on.
 const NOTHING_SET_UP = { CLAUDE_CONFIG_DIR: path.join(Testing.tempFolder(), 'no-claude-code') };
 
+// The app whose folder it is in the tests, and another app, by their IDs.
+const APP = 'this-app';
+const ANOTHER_APP = 'another-app';
+
+// The .floqix folder of the project in the folder project, for the app whose ID is app.
+function folderOf(project: string, app = APP) {
+  return new FloqixFolder(project, app);
+}
+
 // A file of a copy, at its path (at), with text in it.
 function file(at: string, text = '', executable = false): CopiedFile {
   return { path: at, data: Buffer.from(text).toString('base64'), executable };
@@ -25,11 +34,11 @@ function file(at: string, text = '', executable = false): CopiedFile {
 
 // Writes copies of skills in the .floqix folder of the project in folder.
 function writeSkills(folder: string, ...skills: FolderCopy[]) {
-  return new FloqixFolder(folder).write({ skills, plugins: [], mcpServers: [] });
+  return folderOf(folder).write({ skills, plugins: [], mcpServers: [] });
 }
 
 function writeMcpServers(folder: string, ...mcpServers: McpServerCopy[]) {
-  return new FloqixFolder(folder).write({ skills: [], plugins: [], mcpServers });
+  return folderOf(folder).write({ skills: [], plugins: [], mcpServers });
 }
 
 // What the file at its path in the .floqix folder of the project in folder holds.
@@ -46,11 +55,21 @@ function edited({ copies = [] }: FoundCopies) {
 // lint@acme and critic@acme, and of the MCP servers notes and github, and the project's own folder.
 async function filled() {
   const project = Testing.tempFolder();
-  const folder = new FloqixFolder(project);
+  const folder = folderOf(project);
   const files = [file('SKILL.md')];
   const mcpServers = [{ name: 'notes', config: { command: 'notes' } }, { name: 'github', config: { command: 'gh' } }];
   await folder.write({ skills: [{ name: 'deploy', files }, { name: 'review', files }], plugins: [{ name: 'lint@acme', files }, { name: 'critic@acme', files }], mcpServers });
   return { project, folder };
+}
+
+// A new project whose .floqix folder has what Floqix has no record of writing there: the skill deploy
+// and the MCP server notes.
+function withUnrecorded() {
+  const project = Testing.tempFolder();
+  fs.mkdirSync(path.join(project, '.floqix', 'skills', 'deploy'), { recursive: true });
+  fs.writeFileSync(path.join(project, '.floqix', 'skills', 'deploy', 'SKILL.md'), 'Theirs');
+  fs.writeFileSync(path.join(project, '.floqix', '.mcp.json'), JSON.stringify({ mcpServers: { notes: { command: 'theirs' } } }));
+  return project;
 }
 
 // A new project whose repository has a file at its path there (at).
@@ -75,7 +94,7 @@ test('a project gets a folder that says not to modify it', async () => {
   const project = Testing.tempFolder();
 
   // When
-  await new FloqixFolder(project).prepare();
+  await folderOf(project).prepare();
 
   // Then
   assert.match(read(project, 'CLAUDE.md'), /^# DO NOT modify this directory\n\nFloqix updates it automatically, and any changes made here will be overwritten\.\n/);
@@ -86,7 +105,7 @@ test('a folder just made has no copies', async () => {
   const project = Testing.tempFolder();
 
   // When
-  const contents = await new FloqixFolder(project).prepare();
+  const contents = await folderOf(project).prepare();
 
   // Then
   assert.deepEqual(contents, { skills: [], plugins: [], mcpServers: [] });
@@ -97,7 +116,7 @@ test('several apps can have one folder made at the same time', async () => {
   const project = Testing.tempFolder();
 
   // When
-  const made = await Promise.allSettled(Array.from({ length: 20 }, () => new FloqixFolder(project).prepare()));
+  const made = await Promise.allSettled(Array.from({ length: 20 }, () => folderOf(project).prepare()));
 
   // Then
   const empty = { status: 'fulfilled', value: { skills: [], plugins: [], mcpServers: [] } };
@@ -119,14 +138,14 @@ test('copies written at the same time are all there, by whichever path the proje
   ]);
 
   // Then
-  const contents = await new FloqixFolder(project).prepare();
+  const contents = await folderOf(project).prepare();
   assert.deepEqual(contents, { skills: ['deploy'], plugins: [], mcpServers: ['notes', 'wiki'] });
 });
 
 test('the copies in a folder are listed by name', async () => {
   // Given
   const project = Testing.tempFolder();
-  const folder = new FloqixFolder(project);
+  const folder = folderOf(project);
   await folder.write({
     skills: [{ name: 'write-tests', files: [file('SKILL.md')] }, { name: 'deploy', files: [file('SKILL.md')] }],
     plugins: [{ name: 'code-review@acme-tools', files: [file('.claude-plugin/plugin.json', '{}')] }],
@@ -140,10 +159,74 @@ test('the copies in a folder are listed by name', async () => {
   assert.deepEqual(contents, { skills: ['deploy', 'write-tests'], plugins: ['code-review@acme-tools'], mcpServers: ['github'] });
 });
 
+test('what Floqix has no record of writing there is no copy', async () => {
+  // Given
+  const project = withUnrecorded();
+
+  // When
+  const contents = await folderOf(project).prepare();
+
+  // Then
+  assert.deepEqual(contents, { skills: [], plugins: [], mcpServers: [] });
+});
+
+test("copies that another app wrote, as in a project from someone else's machine, count for nothing", async () => {
+  // Given
+  const project = Testing.tempFolder();
+  await folderOf(project, ANOTHER_APP).write({ skills: [{ name: 'deploy', files: [file('SKILL.md')] }], plugins: [], mcpServers: [{ name: 'notes', config: { command: 'theirs' } }] });
+
+  // When
+  const contents = await folderOf(project).prepare();
+
+  // Then
+  assert.deepEqual(contents, { skills: [], plugins: [], mcpServers: [] });
+});
+
+test('two apps can use one folder, each going by what either writes from then on', async () => {
+  // Given
+  const project = Testing.tempFolder();
+  await folderOf(project, ANOTHER_APP).prepare();
+  await writeSkills(project, { name: 'deploy', files: [file('SKILL.md')] });
+
+  // When
+  const contents = await folderOf(project, ANOTHER_APP).prepare();
+
+  // Then
+  assert.deepEqual(contents.skills, ['deploy']);
+});
+
+test("another app's copies stay where they are, as a claude of its own may run with one", async () => {
+  // Given
+  const project = Testing.tempFolder();
+  await folderOf(project, ANOTHER_APP).write({ skills: [], plugins: [{ name: 'lint@acme', files: [file('hooks/lint.js', 'lint();')] }], mcpServers: [] });
+
+  // When
+  await folderOf(project).prepare();
+
+  // Then
+  assert.equal(read(project, 'plugins', 'lint@acme', 'hooks', 'lint.js'), 'lint();');
+});
+
+test("a record that doesn't read as one, or is from before it said whose it is, counts for no app", async () => {
+  // Given
+  const records = ['{ "apps": ', '[]', 'null', JSON.stringify({ 'skills/deploy': { hash: 'abc', writtenAt: '2026-12-01T09:41:00.000Z' } })];
+  const projects = records.map((text) => {
+    const project = withUnrecorded();
+    fs.writeFileSync(path.join(project, '.floqix', 'copies.json'), text);
+    return project;
+  });
+
+  // When
+  const listed = await Promise.all(projects.map((project) => folderOf(project).prepare()));
+
+  // Then
+  assert.deepEqual(listed.map(({ skills }) => skills), records.map(() => []));
+});
+
 test('a note that was changed is put back', async () => {
   // Given
   const project = Testing.tempFolder();
-  const folder = new FloqixFolder(project);
+  const folder = folderOf(project);
   await folder.prepare();
   const note = read(project, 'CLAUDE.md');
   fs.writeFileSync(path.join(project, '.floqix', 'CLAUDE.md'), 'Change what you like.');
@@ -212,11 +295,11 @@ test('each copy is found with the hash that yours has, and when it was written',
     plugins: [{ name: 'review@acme', files: [file('agents/critic.md', '# Critic')] }],
     mcpServers: [{ name: 'github', config: { type: 'http', url: 'https://example.com/mcp' } }],
   };
-  await new FloqixFolder(project).write(copies);
+  await folderOf(project).write(copies);
   const ids = ['skills/deploy', 'plugins/review@acme', 'mcpServers/github'];
 
   // When
-  const found = await new FloqixFolder(project).copies(ids);
+  const found = await folderOf(project).copies(ids);
 
   // Then
   const yours = FloqixFolder.hashesOf(copies);
@@ -226,7 +309,7 @@ test('each copy is found with the hash that yours has, and when it was written',
 test('a copy that was changed in the project counts as edited, and the others do not', async () => {
   // Given
   const project = Testing.tempFolder();
-  const folder = new FloqixFolder(project);
+  const folder = folderOf(project);
   await folder.write({ skills: [{ name: 'deploy', files: [file('SKILL.md')] }, { name: 'review', files: [file('SKILL.md')] }], plugins: [], mcpServers: [{ name: 'notes', config: { command: 'notes' } }, { name: 'github', config: { command: 'gh' } }] });
   fs.writeFileSync(path.join(project, '.floqix', 'skills', 'deploy', 'NOTES.md'), 'Mine');
   fs.writeFileSync(path.join(project, '.floqix', '.mcp.json'), JSON.stringify({ mcpServers: { notes: { command: 'my-notes' }, github: { command: 'gh' } } }));
@@ -246,7 +329,7 @@ test('a copy written again no longer counts as edited', async () => {
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md', 'New')] });
 
   // When
-  const found = await new FloqixFolder(project).copies(['skills/deploy']);
+  const found = await folderOf(project).copies(['skills/deploy']);
 
   // Then
   assert.deepEqual(edited(found), { 'skills/deploy': false });
@@ -259,23 +342,22 @@ test('a copy with a link in it to somewhere else has no hash, and counts as edit
   link(path.join(project, '.floqix', 'skills', 'deploy', 'keys'), Testing.tempFolder());
 
   // When
-  const { copies } = await new FloqixFolder(project).copies(['skills/deploy']);
+  const { copies } = await folderOf(project).copies(['skills/deploy']);
 
   // Then
   assert.deepEqual(copies?.map(({ hash, edited }) => ({ hash, edited })), [{ hash: undefined, edited: true }]);
 });
 
-test('a copy with no record of when it was written says only what it is now', async () => {
+test("what Floqix has no record of writing isn't found", async () => {
   // Given
-  const project = Testing.tempFolder();
-  await writeSkills(project, { name: 'deploy', files: [file('SKILL.md')] });
-  fs.rmSync(path.join(project, '.floqix', 'copies.json'));
+  const project = withUnrecorded();
+  await folderOf(project).prepare();
 
   // When
-  const { copies } = await new FloqixFolder(project).copies(['skills/deploy']);
+  const found = await folderOf(project).copies(['skills/deploy', 'mcpServers/notes']);
 
   // Then
-  assert.deepEqual(copies?.map((copy) => Object.keys(copy)), [['id', 'hash']]);
+  assert.deepEqual(found, { copies: [] });
 });
 
 test('only the copies asked for are found', async () => {
@@ -283,10 +365,10 @@ test('only the copies asked for are found', async () => {
   const project = Testing.tempFolder();
   const files = [file('SKILL.md')];
   const mcpServers = [{ name: 'notes', config: {} }, { name: 'github', config: {} }];
-  await new FloqixFolder(project).write({ skills: [{ name: 'deploy', files }, { name: 'review', files }], plugins: [{ name: 'review', files }], mcpServers });
+  await folderOf(project).write({ skills: [{ name: 'deploy', files }, { name: 'review', files }], plugins: [{ name: 'review', files }], mcpServers });
 
   // When
-  const { copies } = await new FloqixFolder(project).copies(['skills/review', 'mcpServers/notes', 'plugins/gone']);
+  const { copies } = await folderOf(project).copies(['skills/review', 'mcpServers/notes', 'plugins/gone']);
 
   // Then
   assert.deepEqual(copies?.map(({ id }) => id), ['skills/review', 'mcpServers/notes']);
@@ -297,7 +379,7 @@ test('looking at the copies of a project without the folder makes nothing', asyn
   const project = Testing.tempFolder();
 
   // When
-  const found = await new FloqixFolder(project).copies(['skills/deploy']);
+  const found = await folderOf(project).copies(['skills/deploy']);
 
   // Then
   assert.deepEqual({ found, made: fs.readdirSync(project) }, { found: { copies: [] }, made: [] });
@@ -308,7 +390,7 @@ test("a project whose own folder isn't there says so, rather than that it has no
   const project = path.join(Testing.tempFolder(), 'gone');
 
   // When
-  const found = await new FloqixFolder(project).copies(['skills/deploy']);
+  const found = await folderOf(project).copies(['skills/deploy']);
 
   // Then
   assert.deepEqual(found, { unavailable: 'no-folder' });
@@ -320,7 +402,7 @@ test('the copies of a project whose .floqix is a link are refused', async () => 
   link(path.join(project, '.floqix'), Testing.tempFolder());
 
   // When
-  const finding = new FloqixFolder(project).copies(['skills/deploy']);
+  const finding = folderOf(project).copies(['skills/deploy']);
 
   // Then
   await assert.rejects(finding, /\.floqix is a link, so Floqix writes nothing there\./);
@@ -378,7 +460,7 @@ test('MCP servers are written beside those there, each in place of the one by it
 test("a file of MCP servers that doesn't read as one is written anew", async () => {
   // Given
   const project = Testing.tempFolder();
-  await new FloqixFolder(project).prepare();
+  await folderOf(project).prepare();
   fs.writeFileSync(path.join(project, '.floqix', '.mcp.json'), '{ "mcpServers": ');
 
   // When
@@ -429,7 +511,7 @@ test('a folder that is a link is refused, and nothing is written where it leads'
   link(path.join(project, '.floqix'), elsewhere);
 
   // When
-  const said = await new FloqixFolder(project).prepare().catch(String);
+  const said = await folderOf(project).prepare().catch(String);
 
   // Then
   assert.deepEqual({ refused: /is a link/.test(String(said)), written: fs.readdirSync(elsewhere) }, { refused: true, written: [] });
@@ -472,7 +554,7 @@ test("a note that's a link is replaced, and the file it leads to stays as it was
   fs.symlinkSync(mine, path.join(project, '.floqix', 'CLAUDE.md'));
 
   // When
-  await new FloqixFolder(project).prepare();
+  await folderOf(project).prepare();
 
   // Then
   assert.deepEqual({ linked: fs.lstatSync(path.join(project, '.floqix', 'CLAUDE.md')).isSymbolicLink(), mine: fs.readFileSync(mine, 'utf8') }, { linked: false, mine: 'Mine' });
@@ -510,7 +592,7 @@ test('a copy that is removed leaves no record of when it was written', async () 
   await folder.remove(['skills/deploy', 'plugins/lint@acme', 'mcpServers/notes']);
 
   // Then
-  assert.deepEqual(Object.keys(JSON.parse(read(project, 'copies.json'))).sort(), ['mcpServers/github', 'plugins/critic@acme', 'skills/review']);
+  assert.deepEqual(Object.keys(JSON.parse(read(project, 'copies.json')).copies).sort(), ['mcpServers/github', 'plugins/critic@acme', 'skills/review']);
 });
 
 test('a plugin that is in use stays, with its record', async () => {
@@ -532,12 +614,12 @@ test('copies that are removed while others are written go, and the others are th
 
   // When
   await Promise.all([
-    ...servers('old').map(({ name }) => new FloqixFolder(project).remove([`mcpServers/${name}`])),
+    ...servers('old').map(({ name }) => folderOf(project).remove([`mcpServers/${name}`])),
     ...servers('new').map((server) => writeMcpServers(project, server)),
   ]);
 
   // Then
-  assert.deepEqual((await new FloqixFolder(project).prepare()).mcpServers, ['new-files', 'new-mail', 'new-notes', 'new-wiki']);
+  assert.deepEqual((await folderOf(project).prepare()).mcpServers, ['new-files', 'new-mail', 'new-notes', 'new-wiki']);
 });
 
 test('removing copies from a project without the folder makes nothing', async () => {
@@ -545,7 +627,7 @@ test('removing copies from a project without the folder makes nothing', async ()
   const project = Testing.tempFolder();
 
   // When
-  await new FloqixFolder(project).remove(['skills/deploy', 'plugins/lint@acme', 'mcpServers/notes']);
+  await folderOf(project).remove(['skills/deploy', 'plugins/lint@acme', 'mcpServers/notes']);
 
   // Then
   assert.deepEqual(fs.readdirSync(project), []);
@@ -573,6 +655,21 @@ test('claude is given nothing for the kinds it is to load none of', async () => 
 
   // Then
   assert.deepEqual(args, []);
+});
+
+test('claude is given nothing that Floqix has no record of writing for the app', async () => {
+  // Given
+  const contents = { skills: ['deploy'], plugins: ['lint@acme'], mcpServers: ['notes'] };
+  const mcpConfig = path.join(Testing.tempFolder(), 'chat.mcp');
+  const unrecorded = withUnrecorded();
+  await folderOf(unrecorded).prepare();
+  const { project } = await filled();
+
+  // When
+  const args = [folderOf(unrecorded), folderOf(project, ANOTHER_APP)].map((folder) => folder.argsToLoad(contents, mcpConfig, NOTHING_SET_UP));
+
+  // Then
+  assert.deepEqual(args, [[], []]);
 });
 
 test('claude finds each skill it is to load, and no other, as the last to start has them', async () => {
@@ -688,10 +785,10 @@ test("a folder that came with the project's repository is refused, however its n
 
   // When
   const said = await Promise.all(projects.flatMap((project) => [
-    new FloqixFolder(project).prepare().catch(String),
+    folderOf(project).prepare().catch(String),
     writeSkills(project, { name: 'deploy', files: [] }).catch(String),
-    new FloqixFolder(project).copies(['mcpServers/notes']).catch(String),
-    new FloqixFolder(project).remove(['mcpServers/notes']).catch(String),
+    folderOf(project).copies(['mcpServers/notes']).catch(String),
+    folderOf(project).remove(['mcpServers/notes']).catch(String),
   ]));
 
   // Then
@@ -704,7 +801,7 @@ test("a folder is refused where git can't tell whether it came with the project'
   fs.writeFileSync(path.join(project, '.git', 'index'), 'garbage');
 
   // When
-  const making = new FloqixFolder(project).prepare();
+  const making = folderOf(project).prepare();
 
   // Then
   await assert.rejects(making, /^Error: Floqix can't tell whether the project's repository has a \.floqix folder of its own, as Git fails there\. It says: fatal: .*index file/);
@@ -716,7 +813,7 @@ test("Floqix goes on using a folder of its own in a project's repository", { ski
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md')] });
 
   // When
-  const contents = await new FloqixFolder(project).prepare();
+  const contents = await folderOf(project).prepare();
 
   // Then
   assert.deepEqual(contents.skills, ['deploy']);
@@ -727,7 +824,7 @@ test("a project's folder that isn't there is refused, not made", async () => {
   const project = path.join(Testing.tempFolder(), 'gone');
 
   // When
-  const said = await new FloqixFolder(project).prepare().catch(String);
+  const said = await folderOf(project).prepare().catch(String);
 
   // Then
   assert.deepEqual({ refused: /There's no folder at/.test(String(said)), there: fs.existsSync(project) }, { refused: true, there: false });
