@@ -8,11 +8,11 @@ import { IdSource } from '@/lib/idSource';
 // now.
 type Lists = { plugins?: Plugin[]; problem?: string; checking: boolean };
 
-// The Skills page's plugins, installed in Claude Code, which claude says as the page opens,
-// as you come back to the window, as you may have updated one in a terminal meanwhile, and
-// after each change (see SkillsPage.main.ts): yours, from a marketplace, and those built into
-// Claude Code. It enables, disables and uninstalls one. One PluginLists keeps
-// them for the page, made for it by usePluginLists.
+// The plugins that the Skills page and a project's page show, those installed in Claude Code,
+// which claude says as the page opens, as you come back to the window, as you may have updated
+// one in a terminal meanwhile, and after each change (see SkillsPage.main.ts): yours, from a
+// marketplace, and those built into Claude Code. It enables, disables and uninstalls one. One
+// PluginLists keeps them for the page, made for it by usePluginLists.
 export class PluginLists {
   private lists: Lists = { checking: true };
   private readonly changes = new ChangeNotifier();

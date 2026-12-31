@@ -3,7 +3,7 @@ import type { Plugin } from '@/lib/bridge';
 import { BuiltInPlugins } from '@/components/skills-page/components/BuiltInPlugins';
 import { PluginRow } from '@/components/skills-page/components/PluginRow';
 import type { CustomizationCopies } from '@/components/skills-page/lib/customizationCopies';
-import { PluginLists } from '@/components/skills-page/lib/pluginLists';
+import { PluginLists } from '@/lib/pluginLists';
 import { PluginWords } from '@/components/skills-page/lib/plugin-words/pluginWords';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 
