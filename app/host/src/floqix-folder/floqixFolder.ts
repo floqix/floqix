@@ -24,6 +24,7 @@ import { lstatSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Git } from '../git/git.ts';
+import { GitError } from '../git/gitError.ts';
 import type { CustomizationCopies } from '../interfaces/CustomizationCopies.ts';
 import type { FloqixFolderContents } from '../interfaces/FloqixFolderContents.ts';
 import type { FoundCopies } from '../interfaces/FoundCopies.ts';
@@ -218,12 +219,23 @@ It holds copies of your skills, plugins and MCP servers.
   }
 
   // Refuses a folder that isn't Floqix's own: one that's a link, or that came with the project's
-  // repository. Claude would load the copies in that as yours, and so run an MCP server that someone
-  // else put there under the name of one of yours, without asking you.
+  // repository, or that may have, where git can't tell. Claude would load the copies in that as
+  // yours, and so run an MCP server that someone else put there under the name of one of yours,
+  // without asking you.
   private async checkOwn() {
     this.checkNoLinks();
-    if (await Git.tracks(this.project, FloqixFolder.NAME)) {
+    if (await this.isInRepository()) {
       throw new Refusal(`The project's repository has a ${FloqixFolder.NAME} folder of its own, so Floqix doesn't use it. Remove the folder from Git first.`);
+    }
+  }
+
+  // Whether the project's repository has files in the folder. Refuses where git can't tell.
+  private async isInRepository() {
+    try {
+      return await Git.tracks(this.project, FloqixFolder.NAME);
+    } catch (error) {
+      if (!(error instanceof GitError)) throw error;
+      throw new Refusal(`Floqix can't tell whether the project's repository has a ${FloqixFolder.NAME} folder of its own, as Git fails there. It says: ${error.message}`);
     }
   }
 

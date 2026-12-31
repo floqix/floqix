@@ -698,6 +698,18 @@ test("a folder that came with the project's repository is refused, however its n
   assert.deepEqual(said.filter((each) => !/has a \.floqix folder of its own, so Floqix doesn't use it/.test(String(each))), []);
 });
 
+test("a folder is refused where git can't tell whether it came with the project's repository", { skip: !HAS_GIT }, async () => {
+  // Given
+  const project = repositoryWith('.floqix/.mcp.json');
+  fs.writeFileSync(path.join(project, '.git', 'index'), 'garbage');
+
+  // When
+  const making = new FloqixFolder(project).prepare();
+
+  // Then
+  await assert.rejects(making, /^Error: Floqix can't tell whether the project's repository has a \.floqix folder of its own, as Git fails there\. It says: fatal: .*index file/);
+});
+
 test("Floqix goes on using a folder of its own in a project's repository", { skip: !HAS_GIT }, async () => {
   // Given
   const project = repositoryWith('README.md');

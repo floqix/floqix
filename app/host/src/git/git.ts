@@ -1,14 +1,22 @@
 // git, run for what works in a repository, such as Worktrees: with its own environment and
 // errors, and what it says of a worktree and of the repository the worktree belongs to.
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import type { Environment } from '../interfaces/Environment.ts';
 import { GitError } from './gitError.ts';
 
 export class Git {
+  // How the line starts that says why git failed, which warnings can come before.
+  private static readonly FATAL = 'fatal: ';
+
+  // What that line says where there's no repository after all, as in a worktree whose repository isn't
+  // there, in English, as git says it in the C locale (see tracks).
+  private static readonly NO_REPOSITORY = /not a git repository/;
+
   // Runs git with args in the folder cwd, with env added to its environment, and resolves
-  // with what it printed, trimmed, or rejects with a GitError, whose message is the first
-  // line git gave as the reason, short enough for the Fork button's tooltip.
+  // with what it printed, trimmed, or rejects with a GitError, whose message is the line
+  // git gave as the reason, short enough for the Fork button's tooltip.
   static run(cwd: string, args: string[], env: Environment = {}) {
     return new Promise<string>((resolve, reject) => {
       const child = spawn('git', args, { cwd, env: { ...Git.environment(), ...env }, windowsHide: true });
@@ -21,9 +29,15 @@ export class Git {
       child.on('error', (error: NodeJS.ErrnoException) => reject(new GitError(error.message, undefined, error.code === 'ENOENT')));
       child.on('close', (code) => {
         if (code === 0) resolve(output.trim());
-        else reject(new GitError(errors.trim().split(/\r?\n/)[0] || `git ${args[0]} exited with code ${code}`, code ?? undefined));
+        else reject(new GitError(Git.reasonIn(errors) || `git ${args[0]} exited with code ${code}`, code ?? undefined));
       });
     });
+  }
+
+  // The line of errors, what git printed on stderr, that says why it failed, or else the first.
+  private static reasonIn(errors: string) {
+    const lines = errors.trim().split(/\r?\n/);
+    return lines.find((line) => line.startsWith(Git.FATAL)) ?? lines[0];
   }
 
   // git's environment: that of the program running this, without the variables that would
@@ -39,10 +53,30 @@ export class Git {
 
   // Whether the repository that the folder cwd is in has a file at name there, or in the folder of
   // that name, written in capitals or not, as Windows and macOS find it either way. Where there's
-  // no repository, or no git, none has.
+  // no repository, or no git, none has. Rejects where git can't tell, as when it can't read the
+  // repository's index, with why.
+  //
+  // The app asks this of a project as it opens it, whoever made it. So git answers for a repository
+  // that another user owns too, as one that's mounted into a container can be, which it otherwise
+  // refuses to read (safe.directory), and starts nothing that a repository can name for it to: a
+  // program that watches its files (core.fsmonitor), or one that fetches what it lacks.
   static async tracks(cwd: string, name: string) {
-    const files = await Git.run(cwd, ['ls-files', '--', `:(icase)${name}`]).catch(() => '');
-    return files !== '';
+    if (!Git.isInCheckout(cwd)) return false;
+    const args = ['-c', 'safe.directory=*', '-c', 'core.fsmonitor=false', 'ls-files', '--', `:(icase)${name}`];
+    try {
+      return (await Git.run(cwd, args, { LC_ALL: 'C', GIT_NO_LAZY_FETCH: '1' })) !== '';
+    } catch (error) {
+      if (error instanceof GitError && (error.missing || Git.NO_REPOSITORY.test(error.message))) return false;
+      throw error;
+    }
+  }
+
+  // Whether the folder cwd, or one above it, has the .git of a repository's checkout. Where none has,
+  // there's nothing to ask git, which on a Mac without Apple's developer tools asks the user to
+  // install them.
+  private static isInCheckout(cwd: string) {
+    const isIn = (folder: string): boolean => fs.existsSync(path.join(folder, '.git')) || (path.dirname(folder) !== folder && isIn(path.dirname(folder)));
+    return fs.existsSync(cwd) && isIn(fs.realpathSync.native(cwd));
   }
 
   // Whether git, run in the folder cwd, ignores a path there, given as the last of args,
