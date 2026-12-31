@@ -36,12 +36,16 @@ const SEARCH = { selector: 'input[type="search"]', within: TAB_PANEL };
 const HEADING = { selector: 'main h1' };
 const PROJECT_ROW = { selector: 'nav div:has(> [data-project-row])' };
 
+// The menu that's open, or closing.
+const MENU = { selector: '[role="menu"]' };
+
 // The components whose crops these tests cut (see Crop): the page, and its Skills tab.
 const PAGE_CROPS = 'project-page';
 const TAB_CROPS = 'project-page/components/project-skills-tab';
 
-// Where the project's folder is, under its name, whose path changes from one run to the next.
-const FOLDER_LINE = { selector: 'main header p', pattern: /floqix-e2e-/ };
+// The path of the project's folder, under its name after the host it's on, which changes from one run
+// to the next. The room it has is as wide in every run.
+const FOLDER_LINE = { selector: 'main header p > span:last-child', pattern: /floqix-e2e-/ };
 
 // The skills in the app's list as most tests start: what each is for.
 const SKILLS = new Map([
@@ -98,12 +102,12 @@ async function openSkills(app: App, name = PROJECT) {
 }
 
 // Opens the page of app's project named name on its Settings tab, as Project settings in its menu
-// does.
+// does, and waits for the menu to go, as Escape is the menu's until then.
 async function openSettings(app: App, name = PROJECT) {
-  await app.hover({ name: `Toggle ${name} sessions` });
   await app.click({ name: `Project actions for ${name}` });
   await app.click({ selector: '[role="menuitem"]', pattern: /^Project settings/ });
   await app.find({ ...HEADING, name });
+  await app.waitUntilGone(MENU);
 }
 
 // Creates a project named name in folder, on the local machine, through app's New project.
@@ -145,7 +149,7 @@ test('Create project opens the page of the project, with everything you have on 
   Screenshots.check({ 'project-page-created': await app.screenshot({ mask: [FOLDER_LINE], crops }) });
 });
 
-test("New session, on a project's page, opens the empty session that the project came with, ready for a message", { timeout: TIMEOUT }, async (t) => {
+test("New session, on a new project's page, opens the empty session that the project came with, ready for a message", { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = AppFolders.make(t);
   const app = await folders.startApp();
@@ -157,7 +161,9 @@ test("New session, on a project's page, opens the empty session that the project
   await app.waitForFocus({ name: 'Prompt' });
 
   // Then
-  assert.deepEqual(await app.texts({ selector: '[data-tab-row]' }), ['Session 1']);
+  // The app starts with a session of its own, so the project's is Session 2.
+  const [sessions, open] = await Promise.all([app.texts({ selector: '[data-tab-row]' }), app.texts({ selector: '[data-tab-select][aria-current]' })]);
+  assert.deepEqual({ sessions, open }, { sessions: ['Session 1', 'Session 2'], open: ['Session 2'] });
 });
 
 test("a project's page counts what's on of each kind, and says how the copy of each is", { timeout: TIMEOUT }, async (t) => {
@@ -356,7 +362,7 @@ test("while a project's host is offline, its page says so, and what comes of tur
   // Then
   const note = { selector: 'p', pattern: /is offline\. What you turn on/, within: TAB_PANEL };
   // High enough for what's under the switches.
-  await app.resize(800, 860);
+  await app.resize(800, 920);
   const crops = [
     { component: PAGE_CROPS, name: 'host-offline', of: [PAGE] },
     { component: TAB_CROPS, name: 'project-notes-host-offline', of: [note] },
@@ -471,6 +477,7 @@ test("a project's page that you opened with the keyboard takes the focus to its 
   await app.waitForFocus({ selector: '[role="menuitem"]', pattern: /^Project settings/ });
   await app.press('Enter');
   await app.waitForFocus({ ...HEADING, name: PROJECT });
+  await app.waitUntilGone(MENU);
 
   // When
   await app.press('Escape');

@@ -22,9 +22,9 @@ const SIDEBAR = { selector: 'nav[aria-label="Sidebar"]' };
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
 // What shows the absolute path of the project's folder on its page, which differs from one run to
-// the next: the Folder field in its settings, found by its example, and the line under its name.
+// the next: the Folder field in its settings, found by its example, and the path under its name.
 const FOLDER = { selector: 'main input', pattern: /my-project$/ };
-const FOLDER_LINE = { selector: 'main header p', pattern: /floqix-e2e-/ };
+const FOLDER_LINE = { selector: 'main header p > span:last-child', pattern: /floqix-e2e-/ };
 
 // A turn in which Claude runs the tests, which take a minute, and one that's over in twelve
 // seconds, so that another session is in line by then even where the app is slow, as on

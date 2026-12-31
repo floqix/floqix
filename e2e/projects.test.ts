@@ -33,8 +33,9 @@ const TAB_PANEL = { selector: 'main [role="tabpanel"]' };
 const GARDEN_ACTIONS = { selector: 'span:has(> [aria-label="New session in Garden"])' };
 
 // Advanced, at the foot of New project and of a project's settings: its line, and the limit on
-// concurrent sessions under it while expanded.
-const ADVANCED = { selector: 'form div:has(> button[aria-expanded])' };
+// concurrent sessions under it while expanded. The chat's text box, behind the dialog, has menus of
+// its own.
+const ADVANCED = { selector: ':is([role="dialog"], [role="tabpanel"]) form div:has(> button[aria-expanded])' };
 
 // The Folder field in both: its label, the path, Browse… where there is one, and its hint or what is
 // wrong.
@@ -51,9 +52,9 @@ const LIMIT = { selector: 'div:has(> [role="radiogroup"])' };
 const LIMIT_RADIOS = { selector: '[role="radiogroup"]' };
 
 // The project's Folder field in its settings, found by its example, as it holds an absolute path,
-// which differs from one run to the next, and the line under the project's name, which has it too.
+// which differs from one run to the next, and that path under the project's name, after the host's.
 const FOLDER = { selector: 'main input', pattern: /my-project$/ };
-const FOLDER_LINE = { selector: 'main header p', pattern: /floqix-e2e-/ };
+const FOLDER_LINE = { selector: 'main header p > span:last-child', pattern: /floqix-e2e-/ };
 
 // A session's row in the sidebar, by its title, which the time since its last message,
 // such as "now", follows once it has one.

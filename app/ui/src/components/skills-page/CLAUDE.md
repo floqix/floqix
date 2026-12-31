@@ -118,6 +118,7 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`). A ski
 - `skills-list.png`: the Skills tab listing three skills, with the system skills folded under a line.
 - `skills-out-of-sync.png`: the Skills tab with projects, each row saying how its copies are: 2 out of sync, Synced, and Can't be copied.
 - `sync-label-not-copied.png`: SyncLabel for a skill that Floqix can't copy: Can't be copied.
+- `sync-label-off.png`: SyncLabel for one that's turned off in all of your projects.
 - `sync-label-out-of-sync.png`: SyncLabel for one that's out of sync in two projects.
 - `sync-label-synced.png`: SyncLabel for one that's synced everywhere: in grey, without an icon.
 - `system-skills-open.png`: the system skills unfolded under your skills, saying they come with Floqix.

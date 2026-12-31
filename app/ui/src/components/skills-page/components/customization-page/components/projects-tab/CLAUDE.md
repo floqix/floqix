@@ -19,6 +19,7 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `copy-row-failed.png`: CopyRow of one that couldn't be synced, with why, and Try again.
 - `copy-row-folder-not-found.png`: CopyRow of a project whose folder isn't there.
 - `copy-row-narrow.png`: CopyRow in the narrowest window, its status saying when it was last synced.
+- `copy-row-off.png`: CopyRow of a project that it's turned off in, with nothing to press.
 - `copy-row-offline.png`: CopyRow of a project in a container that's offline.
 - `copy-row-out-of-sync.png`: CopyRow out of sync, as you've changed yours, with Resync.
 - `copy-row-outdated-host.png`: CopyRow of a project on a host whose host server is too old, saying to update it.
@@ -27,6 +28,7 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `narrowest.png`: the tab in the narrowest window, without the Host and Last synced columns.
 - `no-projects.png`: the tab with no projects yet, saying what each one you add gets.
 - `not-copied.png`: the tab for a skill that Floqix can't copy, saying why.
+- `off-in-a-project.png`: the tab with two projects out of sync and one that it's turned off in, which comes last.
 - `one-group-shown.png`: the tab showing only the three projects that are out of sync.
 - `one-project.png`: the tab with a single project: its row alone.
 - `project-host-icon.png`: ProjectHostIcon after a project's name, in the narrowest window, for a container.

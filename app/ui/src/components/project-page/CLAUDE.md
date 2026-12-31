@@ -12,3 +12,20 @@ The page's Settings tab: the project's name, its folder, and under Advanced, the
 
 - What you've typed stays while you look at the other tab. Leaving the page drops what you haven't saved, as Cancel did in the dialog.
 - Change limit, in the chat of a session that waits its turn, opens it on the number, with Advanced expanded.
+
+## Screenshots
+
+In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
+
+- `all-on.png`: the page as it opens once you've created the project, on Skills, with everything on.
+- `host-offline.png`: the page of a project in a container that's offline, whose copies can't be told, and a note on what comes of turning one on.
+- `narrowest.png`: the page in the narrowest window, with a long name that wraps, and a skill with a long name that truncates.
+- `no-skills.png`: the page while you have no skills to turn on or off, with Open Skills.
+- `project-settings-tab-advanced-collapsed.png`: ProjectSettingsTab as it opens: the name, the folder, Advanced collapsed, and Save.
+- `project-settings-tab-limit-saved.png`: ProjectSettingsTab of a project that has a limit, which it says beside Advanced.
+- `project-settings-tab-limit-typed.png`: ProjectSettingsTab with Advanced expanded, and 2 typed in as the limit.
+- `project-settings-tab-name-and-folder-wrong.png`: ProjectSettingsTab after Save with no name, and with a folder that isn't there, each said under its field.
+- `project-settings-tab-no-number.png`: ProjectSettingsTab after Save with At most selected and no number.
+- `project-settings-tab-saved.png`: ProjectSettingsTab once it has saved, with Saved beside Save.
+- `settings.png`: the page on Settings, as Project settings opens it.
+- `some-off.png`: the page with a skill and an MCP server turned off, and two copies out of sync.
