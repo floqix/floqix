@@ -10,6 +10,10 @@ export class ProjectCopies {
   private static readonly FOLDER = '.floqix';
   private static readonly RECORD = 'copies.json';
 
+  // How the name starts of a folder that the app makes a copy or the record in, beside its place,
+  // which goes once it's there (see Replacement in app/host/src/floqix-folder/).
+  private static readonly PARTIAL = '.partial-';
+
   private readonly folders: AppFolders;
   private readonly project: string;
 
@@ -28,9 +32,11 @@ export class ProjectCopies {
     });
   }
 
-  // What each file in the .floqix folder holds now, by its path there.
+  // What each file in the .floqix folder holds now, by its path there, but for those that the app has
+  // yet to put in place, or has just put others in place of. Whether they're there is chance.
   files() {
-    return this.folders.files(this.project, ProjectCopies.FOLDER);
+    const files = Object.entries(this.folders.files(this.project, ProjectCopies.FOLDER));
+    return Object.fromEntries(files.filter(([file]) => !ProjectCopies.isPartial(file)));
   }
 
   // Changes the file at its path (file) in the .floqix folder to say text, as you could, or a
@@ -45,5 +51,9 @@ export class ProjectCopies {
     const record = JSON.parse(this.files()[ProjectCopies.RECORD]);
     record[id].writtenAt = new Date(at).toISOString();
     this.change(ProjectCopies.RECORD, JSON.stringify(record));
+  }
+
+  private static isPartial(file: string) {
+    return file.split('/').some((name) => name.startsWith(ProjectCopies.PARTIAL));
   }
 }
