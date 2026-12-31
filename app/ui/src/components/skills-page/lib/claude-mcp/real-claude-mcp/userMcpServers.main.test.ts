@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { Testing } from '../../../../../../../host/src/testing.ts';
+import { TempFolder } from '../../../../../../../host/src/test-helpers/tempFolder.ts';
 import { UserMcpServers } from './userMcpServers.main.ts';
 
 // Claude Code's file, holding text, in a folder of the test's own.
 function fileOf(text: string) {
-  const file = path.join(Testing.tempFolder(), '.claude.json');
+  const file = path.join(TempFolder.make(), '.claude.json');
   fs.writeFileSync(file, text);
   return file;
 }
@@ -31,7 +31,7 @@ test('the servers are those Claude Code has for every folder, each with all of i
 
 test("there are none when Claude Code's file has none, can't be read or isn't there", () => {
   // Given
-  const files = [fileOf('{}'), fileOf('{"mcpServers":null}'), fileOf('{"mcpServers":'), path.join(Testing.tempFolder(), '.claude.json')];
+  const files = [fileOf('{}'), fileOf('{"mcpServers":null}'), fileOf('{"mcpServers":'), path.join(TempFolder.make(), '.claude.json')];
 
   // When
   const servers = files.flatMap((file) => UserMcpServers.read(file));

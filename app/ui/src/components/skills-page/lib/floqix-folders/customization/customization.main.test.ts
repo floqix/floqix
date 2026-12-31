@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FloqixFolder } from '../../../../../../../host/src/floqix-folder/floqixFolder.ts';
-import { Testing } from '../../../../../../../host/src/testing.ts';
+import { TempFolder } from '../../../../../../../host/src/test-helpers/tempFolder.ts';
 import { McpServerCustomization } from './mcpServerCustomization.main.ts';
 import { SkillCustomization } from './skillCustomization.main.ts';
 
@@ -64,7 +64,7 @@ test('no copy found is one missing', async () => {
 
 test("a skill whose folder is gone can't be compared", async () => {
   // Given
-  const skill = new SkillCustomization(`${Testing.tempFolder()}/gone`);
+  const skill = new SkillCustomization(`${TempFolder.make()}/gone`);
 
   // When
   const comparing = skill.stateOf();

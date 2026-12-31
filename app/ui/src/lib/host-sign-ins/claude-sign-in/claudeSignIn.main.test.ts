@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
-import { Testing } from '../../../../../host/src/testing.ts';
+import { Wait } from '../../../../../host/src/test-helpers/wait.ts';
 import type { SignInState } from '../../bridge.ts';
 import type { InstallStage } from '../../install-stage/installStage.ts';
 import { InstallStages } from '../../install-stage/installStages.ts';
@@ -79,7 +79,7 @@ function installFailingAt(failing: InstallStage, why: string): MockHost['install
 
 // Waits until the sign-in has got to step.
 function reaches(signIn: ClaudeSignIn, step: string) {
-  return Testing.waitFor(() => signIn.state().step === step);
+  return Wait.until(() => signIn.state().step === step);
 }
 
 // Goes to the OAuth callback of claude's page (page), as the page redirects the browser
@@ -98,7 +98,7 @@ test("asks claude on the host whether it's signed in", async (t) => {
 
   // When
   signIn.check();
-  await Testing.waitFor(() => signIn.state().step !== 'checking');
+  await Wait.until(() => signIn.state().step !== 'checking');
 
   // Then
   assert.deepEqual(signIn.state(), { step: 'signed-out' });
@@ -110,7 +110,7 @@ test("says why claude on the host couldn't be asked whether it's signed in", asy
 
   // When
   signIn.check();
-  await Testing.waitFor(() => signIn.state().step !== 'checking');
+  await Wait.until(() => signIn.state().step !== 'checking');
 
   // Then
   const problem = "Couldn't ask claude there whether it's signed in: it said nothing.";
@@ -125,7 +125,7 @@ test('says which account Claude is signed in with on the host', async (t) => {
 
   // When
   signIn.check();
-  await Testing.waitFor(() => signIn.state().step !== 'checking');
+  await Wait.until(() => signIn.state().step !== 'checking');
 
   // Then
   assert.deepEqual(signIn.state(), { step: 'signed-in', account: MockAccount.EMAIL });
@@ -139,7 +139,7 @@ test('says that Claude is signed out once Anthropic has rejected its sign-in, th
 
   // When
   signIn.check();
-  await Testing.waitFor(() => signIn.state().step !== 'checking');
+  await Wait.until(() => signIn.state().step !== 'checking');
 
   // Then
   assert.deepEqual(signIn.state(), { step: 'signed-out' });
@@ -151,7 +151,7 @@ test("takes claude's word that it's signed in while it can't reach Anthropic", a
 
   // When
   signIn.check();
-  await Testing.waitFor(() => signIn.state().step !== 'checking');
+  await Wait.until(() => signIn.state().step !== 'checking');
 
   // Then
   assert.deepEqual(signIn.state(), { step: 'signed-in', account: MockAccount.EMAIL });
@@ -165,7 +165,7 @@ test("counts Claude as signed out where its sign-in was refused in a chat, while
 
   // When
   signIn.check();
-  await Testing.waitFor(() => signIn.state().step !== 'checking');
+  await Wait.until(() => signIn.state().step !== 'checking');
 
   // Then
   assert.deepEqual(signIn.state(), { step: 'signed-out' });
@@ -179,7 +179,7 @@ test('says that Claude is signed in once Anthropic accepts a sign-in that was re
 
   // When
   signIn.check();
-  await Testing.waitFor(() => signIn.state().step !== 'checking');
+  await Wait.until(() => signIn.state().step !== 'checking');
 
   // Then
   assert.deepEqual(signIn.state(), { step: 'signed-in', account: MockAccount.EMAIL });
@@ -193,7 +193,7 @@ test('forgets that a chat was refused once Anthropic accepts the sign-in', async
 
   // When
   signIn.check();
-  await Testing.waitFor(() => signIn.state().step !== 'checking');
+  await Wait.until(() => signIn.state().step !== 'checking');
 
   // Then
   assert.equal(refused.has(HOST.id), false);
@@ -576,7 +576,7 @@ test('opens the same page again when asked again', async (t) => {
 
   // When
   signIn.signIn('browser');
-  await Testing.waitFor(() => opened.length === 2);
+  await Wait.until(() => opened.length === 2);
 
   // Then
   assert.equal(opened[1], opened[0]);

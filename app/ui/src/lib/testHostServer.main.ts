@@ -14,7 +14,8 @@ import { HostServer } from '../../../host/src/host-server/hostServer.ts';
 import type { HostServerUpdater } from '../../../host/src/host-server-updater/hostServerUpdater.ts';
 import { PairingCodes } from '../../../host/src/pairing-codes/pairingCodes.ts';
 import { TestHostKey } from '../../../host/src/ssh-server/testHostKey.ts';
-import { Testing } from '../../../host/src/testing.ts';
+import { TestSocket } from '../../../host/src/test-helpers/testSocket.ts';
+import { TempFolder } from '../../../host/src/test-helpers/tempFolder.ts';
 
 export class TestHostServer {
   // The host-server command, whose connect joins a connection to the server.
@@ -43,11 +44,11 @@ export class TestHostServer {
   // A host server, listening, which installs Claude Code with claudeInstaller, and updates
   // itself with updater, if it does.
   static async start(claudeInstaller = new MockClaudeInstaller(), updater?: HostServerUpdater) {
-    const folder = Testing.tempFolder();
+    const folder = TempFolder.make();
     const dataDir = path.join(folder, 'data');
     const pairing = TestHostServer.pairingIn(dataDir);
     const server = new HostServer({ dataDir, claude: new MockClaudeCli(), claudeInstaller, pairingCodes: pairing, updater });
-    const socketPath = Testing.socketPath();
+    const socketPath = TestSocket.newPath();
     await server.listen(socketPath);
     return new TestHostServer(folder, pairing, socketPath, server);
   }

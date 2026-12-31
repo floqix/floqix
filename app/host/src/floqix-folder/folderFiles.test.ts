@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { Testing } from '../testing.ts';
+import { TempFolder } from '../test-helpers/tempFolder.ts';
 import { FolderFiles } from './folderFiles.ts';
 
 const WINDOWS = process.platform === 'win32';
 
 // A folder of the test's own with files, each its path and what's in it.
 function folderWith(...files: [string, string][]) {
-  const folder = path.join(Testing.tempFolder(), 'deploy');
+  const folder = path.join(TempFolder.make(), 'deploy');
   fs.mkdirSync(folder);
   for (const [file, text] of files) {
     fs.mkdirSync(path.dirname(path.join(folder, file)), { recursive: true });
@@ -75,7 +75,7 @@ test("what Claude Code keeps in a project's folder for you, or in an installed p
 
 test('a folder reached through a link is read where it leads', async () => {
   // Given
-  const link = path.join(Testing.tempFolder(), 'deploy');
+  const link = path.join(TempFolder.make(), 'deploy');
   fs.symlinkSync(folderWith(['SKILL.md', '']), link, 'junction');
 
   // When

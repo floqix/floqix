@@ -5,11 +5,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { FileRange } from './fileRange.ts';
-import { Testing } from '../../../testing.ts';
+import { TempFolder } from '../../../test-helpers/tempFolder.ts';
 
 // A new file that holds text, open to read. It's closed when the test t ends.
 function opened(t: TestContext, text: string) {
-  const file = path.join(Testing.tempFolder(), 'range.txt');
+  const file = path.join(TempFolder.make(), 'range.txt');
   fs.writeFileSync(file, text);
   const fd = fs.openSync(file, 'r');
   t.after(() => fs.closeSync(fd));

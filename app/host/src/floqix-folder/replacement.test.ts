@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { Testing } from '../testing.ts';
+import { TempFolder } from '../test-helpers/tempFolder.ts';
 import { Replacement } from './replacement.ts';
 
 // A place in a folder of the test's own, with a folder there that has an old file in it.
 function placeWithFolder() {
-  const place = path.join(Testing.tempFolder(), 'deploy');
+  const place = path.join(TempFolder.make(), 'deploy');
   fs.mkdirSync(place);
   fs.writeFileSync(path.join(place, 'old.md'), '');
   return place;
@@ -30,7 +30,7 @@ test('a folder takes the place of the one there, and nothing is left beside it',
 
 test('several can put a file in one place at the same time, as two apps on one machine can', async () => {
   // Given
-  const place = path.join(Testing.tempFolder(), 'CLAUDE.md');
+  const place = path.join(TempFolder.make(), 'CLAUDE.md');
 
   // When
   const put = await Promise.allSettled(Array.from({ length: 20 }, () => Replacement.at(place, (to) => fs.promises.writeFile(to, 'a note'))));

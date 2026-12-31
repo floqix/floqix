@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import type { HealthCheckResult } from '../../protocol/interfaces/HealthCheckResult.ts';
-import { Testing } from '../../testing.ts';
+import { TempFolder } from '../../test-helpers/tempFolder.ts';
 import { MachineChecks } from './machineChecks.ts';
 
 // Which checks results are of, with the problem that each found, if any.
@@ -13,7 +13,7 @@ function problemsIn(results: HealthCheckResult[]) {
 
 test('finds nothing wrong with a machine that has room on its disks', async () => {
   // Given
-  const machine = new MachineChecks(false, Testing.tempFolder());
+  const machine = new MachineChecks(false, TempFolder.make());
 
   // When
   const results = await machine.run();
@@ -27,7 +27,7 @@ test('finds nothing wrong with a machine that has room on its disks', async () =
 
 test('checks the memory too when it’s to', async () => {
   // Given
-  const machine = new MachineChecks(true, Testing.tempFolder());
+  const machine = new MachineChecks(true, TempFolder.make());
 
   // When
   const results = await machine.run();
@@ -38,7 +38,7 @@ test('checks the memory too when it’s to', async () => {
 
 test('says what its program found', async () => {
   // Given
-  const missing = path.join(Testing.tempFolder(), 'missing');
+  const missing = path.join(TempFolder.make(), 'missing');
   const machine = new MachineChecks(false, missing);
 
   // When
@@ -64,7 +64,7 @@ test('checks the machine of a server that keeps its records in the temporary fol
 
 test('says that a program couldn’t start, and nothing of what it would have checked', async (t) => {
   // Given
-  const machine = new MachineChecks(false, Testing.tempFolder());
+  const machine = new MachineChecks(false, TempFolder.make());
   const program = process.execPath;
   t.after(() => (process.execPath = program));
   process.execPath = path.join(os.tmpdir(), 'no-such-program');
@@ -78,7 +78,7 @@ test('says that a program couldn’t start, and nothing of what it would have ch
 
 test('says that a program didn’t exit in time', async () => {
   // Given
-  const machine = new MachineChecks(false, Testing.tempFolder(), 1);
+  const machine = new MachineChecks(false, TempFolder.make(), 1);
 
   // When
   const results = await machine.run();
@@ -89,7 +89,7 @@ test('says that a program didn’t exit in time', async () => {
 
 test('runs its program again once the last one has exited', async () => {
   // Given
-  const machine = new MachineChecks(false, Testing.tempFolder());
+  const machine = new MachineChecks(false, TempFolder.make());
   await machine.run();
 
   // When

@@ -6,9 +6,9 @@ import { once } from 'node:events';
 import fs from 'node:fs';
 import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { Testing } from '../../../host/src/testing.ts';
+import { TestSocket } from '../../../host/src/test-helpers/testSocket.ts';
 import { MockHostServerUpdater } from '../../../host/src/host-server-updater/mockHostServerUpdater.ts';
-import type { ProcessEvent } from '../../../host/src/protocol/interfaces/ProcessEvent.ts';
+import { EventRecorder } from '../../../host/src/test-helpers/eventRecorder.ts';
 import { HostServerConnection } from './hostServerConnection.main.ts';
 import { TestHostServer } from './testHostServer.main.ts';
 
@@ -39,7 +39,7 @@ test("open rejects with what the connect command said when it couldn't reach the
   // Given
   // host-server connect, as on a host whose server isn't running.
   const hostServer = fileURLToPath(new URL('../../../host/src/main.ts', import.meta.url));
-  const command = spawn(process.execPath, [hostServer, 'connect'], { env: { ...process.env, HOST_SERVER_SOCKET: Testing.socketPath() } });
+  const command = spawn(process.execPath, [hostServer, 'connect'], { env: { ...process.env, HOST_SERVER_SOCKET: TestSocket.newPath() } });
   await once(command, 'spawn');
 
   // When
@@ -115,16 +115,16 @@ test('a request the host server rejects fails, saying why', async (t) => {
 test('hands on the events of a process the connection starts, as they come', async (t) => {
   // Given
   const { server, connection } = await connected(t);
-  const events: ProcessEvent[] = [];
-  connection.onEvent((event) => events.push(event));
+  const recorder = new EventRecorder();
+  connection.onEvent((event) => recorder.add([event]));
 
   // When
   await connection.request('start', { process: 'first', args: ['-p'], cwd: server.folder });
-  await Testing.waitFor(() => events.length > 0);
+  await recorder.untilPrinted(1);
 
   // Then
   // The mock claude prints how it was started first (see MockClaudeProgram).
-  const [started] = Testing.printed(events) as [{ args: string[]; cwd: string }];
+  const [started] = recorder.printed() as [{ args: string[]; cwd: string }];
   const how = { args: started.args, cwd: fs.realpathSync(started.cwd) };
   assert.deepEqual(how, { args: ['-p'], cwd: fs.realpathSync(server.folder) });
 });

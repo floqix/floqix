@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SetupCommandInput } from './setupCommandInput.ts';
 import { SetupProblem } from '../../host/setupProblem.ts';
-import { Testing } from '../../testing.ts';
+import { ThrownError } from '../../test-helpers/thrownError.ts';
 
 test('publishes the server on 2222 unless it’s told another port, or 0 for any', () => {
   // Given
@@ -22,7 +22,7 @@ test('refuses a port that isn’t one', () => {
   const texts = ['abc', '-1', '70000', '22 22'];
 
   // When
-  const refused = texts.filter((text) => Testing.failsWith(() => SetupCommandInput.portOf(text), SetupProblem));
+  const refused = texts.filter((text) => ThrownError.of(() => SetupCommandInput.portOf(text)) instanceof SetupProblem);
 
   // Then
   assert.deepEqual(refused, texts);

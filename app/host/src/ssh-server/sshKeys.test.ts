@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { SshKeys } from './sshKeys.ts';
-import { Testing } from '../testing.ts';
+import { TempFolder } from '../test-helpers/tempFolder.ts';
 
 // An app's key, as the app makes it.
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X floqix-app';
@@ -42,7 +42,7 @@ test('authorizes a key for host-server connect alone', () => {
 test("gives the server's public host key as it authorizes an app's key", (t) => {
   // Given
   if (!hasKeygen) return t.skip('ssh-keygen isn’t here');
-  const keys = new SshKeys(Testing.tempFolder());
+  const keys = new SshKeys(TempFolder.make());
 
   // When
   const hostKey = keys.authorize(KEY, CONNECT);
@@ -54,7 +54,7 @@ test("gives the server's public host key as it authorizes an app's key", (t) => 
 test("generates the server's host key where its config says", (t) => {
   // Given
   if (!hasKeygen) return t.skip('ssh-keygen isn’t here');
-  const keys = new SshKeys(Testing.tempFolder());
+  const keys = new SshKeys(TempFolder.make());
 
   // When
   keys.authorize(KEY, CONNECT);
@@ -66,7 +66,7 @@ test("generates the server's host key where its config says", (t) => {
 test("generates the server's host key once, and gives it for each app's key it authorizes", (t) => {
   // Given
   if (!hasKeygen) return t.skip('ssh-keygen isn’t here');
-  const keys = new SshKeys(Testing.tempFolder());
+  const keys = new SshKeys(TempFolder.make());
   const hostKey = keys.authorize(KEY, CONNECT);
 
   // When
@@ -79,7 +79,7 @@ test("generates the server's host key once, and gives it for each app's key it a
 test("authorizes each app's key once, keeping the others", (t) => {
   // Given
   if (!hasKeygen) return t.skip('ssh-keygen isn’t here');
-  const data = Testing.tempFolder();
+  const data = TempFolder.make();
 
   // When
   authorizeTwoApps(data);
@@ -93,7 +93,7 @@ test("keeps the server's keys from the container's other users", (t) => {
   // Given
   if (!hasKeygen) return t.skip('ssh-keygen isn’t here');
   if (process.platform === 'win32') return t.skip('Windows gives a file no such modes');
-  const data = Testing.tempFolder();
+  const data = TempFolder.make();
 
   // When
   authorizeTwoApps(data);

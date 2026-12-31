@@ -6,11 +6,11 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
-import type { Environment } from './protocol/interfaces/Environment.ts';
+import type { Environment } from '../protocol/interfaces/Environment.ts';
 
 export class HostServerCommand {
-  // The command's own file, beside this one.
-  private static readonly MAIN = fileURLToPath(new URL('./main.ts', import.meta.url));
+  // The command's own file, at the top of src/.
+  private static readonly MAIN = fileURLToPath(new URL('../main.ts', import.meta.url));
 
   readonly child: ChildProcessWithoutNullStreams;
   private outputText = '';

@@ -5,11 +5,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { SshPidFile } from './sshPidFile.ts';
-import { Testing } from '../testing.ts';
+import { TempFolder } from '../test-helpers/tempFolder.ts';
 
 test("is there from when sshd writes it until it's removed", () => {
   // Given
-  const data = Testing.tempFolder();
+  const data = TempFolder.make();
   fs.mkdirSync(path.join(data, 'ssh'));
   const file = new SshPidFile(data);
   const seen = [file.exists()];
@@ -26,7 +26,7 @@ test("is there from when sshd writes it until it's removed", () => {
 
 test('can be removed when sshd has never written it', () => {
   // Given
-  const file = new SshPidFile(Testing.tempFolder());
+  const file = new SshPidFile(TempFolder.make());
 
   // When
   const remove = () => file.remove();

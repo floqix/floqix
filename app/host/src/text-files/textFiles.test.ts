@@ -5,12 +5,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { Testing } from '../testing.ts';
+import { TempFolder } from '../test-helpers/tempFolder.ts';
 import { TextFiles } from './textFiles.ts';
 
 // The path of a new file that holds contents.
 function fileOf(contents: Buffer) {
-  const file = path.join(Testing.tempFolder(), 'notes.txt');
+  const file = path.join(TempFolder.make(), 'notes.txt');
   fs.writeFileSync(file, contents);
   return file;
 }
@@ -28,7 +28,7 @@ test('a file is read by its absolute path, line endings and all', async () => {
 
 test('a relative path is one from the folder Claude works in', async () => {
   // Given
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   fs.mkdirSync(path.join(folder, 'beds'));
   fs.writeFileSync(path.join(folder, 'beds', 'notes.txt'), 'Tended.\n');
 
@@ -41,12 +41,12 @@ test('a relative path is one from the folder Claude works in', async () => {
 
 test('a path that starts with ~ is one from the home folder', async (t) => {
   // Given
-  const home = Testing.tempFolder();
+  const home = TempFolder.make();
   fs.writeFileSync(path.join(home, 'notes.txt'), 'At home.\n');
   t.mock.method(os, 'homedir', () => home);
 
   // When
-  const read = await TextFiles.read('~/notes.txt', Testing.tempFolder());
+  const read = await TextFiles.read('~/notes.txt', TempFolder.make());
 
   // Then
   assert.deepEqual(read, { text: 'At home.\n' });
@@ -65,7 +65,7 @@ test('a byte order mark is left out, and a file in UTF-16 read as such', async (
 
 test("a file that isn't there isn't found", async () => {
   // Given
-  const file = path.join(Testing.tempFolder(), 'gone', 'notes.txt');
+  const file = path.join(TempFolder.make(), 'gone', 'notes.txt');
 
   // When
   const read = await TextFiles.read(file);
@@ -76,7 +76,7 @@ test("a file that isn't there isn't found", async () => {
 
 test("a folder can't be read", async () => {
   // Given
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
 
   // When
   const read = await TextFiles.read(folder);
@@ -113,7 +113,7 @@ test("a file on another machine isn't touched, as Windows would authenticate you
   const stat = t.mock.method(fs.promises, 'stat');
 
   // When
-  const read = await TextFiles.read('\\\\server.invalid\\share\\notes.txt', Testing.tempFolder());
+  const read = await TextFiles.read('\\\\server.invalid\\share\\notes.txt', TempFolder.make());
 
   // Then
   assert.deepEqual({ read, looks: stat.mock.callCount() }, { read: { unavailable: 'unreadable' }, looks: 0 });

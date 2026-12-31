@@ -10,7 +10,8 @@ import { PairingCodes } from './pairingCodes.ts';
 import { PairingCode } from './pairing-code/pairingCode.ts';
 import { Refusal } from '../protocol/refusal.ts';
 import { TestHostKey } from '../ssh-server/testHostKey.ts';
-import { Testing } from '../testing.ts';
+import { TempFolder } from '../test-helpers/tempFolder.ts';
+import { ThrownError } from '../test-helpers/thrownError.ts';
 
 // An app's key, a code and a nonce, as the app makes them.
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X floqix-app';
@@ -19,7 +20,7 @@ const NONCE = '00112233445566778899aabbccddeeff';
 
 // The host server's data, with the SSH server's key in it, as authorize leaves it.
 function hostData() {
-  const data = Testing.tempFolder();
+  const data = TempFolder.make();
   TestHostKey.writeTo(data);
   return data;
 }
@@ -123,7 +124,7 @@ test('refuses a nonce that isn’t 16 bytes in hex, and keeps the code', () => {
   const nonces = ['', 'xyz', NONCE.slice(2), `${NONCE}\nmore`];
 
   // When
-  const rejected = nonces.filter((nonce) => Testing.failsWith(() => codes.prove(KEY, nonce), Refusal));
+  const rejected = nonces.filter((nonce) => ThrownError.of(() => codes.prove(KEY, nonce)) instanceof Refusal);
 
   // Then
   assert.deepEqual({ rejected, proof: codes.prove(KEY, NONCE) }, { rejected: nonces, proof: PairingCode.proofOf(CODE, NONCE, TestHostKey.TEXT) });

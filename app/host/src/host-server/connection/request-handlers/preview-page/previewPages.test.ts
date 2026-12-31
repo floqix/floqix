@@ -4,14 +4,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { Testing } from '../../../../testing.ts';
+import { TempFolder } from '../../../../test-helpers/tempFolder.ts';
 import { PreviewPages } from './previewPages.ts';
 
 const PAGE = '<!doctype html>\n<h1>Pricing: 10 €</h1>\n';
 
 test('a page is read from its file, whatever the case of its name', async () => {
   // Given
-  const file = path.join(Testing.tempFolder(), 'PRICING.HTM');
+  const file = path.join(TempFolder.make(), 'PRICING.HTM');
   fs.writeFileSync(file, PAGE);
 
   // When
@@ -23,7 +23,7 @@ test('a page is read from its file, whatever the case of its name', async () => 
 
 test("a file that isn't there, and a folder named as a page, aren't found", async () => {
   // Given
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   const mockups = path.join(folder, 'mockups.html');
   fs.mkdirSync(mockups);
 
@@ -36,7 +36,7 @@ test("a file that isn't there, and a folder named as a page, aren't found", asyn
 
 test("a page over 20 MB isn't read", async () => {
   // Given
-  const file = path.join(Testing.tempFolder(), 'huge.html');
+  const file = path.join(TempFolder.make(), 'huge.html');
   fs.writeFileSync(file, '');
   fs.truncateSync(file, 21 * 1024 * 1024);
 
@@ -49,7 +49,7 @@ test("a page over 20 MB isn't read", async () => {
 
 test("another kind of file, and a path that isn't absolute, aren't read", async () => {
   // Given
-  const key = path.join(Testing.tempFolder(), 'id_ed25519');
+  const key = path.join(TempFolder.make(), 'id_ed25519');
   fs.writeFileSync(key, 'private');
 
   // When

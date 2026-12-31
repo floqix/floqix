@@ -6,11 +6,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { LineReader } from './lineReader.ts';
-import { Testing } from '../../../testing.ts';
+import { TempFolder } from '../../../test-helpers/tempFolder.ts';
 
 // The lines of a new file that holds text. The file is closed when the test t ends.
 function linesOf(t: TestContext, text: string) {
-  const file = path.join(Testing.tempFolder(), 'lines.txt');
+  const file = path.join(TempFolder.make(), 'lines.txt');
   fs.writeFileSync(file, text);
   const fd = fs.openSync(file, 'r');
   t.after(() => fs.closeSync(fd));

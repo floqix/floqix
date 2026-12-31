@@ -3,9 +3,10 @@ import net from 'node:net';
 import { test, type TestContext } from 'node:test';
 import { MockClaudeCli } from '../../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { HostServer } from '../../host-server/hostServer.ts';
-import { RecordingListener } from '../../host-server/processes/recordingListener.ts';
+import { RecordingListener } from '../../test-helpers/recordingListener.ts';
 import { Protocol } from '../../protocol/protocol.ts';
-import { Testing } from '../../testing.ts';
+import { TestSocket } from '../../test-helpers/testSocket.ts';
+import { TempFolder } from '../../test-helpers/tempFolder.ts';
 import { OpenedLink } from './openedLink.ts';
 
 const LINK = 'https://example.com/sign-in?redirect_uri=http%3A%2F%2Flocalhost%3A4000%2Fcallback';
@@ -14,19 +15,19 @@ const LINK = 'https://example.com/sign-in?redirect_uri=http%3A%2F%2Flocalhost%3A
 // claude, followed by listener. The app opens its links, or doesn't (links). It's stopped, and
 // the process with it, when the test t ends.
 async function signingIn(t: TestContext, { links }: { links: boolean }) {
-  const server = new HostServer({ dataDir: Testing.tempFolder(), claude: new MockClaudeCli() });
+  const server = new HostServer({ dataDir: TempFolder.make(), claude: new MockClaudeCli() });
   t.after(() => server.stop(2000));
-  const at = Testing.socketPath();
+  const at = TestSocket.newPath();
   await server.listen(at);
   const listener = new RecordingListener();
-  server.processes.start('signing-in', ['auth', 'login'], Testing.tempFolder(), listener, { links });
+  server.processes.start('signing-in', ['auth', 'login'], TempFolder.make(), listener, { links });
   return { at, listener };
 }
 
 // A mock of the server at a socket of its own, which it resolves with: once requests come in on
 // a connection, it does what answer does with it. It's closed when the test t ends.
 async function mockServer(t: TestContext, answer: (connection: net.Socket) => void) {
-  const at = Testing.socketPath();
+  const at = TestSocket.newPath();
   const server = net.createServer((connection) => connection.once('data', () => answer(connection)));
   await new Promise<void>((resolve) => server.listen(at, resolve));
   t.after(() => server.close());

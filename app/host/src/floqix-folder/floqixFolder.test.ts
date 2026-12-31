@@ -7,7 +7,7 @@ import type { CopiedFile } from '../protocol/interfaces/CopiedFile.ts';
 import type { FolderCopy } from '../protocol/interfaces/FolderCopy.ts';
 import type { FoundCopies } from '../protocol/interfaces/FoundCopies.ts';
 import type { McpServerCopy } from '../protocol/interfaces/McpServerCopy.ts';
-import { Testing } from '../testing.ts';
+import { TempFolder } from '../test-helpers/tempFolder.ts';
 import { FloqixFolder } from './floqixFolder.ts';
 
 const HAS_GIT = !spawnSync('git', ['--version']).error;
@@ -46,7 +46,7 @@ function link(at: string, target: string) {
 
 test('a project gets a folder that says not to modify it', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
 
   // When
   await new FloqixFolder(project).prepare();
@@ -57,7 +57,7 @@ test('a project gets a folder that says not to modify it', async () => {
 
 test('a folder just made has no copies', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
 
   // When
   const contents = await new FloqixFolder(project).prepare();
@@ -68,7 +68,7 @@ test('a folder just made has no copies', async () => {
 
 test('several apps can have one folder made at the same time', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
 
   // When
   const made = await Promise.allSettled(Array.from({ length: 20 }, () => new FloqixFolder(project).prepare()));
@@ -80,8 +80,8 @@ test('several apps can have one folder made at the same time', async () => {
 
 test('copies written at the same time are all there, by whichever path the project is reached', async () => {
   // Given
-  const project = Testing.tempFolder();
-  const alsoProject = path.join(Testing.tempFolder(), 'linked');
+  const project = TempFolder.make();
+  const alsoProject = path.join(TempFolder.make(), 'linked');
   link(alsoProject, project);
 
   // When
@@ -99,7 +99,7 @@ test('copies written at the same time are all there, by whichever path the proje
 
 test('the copies in a folder are listed by name', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   const folder = new FloqixFolder(project);
   await folder.write({
     skills: [{ name: 'write-tests', files: [file('SKILL.md')] }, { name: 'deploy', files: [file('SKILL.md')] }],
@@ -116,7 +116,7 @@ test('the copies in a folder are listed by name', async () => {
 
 test('a note that was changed is put back', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   const folder = new FloqixFolder(project);
   await folder.prepare();
   const note = read(project, 'CLAUDE.md');
@@ -131,7 +131,7 @@ test('a note that was changed is put back', async () => {
 
 test('git status shows nothing of the folder', { skip: !HAS_GIT }, async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   execFileSync('git', ['init', '--quiet'], { cwd: project });
 
   // When
@@ -143,7 +143,7 @@ test('git status shows nothing of the folder', { skip: !HAS_GIT }, async () => {
 
 test('a copy has the files of its folder, and of the folders in it', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
 
   // When
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md', '# Deploy'), file('scripts/lib/run.py', 'print()')] });
@@ -154,7 +154,7 @@ test('a copy has the files of its folder, and of the folders in it', async () =>
 
 test('a copy written again keeps none of its old files', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md', 'Old'), file('old.md')] });
 
   // When
@@ -166,7 +166,7 @@ test('a copy written again keeps none of its old files', async () => {
 
 test('writing a copy leaves nothing else behind', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md', 'Old')] });
 
   // When
@@ -180,7 +180,7 @@ test('writing a copy leaves nothing else behind', async () => {
 test('each copy is found with the hash that yours has, and when it was written', async (t) => {
   // Given
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-01T09:41:00Z') });
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   const copies = {
     skills: [{ name: 'deploy', files: [file('SKILL.md', '# Deploy'), file('run.sh', '#!/bin/sh', true)] }],
     plugins: [{ name: 'review@acme', files: [file('agents/critic.md', '# Critic')] }],
@@ -199,7 +199,7 @@ test('each copy is found with the hash that yours has, and when it was written',
 
 test('a copy that was changed in the project counts as edited, and the others do not', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   const folder = new FloqixFolder(project);
   await folder.write({ skills: [{ name: 'deploy', files: [file('SKILL.md')] }, { name: 'review', files: [file('SKILL.md')] }], plugins: [], mcpServers: [{ name: 'notes', config: { command: 'notes' } }, { name: 'github', config: { command: 'gh' } }] });
   fs.writeFileSync(path.join(project, '.floqix', 'skills', 'deploy', 'NOTES.md'), 'Mine');
@@ -214,7 +214,7 @@ test('a copy that was changed in the project counts as edited, and the others do
 
 test('a copy written again no longer counts as edited', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md')] });
   fs.writeFileSync(path.join(project, '.floqix', 'skills', 'deploy', 'SKILL.md'), 'Mine');
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md', 'New')] });
@@ -228,9 +228,9 @@ test('a copy written again no longer counts as edited', async () => {
 
 test('a copy with a link in it to somewhere else has no hash, and counts as edited', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md')] });
-  link(path.join(project, '.floqix', 'skills', 'deploy', 'keys'), Testing.tempFolder());
+  link(path.join(project, '.floqix', 'skills', 'deploy', 'keys'), TempFolder.make());
 
   // When
   const { copies } = await new FloqixFolder(project).copies(['skills/deploy']);
@@ -241,7 +241,7 @@ test('a copy with a link in it to somewhere else has no hash, and counts as edit
 
 test('a copy with no record of when it was written says only what it is now', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md')] });
   fs.rmSync(path.join(project, '.floqix', 'copies.json'));
 
@@ -254,7 +254,7 @@ test('a copy with no record of when it was written says only what it is now', as
 
 test('only the copies asked for are found', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   const files = [file('SKILL.md')];
   const mcpServers = [{ name: 'notes', config: {} }, { name: 'github', config: {} }];
   await new FloqixFolder(project).write({ skills: [{ name: 'deploy', files }, { name: 'review', files }], plugins: [{ name: 'review', files }], mcpServers });
@@ -268,7 +268,7 @@ test('only the copies asked for are found', async () => {
 
 test('looking at the copies of a project without the folder makes nothing', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
 
   // When
   const found = await new FloqixFolder(project).copies(['skills/deploy']);
@@ -279,7 +279,7 @@ test('looking at the copies of a project without the folder makes nothing', asyn
 
 test("a project whose own folder isn't there says so, rather than that it has no copies", async () => {
   // Given
-  const project = path.join(Testing.tempFolder(), 'gone');
+  const project = path.join(TempFolder.make(), 'gone');
 
   // When
   const found = await new FloqixFolder(project).copies(['skills/deploy']);
@@ -290,8 +290,8 @@ test("a project whose own folder isn't there says so, rather than that it has no
 
 test('the copies of a project whose .floqix is a link are refused', async () => {
   // Given
-  const project = Testing.tempFolder();
-  link(path.join(project, '.floqix'), Testing.tempFolder());
+  const project = TempFolder.make();
+  link(path.join(project, '.floqix'), TempFolder.make());
 
   // When
   const finding = new FloqixFolder(project).copies(['skills/deploy']);
@@ -302,7 +302,7 @@ test('the copies of a project whose .floqix is a link are refused', async () => 
 
 test('only the user can read what was written when', { skip: WINDOWS && 'Windows has no such modes' }, async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
 
   // When
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md')] });
@@ -313,7 +313,7 @@ test('only the user can read what was written when', { skip: WINDOWS && 'Windows
 
 test('a folder Floqix may not write to is said in plain words', { skip: (WINDOWS || process.getuid?.() === 0) && 'every folder can be written to here' }, async (t) => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   fs.chmodSync(project, 0o555);
   t.after(() => fs.chmodSync(project, 0o755));
 
@@ -326,7 +326,7 @@ test('a folder Floqix may not write to is said in plain words', { skip: (WINDOWS
 
 test('a script stays executable', { skip: WINDOWS && "Windows doesn't say which files are programs" }, async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
 
   // When
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md'), file('run.sh', '#!/bin/sh', true)] });
@@ -338,7 +338,7 @@ test('a script stays executable', { skip: WINDOWS && "Windows doesn't say which 
 
 test('MCP servers are written beside those there, each in place of the one by its name', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   await writeMcpServers(project, { name: 'github', config: { type: 'http', url: 'https://old.example.com' } }, { name: 'notes', config: { command: 'notes' } });
 
   // When
@@ -351,7 +351,7 @@ test('MCP servers are written beside those there, each in place of the one by it
 
 test("a file of MCP servers that doesn't read as one is written anew", async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   await new FloqixFolder(project).prepare();
   fs.writeFileSync(path.join(project, '.floqix', '.mcp.json'), '{ "mcpServers": ');
 
@@ -364,7 +364,7 @@ test("a file of MCP servers that doesn't read as one is written anew", async () 
 
 test('only the user can read the MCP servers, which can hold a token', { skip: WINDOWS && 'Windows has no such modes' }, async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
 
   // When
   await writeMcpServers(project, { name: 'notes', config: { command: 'notes' } });
@@ -378,7 +378,7 @@ test('a copy whose name leads elsewhere, or is hidden, is refused', async () => 
   const names = ['..', '', 'a/b', 'a\\b', '.hidden'];
 
   // When
-  const written = await Promise.allSettled(names.map((name) => writeSkills(Testing.tempFolder(), { name, files: [] })));
+  const written = await Promise.allSettled(names.map((name) => writeSkills(TempFolder.make(), { name, files: [] })));
 
   // Then
   const refused = written.map((each) => each.status === 'rejected' && /can't be called/.test(String(each.reason)));
@@ -387,7 +387,7 @@ test('a copy whose name leads elsewhere, or is hidden, is refused', async () => 
 
 test("a file outside the copy's folder is refused", async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
 
   // When
   const writing = writeSkills(project, { name: 'deploy', files: [file('SKILL.md'), file('../../escaped')] });
@@ -398,8 +398,8 @@ test("a file outside the copy's folder is refused", async () => {
 
 test('a folder that is a link is refused, and nothing is written where it leads', async () => {
   // Given
-  const project = Testing.tempFolder();
-  const elsewhere = Testing.tempFolder();
+  const project = TempFolder.make();
+  const elsewhere = TempFolder.make();
   link(path.join(project, '.floqix'), elsewhere);
 
   // When
@@ -411,8 +411,8 @@ test('a folder that is a link is refused, and nothing is written where it leads'
 
 test('a folder whose skills are a link is refused, and nothing is written where it leads', async () => {
   // Given
-  const project = Testing.tempFolder();
-  const elsewhere = Testing.tempFolder();
+  const project = TempFolder.make();
+  const elsewhere = TempFolder.make();
   link(path.join(project, '.floqix', 'skills'), elsewhere);
 
   // When
@@ -424,8 +424,8 @@ test('a folder whose skills are a link is refused, and nothing is written where 
 
 test("a link in a copy's place is replaced, and what it leads to stays", async () => {
   // Given
-  const project = Testing.tempFolder();
-  const elsewhere = Testing.tempFolder();
+  const project = TempFolder.make();
+  const elsewhere = TempFolder.make();
   fs.writeFileSync(path.join(elsewhere, 'mine.md'), 'Mine');
   link(path.join(project, '.floqix', 'skills', 'deploy'), elsewhere);
 
@@ -439,8 +439,8 @@ test("a link in a copy's place is replaced, and what it leads to stays", async (
 
 test("a note that's a link is replaced, and the file it leads to stays as it was", { skip: WINDOWS && 'links to files need rights on Windows' }, async () => {
   // Given
-  const project = Testing.tempFolder();
-  const mine = path.join(Testing.tempFolder(), 'CLAUDE.md');
+  const project = TempFolder.make();
+  const mine = path.join(TempFolder.make(), 'CLAUDE.md');
   fs.writeFileSync(mine, 'Mine');
   fs.mkdirSync(path.join(project, '.floqix'));
   fs.symlinkSync(mine, path.join(project, '.floqix', 'CLAUDE.md'));
@@ -454,7 +454,7 @@ test("a note that's a link is replaced, and the file it leads to stays as it was
 
 test('what else is in the folder stays, as the app’s own server does on an SSH host', async () => {
   // Given
-  const home = Testing.tempFolder();
+  const home = TempFolder.make();
   fs.mkdirSync(path.join(home, '.floqix', 'server'), { recursive: true });
   fs.writeFileSync(path.join(home, '.floqix', 'server', 'main.ts'), 'run();');
 
@@ -467,7 +467,7 @@ test('what else is in the folder stays, as the app’s own server does on an SSH
 
 test("a project's folder that isn't there is refused, not made", async () => {
   // Given
-  const project = path.join(Testing.tempFolder(), 'gone');
+  const project = path.join(TempFolder.make(), 'gone');
 
   // When
   const said = await new FloqixFolder(project).prepare().catch(String);

@@ -12,7 +12,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { MessageReceivedEvent } from '../../../../../../host/src/bus-events/messageReceivedEvent.ts';
-import { Testing } from '../../../../../../host/src/testing.ts';
+import { TempFolder } from '../../../../../../host/src/test-helpers/tempFolder.ts';
+import { Wait } from '../../../../../../host/src/test-helpers/wait.ts';
 import type { Host } from '../../../bridge.ts';
 import type { ClaudeCli } from '../../../claude-cli/claudeCli.main.ts';
 import { HostConnection } from '../host-connection/hostConnection.main.ts';
@@ -77,7 +78,7 @@ async function hostClaude(
 // The same, once claude has started.
 async function startedHostClaude(t: TestContext, options: { links?: boolean } = {}) {
   const started = await hostClaude(t, options);
-  await Testing.waitFor(() => started.recording.lines.length > 0);
+  await Wait.until(() => started.recording.lines.length > 0);
   return started;
 }
 
@@ -103,7 +104,7 @@ test('starts claude on the host, with its arguments, in its folder there', async
   const { server, recording } = await hostClaude(t);
 
   // When
-  await Testing.waitFor(() => recording.lines.length > 0);
+  await Wait.until(() => recording.lines.length > 0);
 
   // Then
   // The mock claude prints how it was started first.
@@ -118,7 +119,7 @@ test('starts claude with the app’s plugin, whose files the host server keeps',
   const { recording } = await hostClaude(t, { plugin });
 
   // When
-  await Testing.waitFor(() => recording.lines.length > 0);
+  await Wait.until(() => recording.lines.length > 0);
 
   // Then
   const [{ args }] = recording.lines as [{ args: string[] }];
@@ -131,7 +132,7 @@ test('starts claude in the home folder there when it’s given no folder', async
   const { recording } = await hostClaude(t, { homely: true });
 
   // When
-  await Testing.waitFor(() => recording.lines.length > 0);
+  await Wait.until(() => recording.lines.length > 0);
 
   // Then
   const [started] = recording.lines as [{ cwd: string }];
@@ -144,7 +145,7 @@ test('writes claude what the chat writes', async (t) => {
 
   // When
   claude.write('hello\n');
-  await Testing.waitFor(() => recording.echoed().length > 0);
+  await Wait.until(() => recording.echoed().length > 0);
 
   // Then
   assert.deepEqual(recording.echoed(), [{ echo: 'hello' }]);
@@ -157,7 +158,7 @@ test('what the chat writes before the app reaches the host goes once claude has 
   // When
   claude.write('first\n');
   claude.write('second\n');
-  await Testing.waitFor(() => recording.echoed().length === 2);
+  await Wait.until(() => recording.echoed().length === 2);
 
   // Then
   assert.deepEqual(recording.echoed(), [{ echo: 'first' }, { echo: 'second' }]);
@@ -172,7 +173,7 @@ test('sends a message to Claude through the host server’s event bus, and nothi
   claude.write('settings\n');
   claude.sendMessage('hello\n');
   claude.write('stop\n');
-  await Testing.waitFor(() => recording.echoed().length === 3);
+  await Wait.until(() => recording.echoed().length === 3);
 
   // Then
   assert.deepEqual(messages, ['hello\n']);
@@ -186,7 +187,7 @@ test('claude gets a message in order with the rest of what the chat writes', asy
   claude.write('settings\n');
   claude.sendMessage('hello\n');
   claude.write('stop\n');
-  await Testing.waitFor(() => recording.echoed().length === 3);
+  await Wait.until(() => recording.echoed().length === 3);
 
   // Then
   assert.deepEqual(recording.echoed(), [{ echo: 'settings' }, { echo: 'hello' }, { echo: 'stop' }]);
@@ -198,7 +199,7 @@ test('ends once its input ends, as claude does, saying how it ended', async (t) 
 
   // When
   claude.end();
-  await Testing.waitFor(() => recording.ended !== undefined);
+  await Wait.until(() => recording.ended !== undefined);
 
   // Then
   assert.deepEqual(recording.ended, [0, null]);
@@ -208,10 +209,10 @@ test('the host server forgets claude once it has ended', async (t) => {
   // Given
   const { server, claude, recording } = await startedHostClaude(t);
   claude.end();
-  await Testing.waitFor(() => recording.ended !== undefined);
+  await Wait.until(() => recording.ended !== undefined);
 
   // When
-  await Testing.waitFor(() => server.processes.list().length === 0);
+  await Wait.until(() => server.processes.list().length === 0);
 
   // Then
   assert.deepEqual(server.processes.list(), []);
@@ -219,11 +220,11 @@ test('the host server forgets claude once it has ended', async (t) => {
 
 test("says why when claude can't start, as in a folder that isn't on the host", async (t) => {
   // Given
-  const folder = path.join(Testing.tempFolder(), 'gone');
+  const folder = path.join(TempFolder.make(), 'gone');
 
   // When
   const { recording } = await hostClaude(t, { folder });
-  await Testing.waitFor(() => recording.ended !== undefined);
+  await Wait.until(() => recording.ended !== undefined);
 
   // Then
   assert.deepEqual(recording.errors, [`There's no folder at ${folder}.`]);
@@ -233,12 +234,12 @@ test('takes claude up again after the connection drops, and what was written whi
   // Given
   const { server, claude, recording } = await startedHostClaude(t);
   claude.write('before\n');
-  await Testing.waitFor(() => recording.echoed().length === 1);
+  await Wait.until(() => recording.echoed().length === 1);
 
   // When
   await server.dropConnections();
   claude.write('while down\n');
-  await Testing.waitFor(() => recording.echoed().length === 2);
+  await Wait.until(() => recording.echoed().length === 2);
 
   // Then
   assert.deepEqual(recording.echoed(), [{ echo: 'before' }, { echo: 'while down' }]);
@@ -252,7 +253,7 @@ test('a message sent while the connection is down goes through the event bus onc
   // When
   await server.dropConnections();
   claude.sendMessage('while down\n');
-  await Testing.waitFor(() => recording.echoed().length > 0);
+  await Wait.until(() => recording.echoed().length > 0);
 
   // Then
   assert.deepEqual({ messages, echoed: recording.echoed() }, { messages: ['while down\n'], echoed: [{ echo: 'while down' }] });
@@ -265,7 +266,7 @@ test('what claude does while the connection is down comes once the app connects 
 
   // When
   server.processes.kill(claude.name);
-  await Testing.waitFor(() => recording.ended !== undefined);
+  await Wait.until(() => recording.ended !== undefined);
 
   // Then
   assert.deepEqual(recording.ended, [null, 'SIGTERM']);
@@ -277,7 +278,7 @@ test('stops when told to, whatever it is doing', async (t) => {
 
   // When
   claude.stop();
-  await Testing.waitFor(() => recording.ended !== undefined);
+  await Wait.until(() => recording.ended !== undefined);
 
   // Then
   assert.deepEqual(recording.ended, [null, 'SIGTERM']);
@@ -290,7 +291,7 @@ test('stops once the app connects again, when told to while the connection was d
 
   // When
   claude.stop();
-  await Testing.waitFor(() => recording.ended !== undefined);
+  await Wait.until(() => recording.ended !== undefined);
 
   // Then
   assert.deepEqual(recording.ended, [null, 'SIGTERM']);
@@ -302,7 +303,7 @@ test("says that the app's container stopped, rather than how claude ended, when 
 
   // When
   await server.processes.shutdown(1000);
-  await Testing.waitFor(() => recording.ended !== undefined);
+  await Wait.until(() => recording.ended !== undefined);
 
   // Then
   assert.deepEqual(recording.errors, ["claude exited as the app's container on build-box stopped."]);
@@ -314,7 +315,7 @@ test('hands on each page claude opens in a browser, when started for them', asyn
 
   // When
   server.processes.openLink(claude.name, 'https://example.com/sign-in');
-  await Testing.waitFor(() => recording.links.length > 0);
+  await Wait.until(() => recording.links.length > 0);
 
   // Then
   assert.deepEqual(recording.links, ['https://example.com/sign-in']);
@@ -325,7 +326,7 @@ test('goes back to claude on the host for the browser, and hands on what it answ
   const { server, claude, recording } = await startedHostClaude(t, { links: true });
   const back = await waitingPage(t, 'You can close this window.');
   server.processes.openLink(claude.name, `https://example.com/sign-in?redirect_uri=${encodeURIComponent(back)}`);
-  await Testing.waitFor(() => recording.links.length > 0);
+  await Wait.until(() => recording.links.length > 0);
 
   // When
   const answer = await claude.visit(`${back}?code=one-time`);
@@ -345,7 +346,7 @@ test("ends without starting claude when its input ends before the app has reache
 
   // When
   claude.end();
-  await Testing.waitFor(() => recording.ended !== undefined);
+  await Wait.until(() => recording.ended !== undefined);
 
   // Then
   assert.deepEqual(recording.ended, [null, null]);
@@ -362,7 +363,7 @@ async function leftClaude(t: TestContext) {
   const claude = new HostClaudeCli(earlier, NAMES.newName('tab1'), ['-p'], server.folder);
   const recording = new ClaudeRecording(claude);
   claude.write('before\n');
-  await Testing.waitFor(() => recording.echoed().length === 1);
+  await Wait.until(() => recording.echoed().length === 1);
   const left = claude.progress();
   assert.ok(left);
   claude.setOutlivesApp(true);
@@ -383,7 +384,7 @@ test('takes up a claude the app left running: all it printed comes again, then w
   const recording = new ClaudeRecording(claude);
   claude.write('after\n');
   connection.connect();
-  await Testing.waitFor(() => recording.echoed().length === 3);
+  await Wait.until(() => recording.echoed().length === 3);
 
   // Then
   // How it was started, and before, had come when the app quit.
@@ -401,7 +402,7 @@ test('sends a message through the event bus to a claude the app left running, be
   // When
   claude.sendMessage('after\n');
   connection.connect();
-  await Testing.waitFor(() => recording.echoed().length === 2);
+  await Wait.until(() => recording.echoed().length === 2);
 
   // Then
   assert.deepEqual(messages, ['after\n']);
@@ -415,7 +416,7 @@ test('sends what the host had not confirmed as the app quit, once', async (t) =>
   // When
   const recording = new ClaudeRecording(HostClaudeCli.takeUp(connection, { ...left, inputs: 2, unconfirmed }));
   connection.connect();
-  await Testing.waitFor(() => recording.echoed().length === 2);
+  await Wait.until(() => recording.echoed().length === 2);
 
   // Then
   assert.deepEqual(recording.echoed(), [{ echo: 'before' }, { echo: 'unsent' }]);
@@ -429,7 +430,7 @@ test('says how a claude the app left running ended while the app was closed', as
   // When
   const recording = new ClaudeRecording(HostClaudeCli.takeUp(connection, left));
   connection.connect();
-  await Testing.waitFor(() => recording.ended !== undefined);
+  await Wait.until(() => recording.ended !== undefined);
 
   // Then
   assert.deepEqual(recording.ended, [null, 'SIGTERM']);
@@ -442,7 +443,7 @@ test('a claude the app left running that the host no longer has fails, rather th
   // When
   const recording = new ClaudeRecording(HostClaudeCli.takeUp(connection, { ...left, process: NAMES.newName('tab1') }));
   connection.connect();
-  await Testing.waitFor(() => recording.ended !== undefined);
+  await Wait.until(() => recording.ended !== undefined);
 
   // Then
   assert.match(recording.errors.join(), /^claude is no longer on build-box/);

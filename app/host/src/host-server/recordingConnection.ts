@@ -4,8 +4,8 @@
 // request and resolves with its answer (request), or a line of its own (raw).
 import { once } from 'node:events';
 import net from 'node:net';
-import { EventRecorder } from '../eventRecorder.ts';
-import { IdSource } from '../idSource.ts';
+import { EventRecorder } from '../test-helpers/eventRecorder.ts';
+import { IdSource } from '../test-helpers/idSource.ts';
 import type { Requests } from '../protocol/interfaces/Requests.ts';
 import type { Method } from '../protocol/protocol.ts';
 import type { Response } from '../protocol/interfaces/Response.ts';

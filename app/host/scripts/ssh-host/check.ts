@@ -13,7 +13,7 @@ import { randomBytes } from 'node:crypto';
 import type { Requests } from '../../src/protocol/interfaces/Requests.ts';
 import { PairingCode } from '../../src/pairing-codes/pairing-code/pairingCode.ts';
 import { Protocol } from '../../src/protocol/protocol.ts';
-import { Testing } from '../../src/testing.ts';
+import { Wait } from '../../src/test-helpers/wait.ts';
 import { CheckArchive } from '../checkArchive.ts';
 import { CheckSshHost } from './check-ssh-host/checkSshHost.ts';
 import { CheckResources } from '../checkResources.ts';
@@ -156,9 +156,9 @@ async function main(name: string, distribution: string) {
 
   await CheckStep.run('updates itself in place when the app asks, with nothing to run there, and restarts as the newer version', async () => {
     host.offerUpdate(CheckArchive.pack(CheckArchive.NEWER));
-    await Testing.waitFor(() => host.ask([HELLO], 0).length > 0, 30000);
+    await Wait.until(() => host.ask([HELLO], 0).length > 0, 30000);
     assert.deepEqual(host.ask([HELLO, UPDATE], 10), [helloFrom(), { id: 2, result: { version: CheckArchive.NEWER } }]);
-    await Testing.waitFor(() => host.ask([HELLO], 0).length > 0, 30000);
+    await Wait.until(() => host.ask([HELLO], 0).length > 0, 30000);
     assert.deepEqual(host.ask([HELLO], 0), [helloFrom(CheckArchive.NEWER)]);
     assert.equal(client.logIn(name, hostKey, '/tmp/app_a').status, 0);
     // Its own files, and the project's copies, with their record.

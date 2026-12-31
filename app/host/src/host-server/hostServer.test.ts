@@ -20,7 +20,9 @@ import { PairingCode } from '../pairing-codes/pairing-code/pairingCode.ts';
 import { Protocol } from '../protocol/protocol.ts';
 import { Refusal } from '../protocol/refusal.ts';
 import { TestHostKey } from '../ssh-server/testHostKey.ts';
-import { Testing } from '../testing.ts';
+import { TestSocket } from '../test-helpers/testSocket.ts';
+import { TempFolder } from '../test-helpers/tempFolder.ts';
+import { Wait } from '../test-helpers/wait.ts';
 import { HostHealth } from './hostHealth.ts';
 import { HostServer } from './hostServer.ts';
 import type { HostServerOptions } from './interfaces/HostServerOptions.ts';
@@ -31,14 +33,14 @@ const HAS_GIT = !spawnSync('git', ['--version']).error;
 // A host server for the test t, which runs the mock claude, and the mock of its installer, with
 // what options has. It's stopped, and its processes with it, when the test ends.
 function hostServer(t: TestContext, options: Partial<HostServerOptions> = {}) {
-  const server = new HostServer({ dataDir: Testing.tempFolder(), claude: new MockClaudeCli(), claudeInstaller: new MockClaudeInstaller(), ...options });
+  const server = new HostServer({ dataDir: TempFolder.make(), claude: new MockClaudeCli(), claudeInstaller: new MockClaudeInstaller(), ...options });
   t.after(() => server.stop(2000));
   return server;
 }
 
 // The same, listening at a socket of its own, which this resolves with.
 async function startServer(t: TestContext, options?: Partial<HostServerOptions>) {
-  const at = Testing.socketPath();
+  const at = TestSocket.newPath();
   await hostServer(t, options).listen(at);
   return at;
 }
@@ -54,7 +56,7 @@ async function connectTo(t: TestContext, at: string) {
 // A connection to server, listening at a socket of its own, which has said hello with the
 // server's protocol, as the app does first.
 async function greetedBy(t: TestContext, server: HostServer) {
-  const at = Testing.socketPath();
+  const at = TestSocket.newPath();
   await server.listen(at);
   const app = await connectTo(t, at);
   await app.request('hello', { protocol: Protocol.VERSION });
@@ -87,7 +89,7 @@ function rejected(response: Response, why: RegExp) {
 
 // A git repository with a file in it, for a session to work in, by its path as git says it.
 function repository() {
-  const repo = fs.realpathSync.native(Testing.tempFolder());
+  const repo = fs.realpathSync.native(TempFolder.make());
   execFileSync('git', ['init', '--quiet'], { cwd: repo });
   fs.writeFileSync(path.join(repo, 'notes.txt'), 'notes\n');
   return repo;
@@ -132,9 +134,9 @@ async function sendWhatItRejects(app: RecordingConnection) {
 async function dropAndComeBack(t: TestContext, at: string) {
   const first = await connectTo(t, at);
   await first.request('hello', { protocol: Protocol.VERSION });
-  await first.request('start', { process: 'chat', args: ['-p'], cwd: Testing.tempFolder() });
+  await first.request('start', { process: 'chat', args: ['-p'], cwd: TempFolder.make() });
   await first.request('write', { process: 'chat', input: 1, data: 'one\n' });
-  await first.until((events) => Testing.printed(events).length === 2);
+  await first.untilPrinted(2);
   const seen = first.events.length;
   // Dropped, as when the network goes down.
   first.socket.destroy();
@@ -145,7 +147,7 @@ async function dropAndComeBack(t: TestContext, at: string) {
   // Sent again, as the app sends what it isn't sure arrived, and written once.
   await second.request('write', { process: 'chat', input: 2, data: 'two\n' });
   await second.request('end', { process: 'chat', input: 3 });
-  await Testing.waitFor(async () => processesOf(await second.request('list', {}))?.[0]?.running === false);
+  await Wait.until(async () => processesOf(await second.request('list', {}))?.[0]?.running === false);
   return { first, second, seen };
 }
 
@@ -154,7 +156,7 @@ async function dropAndComeBack(t: TestContext, at: string) {
 async function dropAndCatchUp(t: TestContext, at: string) {
   const { first, second, seen } = await dropAndComeBack(t, at);
   const attached = await second.request('attach', { process: 'chat', after: seen });
-  await second.until(Testing.ended);
+  await second.untilEnded();
   return { first, second, seen, attached };
 }
 
@@ -162,13 +164,13 @@ async function dropAndCatchUp(t: TestContext, at: string) {
 // had the events this gives the number of by then, and then writes to the process and
 // kills it. Resolves once the process has ended.
 async function detachAndGoOn(app: RecordingConnection) {
-  await app.request('start', { process: 'quiet', args: [], cwd: Testing.tempFolder() });
-  await app.until((events) => Testing.printed(events).length === 1);
+  await app.request('start', { process: 'quiet', args: [], cwd: TempFolder.make() });
+  await app.untilPrinted(1);
   await app.request('detach', { process: 'quiet' });
   const before = app.events.length;
   await app.request('write', { process: 'quiet', input: 1, data: 'unheard\n' });
   await app.request('kill', { process: 'quiet', signal: 'SIGKILL' });
-  await Testing.waitFor(async () => processesOf(await app.request('list', {}))?.[0]?.running === false);
+  await Wait.until(async () => processesOf(await app.request('list', {}))?.[0]?.running === false);
   return before;
 }
 
@@ -187,7 +189,7 @@ async function signingIn(t: TestContext) {
   });
   // A server that listens at a port has an address of this kind.
   const page = `http://localhost:${(waiting.address() as AddressInfo).port}/callback`;
-  await app.request('start', { process: 'signing-in', args: [], cwd: Testing.tempFolder(), links: true });
+  await app.request('start', { process: 'signing-in', args: [], cwd: TempFolder.make(), links: true });
   await app.request('openLink', { process: 'signing-in', url: `https://example.com/sign-in?redirect_uri=${encodeURIComponent(page)}` });
   return { app, page, answer: answered.resolve };
 }
@@ -321,12 +323,12 @@ test('starts claude with the plugin the app gives', async (t) => {
   const app = await greeted(t);
 
   // When
-  await app.request('start', { process: 'chat', args: [], cwd: Testing.tempFolder(), plugin: { 'skills/hello/SKILL.md': 'Say hi.' } });
-  await app.until((events) => Testing.printed(events).length === 1);
+  await app.request('start', { process: 'chat', args: [], cwd: TempFolder.make(), plugin: { 'skills/hello/SKILL.md': 'Say hi.' } });
+  await app.untilPrinted(1);
 
   // Then
   // The mock claude prints how it was started, with its arguments, as its first line.
-  const [started] = Testing.printed(app.events) as [{ args: string[] }];
+  const [started] = app.printed() as [{ args: string[] }];
   assert.equal(started.args[0], '--plugin-dir');
 });
 
@@ -457,7 +459,7 @@ test('answers a start with where the new process has got to', async (t) => {
   const app = await greeted(t);
 
   // When
-  const response = await app.request('start', { process: 'chat', args: ['-p'], cwd: Testing.tempFolder() });
+  const response = await app.request('start', { process: 'chat', args: ['-p'], cwd: TempFolder.make() });
 
   // Then
   assert.deepEqual(response, { id: response.id, result: { seq: 0, input: 0, running: true } });
@@ -469,11 +471,11 @@ test('installs Claude Code when the app asks, and sends the app what the install
 
   // When
   await app.request('install', { process: 'installing' });
-  await app.until(Testing.ended);
+  await app.untilEnded();
 
   // Then
   const expected = { process: 'installing', seq: app.events.length, type: 'exit', code: 0, signal: null };
-  assert.deepEqual(Testing.exitOf(app.events), expected);
+  assert.deepEqual(app.exitEvent(), expected);
 });
 
 test('starts a process in the home folder when the app names no folder', async (t) => {
@@ -482,11 +484,11 @@ test('starts a process in the home folder when the app names no folder', async (
 
   // When
   await app.request('start', { process: 'homely', args: [] });
-  await app.until((events) => Testing.printed(events).length === 1);
+  await app.untilPrinted(1);
 
   // Then
   // The mock claude prints how it was started, with its folder, as its first line.
-  const [started] = Testing.printed(app.events) as [{ cwd: string }];
+  const [started] = app.printed() as [{ cwd: string }];
   assert.equal(fs.realpathSync(started.cwd), fs.realpathSync(os.homedir()));
 });
 
@@ -507,12 +509,12 @@ test('publishes a message to Claude on the event bus, and nothing else that the 
   const published: string[] = [];
   server.eventBus.subscribe(MessageReceivedEvent, ({ data }) => void published.push(data));
   const app = await greetedBy(t, server);
-  await app.request('start', { process: 'chat', args: [], cwd: Testing.tempFolder() });
+  await app.request('start', { process: 'chat', args: [], cwd: TempFolder.make() });
 
   // When
   await app.request('write', { process: 'chat', input: 1, data: 'hello\n', message: true });
   await app.request('write', { process: 'chat', input: 2, data: 'exit 0\n' });
-  await app.until(Testing.ended);
+  await app.untilEnded();
 
   // Then
   assert.deepEqual(published, ['hello\n']);
@@ -521,16 +523,16 @@ test('publishes a message to Claude on the event bus, and nothing else that the 
 test('writes a message to Claude before what the app sends after it', async (t) => {
   // Given
   const app = await greeted(t);
-  await app.request('start', { process: 'chat', args: [], cwd: Testing.tempFolder() });
+  await app.request('start', { process: 'chat', args: [], cwd: TempFolder.make() });
 
   // When
   // Together, as the app doesn't wait for one's answer before it sends the next.
   void app.request('write', { process: 'chat', input: 1, data: 'hello\n', message: true });
   void app.request('write', { process: 'chat', input: 2, data: 'stop\n' });
   void app.request('end', { process: 'chat', input: 3 });
-  await app.until(Testing.ended);
+  await app.untilEnded();
   // After the line that says how it was started.
-  const [, ...rest] = Testing.printed(app.events);
+  const [, ...rest] = app.printed();
 
   // Then
   assert.deepEqual(rest, [{ echo: 'hello' }, { echo: 'stop' }, { bye: true }]);
@@ -589,7 +591,7 @@ test('keeps a process running through a dropped connection', async (t) => {
   // When
   const { first, second } = await dropAndCatchUp(t, at);
   // After the line that says how it was started.
-  const [, ...rest] = Testing.printed([...first.events, ...second.events]);
+  const [, ...rest] = [...first.printed(), ...second.printed()];
 
   // Then
   assert.deepEqual(rest, [{ echo: 'one' }, { echo: 'two' }, { bye: true }]);
@@ -685,7 +687,7 @@ test("says what's at the folder a new project is to work in", async (t) => {
   const app = await greeted(t);
 
   // When
-  const response = await app.request('checkFolder', { folder: path.join(Testing.tempFolder(), 'gone') });
+  const response = await app.request('checkFolder', { folder: path.join(TempFolder.make(), 'gone') });
 
   // Then
   assert.deepEqual(response, { id: response.id, result: { found: 'nothing' } });
@@ -705,7 +707,7 @@ test('rejects a new project’s folder that isn’t an absolute path', async (t)
 test('answers readTextFile with what the file Claude names holds, from the folder it works in', async (t) => {
   // Given
   const app = await greeted(t);
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   fs.writeFileSync(path.join(folder, 'notes.txt'), 'Every bed tended.\n');
 
   // When
@@ -744,7 +746,7 @@ test('makes no worktree for a fork of a session whose folder isn’t in a git re
   const app = await greeted(t);
 
   // When
-  const response = await app.request('makeWorktree', { folder: Testing.tempFolder() });
+  const response = await app.request('makeWorktree', { folder: TempFolder.make() });
 
   // Then
   assert.deepEqual(response, { id: response.id, result: {} });
@@ -755,7 +757,7 @@ test('says why it couldn’t make a worktree', async (t) => {
   const app = await greeted(t);
 
   // When
-  const response = await app.request('makeWorktree', { folder: path.join(Testing.tempFolder(), 'gone') });
+  const response = await app.request('makeWorktree', { folder: path.join(TempFolder.make(), 'gone') });
 
   // Then
   assert.ok(rejected(response, /The session's folder isn't there any more/), JSON.stringify(response));
@@ -789,7 +791,7 @@ test('rejects a session’s folder that isn’t an absolute path', async (t) => 
 test('makes a project’s .floqix folder, and lists what it has copies of', async (t) => {
   // Given
   const app = await greeted(t);
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
 
   // When
   const response = await app.request('floqixFolder', { folder });
@@ -802,7 +804,7 @@ test('makes a project’s .floqix folder, and lists what it has copies of', asyn
 test('writes copies of a skill, a plugin and an MCP server in a project’s .floqix folder', async (t) => {
   // Given
   const app = await greeted(t);
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   const files = [{ path: 'SKILL.md', data: Buffer.from('# Deploy').toString('base64'), executable: false }];
   const copies = { skills: [{ name: 'deploy', files }], plugins: [{ name: 'review@acme', files }], mcpServers: [{ name: 'notes', config: { command: 'notes', args: ['--stdio'] } }] };
 
@@ -817,7 +819,7 @@ test('writes copies of a skill, a plugin and an MCP server in a project’s .flo
 test('says how each copy in a project’s .floqix folder is now', async (t) => {
   // Given
   const app = await greeted(t);
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   const config = { command: 'notes' };
   await app.request('copyToFloqixFolder', { folder, skills: [], plugins: [], mcpServers: [{ name: 'notes', config }] });
   fs.writeFileSync(path.join(folder, '.floqix', '.mcp.json'), JSON.stringify({ mcpServers: { notes: { command: 'mine' } } }));
@@ -835,7 +837,7 @@ test('says why it couldn’t make a project’s .floqix folder', async (t) => {
   const app = await greeted(t);
 
   // When
-  const response = await app.request('floqixFolder', { folder: path.join(Testing.tempFolder(), 'gone') });
+  const response = await app.request('floqixFolder', { folder: path.join(TempFolder.make(), 'gone') });
 
   // Then
   assert.ok(rejected(response, /There's no folder at/), JSON.stringify(response));
@@ -902,7 +904,7 @@ test('stops the health checks for an app that has gone', async (t) => {
 
   // When
   app.socket.destroy();
-  await Testing.waitFor(() => leave.mock.callCount() > 0);
+  await Wait.until(() => leave.mock.callCount() > 0);
 
   // Then
   assert.equal(leave.mock.callCount(), 1);
@@ -1063,7 +1065,7 @@ const NONCE = '00112233445566778899aabbccddeeff';
 // A connection to a server of the test t's own that keeps CODE for APP_KEY, as host-server
 // authorize leaves it, which has said hello, as the app does first.
 function greetedWithCode(t: TestContext) {
-  const data = Testing.tempFolder();
+  const data = TempFolder.make();
   TestHostKey.writeTo(data);
   const pairingCodes = new PairingCodes(data);
   pairingCodes.offer(APP_KEY, CODE);
@@ -1107,7 +1109,7 @@ test('rejects pair on a server that keeps no pairing codes', async (t) => {
 test('answers previewPage with the page in the file, as it holds it now', async (t) => {
   // Given
   const app = await greeted(t);
-  const file = path.join(Testing.tempFolder(), 'pricing.html');
+  const file = path.join(TempFolder.make(), 'pricing.html');
   fs.writeFileSync(file, '<h1>Pricing</h1>');
 
   // When

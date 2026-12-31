@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { AppContainer } from './appContainer.ts';
 import type { Container } from './interfaces/Container.ts';
 import { SetupProblem } from '../setupProblem.ts';
-import { Testing } from '../../testing.ts';
+import { ThrownError } from '../../test-helpers/thrownError.ts';
 
 const ID = 'a'.repeat(64);
 
@@ -42,7 +42,7 @@ test('refuses a name for the container that Docker wouldn’t take', () => {
   const texts = ['/etc:/x', 'a:b', '-floqix', 'x', 'two words', '../up'];
 
   // When
-  const refused = texts.filter((text) => Testing.failsWith(() => AppContainer.nameOf(text), SetupProblem));
+  const refused = texts.filter((text) => ThrownError.of(() => AppContainer.nameOf(text)) instanceof SetupProblem);
 
   // Then
   assert.deepEqual(refused, texts);

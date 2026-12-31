@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { Testing } from '../../testing.ts';
+import { TempFolder } from '../../test-helpers/tempFolder.ts';
 import { RealHostServerUpdater } from './realHostServerUpdater.ts';
 
 // An update runs curl, gzip, tar and sh, which every host has. The toolbox has no curl, so there
@@ -30,8 +30,8 @@ const CORRUPTED = "Couldn't download the latest version of the host server: the 
 // one for each kind of host, are mocks. Each installer leaves a file named for its kind beside
 // the archive, holding the version it installed, and then does what fails says, in sh.
 function archiveOf(version: string, { main = ANSWERS, fails = '' } = {}) {
-  const files = Testing.tempFolder();
-  const folder = Testing.tempFolder();
+  const files = TempFolder.make();
+  const folder = TempFolder.make();
   fs.mkdirSync(path.join(files, 'src'));
   fs.writeFileSync(path.join(files, 'version'), version);
   fs.writeFileSync(path.join(files, 'src', 'main.ts'), main);
@@ -53,7 +53,7 @@ function installedFrom(archive: string) {
 
 // The URL of a page that a proxy answers with in place of an archive.
 function proxyPage() {
-  const page = path.join(Testing.tempFolder(), 'host-server.tar.gz');
+  const page = path.join(TempFolder.make(), 'host-server.tar.gz');
   fs.writeFileSync(page, '<!doctype html><title>Sign in to the network</title>');
   return pathToFileURL(page).href;
 }
@@ -62,8 +62,8 @@ function proxyPage() {
 // it before it failed, and here that takes the permission to delete anything from the folder it
 // extracts into, as garbage in a corrupted archive can.
 function corruptedArchive() {
-  const files = Testing.tempFolder();
-  const archive = path.join(Testing.tempFolder(), 'host-server.tar.gz');
+  const files = TempFolder.make();
+  const archive = path.join(TempFolder.make(), 'host-server.tar.gz');
   fs.writeFileSync(path.join(files, 'version'), '1.7.0');
   fs.chmodSync(files, 0o500);
   execFileSync('tar', ['-czf', archive, '-C', files, '--no-recursion', '.', 'version']);
@@ -83,7 +83,7 @@ function updaterTo(archive: string, kind = 'container', stop = () => {}) {
 // folder, be one of the test t's own, and gives it.
 function ownFolder(t: TestContext, variable: string) {
   const before = process.env[variable];
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   process.env[variable] = folder;
   t.after(() => {
     if (before === undefined) delete process.env[variable];

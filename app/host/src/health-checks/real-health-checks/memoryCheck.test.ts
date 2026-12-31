@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { Testing } from '../../testing.ts';
+import { TempFolder } from '../../test-helpers/tempFolder.ts';
 import { MemoryCheck } from './memoryCheck.ts';
 
 const MB = 2 ** 20;
@@ -12,7 +12,7 @@ const GB = 2 ** 30;
 // The folder of a container's control group, where Linux says that it may have max bytes of
 // memory, or max when it has no limit, and uses current, files of them for files it has read.
 function controlGroup(max: string, current: number, files: number) {
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   fs.writeFileSync(path.join(folder, 'memory.max'), `${max}\n`);
   fs.writeFileSync(path.join(folder, 'memory.current'), `${current}\n`);
   fs.writeFileSync(path.join(folder, 'memory.stat'), `anon ${current - files}\nfile ${files}\ninactive_file ${files}\nactive_file 0\n`);
@@ -100,7 +100,7 @@ test('counts what Linux keeps of files as left', async (t) => {
 test('checks only the machine’s memory where there’s no control group', async (t) => {
   // Given
   mockMachine(t, 9 * GB);
-  const check = new MemoryCheck(256 * MB, path.join(Testing.tempFolder(), 'missing'));
+  const check = new MemoryCheck(256 * MB, path.join(TempFolder.make(), 'missing'));
 
   // When
   const results = await check.run();

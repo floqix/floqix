@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { test, type TestContext } from 'node:test';
 import { BrowserLinks } from './browserLinks.ts';
 import { Refusal } from '../../protocol/refusal.ts';
-import { Testing } from '../../testing.ts';
+import { ThrownError } from '../../test-helpers/thrownError.ts';
 
 // A process that waits for an OAuth callback on localhost, as claude does while it's
 // signed in, and redirects the browser on to a page of its own, saying what the browser
@@ -60,7 +60,7 @@ test('goes nowhere that no link redirects the browser to', () => {
   ];
 
   // When
-  const rejected = elsewhere.filter((url) => Testing.failsWith(() => links.visit(url), Refusal));
+  const rejected = elsewhere.filter((url) => ThrownError.of(() => links.visit(url)) instanceof Refusal);
 
   // Then
   assert.deepEqual(rejected, elsewhere);
@@ -85,7 +85,7 @@ test('takes only pages on the web', () => {
   const others = ['file:///etc/passwd', 'javascript:alert(1)', 'example.com', ''];
 
   // When
-  const rejected = others.filter((link) => Testing.failsWith(() => links.add(link), Refusal));
+  const rejected = others.filter((link) => ThrownError.of(() => links.add(link)) instanceof Refusal);
 
   // Then
   assert.deepEqual(rejected, others);

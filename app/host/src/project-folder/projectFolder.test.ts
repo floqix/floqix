@@ -4,11 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { ProjectFolder } from './projectFolder.ts';
-import { Testing } from '../testing.ts';
+import { TempFolder } from '../test-helpers/tempFolder.ts';
 
 test('a folder that is there is found as a folder', async () => {
   // Given
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
 
   // When
   const found = await ProjectFolder.find(folder);
@@ -19,7 +19,7 @@ test('a folder that is there is found as a folder', async () => {
 
 test('a file is found as a file, not a folder', async () => {
   // Given
-  const file = path.join(Testing.tempFolder(), 'notes.txt');
+  const file = path.join(TempFolder.make(), 'notes.txt');
   fs.writeFileSync(file, 'notes\n');
 
   // When
@@ -31,7 +31,7 @@ test('a file is found as a file, not a folder', async () => {
 
 test("a folder that isn't there is found as nothing", async () => {
   // Given
-  const folder = path.join(Testing.tempFolder(), 'gone');
+  const folder = path.join(TempFolder.make(), 'gone');
 
   // When
   const found = await ProjectFolder.find(folder);

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { Testing } from '../../../../../../../../host/src/testing.ts';
+import { TempFolder } from '../../../../../../../../host/src/test-helpers/tempFolder.ts';
 import { TestHostClient } from '../../../../../../lib/host-clients/host-client/testHostClient.main.ts';
 import type { MockHost } from '../../../../../../lib/interfaces/MockHost.main.ts';
 import { MockAccount } from '../../../../../../lib/mockAccount.main.ts';
@@ -24,7 +24,7 @@ async function connectedTo(t: TestContext, open: ConstructorParameters<typeof Te
 
 test("a file on the local machine is read by its path from the session's folder", async (t) => {
   // Given
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   fs.writeFileSync(path.join(folder, 'notes.txt'), 'Slugs ate the lettuce.\n');
 

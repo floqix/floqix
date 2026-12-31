@@ -5,7 +5,7 @@ import path from 'node:path';
 import { text } from 'node:stream/consumers';
 import { test } from 'node:test';
 import { RealClaudeInstaller } from './realClaudeInstaller.ts';
-import { Testing } from '../testing.ts';
+import { TempFolder } from '../test-helpers/tempFolder.ts';
 
 // The mock of curl is a script, which Windows doesn't run as a program, as the installer's
 // own isn't.
@@ -14,7 +14,7 @@ const NEEDS_LINUX = { skip: process.platform === 'win32' };
 // Runs the installer where curl is a mock of it that does what lines say, in sh, and gives
 // how it ended and what it printed.
 async function installWith(...lines: string[]) {
-  const programs = Testing.tempFolder();
+  const programs = TempFolder.make();
   fs.writeFileSync(path.join(programs, 'curl'), ['#!/bin/sh', ...lines, ''].join('\n'), { mode: 0o700 });
   const installer = new RealClaudeInstaller().start(programs, { ...process.env, PATH: `${programs}:${process.env.PATH}` });
   const [stdout, stderr, [code]] = await Promise.all([text(installer.stdout), text(installer.stderr), once(installer, 'close')]);

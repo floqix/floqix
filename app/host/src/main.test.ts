@@ -3,11 +3,13 @@ import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { HostServerCommand } from './hostServerCommand.ts';
+import { HostServerCommand } from './test-helpers/hostServerCommand.ts';
 import type { Environment } from './protocol/interfaces/Environment.ts';
 import type { Requests } from './protocol/interfaces/Requests.ts';
 import { Protocol } from './protocol/protocol.ts';
-import { Testing } from './testing.ts';
+import { TestSocket } from './test-helpers/testSocket.ts';
+import { TempFolder } from './test-helpers/tempFolder.ts';
+import { Wait } from './test-helpers/wait.ts';
 
 // What the app asks the server here: hello, with the server's protocol, and then the list
 // of its processes.
@@ -36,7 +38,7 @@ function statesIn(answers: string) {
 
 // A socket and a folder for a server of the test's own (where), which no server is at yet.
 function place() {
-  return { socket: Testing.socketPath(), data: Testing.tempFolder() };
+  return { socket: TestSocket.newPath(), data: TempFolder.make() };
 }
 
 // Runs host-server, to serve at where, with whatever else its environment is to have
@@ -61,7 +63,7 @@ async function serving(t: TestContext, where: { socket: string; data: string }, 
 async function connect(where: { socket: string; data: string }, requests: object[] = REQUESTS, last = '"id":2') {
   const app = new HostServerCommand(['connect'], where);
   for (const request of requests) app.child.stdin.write(`${JSON.stringify(request)}\n`);
-  await Testing.waitFor(() => app.output().includes(last));
+  await Wait.until(() => app.output().includes(last));
   app.child.stdin.end();
   await app.ended();
   return app;
@@ -74,7 +76,7 @@ async function answersTo(where: { socket: string }, requests: object[], last: st
   let answers = '';
   app.setEncoding('utf8').on('data', (chunk: string) => (answers += chunk));
   for (const request of requests) app.write(`${JSON.stringify(request)}\n`);
-  await Testing.waitFor(() => answers.includes(last)).finally(() => app.destroy());
+  await Wait.until(() => answers.includes(last)).finally(() => app.destroy());
   return answers;
 }
 
@@ -205,7 +207,7 @@ test('host-server stdio answers the app over its own input and output', async (t
 
   // When
   server.child.stdin.write(`${JSON.stringify({ id: 1, method: 'hello', params: { protocol: Protocol.VERSION, kind: 'local-machine' } })}\n`);
-  await Testing.waitFor(() => server.output().includes('\n'));
+  await Wait.until(() => server.output().includes('\n'));
 
   // Then
   assert.deepEqual(JSON.parse(server.output()), { id: 1, result: { protocol: Protocol.VERSION, version: '' } });
@@ -244,7 +246,7 @@ test('host-server stdio ends its claude, and then itself, once the app has gone'
   const claude = { program: process.execPath, env: process.env };
   const start = { process: 'chat', args: ['-e', 'setInterval(() => {}, 1000); console.log("started")'], claude };
   server.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n${JSON.stringify({ id: 2, method: 'start', params: start })}\n`);
-  await Testing.waitFor(() => server.output().includes('started'));
+  await Wait.until(() => server.output().includes('started'));
   const pid = Number(/"pid":(\d+)/.exec(server.output())?.[1]);
 
   // When
@@ -259,7 +261,7 @@ test('host-server stdio ends its claude, and then itself, once the app has gone'
 test('host-server gives a claude whose links the app opens the browser it was told of', { skip: process.platform === 'win32' }, async (t) => {
   // Given
   const where = place();
-  const programs = Testing.tempFolder();
+  const programs = TempFolder.make();
   fs.writeFileSync(path.join(programs, 'claude'), '#!/bin/sh\necho "its browser is $BROWSER"\n', { mode: 0o700 });
   await serving(t, where, { HOST_SERVER_BROWSER: '/the/browser', PATH: `${programs}:${process.env.PATH}` });
   const app = new HostServerCommand(['connect'], where);
@@ -268,7 +270,7 @@ test('host-server gives a claude whose links the app opens the browser it was to
   // When
   app.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n`);
   app.child.stdin.write(`${JSON.stringify({ id: 2, method: 'start', params: { process: 'signing-in', args: [], links: true } })}\n`);
-  await Testing.waitFor(() => app.output().includes('its browser is'));
+  await Wait.until(() => app.output().includes('its browser is'));
 
   // Then
   assert.match(app.output(), /its browser is \/the\/browser\\n/);
@@ -277,12 +279,12 @@ test('host-server gives a claude whose links the app opens the browser it was to
 // The mock claude is a script, which Windows doesn't run as a program.
 test('host-server updates Claude Code as it starts, when it’s told to', { skip: process.platform === 'win32' }, async (t) => {
   // Given
-  const programs = Testing.tempFolder();
+  const programs = TempFolder.make();
   fs.writeFileSync(path.join(programs, 'claude'), '#!/bin/sh\necho "ran claude $*"\n', { mode: 0o700 });
 
   // When
   const server = await serving(t, place(), { HOST_SERVER_UPDATE_CLAUDE: '1', PATH: `${programs}:${process.env.PATH}` });
-  await Testing.waitFor(() => server.errors().includes('claude update:'));
+  await Wait.until(() => server.errors().includes('claude update:'));
 
   // Then
   assert.match(server.errors(), /claude update: ran claude update$/m);
@@ -291,13 +293,13 @@ test('host-server updates Claude Code as it starts, when it’s told to', { skip
 test('host-server checks its host for the app, which passes but for a Claude Code that isn’t there', async (t) => {
   // Given
   const where = place();
-  await serving(t, where, { PATH: Testing.tempFolder() });
+  await serving(t, where, { PATH: TempFolder.make() });
   const app = new HostServerCommand(['connect'], where);
   t.after(() => app.child.kill());
 
   // When
   app.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n${JSON.stringify({ id: 2, method: 'health', params: { now: true } })}\n`);
-  await Testing.waitFor(() => app.output().includes('"id":2'));
+  await Wait.until(() => app.output().includes('"id":2'));
 
   // Then
   assert.match(app.output(), /"failed":\["claude"\].*"problem":"not-installed"/);
@@ -311,7 +313,7 @@ test('host-server stdio checks the local machine, and the claude that the app gi
 
   // When
   server.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n${JSON.stringify({ id: 2, method: 'health', params: { now: true, claude } })}\n`);
-  await Testing.waitFor(() => server.output().includes('"id":2'));
+  await Wait.until(() => server.output().includes('"id":2'));
 
   // Then
   assert.match(server.output(), /"failed":\["claude"\]/);
@@ -321,7 +323,7 @@ test('host-server stdio checks the local machine, and the claude that the app gi
 test('host-server still has the events that its event bus received before it restarted', { skip: process.platform === 'win32' }, async (t) => {
   // Given
   const where = place();
-  const programs = Testing.tempFolder();
+  const programs = TempFolder.make();
   fs.writeFileSync(path.join(programs, 'claude'), `#!/bin/sh\necho '${RUNNING}'\n`, { mode: 0o700 });
   const before = await serving(t, where, { PATH: `${programs}:${process.env.PATH}` });
   await answersTo(where, [REQUESTS[0], { id: 2, method: 'start', params: { process: 'chat', args: [] } }], '"type":"exit"');
@@ -343,7 +345,7 @@ test('host-server stdio still has the events that its event bus received before 
   t.after(() => before.child.kill());
   const start = { process: 'chat', args: ['-e', `console.log(${JSON.stringify(RUNNING)})`], claude: { program: process.execPath, env: process.env } };
   before.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n${JSON.stringify({ id: 2, method: 'start', params: start })}\n`);
-  await Testing.waitFor(() => before.output().includes('"type":"exit"'), START_MS);
+  await Wait.until(() => before.output().includes('"type":"exit"'), START_MS);
   before.child.stdin.end();
   await before.ended();
 
@@ -351,7 +353,7 @@ test('host-server stdio still has the events that its event bus received before 
   const again = new HostServerCommand(['stdio'], where, { HOST_SERVER_KIND: 'local-machine' });
   t.after(() => again.child.stdin.end());
   again.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n${JSON.stringify(BUS_EVENTS)}\n`);
-  await Testing.waitFor(() => again.output().includes('"id":3'), START_MS);
+  await Wait.until(() => again.output().includes('"id":3'), START_MS);
 
   // Then
   assert.deepEqual(statesIn(again.output()), ['exited', 'running']);
@@ -360,7 +362,7 @@ test('host-server stdio still has the events that its event bus received before 
 test('host-server says nothing of an update where there’s no Claude Code yet', async (t) => {
   // Given
   const where = place();
-  const empty = Testing.tempFolder();
+  const empty = TempFolder.make();
 
   // When
   const server = await serving(t, where, { HOST_SERVER_UPDATE_CLAUDE: '1', PATH: empty });

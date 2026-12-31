@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import type { ProcessEvent } from '../../../../../../host/src/protocol/interfaces/ProcessEvent.ts';
-import { Testing } from '../../../../../../host/src/testing.ts';
+import { Wait } from '../../../../../../host/src/test-helpers/wait.ts';
 import type { Host } from '../../../bridge.ts';
 import { HostConnection } from './hostConnection.main.ts';
 import { HostProcessNames } from '../hostProcessNames.main.ts';
@@ -61,7 +61,7 @@ test('connects to the host, and says so, without showing the attempt, which the 
 
   // When
   connection.connect();
-  await Testing.waitFor(() => told.length > 0);
+  await Wait.until(() => told.length > 0);
 
   // Then
   assert.deepEqual(told, ['connected']);
@@ -73,7 +73,7 @@ test('an attempt you ask for shows as connecting until it ends', async (t) => {
 
   // When
   connection.connect(true);
-  await Testing.waitFor(() => told.includes('connected'));
+  await Wait.until(() => told.includes('connected'));
 
   // Then
   assert.deepEqual(told, ['connecting', 'connected']);
@@ -88,7 +88,7 @@ test("an attempt you ask for that fails shows as connecting, then offline, as th
 
   // When
   connection.connect(true);
-  await Testing.waitFor(() => told.length === 2);
+  await Wait.until(() => told.length === 2);
 
   // Then
   assert.deepEqual(told, ['connecting', 'offline']);
@@ -98,11 +98,11 @@ test('connects again by itself once the connection drops, as when the network go
   // Given
   const { server, connection, told } = await hostConnection(t);
   connection.connect();
-  await Testing.waitFor(() => told.includes('connected'));
+  await Wait.until(() => told.includes('connected'));
 
   // When
   await server.dropConnections();
-  await Testing.waitFor(() => told.length === 3);
+  await Wait.until(() => told.length === 3);
 
   // Then
   assert.deepEqual(told, ['connected', 'offline', 'connected']);
@@ -112,11 +112,11 @@ test('reconnect ends the connection, and the app connects again by itself', asyn
   // Given
   const { connection, told } = await hostConnection(t);
   connection.connect();
-  await Testing.waitFor(() => told.includes('connected'));
+  await Wait.until(() => told.includes('connected'));
 
   // When
   connection.reconnect();
-  await Testing.waitFor(() => told.length === 3);
+  await Wait.until(() => told.length === 3);
 
   // Then
   assert.deepEqual(told, ['connected', 'offline', 'connected']);
@@ -128,11 +128,11 @@ test('says since when it is offline, from when its connection drops until it has
   const saysSince: boolean[] = [];
   connection.onStatus(() => saysSince.push(connection.offlineSince() !== undefined));
   connection.connect();
-  await Testing.waitFor(() => told.includes('connected'));
+  await Wait.until(() => told.includes('connected'));
 
   // When
   await server.dropConnections();
-  await Testing.waitFor(() => told.length === 3);
+  await Wait.until(() => told.length === 3);
 
   // Then
   // Told connected, offline and connected.
@@ -148,7 +148,7 @@ test("a host the app hasn't reached yet doesn't say since when it's offline", as
 
   // When
   connection.connect(true);
-  await Testing.waitFor(() => told.length === 2);
+  await Wait.until(() => told.length === 2);
 
   // Then
   assert.equal(connection.offlineSince(), undefined);
@@ -163,7 +163,7 @@ test("says why it couldn't reach the host, once an attempt has failed", async (t
 
   // When
   connection.connect();
-  await Testing.waitFor(() => why.length === 2);
+  await Wait.until(() => why.length === 2);
 
   // Then
   assert.deepEqual(why, [undefined, 'Nothing answered at build-box.']);
@@ -201,7 +201,7 @@ test("as it connects, ends this copy of the app's processes there that nothing r
 
   // When
   connection.connect();
-  await Testing.waitFor(() => server.processes.list().some((each) => each.process === left && !each.running));
+  await Wait.until(() => server.processes.list().some((each) => each.process === left && !each.running));
 
   // Then
   const running = server.processes.list().map((each) => [each.process === left ? 'left' : 'others', each.running]);
@@ -215,7 +215,7 @@ test('hands on what the host server answers a request', async (t) => {
   // Given
   const { connection, told } = await hostConnection(t);
   connection.connect();
-  await Testing.waitFor(() => told.includes('connected'));
+  await Wait.until(() => told.includes('connected'));
 
   // When
   const answer = await connection.request('list', {});
@@ -277,11 +277,11 @@ test("moving to the host's new address keeps the app's processes there running",
   const { server, connection, told } = await hostConnection(t);
   connection.run(new StartingProcess(server.folder));
   connection.connect();
-  await Testing.waitFor(() => server.processes.list().some((each) => each.running));
+  await Wait.until(() => server.processes.list().some((each) => each.running));
 
   // When
   connection.moveTo(MOVED, async () => HostServerConnection.open(await server.connectCommand(), 'container'));
-  await Testing.waitFor(() => told.length === 3);
+  await Wait.until(() => told.length === 3);
 
   // Then
   const after = { host: connection.host, told, running: server.processes.list().map((each) => each.running) };
@@ -292,11 +292,11 @@ test("a host that moves says since when it's offline, until the app reaches it t
   // Given
   const { connection, told } = await hostConnection(t);
   connection.connect();
-  await Testing.waitFor(() => told.includes('connected'));
+  await Wait.until(() => told.includes('connected'));
 
   // When
   connection.moveTo(MOVED, () => Promise.reject(new Error('Nothing answered at build-box-2.')));
-  await Testing.waitFor(() => told.includes('offline'));
+  await Wait.until(() => told.includes('offline'));
 
   // Then
   assert.notEqual(connection.offlineSince(), undefined);
@@ -317,7 +317,7 @@ test('an attempt under way as the host moves comes to nothing', async (t) => {
 
   // When
   before.resolve(late);
-  await Testing.waitFor(() => late.isClosed());
+  await Wait.until(() => late.isClosed());
 
   // Then
   assert.equal(connection.status(), 'connected');
@@ -345,11 +345,11 @@ test("closing ends the app's processes on the host", async (t) => {
   const process = new StartingProcess(server.folder);
   connection.run(process);
   connection.connect();
-  await Testing.waitFor(() => server.processes.list().some((each) => each.running));
+  await Wait.until(() => server.processes.list().some((each) => each.running));
 
   // When
   await connection.close();
-  await Testing.waitFor(() => !server.processes.list().some((each) => each.running));
+  await Wait.until(() => !server.processes.list().some((each) => each.running));
 
   // Then
   const running = server.processes.list().filter((each) => each.running);
@@ -364,11 +364,11 @@ test("quitting ends the app's processes on the host, but for those that outlive 
   connection.run(idle);
   connection.run(atWork);
   connection.connect();
-  await Testing.waitFor(() => server.processes.list().filter((each) => each.running).length === 2);
+  await Wait.until(() => server.processes.list().filter((each) => each.running).length === 2);
 
   // When
   await connection.quit();
-  await Testing.waitFor(() => server.processes.list().some((each) => !each.running));
+  await Wait.until(() => server.processes.list().some((each) => !each.running));
 
   // Then
   const running = server.processes.list().filter((each) => each.running).map((each) => each.process);

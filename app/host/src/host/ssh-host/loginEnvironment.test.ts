@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { LoginEnvironment } from './loginEnvironment.ts';
-import { Testing } from '../../testing.ts';
+import { TempFolder } from '../../test-helpers/tempFolder.ts';
 
 // The tests mock the user's shell with a script, which only Linux and macOS run as a program.
 // The host server runs outside the container only on Linux.
@@ -12,7 +12,7 @@ const skip = process.platform === 'win32';
 // A mock of the user's shell, which does what startup says, as a shell's startup files do,
 // and then runs what it's given, as a shell run with -ilc does. Gives its path.
 function shellThat(startup: string) {
-  const shell = path.join(Testing.tempFolder(), 'shell');
+  const shell = path.join(TempFolder.make(), 'shell');
   fs.writeFileSync(shell, `#!/bin/sh\n${startup}\neval "$2"\n`, { mode: 0o700 });
   return shell;
 }
@@ -75,7 +75,7 @@ test("doesn't wait for what the shell's startup files leave running", { skip }, 
 
 test("has no environment from a shell that isn't there", async () => {
   // Given
-  const shell = path.join(Testing.tempFolder(), 'no-shell');
+  const shell = path.join(TempFolder.make(), 'no-shell');
 
   // When
   const environment = await LoginEnvironment.ofShell(shell);

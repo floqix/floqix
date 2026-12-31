@@ -8,7 +8,7 @@ import { MessageReceivedEvent } from '../bus-events/messageReceivedEvent.ts';
 import { ProcessEventLostEvent } from '../bus-events/processEventLostEvent.ts';
 import { SessionStateChangedEvent } from '../bus-events/sessionStateChangedEvent.ts';
 import { BusEventStore } from './busEventStore.ts';
-import { Testing } from '../testing.ts';
+import { TempFolder } from '../test-helpers/tempFolder.ts';
 
 // The time as each test starts. It passes only as the test has it pass.
 const NOW = Date.UTC(2026, 11, 26, 12);
@@ -20,7 +20,7 @@ function mockTime(t: TestContext) {
 // A folder that goes once the test ends, and with it, the stores there that the test has open. One
 // can be given the folder in another way (where).
 function dataFolder(t: TestContext) {
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   const stores: BusEventStore[] = [];
   t.after(() => {
     for (const store of stores) store.close();

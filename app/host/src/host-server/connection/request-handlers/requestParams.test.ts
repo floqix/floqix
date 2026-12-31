@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Refusal } from '../../../protocol/refusal.ts';
-import { Testing } from '../../../testing.ts';
+import { ThrownError } from '../../../test-helpers/thrownError.ts';
 import { RequestParams } from './requestParams.ts';
 
 test('refuses the path of a file outside its folder', () => {
@@ -11,7 +11,7 @@ test('refuses the path of a file outside its folder', () => {
   const files = ['SKILL.md', '.claude-plugin/plugin.json', '../escaped', 'a/../../escaped', '/absolute', 'a//b', './a', 'a\\b', ''];
 
   // When
-  const refused = files.filter((file) => Testing.failsWith(() => new RequestParams({ plugin: { [file]: '' } }).filesIfAny('plugin'), Refusal));
+  const refused = files.filter((file) => ThrownError.of(() => new RequestParams({ plugin: { [file]: '' } }).filesIfAny('plugin')) instanceof Refusal);
 
   // Then
   assert.deepEqual(refused, files.slice(2));
@@ -22,7 +22,7 @@ test('takes an object as one, and refuses anything else', () => {
   const values = [{ command: 'notes' }, ['notes'], 'notes', null, undefined];
 
   // When
-  const refused = values.filter((config) => Testing.failsWith(() => new RequestParams({ config }).object('config'), Refusal));
+  const refused = values.filter((config) => ThrownError.of(() => new RequestParams({ config }).object('config')) instanceof Refusal);
 
   // Then
   assert.deepEqual(refused, values.slice(1));

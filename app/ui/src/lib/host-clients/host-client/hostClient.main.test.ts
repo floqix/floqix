@@ -11,7 +11,7 @@ import { test, type TestContext } from 'node:test';
 import { ProcessEventLostEvent } from '../../../../../host/src/bus-events/processEventLostEvent.ts';
 import type { HostServerUpdater } from '../../../../../host/src/host-server-updater/hostServerUpdater.ts';
 import { MockHostServerUpdater } from '../../../../../host/src/host-server-updater/mockHostServerUpdater.ts';
-import { Testing } from '../../../../../host/src/testing.ts';
+import { Wait } from '../../../../../host/src/test-helpers/wait.ts';
 import { Worktrees } from '../../../../../host/src/worktrees/worktrees.ts';
 import type { Host } from '../../bridge.ts';
 import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
@@ -78,7 +78,7 @@ async function startAsked(t: TestContext, host: Host) {
   const client = clientOf(t, async () => server, host);
   await client.connected();
   client.startClaude('authstatus', ['auth', 'status']);
-  await Testing.waitFor(() => starts.length > 0);
+  await Wait.until(() => starts.length > 0);
   const { process: _process, ...asked } = starts[0];
   return asked;
 }
@@ -385,7 +385,7 @@ test('a connection that drops before the host server has updated says so', async
   updater.finish = new Promise(() => {});
   const { server, client } = await connectedContainer(t, updater);
   const updating = client.update();
-  await Testing.waitFor(() => updater.installs === 1);
+  await Wait.until(() => updater.installs === 1);
 
   // When
   await server.dropConnections();
