@@ -78,6 +78,25 @@ test('several apps can have one folder made at the same time', async () => {
   assert.deepEqual(made, made.map(() => empty));
 });
 
+test('copies written at the same time are all there, by whichever path the project is reached', async () => {
+  // Given
+  const project = Testing.tempFolder();
+  const alsoProject = path.join(Testing.tempFolder(), 'linked');
+  link(alsoProject, project);
+
+  // When
+  await Promise.all([
+    writeMcpServers(project, { name: 'notes', config: { command: 'notes' } }),
+    writeMcpServers(alsoProject, { name: 'wiki', config: { command: 'wiki' } }),
+    writeSkills(project, { name: 'deploy', files: [file('SKILL.md')] }),
+    writeSkills(alsoProject, { name: 'deploy', files: [file('SKILL.md')] }),
+  ]);
+
+  // Then
+  const contents = await new FloqixFolder(project).prepare();
+  assert.deepEqual(contents, { skills: ['deploy'], plugins: [], mcpServers: ['notes', 'wiki'] });
+});
+
 test('the copies in a folder are listed by name', async () => {
   // Given
   const project = Testing.tempFolder();

@@ -15,6 +15,9 @@
 //
 // An SSH host has the app's own server in ~/.floqix, which is a project's too when it works in
 // the home folder. So nothing here replaces or deletes anything in it but the copies.
+//
+// What's asked of one project's folder is done one thing at a time (see FolderLocks), as another
+// app that's connected to the host can ask at the same time.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { CustomizationCopies } from '../interfaces/CustomizationCopies.ts';
@@ -29,6 +32,7 @@ import type { CopyRecord } from './CopyRecord.ts';
 import { CopyRecords } from './copyRecords.ts';
 import { FolderCopies } from './folderCopies.ts';
 import { FolderFiles } from './folderFiles.ts';
+import { FolderLocks } from './folderLocks.ts';
 import { McpServerCopies } from './mcpServerCopies.ts';
 import { Replacement } from './replacement.ts';
 import { WriteProblem } from './writeProblem.ts';
@@ -84,16 +88,32 @@ It holds copies of your skills, plugins and MCP servers.
   }
 
   // Makes the folder, unless it's there already, and gives what it has copies of.
-  async prepare(): Promise<FloqixFolderContents> {
-    await this.make();
-    const [skills, plugins, mcpServers] = await Promise.all([this.skills.names(), this.plugins.names(), this.mcpServers.names()]);
-    return { skills, plugins, mcpServers };
+  prepare() {
+    return FolderLocks.withLock(this.project, () => this.makeAndList());
   }
 
   // Each copy in the folder whose ID is in ids, as it is now, none while there's no folder, as this
   // only reads; or that the project's own folder isn't there. The app asks for those that it shows,
   // as reading every plugin's files, in every project, can take seconds.
-  async copies(ids: string[]): Promise<FoundCopies> {
+  copies(ids: string[]) {
+    return FolderLocks.withLock(this.project, () => this.find(ids));
+  }
+
+  // Writes copies in the folder, which is made first, each in place of the one there by its
+  // name, and records that it has.
+  write(copies: CustomizationCopies) {
+    return FolderLocks.withLock(this.project, () => this.makeAndWrite(copies));
+  }
+
+  // What prepare does.
+  private async makeAndList(): Promise<FloqixFolderContents> {
+    await this.make();
+    const [skills, plugins, mcpServers] = await Promise.all([this.skills.names(), this.plugins.names(), this.mcpServers.names()]);
+    return { skills, plugins, mcpServers };
+  }
+
+  // What copies does.
+  private async find(ids: string[]): Promise<FoundCopies> {
     if (!(await this.hasProject())) return { unavailable: 'no-folder' };
     await this.checkNoLinks();
     const records = await this.records.read();
@@ -101,9 +121,8 @@ It holds copies of your skills, plugins and MCP servers.
     return { copies: found.flat().map((copy) => FloqixFolder.withRecord(copy, records.get(copy.id))) };
   }
 
-  // Writes copies in the folder, which is made first, each in place of the one there by its
-  // name, and records that it has.
-  async write(copies: CustomizationCopies) {
+  // What write does.
+  private async makeAndWrite(copies: CustomizationCopies) {
     await this.make();
     try {
       for (const skill of copies.skills) await this.skills.write(skill);
