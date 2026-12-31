@@ -4,7 +4,7 @@ import { ChangeNotifier } from '@/lib/changeNotifier';
 
 // The slash commands a chat's claude has, for the text box's menu (see SlashMenu): read
 // the first time the box takes the focus, not as the chat opens, as each read starts a
-// claude while the chat's own hasn't started (see SlashCommandLookup), and read again when
+// claude while the chat's own hasn't started (see ClaudeSlashCommands), and read again when
 // the session's folder, host or skills change, and replaced whenever the chat's claude says
 // they've changed. When claude can't say, as while the session's host is offline, they're
 // read again once the host is back, or the next time the box takes the focus. One

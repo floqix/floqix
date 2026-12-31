@@ -3,11 +3,11 @@ import { OneOffClaude } from '../../../../lib/oneOffClaude.main.ts';
 import { ClaudeStarter } from './claude-starter/claudeStarter.main.ts';
 import { SlashCommandReplies } from './slashCommandReplies.main.ts';
 
-// Runs in the main process (see the top of main.ts): finds out which slash commands a
-// chat's claude would have, for the text box's menu, before the chat's own claude has
-// started, from a claude started only to say (see OneOffClaude), which names every command
-// it has as it initializes.
-export class SlashCommandLookup {
+// Runs in the main process (see the top of main.ts): the slash commands that a chat's claude
+// would have, for the text box's menu, before the chat's own claude has started, as a claude
+// says that's started only to say (see OneOffClaude), which names every command it has as it
+// initializes.
+export class ClaudeSlashCommands {
   // The slash commands a claude would have, started for purpose (such as commands3, for
   // the chat of the tab with the ID 3), working in the folder cwd, on host when the session is
   // on one, with the skills installed in its session linked into skillsFolder; undefined when

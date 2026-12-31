@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: what Claude would have in a session on a task (see TaskCustomizations), read
-// from what a claude started in the task's project's folder says (see CustomizationsLookup).
+// from what a claude started in the task's project's folder says (see ClaudeCustomizations).
 // Nothing promises the shape of what it says, so each field is checked before use.
 import type { ProjectMcpServer, ProjectPlugin, SlashCommand, TaskCustomizations } from '../../../../../lib/bridge.ts';
 import type { ClaudeMcpServer } from '../../../../../lib/claude-client/interfaces/ClaudeMcpServer.main.ts';

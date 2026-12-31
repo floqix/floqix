@@ -23,12 +23,12 @@ import type { ClaudeOptions } from '../interfaces/ClaudeOptions.main.ts';
 import type { HostClaudeRecord } from '../interfaces/HostClaudeRecord.main.ts';
 import type { SentMessage } from '../interfaces/SentMessage.main.ts';
 import { ClaudeStarter } from './claude-starter/claudeStarter.main.ts';
-import { CustomizationsLookup } from './customizations-lookup/customizationsLookup.main.ts';
+import { ClaudeCustomizations } from './claude-customizations/claudeCustomizations.main.ts';
 import { HostClaudeRecords } from './hostClaudeRecords.main.ts';
 import { ReportedArtifacts } from './reportedArtifacts.main.ts';
 import { SessionPermissions } from './session-permissions/sessionPermissions.main.ts';
 import { SessionSkills } from './session-skills/sessionSkills.main.ts';
-import { SlashCommandLookup } from './slashCommandLookup.main.ts';
+import { ClaudeSlashCommands } from './claudeSlashCommands.main.ts';
 import { TabClaude } from './tab-claude/tabClaude.main.ts';
 
 export class TabClaudeManager {
@@ -149,10 +149,10 @@ export class TabClaudeManager {
   // The slash commands the chat of the tab with the ID tabId has, for the text box's menu,
   // working in the folder cwd, on host when the session is on one: those its claude last said
   // it has, or until it has, those a claude started only to say would have, left out when it
-  // couldn't say (see SlashCommandLookup).
+  // couldn't say (see ClaudeSlashCommands).
   static async commandsOf(tabId: number, cwd?: string, host?: HostClient): Promise<SlashCommandsLookup> {
     const known = TabClaudeManager.of(tabId)?.commands();
-    const commands = known ?? (await SlashCommandLookup.list(`commands${tabId}`, TabClaudeManager.skillsFolderOf(tabId), cwd, host));
+    const commands = known ?? (await ClaudeSlashCommands.list(`commands${tabId}`, TabClaudeManager.skillsFolderOf(tabId), cwd, host));
     return commands ? { commands } : {};
   }
 
@@ -161,7 +161,7 @@ export class TabClaudeManager {
   // skills installed in the session, as a new one has none (see TaskCustomizations). undefined
   // when claude couldn't say.
   static customizationsForTask(cwd?: string, host?: HostClient) {
-    return CustomizationsLookup.read(ClaudeStarter.startForLookup('task-skills', TabClaudeManager.taskSkillsFolder(), cwd, host));
+    return ClaudeCustomizations.read(ClaudeStarter.startForLookup('task-skills', TabClaudeManager.taskSkillsFolder(), cwd, host));
   }
 
   // Starts a claude for the chat in page, started with options, which the chat then works with,

@@ -1,5 +1,5 @@
 // Answers with what the mock claude has, as claude lists it as it initializes: the slash
-// commands, for the text box's menu to list (see SlashCommandLookup), some of Claude Code's
+// commands, for the text box's menu to list (see ClaudeSlashCommands), some of Claude Code's
 // own, one of the skills that come with it, the task skill that comes with the app, a skill, a
 // plugin's skill, an MCP server's prompt, and the skills of the project it works in; and the
 // models it offers, when it was given any (see MockScript).

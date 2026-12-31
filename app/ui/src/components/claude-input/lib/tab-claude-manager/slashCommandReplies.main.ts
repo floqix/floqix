@@ -4,7 +4,7 @@ import type { JsonObject } from '../../../../lib/interfaces/JsonObject.ts';
 
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the slash commands claude says it has, in its answer to the initialize request
-// (see SlashCommandLookup) or as they change (see TabClaude), as the text box's menu lists
+// (see ClaudeSlashCommands) or as they change (see TabClaude), as the text box's menu lists
 // them (see menuCommandsOf), and as a task's page lists its skills (see skillsOf).
 export class SlashCommandReplies {
   // Claude Code's own commands that do nothing in a window, as they draw in a terminal or

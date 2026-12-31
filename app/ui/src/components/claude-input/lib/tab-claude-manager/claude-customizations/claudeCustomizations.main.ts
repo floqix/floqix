@@ -1,18 +1,18 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: finds out what Claude would have in a session that works on a task, for the
-// task's page (see TaskEditor), from a claude started only to say (see OneOffClaude), in
-// the folder of the task's project.
+// Electron: the skills, MCP servers and plugins that Claude would have in a session that works
+// on a task, for the task's page (see TaskEditor), as a claude says that's started only to say
+// (see OneOffClaude), in the folder of the task's project.
 import type { ClaudeCli } from '../../../../../lib/claude-cli/claudeCli.main.ts';
 import type { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
 import { OneOffClaude } from '../../../../../lib/oneOffClaude.main.ts';
 import { CustomizationReplies } from './customizationReplies.main.ts';
 
-export class CustomizationsLookup {
+export class ClaudeCustomizations {
   // What Claude would have (see TaskCustomizations), as the claude that cli runs says, or
   // undefined when it couldn't say, as when it isn't installed or its host can't be reached in
   // time.
   static async read(cli: ClaudeCli) {
-    const { answer } = await OneOffClaude.ask(cli, CustomizationsLookup.ask);
+    const { answer } = await OneOffClaude.ask(cli, ClaudeCustomizations.ask);
     return answer;
   }
 

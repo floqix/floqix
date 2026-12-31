@@ -1,5 +1,5 @@
 // Tests for finding out what Claude would have in a session on a task
-// (customizationsLookup.main.ts), from the mock claude, which reads the project's folder as
+// (claudeCustomizations.main.ts), from the mock claude, which reads the project's folder as
 // claude does. npm test runs them.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,7 +8,7 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { MockClaudeCli } from '../../../../../lib/claude-cli/mock-claude-cli/mockClaudeCli.main.ts';
 import type { ProjectFiles } from '../../../../../lib/claude-cli/mock-claude-cli/interfaces/ProjectFiles.main.ts';
-import { CustomizationsLookup } from './customizationsLookup.main.ts';
+import { ClaudeCustomizations } from './claudeCustomizations.main.ts';
 
 // A mock claude started to say what it has in a project's folder that holds files, by their
 // paths, which is there until the test t ends.
@@ -31,7 +31,7 @@ test("a project's own skills, MCP servers and plugins are found, with the plugin
   });
 
   // When
-  const customizations = await CustomizationsLookup.read(claude);
+  const customizations = await ClaudeCustomizations.read(claude);
 
   // Then
   const expected = {
@@ -53,7 +53,7 @@ test("a project with none of its own gives nothing, whatever Claude has in every
   const claude = claudeIn(t, {});
 
   // When
-  const customizations = await CustomizationsLookup.read(claude);
+  const customizations = await ClaudeCustomizations.read(claude);
 
   // Then
   assert.deepEqual(customizations?.project, { skills: [], mcpServers: [], plugins: [] });
@@ -64,7 +64,7 @@ test("the skills a task can name are all those Claude has, the project's among t
   const claude = claudeIn(t, { '.claude/skills/water-beds/SKILL.md': '---\ndescription: Water the beds\n---\nWater them.\n' });
 
   // When
-  const customizations = await CustomizationsLookup.read(claude);
+  const customizations = await ClaudeCustomizations.read(claude);
 
   // Then
   assert.deepEqual(customizations?.skills.map((skill) => skill.name), ['floqix:task', 'code-review', 'init', 'summarize-notes', 'garden:plan-beds', 'water-beds']);
