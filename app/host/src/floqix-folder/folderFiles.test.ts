@@ -47,6 +47,32 @@ test("git's own folder, or file, is left out, and what systems and Python leave 
   assert.deepEqual(files.map((file) => file.path).sort(), ['.gitignore', 'SKILL.md']);
 });
 
+test('the .floqix folder of a skill that is a project too is left out, with the tokens in it', async () => {
+  // Given
+  const folder = folderWith(['SKILL.md', ''], ['.floqix/.mcp.json', '{"token":"secret"}'], ['docs/site/.floqix/skills/deploy/SKILL.md', '']);
+
+  // When
+  const files = await FolderFiles.read(folder);
+
+  // Then
+  assert.deepEqual(
+    files.map((file) => file.path),
+    ['SKILL.md'],
+  );
+});
+
+test("what Claude Code keeps in a project's folder for you, or in an installed plugin's, is left out", async () => {
+  // Given
+  const kept: [string, string][] = ['.claude/worktrees/fix/SKILL.md', '.claude/settings.local.json', '.in_use/4120', '.orphaned_at'].map((file) => [file, '']);
+  const folder = folderWith(['SKILL.md', ''], ['.claude/settings.json', '{}'], ['worktrees/SKILL.md', ''], ...kept);
+
+  // When
+  const files = await FolderFiles.read(folder);
+
+  // Then
+  assert.deepEqual(files.map((file) => file.path).sort(), ['.claude/settings.json', 'SKILL.md', 'worktrees/SKILL.md']);
+});
+
 test('a folder reached through a link is read where it leads', async () => {
   // Given
   const link = path.join(Testing.tempFolder(), 'deploy');

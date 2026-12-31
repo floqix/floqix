@@ -11,10 +11,18 @@ export class FolderFiles {
   // host server takes up to 64 MB of (see Server in src/server/).
   private static readonly MAX_BYTES = 20 * 1024 * 1024;
 
-  // What's left out, by name: git's own folder, or file, of a folder that is a repository, and
-  // what macOS, Windows and Python leave in a folder that's opened or run, as each copy would
-  // otherwise be out of sync once they do.
-  private static readonly LEFT_OUT = ['.git', '.DS_Store', 'Thumbs.db', 'desktop.ini', '__pycache__'];
+  // What's left out, by name, as it's no part of a skill or a plugin, and each copy would
+  // otherwise be out of sync whenever it changes:
+  // - git's own folder, or file, of a folder that is a repository;
+  // - the .floqix folder of one that's a project too, with its copies, which can hold a token;
+  // - what Claude Code keeps in an installed plugin's folder: a file for each session that has the
+  //   plugin loaded, in .in_use, and .orphaned_at once another version is installed in its place;
+  // - what macOS, Windows and Python leave in a folder that's opened or run.
+  private static readonly LEFT_OUT = ['.git', '.floqix', '.in_use', '.orphaned_at', '.DS_Store', 'Thumbs.db', 'desktop.ini', '__pycache__'];
+
+  // The same in the .claude folder of one that's a project too: the worktrees Claude Code makes
+  // there, each a copy of the whole project, and your own settings for it, which can hold a token.
+  private static readonly LEFT_OUT_OF_CLAUDE = ['worktrees', 'settings.local.json'];
 
   // The files in folder, and in the folders in it. Rejects when they can't all be copied, with
   // why, rather than have a copy arrive with a part of it missing.
@@ -44,7 +52,7 @@ export class FolderFiles {
     const entries = await fs.readdir(folder, { withFileTypes: true });
     const found = await Promise.all(
       entries
-        .filter((entry) => !FolderFiles.LEFT_OUT.includes(entry.name))
+        .filter((entry) => !FolderFiles.isLeftOut(entry.name, folder))
         .map(async (entry) => {
           const at = path.join(folder, entry.name);
           if (entry.isDirectory()) return FolderFiles.pathsIn(at, root);
@@ -54,6 +62,11 @@ export class FolderFiles {
         }),
     );
     return found.flat();
+  }
+
+  // Whether what's called name in folder is left out.
+  private static isLeftOut(name: string, folder: string) {
+    return FolderFiles.LEFT_OUT.includes(name) || (path.basename(folder) === '.claude' && FolderFiles.LEFT_OUT_OF_CLAUDE.includes(name));
   }
 
   // Whether link leads to a file in root.
