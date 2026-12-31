@@ -229,8 +229,8 @@ Electron's, Chromium's and web.dev's words, as the app runs on the first two and
 | event bus | message broker, event queue | What parts of a program publish events on, for others to subscribe to. The app has one, and so does each host server: say whose, "the app's event bus". A message broker, such as RabbitMQ, is a program of its own. |
 | publish, subscribe, unsubscribe; publisher, subscriber | emit, fire, listen; producer, consumer | What the parts of the app or the host server do with the events on its event bus, and what they are to it. |
 | dispatch; dispatcher | forward, route, deliver | What a subscriber does with each message on the event bus, which it hands to the claude it's for: `MessageDispatcher`. |
-| retention: none, until consumed | lifetime, persistence, durability | What removes an event from the event bus: all its subscribers having handled it, or the first having consumed it. |
-| consume | acknowledge, process | Handle an event that stays on the event bus until then, which removes it. Who does is still a subscriber. |
+| retention: none, until acknowledged | lifetime, persistence, durability | What removes an event from the event bus: all its subscribers having handled it, or someone having acknowledged it. |
+| read; acknowledge | consume, process; confirm, delete, pop | Get an event that stays on the event bus, which leaves it there, and say that it has been taken, which removes it. Who does is whoever it was for. |
 | event store | event log, history | Where the app and each host server keep every event that their event bus has received, those it has removed too. |
 | event type, metadata | kind; payload, data | What an event is, by its class's name, such as `SessionStateChangedEvent`, and the details that only its type has, as JSON. |
 | received; on the bus, removed | sent, arrived; pending, deleted, expired | When the event bus got an event, and whether it still has it. A removed one is still in the event store, so nothing deleted it. |
