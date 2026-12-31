@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { Plugin, PluginChange } from '@/lib/bridge';
+import type { Plugin, PluginChange, PluginCheck } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 import { IdSource } from '@/lib/idSource';
 
@@ -8,9 +8,10 @@ import { IdSource } from '@/lib/idSource';
 // now.
 type Lists = { plugins?: Plugin[]; problem?: string; checking: boolean };
 
-// The Skills page's plugins, installed in Claude Code, which claude says as the page opens
-// and again after each change (see SkillsPage.main.ts): yours, from a marketplace, and those
-// built into Claude Code. It enables, disables and uninstalls one. One PluginLists keeps
+// The Skills page's plugins, installed in Claude Code, which claude says as the page opens,
+// as you come back to the window, as you may have updated one in a terminal meanwhile, and
+// after each change (see SkillsPage.main.ts): yours, from a marketplace, and those built into
+// Claude Code. It enables, disables and uninstalls one. One PluginLists keeps
 // them for the page, made for it by usePluginLists.
 export class PluginLists {
   private lists: Lists = { checking: true };
@@ -90,7 +91,7 @@ export class PluginLists {
   }
 
   // Asks claude again which plugins it has, keeping what it said last on screen until it
-  // answers.
+  // answers. It's the same function each time the page is drawn, so an effect can depend on it.
   readonly check = () => {
     const id = this.checks.newId();
     this.latest = id;
@@ -98,8 +99,7 @@ export class PluginLists {
     window.skills
       .checkPlugins()
       .then((check) => {
-        if (!this.open || id !== this.latest) return;
-        this.change(check.plugins ? { plugins: check.plugins, problem: undefined, checking: false } : { plugins: undefined, problem: check.problem, checking: false });
+        if (this.open && id === this.latest) this.take(check);
       })
       .catch((error: unknown) => {
         console.error("Couldn't check the plugins:", error);
@@ -126,6 +126,13 @@ export class PluginLists {
     return () => {
       this.open = false;
     };
+  }
+
+  // Takes what claude answered (check). When it couldn't say, such as while Claude Code is
+  // being updated, the plugins it said before stay, with the page of one that's open.
+  private take({ plugins = this.lists.plugins, problem }: PluginCheck) {
+    if (plugins && problem) console.error("Couldn't check the plugins again:", problem);
+    this.change({ plugins, problem: plugins ? undefined : problem, checking: false });
   }
 
   private change(what: Partial<Lists>) {

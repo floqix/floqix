@@ -7,9 +7,9 @@
 // remote-hosts/floqix-folder.test.ts the same on real hosts.
 //
 // The app makes the copies as it starts. Each test then changes what they're copies of, or a copy,
-// as you could while the app runs, and the page looks at them as it opens. The times they were
-// last synced are hours or days before the tests' clock (see App.NOW), so that what the page says
-// of them doesn't change while a test runs.
+// as you could while the app runs, and the page looks at them as it opens, and as you come back to
+// the window. The times they were last synced are hours or days before the tests' clock (see
+// App.NOW), so that what the page says of them doesn't change while a test runs.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
@@ -52,10 +52,12 @@ const YOURS = skillFile('compost', 'Layer greens and browns, and turn them weekl
 const THEIRS = skillFile('compost', 'Layer greens and browns, and water them.');
 
 // The plugin of the mock claude's that has a folder once a test makes it (see
-// app/ui/src/components/skills-page/lib/claude-plugins/mockClaudePlugins.main.ts), and the file of
-// its skill, from the root of the test's folders.
+// app/ui/src/components/skills-page/lib/claude-plugins/mockClaudePlugins.main.ts), by its copies'
+// ID, and the file of its skill in a copy. What the skill says is what tells its versions apart.
 const PLUGIN = 'plugins/changelog@acme-tools';
-const PLUGIN_SKILL = ['home', '.claude', 'plugins', 'cache', 'acme-tools', 'changelog', '0.4.0', 'skills', 'changelog', 'SKILL.md'];
+const PLUGIN_SKILL = 'skills/changelog/SKILL.md';
+const EACH_COMMIT = skillFile('changelog', 'Add a line for each commit.');
+const EACH_PULL_REQUEST = skillFile('changelog', 'Add a line for each pull request.');
 
 // A container and an SSH host that the app can't reach, as none added before a mock started can be.
 const OFFLINE_HOSTS = [
@@ -66,6 +68,12 @@ const OFFLINE_HOSTS = [
 // The SKILL.md of the skill named name, with its instructions.
 function skillFile(name: string, instructions: string) {
   return `---\nname: ${name}\ndescription: Tends the ${name}, step by step.\n---\n\n# Steps\n\n${instructions}\n`;
+}
+
+// Installs a version of the plugin, whose skill has the SKILL.md text, in a folder of its own, as
+// Claude Code does when you update a plugin.
+function installPlugin(folders: AppFolders, version: string, text: string) {
+  folders.write(['home', '.claude', 'plugins', 'cache', 'acme-tools', 'changelog', version, ...PLUGIN_SKILL.split('/')], text);
 }
 
 // Writes the SKILL.md of your skill named name, on the local machine.
@@ -103,6 +111,23 @@ async function changedSince(t: TestContext, names: string[]) {
   }
   writeSkill(folders, 'compost', YOURS);
   return { folders, app };
+}
+
+// An app on the Skills page, with copies of the compost skill and the plugin in a project,
+// Allotment, and the test's folders. It has looked for what your projects lack by itself, as it
+// does ten seconds after it starts, and which is when it copies a plugin, as it asks Claude Code
+// for your plugins first. So what a test changes from then on, the page finds only once it looks
+// itself.
+async function lookedOver(t: TestContext) {
+  const folders = AppFolders.make(t);
+  listSkills(folders, ['compost']);
+  installPlugin(folders, '0.4.0', EACH_COMMIT);
+  addProjects(folders, localProjects(folders, ['Allotment']));
+  const app = await folders.startApp({ summingClaude: true });
+  const copies = new ProjectCopies(folders, 'Allotment');
+  await copies.made(PLUGIN);
+  await app.click(SKILLS_ROW);
+  return { folders, app, copies };
 }
 
 // An app with a project for each way that the copy of your compost skill can be, on the compost
@@ -251,6 +276,22 @@ test("a skill's page opens on its instructions each time, with Projects marked w
 
   // Then
   Screenshots.check({ 'resync-marked': await app.screenshot({ mask: [PATHS], crops: [{ component: PAGE_CROPS, name: 'projects-marked', of: [PAGE] }] }) });
+});
+
+test('a skill that you change while its page is open can be resynced once you come back to the window', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { folders, app, copies } = await lookedOver(t);
+  await openProjectsTab(app, 'compost');
+  await app.find({ name: 'Synced', within: rowOf('Allotment') });
+  writeSkill(folders, 'compost', YOURS);
+
+  // When
+  await app.comeBack();
+  await app.click({ selector: 'button', name: 'Resync: Allotment' });
+  await app.find({ name: 'Synced', within: rowOf('Allotment') });
+
+  // Then
+  assert.equal(copies.files()[COMPOST_FILE], YOURS);
 });
 
 test("Resync, on a project's row, syncs that project alone", { timeout: TIMEOUT }, async (t) => {
@@ -460,7 +501,7 @@ test("a plugin's page has the same Projects tab, where one you've updated since 
   // Given
   const folders = AppFolders.make(t);
   addProjects(folders, localProjects(folders, ['Allotment', 'Orchard']));
-  folders.write(PLUGIN_SKILL, skillFile('changelog', 'Add a line for each commit.'));
+  installPlugin(folders, '0.4.0', EACH_COMMIT);
   const app = await folders.startApp({ summingClaude: true });
   // The app asks Claude Code for your plugins as the page opens, and copies them then.
   await app.click(SKILLS_ROW);
@@ -469,7 +510,7 @@ test("a plugin's page has the same Projects tab, where one you've updated since 
     await copies.made(PLUGIN);
     copies.setSyncedAt(PLUGIN, App.NOW - 2 * DAY);
   }
-  folders.write(PLUGIN_SKILL, skillFile('changelog', 'Add a line for each pull request.'));
+  installPlugin(folders, '0.5.0', EACH_PULL_REQUEST);
   await app.click(SESSION_ROW);
   await app.click(SKILLS_ROW);
   await app.click({ selector: '[role="tab"]', name: 'Plugins' });
@@ -479,6 +520,23 @@ test("a plugin's page has the same Projects tab, where one you've updated since 
 
   // Then
   Screenshots.check({ 'resync-plugin': await app.screenshot() });
+});
+
+test('a plugin that you update while its page is open is resynced as the version that you have now', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { folders, app, copies } = await lookedOver(t);
+  await app.click({ selector: '[role="tab"]', name: 'Plugins' });
+  await openProjectsTab(app, 'changelog');
+  await app.find({ name: 'Synced', within: rowOf('Allotment') });
+  installPlugin(folders, '0.5.0', EACH_PULL_REQUEST);
+
+  // When
+  await app.comeBack();
+  await app.click({ selector: 'button', name: 'Resync: Allotment' });
+  await app.find({ name: 'Synced', within: rowOf('Allotment') });
+
+  // Then
+  assert.equal(copies.files()[`${PLUGIN}/${PLUGIN_SKILL}`], EACH_PULL_REQUEST);
 });
 
 // An app with the mock claude, whose MCP servers it has copied to two projects, and where the

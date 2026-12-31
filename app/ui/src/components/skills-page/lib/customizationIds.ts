@@ -13,6 +13,11 @@ export class CustomizationIds {
     return `plugins/${id}`;
   }
 
+  // Whether id is a plugin's.
+  static isOfPlugin(id: string) {
+    return id.startsWith(CustomizationIds.ofPlugin(''));
+  }
+
   // The ID of the MCP server called name.
   static ofMcpServer(name: string) {
     return `mcpServers/${name}`;

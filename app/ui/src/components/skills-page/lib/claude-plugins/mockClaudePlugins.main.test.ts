@@ -3,6 +3,7 @@
 // uninstalled.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { DelayedClaudePlugins } from './delayedClaudePlugins.main.ts';
 import { MockClaudePlugins } from './mockClaudePlugins.main.ts';
 
 // The mock's plugin with the ID id, as the page lists it.
@@ -46,6 +47,38 @@ test('a plugin uninstalled is gone from the list', async () => {
   // Then
   const ids = (await mock.check()).plugins?.map((plugin) => plugin.id);
   assert.deepEqual(ids, ['changelog@acme-tools', 'code-review@claude-plugins-official', 'release-notes@acme-tools', 'cc-plugin-verbs@builtin', 'cc-plugin-you-should-know@builtin']);
+});
+
+test("a plugin disabled while Claude Code is still answering is disabled in the answer to who asks after that", async () => {
+  // Given
+  const delayed = new DelayedClaudePlugins();
+  const plugin = await listed(new MockClaudePlugins(), 'code-review@claude-plugins-official');
+  const before = delayed.check();
+  await delayed.asked();
+  await delayed.setEnabled(plugin, false);
+
+  // When
+  const after = delayed.check();
+  delayed.answer();
+
+  // Then
+  const enabled = (await Promise.all([before, after])).map(({ plugins }) => plugins?.find(({ id }) => id === plugin.id)?.enabled);
+  assert.deepEqual(enabled, [true, false]);
+});
+
+test("Claude Code is asked only once more, however many ask while it's still answering", async () => {
+  // Given
+  const delayed = new DelayedClaudePlugins();
+  const first = delayed.check();
+  await delayed.asked();
+
+  // When
+  const others = [delayed.check(), delayed.check(), delayed.check()];
+  delayed.answer();
+
+  // Then
+  await Promise.all([first, ...others]);
+  assert.equal(delayed.timesAsked, 2);
 });
 
 test("a plugin built into Claude Code isn't uninstalled", async () => {
