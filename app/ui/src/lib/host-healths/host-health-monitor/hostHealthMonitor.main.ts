@@ -22,7 +22,7 @@ import type { HealthReport } from '../../../../../host/src/protocol/interfaces/H
 import type { CheckedHealth } from './CheckedHealth.main.ts';
 import type { HostHealth } from '../../bridge.ts';
 import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
-import type { RefusedSignIns } from '../../refusedSignIns.main.ts';
+import type { RefusedSignIns } from '../refusedSignIns.main.ts';
 
 export class HostHealthMonitor {
   // How long after the host has said how it is it's asked again, in ms, and how long while its

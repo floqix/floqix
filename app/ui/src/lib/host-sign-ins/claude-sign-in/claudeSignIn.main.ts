@@ -25,7 +25,7 @@
 // reloads finds it as it was.
 import type { SignInState } from '../../bridge.ts';
 import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
-import type { RefusedSignIns } from '../../refusedSignIns.main.ts';
+import type { RefusedSignIns } from '../../host-healths/refusedSignIns.main.ts';
 import { AuthStatus } from './authStatus.main.ts';
 import { CallbackServer } from './callbackServer.main.ts';
 import { ClaudeLogin } from './claudeLogin.main.ts';

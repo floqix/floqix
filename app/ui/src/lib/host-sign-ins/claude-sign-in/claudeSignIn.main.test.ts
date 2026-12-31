@@ -18,7 +18,7 @@ import { TestHostClient } from '../../host-clients/host-client/testHostClient.ma
 import type { MockHost } from '../../interfaces/MockHost.main.ts';
 import { MockAccount } from '../../mockAccount.main.ts';
 import { MockHostServer } from '../../mock-host-server/mockHostServer.main.ts';
-import { RefusedSignIns } from '../../refusedSignIns.main.ts';
+import { RefusedSignIns } from '../../host-healths/refusedSignIns.main.ts';
 import { ClaudeSignIn } from './claudeSignIn.main.ts';
 
 const HOST = TestHostClient.CONTAINER;

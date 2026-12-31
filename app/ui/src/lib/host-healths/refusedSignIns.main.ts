@@ -5,7 +5,7 @@
 // a host can't find it out by itself: an app that opened without them would take it for a
 // healthy one until a chat there fails again.
 import path from 'node:path';
-import { JsonFile } from './jsonFile.main.ts';
+import { JsonFile } from '../jsonFile.main.ts';
 
 export class RefusedSignIns {
   // The file they're kept in, in the app's data folder.

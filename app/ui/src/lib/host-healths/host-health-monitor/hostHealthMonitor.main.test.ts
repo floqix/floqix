@@ -11,7 +11,7 @@ import type { DiskCheckResult, HealthCheckResult, Host, HostHealth } from '../..
 import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
 import { TestHostClient } from '../../host-clients/host-client/testHostClient.main.ts';
 import type { ConnectCommand } from '../../hostServerConnection.main.ts';
-import { RefusedSignIns } from '../../refusedSignIns.main.ts';
+import { RefusedSignIns } from '../refusedSignIns.main.ts';
 import { HealthReportingHostServer } from './healthReportingHostServer.main.ts';
 import { HostHealthMonitor } from './hostHealthMonitor.main.ts';
 

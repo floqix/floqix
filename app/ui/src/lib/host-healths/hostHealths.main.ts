@@ -15,7 +15,7 @@ import { Bridge } from '../bridge/bridge.main.ts';
 import type { HostClient } from '../host-clients/host-client/hostClient.main.ts';
 import { HostClients } from '../host-clients/hostClients.main.ts';
 import { HostHealthMonitor } from './host-health-monitor/hostHealthMonitor.main.ts';
-import { RefusedSignIns } from '../refusedSignIns.main.ts';
+import { RefusedSignIns } from './refusedSignIns.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
 
 export class HostHealths {
