@@ -52,7 +52,7 @@ export class ServerSettings {
   // (see SshHost.enterLoginEnvironment).
   static readonly LOGIN = Boolean(process.env.HOST_SERVER_LOGIN);
 
-  // Whether the server updates Claude Code as it starts (see ClaudeUpdate), as in the
+  // Whether the server updates Claude Code as it starts (see ClaudeCli.update), as in the
   // container. An SSH host's is the user's own, for them to update.
   static readonly UPDATE_CLAUDE = Boolean(process.env.HOST_SERVER_UPDATE_CLAUDE);
 

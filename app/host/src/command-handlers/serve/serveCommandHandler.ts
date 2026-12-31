@@ -6,6 +6,7 @@
 // and updates itself when an app asks, which stops it in the same way.
 // What it does as it starts on one kind of host alone, a setting turns on (see ServerSettings).
 import { BusEventStore } from '../../busEventStore.ts';
+import { RealClaudeCli } from '../../claude-cli/realClaudeCli.ts';
 import { EventBus } from '../../event-bus/eventBus.ts';
 import { RealHealthChecks } from '../../health-checks/real-health-checks/realHealthChecks.ts';
 import { RealHostServerUpdate } from '../../host-server-update/real-host-server-update/realHostServerUpdate.ts';
@@ -16,7 +17,6 @@ import { Processes } from '../../processes/processes.ts';
 import { Server } from '../../server/server.ts';
 import { ServerLog } from '../../serverLog.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
-import { ClaudeUpdate } from '../../startup/container/claudeUpdate.ts';
 import { SshHost } from '../../host/ssh-host/sshHost.ts';
 import { SshServer } from '../../ssh-server/sshServer.ts';
 import { StopSignals } from '../stopSignals.ts';
@@ -42,7 +42,7 @@ export class ServeCommandHandler extends CommandHandler {
     ServerLog.write(`listening at ${SOCKET}, with its records in ${DATA}`);
     const sshServer = new SshServer(DATA, ServerLog.write);
     sshServer.start();
-    if (UPDATE_CLAUDE) ClaudeUpdate.start(ServerLog.write);
+    if (UPDATE_CLAUDE) new RealClaudeCli().update(ServerLog.write);
     StopSignals.onStop(async (signal) => {
       ServerLog.write(`${signal}: ending every process`);
       sshServer.stop();

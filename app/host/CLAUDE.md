@@ -10,7 +10,6 @@ As the user asked, most of this folder is for both kinds of host, and where they
 | --- | --- | --- | --- |
 | `packaging/` | What gets the host server onto a host and starts it there, none of it TypeScript | the image's Dockerfile, and the installer that puts a newer version in place of the image's | the installer, the `floqix` command, claude's browser and the systemd service |
 | `src/host/` | The host itself, which `host-server setup` sets up, and what runs the host server there | the app's container, through Docker | a systemd service of the user's, with the environment of their terminal |
-| `src/startup/` | What the host server does as it starts | updates Claude Code | |
 | `scripts/` | Checking a change for real, with Docker | `npm run check` | `npm run check:ssh-host` |
 
 Only `site/host.sh`, which an SSH host's command downloads and runs first, is elsewhere, as the website publishes it.
@@ -19,7 +18,7 @@ When something else has to differ, follow the same pattern. When it may, and wha
 
 - Put it in its kind's folder, in the folder for what it's about. If there's none, add one, named for what differs rather than for a kind, at the top of `src/`, or of this folder when it isn't TypeScript, and add it to the table. Do so even when only one kind has anything there, or only one class uses it.
 - Keep what both use out of the two folders: beside them, as `scripts/sshClient.ts` and `packaging/pack.sh` are, or where it would go anyway, as `sshd_config` is. Nothing in one kind's folder uses what's in the other's.
-- Where each kind does the same thing in its own way, an abstract class beside the two folders says what it is, a class in each extends it, and one place picks between them, as `SetupCommandHandler` does for `Host`. Where only one kind does something, a setting that its files in `packaging/` make turns it on, as `HOST_SERVER_LOGIN` does (see `ServerSettings`). The rest of the code asks which of the two it runs on only to tell the app (see "Which kind of host it is").
+- Where each kind does the same thing in its own way, an abstract class beside the two folders says what it is, a class in each extends it, and one place picks between them, as `SetupCommandHandler` does for `Host`. Where only one kind does something, a setting that its files in `packaging/` make turns it on, as `HOST_SERVER_LOGIN` does (see `ServerSettings`). What any host could do, such as updating Claude Code (`HOST_SERVER_UPDATE_CLAUDE`), then stays in the class it belongs to, `ClaudeCli`, rather than in a kind's folder. The rest of the code asks which of the two it runs on only to tell the app (see "Which kind of host it is").
 - A value that differs, such as a path, is one of those settings, and words that differ go in a table by kind, as in `WrongHostKind`. Neither needs a folder.
 
 To the code, the local machine is a third kind (`Protocol.HOST_KINDS` in `src/protocol.ts`). Little is only its own, such as its command, `stdio` (see "On the local machine"), so it has no folder in these. If it comes to need one, name it `local-machine/`, as `Protocol.HOST_KINDS` does.
@@ -83,7 +82,6 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `ssh-host/`: an SSH host (`sshHost.ts`), with the classes only it uses:
     - `systemdService.ts`: the service of the user's that the host server runs as.
     - `loginEnvironment.ts`: the environment that a terminal of the user's has, which the host server takes on as it starts (see "On an SSH host"), as `host-server run` does too.
-- `startup/container/`: updating Claude Code as the host server starts in the container (`claudeUpdate.ts`, see "Installing Claude Code").
 - `server-settings/`: where the server listens and what it runs with, from its environment (`serverSettings.ts`), with quoting a word for a shell (`shellWord.ts`), which only it uses.
 - `serverLog.ts`: the server's log, on stderr.
 - `claude-installer/`: Claude Code's installer, as the server runs it: Anthropic's own (`realClaudeInstaller.ts`), and the mock of it that the tests run, with the base class they share.
@@ -445,7 +443,7 @@ As the user asked, the image doesn't have Claude Code in it: the app installs it
 - When it can't install Claude Code, it says why on stdout, under a line that starts with ✘, and when a download fails, curl says why on stderr. So the app reads both.
 - The installer prints nothing while it downloads Claude Code, so once the host server has downloaded the installer, it prints a line that says so (`RealClaudeInstaller.DOWNLOADED`), and the app shows that, and the installer's own "Setting up Claude Code", as steps of their own (see "ClaudeSignInPanel" in the app's `src/components/CLAUDE.md`). The app looks for that line, so it can't change without the app.
 - The managed settings name Claude Code's stable release channel (`autoUpdatesChannel`), about a week behind the latest release, which the installer and each update then install from.
-- Claude Code looks for updates by itself only while it runs in a terminal, which it doesn't for the app, and recreating the container keeps the one it has. So the host server runs `claude update` each time the container starts (`src/startup/container/claudeUpdate.ts`), and `docker logs` shows what that said. `docker run` given `-e HOST_SERVER_UPDATE_CLAUDE=` leaves Claude Code as it is.
+- Claude Code looks for updates by itself only while it runs in a terminal, which it doesn't for the app, and recreating the container keeps the one it has. So the host server runs `claude update` each time the container starts (`ClaudeCli.update`, in `src/claude-cli/`), and `docker logs` shows what that said. `docker run` given `-e HOST_SERVER_UPDATE_CLAUDE=` leaves Claude Code as it is.
 - On an SSH host, Add a host installs it in the same way, through `install`, unless the user has it there, and so does a chat that finds none. The host server never updates it there, as it's the user's own. It updates itself while they use it in a terminal, but not for the app, so `claude update` there gets a newer one.
 
 ## Signing Claude in
