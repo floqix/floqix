@@ -1,30 +1,39 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: a download of an image, asked of Docker over its API, which says how much of
-// each layer has come (see PullLine), as docker pull does only in a terminal. docker system
-// dial-stdio joins the app to the API, over its stdin and stdout, wherever the docker
-// command itself finds it, which differs from one system to another, such as Docker
-// Desktop's pipe on Windows, so the app needn't know.
+// Electron: an image in a registry, by its name and its tag, which the local machine's Docker
+// downloads. It's asked over Docker's API, which says how much of each layer has come (see
+// PullLine), as docker pull does only in a terminal. docker system dial-stdio joins the app to
+// the API, over its stdin and stdout, wherever the docker command itself finds it, which
+// differs from one system to another, such as Docker Desktop's pipe on Windows, so the app
+// needn't know.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import http from 'node:http';
 import { Duplex } from 'node:stream';
 import { text } from 'node:stream/consumers';
-import type { PullLine } from '../interfaces/PullLine.main.ts';
-import { JsonLines } from '../jsonLines.main.ts';
+import { JsonLines } from '../../jsonLines.main.ts';
+import type { PullLine } from '../PullLine.main.ts';
 
-export class ImagePull {
-  // Downloads image, at tag, handing onLine each line Docker says of it, and resolves once
-  // it has come, or rejects with why it hasn't: what Docker or the docker command said, or
-  // an error with the code ENOENT when the local machine has no docker. signal ends it, and
-  // Docker keeps the layers that came whole.
-  static async run(image: string, tag: string, onLine: (line: PullLine) => void, signal: AbortSignal) {
+export class DockerImage {
+  private readonly name: string;
+  private readonly tag: string;
+
+  constructor(name: string, tag: string) {
+    this.name = name;
+    this.tag = tag;
+  }
+
+  // Downloads the image, handing onLine each line Docker says of it, and resolves once it has
+  // come, or rejects with why it hasn't: what Docker or the docker command said, or an error
+  // with the code ENOENT when the local machine has no docker. signal ends it, and Docker
+  // keeps the layers that came whole.
+  async download(onLine: (line: PullLine) => void, signal: AbortSignal) {
     const docker = spawn('docker', ['system', 'dial-stdio'], { windowsHide: true, signal });
     await once(docker, 'spawn');
     // Being ended by signal is an error of docker's too, which its output closing says.
     docker.on('error', () => {});
     const errors = text(docker.stderr).catch(() => '');
     try {
-      await ImagePull.over(Duplex.from({ readable: docker.stdout, writable: docker.stdin }), image, tag, onLine);
+      await this.downloadOver(Duplex.from({ readable: docker.stdout, writable: docker.stdin }), onLine);
     } catch (error) {
       docker.kill();
       // An error with a code is the connection's own, which docker says the reason for, as
@@ -36,12 +45,12 @@ export class ImagePull {
     }
   }
 
-  // Downloads image, at tag, as run does, from the Docker whose API is at the other end of
-  // connection. What keeps the image from coming, Docker says in place of its response,
-  // or partway through it.
-  static async over(connection: Duplex, image: string, tag: string, onLine: (line: PullLine) => void) {
-    const response = await ImagePull.ask(connection, `/images/create?fromImage=${encodeURIComponent(image)}&tag=${encodeURIComponent(tag)}`);
-    if (response.statusCode !== 200) throw new Error(ImagePull.refusalIn(await text(response)));
+  // Downloads the image, as download does, from the Docker whose API is at the other end of
+  // connection, which the tests give it. What keeps the image from coming, Docker says in
+  // place of its response, or partway through it.
+  async downloadOver(connection: Duplex, onLine: (line: PullLine) => void) {
+    const response = await DockerImage.ask(connection, `/images/create?fromImage=${encodeURIComponent(this.name)}&tag=${encodeURIComponent(this.tag)}`);
+    if (response.statusCode !== 200) throw new Error(DockerImage.refusalIn(await text(response)));
     response.setEncoding('utf8');
     const lines = new JsonLines<PullLine>();
     for await (const chunk of response) {

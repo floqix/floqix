@@ -1,13 +1,13 @@
-// A mock of the local machine's Docker, for the tests of LocalSetup, which answers each
-// thing asked of it as the test says, and keeps what it was asked, in order.
-import type { ContainerState } from '../../../../../lib/container-state/containerState.main.ts';
-import { ContainerStates } from '../../../../../lib/container-state/containerStates.main.ts';
-import type { PullLine } from '../../../../../lib/interfaces/PullLine.main.ts';
-import { MockAccount } from '../../../../../lib/mockAccount.main.ts';
-import { MockHostServer } from '../../../../../lib/mock-host-server/mockHostServer.main.ts';
-import type { SetupDocker } from './SetupDocker.main.ts';
+// A mock of the app's container on the local machine, for the tests, which answers each thing
+// asked of it as the test says, and keeps what it was asked, in order.
+import type { ContainerState } from './container-state/containerState.main.ts';
+import { ContainerStates } from './container-state/containerStates.main.ts';
+import type { PullLine } from './PullLine.main.ts';
+import { MockAccount } from '../mockAccount.main.ts';
+import { MockHostServer } from '../mock-host-server/mockHostServer.main.ts';
+import { LocalContainer } from './localContainer.main.ts';
 
-export class ScriptedDocker implements SetupDocker {
+export class ScriptedLocalContainer extends LocalContainer {
   readonly asked: string[] = [];
   // What it answers each time the container is looked for: whether it's there, or, thrown,
   // what keeps Docker from saying (see failing); and each time the app connects, whether the
@@ -18,8 +18,8 @@ export class ScriptedDocker implements SetupDocker {
   // What it says of the download, and then when it ends, once it's let to, and what it fails
   // with then, if anything.
   lines: PullLine[] = [];
-  pullEnds: Promise<void> = Promise.resolve();
-  pullError?: Error;
+  downloadEnds: Promise<void> = Promise.resolve();
+  downloadError?: Error;
   // What keeps the container from being created, or started again, if anything does.
   createError?: Error;
   startError?: Error;
@@ -33,17 +33,17 @@ export class ScriptedDocker implements SetupDocker {
 
   async find(_signal: AbortSignal) {
     this.asked.push('find');
-    const look = ScriptedDocker.next(this.looks);
+    const look = ScriptedLocalContainer.next(this.looks);
     if (!look) throw new Error('Nothing to answer.');
     return look();
   }
 
-  async pull(onLine: (line: PullLine) => void, signal: AbortSignal) {
-    this.asked.push('pull');
-    signal.addEventListener('abort', () => this.asked.push('pull stopped'));
+  async downloadImage(onLine: (line: PullLine) => void, signal: AbortSignal) {
+    this.asked.push('download');
+    signal.addEventListener('abort', () => this.asked.push('download stopped'));
     this.lines.forEach(onLine);
-    await this.pullEnds;
-    if (this.pullError) throw this.pullError;
+    await this.downloadEnds;
+    if (this.downloadError) throw this.downloadError;
   }
 
   async create(_signal: AbortSignal) {
@@ -62,7 +62,7 @@ export class ScriptedDocker implements SetupDocker {
 
   async connect() {
     this.asked.push('connect');
-    ScriptedDocker.next(this.connects)?.();
+    ScriptedLocalContainer.next(this.connects)?.();
     return new MockHostServer({ account: new MockAccount(), port: 0 });
   }
 

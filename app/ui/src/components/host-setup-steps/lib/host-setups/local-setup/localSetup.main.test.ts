@@ -1,15 +1,15 @@
 // Tests for how Add a container gets the container running on the local machine
-// (localSetup.main.ts), with a mock of Docker (ScriptedDocker) and a clock that the tests
-// move on: what it asks of Docker for each way it may find the container, what it tells as
-// it goes, and what it does when something goes wrong. npm test runs them.
+// (localSetup.main.ts), with a mock of the container (ScriptedLocalContainer) and a clock that
+// the tests move on: what it asks of Docker for each way it may find the container, what it
+// tells as it goes, and what it does when something goes wrong. npm test runs them.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { LocalSetupState } from '../../../../../lib/bridge.ts';
-import { ContainerStates } from '../../../../../lib/container-state/containerStates.main.ts';
+import { ContainerStates } from '../../../../../lib/local-container/container-state/containerStates.main.ts';
 import { SetupTestClock } from '../setupTestClock.main.ts';
 import { ToldStates } from '../toldStates.main.ts';
 import { LocalSetup } from './localSetup.main.ts';
-import { ScriptedDocker } from './scriptedDocker.main.ts';
+import { ScriptedLocalContainer } from '../../../../../lib/local-container/scriptedLocalContainer.main.ts';
 
 // What docker says when Docker isn't running, and when a download can't reach the internet.
 const NOT_RUNNING = 'error during connect: Get "http://%2F%2F.%2Fpipe%2FdockerDesktopLinuxEngine/v1.51/containers/floqix/json": The system cannot find the file specified.';
@@ -23,30 +23,30 @@ const WHOLE = [
 ];
 const HALF = [{ id: 'b', status: 'Downloading', progressDetail: { current: 50, total: 100 } }];
 
-// A setup with docker, and what it tells, stopped once the test t ends, which recreates the
+// A setup of container, and what it tells, stopped once the test t ends, which recreates the
 // container to update it, when recreate says.
-function setupWith(t: TestContext, docker: ScriptedDocker, recreate = false) {
+function setupWith(t: TestContext, container: ScriptedLocalContainer, recreate = false) {
   const told = new ToldStates<LocalSetupState>();
-  const setup = new LocalSetup(docker, told.add, recreate);
+  const setup = new LocalSetup(container, told.add, recreate);
   t.after(() => setup.stop());
   return { setup, told };
 }
 
 test('connects to a container that is running, and asks Docker for nothing more', async (t) => {
   // Given
-  const docker = new ScriptedDocker();
-  const { setup } = setupWith(t, docker);
+  const container = new ScriptedLocalContainer();
+  const { setup } = setupWith(t, container);
 
   // When
   await setup.run();
 
   // Then
-  assert.deepEqual(docker.asked, ['find', 'connect']);
+  assert.deepEqual(container.asked, ['find', 'connect']);
 });
 
 test('says that the container on the local machine is reached as localhost, once it has answered', async (t) => {
   // Given
-  const { setup, told } = setupWith(t, new ScriptedDocker());
+  const { setup, told } = setupWith(t, new ScriptedLocalContainer());
 
   // When
   await setup.run();
@@ -57,36 +57,36 @@ test('says that the container on the local machine is reached as localhost, once
 
 test('starts a container that is stopped, rather than create another', async (t) => {
   // Given
-  const docker = new ScriptedDocker();
-  docker.looks = [() => ContainerStates.STOPPED];
-  const { setup } = setupWith(t, docker);
+  const container = new ScriptedLocalContainer();
+  container.looks = [() => ContainerStates.STOPPED];
+  const { setup } = setupWith(t, container);
 
   // When
   await setup.run();
 
   // Then
-  assert.deepEqual(docker.asked, ['find', 'start', 'connect']);
+  assert.deepEqual(container.asked, ['find', 'start', 'connect']);
 });
 
 test('downloads the image and creates the container where there is none', async (t) => {
   // Given
-  const docker = new ScriptedDocker();
-  docker.looks = [() => ContainerStates.MISSING];
-  const { setup } = setupWith(t, docker);
+  const container = new ScriptedLocalContainer();
+  container.looks = [() => ContainerStates.MISSING];
+  const { setup } = setupWith(t, container);
 
   // When
   await setup.run();
 
   // Then
-  assert.deepEqual(docker.asked, ['find', 'pull', 'create', 'connect']);
+  assert.deepEqual(container.asked, ['find', 'download', 'create', 'connect']);
 });
 
 test('says how big the image it downloaded is, from when the container starts', async (t) => {
   // Given
-  const docker = new ScriptedDocker();
-  docker.looks = [() => ContainerStates.MISSING];
-  docker.lines = WHOLE;
-  const { setup, told } = setupWith(t, docker);
+  const container = new ScriptedLocalContainer();
+  container.looks = [() => ContainerStates.MISSING];
+  container.lines = WHOLE;
+  const { setup, told } = setupWith(t, container);
 
   // When
   await setup.run();
@@ -98,9 +98,9 @@ test('says how big the image it downloaded is, from when the container starts', 
 test('says why Docker does not answer, and goes on by itself once it does', async (t) => {
   // Given
   const clock = new SetupTestClock(t);
-  const docker = new ScriptedDocker();
-  docker.looks = [ScriptedDocker.failing(new Error(NOT_RUNNING)), ScriptedDocker.failing(new Error(NOT_RUNNING)), () => ContainerStates.RUNNING];
-  const { setup, told } = setupWith(t, docker);
+  const container = new ScriptedLocalContainer();
+  container.looks = [ScriptedLocalContainer.failing(new Error(NOT_RUNNING)), ScriptedLocalContainer.failing(new Error(NOT_RUNNING)), () => ContainerStates.RUNNING];
+  const { setup, told } = setupWith(t, container);
 
   // When
   const running = setup.run();
@@ -115,11 +115,11 @@ test('says why Docker does not answer, and goes on by itself once it does', asyn
 test('says how much has come only once Docker has had a moment to say how big it all is', async (t) => {
   // Given
   const clock = new SetupTestClock(t);
-  const docker = new ScriptedDocker();
-  docker.looks = [() => ContainerStates.MISSING];
-  docker.lines = [...WHOLE, ...HALF];
-  docker.pullEnds = new Promise(() => {});
-  const { setup, told } = setupWith(t, docker);
+  const container = new ScriptedLocalContainer();
+  container.looks = [() => ContainerStates.MISSING];
+  container.lines = [...WHOLE, ...HALF];
+  container.downloadEnds = new Promise(() => {});
+  const { setup, told } = setupWith(t, container);
   void setup.run();
 
   // When
@@ -138,11 +138,11 @@ test('says how much has come only once Docker has had a moment to say how big it
 test('says it is extracting the image once every layer has come', async (t) => {
   // Given
   const clock = new SetupTestClock(t);
-  const docker = new ScriptedDocker();
-  docker.looks = [() => ContainerStates.MISSING];
-  docker.lines = WHOLE;
-  docker.pullEnds = new Promise(() => {});
-  const { setup, told } = setupWith(t, docker);
+  const container = new ScriptedLocalContainer();
+  container.looks = [() => ContainerStates.MISSING];
+  container.lines = WHOLE;
+  container.downloadEnds = new Promise(() => {});
+  const { setup, told } = setupWith(t, container);
   void setup.run();
 
   // When
@@ -154,10 +154,10 @@ test('says it is extracting the image once every layer has come', async (t) => {
 
 test('starts the container from an image that is here already when the download fails', async (t) => {
   // Given
-  const docker = new ScriptedDocker();
-  docker.looks = [() => ContainerStates.MISSING];
-  docker.pullError = new Error(OFFLINE);
-  const { setup, told } = setupWith(t, docker);
+  const container = new ScriptedLocalContainer();
+  container.looks = [() => ContainerStates.MISSING];
+  container.downloadError = new Error(OFFLINE);
+  const { setup, told } = setupWith(t, container);
 
   // When
   await setup.run();
@@ -168,11 +168,11 @@ test('starts the container from an image that is here already when the download 
 
 test('says what kept the image from downloading when there is none here to create the container from', async (t) => {
   // Given
-  const docker = new ScriptedDocker();
-  docker.looks = [() => ContainerStates.MISSING];
-  docker.pullError = new Error(OFFLINE);
-  docker.createError = new Error('Unable to find image locally');
-  const { setup, told } = setupWith(t, docker);
+  const container = new ScriptedLocalContainer();
+  container.looks = [() => ContainerStates.MISSING];
+  container.downloadError = new Error(OFFLINE);
+  container.createError = new Error('Unable to find image locally');
+  const { setup, told } = setupWith(t, container);
 
   // When
   await setup.run();
@@ -184,11 +184,11 @@ test('says what kept the image from downloading when there is none here to creat
 
 test("says what Docker said when it can't create the container", async (t) => {
   // Given
-  const docker = new ScriptedDocker();
-  docker.looks = [() => ContainerStates.MISSING];
-  docker.lines = WHOLE;
-  docker.createError = new Error("docker: Error response from daemon: mkdir /var/lib/docker/volumes/floqix-home: read-only file system\n\nRun 'docker run --help' for more information");
-  const { setup, told } = setupWith(t, docker);
+  const container = new ScriptedLocalContainer();
+  container.looks = [() => ContainerStates.MISSING];
+  container.lines = WHOLE;
+  container.createError = new Error("docker: Error response from daemon: mkdir /var/lib/docker/volumes/floqix-home: read-only file system\n\nRun 'docker run --help' for more information");
+  const { setup, told } = setupWith(t, container);
 
   // When
   await setup.run();
@@ -201,10 +201,10 @@ test("says what Docker said when it can't create the container", async (t) => {
 test('tries again while the container that started is still coming up', async (t) => {
   // Given
   const clock = new SetupTestClock(t);
-  const docker = new ScriptedDocker();
+  const container = new ScriptedLocalContainer();
   const coming = new Error("host-server: can't reach the server at /tmp/host-server.sock: connect ENOENT /tmp/host-server.sock");
-  docker.connects = [ScriptedDocker.failing(coming), ScriptedDocker.failing(coming), () => {}];
-  const { setup, told } = setupWith(t, docker);
+  container.connects = [ScriptedLocalContainer.failing(coming), ScriptedLocalContainer.failing(coming), () => {}];
+  const { setup, told } = setupWith(t, container);
 
   // When
   const running = setup.run();
@@ -218,9 +218,9 @@ test('tries again while the container that started is still coming up', async (t
 test('times out on a container that is running but answers nothing for 30 seconds', async (t) => {
   // Given
   const clock = new SetupTestClock(t);
-  const docker = new ScriptedDocker();
-  docker.connects = [ScriptedDocker.failing(new Error("The host server didn't answer."))];
-  const { setup, told } = setupWith(t, docker);
+  const container = new ScriptedLocalContainer();
+  container.connects = [ScriptedLocalContainer.failing(new Error("The host server didn't answer."))];
+  const { setup, told } = setupWith(t, container);
 
   // When
   const running = setup.run();
@@ -234,9 +234,9 @@ test('times out on a container that is running but answers nothing for 30 second
 
 test('says at once what to do about a container from an older version, which waiting would not change', async (t) => {
   // Given
-  const docker = new ScriptedDocker();
-  docker.connects = [ScriptedDocker.failing(new Error('OCI runtime exec failed: exec failed: unable to start container process: exec: "host-server": executable file not found in $PATH: unknown'))];
-  const { setup, told } = setupWith(t, docker);
+  const container = new ScriptedLocalContainer();
+  container.connects = [ScriptedLocalContainer.failing(new Error('OCI runtime exec failed: exec failed: unable to start container process: exec: "host-server": executable file not found in $PATH: unknown'))];
+  const { setup, told } = setupWith(t, container);
 
   // When
   await setup.run();
@@ -248,11 +248,11 @@ test('says at once what to do about a container from an older version, which wai
 test('ends the download, and tells nothing more, once it is stopped', async (t) => {
   // Given
   const clock = new SetupTestClock(t);
-  const docker = new ScriptedDocker();
-  docker.looks = [() => ContainerStates.MISSING];
-  docker.lines = WHOLE;
-  docker.pullEnds = new Promise(() => {});
-  const { setup, told } = setupWith(t, docker);
+  const container = new ScriptedLocalContainer();
+  container.looks = [() => ContainerStates.MISSING];
+  container.lines = WHOLE;
+  container.downloadEnds = new Promise(() => {});
+  const { setup, told } = setupWith(t, container);
   void setup.run();
   await clock.pass(100);
 
@@ -261,17 +261,17 @@ test('ends the download, and tells nothing more, once it is stopped', async (t) 
   await clock.pass(5000);
 
   // Then
-  assert.deepEqual({ asked: docker.asked, told: told.all }, { asked: ['find', 'pull', 'pull stopped'], told: [{ step: 'docker' }, { step: 'download', received: 0 }] });
+  assert.deepEqual({ asked: container.asked, told: told.all }, { asked: ['find', 'download', 'download stopped'], told: [{ step: 'docker' }, { step: 'download', received: 0 }] });
 });
 
 test('creates no container once it is stopped while it downloads the image', async (t) => {
   // Given
-  const docker = new ScriptedDocker();
-  docker.looks = [() => ContainerStates.MISSING];
+  const container = new ScriptedLocalContainer();
+  container.looks = [() => ContainerStates.MISSING];
   const pull = Promise.withResolvers<void>();
-  docker.pullEnds = pull.promise;
-  docker.pullError = new Error('The operation was aborted');
-  const { setup, told } = setupWith(t, docker);
+  container.downloadEnds = pull.promise;
+  container.downloadError = new Error('The operation was aborted');
+  const { setup, told } = setupWith(t, container);
   const running = setup.run();
   await told.until('download');
 
@@ -281,15 +281,15 @@ test('creates no container once it is stopped while it downloads the image', asy
   await running;
 
   // Then
-  assert.deepEqual(docker.asked, ['find', 'pull', 'pull stopped']);
+  assert.deepEqual(container.asked, ['find', 'download', 'download stopped']);
 });
 
 test('stops looking for Docker once it is stopped', async (t) => {
   // Given
   const clock = new SetupTestClock(t);
-  const docker = new ScriptedDocker();
-  docker.looks = [ScriptedDocker.failing(new Error(NOT_RUNNING))];
-  const { setup } = setupWith(t, docker);
+  const container = new ScriptedLocalContainer();
+  container.looks = [ScriptedLocalContainer.failing(new Error(NOT_RUNNING))];
+  const { setup } = setupWith(t, container);
   const running = setup.run();
   await clock.pass(100);
 
@@ -299,30 +299,30 @@ test('stops looking for Docker once it is stopped', async (t) => {
   await running;
 
   // Then
-  assert.deepEqual(docker.asked, ['find']);
+  assert.deepEqual(container.asked, ['find']);
 });
 
 test('to update the container, downloads the image, then recreates the container from it', async (t) => {
   // Given
-  const docker = new ScriptedDocker();
-  const { setup } = setupWith(t, docker, true);
+  const container = new ScriptedLocalContainer();
+  const { setup } = setupWith(t, container, true);
 
   // When
   await setup.run();
 
   // Then
-  assert.deepEqual(docker.asked, ['find', 'pull', 'remove', 'create', 'connect']);
+  assert.deepEqual(container.asked, ['find', 'download', 'remove', 'create', 'connect']);
 });
 
 test('to update the container, leaves it as it was when the image doesn’t come', async (t) => {
   // Given
-  const docker = new ScriptedDocker();
-  docker.pullError = new Error(OFFLINE);
-  const { setup } = setupWith(t, docker, true);
+  const container = new ScriptedLocalContainer();
+  container.downloadError = new Error(OFFLINE);
+  const { setup } = setupWith(t, container, true);
 
   // When
   await setup.run();
 
   // Then
-  assert.deepEqual(docker.asked, ['find', 'pull']);
+  assert.deepEqual(container.asked, ['find', 'download']);
 });

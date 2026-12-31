@@ -1,4 +1,4 @@
-// Tests for downloading an image over Docker's API (imagePull.main.ts), with a mock of the
+// Tests for downloading an image over Docker's API (dockerImage.main.ts), with a mock of the
 // API that answers as Docker 29 does: what it asks for, handing on what Docker says as it
 // goes, and what it makes of a download that doesn't come. npm test runs them. They run no
 // docker, which a machine that runs them may not have.
@@ -7,8 +7,8 @@ import { once } from 'node:events';
 import http, { type RequestListener } from 'node:http';
 import net, { type AddressInfo } from 'node:net';
 import { test, type TestContext } from 'node:test';
-import type { PullLine } from '../interfaces/PullLine.main.ts';
-import { ImagePull } from './imagePull.main.ts';
+import type { PullLine } from '../PullLine.main.ts';
+import { DockerImage } from './dockerImage.main.ts';
 
 // A connection to a mock of Docker's API, which answers each request with answer, and goes
 // once the test t ends.
@@ -33,7 +33,7 @@ test('asks Docker for the image by its name and its tag', async (t) => {
   });
 
   // When
-  await ImagePull.over(connection, 'ghcr.io/floqix/floqix', 'latest', () => {});
+  await new DockerImage('ghcr.io/floqix/floqix', 'latest').downloadOver(connection, () => {});
 
   // Then
   assert.deepEqual(asked, ['POST /images/create?fromImage=ghcr.io%2Ffloqix%2Ffloqix&tag=latest']);
@@ -49,7 +49,7 @@ test('hands on each line Docker says, even one that comes in pieces', async (t) 
   const lines: PullLine[] = [];
 
   // When
-  await ImagePull.over(connection, 'ghcr.io/floqix/floqix', 'latest', (line) => lines.push(line));
+  await new DockerImage('ghcr.io/floqix/floqix', 'latest').downloadOver(connection, (line) => lines.push(line));
 
   // Then
   assert.deepEqual(lines, [
@@ -65,7 +65,7 @@ test('rejects with what Docker says when it turns the download down', async (t) 
   });
 
   // When
-  const pulling = ImagePull.over(connection, 'ghcr.io/floqix/floqix', 'none', () => {});
+  const pulling = new DockerImage('ghcr.io/floqix/floqix', 'none').downloadOver(connection, () => {});
 
   // Then
   await assert.rejects(pulling, { message: 'ghcr.io/floqix/floqix:none: not found' });
@@ -78,7 +78,7 @@ test('rejects with what stops the download partway', async (t) => {
   });
 
   // When
-  const pulling = ImagePull.over(connection, 'ghcr.io/floqix/floqix', 'latest', () => {});
+  const pulling = new DockerImage('ghcr.io/floqix/floqix', 'latest').downloadOver(connection, () => {});
 
   // Then
   await assert.rejects(pulling, { message: 'no space left on device' });
@@ -91,7 +91,7 @@ test('rejects when the connection goes before the image has come', async (t) => 
   });
 
   // When
-  const pulling = ImagePull.over(connection, 'ghcr.io/floqix/floqix', 'latest', () => {});
+  const pulling = new DockerImage('ghcr.io/floqix/floqix', 'latest').downloadOver(connection, () => {});
 
   // Then
   await assert.rejects(pulling, { code: 'ECONNRESET' });

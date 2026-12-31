@@ -8,11 +8,11 @@
 // --mock-hosts, which runs neither docker nor ssh (see MockHosts), mocks of them do.
 import { app, type WebContents } from 'electron';
 import type { AppKeyResult, LocalSetupState, RemoteSetupState } from '../../../../lib/bridge.ts';
-import { Docker } from '../../../../lib/docker/docker.main.ts';
+import { RealLocalContainer } from '../../../../lib/local-container/real-local-container/realLocalContainer.main.ts';
 import { MockHosts } from '../../../../lib/mockHosts.main.ts';
 import { SshClient } from '../../../../lib/ssh-client/sshClient.main.ts';
 import { LocalSetup } from './local-setup/localSetup.main.ts';
-import { MockDocker } from './local-setup/mockDocker.main.ts';
+import { MockLocalContainer } from '../../../../lib/local-container/mockLocalContainer.main.ts';
 import { PairingRequests } from './pairingRequests.main.ts';
 import { MockRemoteHost } from './remote-setup/mockRemoteHost.main.ts';
 import { RemoteHost } from './remote-setup/remoteHost.main.ts';
@@ -35,13 +35,13 @@ export class HostSetups {
   // Gets the container running on the local machine, for page, which calls the setup name, in
   // place of any under way, telling where it has got to.
   static startLocal(name: string, page: WebContents, tell: (state: LocalSetupState) => void) {
-    SetupUnderWay.start(name, new LocalSetup(HostSetups.docker(), tell), page);
+    SetupUnderWay.start(name, new LocalSetup(HostSetups.localContainer(), tell), page);
   }
 
   // Updates the container on the local machine, which it recreates from the latest image, as
   // startLocal sets one up.
   static updateLocal(name: string, page: WebContents, tell: (state: LocalSetupState) => void) {
-    SetupUnderWay.start(name, new LocalSetup(HostSetups.docker(), tell, true), page);
+    SetupUnderWay.start(name, new LocalSetup(HostSetups.localContainer(), tell, true), page);
   }
 
   // Waits for the host server on a remote host, and pairs with it, for page, which calls the
@@ -60,8 +60,8 @@ export class HostSetups {
     SetupUnderWay.stop(name);
   }
 
-  // The local machine's Docker, or a mock of it.
-  private static docker() {
-    return MockHosts.ON ? new MockDocker() : new Docker();
+  // The app's container on the local machine, or a mock of it.
+  private static localContainer() {
+    return MockHosts.ON ? new MockLocalContainer() : new RealLocalContainer();
   }
 }

@@ -6,47 +6,47 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { test, type TestContext } from 'node:test';
 import { LocalSetup } from './local-setup/localSetup.main.ts';
-import { ScriptedDocker } from './local-setup/scriptedDocker.main.ts';
+import { ScriptedLocalContainer } from '../../../../lib/local-container/scriptedLocalContainer.main.ts';
 import { SetupTestClock } from './setupTestClock.main.ts';
 import { SetupUnderWay } from './setupUnderWay.main.ts';
 
-// A setup under way for page, named name, that has looked for Docker once, and the Docker
+// A setup under way for page, named name, that has looked for Docker once, and the container
 // that keeps what it asks, stopped once the test t ends.
 async function waitingSetup(t: TestContext, clock: SetupTestClock, page: EventEmitter, name = 'first') {
-  const docker = new ScriptedDocker();
-  docker.looks = [ScriptedDocker.failing(new Error('Docker is not running.'))];
-  SetupUnderWay.start(name, new LocalSetup(docker, () => {}), page);
+  const container = new ScriptedLocalContainer();
+  container.looks = [ScriptedLocalContainer.failing(new Error('Docker is not running.'))];
+  SetupUnderWay.start(name, new LocalSetup(container, () => {}), page);
   t.after(() => SetupUnderWay.stop(name));
   await clock.pass(100);
-  return docker;
+  return container;
 }
 
 test('stops a setup when the page that asked for it reloads', async (t) => {
   // Given
   const clock = new SetupTestClock(t);
   const page = new EventEmitter();
-  const docker = await waitingSetup(t, clock, page);
+  const container = await waitingSetup(t, clock, page);
 
   // When
   page.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false });
   await clock.pass(5000);
 
   // Then
-  assert.deepEqual(docker.asked, ['find']);
+  assert.deepEqual(container.asked, ['find']);
 });
 
 test('goes on when only a frame in the page goes to another page, such as a preview', async (t) => {
   // Given
   const clock = new SetupTestClock(t);
   const page = new EventEmitter();
-  const docker = await waitingSetup(t, clock, page);
+  const container = await waitingSetup(t, clock, page);
 
   // When
   page.emit('did-start-navigation', { isMainFrame: false, isSameDocument: false });
   await clock.pass(5000);
 
   // Then
-  assert.deepEqual(docker.asked, ['find', 'find', 'find']);
+  assert.deepEqual(container.asked, ['find', 'find', 'find']);
 });
 
 test('stops the setup before as another starts', async (t) => {

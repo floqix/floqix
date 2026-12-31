@@ -2,7 +2,7 @@
 // says as it downloads one, as Docker 29 said them. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { PullLine } from '../../../../../lib/interfaces/PullLine.main.ts';
+import type { PullLine } from '../../../../../lib/local-container/PullLine.main.ts';
 import { DownloadProgress } from './downloadProgress.main.ts';
 
 // What a download has come to once Docker has said lines.
