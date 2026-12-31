@@ -1,12 +1,16 @@
 // The .floqix folder of a project on a host, for each kind of host: the app has the host server
 // there write copies of what you've added on the local machine in it, as the project is created,
 // and once the app connects to the host again, those that are missing; and one that's out of sync
-// once you resync it on the Skills page. floqix-folder.test.ts, in the folder above, has what goes
-// in the folder on the local machine, and resync.test.ts what the Skills page shows of its copies.
+// once you resync it on the Skills page. Claude there has those copies, but for what you turn off
+// on the project's page. floqix-folder.test.ts, in the folder above, has what goes in the folder on
+// the local machine, resync.test.ts what the Skills page shows of its copies, and
+// project-page.test.ts what the project's page does.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { App } from '../lib/app/app.ts';
 import { Wait } from '../lib/app/wait.ts';
+import { Chat } from './lib/chat.ts';
+import { ModelReplies } from './lib/mock-internet/sites/mock-claude-server/model-replies/modelReplies.ts';
 import { ContainerTestHost } from './lib/test-hosts/containerTestHost.ts';
 import { SshTestHost } from './lib/test-hosts/sshTestHost.ts';
 import type { TestHost } from './lib/test-hosts/testHost.ts';
@@ -20,8 +24,10 @@ const HOSTS = [
   { a: 'a container', kind: ContainerTestHost, folder: '/home/claude/.floqix' },
 ];
 
-// The files of a skill, with a script among them, and an MCP server's config, with a token in it.
-const SKILL = { 'SKILL.md': '---\nname: compost\ndescription: Tends the compost.\n---\n', 'scripts/turn.sh': '#!/bin/sh\necho Turned\n' };
+// What a skill tells Claude to do, its files, with a script among them, and an MCP server's config,
+// with a token in it.
+const INSTRUCTIONS = 'Turn the compost once a week.';
+const SKILL = { 'SKILL.md': `---\nname: compost\ndescription: Tends the compost.\n---\n${INSTRUCTIONS}\n`, 'scripts/turn.sh': '#!/bin/sh\necho Turned\n' };
 const MCP_SERVER = { type: 'http', url: 'https://notes.example.com/mcp', headers: { Authorization: 'Bearer test-token' } };
 
 // The skill's script once you've changed it on the local machine, and once it was changed on the
@@ -46,6 +52,17 @@ async function resync(app: App, state: RegExp) {
   await app.find({ selector: 'main tbody td', pattern: state });
   await app.click({ selector: 'button', name: 'Resync: Site' });
   await app.find({ selector: 'main tbody td', pattern: /^Synced/ });
+}
+
+// Turns the skill named name off in the project of the session that's open in app, on the project's
+// page, which Skills in the chat's + menu opens, and goes back to the chat.
+async function turnOff(app: App, name: string) {
+  await app.click({ name: 'Add files or skills' });
+  await app.click({ selector: '[role="menuitem"]', pattern: /^Skills/ });
+  await app.click({ selector: '[role="switch"][aria-checked="true"]', name });
+  await app.find({ selector: '[role="switch"][aria-checked="false"]', name });
+  await app.press('Escape');
+  await app.waitForFocus({ name: 'Prompt' });
 }
 
 describe('a project', { concurrency: 4 }, () => {
@@ -100,6 +117,30 @@ describe('a project', { concurrency: 4 }, () => {
       // Then
       const expected = { before: 'Turned', resynced: 'Turned twice', changed: 'Turned on the host', undone: 'Turned twice' };
       assert.deepEqual({ before, resynced, changed, undone }, expected);
+    });
+
+    test(`on ${a} gives Claude a skill while it's on there, and not once you've turned it off`, { timeout: TIMEOUT }, async (t) => {
+      // Given
+      const bed = await TestBed.make(t);
+      bed.addSkill('compost', SKILL);
+      bed.addMcpServer('notes', MCP_SERVER);
+      const { host, app } = await bed.openSession(kind);
+      await untilCopied(host, folder);
+      const chat = new Chat(app);
+
+      // When
+      // Claude Code gives the model the instructions of a skill it has, and otherwise the command as
+      // you typed it, and the mock model repeats what it's given.
+      await chat.send('/compost');
+      await chat.replied(INSTRUCTIONS);
+      await turnOff(app, 'compost');
+      await chat.send('/compost');
+      await chat.replied(ModelReplies.to('/compost'));
+      const skills = await host.server.run(`find ${folder} -name SKILL.md`);
+      const conversations = await host.server.run('ls ~/.claude/projects/*/*.jsonl | wc -l');
+
+      // Then
+      assert.deepEqual({ skills, conversations }, { skills: '', conversations: '1' });
     });
   }
 });

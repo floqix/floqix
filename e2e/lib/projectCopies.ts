@@ -28,6 +28,15 @@ export class ProjectCopies {
     });
   }
 
+  // Waits until the app has deleted the copy with the ID id, once it was made, and gives what each
+  // file in the .floqix folder then holds, as made does.
+  gone(id: string) {
+    return Wait.until(`the copy of ${id} in ${this.project} to go`, async () => {
+      const files = this.files();
+      return id in JSON.parse(files[ProjectCopies.RECORD] ?? '{}') ? undefined : files;
+    });
+  }
+
   // What each file in the .floqix folder holds now, by its path there.
   files() {
     return this.folders.files(this.project, ProjectCopies.FOLDER);

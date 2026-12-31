@@ -79,9 +79,13 @@ function listSkills(folders: AppFolders, names: string[]) {
   folders.write(['data', 'skills.json'], JSON.stringify({ skills: names.map((name) => folders.folder('library', name)) }));
 }
 
-// A project on the local machine for each of names, in the folder by its name.
-function localProjects(folders: AppFolders, names: string[]) {
-  return names.map((name, index) => ({ id: index + 1, name, path: folders.folder(name), open: false }));
+// A project on the local machine for each of names, in the folder by its name, with the compost
+// skill turned off in those that off names.
+function localProjects(folders: AppFolders, names: string[], off: string[] = []) {
+  return names.map((name, index) => {
+    const project = { id: index + 1, name, path: folders.folder(name), open: false };
+    return off.includes(name) ? { ...project, customizationsOff: [COMPOST] } : project;
+  });
 }
 
 // Gives the app projects, on hosts, to start with.
@@ -90,11 +94,11 @@ function addProjects(folders: AppFolders, projects: object[], hosts: object[] = 
 }
 
 // An app with the compost skill, which you've changed since it was copied to the projects named
-// names, six days ago.
-async function changedSince(t: TestContext, names: string[]) {
+// names, six days ago, and which is turned off in those that off names.
+async function changedSince(t: TestContext, names: string[], off: string[] = []) {
   const folders = AppFolders.make(t);
   listSkills(folders, ['compost']);
-  addProjects(folders, localProjects(folders, names));
+  addProjects(folders, localProjects(folders, [...names, ...off], off));
   const app = await folders.startApp();
   for (const name of names) {
     const copies = new ProjectCopies(folders, name);
@@ -216,9 +220,9 @@ test("a skill's Projects tab says how its copy in each project is, with those th
     { component: TAB_CROPS, name: 'copy-row-offline', of: [rowOf('Seed catalogue')] },
     { component: TAB_CROPS, name: 'sync-meter', of: [{ selector: 'div:has(> [aria-label="Show only"])', within: PROJECTS_TAB }] },
     { component: TAB_CROPS, name: 'resync-all-button', of: [{ selector: 'button', name: 'Resync 3 projects' }] },
-    { component: TAB_CROPS, name: 'resync-button', of: [{ selector: 'button', name: 'Resync: Allotment' }] },
-    { component: TAB_CROPS, name: 'resync-button-try-again', of: [{ selector: 'button', name: 'Try again: Orchard' }] },
-    { component: 'skills-page', name: 'copy-state-icon-each-state', of: [{ ...STATUSES, nth: 0 }, { ...STATUSES, nth: -1 }] },
+    { component: '', name: 'resync-button', of: [{ selector: 'button', name: 'Resync: Allotment' }] },
+    { component: '', name: 'resync-button-try-again', of: [{ selector: 'button', name: 'Try again: Orchard' }] },
+    { component: '', name: 'copy-state-icon-each-state', of: [{ ...STATUSES, nth: 0 }, { ...STATUSES, nth: -1 }] },
   ];
   Screenshots.check({ 'resync-projects': await app.screenshot({ crops }) });
 });
@@ -304,6 +308,35 @@ test('what a part of the bar is, under it, shows only the projects in it', { tim
     { component: TAB_CROPS, name: 'sync-meter-group-picked', of: [{ selector: 'div:has(> [aria-label="Show only"])', within: PROJECTS_TAB }] },
   ];
   Screenshots.check({ 'resync-one-group': await app.screenshot({ crops }) });
+});
+
+test("a project that you've turned the skill off in says so, apart from those that are out of sync", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await changedSince(t, ['Allotment', 'Orchard'], ['Greenhouse']);
+  await app.click(SKILLS_ROW);
+
+  // When
+  await openProjectsTab(app, 'compost');
+  await app.waitForCount(ROWS, 3);
+
+  // Then
+  const crops = [
+    { component: TAB_CROPS, name: 'off-in-a-project', of: [PROJECTS_TAB] },
+    { component: TAB_CROPS, name: 'copy-row-off', of: [rowOf('Greenhouse')] },
+  ];
+  Screenshots.check({ 'resync-off': await app.screenshot({ crops }) });
+});
+
+test("a skill that's off in all of your projects says Off in its row on the Skills page", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await changedSince(t, [], ['Allotment', 'Orchard']);
+
+  // When
+  await app.click(SKILLS_ROW);
+  await app.find({ name: 'Off' });
+
+  // Then
+  Screenshots.check({ 'resync-row-off': await app.screenshot({ crops: [{ component: 'skills-page', name: 'sync-label-off', of: [{ name: 'Off' }] }] }) });
 });
 
 test('a search that finds no project says so and offers to clear it', { timeout: TIMEOUT }, async (t) => {

@@ -213,12 +213,20 @@ async function skipSignIn(app: App) {
   await app.click({ selector: '[role="dialog"] button', name: 'Cancel' });
 }
 
-// Creates a project, Site, in the container that app's New project has just added.
+// Creates a project, Site, in the container that app's New project has just added, and opens the
+// session it comes with, from the project's page.
 async function createSite(app: App) {
   await app.find({ name: LOCAL_PROJECT });
+  await nameSite(app);
+}
+
+// Names the project that app's New project is on Site, creates it, and opens the session it comes
+// with, from its page.
+async function nameSite(app: App) {
   await app.click({ name: 'My project' });
   await app.type('Site');
   await app.click({ selector: 'button', name: 'Create project' });
+  await app.click({ selector: 'main button', name: 'New session' });
 }
 
 // An app with a project, Site, in the container on the local machine, where Claude is
@@ -524,9 +532,7 @@ test('Update to, on the Hosts page, offers to update a container on a remote hos
   const { app } = await remoteAddress(t, { claude: [WORKING_TURN], hostVersion: UPDATES_ITSELF });
   await app.click(SIGN_IN_BUTTON);
   await app.click({ selector: '[role="dialog"] button:enabled', name: 'New project on build-box' });
-  await app.click({ name: 'My project' });
-  await app.type('Site');
-  await app.click({ selector: 'button', name: 'Create project' });
+  await nameSite(app);
   await app.send('How does the site build?');
   await openHosts(app);
 
@@ -1217,17 +1223,31 @@ test('a session in a container forks into a new one there, right under it', { ti
   Screenshots.check({ 'hosts-forked': await app.screenshot() });
 });
 
-test("Skills in the + menu of a session in a container is disabled, as it's only for sessions on the local machine", { timeout: TIMEOUT }, async (t) => {
+test("Skills in the + menu of a session in a container is for its whole project, whose copies are all that Claude there has", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await signedInSession(t);
   await app.waitForFocus({ name: 'Prompt' });
 
   // When
   await app.click({ name: 'Add files or skills' });
-  await app.find({ name: 'Only for sessions on the local machine' });
+  await app.find({ name: 'Turn skills on or off in this project' });
 
   // Then
-  Screenshots.check({ 'hosts-add-menu-skills': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/add-menu', name: 'open-skills-disabled', of: [MENU, TEXT_BOX] }] }) });
+  Screenshots.check({ 'hosts-add-menu-skills': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/add-menu', name: 'open-on-host', of: [MENU, TEXT_BOX] }] }) });
+});
+
+test("Skills in the + menu of a session in a container opens the project's page on its skills", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await signedInSession(t);
+  await app.waitForFocus({ name: 'Prompt' });
+  await app.click({ name: 'Add files or skills' });
+
+  // When
+  await app.click({ selector: '[role="menuitem"]', pattern: /^Skills/ });
+  await app.waitForFocus({ selector: 'main h1', name: 'Site' });
+
+  // Then
+  assert.deepEqual(await app.texts({ selector: 'main [role="tab"][aria-selected="true"]' }), ['Skills']);
 });
 
 test("a message in a chat in a container where Claude isn't signed in ends in a card that signs it in there", { timeout: TIMEOUT }, async (t) => {

@@ -97,13 +97,16 @@ export class HostSetupDialog extends HostDialog {
   }
 
   // Goes on from New project's to a project on the host, and creates it, called name, in
-  // folder there, or without one, in the folder the field starts with, as in a container.
+  // folder there, or without one, in the folder the field starts with, as in a container. It ends in
+  // the chat of the session that the project comes with, which its page opens.
   async createProject(name: string, folder?: string) {
     await this.app.click({ selector: '[role="dialog"] button:enabled', pattern: /^New project on / });
     await new TextField(this.app, { selector: 'input', name: 'My project' }).fill(name);
     if (folder !== undefined) await new TextField(this.app, { selector: 'input', name: '/home/you/code/my-project' }).fill(folder);
     await this.app.click({ selector: 'button', name: 'Create project' });
     await this.app.waitUntilGone({ selector: '[role="dialog"]' });
+    await this.app.click({ selector: 'main button', name: 'New session' });
+    await this.app.waitForFocus({ name: 'Prompt' });
   }
 
   // What points at the step whose number is step, once its heading starts with state.
