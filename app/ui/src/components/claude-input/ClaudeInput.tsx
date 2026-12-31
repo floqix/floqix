@@ -32,7 +32,7 @@ import { KeptSidePanel } from './lib/kept-side-panel/keptSidePanel';
 import { MessageQueue } from './lib/message-queue/messageQueue';
 import { MessageToResend } from './lib/messageToResend';
 import { NextMessagePicks } from './lib/next-message-picks/nextMessagePicks';
-import { Rollback } from './lib/rollback/rollback';
+import { RollbackPoints } from './lib/rollback-points/rollbackPoints';
 import { RollbackConfirmation } from './lib/rollback-confirmation/rollbackConfirmation';
 import { RunEvents } from './lib/run-events/runEvents';
 import { SessionToResume } from './lib/sessionToResume';
@@ -1078,12 +1078,12 @@ export function ClaudeInput({
   }
 
   // Asks for a rollback to before the turn that ends with the answer at index, as its
-  // Roll back button does (see Rollback.points): the confirmation opens, and says what the
+  // Roll back button does (see RollbackPoints.of): the confirmation opens, and says what the
   // rollback would do to the files in the conversation's latest session. Not while Claude
   // works, or is about to once it's the session's turn to run, nor before the chat knows
   // whether it does (caughtUp).
   function askRollback(index: number) {
-    const point = Rollback.points(messages).get(index);
+    const point = RollbackPoints.of(messages).get(index);
     if (!point || working || messageWaits || !caughtUp) return;
     void rollback.ask(index, { messageId: point.messageId, sessionId: claudeSession.latest(), cwd, host });
   }
@@ -1102,7 +1102,7 @@ export function ClaudeInput({
   async function rollBack() {
     const index = rollback.confirmable();
     if (index === undefined) return;
-    const point = Rollback.points(messagesNow.current).get(index);
+    const point = RollbackPoints.of(messagesNow.current).get(index);
     if (!point || working) {
       rollback.refuse(working ? 'Claude is working. Stop it before rolling back.' : "This can't be rolled back any more.");
       return;

@@ -1,5 +1,5 @@
 // Runs in the main process (see the top of main.ts): what a rollback's confirmation says of
-// the files Claude changed, from what a dry run of restoring them came to (see RewindFiles).
+// the files Claude changed, from what a dry run of restoring them came to (see FileCheckpoints).
 // It needs nothing of Electron's, so the test beside it can load it.
 import path from 'node:path';
 import type { RollbackPreview } from '../../../../lib/bridge.ts';

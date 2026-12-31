@@ -1,17 +1,17 @@
-// Tests for restoring the files Claude changed (rewindFiles.main.ts).
+// Tests for restoring the files Claude changed (fileCheckpoints.main.ts).
 // npm test runs them.
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { test } from 'node:test';
 import { TestClaudeProcess } from '../../../../lib/claude-client/testClaudeProcess.main.ts';
-import { RewindFiles } from './rewindFiles.main.ts';
+import { FileCheckpoints } from './fileCheckpoints.main.ts';
 
 test('nothing goes to claude but IDs', async () => {
   // Given
   const point = { sessionId: '--help', messageId: crypto.randomUUID(), cwd: undefined };
 
   // When
-  const problem = await RewindFiles.restore(point);
+  const problem = await FileCheckpoints.restore(point);
 
   // Then
   assert.equal(problem, "The app couldn't tell which message to go back to.");
@@ -29,7 +29,7 @@ test('a session that is not there can have no files restored', { timeout: 90_000
   const missing = crypto.randomUUID();
 
   // When
-  const preview = await RewindFiles.preview({ sessionId: missing, messageId: crypto.randomUUID(), cwd: undefined });
+  const preview = await FileCheckpoints.preview({ sessionId: missing, messageId: crypto.randomUUID(), cwd: undefined });
 
   // Then
   // claude's words for why may say more, so only these are looked for in them.

@@ -4,7 +4,9 @@ import type { ChatMessage } from '../../../../lib/bridge.ts';
 import type { RollbackPoint } from './RollbackPoint.ts';
 import { TurnTracker } from './turnTracker.ts';
 
-export class Rollback {
+// The places in a conversation that it can be rolled back to, one for each answer that can be
+// rolled back.
+export class RollbackPoints {
   // Where each answer in the conversation (messages) can be rolled back to (see
   // RollbackPoint), by the answer's index in it: a reply, or a turn you stopped, after a
   // message you sent, when the answer before that message, if there is one, says where
@@ -13,7 +15,7 @@ export class Rollback {
   // claude couldn't start, leaves the turn after it with no way back on its own: rolling
   // back an earlier one takes it too. A turn Claude started by itself, with no message of
   // yours in it, has none either: it's rolled back with the turn before it.
-  static points(messages: ChatMessage[]) {
+  static of(messages: ChatMessage[]) {
     const points = new Map<number, RollbackPoint>();
     const turns = new TurnTracker();
     messages.forEach((message, index) => {

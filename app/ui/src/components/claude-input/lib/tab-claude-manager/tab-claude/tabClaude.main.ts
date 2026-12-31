@@ -447,7 +447,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // started by itself meanwhile. Until claude has the message, stopping the run ends it
   // without sending it, rather than stopping claude, which isn't working on it yet. The
   // message goes with the run's ID as its own, which claude keeps as the message's ID in
-  // the session, so the page knows the file checkpoint it starts (see rewindFiles.main.ts)
+  // the session, so the page knows the file checkpoint it starts (see fileCheckpoints.main.ts)
   // by the run it sent. claude says the model and effort level it works with as it gets
   // the message, so the pickers under the text box show those it answers with.
   private async begin(entry: WaitingRun, waited: boolean) {
@@ -749,7 +749,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // more, says why in its errors rather than in its result (see ClaudeProblems.inTurn). A
   // turn that went wrong is forked where it ended, as a stopped one is: the conversation
   // goes on from there, and a rollback of the turn after it goes back to there (see
-  // Rollback.points in rollback.ts).
+  // RollbackPoints.of in rollbackPoints.ts).
   private answerOf(run: ClaudeRun, result: StreamMessage): AnswerContent {
     const usage = this.usageLimits.latest();
     const context = contextOf(result, this.model);

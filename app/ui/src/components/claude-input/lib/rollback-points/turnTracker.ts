@@ -3,7 +3,7 @@
 import type { ChatMessage } from '../../../../lib/bridge.ts';
 
 // Keeps track of a conversation's turns as its answers are read in order, for
-// Rollback.points (see rollback.ts beside this file): each answer ends a turn, the
+// RollbackPoints.of (see rollbackPoints.ts beside this file): each answer ends a turn, the
 // messages after the answer before it up to and including it, the first turn from the
 // conversation's start.
 export class TurnTracker {

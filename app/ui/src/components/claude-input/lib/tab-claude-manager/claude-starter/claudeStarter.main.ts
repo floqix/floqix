@@ -27,7 +27,7 @@ export class ClaudeStarter {
   // fixed messages, at the pace claude printed them. Only the chat's claude is mocked:
   // the models the text box offers to pick from, unless the mock is given some to offer, and
   // a rollback, still ask the claude that's installed (see startForModels and
-  // rewindFiles.main.ts).
+  // fileCheckpoints.main.ts).
   private static readonly MOCK_CLAUDE = app.commandLine.hasSwitch('mock-claude');
 
   // --mock-claude=<file> has the mock answer with the turns in file instead, a turn for

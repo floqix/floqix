@@ -1,8 +1,8 @@
-// Runs in the main process (see the top of main.ts): restoring the files Claude changed
-// to how they were at a message of the conversation, for a rollback (see
-// 'claude:rollback' in ClaudeInput.main.ts), from the file checkpoints claude keeps (see
-// ClaudeCommand.environment in claudeCommand.main.ts). It needs nothing of Electron's, so
-// the test beside it can load it.
+// Runs in the main process (see the top of main.ts): the checkpoints that claude keeps of the
+// files Claude changes, how each was at each message of a conversation (see
+// ClaudeCommand.environment in claudeCommand.main.ts). A rollback restores the files from them
+// (see 'claude:rollback' in ClaudeInput.main.ts). It needs nothing of Electron's, so the test
+// beside it can load it.
 import type { RollbackPreview } from '../../../../lib/bridge.ts';
 import { ChildProcessClaudeCli } from '../../../../lib/claude-cli/childProcessClaudeCli.main.ts';
 import { ClaudeClient } from '../../../../lib/claude-client/claudeClient.main.ts';
@@ -17,7 +17,7 @@ import { RewindPreview } from './rewindPreview.main.ts';
 // without one, where the app started. The IDs come from the page.
 type RewindPoint = { sessionId: string; messageId: string; cwd?: string };
 
-export class RewindFiles {
+export class FileCheckpoints {
   // How long claude has to answer before it times out: it answers in a second or two,
   // without calling the model.
   private static readonly ANSWER_MS = 60_000;
@@ -25,13 +25,13 @@ export class RewindFiles {
   // What a rollback to point would do to the files, for its confirmation, from a dry run,
   // which changes nothing.
   static async preview(point: RewindPoint): Promise<RollbackPreview> {
-    return RewindPreview.of(await RewindFiles.rewind(point, true), point.cwd ?? process.cwd());
+    return RewindPreview.of(await FileCheckpoints.rewind(point, true), point.cwd ?? process.cwd());
   }
 
   // Restores the files Claude changed to how they were at point, and resolves with why it
   // couldn't, or undefined once it has.
   static async restore(point: RewindPoint) {
-    return (await RewindFiles.rewind(point, false)).error;
+    return (await FileCheckpoints.rewind(point, false)).error;
   }
 
   // Restores the files Claude changed to how they were at point, as Claude Code's rewind does
@@ -49,8 +49,8 @@ export class RewindFiles {
   private static async rewind({ sessionId, messageId, cwd }: RewindPoint, dryRun: boolean): Promise<Rewind> {
     if (!PageInput.isId(sessionId) || !PageInput.isId(messageId)) return { error: "The app couldn't tell which message to go back to." };
     const cli = new ChildProcessClaudeCli([...ClaudeClient.ARGS, '--resume', sessionId], cwd);
-    const { answer, problem } = await OneOffClaude.ask(cli, (claude) => claude.rewindFiles(messageId, { dryRun }), RewindFiles.ANSWER_MS);
-    return problem ? { error: RewindFiles.whyNot(problem) } : answer;
+    const { answer, problem } = await OneOffClaude.ask(cli, (claude) => claude.rewindFiles(messageId, { dryRun }), FileCheckpoints.ANSWER_MS);
+    return problem ? { error: FileCheckpoints.whyNot(problem) } : answer;
   }
 
   // Why claude couldn't restore the files when it didn't answer (problem), such as a session

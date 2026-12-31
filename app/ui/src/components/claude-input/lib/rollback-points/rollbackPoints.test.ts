@@ -1,9 +1,9 @@
 // Tests for where a chat goes back to when it's rolled back to before one of its turns
-// (rollback.ts). npm test runs them.
+// (rollbackPoints.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ChatMessage, ForkPoint } from '../../../../lib/bridge.ts';
-import { Rollback } from './rollback.ts';
+import { RollbackPoints } from './rollbackPoints.ts';
 
 const SESSION = '098f1c0a-4483-4dca-9ac9-46470b514f0a';
 
@@ -26,7 +26,7 @@ test("each turn goes back to the end of the answer before it, and its files to i
   const messages = [sent('run-1'), reply('end-1'), sent('run-2'), sent(undefined, 'steered'), reply('end-2')];
 
   // When
-  const points = Rollback.points(messages);
+  const points = RollbackPoints.of(messages);
 
   // Then
   assert.deepEqual([...points], [
@@ -41,7 +41,7 @@ test('a turn you stopped can be rolled back, and so can the turn after it, from 
   const messages = [sent('run-1'), stopped, sent('run-2'), reply('end-2')];
 
   // When
-  const points = Rollback.points(messages);
+  const points = RollbackPoints.of(messages);
 
   // Then
   assert.deepEqual([...points], [
@@ -56,7 +56,7 @@ test('an error has no rollback of its own, but the turn after it goes back to wh
   const messages = [sent('run-1'), failed, sent('run-2'), reply('end-2')];
 
   // When
-  const points = Rollback.points(messages);
+  const points = RollbackPoints.of(messages);
 
   // Then
   assert.deepEqual([...points], [[3, { start: 2, resumeAt: point('failed-end'), messageId: 'run-2' }]]);
@@ -71,7 +71,7 @@ test('a turn after an answer that says nothing of where the session went on has 
 
   // When
   // Whether the turn after each has a rollback.
-  const rollbacks = answers.map((before) => Rollback.points([sent('run-1'), before, sent('run-2'), reply('end-2')]).has(3));
+  const rollbacks = answers.map((before) => RollbackPoints.of([sent('run-1'), before, sent('run-2'), reply('end-2')]).has(3));
 
   // Then
   assert.deepEqual(rollbacks, [false, false, false]);
@@ -82,7 +82,7 @@ test('a turn Claude started by itself goes with the turn before it', () => {
   const messages = [sent('run-1'), reply('end-1'), reply('by-itself'), sent('run-3'), reply('end-3')];
 
   // When
-  const points = Rollback.points(messages);
+  const points = RollbackPoints.of(messages);
 
   // Then
   assert.deepEqual([...points], [
@@ -96,7 +96,7 @@ test('a turn whose message has no ID, as in a conversation saved before messages
   const messages = [sent(undefined), reply('end-1')];
 
   // When
-  const points = Rollback.points(messages);
+  const points = RollbackPoints.of(messages);
 
   // Then
   assert.equal(points.size, 0);

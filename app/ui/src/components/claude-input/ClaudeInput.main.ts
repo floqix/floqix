@@ -9,7 +9,7 @@ import { RealChatPage } from './lib/chat-page/realChatPage.main.ts';
 import { ChatRuns } from './lib/chat-runs/chatRuns.main.ts';
 import { MessageSender } from './lib/message-sender/messageSender.main.ts';
 import { PageInput } from './lib/pageInput.main.ts';
-import { RewindFiles } from './lib/rewind-files/rewindFiles.main.ts';
+import { FileCheckpoints } from './lib/file-checkpoints/fileCheckpoints.main.ts';
 import { TabClaudeManager } from './lib/tab-claude-manager/tabClaudeManager.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
 
@@ -100,7 +100,7 @@ Bridge.handle('claude:stop-task', (_event, { tabId, taskId }) => {
 // claude worked where the app started.
 Bridge.handle('claude:preview-rollback', async (_event, { sessionId, messageId, cwd }) => {
   if (cwd !== undefined && (await SessionFolder.problemWith(cwd))) return { unavailable: "the session's folder isn't there any more" };
-  return RewindFiles.preview({ sessionId, messageId, cwd });
+  return FileCheckpoints.preview({ sessionId, messageId, cwd });
 });
 
 // Rolls the chat of the tab with the ID tabId back (see RollbackRequest in
@@ -125,7 +125,7 @@ Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, c
   const claude = TabClaudeManager.of(tabId);
   if (claude && !(await claude.exit())) return { error: "Claude didn't stop in time, so nothing was rolled back. Try again." };
   if (restoreFiles && typeof sessionId === 'string') {
-    const problem = await RewindFiles.restore({ sessionId, messageId, cwd });
+    const problem = await FileCheckpoints.restore({ sessionId, messageId, cwd });
     if (problem !== undefined) return { error: `The files couldn't be restored, so nothing was rolled back: ${problem}` };
   }
   ChatRuns.forgetTab(tabId);
