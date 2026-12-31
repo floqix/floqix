@@ -5,7 +5,7 @@ import type { CommandsSummary } from '@/components/claude-input/lib/interfaces/C
 import type { SubagentSummary } from '@/components/claude-input/lib/interfaces/SubagentSummary';
 import type { SwitchedMode } from '@/components/claude-input/lib/interfaces/SwitchedMode';
 import type { TakenBackMessage } from '@/components/claude-input/lib/interfaces/TakenBackMessage';
-import { WhatWaits } from '@/components/claude-input/lib/what-waits/whatWaits';
+import { WaitingInput } from '@/components/claude-input/lib/waiting-input/waitingInput';
 import type {
   ContextReading,
   Host,
@@ -177,7 +177,7 @@ interface TextBoxProps {
   unavailable?: string;
   started: boolean;
   working: boolean;
-  waiting?: WhatWaits;
+  waiting?: WaitingInput;
   inLine: boolean;
   stopping: boolean;
   runId?: string;
@@ -317,7 +317,7 @@ export function TextBox({
   const editingId = editing?.id;
   // What the button does, for screen readers.
   let buttonLabel = queues ? 'Queue message' : 'Send message';
-  if (stops) buttonLabel = waiting ? waiting.stopLabel(stopping) : WhatWaits.turnStopLabel(stopping);
+  if (stops) buttonLabel = waiting ? waiting.stopLabel(stopping) : WaitingInput.turnStopLabel(stopping);
   else if (editing) buttonLabel = 'Save edit';
   else if (steers) buttonLabel = 'Steer message';
 

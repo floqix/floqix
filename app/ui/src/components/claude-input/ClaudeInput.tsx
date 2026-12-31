@@ -78,8 +78,8 @@ import { RestoredChats } from '@/lib/restoredChats';
 import { SessionStore } from '@/services/session-store/sessionStore';
 import { SidePanelRoom } from '@/lib/sidePanelRoom';
 import { ColumnArea } from '@/lib/columnArea';
-import { AnswerWaits } from './lib/what-waits/answerWaits';
-import { MessageWaits } from './lib/what-waits/messageWaits';
+import { WaitingAnswer } from './lib/waiting-input/waitingAnswer';
+import { WaitingMessage } from './lib/waiting-input/waitingMessage';
 
 // How the text box glides from the middle of the chat to the bottom on the first send.
 const SETTLE: Transition = { duration: 0.5, ease: [0.22, 1, 0.36, 1] }; // ease-out-quint
@@ -454,7 +454,7 @@ export function ClaudeInput({
   // What waits for the session's turn to run, while it has to: that message, or your answers to
   // what Claude waits on you for, in the middle of its turn.
   const waitingAnswers = useMemo(() => givenAnswers.waiting(permissions), [givenAnswers, permissions]);
-  const waits = waitingAnswers.length > 0 ? new AnswerWaits() : messageWaits ? new MessageWaits() : undefined;
+  const waitingInput = waitingAnswers.length > 0 ? new WaitingAnswer() : messageWaits ? new WaitingMessage() : undefined;
   // The conversation as the chat shows it: with the message in line at its end, as if it had
   // gone, and the queue without it.
   const shown = useMemo(() => nextMessage?.shownIn(conversation, openedAt) ?? conversation, [conversation, nextMessage]);
@@ -1161,7 +1161,7 @@ export function ClaudeInput({
                     steps={steps}
                     questions={questionRequests}
                     runId={runId}
-                    waiting={waits && waiting}
+                    waiting={waitingInput && waiting}
                     projectName={project?.name}
                     cwd={cwd}
                     signInHost={signInHost}
@@ -1198,8 +1198,8 @@ export function ClaudeInput({
                     unavailable={hostUnavailable}
                     started={started}
                     working={working}
-                    waiting={waits}
-                    inLine={waits !== undefined && waiting !== undefined}
+                    waiting={waitingInput}
+                    inLine={waitingInput !== undefined && waiting !== undefined}
                     stopping={stopping}
                     runId={runId}
                     queue={queued}
