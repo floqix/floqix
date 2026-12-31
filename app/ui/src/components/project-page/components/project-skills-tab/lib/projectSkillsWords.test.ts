@@ -36,6 +36,21 @@ test('the search says how many of each kind it looks through, leaving out a kind
   assert.deepEqual(words, ['Search 12 skills, 3 MCP servers, and 2 plugins', 'Search 1 skill and 1 MCP server', 'Search 4 plugins']);
 });
 
+test('a container or an SSH host whose host server is from before Claude loaded copies says to update it', () => {
+  // Given
+  const container = { id: 1, name: 'studio', address: 'studio', reach: 'claude@studio:2222' };
+  const sshHost = { id: 2, name: 'build-box', address: 'build-box', reach: 'floqix@build-box:2223', linux: { user: 'dev', port: 2223 } };
+
+  // When
+  const words = [container, sshHost].map(ProjectSkillsWords.outdated);
+
+  // Then
+  assert.deepEqual(words, [
+    'The container studio is too old to give Claude your skills, MCP servers, and plugins. Update it on the Hosts page.',
+    'The host server on build-box is too old to give Claude your skills, MCP servers, and plugins. Update it on the Hosts page.',
+  ]);
+});
+
 test("the project's own skills are named, but not those of a plugin", () => {
   // Given
   const skills = [own('deploy'), own('review:pr'), own('seed-data')];

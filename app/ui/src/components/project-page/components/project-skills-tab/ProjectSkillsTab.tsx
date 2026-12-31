@@ -13,6 +13,7 @@ import { CustomizationStore } from '@/lib/customization-store/customizationStore
 import { ReadCustomizations } from '@/lib/customization-store/readCustomizations';
 import { ProjectSwitches } from '@/lib/projectSwitches';
 import { HostStatuses } from '@/services/hostStatuses';
+import { HostVersions } from '@/services/host-versions/hostVersions';
 import { NoSkills } from './components/NoSkills';
 import { ProjectNotes } from './components/ProjectNotes';
 import { SearchField } from './components/SearchField';
@@ -34,7 +35,9 @@ import { SwitchableCustomizations } from './lib/switchableCustomizations';
 // the plugins then too, and for the MCP servers as the page opens, which takes a few seconds. Until
 // they're known, those known last are listed (LastAnswers), or that claude is being asked. With no
 // skills yet, the tab says where to add some (NoSkills, onOpenSkills). Under it all are what Claude
-// has there besides these, and that the host is offline (ProjectNotes).
+// has there besides these, and that the host is offline (ProjectNotes). On a host whose host server
+// has to be updated before Claude there has any of them, the line over the switches says that instead
+// of what turning one on does.
 //
 // Its look: 20px between its parts, the line at its top in 13px grey.
 interface ProjectSkillsTabProps {
@@ -49,6 +52,7 @@ export function ProjectSkillsTab({ project, host, onTurn, onOpenSkills }: Projec
   const mcp = McpServerLists.useMcpServerLists();
   const plugins = PluginLists.usePluginLists();
   const statuses = HostStatuses.useHostStatuses();
+  const versions = HostVersions.useHostVersions();
   const customizations = CustomizationStore.useCustomizationStore(project).state();
   const skills = LastAnswers.useSkills(lists.skills());
   const servers = LastAnswers.useMcpServers(mcp.servers());
@@ -111,7 +115,11 @@ export function ProjectSkillsTab({ project, host, onTurn, onOpenSkills }: Projec
 
   return (
     <div className="flex flex-col gap-5">
-      {all.length > 0 && <p className="text-control text-pretty text-muted-foreground">{ProjectSkillsWords.WHAT_ON_DOES}</p>}
+      {all.length > 0 && (
+        <p className="text-control text-pretty wrap-anywhere text-muted-foreground">
+          {host && versions.isBeforeCopies(host.id) ? ProjectSkillsWords.outdated(host) : ProjectSkillsWords.WHAT_ON_DOES}
+        </p>
+      )}
       {(all.length > 1 || searching) && (
         <SearchField ref={searchRef} label={ProjectSkillsWords.search(yourSkills.length, yourServers.length, yourPlugins.length)} query={query} onQueryChange={setQuery} />
       )}

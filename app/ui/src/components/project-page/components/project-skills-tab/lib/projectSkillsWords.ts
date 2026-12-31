@@ -1,6 +1,7 @@
 // What the Skills tab of a project's page says (see ProjectSkillsTab), in words. The tests run it in
 // Node, which finds our files by their paths, with .ts.
-import type { SlashCommand } from '../../../../../lib/bridge.ts';
+import type { Host, SlashCommand } from '../../../../../lib/bridge.ts';
+import { HostUpdateWords } from '../../../../../lib/hostUpdateWords.ts';
 import type { ProjectSwitches } from '../../../../../lib/projectSwitches.ts';
 import type { SwitchableCustomization } from './SwitchableCustomization.ts';
 
@@ -37,6 +38,12 @@ export class ProjectSkillsWords {
     const { NAMED, LIST } = ProjectSkillsWords;
     const said = names.length > NAMED ? [...names.slice(0, NAMED - 1), `${names.length - NAMED + 1} more`] : names;
     return `Claude also has ${LIST.format(said)}, from the project's own .claude/skills.`;
+  }
+
+  // What's said over the switches in place of WHAT_ON_DOES while host's host server is from before
+  // Claude there loaded copies, so what's on does nothing yet (see HostVersions.isBeforeCopies).
+  static outdated(host: Host) {
+    return HostUpdateWords.tooOld(host, 'give Claude your skills, MCP servers, and plugins');
   }
 
   // What comes of a change while the project's host, called name, is offline.

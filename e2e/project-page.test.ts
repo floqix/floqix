@@ -117,6 +117,22 @@ async function createProject(app: App, name: string, folder: string) {
   await app.click({ selector: 'button', name: 'Create project' });
 }
 
+// Creates a project named name in folder, on an SSH host that it adds at address, through app's New
+// project.
+async function createProjectOnHost(app: App, address: string, name: string, folder: string) {
+  await app.click({ name: 'New project' });
+  await app.click({ selector: 'button', pattern: /^Add a container or host/ });
+  await app.click({ selector: 'button', pattern: /^SSH host/ });
+  await app.click({ selector: 'input', name: 'Hostname or IP address' });
+  await app.type(address);
+  await app.click({ selector: 'button', name: 'Sign in later' });
+  await app.click({ selector: 'input', name: 'My project' });
+  await app.type(name);
+  await app.press('Tab');
+  await app.type(folder);
+  await app.click({ selector: 'button', name: 'Create project' });
+}
+
 // The row of what's called name, on a project's page, and its switch.
 function rowOf(name: string) {
   return { selector: 'li', pattern: new RegExp(`^${name}`), within: TAB_PANEL };
@@ -398,6 +414,22 @@ test("while a project's host is offline, its page says so, and what comes of tur
     { component: '', name: 'copy-status-offline', of: [copyStatusIn('compost')] },
   ];
   Screenshots.check({ 'project-page-offline': await app.screenshot({ crops }) });
+});
+
+test("while a project's host has a host server from before Claude loaded copies, its page says to update it", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  listSkills(folders);
+  const app = await folders.startApp({ args: new HeldEvents(folders, []).args });
+
+  // When
+  await createProjectOnHost(app, 'before-copies', PROJECT, '/home/me/garden');
+  await app.waitForCount({ selector: 'li', pattern: /Can't check/, within: TAB_PANEL }, SKILLS.size);
+
+  // Then
+  // High enough for all of the tab.
+  await app.resize(800, 920);
+  Screenshots.check({ 'project-page-outdated-host': await app.screenshot({ crops: [{ component: TAB_CROPS, name: 'outdated-host', of: [TAB_PANEL] }] }) });
 });
 
 test("what Claude has in no session has a switch that's off and disabled, which says why", { timeout: TIMEOUT }, async (t) => {

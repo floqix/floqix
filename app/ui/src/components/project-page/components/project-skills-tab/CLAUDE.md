@@ -10,6 +10,7 @@ The Skills tab of a project's page (see `../../CLAUDE.md`), which the page opens
 - A claude.ai connector has a switch, but it isn't copied, and its row says so. A skill whose folder is gone, or a plugin that's disabled in Claude Code, has its switch off and disabled, and says why, as Claude has it in no project.
 - Two skills whose folders have the same name share a switch, as they share a copy (see "Copies in each project" in `src/components/skills-page/CLAUDE.md`).
 - While the project's host is offline, the switches still work, and the tab says that what you turn on is copied once it's back.
+- On a host whose host server is from before Claude there loaded the copies, as version 1.11.0's is, Claude has none of what's on until it's updated. So the line over the switches says that, and to update it on the Hosts page, rather than what turning one on does. The switches still work there too, and the copies come with the update.
 - The page asks claude for the MCP servers and the plugins as it opens, which takes a few seconds, so until it answers, it lists those that it had last.
 
 ## Screenshots
@@ -19,6 +20,7 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `empty.png`: the tab with no skills yet, and no Claude Code to ask for your MCP servers and plugins.
 - `no-skills.png`: NoSkills: where to add skills, and Open Skills.
 - `not-available.png`: the tab with a skill whose folder is gone, one that's too large to copy, and a plugin that's disabled in Claude Code.
+- `outdated-host.png`: the tab on a host whose host server has to be updated first, saying so over the switches and on each row.
 - `project-notes-host-offline.png`: ProjectNotes while the project's host is offline.
 - `project-notes-own-skills.png`: ProjectNotes naming the skills in the project's own `.claude/skills`.
 - `search.png`: the tab with a word typed in the search, which a skill and a plugin have in what they're for.
