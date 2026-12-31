@@ -9,20 +9,12 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { FloqixFolder } from '../../../../../../host/src/floqix-folder/floqixFolder.ts';
 import { TestClaudeProcess } from '../../../../lib/claude-client/testClaudeProcess.main.ts';
-import { ProjectSwitches } from '../../../../lib/projectSwitches.ts';
-import { MockClaudeMcp } from '../../../skills-page/lib/claude-mcp/mockClaudeMcp.main.ts';
-import { SkillCustomization } from '../../../skills-page/lib/floqix-folders/customization/skillCustomization.main.ts';
-import { ProjectFloqixFolder } from '../../../skills-page/lib/floqix-folders/projectFloqixFolder.main.ts';
-import { HostSessionCustomizations } from '../../../skills-page/lib/floqix-folders/session-customizations/hostSessionCustomizations.main.ts';
-import { LocalSessionCustomizations } from '../../../skills-page/lib/floqix-folders/session-customizations/localSessionCustomizations.main.ts';
+import { TestSessionCustomizations } from '../../../skills-page/lib/floqix-folders/session-customizations/testSessionCustomizations.main.ts';
 import { SessionSettings } from './sessionSettings.main.ts';
 import { SessionSkills } from './session-skills/sessionSkills.main.ts';
 
 // The name of a skill that's none of yours.
 const SKILL = `app-test-skill-${crypto.randomBytes(4).toString('hex')}`;
-
-// What a claude of a session has to load, for the tests that don't start one.
-const NOTHING = { folder: '', skills: [], plugins: [], mcpServers: [] };
 
 // A folder for one test, with a space in its name, as the app's data folder can have one. It's
 // deleted after the test, once what the test runs there has ended (end), as Windows won't delete a
@@ -76,8 +68,7 @@ test("what turns off what's off in the project goes in the same settings", (t) =
   // Given
   const root = tempFolder(t);
   const pdf = makeSkill(path.join(root, 'pdf'));
-  const switches = new ProjectSwitches(['plugins/review@acme']);
-  const customizations = new LocalSessionCustomizations({ switches, skillFolders: [pdf], load: async () => NOTHING }, root, new MockClaudeMcp());
+  const customizations = TestSessionCustomizations.local(root, [pdf], ['plugins/review@acme']);
 
   // When
   const settings = SessionSettings.atStart({ skillsFolder: chatFolder(root, [pdf]), customizations }, false);
@@ -91,7 +82,7 @@ test("claude on a host is only given what turns off what's off in the project", 
   // Given
   const root = tempFolder(t);
   const pdf = makeSkill(path.join(root, 'pdf'));
-  const customizations = new HostSessionCustomizations({ switches: new ProjectSwitches(['plugins/review@acme']), skillFolders: [pdf], load: async () => NOTHING });
+  const customizations = TestSessionCustomizations.onHost([pdf], ['plugins/review@acme']);
 
   // When
   const settings = SessionSettings.atStart({ skillsFolder: chatFolder(root, [pdf]), customizations }, true);
@@ -138,11 +129,7 @@ class SkillSession {
   // app starts it, with what has its ID in off turned off in the project, and with the skills in
   // installed installed in the session.
   async skillNames(folder: string, off: string[], installed: string[]) {
-    const switches = new ProjectSwitches(off);
-    const floqixFolder = new ProjectFloqixFolder(this.project);
-    floqixFolder.switchTo(switches);
-    const load = () => floqixFolder.toLoad([new SkillCustomization(folder)], switches, new Promise(() => {}));
-    const customizations = new LocalSessionCustomizations({ switches, skillFolders: [folder], load }, this.project, new MockClaudeMcp());
+    const customizations = TestSessionCustomizations.local(this.project, [folder], off);
     const skillsFolder = chatFolder(this.root, installed);
     const copies = new FloqixFolder(this.project).argsToLoad(await customizations.copies(), path.join(this.root, 'servers.mcp'), process.env);
     const settings = JSON.stringify(SessionSettings.atStart({ skillsFolder, customizations }, false));

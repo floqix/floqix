@@ -5,14 +5,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { Testing } from '../../../../../host/src/testing.ts';
 import type { Skill } from '../../../lib/bridge.ts';
-import { ProjectSwitches } from '../../../lib/projectSwitches.ts';
-import { MockClaudeMcp } from './claude-mcp/mockClaudeMcp.main.ts';
-import { HostSessionCustomizations } from './floqix-folders/session-customizations/hostSessionCustomizations.main.ts';
-import { LocalSessionCustomizations } from './floqix-folders/session-customizations/localSessionCustomizations.main.ts';
+import { TestSessionCustomizations } from './floqix-folders/session-customizations/testSessionCustomizations.main.ts';
 import { SkillsInSession } from './skillsInSession.main.ts';
-
-// What a session has to load, which the list doesn't ask for.
-const load = async () => ({ folder: '', skills: [], plugins: [], mcpServers: [] });
 
 function skill(folder: string): Skill {
   return { path: folder, name: path.basename(folder), description: '', instructions: '', files: [], scope: 'other', place: '' };
@@ -42,8 +36,7 @@ test("in no project, Claude has the skills that Claude Code finds in the session
 test('in a project, Claude has the skills that are on there alone, even of those that Claude Code would find', () => {
   // Given
   const { project, seedData, pdf } = projectWithSkill();
-  const switches = new ProjectSwitches(['skills/seed-data']);
-  const customizations = new LocalSessionCustomizations({ switches, skillFolders: [seedData, pdf], load }, project, new MockClaudeMcp());
+  const customizations = TestSessionCustomizations.local(project, [seedData, pdf], ['skills/seed-data']);
 
   // When
   const listed = SkillsInSession.of([skill(seedData), skill(pdf)], { folder: project, customizations });
@@ -58,7 +51,7 @@ test('in a project, Claude has the skills that are on there alone, even of those
 test('in a project on a host, too, Claude has the skills that are on there', () => {
   // Given
   const { seedData, pdf } = projectWithSkill();
-  const customizations = new HostSessionCustomizations({ switches: new ProjectSwitches(['skills/seed-data']), skillFolders: [seedData, pdf], load });
+  const customizations = TestSessionCustomizations.onHost([seedData, pdf], ['skills/seed-data']);
 
   // When
   const listed = SkillsInSession.of([skill(seedData), skill(pdf)], { customizations });
