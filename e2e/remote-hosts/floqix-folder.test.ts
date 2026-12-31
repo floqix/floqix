@@ -2,9 +2,10 @@
 // there write copies of what you've added on the local machine in it, as the project is created,
 // and once the app connects to the host again, those that are missing; and one that's out of sync
 // once you resync it on the Skills page. Claude there has those copies, but for what you turn off
-// on the project's page. floqix-folder.test.ts, in the folder above, has what goes in the folder on
-// the local machine, resync.test.ts what the Skills page shows of its copies, and
-// project-page.test.ts what the project's page does.
+// on the project's page, and for an MCP server that's set up there under the same name.
+// floqix-folder.test.ts, in the folder above, has what goes in the folder on the local machine,
+// resync.test.ts what the Skills page shows of its copies, and project-page.test.ts what the
+// project's page does.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { App } from '../lib/app/app.ts';
@@ -34,6 +35,12 @@ const MCP_SERVER = { type: 'http', url: 'https://notes.example.com/mcp', headers
 // host.
 const YOURS = '#!/bin/sh\necho Turned twice\n';
 const THEIRS = '#!/bin/sh\necho Turned on the host\n';
+
+// The config of an MCP server that writes whose it is in ~/started on the host each time a claude
+// there starts it, and does no more, so claude can't connect to it.
+function serverOf(whose: string) {
+  return { command: 'sh', args: ['-c', `echo ${whose} >>~/started`] };
+}
 
 // Resolves once folder, on host, has the record of its copy of the MCP server, which the app
 // copies last.
@@ -141,6 +148,26 @@ describe('a project', { concurrency: 4 }, () => {
 
       // Then
       assert.deepEqual({ skills, conversations }, { skills: '', conversations: '1' });
+    });
+
+    test(`on ${a} gives Claude the MCP server that's set up there, not the copy of yours by its name`, { timeout: TIMEOUT }, async (t) => {
+      // Given
+      const bed = await TestBed.make(t);
+      bed.addMcpServer('notes', serverOf('yours'));
+      const { host, app, dialog } = await bed.connectHost(kind);
+      await host.server.addMcpServer('notes', serverOf('set-up-there'));
+      await dialog.signIn(bed.browser);
+      await bed.createProject(host, dialog);
+      await untilCopied(host, folder);
+      const chat = new Chat(app);
+
+      // When
+      await chat.send('Hello');
+      await chat.replied(ModelReplies.to('Hello'));
+      await Wait.until('Claude to start an MCP server', () => host.server.run('cat ~/started || true'));
+
+      // Then
+      assert.equal(await host.server.run('sort --unique ~/started'), 'set-up-there');
     });
   }
 });
