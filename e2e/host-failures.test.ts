@@ -444,6 +444,7 @@ test("an SSH host that hasn't come back from the restart that ends its update sa
   // When
   await app.click(UPDATE_BUTTON);
   await app.find({ name: 'Still no answer from build-box' });
+  await app.find(COMMAND);
   // The app tries it again every few seconds, and from then on waits for an answer.
   await app.find({ name: 'Connecting', within: { selector: 'tbody tr', pattern: /^build-box/ } });
 
