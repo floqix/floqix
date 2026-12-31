@@ -1,3 +1,4 @@
+import type { BusEventsRequest } from './BusEventsRequest.ts';
 import type { BusEventsUpdate } from './BusEventsUpdate.ts';
 import type { PerformanceReading } from './PerformanceReading.ts';
 import type { ChannelTraffic } from './ChannelTraffic.ts';
@@ -13,9 +14,9 @@ export interface PerformanceMonitorBridge {
   // What has passed between the page and the main process so far (see ChannelTraffic),
   // without the rest of a reading, which takes measuring.
   traffic(): Promise<ChannelTraffic[]>;
-  // The newest events that the event buses of the app and its hosts have received, up to limit of
-  // them, unless they're those whose revision is seen (see BusEventsUpdate).
-  readBusEvents(limit: number, seen?: string): Promise<BusEventsUpdate>;
+  // The newest events that the event buses of the app and its hosts have received, as request asks
+  // for them, unless the page has them already (see BusEventsUpdate).
+  readBusEvents(request: BusEventsRequest): Promise<BusEventsUpdate>;
   // The usage of the session whose ID is tabId, as of now, when the system's processes
   // could be read (see SessionUsageReading).
   readSession(tabId: number): Promise<SessionUsageReading>;

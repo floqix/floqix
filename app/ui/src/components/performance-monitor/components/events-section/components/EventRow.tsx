@@ -8,7 +8,8 @@ import { EventStatus } from './EventStatus';
 // An event's row in the table (see BusEventSummary): its type, its status, and when it was received
 // and removed. Its button is its type, whose hit target is the whole row, and which opens the
 // event's metadata in the panel beside the table, or closes it while it's open (open); onToggle
-// gets the event's ID and its row. The row lights up as the event comes in.
+// gets the event's ID and its row. The row lights up as a Refresh brings the event in (arrivedAt, a
+// Date.now() time, which those that were there as the tab opened don't have).
 //
 // It's memoized, as the page draws again every two seconds and there can be hundreds of rows.
 //
@@ -17,11 +18,12 @@ import { EventStatus } from './EventStatus';
 // status share the first line, and its dates follow on the next, or on one each, under the type's
 // first letter.
 interface EventRowProps extends BusEventSummary {
+  arrivedAt?: number;
   open: boolean;
   onToggle: (id: string, row: Element) => void;
 }
 
-export const EventRow = memo(function EventRow({ id, type, onBus, receivedAt, removedAt, open, onToggle }: EventRowProps) {
+export const EventRow = memo(function EventRow({ id, type, onBus, receivedAt, removedAt, arrivedAt, open, onToggle }: EventRowProps) {
   function handleClick({ currentTarget }: MouseEvent) {
     const row = currentTarget.closest('tr');
     if (row) onToggle(id, row);
@@ -36,7 +38,7 @@ export const EventRow = memo(function EventRow({ id, type, onBus, receivedAt, re
       ].join(' ')}
     >
       <td className="@max-2xl:min-w-0 @max-2xl:basis-[calc(100%-6.5rem)] @2xl:pr-3 @2xl:pl-4">
-        <ArrivalGlow at={receivedAt} />
+        {arrivedAt !== undefined && <ArrivalGlow at={arrivedAt} />}
         <button
           type="button"
           aria-expanded={open}

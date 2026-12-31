@@ -234,6 +234,7 @@ export type { BusEventsReading } from './interfaces/BusEventsReading.ts';
 export type { BusEventListing } from './interfaces/BusEventListing.ts';
 export type { BusEventSummary } from './interfaces/BusEventSummary.ts';
 export type { BusEventMetadata } from '../../../host/src/interfaces/BusEventMetadata.ts';
+export type { BusEventsRequest } from './interfaces/BusEventsRequest.ts';
 export type { BusEventsUpdate } from './interfaces/BusEventsUpdate.ts';
 
 // ---- A session's CPU and memory usage (see ChatPerformance.main.ts) --------------------
