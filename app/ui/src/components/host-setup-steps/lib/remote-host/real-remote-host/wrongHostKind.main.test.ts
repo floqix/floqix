@@ -2,7 +2,7 @@
 // (wrongHostKind.main.ts), in the host server's own words. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { WrongHostKind as HostServerWords } from '../../../host/src/protocol/wrongHostKind.ts';
+import { WrongHostKind as HostServerWords } from '../../../../../../../host/src/protocol/wrongHostKind.ts';
 import { WrongHostKind } from './wrongHostKind.main.ts';
 
 test("tells that the app reached the wrong kind of host, by the host server's words for each, and not by anything else it says", () => {

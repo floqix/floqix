@@ -4,7 +4,7 @@
 // and that connect to one the app has already (ReconnectAttempt).
 import type { PairingRequest } from '../../../../../lib/bridge.ts';
 import { SshClient } from '../../../../../lib/ssh-client/sshClient.main.ts';
-import { WrongHostKind } from '../../../../../lib/wrongHostKind.main.ts';
+import { WrongHostKind } from './wrongHostKind.main.ts';
 import { SetupProblems } from '../../../../../lib/setupProblems.main.ts';
 import type { ConnectFailure } from '../connect-outcome/connectFailure.main.ts';
 import { DroppedOutcome } from '../connect-outcome/droppedOutcome.main.ts';
