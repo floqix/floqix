@@ -8,7 +8,7 @@ import { ChildProcessClaudeCli } from '../../../../../lib/claude-cli/childProces
 import { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
 import type { HostClient } from '../../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { HostClients } from '../../../../../lib/host-clients/hostClients.main.ts';
-import { MockHosts } from '../../../../../lib/mockHosts.main.ts';
+import { MockHosts } from '../../../../../lib/mock-hosts/mockHosts.main.ts';
 import { ClaudeSession } from './claudeSession.main.ts';
 import { FileLinks } from '../../../../../lib/fileLinks.main.ts';
 import { Attachments } from '../../attachments/attachments.main.ts';

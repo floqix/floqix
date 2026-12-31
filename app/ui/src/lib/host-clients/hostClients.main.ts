@@ -41,7 +41,7 @@ import { HostServerConnection } from '../hostServerConnection.main.ts';
 import { LocalHostServer } from './localHostServer.main.ts';
 import { MockLocalContainer } from '../local-container/mockLocalContainer.main.ts';
 import { RealLocalContainer } from '../local-container/real-local-container/realLocalContainer.main.ts';
-import { MockHosts } from '../mockHosts.main.ts';
+import { MockHosts } from '../mock-hosts/mockHosts.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
 import { MockSshClient } from '../ssh-client/mockSshClient.main.ts';
 import { RealSshClient } from '../ssh-client/real-ssh-client/realSshClient.main.ts';

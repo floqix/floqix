@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { TestHostClient } from '../../host-clients/host-client/testHostClient.main.ts';
-import type { MockHost } from '../../interfaces/MockHost.main.ts';
-import { MockAccount } from '../../mockAccount.main.ts';
-import { MockHostServer } from '../../mock-host-server/mockHostServer.main.ts';
+import type { MockHost } from '../../mock-hosts/mock-host-server/interfaces/MockHost.main.ts';
+import { MockAccount } from '../../mock-hosts/mock-host-server/mockAccount.main.ts';
+import { MockHostServer } from '../../mock-hosts/mock-host-server/mockHostServer.main.ts';
 import { SavedSignIn } from './savedSignIn.main.ts';
 
 // The app's client of host, once the app has connected to it, which closes once the test is

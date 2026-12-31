@@ -11,9 +11,9 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { SshTarget } from '../../../../lib/host-target/sshTarget.ts';
 import { HostLine } from '../../../../lib/hostLine.ts';
-import { MockEvents } from '../../../../lib/mockEvents.main.ts';
-import { MockHosts } from '../../../../lib/mockHosts.main.ts';
-import { OutsideEvents } from '../../../../lib/outside-event/outsideEvents.main.ts';
+import { MockEvents } from '../../../../lib/mock-hosts/mockEvents.main.ts';
+import { MockHosts } from '../../../../lib/mock-hosts/mockHosts.main.ts';
+import { OutsideEvents } from '../../../../lib/mock-hosts/outside-event/outsideEvents.main.ts';
 import { SetupProblems } from '../../../../lib/setupProblems.main.ts';
 import { SshClient } from '../../../../lib/ssh-client/sshClient.main.ts';
 import { CodeExpiredOutcome } from './connect-outcome/codeExpiredOutcome.main.ts';

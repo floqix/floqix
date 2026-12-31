@@ -3,8 +3,8 @@
 import type { ContainerState } from './container-state/containerState.main.ts';
 import { ContainerStates } from './container-state/containerStates.main.ts';
 import type { PullLine } from './PullLine.main.ts';
-import { MockAccount } from '../mockAccount.main.ts';
-import { MockHostServer } from '../mock-host-server/mockHostServer.main.ts';
+import { MockAccount } from '../mock-hosts/mock-host-server/mockAccount.main.ts';
+import { MockHostServer } from '../mock-hosts/mock-host-server/mockHostServer.main.ts';
 import { LocalContainer } from './localContainer.main.ts';
 
 export class ScriptedLocalContainer extends LocalContainer {

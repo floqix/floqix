@@ -20,7 +20,7 @@ import crypto from 'node:crypto';
 import { ClaudeCli } from '../claudeCli.main.ts';
 import type { JsonObject } from '../../interfaces/JsonObject.ts';
 import { JsonLines } from '../../jsonLines.main.ts';
-import { MockAccount } from '../../mockAccount.main.ts';
+import { MockAccount } from '../../mock-hosts/mock-host-server/mockAccount.main.ts';
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
 import type { MockScript } from './interfaces/MockScript.main.ts';
 import { ControlRequestHandlers } from './control-request-handlers/controlRequestHandlers.main.ts';

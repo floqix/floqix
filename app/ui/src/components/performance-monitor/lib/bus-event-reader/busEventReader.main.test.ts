@@ -11,8 +11,8 @@ import { TempFolder } from '../../../../../../host/src/test-helpers/tempFolder.t
 import { Wait } from '../../../../../../host/src/test-helpers/wait.ts';
 import { TestHostClient } from '../../../../lib/host-clients/host-client/testHostClient.main.ts';
 import type { ConnectCommand } from '../../../../lib/hostServerConnection.main.ts';
-import { MockAccount } from '../../../../lib/mockAccount.main.ts';
-import { MockHostServer } from '../../../../lib/mock-host-server/mockHostServer.main.ts';
+import { MockAccount } from '../../../../lib/mock-hosts/mock-host-server/mockAccount.main.ts';
+import { MockHostServer } from '../../../../lib/mock-hosts/mock-host-server/mockHostServer.main.ts';
 import { BusEventReader } from './busEventReader.main.ts';
 import { EventStoringHostServer } from './eventStoringHostServer.main.ts';
 

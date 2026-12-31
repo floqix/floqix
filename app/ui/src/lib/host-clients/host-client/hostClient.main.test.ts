@@ -17,9 +17,9 @@ import type { Host } from '../../bridge.ts';
 import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
 import type { ConnectCommand } from '../../hostServerConnection.main.ts';
 import { JsonLines } from '../../jsonLines.main.ts';
-import { MockAccount } from '../../mockAccount.main.ts';
-import { MockBusEvents } from '../../mock-host-server/mock-request-handlers/bus-events/mockBusEvents.main.ts';
-import { MockHostServer } from '../../mock-host-server/mockHostServer.main.ts';
+import { MockAccount } from '../../mock-hosts/mock-host-server/mockAccount.main.ts';
+import { MockBusEvents } from '../../mock-hosts/mock-host-server/mock-request-handlers/bus-events/mockBusEvents.main.ts';
+import { MockHostServer } from '../../mock-hosts/mock-host-server/mockHostServer.main.ts';
 import { TestHostServer } from '../../testHostServer.main.ts';
 import { TestHostClient } from './testHostClient.main.ts';
 

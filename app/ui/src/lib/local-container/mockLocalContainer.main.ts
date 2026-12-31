@@ -12,9 +12,9 @@ import type { ContainerState } from './container-state/containerState.main.ts';
 import { ContainerStates } from './container-state/containerStates.main.ts';
 import { HostLine } from '../hostLine.ts';
 import type { PullLine } from './PullLine.main.ts';
-import { MockEvents } from '../mockEvents.main.ts';
-import { OutsideEvents } from '../outside-event/outsideEvents.main.ts';
-import { MockHosts } from '../mockHosts.main.ts';
+import { MockEvents } from '../mock-hosts/mockEvents.main.ts';
+import { OutsideEvents } from '../mock-hosts/outside-event/outsideEvents.main.ts';
+import { MockHosts } from '../mock-hosts/mockHosts.main.ts';
 import { LocalContainer } from './localContainer.main.ts';
 
 export class MockLocalContainer extends LocalContainer {

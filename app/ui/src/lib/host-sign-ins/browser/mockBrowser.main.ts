@@ -5,8 +5,8 @@
 // where the page redirects the browser. A page that shows a code has none here: you give
 // the app the code yourself, which can be any with a # in it (see MockClaudeAuth).
 import http from 'node:http';
-import { MockEvents } from '../../mockEvents.main.ts';
-import { OutsideEvents } from '../../outside-event/outsideEvents.main.ts';
+import { MockEvents } from '../../mock-hosts/mockEvents.main.ts';
+import { OutsideEvents } from '../../mock-hosts/outside-event/outsideEvents.main.ts';
 import { Browser } from './browser.main.ts';
 
 export class MockBrowser extends Browser {

@@ -64,7 +64,7 @@ const CODE_FIELD = { selector: 'input', name: 'Paste the code' };
 
 // The Hosts page's Update to on build-box, and the dialog's Update; and the version of the host
 // server that the hosts start on, the first that updates itself (see
-// MockHosts.FIRST_TO_UPDATE_ITSELF in app/ui/src/lib/mockHosts.main.ts).
+// MockHosts.FIRST_TO_UPDATE_ITSELF in app/ui/src/lib/mock-hosts/mockHosts.main.ts).
 const UPDATE_BUILD_BOX = { selector: 'button', name: 'Update build-box to 1.6.7' };
 const UPDATE_BUTTON = { selector: '[role="dialog"] button', name: 'Update' };
 const OLDER_VERSION = '1.6.5';

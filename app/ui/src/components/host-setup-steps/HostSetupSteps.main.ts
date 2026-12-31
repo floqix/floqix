@@ -10,7 +10,7 @@ import type { AppKeyResult, LocalSetupState, PairingRequest, RemoteSetupState } 
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { MockLocalContainer } from '../../lib/local-container/mockLocalContainer.main.ts';
 import { RealLocalContainer } from '../../lib/local-container/real-local-container/realLocalContainer.main.ts';
-import { MockHosts } from '../../lib/mockHosts.main.ts';
+import { MockHosts } from '../../lib/mock-hosts/mockHosts.main.ts';
 import { SetupProblems } from '../../lib/setupProblems.main.ts';
 import { RealSshClient } from '../../lib/ssh-client/real-ssh-client/realSshClient.main.ts';
 import { PairingRequests } from './lib/pairingRequests.main.ts';

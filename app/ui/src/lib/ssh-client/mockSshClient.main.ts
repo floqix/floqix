@@ -3,7 +3,7 @@
 // on the host it logs in to, once that host has been set up (see MockHosts).
 import type { SshTarget } from '../host-target/sshTarget.ts';
 import { HostLine } from '../hostLine.ts';
-import { MockHosts } from '../mockHosts.main.ts';
+import { MockHosts } from '../mock-hosts/mockHosts.main.ts';
 import { SshClient } from './sshClient.main.ts';
 
 export class MockSshClient extends SshClient {
