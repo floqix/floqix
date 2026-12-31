@@ -13,10 +13,11 @@
 // TabClaudeManager.ask).
 import path from 'node:path';
 import type { CopiesToLoad } from '../../../../../../../host/src/interfaces/CopiesToLoad.ts';
-import type { ProjectSwitches } from '../../../../../lib/projectSwitches.ts';
+import { ProjectSwitches } from '../../../../../lib/projectSwitches.ts';
 import { ClaudeMcp } from '../../claude-mcp/claudeMcp.main.ts';
 import { CustomizationIds } from '../../customizationIds.ts';
-import type { SessionCustomizationsOptions } from './SessionCustomizationsOptions.main.ts';
+import type { KeptCustomizations } from './interfaces/KeptCustomizations.main.ts';
+import type { SessionCustomizationsOptions } from './interfaces/SessionCustomizationsOptions.main.ts';
 
 export abstract class SessionCustomizations {
   private readonly switches: ProjectSwitches;
@@ -61,9 +62,15 @@ export abstract class SessionCustomizations {
     };
   }
 
-  // Whether a claude that has other, or nothing of a project, has the same as one that has these.
-  isSameAs(other?: SessionCustomizations) {
-    return other !== undefined && this.switches.isSameAs(other.switches) && this.skillFolders.join('\n') === other.skillFolders.join('\n');
+  // What the app keeps of these with a claude that starts with them (see isSameAs).
+  kept(): KeptCustomizations {
+    return { customizationsOff: this.switches.customizationsOff(), skillFolders: this.skillFolders };
+  }
+
+  // Whether a claude that started with kept, or with nothing of a project, has the same as one that
+  // starts with these.
+  isSameAs(kept?: KeptCustomizations) {
+    return kept !== undefined && this.switches.isSameAs(new ProjectSwitches(kept.customizationsOff)) && this.skillFolders.join('\n') === kept.skillFolders.join('\n');
   }
 
   // Whether the skill in folder is on in the project.

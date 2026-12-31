@@ -1,5 +1,5 @@
-import type { CopiesToLoad } from '../../../../../../../host/src/interfaces/CopiesToLoad.ts';
-import type { ProjectSwitches } from '../../../../../lib/projectSwitches.ts';
+import type { CopiesToLoad } from '../../../../../../../../host/src/interfaces/CopiesToLoad.ts';
+import type { ProjectSwitches } from '../../../../../../lib/projectSwitches.ts';
 
 // What there is to know of a project, and of what you've added to Claude, as a claude is to start
 // there (see SessionCustomizations).

@@ -9,7 +9,7 @@ import { SkillFolders } from '../../../../../lib/skill-folders/skillFolders.main
 import type { ClaudeMcp } from '../../claude-mcp/claudeMcp.main.ts';
 import { CustomizationIds } from '../../customizationIds.ts';
 import { SessionCustomizations } from './sessionCustomizations.main.ts';
-import type { SessionCustomizationsOptions } from './SessionCustomizationsOptions.main.ts';
+import type { SessionCustomizationsOptions } from './interfaces/SessionCustomizationsOptions.main.ts';
 
 export class LocalSessionCustomizations extends SessionCustomizations {
   private readonly scope: ProjectScope;

@@ -161,6 +161,7 @@ import type { HostClaudeRecord } from '../../interfaces/HostClaudeRecord.main.ts
 import type { HeldAnswer } from '../../interfaces/HeldAnswer.main.ts';
 import type { RunningClaude } from '../../interfaces/RunningClaude.main.ts';
 import type { SentMessage } from '../../interfaces/SentMessage.main.ts';
+import type { KeptCustomizations } from '../../../../skills-page/lib/floqix-folders/session-customizations/interfaces/KeptCustomizations.main.ts';
 import type { SessionCustomizations } from '../../../../skills-page/lib/floqix-folders/session-customizations/sessionCustomizations.main.ts';
 import type { SessionAdditions } from '../SessionAdditions.main.ts';
 import { SessionSettings } from '../sessionSettings.main.ts';
@@ -204,6 +205,10 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   private readonly host?: HostClient;
   // What it has of what you've added to Claude.
   private readonly additions: SessionAdditions;
+  // What it started with of that by the switches of its session's project, for one in a project
+  // (see hasSame). The app keeps it with its record too, as one that was left running when the app
+  // last quit may have started before a switch was turned.
+  private readonly startedWith?: KeptCustomizations;
   // The app's own MCP server, which this claude starts with (see ClaudeStart).
   private readonly appServer: AppMcpServer;
   // The claude that's installed, the one on the session's host, or the mock (see
@@ -289,6 +294,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     this.cwd = cwd;
     this.host = host;
     this.additions = setup;
+    this.startedWith = left ? left.customizations : setup.customizations?.kept();
     const tasks = new SavedTasks(SessionStore.savedTabs, SessionStore.changeTask, SessionStore.addTask, SessionStore.deleteTasks);
     this.appServer = new AppMcpServer(this.reportArtifact, {
       tabId,
@@ -337,7 +343,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // Whether it has what its session's project gives it now (customizations), or nothing of a
   // project, for a session in none.
   hasSame(customizations?: SessionCustomizations) {
-    return customizations ? customizations.isSameAs(this.additions.customizations) : this.additions.customizations === undefined;
+    return customizations ? customizations.isSameAs(this.startedWith) : this.startedWith === undefined;
   }
 
   // The slash commands it has, once it has said (see commandsChanged).
@@ -632,6 +638,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
       hostId: this.host.host.id,
       cwd: this.cwd,
       progress,
+      customizations: this.startedWith,
       session: this.session,
       mode: this.settings.mode(),
       pick: this.settings.pick(),

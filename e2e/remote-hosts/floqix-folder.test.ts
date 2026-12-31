@@ -11,6 +11,7 @@ import { describe, test } from 'node:test';
 import type { App } from '../lib/app/app.ts';
 import { Wait } from '../lib/app/wait.ts';
 import { Chat } from './lib/chat.ts';
+import { HeldReply } from './lib/mock-internet/sites/mock-claude-server/model-replies/heldReply.ts';
 import { ModelReplies } from './lib/mock-internet/sites/mock-claude-server/model-replies/modelReplies.ts';
 import { ContainerTestHost } from './lib/test-hosts/containerTestHost.ts';
 import { SshTestHost } from './lib/test-hosts/sshTestHost.ts';
@@ -61,13 +62,13 @@ async function resync(app: App, state: RegExp) {
   await app.find({ selector: 'main tbody td', pattern: /^Synced/ });
 }
 
-// Turns the skill named name off in the project of the session that's open in app, on the project's
-// page, which Skills in the chat's + menu opens, and goes back to the chat.
-async function turnOff(app: App, name: string) {
+// Turns the skill named name on or off (on) in the project of the session that's open in app, on the
+// project's page, which Skills in the chat's + menu opens, and goes back to the chat.
+async function turn(app: App, name: string, on: boolean) {
   await app.click({ name: 'Add files or skills' });
   await app.click({ selector: '[role="menuitem"]', pattern: /^Skills/ });
-  await app.click({ selector: '[role="switch"][aria-checked="true"]', name });
-  await app.find({ selector: '[role="switch"][aria-checked="false"]', name });
+  await app.click({ selector: `[role="switch"][aria-checked="${!on}"]`, name });
+  await app.find({ selector: `[role="switch"][aria-checked="${on}"]`, name });
   await app.press('Escape');
   await app.waitForFocus({ name: 'Prompt' });
 }
@@ -140,7 +141,7 @@ describe('a project', { concurrency: 4 }, () => {
       // you typed it, and the mock model repeats what it's given.
       await chat.send('/compost');
       await chat.replied(INSTRUCTIONS);
-      await turnOff(app, 'compost');
+      await turn(app, 'compost', false);
       await chat.send('/compost');
       await chat.replied(ModelReplies.to('/compost'));
       const skills = await host.server.run(`find ${folder} -name SKILL.md`);
@@ -148,6 +149,30 @@ describe('a project', { concurrency: 4 }, () => {
 
       // Then
       assert.deepEqual({ skills, conversations }, { skills: '', conversations: '1' });
+    });
+
+    test(`on ${a} gives Claude a skill that you turned on as it worked, from your next message on, even once the app was closed`, { timeout: TIMEOUT }, async (t) => {
+      // Given
+      const bed = await TestBed.make(t);
+      bed.addSkill('compost', SKILL);
+      bed.addMcpServer('notes', MCP_SERVER);
+      const { host, app } = await bed.openSession(kind);
+      await untilCopied(host, folder);
+      await turn(app, 'compost', false);
+      const { reply } = await bed.putToWork(app);
+
+      // When
+      await turn(app, 'compost', true);
+      await app.close();
+      reply.finish('Here it is.');
+      await host.server.untilSaved('Here it is.');
+      const chat = new Chat(await bed.openApp());
+      await chat.replied(`${HeldReply.START}Here it is.`);
+      await chat.send('/compost');
+      await chat.replied(INSTRUCTIONS);
+
+      // Then
+      assert.equal(await host.server.run('ls ~/.claude/projects/*/*.jsonl | wc -l'), '1');
     });
 
     test(`on ${a} gives Claude the MCP server that's set up there, not the copy of yours by its name`, { timeout: TIMEOUT }, async (t) => {

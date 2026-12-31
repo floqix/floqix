@@ -176,7 +176,7 @@ test('a claude has the same as another only while the same is on, of the same sk
   const now = customizations(['skills/pdf'], [deploy, pdf]);
 
   // When
-  const same = [customizations(['skills/pdf'], [deploy, pdf]), customizations([], [deploy, pdf]), customizations(['skills/pdf'], [deploy]), undefined].map((other) => now.isSameAs(other));
+  const same = [customizations(['skills/pdf'], [deploy, pdf]), customizations([], [deploy, pdf]), customizations(['skills/pdf'], [deploy]), undefined].map((other) => now.isSameAs(other?.kept()));
 
   // Then
   assert.deepEqual(same, [true, false, false, false]);
