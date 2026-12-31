@@ -4,7 +4,7 @@
 // (hang).
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
-import type { BusEventStore } from '../../../../../../host/src/busEventStore.ts';
+import type { BusEventStore } from '../../../../../../host/src/bus-event-store/busEventStore.ts';
 import { MockClaudeCli } from '../../../../../../host/src/claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { HostServer } from '../../../../../../host/src/host-server/hostServer.ts';
 

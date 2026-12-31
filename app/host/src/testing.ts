@@ -5,8 +5,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { ProcessEvent } from './interfaces/ProcessEvent.ts';
-import { Protocol } from './protocol.ts';
+import type { ProcessEvent } from './protocol/interfaces/ProcessEvent.ts';
+import { Protocol } from './protocol/protocol.ts';
 
 export class Testing {
   // How long a wait goes on before it fails, in ms, unless it's given a limit of its own. It

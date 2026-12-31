@@ -3,10 +3,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { FolderPaths } from '../folderPaths.ts';
-import type { CopiedFile } from '../interfaces/CopiedFile.ts';
-import type { FolderCopy } from '../interfaces/FolderCopy.ts';
-import type { FoundCopy } from '../interfaces/FoundCopy.ts';
-import { Refusal } from '../refusal.ts';
+import type { CopiedFile } from '../protocol/interfaces/CopiedFile.ts';
+import type { FolderCopy } from '../protocol/interfaces/FolderCopy.ts';
+import type { FoundCopy } from '../protocol/interfaces/FoundCopy.ts';
+import { Refusal } from '../protocol/refusal.ts';
 import { CopyHash } from './copyHash.ts';
 import { FolderFiles } from './folderFiles.ts';
 import { Replacement } from './replacement.ts';

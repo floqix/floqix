@@ -168,10 +168,10 @@ export type { HostHealth } from './interfaces/HostHealth.ts';
 // what's wrong (problem), and why, in words; and of the api check, the disk and the memory,
 // what each says more (ApiCheckResult, DiskCheckResult and MemoryCheckResult). A newer host
 // server may run a check, or find a problem, that the app has no words for.
-export type { HealthCheckResult } from '../../../host/src/interfaces/HealthCheckResult.ts';
-export type { ApiCheckResult } from '../../../host/src/interfaces/ApiCheckResult.ts';
-export type { DiskCheckResult } from '../../../host/src/interfaces/DiskCheckResult.ts';
-export type { MemoryCheckResult } from '../../../host/src/interfaces/MemoryCheckResult.ts';
+export type { HealthCheckResult } from '../../../host/src/protocol/interfaces/HealthCheckResult.ts';
+export type { ApiCheckResult } from '../../../host/src/protocol/interfaces/ApiCheckResult.ts';
+export type { DiskCheckResult } from '../../../host/src/protocol/interfaces/DiskCheckResult.ts';
+export type { MemoryCheckResult } from '../../../host/src/protocol/interfaces/MemoryCheckResult.ts';
 export type { HostServerVersion } from './interfaces/HostServerVersion.ts';
 export type { LatestHostServer } from './interfaces/LatestHostServer.ts';
 export type { HostUpdateResult } from './interfaces/HostUpdateResult.ts';
@@ -233,7 +233,7 @@ export type { PerformanceReading } from './interfaces/PerformanceReading.ts';
 export type { BusEventsReading } from './interfaces/BusEventsReading.ts';
 export type { BusEventListing } from './interfaces/BusEventListing.ts';
 export type { BusEventSummary } from './interfaces/BusEventSummary.ts';
-export type { BusEventMetadata } from '../../../host/src/interfaces/BusEventMetadata.ts';
+export type { BusEventMetadata } from '../../../host/src/protocol/interfaces/BusEventMetadata.ts';
 export type { BusEventsUpdate } from './interfaces/BusEventsUpdate.ts';
 
 // ---- A session's CPU and memory usage (see ChatPerformance.main.ts) --------------------

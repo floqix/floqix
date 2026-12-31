@@ -1,8 +1,8 @@
-import type { ClaudeCli } from '../claude-cli/claudeCli.ts';
-import type { ClaudeInstaller } from '../claude-installer/claudeInstaller.ts';
-import type { HealthChecks } from '../health-checks/healthChecks.ts';
-import type { HostServerUpdater } from '../host-server-updater/hostServerUpdater.ts';
-import type { PairingCodes } from '../pairing-codes/pairingCodes.ts';
+import type { ClaudeCli } from '../../claude-cli/claudeCli.ts';
+import type { ClaudeInstaller } from '../../claude-installer/claudeInstaller.ts';
+import type { HealthChecks } from '../../health-checks/healthChecks.ts';
+import type { HostServerUpdater } from '../../host-server-updater/hostServerUpdater.ts';
+import type { PairingCodes } from '../../pairing-codes/pairingCodes.ts';
 
 // What a host server runs on, and what it runs and keeps its records with (see HostServer).
 export interface HostServerOptions {

@@ -2,9 +2,9 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import type { BrowserLinks } from '../browserLinks.ts';
 import type { EventLog } from '../event-log/eventLog.ts';
 import type { InputOrder } from '../inputOrder.ts';
-import type { ClaudeProgram } from '../../../interfaces/ClaudeProgram.ts';
-import type { Exit } from '../../../interfaces/Exit.ts';
-import type { Listener } from '../../../interfaces/Listener.ts';
+import type { ClaudeProgram } from '../../../protocol/interfaces/ClaudeProgram.ts';
+import type { Exit } from '../../../protocol/interfaces/Exit.ts';
+import type { Listener } from '../../interfaces/Listener.ts';
 import type { StartInfo } from './StartInfo.ts';
 
 // A process the server knows of: one that runs (child), or one that has ended (exit).

@@ -1,5 +1,5 @@
 // The processes, the oldest first.
-import type { Requests } from '../../../../interfaces/Requests.ts';
+import type { Requests } from '../../../../protocol/interfaces/Requests.ts';
 import { RequestOutput } from '../requestOutput.ts';
 
 export class ListRequestOutput extends RequestOutput {

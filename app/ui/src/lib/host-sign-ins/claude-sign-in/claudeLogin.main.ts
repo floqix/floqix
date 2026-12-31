@@ -8,7 +8,7 @@
 // has given it, writes claude the code (giveCode) or takes it the callback (visit), and
 // says how it came out (outcome). A page that isn't one of Anthropic's ends it (see
 // SignInPage).
-import type { PageResponse } from '../../../../../host/src/interfaces/PageResponse.ts';
+import type { PageResponse } from '../../../../../host/src/protocol/interfaces/PageResponse.ts';
 import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
 import { SignInPage } from './signInPage.main.ts';
 

@@ -1,8 +1,8 @@
-import type { FolderCopy } from '../../../../../host/src/interfaces/FolderCopy.ts';
-import type { McpServerCopy } from '../../../../../host/src/interfaces/McpServerCopy.ts';
+import type { FolderCopy } from '../../../../../host/src/protocol/interfaces/FolderCopy.ts';
+import type { McpServerCopy } from '../../../../../host/src/protocol/interfaces/McpServerCopy.ts';
 
 // A request the app sends a mock host server (see MockHostServer), with what the requests
-// it answers take, as Requests in app/host/src/interfaces/ has them.
+// it answers take, as Requests in app/host/src/protocol/interfaces/ has them.
 
 export interface MockRequest {
   id: string;

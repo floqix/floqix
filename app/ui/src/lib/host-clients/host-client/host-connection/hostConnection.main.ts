@@ -15,8 +15,8 @@
 // even once the app has quit when the process outlives it (see quit). Each time it connects, it
 // ends those of this copy of the app's there that nothing here runs any more, such as one left
 // when the app last quit while the host couldn't be reached (see sweep).
-import type { Requests } from '../../../../../../host/src/interfaces/Requests.ts';
-import type { Method } from '../../../../../../host/src/protocol.ts';
+import type { Requests } from '../../../../../../host/src/protocol/interfaces/Requests.ts';
+import type { Method } from '../../../../../../host/src/protocol/protocol.ts';
 import type { Host, HostServerVersion } from '../../../bridge.ts';
 import type { HostProcessNames } from '../hostProcessNames.main.ts';
 import type { HostServerConnection } from '../../../hostServerConnection.main.ts';

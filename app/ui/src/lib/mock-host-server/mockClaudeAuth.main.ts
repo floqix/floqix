@@ -6,7 +6,7 @@
 // any code that's whole (see write).
 import { once } from 'node:events';
 import net, { type AddressInfo } from 'node:net';
-import type { PageResponse } from '../../../../host/src/interfaces/PageResponse.ts';
+import type { PageResponse } from '../../../../host/src/protocol/interfaces/PageResponse.ts';
 import { MockAccount } from '../mockAccount.main.ts';
 import { MockHostClaude } from './mockHostClaude.main.ts';
 

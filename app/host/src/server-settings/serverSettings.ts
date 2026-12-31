@@ -3,7 +3,7 @@
 // UPDATE_CLAUDE and VERSION. What differs on an SSH host, packaging/ssh-host/floqix sets, and
 // on the local machine, the app. The tests set what each needs.
 import fs from 'node:fs';
-import { Protocol } from '../protocol.ts';
+import { Protocol } from '../protocol/protocol.ts';
 import { ShellWord } from './shellWord.ts';
 
 export class ServerSettings {

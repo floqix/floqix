@@ -4,9 +4,9 @@ import net from 'node:net';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { HostServerCommand } from './hostServerCommand.ts';
-import type { Environment } from './interfaces/Environment.ts';
-import type { Requests } from './interfaces/Requests.ts';
-import { Protocol } from './protocol.ts';
+import type { Environment } from './protocol/interfaces/Environment.ts';
+import type { Requests } from './protocol/interfaces/Requests.ts';
+import { Protocol } from './protocol/protocol.ts';
 import { Testing } from './testing.ts';
 
 // What the app asks the server here: hello, with the server's protocol, and then the list

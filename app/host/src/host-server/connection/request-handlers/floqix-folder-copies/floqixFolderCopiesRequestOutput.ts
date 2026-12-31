@@ -1,5 +1,5 @@
 // How each copy in the folder is, once they've all been read.
-import type { Requests } from '../../../../interfaces/Requests.ts';
+import type { Requests } from '../../../../protocol/interfaces/Requests.ts';
 import { RequestOutput } from '../requestOutput.ts';
 
 export class FloqixFolderCopiesRequestOutput extends RequestOutput {

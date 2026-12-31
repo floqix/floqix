@@ -1,10 +1,10 @@
 // Carries out the requests of one connection (see Requests), each with a handler of its own, in
 // a folder with its input and output. It answers each with what the request asked for, or
 // throws a Refusal, saying why, for Connection to send.
-import type { JsonObject } from '../../../interfaces/JsonObject.ts';
-import type { Listener } from '../../../interfaces/Listener.ts';
+import type { JsonObject } from '../../../protocol/interfaces/JsonObject.ts';
+import type { Listener } from '../../interfaces/Listener.ts';
 import type { Processes } from '../../processes/processes.ts';
-import { Refusal } from '../../../refusal.ts';
+import { Refusal } from '../../../protocol/refusal.ts';
 import type { ConnectionOptions } from '../ConnectionOptions.ts';
 import { AttachRequestHandler } from './attach/attachRequestHandler.ts';
 import { BusEventsRequestHandler } from './bus-events/busEventsRequestHandler.ts';

@@ -2,7 +2,7 @@
 // request whose params it refuses is in server.test.ts.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Refusal } from '../../../refusal.ts';
+import { Refusal } from '../../../protocol/refusal.ts';
 import { Testing } from '../../../testing.ts';
 import { RequestParams } from './requestParams.ts';
 

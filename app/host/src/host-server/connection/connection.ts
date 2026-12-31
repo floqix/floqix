@@ -4,12 +4,12 @@
 // listener of the processes it follows, which send it their events.
 import type { Readable, Writable } from 'node:stream';
 import { IncomingLines } from '../../incomingLines.ts';
-import type { Listener } from '../../interfaces/Listener.ts';
+import type { Listener } from '../interfaces/Listener.ts';
 import type { Processes } from '../processes/processes.ts';
-import type { Requests } from '../../interfaces/Requests.ts';
-import type { Response } from '../../interfaces/Response.ts';
-import type { Method } from '../../protocol.ts';
-import { Refusal } from '../../refusal.ts';
+import type { Requests } from '../../protocol/interfaces/Requests.ts';
+import type { Response } from '../../protocol/interfaces/Response.ts';
+import type { Method } from '../../protocol/protocol.ts';
+import { Refusal } from '../../protocol/refusal.ts';
 import type { ConnectionOptions } from './ConnectionOptions.ts';
 import { IncomingRequest } from './incomingRequest.ts';
 import { InvalidRequest } from './invalidRequest.ts';

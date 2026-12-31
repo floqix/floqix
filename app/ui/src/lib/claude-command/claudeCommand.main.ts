@@ -7,7 +7,7 @@ import { spawn as spawnProcess, type ChildProcess, type SpawnOptionsWithoutStdio
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { ClaudeProgram } from '../../../../host/src/interfaces/ClaudeProgram.ts';
+import type { ClaudeProgram } from '../../../../host/src/protocol/interfaces/ClaudeProgram.ts';
 import type { ClaudeCommandOutcome } from './ClaudeCommandOutcome.main.ts';
 import { ClaudeCommandRun } from './claudeCommandRun.main.ts';
 

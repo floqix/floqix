@@ -14,16 +14,16 @@ import { MockClaudeInstaller } from '../claude-installer/mock-claude-installer/m
 import { FloqixFolder } from '../floqix-folder/floqixFolder.ts';
 import { MockHealthChecks } from '../health-checks/mockHealthChecks.ts';
 import { MockHostServerUpdater } from '../host-server-updater/mockHostServerUpdater.ts';
-import type { Response } from '../interfaces/Response.ts';
+import type { Response } from '../protocol/interfaces/Response.ts';
 import { PairingCodes } from '../pairing-codes/pairingCodes.ts';
 import { PairingCode } from '../pairing-codes/pairing-code/pairingCode.ts';
-import { Protocol } from '../protocol.ts';
-import { Refusal } from '../refusal.ts';
+import { Protocol } from '../protocol/protocol.ts';
+import { Refusal } from '../protocol/refusal.ts';
 import { TestHostKey } from '../ssh-server/testHostKey.ts';
 import { Testing } from '../testing.ts';
 import { HostHealth } from './hostHealth.ts';
 import { HostServer } from './hostServer.ts';
-import type { HostServerOptions } from './HostServerOptions.ts';
+import type { HostServerOptions } from './interfaces/HostServerOptions.ts';
 import { RecordingConnection } from './recordingConnection.ts';
 
 const HAS_GIT = !spawnSync('git', ['--version']).error;

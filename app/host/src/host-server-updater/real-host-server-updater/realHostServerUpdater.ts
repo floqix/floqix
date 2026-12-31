@@ -4,7 +4,7 @@
 // server, for Docker or systemd to start it again. Whatever goes wrong before then leaves the
 // server running as it was, and goes to the log.
 import { inspect } from 'node:util';
-import { Refusal } from '../../refusal.ts';
+import { Refusal } from '../../protocol/refusal.ts';
 import { HostServerUpdater } from '../hostServerUpdater.ts';
 import { DownloadedServer } from './downloadedServer.ts';
 import type { RealHostServerUpdaterOptions } from './RealHostServerUpdaterOptions.ts';

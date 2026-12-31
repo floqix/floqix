@@ -7,10 +7,10 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { once } from 'node:events';
 import { EventRecorder } from '../../../src/eventRecorder.ts';
 import { IdSource } from '../../../src/idSource.ts';
-import type { Requests } from '../../../src/interfaces/Requests.ts';
-import type { Response } from '../../../src/interfaces/Response.ts';
-import type { ServerMessage } from '../../../src/interfaces/ServerMessage.ts';
-import type { Method } from '../../../src/protocol.ts';
+import type { Requests } from '../../../src/protocol/interfaces/Requests.ts';
+import type { Response } from '../../../src/protocol/interfaces/Response.ts';
+import type { ServerMessage } from '../../../src/protocol/interfaces/ServerMessage.ts';
+import type { Method } from '../../../src/protocol/protocol.ts';
 
 export class ContainerConnection extends EventRecorder {
   // How long a request waits for its answer, in ms.

@@ -1,6 +1,6 @@
 // Lists the newest events that the event bus has received (see BusEventStore), for the app's
 // Performance page.
-import type { BusEventStore } from '../../../../busEventStore.ts';
+import type { BusEventStore } from '../../../../bus-event-store/busEventStore.ts';
 import { RequestHandler } from '../requestHandler.ts';
 import type { RequestInput } from '../requestInput.ts';
 import { BusEventsRequestInput } from './busEventsRequestInput.ts';

@@ -2,9 +2,9 @@
 // and the kind of host it expects, before the server carries out any other request. The
 // server answers with its protocol and its own version, for the app to tell whether there's
 // a newer one, and whether it can update itself to that.
-import { Protocol } from '../../../protocol.ts';
-import { Refusal } from '../../../refusal.ts';
-import { WrongHostKind } from '../../../wrongHostKind.ts';
+import { Protocol } from '../../../protocol/protocol.ts';
+import { Refusal } from '../../../protocol/refusal.ts';
+import { WrongHostKind } from '../../../protocol/wrongHostKind.ts';
 
 export class Handshake {
   private readonly kind: string;

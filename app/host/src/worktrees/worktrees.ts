@@ -9,8 +9,8 @@
 // Fork's tooltip shows, don't say where.
 import fs from 'node:fs';
 import path from 'node:path';
-import type { MadeWorktree } from '../interfaces/MadeWorktree.ts';
-import { Refusal } from '../refusal.ts';
+import type { MadeWorktree } from '../protocol/interfaces/MadeWorktree.ts';
+import { Refusal } from '../protocol/refusal.ts';
 import { FilesCommit } from './filesCommit.ts';
 import { ForkNames } from './forkNames.ts';
 import { Git } from './git.ts';

@@ -2,9 +2,9 @@
 // Electron: a mock of a claude on a host, which MockHostServer runs as a process of the
 // app's: one that's asked about its sign-in (MockClaudeAuth), or how much of the plan is used
 // (MockClaudeUsage), or one that crashes (MockCrashingClaude), each of which says what it does.
-import type { PageResponse } from '../../../../host/src/interfaces/PageResponse.ts';
-import type { ProcessEvent } from '../../../../host/src/interfaces/ProcessEvent.ts';
-import type { ProcessEventBody } from '../../../../host/src/interfaces/ProcessEventBody.ts';
+import type { PageResponse } from '../../../../host/src/protocol/interfaces/PageResponse.ts';
+import type { ProcessEvent } from '../../../../host/src/protocol/interfaces/ProcessEvent.ts';
+import type { ProcessEventBody } from '../../../../host/src/protocol/interfaces/ProcessEventBody.ts';
 import type { MockHost } from '../interfaces/MockHost.main.ts';
 import type { MockHostProcess } from './interfaces/MockHostProcess.main.ts';
 

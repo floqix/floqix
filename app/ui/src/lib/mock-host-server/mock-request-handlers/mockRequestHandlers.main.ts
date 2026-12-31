@@ -1,6 +1,6 @@
 // The requests that the host server of a mock host answers, each with a handler in a folder of
 // its own. It refuses any other, such as one to run a chat's claude.
-import type { ProcessEvent } from '../../../../../host/src/interfaces/ProcessEvent.ts';
+import type { ProcessEvent } from '../../../../../host/src/protocol/interfaces/ProcessEvent.ts';
 import type { MockHost } from '../../interfaces/MockHost.main.ts';
 import type { MockRequest } from '../interfaces/MockRequest.main.ts';
 import type { MockClaudeInstaller } from '../mockClaudeInstaller.main.ts';

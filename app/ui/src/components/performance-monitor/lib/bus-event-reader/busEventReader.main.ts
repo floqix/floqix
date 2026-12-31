@@ -2,7 +2,7 @@
 // reads the events that every event bus has received, the app's own and that of each of its hosts,
 // the local machine's too, as the one list that the Performance page shows (see BusEventsReading).
 // It has each list its own (see AppBusEvents and HostBusEvents), and puts them together.
-import type { BusEventStore } from '../../../../../../host/src/busEventStore.ts';
+import type { BusEventStore } from '../../../../../../host/src/bus-event-store/busEventStore.ts';
 import type { BusEventListing } from '../../../../lib/interfaces/BusEventListing.ts';
 import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { AppBusEvents } from './appBusEvents.main.ts';

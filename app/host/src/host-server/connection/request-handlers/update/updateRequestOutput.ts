@@ -1,7 +1,7 @@
 // The version that the host server has updated itself to, once it's installed, after which the
 // server restarts.
 import type { HostServerUpdater } from '../../../../host-server-updater/hostServerUpdater.ts';
-import type { Requests } from '../../../../interfaces/Requests.ts';
+import type { Requests } from '../../../../protocol/interfaces/Requests.ts';
 import { RequestOutput } from '../requestOutput.ts';
 
 export class UpdateRequestOutput extends RequestOutput {

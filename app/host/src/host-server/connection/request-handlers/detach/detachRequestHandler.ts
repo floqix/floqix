@@ -1,5 +1,5 @@
 // Has the connection stop following a process.
-import type { Listener } from '../../../../interfaces/Listener.ts';
+import type { Listener } from '../../../interfaces/Listener.ts';
 import type { Processes } from '../../../processes/processes.ts';
 import { EmptyRequestOutput } from '../emptyRequestOutput.ts';
 import { RequestHandler } from '../requestHandler.ts';

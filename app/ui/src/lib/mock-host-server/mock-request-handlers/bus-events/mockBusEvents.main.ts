@@ -1,9 +1,10 @@
 // The events that the event bus of each mock host has received, for the Performance page's Events
-// tab (see BusEventStore in app/host/src/busEventStore.ts). Before the app started, a session there
-// did a turn in which Claude asked for your permission, and another has just started one: that
-// event is still on the bus, as few of a real host's ever are for long enough to be seen.
-import type { BusEventList } from '../../../../../../host/src/interfaces/BusEventList.ts';
-import type { StoredBusEvent } from '../../../../../../host/src/interfaces/StoredBusEvent.ts';
+// tab (see BusEventStore in app/host/src/bus-event-store/busEventStore.ts). Before the app
+// started, a session there did a turn in which Claude asked for your permission, and another
+// has just started one: that event is still on the bus, as few of a real host's ever are for
+// long enough to be seen.
+import type { BusEventList } from '../../../../../../host/src/protocol/interfaces/BusEventList.ts';
+import type { StoredBusEvent } from '../../../../../../host/src/protocol/interfaces/StoredBusEvent.ts';
 
 export class MockBusEvents {
   private static readonly STARTED_AT = Date.now();

@@ -21,7 +21,7 @@ When something else has to differ, follow the same pattern. When it may, and wha
 - Where each kind does the same thing in its own way, an abstract class beside the two folders says what it is, a class in each extends it, and one place picks between them, as `SetupCommandHandler` does for `Host`. Where only one kind does something, a setting that its files in `packaging/` make turns it on, as `HOST_SERVER_LOGIN` does (see `ServerSettings`). What any host could do, such as updating Claude Code (`HOST_SERVER_UPDATE_CLAUDE`), then stays in the class it belongs to, `ClaudeCli`, rather than in a kind's folder. The rest of the code asks which of the two it runs on only to tell the app (see "Which kind of host it is").
 - A value that differs, such as a path, is one of those settings, and words that differ go in a table by kind, as in `WrongHostKind`. Neither needs a folder.
 
-To the code, the local machine is a third kind (`Protocol.HOST_KINDS` in `src/protocol.ts`). Little is only its own, such as its command, `stdio` (see "On the local machine"), so it has no folder in these. If it comes to need one, name it `local-machine/`, as `Protocol.HOST_KINDS` does.
+To the code, the local machine is a third kind (`Protocol.HOST_KINDS` in `src/protocol/protocol.ts`). Little is only its own, such as its command, `stdio` (see "On the local machine"), so it has no folder in these. If it comes to need one, name it `local-machine/`, as `Protocol.HOST_KINDS` does.
 
 ## The container
 
@@ -37,7 +37,7 @@ As the user asked, Claude can install what a project needs in the container: wit
 
 The host server runs claude for the app, each claude a process the app names, and keeps it running whether the app is connected or not, as the app's connection drops whenever the machine it's on sleeps or the network goes down, and as the user asked, a session at work goes on while the app is closed.
 
-- The app reaches it with `host-server connect`, which joins that command's input and output to the server's socket in the container, `/tmp/host-server.sock`: on a remote host, as the one command the container's SSH server lets the app's key run (see "Setting a host up"); on the local machine, with `docker exec -i floqix host-server connect`. Messages go a line of JSON each way, as `src/protocol.ts` says: the app's requests and their answers, and each process's events.
+- The app reaches it with `host-server connect`, which joins that command's input and output to the server's socket in the container, `/tmp/host-server.sock`: on a remote host, as the one command the container's SSH server lets the app's key run (see "Setting a host up"); on the local machine, with `docker exec -i floqix host-server connect`. Messages go a line of JSON each way, as `src/protocol/protocol.ts` says: the app's requests and their answers, and each process's events.
 - The first time an app connects, it asks the server to prove the one-time pairing code the app's command gave setup (`pair`), before it trusts the SSH server's host key (see "Setting a host up").
 - The app's Add a container, a step of its New project, reaches a host this way before it adds it, and pairs with a remote one, and the app keeps a connection to each host it has this way, and reconnects whenever it drops (see `HostConnection` in the app's `src/lib/host-clients/host-client/host-connection/`). Each says hello with `Protocol.VERSION` (see `HostServerConnection.open` in `src/lib/hostServerConnection.main.ts`). Of this folder, the app's code imports only types, which Node removes as it loads it, `Protocol`, for that version, `PairingCode`, which checks a host's proof of a pairing code, `Worktrees`, which makes the worktrees of forks on the local machine (see "Forks' worktrees"), `FloqixFolder`, which writes the `.floqix` folder of a project there (see "The .floqix folder"), `TextFiles`, which reads a file that Claude asks to write on the local machine, and `EventBus`, `BusEvent` and `BusEventStore`, for an event bus of the app's own (see "The app's event bus" in its `src/lib/CLAUDE.md`), and its tests run this server itself (see `testHostServer.main.ts` in `src/lib/`).
 - The app names each process after the copy of the app that started it, and as it connects, ends any of its own that nothing in it runs any more. One at work when the app last quit isn't among them, as the app takes it up again as it opens, from its record (see `HostClaudeRecords` in the app's `src/components/claude-input/lib/`), reading its events from the first (see `HostProcessNames` in the app's `src/lib/host-clients/host-client/`), leaving alone those of apps on other machines that use the host too.
@@ -90,7 +90,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `updateProgram.ts`: the programs that takes, such as curl, with why one failed.
 - `event-bus/`: the event bus (`eventBus.ts`, see "The event bus"), with the classes only it uses: the queue of events that a subscriber has still to handle (`subscriberQueue.ts`), and the events that stay until a subscriber has consumed them (`unconsumedEvents.ts`).
 - `bus-events/`: the events that are published on it, each a class that extends `BusEvent` (`busEvent.ts`), with how long one stays on the bus (`retention/`, see "The event bus").
-- `busEventStore.ts`: the events that a bus has received, on disk (see "The events it has received").
+- `bus-event-store/`: the events that a bus has received, on disk (`busEventStore.ts`, see "The events it has received").
 - `host-server/`: the host server itself (`hostServer.ts`), which `serve` and `stdio` each make one of, as the tests do, with the classes only it uses:
   - `serverSocket.ts`: the socket it listens on.
   - `connection/`: one connection to it (`connection.ts`): it reads the requests that come in, and sends their answers. With it:
@@ -109,8 +109,8 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `messageDispatcher.ts`: dispatching each message to Claude that comes in, from the event bus to the claude it's for (see "How a message gets to Claude").
   - `hostHealth.ts`: how this host is, as `health` answers: when the health checks run, and what they last found (see "Health checks").
   - `recordingConnection.ts`: a connection to the server for `hostServer.test.ts`, which keeps each request with its answer.
+  - `interfaces/`: the interfaces only these use, such as `HostServerOptions`.
 - `incomingLines.ts`: the lines that come in on a stream, put together from the chunks they come in: the app's requests on a connection, and what claude prints.
-- `wrongHostKind.ts`: what the server says to an app that expected the other kind of host.
 - `projectFolder.ts`: what's at a project's folder, as `checkFolder` answers.
 - `textFiles.ts`: what a file that Claude asks to write holds, as `readTextFile` answers.
 - `health-checks/`: the health checks: trying each thing (`real-health-checks/realHealthChecks.ts`), and the mock of them that the tests run (`mockHealthChecks.ts`), with the base class they share. With the first:
@@ -118,8 +118,9 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `claudeCheck.ts`: checking claude, by what it says of its sign-in (`authStatus.ts`), and by connecting to the server it uses (`apiEndpoint.ts`).
   - `programOutput.ts`: what a program that a check runs printed, and how it ended.
 - `serverEnvironment.ts`: the environment that the programs the server runs get.
-- `refusal.ts`: the error a request is rejected with, saying why, which the request handlers and `processes.ts`, among others, throw.
-- `protocol.ts`: the messages, which the app is to import too. Their interfaces, such as `Requests`, are in `interfaces/`.
+- `protocol/`: the messages that the app and the server send each other (`protocol.ts`), which the app imports too, with their interfaces, such as `Requests`, in `interfaces/`:
+  - `refusal.ts`: the error a request is rejected with, saying why, which the request handlers and `processes.ts`, among others, throw.
+  - `wrongHostKind.ts`: what the server says to an app that expected the other kind of host.
 - `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the classes only it uses:
   - `git.ts`: running git, and what it says of a worktree, with its errors (`gitError.ts`).
   - `filesCommit.ts`: the commit that takes the files of a session's worktree to its fork's.
@@ -141,7 +142,6 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `testHostKey.ts`: the host key that the tests of pairing give it.
 - `app-key/`: what's taken as an app's public key (`appKey.ts`).
 - `pairing-codes/`: the one-time pairing codes that apps' commands leave, and proving one, as `pair` asks (`pairingCodes.ts`), with what's a code, and its proof, which the app works out too (`pairing-code/pairingCode.ts`).
-- `interfaces/`: the interfaces of these files, each in a file of its own.
 
 ## The event bus
 
@@ -234,7 +234,7 @@ The checks are the same in a container and on an SSH host:
 - `memory`: 256 MB is left, of the machine's, or of what the container may use. Only Linux says, so it isn't checked on the local machine.
 - `process`: a program can start and end. It's the one that checks the disks and the memory, so that a disk that hangs never hangs the server.
 
-The server answers `health` with the names of those that fail (`failed` in `src/interfaces/HealthReport.ts`), and with what each found (`HealthCheckResult`, in `src/interfaces/`), which a host's page in the app shows (see `app/ui/src/components/hosts-page/CLAUDE.md`):
+The server answers `health` with the names of those that fail (`failed` in `src/protocol/interfaces/HealthReport.ts`), and with what each found (`HealthCheckResult`, in `src/protocol/interfaces/`), which a host's page in the app shows (see `app/ui/src/components/hosts-page/CLAUDE.md`):
 
 - `claude` comes to three results there: `claude-code`, that it's installed and says whether it's signed in; `sign-in`; and `api`, that the server it uses accepts a connection.
 - A result has what the check measured, such as how much of the disk is free, and when it failed, a kind of problem, for the app to put in its own words, and why, in the server's. The app has no words for a failure that no kind names (`not-working`), such as a program that couldn't start, so it shows the server's.
@@ -362,7 +362,7 @@ As the user asked, the host server runs claude for the sessions on the local mac
 As the user asked, the host server knows whether it runs in the container, on an SSH host or on the local machine (`HOST_SERVER_KIND`, which `packaging/ssh-host/floqix` sets on an SSH host, and the app on the local machine), and rejects an app that expected the other, for the app to say so.
 
 - The app says which it expects in `hello` (`kind`). A server from before that ignores it, and an app from before that leaves it out, so `Protocol.VERSION` didn't change.
-- The app finds the words of `src/wrongHostKind.ts` in what it's told (`WrongHostKind` in its `src/lib/`), so change the two together.
+- The app finds the words of `src/protocol/wrongHostKind.ts` in what it's told (`WrongHostKind` in its `src/lib/`), so change the two together.
 - An SSH server that hasn't authorized the app's key refuses it before any of this, so the app then says only that.
 
 ## Working on the server

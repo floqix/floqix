@@ -4,7 +4,7 @@ import { test, type TestContext } from 'node:test';
 import { setImmediate as nextIteration, setTimeout as delay } from 'node:timers/promises';
 import { BusEvent } from '../bus-events/busEvent.ts';
 import { UntilConsumedRetention } from '../bus-events/retention/untilConsumedRetention.ts';
-import { BusEventStore } from '../busEventStore.ts';
+import { BusEventStore } from '../bus-event-store/busEventStore.ts';
 import { Testing } from '../testing.ts';
 import { EventBus, type EventClass } from './eventBus.ts';
 

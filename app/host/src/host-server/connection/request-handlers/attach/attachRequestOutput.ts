@@ -1,6 +1,6 @@
 // Where the process has got to. The connection starts following it just after this has been
 // sent, so its events come after the answer.
-import type { Requests } from '../../../../interfaces/Requests.ts';
+import type { Requests } from '../../../../protocol/interfaces/Requests.ts';
 import { RequestOutput } from '../requestOutput.ts';
 
 export class AttachRequestOutput extends RequestOutput {

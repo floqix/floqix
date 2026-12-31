@@ -4,7 +4,7 @@
 // extend it too. All its subscribers get the same event, so its fields are read-only. The
 // events of a process, which the app gets, are another thing (see ProcessEvent in
 // interfaces/).
-import type { BusEventMetadata } from '../interfaces/BusEventMetadata.ts';
+import type { BusEventMetadata } from '../protocol/interfaces/BusEventMetadata.ts';
 import { NoRetention } from './retention/noRetention.ts';
 import type { Retention } from './retention/retention.ts';
 

@@ -8,7 +8,7 @@
 import net from 'node:net';
 import { ServerLog } from '../../serverLog.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
-import { WrongHostKind } from '../../wrongHostKind.ts';
+import { WrongHostKind } from '../../protocol/wrongHostKind.ts';
 import { CommandHandler } from '../commandHandler.ts';
 import type { CommandInput } from '../commandInput.ts';
 import { ConnectCommandOutput } from './connectCommandOutput.ts';

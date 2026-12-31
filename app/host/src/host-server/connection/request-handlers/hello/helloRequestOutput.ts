@@ -1,6 +1,6 @@
 // The version of the protocol the server speaks, the server's own version, and whether it can
 // update itself.
-import type { Requests } from '../../../../interfaces/Requests.ts';
+import type { Requests } from '../../../../protocol/interfaces/Requests.ts';
 import { RequestOutput } from '../requestOutput.ts';
 
 export class HelloRequestOutput extends RequestOutput {

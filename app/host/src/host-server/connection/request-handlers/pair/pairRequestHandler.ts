@@ -1,7 +1,7 @@
 // Proves that this host knows the pairing code of an app (see PairingCodes).
 import os from 'node:os';
 import type { PairingCodes } from '../../../../pairing-codes/pairingCodes.ts';
-import { Refusal } from '../../../../refusal.ts';
+import { Refusal } from '../../../../protocol/refusal.ts';
 import { RequestHandler } from '../requestHandler.ts';
 import type { RequestInput } from '../requestInput.ts';
 import { PairRequestInput } from './pairRequestInput.ts';

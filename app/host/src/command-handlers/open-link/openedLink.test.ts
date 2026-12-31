@@ -4,7 +4,7 @@ import { test, type TestContext } from 'node:test';
 import { MockClaudeCli } from '../../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { HostServer } from '../../host-server/hostServer.ts';
 import { RecordingListener } from '../../host-server/processes/recordingListener.ts';
-import { Protocol } from '../../protocol.ts';
+import { Protocol } from '../../protocol/protocol.ts';
 import { Testing } from '../../testing.ts';
 import { OpenedLink } from './openedLink.ts';
 

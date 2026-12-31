@@ -3,9 +3,9 @@
 // FloqixFolders): a skill (SkillCustomization), a plugin (PluginCustomization) or an MCP server
 // (McpServerCustomization), as it is now.
 import { FloqixFolder } from '../../../../../../../host/src/floqix-folder/floqixFolder.ts';
-import type { CustomizationCopies } from '../../../../../../../host/src/interfaces/CustomizationCopies.ts';
-import type { FloqixFolderContents } from '../../../../../../../host/src/interfaces/FloqixFolderContents.ts';
-import type { FoundCopy } from '../../../../../../../host/src/interfaces/FoundCopy.ts';
+import type { CustomizationCopies } from '../../../../../../../host/src/protocol/interfaces/CustomizationCopies.ts';
+import type { FloqixFolderContents } from '../../../../../../../host/src/protocol/interfaces/FloqixFolderContents.ts';
+import type { FoundCopy } from '../../../../../../../host/src/protocol/interfaces/FoundCopy.ts';
 import { CopyStates } from '../../copy-state/copyStates.ts';
 
 export abstract class Customization {

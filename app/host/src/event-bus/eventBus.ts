@@ -17,7 +17,7 @@
 // than something to wait for, does that in a process or thread of its own (see "The event bus"
 // in CLAUDE.md, beside src/).
 import type { BusEvent } from '../bus-events/busEvent.ts';
-import type { BusEventStore } from '../busEventStore.ts';
+import type { BusEventStore } from '../bus-event-store/busEventStore.ts';
 import { SubscriberQueue } from './subscriberQueue.ts';
 import { UnconsumedEvents } from './unconsumedEvents.ts';
 

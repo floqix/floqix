@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import type { HealthCheckResult } from '../../interfaces/HealthCheckResult.ts';
+import type { HealthCheckResult } from '../../protocol/interfaces/HealthCheckResult.ts';
 import { Testing } from '../../testing.ts';
 import { MachineChecks } from './machineChecks.ts';
 

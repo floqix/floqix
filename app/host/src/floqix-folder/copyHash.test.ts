@@ -1,7 +1,7 @@
 // Tests for the hash of what a copy holds (copyHash.ts).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { CopiedFile } from '../interfaces/CopiedFile.ts';
+import type { CopiedFile } from '../protocol/interfaces/CopiedFile.ts';
 import { CopyHash } from './copyHash.ts';
 
 // A file of a copy, at its path (at), with text in it.

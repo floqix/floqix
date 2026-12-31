@@ -10,9 +10,9 @@
 // it ends, as what the container's check makes does.
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import type { Requests } from '../../src/interfaces/Requests.ts';
+import type { Requests } from '../../src/protocol/interfaces/Requests.ts';
 import { PairingCode } from '../../src/pairing-codes/pairing-code/pairingCode.ts';
-import { Protocol } from '../../src/protocol.ts';
+import { Protocol } from '../../src/protocol/protocol.ts';
 import { Testing } from '../../src/testing.ts';
 import { CheckArchive } from '../checkArchive.ts';
 import { CheckSshHost } from './check-ssh-host/checkSshHost.ts';

@@ -4,8 +4,8 @@ import { ProcessEventLostEvent } from '../bus-events/processEventLostEvent.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
 import { MockHealthChecks } from '../health-checks/mockHealthChecks.ts';
 import { HostHealth } from './hostHealth.ts';
-import type { ApiCheckResult } from '../interfaces/ApiCheckResult.ts';
-import type { HealthCheckResult } from '../interfaces/HealthCheckResult.ts';
+import type { ApiCheckResult } from '../protocol/interfaces/ApiCheckResult.ts';
+import type { HealthCheckResult } from '../protocol/interfaces/HealthCheckResult.ts';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;

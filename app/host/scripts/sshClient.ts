@@ -3,7 +3,7 @@
 // generates.
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { Protocol } from '../src/protocol.ts';
+import { Protocol } from '../src/protocol/protocol.ts';
 import { DockerCli } from './dockerCli.ts';
 
 export class SshClient {

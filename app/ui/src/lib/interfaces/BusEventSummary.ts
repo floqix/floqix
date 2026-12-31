@@ -1,6 +1,6 @@
 // An event that an event bus has received, the app's or a host's (see BusEventStore in
-// app/host/src/busEventStore.ts), as a row of the Performance page's table shows it, without
-// its details (see BusEventListing, which has them).
+// app/host/src/bus-event-store/busEventStore.ts), as a row of the Performance page's table
+// shows it, without its details (see BusEventListing, which has them).
 export interface BusEventSummary {
   // Tells it from every other event, whichever bus each is from.
   id: string;

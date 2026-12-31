@@ -1,6 +1,6 @@
 // Says why the system wouldn't write a file in a project's .floqix folder (see FloqixFolder), in
 // plain words, for the app to show.
-import { Refusal } from '../refusal.ts';
+import { Refusal } from '../protocol/refusal.ts';
 
 export class WriteProblem {
   // The codes of the errors that a system gives where Floqix isn't allowed to write, where

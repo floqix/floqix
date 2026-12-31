@@ -1,8 +1,8 @@
 // claude couldn't start, or failed to take a signal, which claude tells the app as a process
 // does, with Node's code for it, when there is one.
-import type { ErrorEventBody } from '../../../../../../../../host/src/interfaces/ErrorEventBody.ts';
-import type { ProcessEvent } from '../../../../../../../../host/src/interfaces/ProcessEvent.ts';
-import { Protocol } from '../../../../../../../../host/src/protocol.ts';
+import type { ErrorEventBody } from '../../../../../../../../host/src/protocol/interfaces/ErrorEventBody.ts';
+import type { ProcessEvent } from '../../../../../../../../host/src/protocol/interfaces/ProcessEvent.ts';
+import { Protocol } from '../../../../../../../../host/src/protocol/protocol.ts';
 import type { ClaudeCli } from '../../../../../claude-cli/claudeCli.main.ts';
 import { ProcessEventHandler } from '../processEventHandler.main.ts';
 

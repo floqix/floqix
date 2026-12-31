@@ -1,6 +1,6 @@
 // Answers hello, with the version of the protocol the app speaks, the host's version, and
 // whether it can update itself, which one that can't leaves out.
-import { Protocol } from '../../../../../../host/src/protocol.ts';
+import { Protocol } from '../../../../../../host/src/protocol/protocol.ts';
 import type { MockHost } from '../../../interfaces/MockHost.main.ts';
 import { MockRequestHandler } from '../mockRequestHandler.main.ts';
 import type { MockRequestInput } from '../mockRequestInput.main.ts';

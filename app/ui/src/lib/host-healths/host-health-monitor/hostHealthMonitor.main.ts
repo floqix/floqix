@@ -18,7 +18,7 @@
 // from then on, whatever its own checks say, until Claude answers in a chat there
 // (signInWorks), or its sign-in there is found to work, as once you've signed in again (see
 // ClaudeSignIn). The app remembers it when it's opened again too (see RefusedSignIns).
-import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
+import type { HealthReport } from '../../../../../host/src/protocol/interfaces/HealthReport.ts';
 import type { CheckedHealth } from './CheckedHealth.main.ts';
 import type { HostHealth } from '../../bridge.ts';
 import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';

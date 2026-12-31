@@ -1,7 +1,7 @@
 // A request that came in on a connection, read from its line of JSON and checked to be one:
 // its ID, its method and its params, which each request's own input checks further (see
 // RequestParams).
-import type { JsonObject } from '../../interfaces/JsonObject.ts';
+import type { JsonObject } from '../../protocol/interfaces/JsonObject.ts';
 import { InvalidRequest } from './invalidRequest.ts';
 
 export class IncomingRequest {

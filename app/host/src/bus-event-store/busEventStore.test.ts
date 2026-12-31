@@ -4,11 +4,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test, type TestContext } from 'node:test';
-import { MessageReceivedEvent } from './bus-events/messageReceivedEvent.ts';
-import { ProcessEventLostEvent } from './bus-events/processEventLostEvent.ts';
-import { SessionStateChangedEvent } from './bus-events/sessionStateChangedEvent.ts';
+import { MessageReceivedEvent } from '../bus-events/messageReceivedEvent.ts';
+import { ProcessEventLostEvent } from '../bus-events/processEventLostEvent.ts';
+import { SessionStateChangedEvent } from '../bus-events/sessionStateChangedEvent.ts';
 import { BusEventStore } from './busEventStore.ts';
-import { Testing } from './testing.ts';
+import { Testing } from '../testing.ts';
 
 // The time as each test starts. It passes only as the test has it pass.
 const NOW = Date.UTC(2026, 11, 26, 12);

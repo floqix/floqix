@@ -3,10 +3,10 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import type { CopiedFile } from '../interfaces/CopiedFile.ts';
-import type { FolderCopy } from '../interfaces/FolderCopy.ts';
-import type { FoundCopies } from '../interfaces/FoundCopies.ts';
-import type { McpServerCopy } from '../interfaces/McpServerCopy.ts';
+import type { CopiedFile } from '../protocol/interfaces/CopiedFile.ts';
+import type { FolderCopy } from '../protocol/interfaces/FolderCopy.ts';
+import type { FoundCopies } from '../protocol/interfaces/FoundCopies.ts';
+import type { McpServerCopy } from '../protocol/interfaces/McpServerCopy.ts';
 import { Testing } from '../testing.ts';
 import { FloqixFolder } from './floqixFolder.ts';
 

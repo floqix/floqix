@@ -14,10 +14,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { BusEvent } from './bus-events/busEvent.ts';
-import type { BusEventCounts } from './interfaces/BusEventCounts.ts';
-import type { BusEventRow } from './interfaces/BusEventRow.ts';
-import type { StoredBusEvent } from './interfaces/StoredBusEvent.ts';
+import type { BusEvent } from '../bus-events/busEvent.ts';
+import type { BusEventCounts } from '../protocol/interfaces/BusEventCounts.ts';
+import type { BusEventRow } from './BusEventRow.ts';
+import type { StoredBusEvent } from '../protocol/interfaces/StoredBusEvent.ts';
 
 export class BusEventStore {
   // The database's file, in the data folder.

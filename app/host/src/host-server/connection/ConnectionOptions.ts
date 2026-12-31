@@ -1,4 +1,4 @@
-import type { BusEventStore } from '../../busEventStore.ts';
+import type { BusEventStore } from '../../bus-event-store/busEventStore.ts';
 import type { HostServerUpdater } from '../../host-server-updater/hostServerUpdater.ts';
 import type { PairingCodes } from '../../pairing-codes/pairingCodes.ts';
 import type { HostHealth } from '../hostHealth.ts';

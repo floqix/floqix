@@ -13,7 +13,7 @@
 // Its servers can be removed and put back as Claude Code's can (see McpServerRemoval), in
 // the mock alone, for the app's run, touching no settings: one in its settings is gone,
 // and its connector is blocked, to put back. The app makes one for its run.
-import type { McpServerCopy } from '../../../../../../host/src/interfaces/McpServerCopy.ts';
+import type { McpServerCopy } from '../../../../../../host/src/protocol/interfaces/McpServerCopy.ts';
 import type { McpServer, McpServerChange } from '../../../../lib/bridge.ts';
 import { ClaudeMcp } from './claudeMcp.main.ts';
 import type { ClaudeMcpServer } from '../../../../lib/claude-client/interfaces/ClaudeMcpServer.main.ts';

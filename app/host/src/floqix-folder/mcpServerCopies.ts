@@ -3,9 +3,9 @@
 // mcpServers.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { FoundCopy } from '../interfaces/FoundCopy.ts';
-import type { JsonObject } from '../interfaces/JsonObject.ts';
-import type { McpServerCopy } from '../interfaces/McpServerCopy.ts';
+import type { FoundCopy } from '../protocol/interfaces/FoundCopy.ts';
+import type { JsonObject } from '../protocol/interfaces/JsonObject.ts';
+import type { McpServerCopy } from '../protocol/interfaces/McpServerCopy.ts';
 import { CopyHash } from './copyHash.ts';
 import { CopyIds } from './copyIds.ts';
 import { Replacement } from './replacement.ts';

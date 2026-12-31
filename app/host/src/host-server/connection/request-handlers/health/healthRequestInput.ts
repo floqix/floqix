@@ -1,5 +1,5 @@
 // Whether to run the health checks first, and the claude they check, if the app gives it.
-import type { ClaudeProgram } from '../../../../interfaces/ClaudeProgram.ts';
+import type { ClaudeProgram } from '../../../../protocol/interfaces/ClaudeProgram.ts';
 import { RequestInput } from '../requestInput.ts';
 
 export class HealthRequestInput extends RequestInput {

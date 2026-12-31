@@ -1,7 +1,7 @@
 // What a request is answered with, as every request's handler returns it. Each request's own
 // output extends it with that request's result, or with the promise of it.
-import type { Requests } from '../../../interfaces/Requests.ts';
-import type { Method } from '../../../protocol.ts';
+import type { Requests } from '../../../protocol/interfaces/Requests.ts';
+import type { Method } from '../../../protocol/protocol.ts';
 
 export abstract class RequestOutput {
   // The answer, which is sent at once.

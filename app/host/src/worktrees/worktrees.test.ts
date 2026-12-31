@@ -7,8 +7,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import type { FileTexts } from '../interfaces/FileTexts.ts';
-import type { MadeWorktree } from '../interfaces/MadeWorktree.ts';
+import type { FileTexts } from '../protocol/interfaces/FileTexts.ts';
+import type { MadeWorktree } from '../protocol/interfaces/MadeWorktree.ts';
 import { Worktrees } from './worktrees.ts';
 
 const HAS_GIT = !spawnSync('git', ['--version']).error;

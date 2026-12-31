@@ -1,7 +1,7 @@
 // Text claude printed on stdout or stderr, which claude tells the app as a process does.
-import type { OutputEventBody } from '../../../../../../../../host/src/interfaces/OutputEventBody.ts';
-import type { ProcessEvent } from '../../../../../../../../host/src/interfaces/ProcessEvent.ts';
-import { Protocol } from '../../../../../../../../host/src/protocol.ts';
+import type { OutputEventBody } from '../../../../../../../../host/src/protocol/interfaces/OutputEventBody.ts';
+import type { ProcessEvent } from '../../../../../../../../host/src/protocol/interfaces/ProcessEvent.ts';
+import { Protocol } from '../../../../../../../../host/src/protocol/protocol.ts';
 import type { ClaudeCli } from '../../../../../claude-cli/claudeCli.main.ts';
 import { ProcessEventHandler } from '../processEventHandler.main.ts';
 

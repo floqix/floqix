@@ -6,8 +6,8 @@
 // line the host server prints once it has downloaded Anthropic's installer, or what that
 // installer printed in a container of the app's in December 2026. A stage that fails ends it,
 // in the words the host gives, where the real one would say why.
-import type { ProcessEvent } from '../../../../host/src/interfaces/ProcessEvent.ts';
-import type { ProcessEventBody } from '../../../../host/src/interfaces/ProcessEventBody.ts';
+import type { ProcessEvent } from '../../../../host/src/protocol/interfaces/ProcessEvent.ts';
+import type { ProcessEventBody } from '../../../../host/src/protocol/interfaces/ProcessEventBody.ts';
 import type { InstallStage } from '../install-stage/installStage.ts';
 import { InstallStages } from '../install-stage/installStages.ts';
 import type { MockHost } from '../interfaces/MockHost.main.ts';

@@ -3,7 +3,7 @@
 // remove one, and put one back; and those you've added to it, which the app copies to your
 // projects (see FloqixFolders). RealClaudeMcp has the claude that's installed do it, and
 // MockClaudeMcp does it on servers of its own, for --mock-claude and the tests.
-import type { McpServerCopy } from '../../../../../../host/src/interfaces/McpServerCopy.ts';
+import type { McpServerCopy } from '../../../../../../host/src/protocol/interfaces/McpServerCopy.ts';
 import type { McpCheck, McpServer, McpServerChange } from '../../../../lib/bridge.ts';
 import { McpServers } from './mcpServers.main.ts';
 import type { McpStatusAnswer } from './McpStatusAnswer.main.ts';

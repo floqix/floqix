@@ -131,7 +131,7 @@ export class DevServer {
   // local machine, the worktrees of forks (see forks.main.ts) and the files that Claude asks to
   // write (see sessionFiles.main.ts): each file's path from the root.
   private static hostCode(root: string) {
-    const files = fs.globSync('../host/src/{busEventStore,protocol,refusal,textFiles,bus-events/busEvent,event-bus/*,pairing-codes/pairing-code/*,worktrees/*}.ts', { cwd: root });
+    const files = fs.globSync('../host/src/{textFiles,bus-event-store/*,bus-events/busEvent,event-bus/*,pairing-codes/pairing-code/*,protocol/*,worktrees/*}.ts', { cwd: root });
     return files.filter((file) => !file.endsWith('.test.ts'));
   }
 

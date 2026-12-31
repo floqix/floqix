@@ -6,10 +6,10 @@ import { once } from 'node:events';
 import net from 'node:net';
 import { EventRecorder } from '../eventRecorder.ts';
 import { IdSource } from '../idSource.ts';
-import type { Requests } from '../interfaces/Requests.ts';
-import type { Method } from '../protocol.ts';
-import type { Response } from '../interfaces/Response.ts';
-import type { ServerMessage } from '../interfaces/ServerMessage.ts';
+import type { Requests } from '../protocol/interfaces/Requests.ts';
+import type { Method } from '../protocol/protocol.ts';
+import type { Response } from '../protocol/interfaces/Response.ts';
+import type { ServerMessage } from '../protocol/interfaces/ServerMessage.ts';
 
 export class RecordingConnection extends EventRecorder {
   readonly socket: net.Socket;

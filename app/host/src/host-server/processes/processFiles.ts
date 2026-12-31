@@ -3,12 +3,12 @@
 // starts with a plugin of the app's, with .plugin, that plugin's folder.
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Exit } from '../../interfaces/Exit.ts';
-import type { FileTexts } from '../../interfaces/FileTexts.ts';
+import type { Exit } from '../../protocol/interfaces/Exit.ts';
+import type { FileTexts } from '../../protocol/interfaces/FileTexts.ts';
 import type { StartInfo } from './interfaces/StartInfo.ts';
-import type { EventMessage } from '../../interfaces/EventMessage.ts';
-import type { ExitEventBody } from '../../interfaces/ExitEventBody.ts';
-import { Protocol } from '../../protocol.ts';
+import type { EventMessage } from '../../protocol/interfaces/EventMessage.ts';
+import type { ExitEventBody } from '../../protocol/interfaces/ExitEventBody.ts';
+import { Protocol } from '../../protocol/protocol.ts';
 import { EventLog } from './event-log/eventLog.ts';
 
 export class ProcessFiles {

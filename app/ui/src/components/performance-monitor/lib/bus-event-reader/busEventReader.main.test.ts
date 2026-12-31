@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { ProcessEventLostEvent } from '../../../../../../host/src/bus-events/processEventLostEvent.ts';
-import { BusEventStore } from '../../../../../../host/src/busEventStore.ts';
+import { BusEventStore } from '../../../../../../host/src/bus-event-store/busEventStore.ts';
 import { Testing } from '../../../../../../host/src/testing.ts';
 import { TestHostClient } from '../../../../lib/host-clients/host-client/testHostClient.main.ts';
 import type { ConnectCommand } from '../../../../lib/hostServerConnection.main.ts';

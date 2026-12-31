@@ -5,7 +5,7 @@
 // to it.
 import os from 'node:os';
 import path from 'node:path';
-import type { McpServerCopy } from '../../../../../../../host/src/interfaces/McpServerCopy.ts';
+import type { McpServerCopy } from '../../../../../../../host/src/protocol/interfaces/McpServerCopy.ts';
 import { JsonFile } from '../../../../../lib/jsonFile.main.ts';
 
 export class UserMcpServers {

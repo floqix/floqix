@@ -5,9 +5,9 @@
 // the app (see openLink in Requests).
 import net from 'node:net';
 import { IncomingLines } from '../../incomingLines.ts';
-import { Protocol, type Method } from '../../protocol.ts';
-import type { Response } from '../../interfaces/Response.ts';
-import type { Requests } from '../../interfaces/Requests.ts';
+import { Protocol, type Method } from '../../protocol/protocol.ts';
+import type { Response } from '../../protocol/interfaces/Response.ts';
+import type { Requests } from '../../protocol/interfaces/Requests.ts';
 
 export class OpenedLink {
   // Hands the server at socketPath the link url, which the process named process opens.

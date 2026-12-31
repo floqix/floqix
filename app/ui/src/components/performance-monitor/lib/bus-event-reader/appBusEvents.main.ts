@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no Electron:
 // the events that the app's own event bus has received (see AppEventBus), as its event store last
 // listed them.
-import type { BusEventStore } from '../../../../../../host/src/busEventStore.ts';
+import type { BusEventStore } from '../../../../../../host/src/bus-event-store/busEventStore.ts';
 import { BusEvents } from './busEvents.main.ts';
 
 export class AppBusEvents extends BusEvents {

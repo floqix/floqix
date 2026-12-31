@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: what the app writes to a claude on a host (see HostClaudeCli), each with a
 // sequence number, from 1 in the order it's written, as the host server takes it (see
-// write and end in app/host/src/interfaces/Requests.ts), and kept until the host has
+// write and end in app/host/src/protocol/interfaces/Requests.ts), and kept until the host has
 // confirmed it. A connection can drop before the answer to an input comes, so each time
 // the app connects again, it sends every input the host hasn't confirmed again, which the
 // host server writes once.

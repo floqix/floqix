@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
-import type { ProcessEvent } from '../../../../../../host/src/interfaces/ProcessEvent.ts';
+import type { ProcessEvent } from '../../../../../../host/src/protocol/interfaces/ProcessEvent.ts';
 import { Testing } from '../../../../../../host/src/testing.ts';
 import type { Host } from '../../../bridge.ts';
 import { HostConnection } from './hostConnection.main.ts';

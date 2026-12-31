@@ -3,12 +3,12 @@
 // app asks of them and of the host, on each connection that the app has to it. Its parts tell
 // each other what has happened through its event bus.
 import type { Readable, Writable } from 'node:stream';
-import { BusEventStore } from '../busEventStore.ts';
+import { BusEventStore } from '../bus-event-store/busEventStore.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
 import { Connection } from './connection/connection.ts';
 import type { ConnectionOptions } from './connection/ConnectionOptions.ts';
 import { HostHealth } from './hostHealth.ts';
-import type { HostServerOptions } from './HostServerOptions.ts';
+import type { HostServerOptions } from './interfaces/HostServerOptions.ts';
 import { MessageDispatcher } from './messageDispatcher.ts';
 import { Processes } from './processes/processes.ts';
 import { ServerSocket } from './serverSocket.ts';

@@ -3,7 +3,7 @@
 // app asks (see previewPage in Requests).
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import type { PreviewPage } from '../../../../interfaces/PreviewPage.ts';
+import type { PreviewPage } from '../../../../protocol/interfaces/PreviewPage.ts';
 
 export class PreviewPages {
   // The biggest page the app shows, in bytes, as PreviewPages in the app's artifact-list

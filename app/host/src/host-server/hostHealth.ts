@@ -9,8 +9,8 @@
 import { ProcessEventLostEvent } from '../bus-events/processEventLostEvent.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
 import type { HealthChecks } from '../health-checks/healthChecks.ts';
-import type { ClaudeProgram } from '../interfaces/ClaudeProgram.ts';
-import type { HealthCheckResult } from '../interfaces/HealthCheckResult.ts';
+import type { ClaudeProgram } from '../protocol/interfaces/ClaudeProgram.ts';
+import type { HealthCheckResult } from '../protocol/interfaces/HealthCheckResult.ts';
 
 export class HostHealth {
   // How long after a round the next one starts, in ms: when all is well, when a round has

@@ -1,8 +1,8 @@
 // claude has ended, which HostClaudeCli deals with (ended).
-import type { Exit } from '../../../../../../../../host/src/interfaces/Exit.ts';
-import type { ExitEventBody } from '../../../../../../../../host/src/interfaces/ExitEventBody.ts';
-import type { ProcessEvent } from '../../../../../../../../host/src/interfaces/ProcessEvent.ts';
-import { Protocol } from '../../../../../../../../host/src/protocol.ts';
+import type { Exit } from '../../../../../../../../host/src/protocol/interfaces/Exit.ts';
+import type { ExitEventBody } from '../../../../../../../../host/src/protocol/interfaces/ExitEventBody.ts';
+import type { ProcessEvent } from '../../../../../../../../host/src/protocol/interfaces/ProcessEvent.ts';
+import { Protocol } from '../../../../../../../../host/src/protocol/protocol.ts';
 import { ProcessEventHandler } from '../processEventHandler.main.ts';
 
 type ExitEvent = ProcessEvent & ExitEventBody;

@@ -14,8 +14,8 @@ import { RecordingEventBus } from './recordingEventBus.ts';
 import { RecordingListener } from './recordingListener.ts';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
 import { Processes } from './processes.ts';
-import { Protocol } from '../../protocol.ts';
-import { Refusal } from '../../refusal.ts';
+import { Protocol } from '../../protocol/protocol.ts';
+import { Refusal } from '../../protocol/refusal.ts';
 import { Testing } from '../../testing.ts';
 
 // Processes that run the mock claude, and the mock of its installer, kept in a folder of

@@ -1,6 +1,6 @@
 // What the health checks found, at once, or once they have run first.
-import type { HealthReport } from '../../../../interfaces/HealthReport.ts';
-import type { Requests } from '../../../../interfaces/Requests.ts';
+import type { HealthReport } from '../../../../protocol/interfaces/HealthReport.ts';
+import type { Requests } from '../../../../protocol/interfaces/Requests.ts';
 import { RequestOutput } from '../requestOutput.ts';
 
 export class HealthRequestOutput extends RequestOutput {

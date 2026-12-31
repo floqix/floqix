@@ -20,12 +20,12 @@
 // app that's connected to the host can ask at the same time.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { CustomizationCopies } from '../interfaces/CustomizationCopies.ts';
-import type { FloqixFolderContents } from '../interfaces/FloqixFolderContents.ts';
-import type { FoundCopies } from '../interfaces/FoundCopies.ts';
-import type { FoundCopy } from '../interfaces/FoundCopy.ts';
+import type { CustomizationCopies } from '../protocol/interfaces/CustomizationCopies.ts';
+import type { FloqixFolderContents } from '../protocol/interfaces/FloqixFolderContents.ts';
+import type { FoundCopies } from '../protocol/interfaces/FoundCopies.ts';
+import type { FoundCopy } from '../protocol/interfaces/FoundCopy.ts';
 import { ProjectFolder } from '../projectFolder.ts';
-import { Refusal } from '../refusal.ts';
+import { Refusal } from '../protocol/refusal.ts';
 import { CopyHash } from './copyHash.ts';
 import { CopyIds } from './copyIds.ts';
 import type { CopyRecord } from './CopyRecord.ts';

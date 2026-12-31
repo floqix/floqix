@@ -1,6 +1,6 @@
 // The project's folder, and the copies to write there.
-import type { CustomizationCopies } from '../../../../interfaces/CustomizationCopies.ts';
-import type { FolderCopy } from '../../../../interfaces/FolderCopy.ts';
+import type { CustomizationCopies } from '../../../../protocol/interfaces/CustomizationCopies.ts';
+import type { FolderCopy } from '../../../../protocol/interfaces/FolderCopy.ts';
 import { RequestInput } from '../requestInput.ts';
 import type { RequestParams } from '../requestParams.ts';
 

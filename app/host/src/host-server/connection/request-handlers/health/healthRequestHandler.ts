@@ -1,8 +1,8 @@
 // Says how this host is (see HostHealth), which checks itself from then on, until the
 // connection that asked has closed.
 import type { HostHealth } from '../../../hostHealth.ts';
-import type { Listener } from '../../../../interfaces/Listener.ts';
-import { Refusal } from '../../../../refusal.ts';
+import type { Listener } from '../../../interfaces/Listener.ts';
+import { Refusal } from '../../../../protocol/refusal.ts';
 import { RequestHandler } from '../requestHandler.ts';
 import type { RequestInput } from '../requestInput.ts';
 import { HealthRequestInput } from './healthRequestInput.ts';

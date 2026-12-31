@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
-import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
+import type { HealthReport } from '../../../../../host/src/protocol/interfaces/HealthReport.ts';
 import type { DiskCheckResult, HealthCheckResult, Host, HostHealth } from '../../bridge.ts';
 import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
 import { TestHostClient } from '../../host-clients/host-client/testHostClient.main.ts';

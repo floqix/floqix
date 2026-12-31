@@ -11,10 +11,10 @@
 // It remembers what the app has seen of the copies since it started: when each was last synced,
 // to say so while it can't reach the host, and why one couldn't be written, until it has been.
 import { FloqixFolder } from '../../../../../../host/src/floqix-folder/floqixFolder.ts';
-import type { CustomizationCopies } from '../../../../../../host/src/interfaces/CustomizationCopies.ts';
-import type { FloqixFolderContents } from '../../../../../../host/src/interfaces/FloqixFolderContents.ts';
-import type { FoundCopies } from '../../../../../../host/src/interfaces/FoundCopies.ts';
-import type { FoundCopy } from '../../../../../../host/src/interfaces/FoundCopy.ts';
+import type { CustomizationCopies } from '../../../../../../host/src/protocol/interfaces/CustomizationCopies.ts';
+import type { FloqixFolderContents } from '../../../../../../host/src/protocol/interfaces/FloqixFolderContents.ts';
+import type { FoundCopies } from '../../../../../../host/src/protocol/interfaces/FoundCopies.ts';
+import type { FoundCopy } from '../../../../../../host/src/protocol/interfaces/FoundCopy.ts';
 import type { CheckedCopy } from '../../../../lib/bridge.ts';
 import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import type { CopyState } from '../copy-state/copyState.ts';

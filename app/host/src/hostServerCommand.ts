@@ -6,7 +6,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
-import type { Environment } from './interfaces/Environment.ts';
+import type { Environment } from './protocol/interfaces/Environment.ts';
 
 export class HostServerCommand {
   // The command's own file, beside this one.

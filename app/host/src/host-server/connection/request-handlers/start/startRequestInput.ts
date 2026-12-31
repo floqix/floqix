@@ -2,8 +2,8 @@
 // the pages it opens in a browser, and the files of the plugin it starts with and the claude to
 // run, if the app gives them.
 import os from 'node:os';
-import type { ClaudeProgram } from '../../../../interfaces/ClaudeProgram.ts';
-import type { FileTexts } from '../../../../interfaces/FileTexts.ts';
+import type { ClaudeProgram } from '../../../../protocol/interfaces/ClaudeProgram.ts';
+import type { FileTexts } from '../../../../protocol/interfaces/FileTexts.ts';
 import { RequestInput } from '../requestInput.ts';
 
 export class StartRequestInput extends RequestInput {

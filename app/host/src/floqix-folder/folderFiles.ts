@@ -4,7 +4,7 @@
 // both are read alike.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { CopiedFile } from '../interfaces/CopiedFile.ts';
+import type { CopiedFile } from '../protocol/interfaces/CopiedFile.ts';
 
 export class FolderFiles {
   // The most the files may come to, in bytes, as they go to a host in one request, which its

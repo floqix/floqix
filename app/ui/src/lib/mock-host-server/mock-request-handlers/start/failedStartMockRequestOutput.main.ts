@@ -1,7 +1,7 @@
 // Where a claude has got to that can't start, as Claude Code isn't installed there, which it
 // says just after this has been sent, and ends.
-import type { ErrorEventBody } from '../../../../../../host/src/interfaces/ErrorEventBody.ts';
-import type { ProcessEvent } from '../../../../../../host/src/interfaces/ProcessEvent.ts';
+import type { ErrorEventBody } from '../../../../../../host/src/protocol/interfaces/ErrorEventBody.ts';
+import type { ProcessEvent } from '../../../../../../host/src/protocol/interfaces/ProcessEvent.ts';
 import { MockRequestOutput } from '../mockRequestOutput.main.ts';
 
 export class FailedStartMockRequestOutput extends MockRequestOutput {

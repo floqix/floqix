@@ -6,7 +6,7 @@
 import os from 'node:os';
 import type { ClaudeCli } from '../../claude-cli/claudeCli.ts';
 import { RealClaudeCli } from '../../claude-cli/realClaudeCli.ts';
-import type { ClaudeProgram } from '../../interfaces/ClaudeProgram.ts';
+import type { ClaudeProgram } from '../../protocol/interfaces/ClaudeProgram.ts';
 import { ServerEnvironment } from '../../serverEnvironment.ts';
 import { ProgramOutput } from './programOutput.ts';
 

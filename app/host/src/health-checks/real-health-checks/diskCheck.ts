@@ -3,7 +3,7 @@
 // the server writes files anyway.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { HealthCheckResult } from '../../interfaces/HealthCheckResult.ts';
+import type { HealthCheckResult } from '../../protocol/interfaces/HealthCheckResult.ts';
 import { Disk } from './disk.ts';
 import { HealthCheck } from './healthCheck.ts';
 

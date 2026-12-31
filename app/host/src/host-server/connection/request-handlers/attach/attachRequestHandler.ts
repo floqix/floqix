@@ -1,5 +1,5 @@
 // Has the connection follow a process.
-import type { Listener } from '../../../../interfaces/Listener.ts';
+import type { Listener } from '../../../interfaces/Listener.ts';
 import type { Processes } from '../../../processes/processes.ts';
 import { RequestHandler } from '../requestHandler.ts';
 import type { RequestInput } from '../requestInput.ts';
