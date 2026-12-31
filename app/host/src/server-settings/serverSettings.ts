@@ -45,7 +45,7 @@ export class ServerSettings {
   static readonly VERSION = ServerSettings.installedVersion() ?? process.env.HOST_SERVER_VERSION ?? '';
 
   // The URL of the archive that has the latest version of the host server, which it updates
-  // itself from (see RealHostServerUpdate).
+  // itself from (see RealHostServerUpdater).
   static readonly ARCHIVE = process.env.HOST_SERVER_ARCHIVE || 'https://floqix.com/host-server.tar.gz';
 
   // Whether claude and its programs run with the environment of a terminal of the user's

@@ -122,7 +122,7 @@ export interface Requests {
   // change for it, and the app then lists none of that host's events.
   busEvents: { params: { limit: number; seen?: string }; result: { list?: BusEventList } };
   // Updates the server to the latest version, in place of the one that runs (see
-  // HostServerUpdate). Once that's installed, it answers with which version it is, and then
+  // HostServerUpdater). Once that's installed, it answers with which version it is, and then
   // restarts, which ends every process. When it can't install it, it says why, and goes on as it
   // was. A server from before that rejects it as a method it doesn't have, so Protocol.VERSION
   // didn't change for it, and the app then shows the command to update it with.

@@ -9,8 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { ProcessEventLostEvent } from '../../../../../host/src/bus-events/processEventLostEvent.ts';
-import type { HostServerUpdate } from '../../../../../host/src/host-server-update/hostServerUpdate.ts';
-import { MockHostServerUpdate } from '../../../../../host/src/host-server-update/mockHostServerUpdate.ts';
+import type { HostServerUpdater } from '../../../../../host/src/host-server-updater/hostServerUpdater.ts';
+import { MockHostServerUpdater } from '../../../../../host/src/host-server-updater/mockHostServerUpdater.ts';
 import { Testing } from '../../../../../host/src/testing.ts';
 import { Worktrees } from '../../../../../host/src/worktrees/worktrees.ts';
 import type { Host } from '../../bridge.ts';
@@ -33,17 +33,17 @@ function clientOf(t: TestContext, open: () => Promise<ConnectCommand>, host?: Ho
   return client;
 }
 
-// A container's host server, which updates itself with update, if it does, and the app's client
+// A container's host server, which updates itself with updater, if it does, and the app's client
 // of the container, offline until it connects.
-async function container(t: TestContext, update?: HostServerUpdate) {
-  const server = await TestHostServer.start(undefined, update);
+async function container(t: TestContext, updater?: HostServerUpdater) {
+  const server = await TestHostServer.start(undefined, updater);
   t.after(() => server.stop());
   return { server, client: clientOf(t, () => server.connectCommand()) };
 }
 
 // The same, once the app has connected to it.
-async function connectedContainer(t: TestContext, update?: HostServerUpdate) {
-  const made = await container(t, update);
+async function connectedContainer(t: TestContext, updater?: HostServerUpdater) {
+  const made = await container(t, updater);
   await made.client.connected();
   return made;
 }
@@ -357,7 +357,7 @@ test('a claude in no project on the local machine is the one installed there, an
 
 test('a host server that updates itself gives the version it has installed', async (t) => {
   // Given
-  const { client } = await connectedContainer(t, new MockHostServerUpdate('1.7.0'));
+  const { client } = await connectedContainer(t, new MockHostServerUpdater('1.7.0'));
 
   // When
   const result = await client.update();
@@ -368,9 +368,9 @@ test('a host server that updates itself gives the version it has installed', asy
 
 test("a host server that can't install its latest version says why", async (t) => {
   // Given
-  const update = new MockHostServerUpdate('1.7.0');
-  update.failure = new Error("Version 1.7.0 of the host server doesn't start here.");
-  const { client } = await connectedContainer(t, update);
+  const updater = new MockHostServerUpdater('1.7.0');
+  updater.failure = new Error("Version 1.7.0 of the host server doesn't start here.");
+  const { client } = await connectedContainer(t, updater);
 
   // When
   const result = await client.update();
@@ -381,11 +381,11 @@ test("a host server that can't install its latest version says why", async (t) =
 
 test('a connection that drops before the host server has updated says so', async (t) => {
   // Given
-  const update = new MockHostServerUpdate('1.7.0');
-  update.finish = new Promise(() => {});
-  const { server, client } = await connectedContainer(t, update);
+  const updater = new MockHostServerUpdater('1.7.0');
+  updater.finish = new Promise(() => {});
+  const { server, client } = await connectedContainer(t, updater);
   const updating = client.update();
-  await Testing.waitFor(() => update.installs === 1);
+  await Testing.waitFor(() => updater.installs === 1);
 
   // When
   await server.dropConnections();
@@ -397,7 +397,7 @@ test('a connection that drops before the host server has updated says so', async
 
 test("a host the app can't reach isn't updated, as it's offline", async (t) => {
   // Given
-  const { client } = await container(t, new MockHostServerUpdate('1.7.0'));
+  const { client } = await container(t, new MockHostServerUpdater('1.7.0'));
 
   // When
   const result = await client.update();

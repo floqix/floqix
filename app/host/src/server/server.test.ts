@@ -15,8 +15,8 @@ import { MockClaudeInstaller } from '../claude-installer/mock-claude-installer/m
 import { EventBus } from '../event-bus/eventBus.ts';
 import { FloqixFolder } from '../floqix-folder/floqixFolder.ts';
 import { MockHealthChecks } from '../health-checks/mockHealthChecks.ts';
-import type { HostServerUpdate } from '../host-server-update/hostServerUpdate.ts';
-import { MockHostServerUpdate } from '../host-server-update/mockHostServerUpdate.ts';
+import type { HostServerUpdater } from '../host-server-updater/hostServerUpdater.ts';
+import { MockHostServerUpdater } from '../host-server-updater/mockHostServerUpdater.ts';
 import { HostHealth } from '../hostHealth.ts';
 import { MessageDispatcher } from '../messageDispatcher.ts';
 import { PairingCodes } from '../pairing-codes/pairingCodes.ts';
@@ -45,13 +45,13 @@ async function startServer(
   version?: string,
   health?: HostHealth,
   eventBus = new EventBus(),
-  update?: HostServerUpdate,
+  updater?: HostServerUpdater,
   busEvents?: BusEventStore,
 ) {
   const processes = new Processes({ dataDir: Testing.tempFolder(), claude: new MockClaudeCli(), claudeInstaller: new MockClaudeInstaller(), eventBus });
   new MessageDispatcher(processes, eventBus);
   const at = Testing.socketPath();
-  const server = await Server.listen(at, processes, () => {}, pairing, kind, version, health, update, busEvents);
+  const server = await Server.listen(at, processes, () => {}, pairing, kind, version, health, updater, busEvents);
   t.after(async () => {
     server.close();
     await processes.shutdown(2000);
@@ -83,8 +83,8 @@ async function greetedWithHealth(t: TestContext, health: HostHealth, kind = 'con
 }
 
 // The same, to a server that updates itself.
-async function greetedWithUpdate(t: TestContext, update: HostServerUpdate) {
-  const app = await connectTo(t, await startServer(t, undefined, undefined, undefined, undefined, undefined, update));
+async function greetedWithUpdater(t: TestContext, updater: HostServerUpdater) {
+  const app = await connectTo(t, await startServer(t, undefined, undefined, undefined, undefined, undefined, updater));
   await app.request('hello', { protocol: Protocol.VERSION });
   return app;
 }
@@ -302,7 +302,7 @@ test('answers hello with the server’s own version', async (t) => {
 
 test('says in its answer to hello that it can update itself, when it can', async (t) => {
   // Given
-  const app = await connectTo(t, await startServer(t, undefined, 'container', '1.6.7', undefined, undefined, new MockHostServerUpdate('1.7.0')));
+  const app = await connectTo(t, await startServer(t, undefined, 'container', '1.6.7', undefined, undefined, new MockHostServerUpdater('1.7.0')));
 
   // When
   const response = await app.request('hello', { protocol: Protocol.VERSION });
@@ -977,7 +977,7 @@ test('rejects health on a server that doesn’t check its host’s', async (t) =
 
 test('updates itself when the app asks, and answers with the version it has installed', async (t) => {
   // Given
-  const app = await greetedWithUpdate(t, new MockHostServerUpdate('1.7.0'));
+  const app = await greetedWithUpdater(t, new MockHostServerUpdater('1.7.0'));
 
   // When
   const response = await app.request('update', {});
@@ -988,37 +988,37 @@ test('updates itself when the app asks, and answers with the version it has inst
 
 test('restarts once it has answered that it has updated itself', async (t) => {
   // Given
-  const update = new MockHostServerUpdate('1.7.0');
-  const app = await greetedWithUpdate(t, update);
+  const updater = new MockHostServerUpdater('1.7.0');
+  const app = await greetedWithUpdater(t, updater);
 
   // When
   await app.request('update', {});
 
   // Then
-  assert.equal(update.restarts, 1);
+  assert.equal(updater.restarts, 1);
 });
 
 test('goes on, without restarting, while its update is being installed', async (t) => {
   // Given
-  const update = new MockHostServerUpdate('1.7.0');
+  const updater = new MockHostServerUpdater('1.7.0');
   const { promise, resolve } = Promise.withResolvers<void>();
   t.after(() => resolve());
-  update.finish = promise;
-  const app = await greetedWithUpdate(t, update);
+  updater.finish = promise;
+  const app = await greetedWithUpdater(t, updater);
   void app.request('update', {});
 
   // When
   await app.request('list', {});
 
   // Then
-  assert.deepEqual({ installs: update.installs, restarts: update.restarts }, { installs: 1, restarts: 0 });
+  assert.deepEqual({ installs: updater.installs, restarts: updater.restarts }, { installs: 1, restarts: 0 });
 });
 
 test('says why it couldn’t update itself', async (t) => {
   // Given
-  const update = new MockHostServerUpdate('1.7.0');
-  update.failure = new Refusal('No space left on device');
-  const app = await greetedWithUpdate(t, update);
+  const updater = new MockHostServerUpdater('1.7.0');
+  updater.failure = new Refusal('No space left on device');
+  const app = await greetedWithUpdater(t, updater);
 
   // When
   const response = await app.request('update', {});
@@ -1029,15 +1029,15 @@ test('says why it couldn’t update itself', async (t) => {
 
 test('goes on as it was when it couldn’t update itself', async (t) => {
   // Given
-  const update = new MockHostServerUpdate('1.7.0');
-  update.failure = new Refusal('No space left on device');
-  const app = await greetedWithUpdate(t, update);
+  const updater = new MockHostServerUpdater('1.7.0');
+  updater.failure = new Refusal('No space left on device');
+  const app = await greetedWithUpdater(t, updater);
 
   // When
   await app.request('update', {});
 
   // Then
-  assert.equal(update.restarts, 0);
+  assert.equal(updater.restarts, 0);
 });
 
 test('rejects update on a server that doesn’t update itself', async (t) => {

@@ -1,5 +1,5 @@
 import type { BusEventStore } from '../../busEventStore.ts';
-import type { HostServerUpdate } from '../../host-server-update/hostServerUpdate.ts';
+import type { HostServerUpdater } from '../../host-server-updater/hostServerUpdater.ts';
 import type { HostHealth } from '../../hostHealth.ts';
 import type { PairingCodes } from '../../pairing-codes/pairingCodes.ts';
 
@@ -15,7 +15,7 @@ export interface ConnectionOptions {
   // What checks the host's health, if the server does.
   health?: HostHealth;
   // What updates the server, if it updates itself.
-  update?: HostServerUpdate;
+  updater?: HostServerUpdater;
   // What stores the events that the server's event bus receives, if it does.
   busEvents?: BusEventStore;
 }

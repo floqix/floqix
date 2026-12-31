@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Testing } from '../../../host/src/testing.ts';
-import { MockHostServerUpdate } from '../../../host/src/host-server-update/mockHostServerUpdate.ts';
+import { MockHostServerUpdater } from '../../../host/src/host-server-updater/mockHostServerUpdater.ts';
 import type { ProcessEvent } from '../../../host/src/interfaces/ProcessEvent.ts';
 import { HostServerConnection } from './hostServerConnection.main.ts';
 import { TestHostServer } from './testHostServer.main.ts';
@@ -79,7 +79,7 @@ test('open rejects when the host server runs on another kind of host than expect
 
 test('knows whether the host server can update itself, as it says in hello', async (t) => {
   // Given
-  const servers = await Promise.all([undefined, new MockHostServerUpdate('1.7.0')].map((update) => TestHostServer.start(undefined, update)));
+  const servers = await Promise.all([undefined, new MockHostServerUpdater('1.7.0')].map((updater) => TestHostServer.start(undefined, updater)));
   for (const server of servers) t.after(() => server.stop());
 
   // When

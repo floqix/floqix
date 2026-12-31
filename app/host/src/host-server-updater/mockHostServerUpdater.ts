@@ -1,8 +1,8 @@
-// A mock of the host server's update of itself for the tests, which downloads and installs
-// nothing: each install comes to what the test has it come to, once the test lets it.
-import { HostServerUpdate } from './hostServerUpdate.ts';
+// A mock of what updates the host server for the tests, which downloads and installs nothing:
+// each install comes to what the test has it come to, once the test lets it.
+import { HostServerUpdater } from './hostServerUpdater.ts';
 
-export class MockHostServerUpdate extends HostServerUpdate {
+export class MockHostServerUpdater extends HostServerUpdater {
   // Why an install from now on fails, if it does.
   failure?: Error;
   // What an install that starts from now on waits for before it's done, for a test of what comes

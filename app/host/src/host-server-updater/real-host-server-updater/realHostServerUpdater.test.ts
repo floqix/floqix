@@ -1,4 +1,4 @@
-// Tests for the host server's update of itself, from archives of their own, whose server and
+// Tests for what updates the host server, from archives of their own, whose server and
 // installer are mocks. scripts/container/check.ts and scripts/ssh-host/check.ts update a real one
 // for real, in a container and on an SSH host.
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { Testing } from '../../testing.ts';
-import { RealHostServerUpdate } from './realHostServerUpdate.ts';
+import { RealHostServerUpdater } from './realHostServerUpdater.ts';
 
 // An update runs curl, gzip, tar and sh, which every host has. The toolbox has no curl, so there
 // these skip, and run in the container (see scripts/container/check.ts), as they do on Windows,
@@ -74,9 +74,9 @@ function corruptedArchive() {
   return pathToFileURL(archive).href;
 }
 
-// The update of a server of version 1.6.7, on kind, to the version in archive.
-function updateTo(archive: string, kind = 'container', stop = () => {}) {
-  return new RealHostServerUpdate({ archive, kind, version: '1.6.7', stop, log: () => {} });
+// What updates a server of version 1.6.7, on kind, to the version in archive.
+function updaterTo(archive: string, kind = 'container', stop = () => {}) {
+  return new RealHostServerUpdater({ archive, kind, version: '1.6.7', stop, log: () => {} });
 }
 
 // Has the folder that this program's environment variable names, its temporary folder or its data
@@ -97,7 +97,7 @@ test('installs the latest version with its installer for the container, in the c
   const archive = archiveOf('1.7.0');
 
   // When
-  await updateTo(archive, 'container').install();
+  await updaterTo(archive, 'container').install();
 
   // Then
   assert.deepEqual(installedFrom(archive), { container: '1.7.0' });
@@ -108,7 +108,7 @@ test('installs the latest version with its installer for an SSH host, on an SSH 
   const archive = archiveOf('1.7.0');
 
   // When
-  await updateTo(archive, 'ssh-host').install();
+  await updaterTo(archive, 'ssh-host').install();
 
   // Then
   assert.deepEqual(installedFrom(archive), { 'ssh-host': '1.7.0' });
@@ -116,10 +116,10 @@ test('installs the latest version with its installer for an SSH host, on an SSH 
 
 test('says which version it installed', NEEDS_HOST, async () => {
   // Given
-  const update = updateTo(archiveOf('1.7.0'));
+  const updater = updaterTo(archiveOf('1.7.0'));
 
   // When
-  const version = await update.install();
+  const version = await updater.install();
 
   // Then
   assert.equal(version, '1.7.0');
@@ -127,10 +127,10 @@ test('says which version it installed', NEEDS_HOST, async () => {
 
 test('says why the latest version didn’t download', NEEDS_HOST, async () => {
   // Given
-  const update = updateTo('file:///no/such/host-server.tar.gz');
+  const updater = updaterTo('file:///no/such/host-server.tar.gz');
 
   // When
-  const installing = update.install();
+  const installing = updater.install();
 
   // Then
   await assert.rejects(installing, { message: /^Couldn't download the latest version of the host server: curl: \(37\) / });
@@ -138,10 +138,10 @@ test('says why the latest version didn’t download', NEEDS_HOST, async () => {
 
 test('says that what it downloaded is corrupted when it’s a proxy’s page', NEEDS_HOST, async () => {
   // Given
-  const update = updateTo(proxyPage());
+  const updater = updaterTo(proxyPage());
 
   // When
-  const installing = update.install();
+  const installing = updater.install();
 
   // Then
   await assert.rejects(installing, { message: CORRUPTED });
@@ -149,10 +149,10 @@ test('says that what it downloaded is corrupted when it’s a proxy’s page', N
 
 test('says that what it downloaded is corrupted when a byte of it has changed', NEEDS_HOST, async () => {
   // Given
-  const update = updateTo(corruptedArchive());
+  const updater = updaterTo(corruptedArchive());
 
   // When
-  const installing = update.install();
+  const installing = updater.install();
 
   // Then
   await assert.rejects(installing, { message: CORRUPTED });
@@ -163,7 +163,7 @@ test('doesn’t install the version that’s running, as when the website doesn�
   const archive = archiveOf('1.6.7');
 
   // When
-  await updateTo(archive).install().catch(() => {});
+  await updaterTo(archive).install().catch(() => {});
 
   // Then
   assert.deepEqual(installedFrom(archive), {});
@@ -171,10 +171,10 @@ test('doesn’t install the version that’s running, as when the website doesn�
 
 test('says that the version that’s running is still the latest', NEEDS_HOST, async () => {
   // Given
-  const update = updateTo(archiveOf('1.6.7'));
+  const updater = updaterTo(archiveOf('1.6.7'));
 
   // When
-  const installing = update.install();
+  const installing = updater.install();
 
   // Then
   await assert.rejects(installing, { message: 'The latest version to download is still 1.6.7, which is running already. Try again in a few minutes.' });
@@ -185,7 +185,7 @@ test('doesn’t install a version that doesn’t start here', NEEDS_HOST, async 
   const archive = archiveOf('1.7.0', { main: 'process.exit(1);' });
 
   // When
-  await updateTo(archive).install().catch(() => {});
+  await updaterTo(archive).install().catch(() => {});
 
   // Then
   assert.deepEqual(installedFrom(archive), {});
@@ -193,10 +193,10 @@ test('doesn’t install a version that doesn’t start here', NEEDS_HOST, async 
 
 test('says that a version doesn’t start here', NEEDS_HOST, async () => {
   // Given
-  const update = updateTo(archiveOf('1.7.0', { main: 'process.exit(1);' }));
+  const updater = updaterTo(archiveOf('1.7.0', { main: 'process.exit(1);' }));
 
   // When
-  const installing = update.install();
+  const installing = updater.install();
 
   // Then
   await assert.rejects(installing, { message: "Version 1.7.0 of the host server doesn't start here." });
@@ -207,7 +207,7 @@ test('doesn’t install a version that the app can’t talk to', NEEDS_HOST, asy
   const archive = archiveOf('2.0.0', { main: REJECTS });
 
   // When
-  await updateTo(archive).install().catch(() => {});
+  await updaterTo(archive).install().catch(() => {});
 
   // Then
   assert.deepEqual(installedFrom(archive), {});
@@ -215,10 +215,10 @@ test('doesn’t install a version that the app can’t talk to', NEEDS_HOST, asy
 
 test('says what a version that the app can’t talk to says of it', NEEDS_HOST, async () => {
   // Given
-  const update = updateTo(archiveOf('2.0.0', { main: REJECTS }));
+  const updater = updaterTo(archiveOf('2.0.0', { main: REJECTS }));
 
   // When
-  const installing = update.install();
+  const installing = updater.install();
 
   // Then
   await assert.rejects(installing, { message: 'Update the app.' });
@@ -226,11 +226,11 @@ test('says what a version that the app can’t talk to says of it', NEEDS_HOST, 
 
 test('tries out a version with a data folder of its own, and leaves alone the one in use', NEEDS_HOST, async (t) => {
   // Given
-  const update = updateTo(archiveOf('1.7.0', { main: WRITES }));
+  const updater = updaterTo(archiveOf('1.7.0', { main: WRITES }));
   const data = ownFolder(t, 'HOST_SERVER_DATA');
 
   // When
-  await update.install();
+  await updater.install();
 
   // Then
   assert.deepEqual(fs.readdirSync(data), []);
@@ -238,10 +238,10 @@ test('tries out a version with a data folder of its own, and leaves alone the on
 
 test('says why the latest version couldn’t be installed, by the last line its installer wrote to stderr', NEEDS_HOST, async () => {
   // Given
-  const update = updateTo(archiveOf('1.7.0', { fails: 'echo "Downloading…" >&2; echo "Floqix: This version needs a newer container." >&2; exit 1' }));
+  const updater = updaterTo(archiveOf('1.7.0', { fails: 'echo "Downloading…" >&2; echo "Floqix: This version needs a newer container." >&2; exit 1' }));
 
   // When
-  const installing = update.install();
+  const installing = updater.install();
 
   // Then
   await assert.rejects(installing, { message: "Couldn't install version 1.7.0 of the host server: Floqix: This version needs a newer container." });
@@ -249,10 +249,10 @@ test('says why the latest version couldn’t be installed, by the last line its 
 
 test('says that the disk is full when the latest version doesn’t fit on it', NEEDS_HOST, async () => {
   // Given
-  const update = updateTo(archiveOf('1.7.0', { fails: "echo \"cp: error writing 'server.next/build': No space left on device\" >&2; exit 1" }));
+  const updater = updaterTo(archiveOf('1.7.0', { fails: "echo \"cp: error writing 'server.next/build': No space left on device\" >&2; exit 1" }));
 
   // When
-  const installing = update.install();
+  const installing = updater.install();
 
   // Then
   await assert.rejects(installing, { message: "Couldn't install version 1.7.0 of the host server: the host's disk is full. Make some room on it, then try again." });
@@ -260,11 +260,11 @@ test('says that the disk is full when the latest version doesn’t fit on it', N
 
 test('deletes what it downloaded once it’s installed', NEEDS_HOST, async (t) => {
   // Given
-  const update = updateTo(archiveOf('1.7.0'));
+  const updater = updaterTo(archiveOf('1.7.0'));
   const temporary = ownFolder(t, 'TMPDIR');
 
   // When
-  await update.install();
+  await updater.install();
 
   // Then
   assert.deepEqual(fs.readdirSync(temporary), []);
@@ -272,11 +272,11 @@ test('deletes what it downloaded once it’s installed', NEEDS_HOST, async (t) =
 
 test('deletes what it downloaded when it couldn’t be installed', NEEDS_HOST, async (t) => {
   // Given
-  const update = updateTo(archiveOf('1.7.0', { fails: 'exit 1' }));
+  const updater = updaterTo(archiveOf('1.7.0', { fails: 'exit 1' }));
   const temporary = ownFolder(t, 'TMPDIR');
 
   // When
-  await update.install().catch(() => {});
+  await updater.install().catch(() => {});
 
   // Then
   assert.deepEqual(fs.readdirSync(temporary), []);
@@ -286,10 +286,10 @@ test('stops the server when it’s told to restart it, for Docker or systemd to 
   // Given
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let stops = 0;
-  const update = updateTo('file:///no/such/host-server.tar.gz', 'container', () => (stops += 1));
+  const updater = updaterTo('file:///no/such/host-server.tar.gz', 'container', () => (stops += 1));
 
   // When
-  update.restart();
+  updater.restart();
   t.mock.timers.runAll();
 
   // Then

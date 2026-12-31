@@ -1,7 +1,7 @@
-// The host server's update of itself, which an app asks for (see update in Requests):
-// RealHostServerUpdate, which downloads the latest version and installs it here, or
-// MockHostServerUpdate, for the tests.
-export abstract class HostServerUpdate {
+// The base class of what updates the host server, when an app asks for it (see update in
+// Requests): RealHostServerUpdater, which downloads the latest version and installs it here, or
+// MockHostServerUpdater, for the tests.
+export abstract class HostServerUpdater {
   // The install that's under way, or done, which each app that asks meanwhile gets too, as two
   // can at once. One that fails is over, so the next app to ask starts another.
   private latest?: Promise<string>;

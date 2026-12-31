@@ -1,21 +1,21 @@
 // The version that the host server has updated itself to, once it's installed, after which the
 // server restarts.
-import type { HostServerUpdate } from '../../../../host-server-update/hostServerUpdate.ts';
+import type { HostServerUpdater } from '../../../../host-server-updater/hostServerUpdater.ts';
 import type { Requests } from '../../../../interfaces/Requests.ts';
 import { RequestOutput } from '../requestOutput.ts';
 
 export class UpdateRequestOutput extends RequestOutput {
   readonly later: Promise<Requests['update']['result']>;
 
-  private readonly update: HostServerUpdate;
+  private readonly updater: HostServerUpdater;
 
-  constructor(update: HostServerUpdate) {
+  constructor(updater: HostServerUpdater) {
     super();
-    this.update = update;
-    this.later = update.install().then((version) => ({ version }));
+    this.updater = updater;
+    this.later = updater.install().then((version) => ({ version }));
   }
 
   override afterReply() {
-    this.update.restart();
+    this.updater.restart();
   }
 }

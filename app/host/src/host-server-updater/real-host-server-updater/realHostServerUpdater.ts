@@ -1,22 +1,22 @@
-// The host server's update of itself, in the container and on an SSH host alike (see "Updating
+// What updates the host server, in the container and on an SSH host alike (see "Updating
 // itself" in CLAUDE.md, beside src/): it downloads the latest version from the website, tries it
-// out, has that version's own installer put it in place of the one that runs, and stops, for
-// Docker or systemd to start it again. Whatever goes wrong before it stops leaves it running as
-// it was, and goes to the log.
+// out, has that version's own installer put it in place of the one that runs, and stops the
+// server, for Docker or systemd to start it again. Whatever goes wrong before then leaves the
+// server running as it was, and goes to the log.
 import { inspect } from 'node:util';
 import { Refusal } from '../../refusal.ts';
-import { HostServerUpdate } from '../hostServerUpdate.ts';
+import { HostServerUpdater } from '../hostServerUpdater.ts';
 import { DownloadedServer } from './downloadedServer.ts';
-import type { RealHostServerUpdateOptions } from './RealHostServerUpdateOptions.ts';
+import type { RealHostServerUpdaterOptions } from './RealHostServerUpdaterOptions.ts';
 
-export class RealHostServerUpdate extends HostServerUpdate {
+export class RealHostServerUpdater extends HostServerUpdater {
   // How long the server goes on for once it's told to restart, in ms, for its answer to get to
   // the app: in the container, all that carries it stops with the server.
   private static readonly ANSWER_MS = 500;
 
-  private readonly options: RealHostServerUpdateOptions;
+  private readonly options: RealHostServerUpdaterOptions;
 
-  constructor(options: RealHostServerUpdateOptions) {
+  constructor(options: RealHostServerUpdaterOptions) {
     super();
     this.options = options;
   }
@@ -49,6 +49,6 @@ export class RealHostServerUpdate extends HostServerUpdate {
   }
 
   restart() {
-    setTimeout(this.options.stop, RealHostServerUpdate.ANSWER_MS);
+    setTimeout(this.options.stop, RealHostServerUpdater.ANSWER_MS);
   }
 }

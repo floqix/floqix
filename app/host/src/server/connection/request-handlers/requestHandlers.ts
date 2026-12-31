@@ -44,8 +44,8 @@ export class RequestHandlers {
   // For the connection listener, which gets the events of the processes it follows, on the
   // server that options says.
   constructor(processes: Processes, listener: Listener, log: (message: string) => void, options: ConnectionOptions) {
-    const { kind, version, pairing, health, update, busEvents } = options;
-    this.handshake = new Handshake(kind, version, update !== undefined);
+    const { kind, version, pairing, health, updater, busEvents } = options;
+    this.handshake = new Handshake(kind, version, updater !== undefined);
     this.local = kind === 'local-machine';
     this.handlers = [
       new HelloRequestHandler(this.handshake),
@@ -68,7 +68,7 @@ export class RequestHandlers {
       new FloqixFolderCopiesRequestHandler(),
       new HealthRequestHandler(listener, health),
       new BusEventsRequestHandler(busEvents),
-      new UpdateRequestHandler(update),
+      new UpdateRequestHandler(updater),
       new ListRequestHandler(processes),
       new ForgetRequestHandler(processes),
       new PairRequestHandler(log, pairing),

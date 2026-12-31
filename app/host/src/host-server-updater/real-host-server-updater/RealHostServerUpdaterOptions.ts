@@ -1,5 +1,5 @@
-// What RealHostServerUpdate works with.
-export interface RealHostServerUpdateOptions {
+// What RealHostServerUpdater works with.
+export interface RealHostServerUpdaterOptions {
   // The URL of the archive that has the latest version (see packaging/pack.sh, beside src/).
   archive: string;
   // What the server runs on, one of Protocol.HOST_KINDS, whose own installer installs that

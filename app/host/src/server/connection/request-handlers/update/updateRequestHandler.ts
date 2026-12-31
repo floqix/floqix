@@ -1,18 +1,18 @@
 // Updates the host server to the latest version, and has it restart as that once the app has
-// been told (see HostServerUpdate).
-import type { HostServerUpdate } from '../../../../host-server-update/hostServerUpdate.ts';
+// been told (see HostServerUpdater).
+import type { HostServerUpdater } from '../../../../host-server-updater/hostServerUpdater.ts';
 import { Refusal } from '../../../../refusal.ts';
 import { RequestHandler } from '../requestHandler.ts';
 import type { RequestInput } from '../requestInput.ts';
 import { UpdateRequestOutput } from './updateRequestOutput.ts';
 
 export class UpdateRequestHandler extends RequestHandler {
-  private readonly update?: HostServerUpdate;
+  private readonly updater?: HostServerUpdater;
 
-  // On a server that updates itself (update), if it does.
-  constructor(update?: HostServerUpdate) {
+  // On a server that updates itself (updater), if it does.
+  constructor(updater?: HostServerUpdater) {
     super();
-    this.update = update;
+    this.updater = updater;
   }
 
   isMatch(given: RequestInput) {
@@ -20,7 +20,7 @@ export class UpdateRequestHandler extends RequestHandler {
   }
 
   handle() {
-    if (!this.update) throw new Refusal("This host server doesn't update itself.");
-    return new UpdateRequestOutput(this.update);
+    if (!this.updater) throw new Refusal("This host server doesn't update itself.");
+    return new UpdateRequestOutput(this.updater);
   }
 }
