@@ -3,8 +3,8 @@ import { ChangeNotifier } from '../../../../lib/changeNotifier.ts';
 import { CopyStates } from '../copy-state/copyStates.ts';
 import type { CopyBridge } from './interfaces/CopyBridge.ts';
 
-// What the main process last said of the copies in your projects' .floqix folders, and which of
-// them are being synced, for ProjectCopies to show. It asks about the copies that it's told to
+// The copies in your projects' .floqix folders, as the main process last said of each, and which
+// of them are being synced, for ProjectCopies to show. It asks about the copies that it's told to
 // follow, again whenever it's told to check them again, and about a project's each time Floqix has
 // copied there by itself. What it was told last stays until the next answer comes, so nothing
 // flickers meanwhile.
@@ -13,7 +13,7 @@ import type { CopyBridge } from './interfaces/CopyBridge.ts';
 // answers for a project come in the order they were asked for, and the last to come is the latest.
 // A resync has to wait for the checks asked for before it, each of which reads all the copies there,
 // so only one is asked for at a time (see check).
-export class CopyChecks {
+export class CheckedCopies {
   // Why a copy couldn't be synced when the main process didn't say, as when the request failed.
   private static readonly UNSAID_PROBLEM = "Floqix couldn't copy it.";
 
@@ -33,9 +33,9 @@ export class CopyChecks {
     this.bridge = bridge;
   }
 
-  // Has the component that calls it drawn again after each change in checks.
-  static useChanges(checks: CopyChecks) {
-    ChangeNotifier.useChanges(checks.changes);
+  // Has the component that calls it drawn again after each change in copies.
+  static useChanges(copies: CheckedCopies) {
+    ChangeNotifier.useChanges(copies.changes);
   }
 
   // Asks how the copies are of what has its ID in ids, in each of the projects with projectIds, and
@@ -61,29 +61,29 @@ export class CopyChecks {
   // What was last said of the copy of what has the ID id in the project with the ID projectId, or
   // undefined before that's known.
   lastSaid(id: string, projectId: number) {
-    return this.said.get(CopyChecks.keyOf(id, projectId));
+    return this.said.get(CheckedCopies.keyOf(id, projectId));
   }
 
   // Whether that copy is being synced.
   isSyncing(id: string, projectId: number) {
-    return this.syncing.has(CopyChecks.keyOf(id, projectId));
+    return this.syncing.has(CheckedCopies.keyOf(id, projectId));
   }
 
   // Copies what has the ID id again to each of the projects with projectIds, all at once, and
   // resolves once that has been tried in every one of them.
   async resync(id: string, projectIds: number[]) {
-    for (const projectId of projectIds) this.syncing.add(CopyChecks.keyOf(id, projectId));
+    for (const projectId of projectIds) this.syncing.add(CheckedCopies.keyOf(id, projectId));
     this.changes.notify();
     await Promise.all(projectIds.map((projectId) => this.resyncIn(id, projectId)));
   }
 
   private async resyncIn(id: string, projectId: number) {
-    const key = CopyChecks.keyOf(id, projectId);
+    const key = CheckedCopies.keyOf(id, projectId);
     try {
       this.said.set(key, await this.bridge.resyncCopy(id, projectId));
     } catch (error) {
       console.error("Couldn't resync a copy:", error);
-      this.said.set(key, { ...this.said.get(key), id, state: CopyStates.FAILED.text, problem: CopyChecks.UNSAID_PROBLEM });
+      this.said.set(key, { ...this.said.get(key), id, state: CopyStates.FAILED.text, problem: CheckedCopies.UNSAID_PROBLEM });
     }
     this.syncing.delete(key);
     this.changes.notify();
@@ -106,7 +106,7 @@ export class CopyChecks {
   private async ask(projectId: number) {
     if (this.followed.ids.length === 0) return;
     try {
-      for (const copy of await this.bridge.checkCopies(this.followed.ids, projectId)) this.said.set(CopyChecks.keyOf(copy.id, projectId), copy);
+      for (const copy of await this.bridge.checkCopies(this.followed.ids, projectId)) this.said.set(CheckedCopies.keyOf(copy.id, projectId), copy);
       this.changes.notify();
     } catch (error) {
       console.error("Couldn't check a project's copies:", error);

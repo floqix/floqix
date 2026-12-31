@@ -2,8 +2,8 @@ import type { CheckedCopy } from '../../../../lib/bridge.ts';
 import { CopyStates } from '../copy-state/copyStates.ts';
 import type { CopyBridge } from './interfaces/CopyBridge.ts';
 
-// The main process, as the tests of this folder have a CopyChecks ask it: it copies nothing, but
-// records what it's asked, and answers with what the test says of each copy.
+// The main process, as the tests of this folder have a CheckedCopies ask it: it copies
+// nothing, but records what it's asked, and answers with what the test says of each copy.
 export class RecordingCopyBridge implements CopyBridge {
   // When a copy that it's asked to resync was synced, as it says.
   static readonly RESYNCED_AT = 2000;

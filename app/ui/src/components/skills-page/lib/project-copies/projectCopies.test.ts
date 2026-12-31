@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import type { CheckedCopy, Host, Project } from '../../../../lib/bridge.ts';
 import { CopyStates } from '../copy-state/copyStates.ts';
 import type { ProjectCopy } from '../ProjectCopy.ts';
-import { CopyChecks } from './copyChecks.ts';
+import { CheckedCopies } from './checkedCopies.ts';
 import { ProjectCopies } from './projectCopies.ts';
 import { RecordingCopyBridge } from './recordingCopyBridge.ts';
 
@@ -20,10 +20,10 @@ async function copiesOf({ shop, ranking, status = 'connected' }: { shop?: Checke
   const bridge = new RecordingCopyBridge();
   if (shop) bridge.has(SHOP.id, shop);
   if (ranking) bridge.has(RANKING.id, ranking);
-  const checks = new CopyChecks(bridge);
-  checks.follow([DEPLOY], [SHOP.id, RANKING.id]);
+  const checked = new CheckedCopies(bridge);
+  checked.follow([DEPLOY], [SHOP.id, RANKING.id]);
   await new Promise<void>((resolve) => setImmediate(resolve));
-  return new ProjectCopies(checks, { projects: [SHOP, RANKING], hosts: [BUILD_BOX], statusOf: () => status });
+  return new ProjectCopies(checked, { projects: [SHOP, RANKING], hosts: [BUILD_BOX], statusOf: () => status });
 }
 
 function states(copies: ProjectCopy[]) {
