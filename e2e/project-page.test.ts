@@ -1,10 +1,12 @@
 // A project's own page, which opens once you've created the project, from Project settings in its
 // menu, and from a chat's + menu: its Skills tab, with a switch for each of your skills, MCP
 // servers and plugins, which copies it to the project or deletes that copy, and says how the copy
-// is, and the ways to the page and back (see app/ui/src/components/project-page/).
-// projects.test.ts has the page as it is with no skills yet, and its Settings tab, resync.test.ts
-// how the copies are in every project, on the Skills page, and remote-hosts/floqix-folder.test.ts
-// that Claude has what's on, and not what's off, on real hosts.
+// is, and the ways to the page and back (see app/ui/src/components/project-page/); and that + menu's
+// list of your skills, by which are on in the project (see the add-menu/ of
+// app/ui/src/components/claude-input/components/text-box/). projects.test.ts has the page as it is
+// with no skills yet, and its Settings tab, resync.test.ts how the copies are in every project, on
+// the Skills page, skills.test.ts the + menu's list in a session in no project, and
+// remote-hosts/floqix-folder.test.ts that Claude has what's on, and not what's off, on real hosts.
 //
 // The MCP servers and the plugin are the mock claude's (see mockClaudeMcp.main.ts and
 // mockClaudePlugins.main.ts in app/ui/src/components/skills-page/lib/). The times the copies were
@@ -39,9 +41,11 @@ const PROJECT_ROW = { selector: 'nav div:has(> [data-project-row])' };
 // The menu that's open, or closing.
 const MENU = { selector: '[role="menu"]' };
 
-// The components whose crops these tests cut (see Crop): the page, and its Skills tab.
+// The components whose crops these tests cut (see Crop): the page, its Skills tab, and the list of
+// skills in the + menu.
 const PAGE_CROPS = 'project-page';
 const TAB_CROPS = 'project-page/components/project-skills-tab';
+const LIST_CROPS = 'claude-input/components/text-box/components/add-menu/components/skill-list';
 
 // The path of the project's folder, under its name after the host it's on, which changes from one run
 // to the next. The room it has is as wide in every run.
@@ -500,4 +504,32 @@ test("Manage skills, in the + menu of a session in a project, opens the project'
 
   // Then
   assert.deepEqual(await app.texts({ selector: 'main [role="tab"][aria-selected="true"]' }), ['Skills']);
+});
+
+test("the + menu's Skills, in a session in a project, lists the skills that are off there to install, then those that are on", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await garden(t, [COMPOST]);
+  await app.waitForFocus({ name: 'Prompt' });
+  await app.click({ name: 'Add files or skills' });
+
+  // When
+  await app.click({ selector: '[role="menuitem"]', pattern: /^Skills/ });
+  await app.find({ selector: '[role="option"]', pattern: /^rota/ });
+
+  // Then
+  Screenshots.check({ 'project-skills-menu': await app.screenshot({ crops: [{ component: LIST_CROPS, name: 'some-off-in-project', of: [MENU] }] }) });
+});
+
+test("the + menu's Skills says that there's none to install while every skill is on in the session's project", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await garden(t);
+  await app.waitForFocus({ name: 'Prompt' });
+  await app.click({ name: 'Add files or skills' });
+
+  // When
+  await app.click({ selector: '[role="menuitem"]', pattern: /^Skills/ });
+  await app.find({ selector: '[role="option"]', pattern: /^rota/ });
+
+  // Then
+  Screenshots.check({ 'project-skills-menu-all-on': await app.screenshot({ crops: [{ component: LIST_CROPS, name: 'all-on-in-project', of: [MENU] }] }) });
 });
