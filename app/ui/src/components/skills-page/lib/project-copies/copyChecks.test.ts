@@ -65,10 +65,54 @@ test('what was last said of a copy stays until the next answer comes', async () 
   assert.deepEqual([before, checks.lastSaid(DEPLOY, 1)], [SYNCED, EDITED]);
 });
 
-test('it asks a project again once Floqix has copied there, and passes over one it does not follow', () => {
+test('however often it is told to check again while a check is under way, it asks once more, after it', async () => {
+  // Given
+  const { bridge, checks } = checksAndBridge();
+  checks.follow([DEPLOY], [1]);
+
+  // When
+  checks.checkAgain();
+  checks.checkAgain();
+  checks.checkAgain();
+  const during = bridge.asked.length;
+  await taken();
+
+  // Then
+  assert.deepEqual({ during, after: bridge.asked.length }, { during: 1, after: 2 });
+});
+
+test('a resync asked for while a check is under way goes before the next check', async () => {
+  // Given
+  const { bridge, checks } = checksAndBridge();
+  checks.follow([DEPLOY], [1]);
+  checks.checkAgain();
+
+  // When
+  await checks.resync(DEPLOY, [1]);
+  await taken();
+
+  // Then
+  assert.deepEqual(bridge.asked, ['check project 1: skills/deploy', 'resync project 1: skills/deploy', 'check project 1: skills/deploy']);
+});
+
+test('a check that waits for the one under way asks about what is followed by then', async () => {
+  // Given
+  const { bridge, checks } = checksAndBridge();
+  checks.follow([DEPLOY], [1]);
+
+  // When
+  checks.follow(['plugins/review@acme'], [1]);
+  await taken();
+
+  // Then
+  assert.deepEqual(bridge.asked, ['check project 1: skills/deploy', 'check project 1: plugins/review@acme']);
+});
+
+test('it asks a project again once Floqix has copied there, and passes over one it does not follow', async () => {
   // Given
   const { bridge, checks } = checksAndBridge();
   checks.follow([DEPLOY], [1, 2]);
+  await taken();
   bridge.asked.length = 0;
 
   // When
@@ -91,6 +135,20 @@ test('once it no longer follows the copies, it asks nothing more by itself', () 
 
   // Then
   assert.deepEqual(bridge.asked, []);
+});
+
+test('once it no longer follows the copies, it drops the check that waits for the one under way', async () => {
+  // Given
+  const { bridge, checks } = checksAndBridge();
+  const stop = checks.follow([DEPLOY], [1]);
+  checks.checkAgain();
+
+  // When
+  stop();
+  await taken();
+
+  // Then
+  assert.deepEqual(bridge.asked, ['check project 1: skills/deploy']);
 });
 
 test('an answer that never comes leaves what was last said of the copy', async (t) => {

@@ -9,8 +9,10 @@ import type { CopyBridge } from './interfaces/CopyBridge.ts';
 // copied there by itself. What it was told last stays until the next answer comes, so nothing
 // flickers meanwhile.
 //
-// The main process does what it's asked of one project in turn (see ProjectFloqixFolder), so its
+// The main process does one thing at a time in each project (see ProjectFloqixFolder), so its
 // answers for a project come in the order they were asked for, and the last to come is the latest.
+// A resync has to wait for the checks asked for before it, each of which reads all the copies there,
+// so only one is asked for at a time (see check).
 export class CopyChecks {
   // Why a copy couldn't be synced when the main process didn't say, as when the request failed.
   private static readonly UNSAID_PROBLEM = "Floqix couldn't copy it.";
@@ -22,6 +24,10 @@ export class CopyChecks {
   private readonly syncing = new Set<string>();
   // What it follows: the copies of what has its ID in ids, in the projects with projectIds.
   private followed: { ids: string[]; projectIds: number[] } = { ids: [], projectIds: [] };
+  // The projects, by their IDs, whose copies are being checked, and those of them to check once
+  // more after that.
+  private readonly checking = new Set<number>();
+  private readonly dueAgain = new Set<number>();
 
   constructor(bridge: CopyBridge) {
     this.bridge = bridge;
@@ -37,9 +43,13 @@ export class CopyChecks {
   follow(ids: string[], projectIds: number[]) {
     this.followed = { ids, projectIds };
     this.checkAgain();
-    return this.bridge.onCopied((projectId) => {
+    const stopListening = this.bridge.onCopied((projectId) => {
       if (projectIds.includes(projectId)) void this.check(projectId);
     });
+    return () => {
+      stopListening();
+      this.dueAgain.clear();
+    };
   }
 
   // Asks again how every copy that it follows is, as you may have changed one, or what it's a copy
@@ -79,7 +89,21 @@ export class CopyChecks {
     this.changes.notify();
   }
 
+  // Checks the copies in the project with the ID projectId. While they're being checked already,
+  // they're checked once more after that, however often it's asked for meanwhile, as something may
+  // have changed since the check began.
   private async check(projectId: number) {
+    if (this.checking.has(projectId)) {
+      this.dueAgain.add(projectId);
+      return;
+    }
+    this.checking.add(projectId);
+    await this.ask(projectId);
+    this.checking.delete(projectId);
+    if (this.dueAgain.delete(projectId)) await this.check(projectId);
+  }
+
+  private async ask(projectId: number) {
     if (this.followed.ids.length === 0) return;
     try {
       for (const copy of await this.bridge.checkCopies(this.followed.ids, projectId)) this.said.set(CopyChecks.keyOf(copy.id, projectId), copy);
