@@ -87,7 +87,7 @@ As the user asked, Claude there knows that its session is remote and that you ma
 Claude there can't reach the local machine's files, so for now:
 
 - Only images go with a message, inside it: another file is rejected, saying so.
-- It has the project's own skills, those on the host, and those that come with the app, which the app sends as it starts claude there (see `plugin/CLAUDE.md` in the app's folder), but not the local machine's, so the + menu's Skills is disabled there.
+- A skill from the local machine can't be installed in the session alone, so the + menu's Skills opens the project's page, which turns one on for all of the project's sessions. Claude has the copies of what's on there (see "What Claude has in a project" in `src/components/skills-page/CLAUDE.md`), the project's own skills, those on the host, and those that come with the app, which the app sends as it starts claude there (see `plugin/CLAUDE.md` in the app's folder).
 - It isn't asked to link the files it names, which the chat couldn't open.
 - A rollback leaves the files as they are, saying so in its dialog.
 - The questions Claude asks you come without previews of their options, as the host server doesn't start claude with the setting that asks for them, as the app does on the local machine (see `ClaudeCommand.environment` in `claudeCommand.main.ts`).

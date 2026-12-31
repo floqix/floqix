@@ -6,9 +6,9 @@
 // connects to it, installs Claude Code in it and signs Claude in; the project in it that New
 // project goes on to; a chat in a container, which installs Claude Code and signs Claude in
 // when they aren't yet, and a fork of it; a project in a container the app can't reach, in
-// the sidebar and in its chat; Skills disabled in the + menu there; and Add a host, from the
-// SSH host tile, the same page as Add a container's for a Linux host, and the project there
-// that it goes on to (see
+// the sidebar and in its chat; Skills in the + menu there, which opens the project's page; and
+// Add a host, from the SSH host tile, the same page as Add a container's for a Linux host, and
+// the project there that it goes on to (see
 // app/ui/src/components/sidebar/components/projects-section/ and the notes in its folders).
 // The sidebar's Hosts row opens the Hosts page, which lists the local machine and every
 // host, with the sessions on each, and how each is: Healthy; Unhealthy, while something there
