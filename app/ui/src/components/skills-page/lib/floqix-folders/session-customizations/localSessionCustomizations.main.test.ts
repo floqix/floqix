@@ -115,6 +115,17 @@ test('a skill installed in the session is still there where the project has one 
   assert.deepEqual(settings, {});
 });
 
+test('a skill installed in the session is still there where you have another personal one by its name', () => {
+  // Given
+  const deploy = path.join(DOWNLOADS, 'deploy');
+
+  // When
+  const settings = customizations([], [deploy]).settings(new Map([['7:deploy', deploy]]));
+
+  // Then
+  assert.deepEqual(settings, {});
+});
+
 test('of two skills whose folders have one name, the one that the project has no copy of is still there when it is installed', () => {
   // Given
   const [first, last] = [path.join(DOWNLOADS, 'pdf'), path.resolve('/work/skills/pdf')];
@@ -154,14 +165,14 @@ test("an MCP server that's off isn't blocked where the project has one of its ow
   assert.deepEqual(settings, {});
 });
 
-test("claude has a skill from its copy when it's in your list and on, unless the project has one of its own by that name", () => {
+test("claude has a skill from its copy when it's in your list and on, unless you have a personal one by its name, or the project one of its own", () => {
   // Given
   const project = Testing.tempFolder();
-  writeSkill(path.join(project, '.claude', 'skills'), 'deploy');
-  const inList = ['pdf', 'deploy', 'draw'].map((name) => path.join(DOWNLOADS, name));
+  writeSkill(path.join(project, '.claude', 'skills'), 'lint');
+  const inList = ['pdf', 'deploy', 'lint', 'draw'].map((name) => path.join(DOWNLOADS, name));
 
   // When
-  const copied = ['pdf', 'deploy', 'draw', 'seed-data'].filter((name) => customizations(['skills/draw'], inList, project).isCopied(name));
+  const copied = ['pdf', 'deploy', 'lint', 'draw', 'seed-data'].filter((name) => customizations(['skills/draw'], inList, project).isCopied(name));
 
   // Then
   assert.deepEqual(copied, ['pdf']);

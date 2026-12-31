@@ -85,7 +85,7 @@ What comes of that:
 - claude starts once the copies are there, or after ten seconds without those that aren't, which a session then has from its next message on.
 - Two projects in one folder, such as the front end and the back end of one repository, can have other things on in each, and Claude has in each what's on there.
 - What the project has of its own comes first: a skill in its `.claude/skills`, or an MCP server in its `.mcp.json`, is what Claude has there under that name, whether yours is on or off. Those in the folders above it count too, as Claude Code looks there as well (see "What claude loads from it" in `app/host/CLAUDE.md`). The exception is a personal skill that's off, as Claude Code hides every skill of that name.
-- A skill goes by its folder's name, so one that's off takes your personal skill of that name with it, as that may be a link to it, or another copy.
+- A skill goes by its folder's name. So where you have a personal skill of that name, which may be a link to it, or another copy, Claude has that one rather than the project's copy while the skill's on, and neither while it's off.
 - An MCP server that's off is off by its name, so one that you've added in Claude Code for that project alone goes with it.
 - On a host, what you've set up there yourself stays, whatever the switches say, and Claude has it rather than the copy of yours by that name, as an MCP server set up there is made for that host. The exception is a plugin with the ID of one of yours.
 - A skill installed in a session from the + menu is there even when it's off in the project, and only once when it's on.

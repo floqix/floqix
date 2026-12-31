@@ -25,9 +25,10 @@ export class LocalSessionCustomizations extends SessionCustomizations {
     this.personal = personal;
   }
 
-  // One that the project has a skill of its own by the same name for isn't: claude has the project's.
+  // It hasn't where Claude Code finds a skill by that name there by itself, the project's own or your
+  // personal one: claude has that one, and the copy isn't loaded (see OwnCustomizations).
   override isCopied(name: string) {
-    return super.isCopied(name) && !this.scope.hasSkill(name);
+    return super.isCopied(name) && !this.scope.hasSkill(name) && !this.isPersonal(name);
   }
 
   // A personal skill counts by its name alone, as the one in your list can be what a link there leads
@@ -35,7 +36,7 @@ export class LocalSessionCustomizations extends SessionCustomizations {
   // another by that name isn't yours to turn off.
   protected hasSkill(name: string) {
     const inList = this.skillFolders.filter((folder) => CustomizationIds.ofSkill(folder) === CustomizationIds.ofSkill(name));
-    const isPersonal = fs.existsSync(path.join(this.personal, name, SkillFolders.SKILL_FILE));
+    const isPersonal = this.isPersonal(name);
     return inList.some((folder) => isPersonal || this.scope.includesSkill(folder));
   }
 
@@ -43,5 +44,10 @@ export class LocalSessionCustomizations extends SessionCustomizations {
   // Claude Code uses the project's there anyway.
   protected hasMcpServer(name: string) {
     return this.claudeMcp.added().some((server) => server.name === name) && !this.scope.mcpServers().includes(name);
+  }
+
+  // Whether you have a personal skill whose folder is called name.
+  private isPersonal(name: string) {
+    return fs.existsSync(path.join(this.personal, name, SkillFolders.SKILL_FILE));
   }
 }
