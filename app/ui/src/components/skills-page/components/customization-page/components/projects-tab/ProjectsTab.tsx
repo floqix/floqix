@@ -6,7 +6,7 @@ import { CopyStateIcon } from '@/components/CopyStateIcon';
 import type { CopyFilter } from '@/components/skills-page/components/customization-page/components/projects-tab/lib/copy-filter/copyFilter';
 import { CopyStates } from '@/lib/copy-state/copyStates';
 import { CopyOrder } from '@/components/skills-page/components/customization-page/components/projects-tab/lib/copyOrder';
-import type { ProjectCopy } from '@/components/skills-page/lib/project-copies/interfaces/ProjectCopy';
+import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
 import { SyncWords } from '@/components/skills-page/components/customization-page/components/projects-tab/lib/syncWords';
 import { CopiesTable } from './components/CopiesTable';
 import { ResyncAllButton } from './components/ResyncAllButton';

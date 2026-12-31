@@ -1,4 +1,4 @@
-import type { ProjectCopy } from '../../components/skills-page/lib/project-copies/interfaces/ProjectCopy.ts';
+import type { ProjectCopy } from '../project-copies/interfaces/ProjectCopy.ts';
 
 // How a project's copy of something you've added is: the same as yours (SyncedCopyState); out of
 // sync, as yours has changed since (OlderCopyState), the copy was changed in the project

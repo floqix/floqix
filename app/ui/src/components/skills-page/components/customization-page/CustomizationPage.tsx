@@ -4,7 +4,7 @@ import { Tabs } from 'radix-ui';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { TabStyles } from '@/components/common/lib/tabStyles';
 import { CopyStateIcon } from '@/components/CopyStateIcon';
-import type { ProjectCopy } from '@/components/skills-page/lib/project-copies/interfaces/ProjectCopy';
+import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
 import { SyncSummary } from '@/components/skills-page/lib/syncSummary';
 import { ColumnArea } from '@/lib/columnArea';
 import { KeysPressedOutside } from '@/lib/keysPressedOutside';

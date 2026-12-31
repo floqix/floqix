@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react';
-import type { ProjectCopy } from '@/components/skills-page/lib/project-copies/interfaces/ProjectCopy';
+import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
 import type { Skill } from '@/lib/bridge';
 import { InstructionSections } from './lib/instructionSections';
 import { CustomizationPage } from '../customization-page/CustomizationPage';

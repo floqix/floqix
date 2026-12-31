@@ -1,5 +1,5 @@
-import type { CheckedCopy } from '../../../../lib/bridge.ts';
-import { CopyStates } from '../../../../lib/copy-state/copyStates.ts';
+import type { CheckedCopy } from '../bridge.ts';
+import { CopyStates } from '../copy-state/copyStates.ts';
 import type { CopyBridge } from './interfaces/CopyBridge.ts';
 
 // The main process, as the tests of this folder have a CheckedCopies ask it: it copies

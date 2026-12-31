@@ -1,6 +1,6 @@
-import type { CheckedCopy } from '../../../../lib/bridge.ts';
-import { ChangeNotifier } from '../../../../lib/changeNotifier.ts';
-import { CopyStates } from '../../../../lib/copy-state/copyStates.ts';
+import type { CheckedCopy } from '../bridge.ts';
+import { ChangeNotifier } from '../changeNotifier.ts';
+import { CopyStates } from '../copy-state/copyStates.ts';
 import type { CopyBridge } from './interfaces/CopyBridge.ts';
 
 // The copies in your projects' .floqix folders, as the main process last said of each, and which

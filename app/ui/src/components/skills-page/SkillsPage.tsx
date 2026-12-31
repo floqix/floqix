@@ -25,7 +25,7 @@ import { CustomizationTabs } from './lib/customization-tab/customizationTabs';
 import { ListFocus } from './lib/listFocus';
 import { McpServerLists } from './lib/mcpServerLists';
 import { PluginLists } from './lib/pluginLists';
-import { ProjectCopies } from './lib/project-copies/projectCopies';
+import { ProjectCopies } from '../../lib/project-copies/projectCopies';
 import { SkillLists } from './lib/skillLists';
 import { SkillWords } from './lib/skillWords';
 import { WindowFocus } from '../../lib/windowFocus';

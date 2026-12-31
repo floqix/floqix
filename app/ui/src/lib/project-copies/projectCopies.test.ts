@@ -2,8 +2,8 @@
 // main process that says what each test has it say. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { CheckedCopy, Host, Project } from '../../../../lib/bridge.ts';
-import { CopyStates } from '../../../../lib/copy-state/copyStates.ts';
+import type { CheckedCopy, Host, Project } from '../bridge.ts';
+import { CopyStates } from '../copy-state/copyStates.ts';
 import type { ProjectCopy } from './interfaces/ProjectCopy.ts';
 import { CheckedCopies } from './checkedCopies.ts';
 import { ProjectCopies } from './projectCopies.ts';

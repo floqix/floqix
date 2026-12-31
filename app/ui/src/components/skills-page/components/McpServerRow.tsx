@@ -2,7 +2,7 @@ import { SyncLabel } from '@/components/skills-page/components/SyncLabel';
 import { CustomizationLines } from '@/components/skills-page/lib/customizationLines';
 import { McpServerStatuses } from '@/components/skills-page/lib/mcp-server-status/mcpServerStatuses';
 import { McpServerWords } from '@/components/skills-page/lib/mcp-server-words/mcpServerWords';
-import type { ProjectCopy } from '@/components/skills-page/lib/project-copies/interfaces/ProjectCopy';
+import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
 import type { McpServer } from '@/lib/bridge';
 
 // An MCP server in the Skills page's list, drawn as a skill's row (SkillRow): its name, what it

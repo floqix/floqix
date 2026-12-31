@@ -1,5 +1,5 @@
-import type { Host, Project } from '../../../../../lib/bridge.ts';
-import type { CopyState } from '../../../../../lib/copy-state/copyState.ts';
+import type { Host, Project } from '../../bridge.ts';
+import type { CopyState } from '../../copy-state/copyState.ts';
 
 // A project's copy of something you've added to Claude, as the Skills page and a project's
 // page show it: the project, with the host it's on, unless that's the local machine (host);

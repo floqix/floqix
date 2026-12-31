@@ -2,7 +2,7 @@
 // that only records what it's asked. npm test runs them.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import type { CheckedCopy } from '../../../../lib/bridge.ts';
+import type { CheckedCopy } from '../bridge.ts';
 import { CheckedCopies } from './checkedCopies.ts';
 import { RecordingCopyBridge } from './recordingCopyBridge.ts';
 

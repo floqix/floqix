@@ -1,6 +1,6 @@
 import type { McpServer, Plugin, Skill } from '../../../lib/bridge.ts';
 import { CopiedIds } from './copiedIds.ts';
-import type { ProjectCopies } from './project-copies/projectCopies.ts';
+import type { ProjectCopies } from '../../../lib/project-copies/projectCopies.ts';
 import { SkillWords } from './skillWords.ts';
 
 // How the copies are of each skill, MCP server and plugin that the Skills page lists, for its row

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { CopyState } from '../../../../../../../lib/copy-state/copyState.ts';
 import { CopyStates } from '../../../../../../../lib/copy-state/copyStates.ts';
 import { CopyOrder } from './copyOrder.ts';
-import type { ProjectCopy } from '../../../../../lib/project-copies/interfaces/ProjectCopy.ts';
+import type { ProjectCopy } from '../../../../../../../lib/project-copies/interfaces/ProjectCopy.ts';
 
 const { SYNCED, OLDER, FAILED, OFFLINE, CHECKING, SYNCING } = CopyStates;
 

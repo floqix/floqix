@@ -1,6 +1,6 @@
 import { MeterTones } from '../../../../../../../common/lib/meter-tone/meterTones.ts';
 import { CopyStates } from '../../../../../../../../lib/copy-state/copyStates.ts';
-import type { ProjectCopy } from '../../../../../../lib/project-copies/interfaces/ProjectCopy.ts';
+import type { ProjectCopy } from '../../../../../../../../lib/project-copies/interfaces/ProjectCopy.ts';
 import { CopyFilter } from './copyFilter.ts';
 
 // The projects that a resync would do something for, and those that are getting one, so that none

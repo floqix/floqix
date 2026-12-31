@@ -1,4 +1,4 @@
-import type { SkillsBridge } from '../../../../../lib/bridge.ts';
+import type { SkillsBridge } from '../../bridge.ts';
 
 // What CheckedCopies asks of the main process, which is window.skills in the app (see
 // SkillsBridge): how the copies in a project are, to copy one there again, and to say each

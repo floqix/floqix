@@ -1,4 +1,4 @@
-import type { ProjectCopy } from '../../components/skills-page/lib/project-copies/interfaces/ProjectCopy.ts';
+import type { ProjectCopy } from '../project-copies/interfaces/ProjectCopy.ts';
 import { CopyState } from './copyState.ts';
 
 // A copy that couldn't be made, with why (its problem), in a sentence of its own that its label

@@ -1,10 +1,10 @@
 // Its imports come by their path rather than through @/, and with their extension, so the test
 // beside this file, which Node runs, can load it.
 import { useEffect, useRef } from 'react';
-import type { Host, Project } from '../../../../lib/bridge.ts';
-import { ProjectSwitches } from '../../../../lib/projectSwitches.ts';
-import type { CopyState } from '../../../../lib/copy-state/copyState.ts';
-import { CopyStates } from '../../../../lib/copy-state/copyStates.ts';
+import type { Host, Project } from '../bridge.ts';
+import { ProjectSwitches } from '../projectSwitches.ts';
+import type { CopyState } from '../copy-state/copyState.ts';
+import { CopyStates } from '../copy-state/copyStates.ts';
 import type { ProjectCopy } from './interfaces/ProjectCopy.ts';
 import { CheckedCopies } from './checkedCopies.ts';
 import type { CopyBridge } from './interfaces/CopyBridge.ts';

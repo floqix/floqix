@@ -1,5 +1,5 @@
 import { CopyStates } from '../../../../../../../lib/copy-state/copyStates.ts';
-import type { ProjectCopy } from '../../../../../lib/project-copies/interfaces/ProjectCopy.ts';
+import type { ProjectCopy } from '../../../../../../../lib/project-copies/interfaces/ProjectCopy.ts';
 
 // What the Projects tab of a page says of the copies of what's called name, beside how each of them
 // is (see CopyState): on the button that resyncs several, which project the one that resyncs one is

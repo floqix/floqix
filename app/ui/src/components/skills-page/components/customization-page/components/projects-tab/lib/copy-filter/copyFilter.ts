@@ -1,5 +1,5 @@
 import type { MeterTone } from '../../../../../../../common/lib/meter-tone/meterTone.ts';
-import type { ProjectCopy } from '../../../../../../lib/project-copies/interfaces/ProjectCopy.ts';
+import type { ProjectCopy } from '../../../../../../../../lib/project-copies/interfaces/ProjectCopy.ts';
 
 // A group that the Projects tab counts the projects in, and can show alone: those whose copy is out
 // of sync (OutOfSyncFilter) or synced (SyncedFilter), those that are offline (OfflineFilter), those

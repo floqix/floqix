@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { Switch } from '@/components/common/Switch';
 import { CopyStatus } from '@/components/CopyStatus';
 import { ResyncButton } from '@/components/ResyncButton';
-import type { ProjectCopy } from '@/components/skills-page/lib/project-copies/interfaces/ProjectCopy';
+import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
 import { ProjectSkillsWords } from '../lib/projectSkillsWords';
 import type { SwitchableCustomization } from '../lib/SwitchableCustomization';
 
