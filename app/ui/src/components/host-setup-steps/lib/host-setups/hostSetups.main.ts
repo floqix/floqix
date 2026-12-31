@@ -10,7 +10,7 @@ import { app, type WebContents } from 'electron';
 import type { AppKeyResult, LocalSetupState, RemoteSetupState } from '../../../../lib/bridge.ts';
 import { Docker } from '../../../../lib/docker/docker.main.ts';
 import { MockHosts } from '../../../../lib/mockHosts.main.ts';
-import { Ssh } from '../../../../lib/ssh/ssh.main.ts';
+import { SshClient } from '../../../../lib/ssh-client/sshClient.main.ts';
 import { LocalSetup } from './local-setup/localSetup.main.ts';
 import { MockDocker } from './local-setup/mockDocker.main.ts';
 import { PairingRequests } from './pairingRequests.main.ts';
@@ -25,7 +25,7 @@ export class HostSetups {
   // being generated.
   static async appKey(): Promise<AppKeyResult> {
     try {
-      return { key: await new Ssh(app.getPath('userData')).publicKey() };
+      return { key: await new SshClient(app.getPath('userData')).publicKey() };
     } catch (error) {
       const { what, fix } = SetupProblems.ofKey(error);
       return { error: `${what} ${fix}` };

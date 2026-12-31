@@ -3,7 +3,7 @@
 // kept the connection from opening, for the attempts that pair with a host (PairingAttempt)
 // and that connect to one the app has already (ReconnectAttempt).
 import type { PairingRequest } from '../../../../../lib/bridge.ts';
-import { Ssh } from '../../../../../lib/ssh/ssh.main.ts';
+import { SshClient } from '../../../../../lib/ssh-client/sshClient.main.ts';
 import { WrongHostKind } from '../../../../../lib/wrongHostKind.main.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
 import type { ConnectFailure } from './connect-outcome/connectFailure.main.ts';
@@ -18,6 +18,6 @@ export class ConnectFailures {
     const said = error instanceof Error ? error.message : String(error);
     if (WrongHostKind.isSaid(said)) return new FailedOutcome(SetupProblems.wrongKind(kind, address, port));
     if (SetupProblems.isNewer(said)) return new FailedOutcome(SetupProblems.newer(kind, address));
-    return Ssh.refusedKey(said) || SetupProblems.isAnotherVersion(error) ? new RefusedOutcome() : new DroppedOutcome();
+    return SshClient.refusedKey(said) || SetupProblems.isAnotherVersion(error) ? new RefusedOutcome() : new DroppedOutcome();
   }
 }

@@ -1,5 +1,5 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: which of a host's addresses the app logs in to over SSH (see Ssh.connect): the
+// Electron: which of a host's addresses the app logs in to over SSH (see SshClient.connect): the
 // first that answers.
 import net from 'node:net';
 

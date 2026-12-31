@@ -9,7 +9,7 @@
 import type { PairingRequest } from '../../../../../lib/bridge.ts';
 import type { HostReach } from '../../../../../lib/host-reach/hostReach.main.ts';
 import { HostServerConnection, type ConnectCommand } from '../../../../../lib/hostServerConnection.main.ts';
-import { Ssh } from '../../../../../lib/ssh/ssh.main.ts';
+import { SshClient } from '../../../../../lib/ssh-client/sshClient.main.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
 import { ConnectedOutcome } from './connect-outcome/connectedOutcome.main.ts';
 import type { ConnectOutcome } from './connect-outcome/connectOutcome.main.ts';
@@ -46,7 +46,7 @@ export class ReconnectAttempt {
       (await HostServerConnection.open(command, this.request.kind)).close();
       return new ConnectedOutcome();
     } catch (error) {
-      if (error instanceof Error && Ssh.showedAnotherKey(error.message)) return new UnknownHostOutcome();
+      if (error instanceof Error && SshClient.showedAnotherKey(error.message)) return new UnknownHostOutcome();
       return ConnectFailures.of(error, this.request);
     } finally {
       signal.removeEventListener('abort', stop);

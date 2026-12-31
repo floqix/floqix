@@ -53,7 +53,7 @@ export class AppKey {
     return (await fs.promises.readFile(pub, 'utf8')).trim();
   }
 
-  // Runs the system's ssh-keygen, which comes with its ssh (see Ssh), with args.
+  // Runs the system's ssh-keygen, which comes with its ssh (see SshClient), with args.
   private static keygen(args: string[]) {
     return new Promise<void>((resolve, reject) => {
       const child = spawn('ssh-keygen', args, { windowsHide: true });

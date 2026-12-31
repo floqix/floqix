@@ -75,8 +75,9 @@ export class Docker {
   }
 
   // Joins a connection to the host server in the container, as ssh does on a remote host
-  // (see Ssh.connect and app/host/CLAUDE.md), once docker has started: docker exec -i floqix
-  // host-server connect. windowsHide stops Windows from opening a console window for it.
+  // (see SshClient.connect and app/host/CLAUDE.md), once docker has started: docker exec -i
+  // floqix host-server connect. windowsHide stops Windows from opening a console window for
+  // it.
   async connect() {
     const child = spawn('docker', ['exec', '-i', this.container, 'host-server', 'connect'], { windowsHide: true });
     await once(child, 'spawn');

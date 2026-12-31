@@ -16,7 +16,7 @@ import { HostLine } from '../../../../../lib/hostLine.ts';
 import { MockEvents } from '../../../../../lib/mockEvents.main.ts';
 import { OutsideEvents } from '../../../../../lib/outside-event/outsideEvents.main.ts';
 import { MockHosts } from '../../../../../lib/mockHosts.main.ts';
-import { Ssh } from '../../../../../lib/ssh/ssh.main.ts';
+import { SshClient } from '../../../../../lib/ssh-client/sshClient.main.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
 import { CodeExpiredOutcome } from './connect-outcome/codeExpiredOutcome.main.ts';
 import type { ConnectOutcome } from './connect-outcome/connectOutcome.main.ts';
@@ -79,7 +79,7 @@ export class MockRemoteHost implements SetupHost {
     const { kind, address, port } = this.request;
     if (MockHosts.fails(address)) return new FailedOutcome(SetupProblems.newer(kind, address));
     for (const [name, outcome] of MockRemoteHost.UNPAIRED) if (address.includes(name)) return outcome;
-    const reach = HostLine.lineOf(new SshTarget(Ssh.USER, [{ host: address, port }], MockRemoteHost.KEY));
+    const reach = HostLine.lineOf(new SshTarget(SshClient.USER, [{ host: address, port }], MockRemoteHost.KEY));
     MockHosts.reached(reach);
     return new PairedOutcome(reach, MockRemoteHost.USER);
   }

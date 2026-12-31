@@ -2,7 +2,7 @@
 // Electron: a remote host, at the address and port you gave Add a container, Add a host or
 // Reconnect, where the app looks for the host server that its command starts, and pairs with
 // it, over SSH (see RemoteSetup). Paired with it, the app trusts the host key it proved, and
-// it alone there, from then on (Ssh.trust). With a host it has already, it first tries the
+// it alone there, from then on (SshClient.trust). With a host it has already, it first tries the
 // host key it trusts, as one that still has the app's key needs no pairing (reconnect).
 // Either ends paired (PairedOutcome), with the line that says how to reach the host from then
 // on, or as the attempt it made did: the host is unknown (UnknownHostOutcome), as it is too
@@ -12,7 +12,7 @@ import type { PairingRequest } from '../../../../../lib/bridge.ts';
 import { RealHostReach } from '../../../../../lib/host-reach/realHostReach.main.ts';
 import { SshTarget } from '../../../../../lib/host-target/sshTarget.ts';
 import { HostLine } from '../../../../../lib/hostLine.ts';
-import { Ssh, type FirstLogin } from '../../../../../lib/ssh/ssh.main.ts';
+import { SshClient, type UnverifiedConnection } from '../../../../../lib/ssh-client/sshClient.main.ts';
 import { SetupProblems } from '../setupProblems.main.ts';
 import { ConnectedOutcome } from './connect-outcome/connectedOutcome.main.ts';
 import type { ConnectOutcome } from './connect-outcome/connectOutcome.main.ts';
@@ -29,13 +29,13 @@ import type { SetupHost } from './SetupHost.main.ts';
 export class RemoteHost implements SetupHost {
   private readonly request: PairingRequest;
   private readonly folder: string;
-  private readonly ssh: Ssh;
+  private readonly sshClient: SshClient;
 
   // The host that request names, for the app whose files are in its data folder (folder).
   constructor(request: PairingRequest, folder: string) {
     this.request = request;
     this.folder = folder;
-    this.ssh = new Ssh(folder);
+    this.sshClient = new SshClient(folder);
   }
 
   // What's at the address and port now. signal ends the look.
@@ -61,22 +61,22 @@ export class RemoteHost implements SetupHost {
   async pair(signal: AbortSignal): Promise<ConnectOutcome> {
     let appKey: string;
     try {
-      appKey = await this.ssh.publicKey();
+      appKey = await this.sshClient.publicKey();
     } catch (error) {
       return new FailedOutcome(SetupProblems.ofKey(error));
     }
     signal.throwIfAborted();
-    let login: FirstLogin;
+    let connection: UnverifiedConnection;
     try {
-      login = await this.ssh.firstLogin(this.request.address, this.request.port);
+      connection = await this.sshClient.connectUnverified(this.request.address, this.request.port);
     } catch (error) {
       return new FailedOutcome(SetupProblems.ofSsh(error));
     }
     try {
-      const outcome = await new PairingAttempt(login, appKey, this.request).run(signal);
+      const outcome = await new PairingAttempt(connection, appKey, this.request).run(signal);
       return outcome instanceof ProvedOutcome ? await this.trust(outcome.hostKey, outcome.user) : outcome;
     } finally {
-      await login.end();
+      await connection.close();
     }
   }
 
@@ -84,9 +84,9 @@ export class RemoteHost implements SetupHost {
   // Claude runs as user, or says what kept the app from saving the key.
   private async trust(hostKey: string, user?: string): Promise<ConnectOutcome> {
     const { address, port } = this.request;
-    const target = new SshTarget(Ssh.USER, [{ host: address, port }], hostKey);
+    const target = new SshTarget(SshClient.USER, [{ host: address, port }], hostKey);
     try {
-      await this.ssh.trust(target);
+      await this.sshClient.trust(target);
     } catch (error) {
       return new FailedOutcome(SetupProblems.ofKeeping(error));
     }

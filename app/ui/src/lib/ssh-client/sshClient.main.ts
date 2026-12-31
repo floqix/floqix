@@ -1,10 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: the app's SSH, which it reaches a container on a remote host and an SSH host with,
-// as app/host/CLAUDE.md (at the repository's root) plans. It logs in with a key of the app's
-// own (publicKey) and trusts only the host keys it was told to (trust), both kept in the app's
-// data folder, so it reads and changes nothing of the user's own SSH. A host whose key it
-// doesn't have yet, it logs in to for the first time with firstLogin, and from then on with
-// connect.
+// Electron: the app's SSH client, which it reaches a container on a remote host and an SSH host
+// with, as app/host/CLAUDE.md (at the repository's root) plans. It logs in with a key of the
+// app's own (publicKey) and trusts only the host keys it was told to (trust), both kept in the
+// app's data folder, so it reads and changes nothing of the user's own SSH. A host whose key
+// it doesn't have yet, it connects to with connectUnverified, and from then on with connect.
 //
 // This is where the app depends on the operating system for it, as the user agreed: it runs
 // the ssh that's installed, and its ssh-keygen (see AppKey), found on the PATH as git is
@@ -19,13 +18,13 @@ import type { ConnectCommand } from '../hostServerConnection.main.ts';
 import type { SshTarget } from '../host-target/sshTarget.ts';
 import { AnsweringAddress } from './answeringAddress.main.ts';
 import { AppKey } from './appKey.main.ts';
-import { FirstLogin } from './firstLogin.main.ts';
+import { UnverifiedConnection } from './unverifiedConnection.main.ts';
 import { KnownHosts } from './knownHosts.main.ts';
 import { SshArguments } from './sshArguments.main.ts';
 
-export type { FirstLogin };
+export type { UnverifiedConnection };
 
-export class Ssh {
+export class SshClient {
   // The user the app logs in as, on an SSH host, where site/host.sh creates it, and in its
   // container, whose Dockerfile does. A container added before that has claude in its line
   // instead (see HostLine), which still logs in.
@@ -33,7 +32,7 @@ export class Ssh {
 
   private readonly folder: string;
 
-  // The SSH of the app whose files are in its data folder (folder).
+  // The SSH client of the app whose files are in its data folder (folder).
   constructor(folder: string) {
     this.folder = folder;
   }
@@ -63,10 +62,10 @@ export class Ssh {
   }
 
   // Logs in to the SSH server at address, on port, whose host key the app doesn't have yet:
-  // it takes the one it's shown, for whoever asked to check (see FirstLogin), and trusts it
-  // only for this. It rejects with what kept ssh from starting.
-  firstLogin(address: string, port: number) {
-    return FirstLogin.start(this.folder, Ssh.USER, { host: address, port });
+  // it takes the one it's shown, for whoever asked to check (see UnverifiedConnection), and
+  // trusts it only for this. It rejects with what kept ssh from starting.
+  connectUnverified(address: string, port: number) {
+    return UnverifiedConnection.open(this.folder, SshClient.USER, { host: address, port });
   }
 
   // Whether said, what ssh said as it ended, means that the SSH server hasn't authorized the

@@ -1,10 +1,10 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: the arguments that the app hands ssh (see Ssh), which log it in with its own key
-// and nothing of the user's, as the security review asked: it reads no ssh config (-F none),
-// offers only the app's key (-i, IdentitiesOnly), and none from an agent, forwards nothing,
-// runs no local command, and trusts only the host keys in the app's own files, never asking
-// about one it doesn't know (BatchMode). It asks for no terminal (-T) and no command: the key
-// authorized there runs the app's connect command, which is all it can run.
+// Electron: the arguments that the app hands ssh (see SshClient), which log it in with its own
+// key and nothing of the user's, as the security review asked: it reads no ssh config (-F
+// none), offers only the app's key (-i, IdentitiesOnly), and none from an agent, forwards
+// nothing, runs no local command, and trusts only the host keys in the app's own files, never
+// asking about one it doesn't know (BatchMode). It asks for no terminal (-T) and no command:
+// the key authorized there runs the app's connect command, which is all it can run.
 import { AppKey } from './appKey.main.ts';
 import { KnownHosts } from './knownHosts.main.ts';
 

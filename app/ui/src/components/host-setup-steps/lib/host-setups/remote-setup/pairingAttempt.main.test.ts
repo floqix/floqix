@@ -14,7 +14,7 @@ import { PairingCode } from '../../../../../../../host/src/pairing-codes/pairing
 import type { PairingRequest } from '../../../../../lib/bridge.ts';
 import { TestHostServer } from '../../../../../lib/testHostServer.main.ts';
 import { PairingAttempt } from './pairingAttempt.main.ts';
-import type { PairingLogin } from './PairingLogin.main.ts';
+import type { PairingConnection } from './PairingConnection.main.ts';
 import { DroppedOutcome } from './connect-outcome/droppedOutcome.main.ts';
 import { RefusedOutcome } from './connect-outcome/refusedOutcome.main.ts';
 import { CodeExpiredOutcome } from './connect-outcome/codeExpiredOutcome.main.ts';
@@ -30,16 +30,16 @@ const REQUEST: PairingRequest = { kind: 'container', address: 'my-pc', port: 222
 
 const NEVER = new AbortController().signal;
 
-// A host server of the test t's own, and a login to it that was shown hostKey.
-async function serverWithLogin(t: TestContext, hostKey = TestHostServer.HOST_KEY) {
+// A host server of the test t's own, and a connection to it that was shown hostKey.
+async function serverWithConnection(t: TestContext, hostKey = TestHostServer.HOST_KEY) {
   const server = await TestHostServer.start();
   t.after(() => server.stop());
-  const login: PairingLogin = { command: await server.connectCommand(), hostKey: () => hostKey, whatItSaid: async () => '' };
-  return { server, login };
+  const connection: PairingConnection = { command: await server.connectCommand(), hostKey: () => hostKey, whatItSaid: async () => '' };
+  return { server, connection };
 }
 
-// A login by a program that runs script, in Node, in place of ssh, and says said.
-async function loginBy(script: string, said = ''): Promise<PairingLogin> {
+// A connection by a program that runs script, in Node, in place of ssh, and says said.
+async function connectionBy(script: string, said = ''): Promise<PairingConnection> {
   const command = spawn(process.execPath, ['-e', script]);
   await once(command, 'spawn');
   return { command, hostKey: () => null, whatItSaid: async () => said };
@@ -47,11 +47,11 @@ async function loginBy(script: string, said = ''): Promise<PairingLogin> {
 
 test('pairs with a host server that proves the code for the host key ssh was shown', async (t) => {
   // Given
-  const { server, login } = await serverWithLogin(t);
+  const { server, connection } = await serverWithConnection(t);
   server.pairing.offer(APP_KEY, CODE);
 
   // When
-  const outcome = await new PairingAttempt(login, APP_KEY, REQUEST).run(NEVER);
+  const outcome = await new PairingAttempt(connection, APP_KEY, REQUEST).run(NEVER);
 
   // Then
   assert.deepEqual(outcome, new ProvedOutcome(TestHostServer.HOST_KEY, os.userInfo().username));
@@ -59,11 +59,11 @@ test('pairs with a host server that proves the code for the host key ssh was sho
 
 test("refuses a host whose SSH server showed another key than the proof's, as something in between would", async (t) => {
   // Given
-  const { server, login } = await serverWithLogin(t, OTHER_KEY);
+  const { server, connection } = await serverWithConnection(t, OTHER_KEY);
   server.pairing.offer(APP_KEY, CODE);
 
   // When
-  const outcome = await new PairingAttempt(login, APP_KEY, REQUEST).run(NEVER);
+  const outcome = await new PairingAttempt(connection, APP_KEY, REQUEST).run(NEVER);
 
   // Then
   assert.deepEqual(outcome, new RefusedOutcome());
@@ -71,10 +71,10 @@ test("refuses a host whose SSH server showed another key than the proof's, as so
 
 test('is refused by a host server that keeps no code for the app, as one the command has yet to run on', async (t) => {
   // Given
-  const { login } = await serverWithLogin(t);
+  const { connection } = await serverWithConnection(t);
 
   // When
-  const outcome = await new PairingAttempt(login, APP_KEY, REQUEST).run(NEVER);
+  const outcome = await new PairingAttempt(connection, APP_KEY, REQUEST).run(NEVER);
 
   // Then
   assert.deepEqual(outcome, new RefusedOutcome());
@@ -82,11 +82,11 @@ test('is refused by a host server that keeps no code for the app, as one the com
 
 test('says that the code has expired, once the host server has kept it for longer than it does', async (t) => {
   // Given
-  const { server, login } = await serverWithLogin(t);
+  const { server, connection } = await serverWithConnection(t);
   server.pairing.offer(APP_KEY, CODE, Date.now() - 16 * 60 * 1000);
 
   // When
-  const outcome = await new PairingAttempt(login, APP_KEY, REQUEST).run(NEVER);
+  const outcome = await new PairingAttempt(connection, APP_KEY, REQUEST).run(NEVER);
 
   // Then
   assert.deepEqual(outcome, new CodeExpiredOutcome());
@@ -94,10 +94,10 @@ test('says that the code has expired, once the host server has kept it for longe
 
 test('fails where it reached the other kind of host', async (t) => {
   // Given
-  const { login } = await serverWithLogin(t);
+  const { connection } = await serverWithConnection(t);
 
   // When
-  const outcome = await new PairingAttempt(login, APP_KEY, { ...REQUEST, kind: 'ssh-host' }).run(NEVER);
+  const outcome = await new PairingAttempt(connection, APP_KEY, { ...REQUEST, kind: 'ssh-host' }).run(NEVER);
 
   // Then
   const problem = { what: 'my-pc on port 2222 is a container, not an SSH host.', fix: 'Enter another port, and run the command again, or add this as a container instead.' };
@@ -106,10 +106,10 @@ test('fails where it reached the other kind of host', async (t) => {
 
 test("is refused by an SSH server that hasn't authorized the app's key, which ssh may say only as it ends", async () => {
   // Given
-  const login = await loginBy('process.exitCode = 255', 'floqix@192.168.1.20: Permission denied (publickey).\r\n');
+  const connection = await connectionBy('process.exitCode = 255', 'floqix@192.168.1.20: Permission denied (publickey).\r\n');
 
   // When
-  const outcome = await new PairingAttempt(login, APP_KEY, REQUEST).run(NEVER);
+  const outcome = await new PairingAttempt(connection, APP_KEY, REQUEST).run(NEVER);
 
   // Then
   assert.deepEqual(outcome, new RefusedOutcome());
@@ -118,10 +118,10 @@ test("is refused by an SSH server that hasn't authorized the app's key, which ss
 test('drops with a connection that ends before anything answers', async () => {
   // Given
   const said = 'Connection closed by 192.168.1.20 port 2222';
-  const login = await loginBy(`console.error('${said}'); process.exitCode = 255`, said);
+  const connection = await connectionBy(`console.error('${said}'); process.exitCode = 255`, said);
 
   // When
-  const outcome = await new PairingAttempt(login, APP_KEY, REQUEST).run(NEVER);
+  const outcome = await new PairingAttempt(connection, APP_KEY, REQUEST).run(NEVER);
 
   // Then
   assert.deepEqual(outcome, new DroppedOutcome());
@@ -130,9 +130,9 @@ test('drops with a connection that ends before anything answers', async () => {
 test('ends as soon as it is stopped, as dropped', async () => {
   // Given
   // It accepts the connection and says nothing, as something other than an SSH server may.
-  const login = await loginBy('setInterval(() => {}, 1000)');
+  const connection = await connectionBy('setInterval(() => {}, 1000)');
   const stopping = new AbortController();
-  const running = new PairingAttempt(login, APP_KEY, REQUEST).run(stopping.signal);
+  const running = new PairingAttempt(connection, APP_KEY, REQUEST).run(stopping.signal);
 
   // When
   stopping.abort();
