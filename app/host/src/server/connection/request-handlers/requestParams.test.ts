@@ -16,3 +16,14 @@ test('refuses the path of a file outside its folder', () => {
   // Then
   assert.deepEqual(refused, files.slice(2));
 });
+
+test('takes an object as one, and refuses anything else', () => {
+  // Given
+  const values = [{ command: 'notes' }, ['notes'], 'notes', null, undefined];
+
+  // When
+  const refused = values.filter((config) => Testing.failsWith(() => new RequestParams({ config }).object('config'), Refusal));
+
+  // Then
+  assert.deepEqual(refused, values.slice(1));
+});

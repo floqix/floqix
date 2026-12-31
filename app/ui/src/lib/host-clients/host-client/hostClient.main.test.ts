@@ -165,6 +165,41 @@ test("a file on a host the app can't reach is offline", async (t) => {
   assert.deepEqual(file, { unavailable: 'offline' });
 });
 
+test("a project's .floqix folder is made on its host, and has the copies written there", async (t) => {
+  // Given
+  const { server, client } = await connectedContainer(t);
+  const files = [{ path: 'SKILL.md', data: Buffer.from('# Deploy').toString('base64'), executable: false }];
+  await client.copyToFloqixFolder(server.folder, { skills: [{ name: 'deploy', files }], plugins: [], mcpServers: [] });
+
+  // When
+  const contents = await client.floqixFolder(server.folder);
+
+  // Then
+  assert.deepEqual(contents, { skills: ['deploy'], plugins: [], mcpServers: [] });
+});
+
+test('a host whose host server is from before it could make a .floqix folder has none', async (t) => {
+  // Given
+  const client = await outdated(t);
+
+  // When
+  const contents = await client.floqixFolder('/workspace/garden');
+
+  // Then
+  assert.equal(contents, undefined);
+});
+
+test("a .floqix folder that can't be made says why", async (t) => {
+  // Given
+  const { server, client } = await connectedContainer(t);
+
+  // When
+  const making = client.floqixFolder(path.join(server.folder, 'gone'));
+
+  // Then
+  await assert.rejects(making, /There's no folder at/);
+});
+
 test("a host's events are those that its event bus has received, the newest first", async (t) => {
   // Given
   const { server, client } = await connectedContainer(t);

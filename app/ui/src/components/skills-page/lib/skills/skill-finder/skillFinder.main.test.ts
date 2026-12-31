@@ -30,6 +30,7 @@ test('finds the skill folders under a folder, and leaves out copies and packages
   await write(root, ['website', '.claude', 'worktrees', 'copy', '.claude', 'skills', 'deploy-preview', 'SKILL.md'], skill('copy'));
   await write(root, ['website', 'node_modules', 'pkg', 'skills', 'bundled', 'SKILL.md'], skill('bundled'));
   await write(root, ['website', '.git', 'skills', 'git-thing', 'SKILL.md'], skill('git-thing'));
+  await write(root, ['website', '.floqix', 'skills', 'pdf', 'SKILL.md'], skill('pdf'));
   await write(root, ['synced', '.staging', '1', '.replaced-a', 'SKILL.md'], skill('staged'));
   await write(root, ['synced', '.trash', 'old', 'SKILL.md'], skill('trashed'));
   await write(root, ['collection', 'skills', 'pdf', 'SKILL.md'], skill('pdf'));

@@ -27,7 +27,7 @@ Add skills opens the system's folder picker, searches the folder picked and the 
 - On the local machine, the list doesn't change what Claude loads: Claude Code loads a personal skill or a project's from where its folder is, and any skill in the sessions it's installed in (see the + menu below).
 - As the user asked, the list stays where it is as the details open, close or change width: where they reach into it, they narrow it from its right rather than move it, though that can leave room on its left (see the centre panel in `src/components/CLAUDE.md`). In a window too narrow for both, such as one 800px wide, they cover it, as beside them it would get 212px, a word to a line in places. Their ✕ or Escape then gives it back as you left it, with the focus on the row they're about.
 - The + menu under a chat's text box lists these skills, to install them in its session (see `src/components/claude-input/components/text-box/components/add-menu/CLAUDE.md`).
-- As the user asked, the app no longer syncs your skills to containers and hosts, which it did from 24 December 2026: a session there has the project's own skills, those on the host and the system skills, which the app sends as it starts claude there (see `plugin/CLAUDE.md` in the app's folder), and the + menu's Skills is disabled there. What it copied is still there, in `floqix_skill_sync` at the root of a project's folder, with the line it added to `.git/info/exclude`.
+- As the user asked, the app no longer syncs your skills to containers and hosts, which it did from 24 December 2026: a session there has the project's own skills, those on the host and the system skills, which the app sends as it starts claude there (see `plugin/CLAUDE.md` in the app's folder), and the + menu's Skills is disabled there. What it copied is still there, in `floqix_skill_sync` at the root of a project's folder, with the line it added to `.git/info/exclude`. The copies in a project's `.floqix` folder aren't that: claude doesn't load them (see "Copies in each project").
 
 ## MCP servers
 
@@ -58,6 +58,22 @@ The plugins installed in Claude Code, which the app asks claude for each time th
 - The page doesn't install plugins or add marketplaces yet: Claude Code's `claude plugin` and `/plugin` do.
 - No design review picked this: it follows the MCP servers tab, its rows, details and fold, so it reads as the same page.
 - With `--mock-claude`, the tab lists the mock's plugins, of each kind, and changes them in the mock alone, touching no settings (see `lib/claude-plugins/mockClaudePlugins.main.ts`).
+
+## Copies in each project
+
+As the user asked, every project has a `.floqix` folder in its own, with copies of what you've added: the skills in your list, the plugins you've installed in Claude Code, and the MCP servers in your own Claude Code settings, those of its user scope. A `CLAUDE.md` in it says not to modify the folder, as Floqix updates it. `FloqixFolders`, in `lib/floqix-folders/`, has all of that done, by the app itself for a project on the local machine, and by the host server for one in a container or on an SSH host. What's in the folder, and how it's written, is in "The .floqix folder" in `app/host/CLAUDE.md`.
+
+- As the user asked, each is copied once, as you add it, and for now not again as it changes. You add a skill on this page, so it's copied at once. A plugin or an MCP server you add in Claude Code, which doesn't tell the app, so it's copied once the app finds it: ten seconds after it starts, and each time this page opens.
+- A project gets its folder as soon as the app has the project, with copies of all you've added by then, and one in a container or on an SSH host once the app is connected to it.
+- The app keeps no record of what it has copied. Each folder says what it has, and gets what it lacks, so what couldn't be copied, as while a host was offline, is copied once it can be, and a copy that's deleted comes back.
+- Adding a skill to the list replaces the copies by its folder's name, so removing it from the list and adding it again gives every project the skill as it is now. Of two skills whose folders have the same name, the one you added last is copied.
+- Removing a skill, a plugin or an MCP server leaves its copies, and so does deleting a project, or giving it another folder, which leaves the one it had as it was.
+- What comes from somewhere else isn't copied: the system skills and MCP servers, which the app gives each session itself, a claude.ai connector, whose sign-in is your account's, and a plugin that's built into Claude Code or that your organization manages.
+- An MCP server is copied with all of its config, a token in it too, to a container or an SSH host as well, as Claude couldn't use the copy without it. So git ignores the folder, and only you can read the file that the servers are in.
+- A skill or a plugin is copied with every file in its folder but git's own. As that folder can be a project of yours too, its `.floqix` folder, which has your MCP servers' tokens, and the worktrees in its `.claude/worktrees` are left out as well (see `FolderFiles`).
+- A skill or a plugin isn't copied when its files come to more than 20 MB, or when it has a link that leads out of its folder, such as to your SSH keys, or to another folder (see `FolderFiles`), which the app logs. A host whose host server is from before it could take copies gets none until it's updated. The page shows nothing of the copies yet.
+- Claude loads nothing from the folder yet, in a session on any of the three.
+- With `--mock-claude`, the app copies the mock's MCP servers, into the real folders of the projects it has on the local machine, and none of the mock's plugins, as they have no folder. A mock host keeps none of the copies it's sent.
 
 ## Screenshots
 
