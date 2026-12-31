@@ -5,6 +5,7 @@ import { Tabs } from 'radix-ui';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { ReturnFocus } from '@/components/common/lib/returnFocus';
 import { TabStyles } from '@/components/common/lib/tabStyles';
+import { PathLine } from '@/components/common/path-line/PathLine';
 import type { Host, Project, ProjectFolderSettings } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { KeysPressedOutside } from '@/lib/keysPressedOutside';
@@ -30,9 +31,10 @@ import { ProjectSkillsTab } from './components/project-skills-tab/ProjectSkillsT
 // Its look is a host's page's: a quiet button with a chevron before it in a 40px bar across the top,
 // and under it a page that scrolls on its own, in the panel's column (centre-column), 32px from the
 // bar. The name is in the pages' 21px semibold heading, which wraps, 10px after a 20px grey folder,
-// over where the project is in 13px grey, which wraps too, with New session at the right of the two.
-// The tabs are the app's across the top (see TabStyles), 24px under them, and what the open one
-// shows 20px under those.
+// over a line in 12px grey with where the project is, truncated past half the line, and its folder,
+// as the Projects page has it (see PathLine). New session is at the right of the two. The tabs are
+// the app's across the top (see TabStyles), 24px under them, and what the open one shows 20px under
+// those.
 interface ProjectPageProps {
   project: Project;
   host?: Host;
@@ -67,6 +69,7 @@ export function ProjectPage({
   // Whether the limit has still to get the cursor, as it does once: when the page shows again from
   // under another, the name takes the focus.
   const toLimit = useRef(startsOnLimit);
+  const where = host?.name ?? LocalMachine.NAME;
 
   useEffect(() => {
     if (toLimit.current) numberRef.current?.focus();
@@ -114,7 +117,7 @@ export function ProjectPage({
       >
         <div className="centre-column @container flex flex-col gap-6 pt-8 pb-10">
           <header className="flex items-start justify-between gap-4">
-            <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex min-w-0 items-start gap-2.5">
                 <span className="flex h-[26px] items-center">
                   <Folder size={20} aria-hidden="true" className="shrink-0 text-muted-foreground" />
@@ -123,8 +126,14 @@ export function ProjectPage({
                   {project.name}
                 </h1>
               </div>
-              <p className="text-control [overflow-wrap:anywhere] text-muted-foreground">
-                {host?.name ?? LocalMachine.NAME} · {project.path}
+              <p className="flex min-w-0 items-baseline gap-1 text-small text-muted-foreground">
+                <span title={where} className="max-w-1/2 shrink-0 truncate">
+                  {where}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="min-w-0 flex-1">
+                  <PathLine path={project.path} />
+                </span>
               </p>
             </div>
             <button type="button" onClick={handleNewSession} className={PageButtons.PRIMARY_SM}>
