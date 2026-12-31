@@ -7,7 +7,7 @@ import { AppEventBus } from '../../../../lib/appEventBus.main.ts';
 import { MessageSentEvent } from './bus-events/messageSentEvent.main.ts';
 import { MessageSteeredEvent } from './bus-events/messageSteeredEvent.main.ts';
 import { ChatRuns } from '../chat-runs/chatRuns.main.ts';
-import type { SentMessage } from '../interfaces/SentMessage.main.ts';
+import type { SentMessage } from '../sent-message/sentMessage.main.ts';
 import { TabClaudeManager } from '../tab-claude-manager/tabClaudeManager.main.ts';
 
 export class MessageDispatcher {

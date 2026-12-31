@@ -2,7 +2,7 @@
 // a chat (see MessageSending, which publishes this on the app's event bus). MessageDispatcher
 // subscribes to it, and has the chat's claude answer the message.
 import { BusEvent } from '../../../../../../../host/src/bus-events/busEvent.ts';
-import type { SentMessage } from '../../interfaces/SentMessage.main.ts';
+import type { SentMessage } from '../../sent-message/sentMessage.main.ts';
 
 export class MessageSentEvent extends BusEvent {
   readonly message: SentMessage;

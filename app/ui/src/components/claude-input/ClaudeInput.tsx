@@ -223,7 +223,7 @@ const SETTLE: Transition = { duration: 0.5, ease: [0.22, 1, 0.36, 1] }; // ease-
 // as it was. When this chat's folder is in a git repository, the fork works in a git
 // worktree of its own (cwd), and its first message tells its Claude the folders its
 // conversation worked in before it was forked (formerFolders), whose files are the other
-// sessions' (see ForkNote in lib/message-sending/forkNote.main.ts). Otherwise it
+// sessions' (see ForkNote in lib/sent-message/forkNote.main.ts). Otherwise it
 // works in this chat's folder too.
 //
 // While Claude isn't working, the conversation can be rolled back to before one of its
