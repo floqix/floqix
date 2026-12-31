@@ -39,11 +39,12 @@ export class ProjectCopies {
   }
 
   // Waits until the app has deleted the copy with the ID id, once it was made, and gives what each
-  // file in the .floqix folder then holds (see files).
+  // file in the .floqix folder then holds (see files). It's gone once the record no longer has it, not
+  // while there's no record, as there can be none for a moment while the app replaces it.
   gone(id: string) {
     return Wait.until(`the copy of ${id} in ${this.project} to go`, async () => {
       const files = this.files();
-      return ProjectCopies.idsIn(files).includes(id) ? undefined : files;
+      return ProjectCopies.RECORD in files && !ProjectCopies.idsIn(files).includes(id) ? files : undefined;
     });
   }
 
