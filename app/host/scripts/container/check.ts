@@ -21,7 +21,7 @@ import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Pairing } from '../../src/pairing.ts';
+import { PairingCode } from '../../src/pairing-codes/pairing-code/pairingCode.ts';
 import { Protocol } from '../../src/protocol.ts';
 import type { ProcessEvent } from '../../src/interfaces/ProcessEvent.ts';
 import { Testing } from '../../src/testing.ts';
@@ -284,7 +284,7 @@ async function main() {
     assert.doesNotMatch(ran.printed, /claude@/);
     const paired = client.pair(SETUP_CONTAINER, '/tmp/app_c', keyC);
     assert.equal(paired.shown, hostKey);
-    assert.deepEqual(paired.answer, { id: 2, result: { proof: Pairing.proofOf(code, paired.nonce, hostKey), user: 'claude' } });
+    assert.deepEqual(paired.answer, { id: 2, result: { proof: PairingCode.proofOf(code, paired.nonce, hostKey), user: 'claude' } });
     const again = client.pair(SETUP_CONTAINER, '/tmp/app_c', keyC);
     assert.match(JSON.stringify(again.answer), /No pairing code is kept for this key/);
   });

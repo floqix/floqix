@@ -11,14 +11,14 @@ import { RealHealthChecks } from '../../health-checks/real-health-checks/realHea
 import { RealHostServerUpdate } from '../../host-server-update/real-host-server-update/realHostServerUpdate.ts';
 import { HostHealth } from '../../hostHealth.ts';
 import { MessageDispatcher } from '../../messageDispatcher.ts';
-import { Pairing } from '../../pairing.ts';
+import { PairingCodes } from '../../pairing-codes/pairingCodes.ts';
 import { Processes } from '../../processes/processes.ts';
 import { Server } from '../../server/server.ts';
 import { ServerLog } from '../../serverLog.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
 import { ClaudeUpdate } from '../../startup/container/claudeUpdate.ts';
 import { LoginEnvironment } from '../../startup/ssh-host/loginEnvironment.ts';
-import { Ssh } from '../ssh.ts';
+import { SshServer } from '../../ssh-server/sshServer.ts';
 import { StopSignals } from '../stopSignals.ts';
 import { CommandHandler } from '../commandHandler.ts';
 import type { CommandInput } from '../commandInput.ts';
@@ -38,13 +38,14 @@ export class ServeCommandHandler extends CommandHandler {
     new MessageDispatcher(processes, eventBus);
     const health = new HostHealth(new RealHealthChecks({ dataDir: DATA, memory: true }), eventBus, ServerLog.write);
     const update = new RealHostServerUpdate({ archive: ARCHIVE, kind: KIND, version: VERSION, stop: StopSignals.stop, log: ServerLog.write });
-    const server = await Server.listen(SOCKET, processes, ServerLog.write, new Pairing(DATA), KIND, VERSION, health, update, busEvents);
+    const server = await Server.listen(SOCKET, processes, ServerLog.write, new PairingCodes(DATA), KIND, VERSION, health, update, busEvents);
     ServerLog.write(`listening at ${SOCKET}, with its records in ${DATA}`);
-    const ssh = Ssh.start(DATA, ServerLog.write);
+    const sshServer = new SshServer(DATA, ServerLog.write);
+    sshServer.start();
     if (UPDATE_CLAUDE) ClaudeUpdate.start(ServerLog.write);
     StopSignals.onStop(async (signal) => {
       ServerLog.write(`${signal}: ending every process`);
-      ssh?.stop();
+      sshServer.stop();
       server.close();
       await processes.shutdown();
       busEvents.close();

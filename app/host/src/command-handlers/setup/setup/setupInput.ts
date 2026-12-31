@@ -1,6 +1,6 @@
 // What the app's command gives host-server setup, in environment variables and on its stdin,
 // each checked as it's read. What isn't right is said for the person who ran it.
-import { Pairing } from '../../../pairing.ts';
+import { PairingCode } from '../../../pairing-codes/pairing-code/pairingCode.ts';
 import { SetupProblem } from '../../../setupProblem.ts';
 
 export class SetupInput {
@@ -20,7 +20,7 @@ export class SetupInput {
   // from before pairing's doesn't.
   static codeOf(piped: string) {
     if (piped.trim() === '') return undefined;
-    const code = Pairing.codeOf(piped);
+    const code = PairingCode.of(piped);
     if (!code) throw new SetupProblem("What was piped to this command isn't the app's pairing code. Copy the command from the app again.");
     return code;
   }

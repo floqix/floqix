@@ -5,19 +5,20 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { SshPidFile } from './sshPidFile.ts';
-import { Testing } from './testing.ts';
+import { Testing } from '../testing.ts';
 
 test("is there from when sshd writes it until it's removed", () => {
   // Given
   const data = Testing.tempFolder();
   fs.mkdirSync(path.join(data, 'ssh'));
-  const seen = [SshPidFile.exists(data)];
+  const file = new SshPidFile(data);
+  const seen = [file.exists()];
 
   // When
-  fs.writeFileSync(SshPidFile.path(data), '239\n');
-  seen.push(SshPidFile.exists(data));
-  SshPidFile.remove(data);
-  seen.push(SshPidFile.exists(data));
+  fs.writeFileSync(file.path(), '239\n');
+  seen.push(file.exists());
+  file.remove();
+  seen.push(file.exists());
 
   // Then
   assert.deepEqual(seen, [false, true, false]);
@@ -25,10 +26,10 @@ test("is there from when sshd writes it until it's removed", () => {
 
 test('can be removed when sshd has never written it', () => {
   // Given
-  const data = Testing.tempFolder();
+  const file = new SshPidFile(Testing.tempFolder());
 
   // When
-  const remove = () => SshPidFile.remove(data);
+  const remove = () => file.remove();
 
   // Then
   assert.doesNotThrow(remove);

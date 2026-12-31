@@ -1,9 +1,9 @@
-// Tests for whether a port is free (portCheck.ts).
+// Tests for whether a port is free (tcpPort.ts).
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import net, { type AddressInfo } from 'node:net';
 import { test, type TestContext } from 'node:test';
-import { PortCheck } from './portCheck.ts';
+import { TcpPort } from './tcpPort.ts';
 
 // A server that listens on a port of the system's choosing until the test t ends, and that
 // port.
@@ -20,7 +20,7 @@ test('says that a port something listens on is taken', async (t) => {
   const { port } = await listening(t);
 
   // When
-  const free = await PortCheck.isFree(port);
+  const free = await TcpPort.isFree(port);
 
   // Then
   assert.equal(free, false);
@@ -33,7 +33,7 @@ test('says that a port is free once nothing listens on it', async (t) => {
   await once(server, 'close');
 
   // When
-  const free = await PortCheck.isFree(port);
+  const free = await TcpPort.isFree(port);
 
   // Then
   assert.equal(free, true);

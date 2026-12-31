@@ -1,6 +1,6 @@
-// Proves that this host knows the pairing code of an app (see Pairing).
+// Proves that this host knows the pairing code of an app (see PairingCodes).
 import os from 'node:os';
-import type { Pairing } from '../../../../pairing.ts';
+import type { PairingCodes } from '../../../../pairing-codes/pairingCodes.ts';
 import { Refusal } from '../../../../refusal.ts';
 import { RequestHandler } from '../requestHandler.ts';
 import type { RequestInput } from '../requestInput.ts';
@@ -8,10 +8,10 @@ import { PairRequestInput } from './pairRequestInput.ts';
 import { PairRequestOutput } from './pairRequestOutput.ts';
 
 export class PairRequestHandler extends RequestHandler {
-  private readonly pairing?: Pairing;
+  private readonly pairing?: PairingCodes;
   private readonly log: (message: string) => void;
 
-  constructor(log: (message: string) => void, pairing?: Pairing) {
+  constructor(log: (message: string) => void, pairing?: PairingCodes) {
     super();
     this.pairing = pairing;
     this.log = log;

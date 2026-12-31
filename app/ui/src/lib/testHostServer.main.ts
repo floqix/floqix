@@ -15,10 +15,10 @@ import { MockClaudeInstaller } from '../../../host/src/claude-installer/mock-cla
 import { EventBus } from '../../../host/src/event-bus/eventBus.ts';
 import type { HostServerUpdate } from '../../../host/src/host-server-update/hostServerUpdate.ts';
 import { MessageDispatcher } from '../../../host/src/messageDispatcher.ts';
-import { Pairing } from '../../../host/src/pairing.ts';
+import { PairingCodes } from '../../../host/src/pairing-codes/pairingCodes.ts';
 import { Processes } from '../../../host/src/processes/processes.ts';
 import { Server } from '../../../host/src/server/server.ts';
-import { SshKeys } from '../../../host/src/sshKeys.ts';
+import { TestHostKey } from '../../../host/src/ssh-server/testHostKey.ts';
 import { Testing } from '../../../host/src/testing.ts';
 
 export class TestHostServer {
@@ -27,7 +27,7 @@ export class TestHostServer {
 
   // The host key of the server's SSH server, which its proof of a pairing code is tied to. It
   // runs none here.
-  static readonly HOST_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHostKeyOfTheContainersOwnSshServerForTests';
+  static readonly HOST_KEY = TestHostKey.TEXT;
 
   // The server's processes, which a test can start and list as the server does, and its event
   // bus, which a test can subscribe to and publish on, with the store of what it has received.
@@ -37,13 +37,13 @@ export class TestHostServer {
   // A folder of the test's own, which claude can start in.
   readonly folder: string;
   // The pairing codes kept for apps, as the command that sets a host up leaves them.
-  readonly pairing: Pairing;
+  readonly pairing: PairingCodes;
   private readonly socketPath: string;
   private readonly server: net.Server;
   // The connect commands started, for the test to drop their connections.
   private readonly commands: ChildProcessWithoutNullStreams[] = [];
 
-  private constructor(folder: string, processes: Processes, eventBus: EventBus, busEvents: BusEventStore, pairing: Pairing, socketPath: string, server: net.Server) {
+  private constructor(folder: string, processes: Processes, eventBus: EventBus, busEvents: BusEventStore, pairing: PairingCodes, socketPath: string, server: net.Server) {
     this.folder = folder;
     this.processes = processes;
     this.eventBus = eventBus;
@@ -90,10 +90,8 @@ export class TestHostServer {
   // The pairing codes kept in the server's data (dataDir), beside HOST_KEY, as setup leaves
   // both there.
   private static pairingIn(dataDir: string) {
-    const hostKeyFile = SshKeys.hostKeyFile(dataDir);
-    fs.mkdirSync(path.dirname(hostKeyFile), { recursive: true });
-    fs.writeFileSync(`${hostKeyFile}.pub`, `${TestHostServer.HOST_KEY} floqix-host\n`);
-    return new Pairing(dataDir);
+    TestHostKey.writeTo(dataDir);
+    return new PairingCodes(dataDir);
   }
 
   // Stops the server, its processes and its connect commands, and deletes its folder.

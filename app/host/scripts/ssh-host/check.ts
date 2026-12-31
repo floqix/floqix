@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import type { Requests } from '../../src/interfaces/Requests.ts';
-import { Pairing } from '../../src/pairing.ts';
+import { PairingCode } from '../../src/pairing-codes/pairing-code/pairingCode.ts';
 import { Protocol } from '../../src/protocol.ts';
 import { Testing } from '../../src/testing.ts';
 import { CheckArchive } from '../checkArchive.ts';
@@ -111,7 +111,7 @@ async function main(name: string, distribution: string) {
     assert.equal(host.serverPid(), before);
     const paired = client.pair(name, '/tmp/app_c', keyC);
     assert.equal(paired.shown, hostKey);
-    assert.deepEqual(paired.answer, { id: 2, result: { proof: Pairing.proofOf(code, paired.nonce, hostKey), user: 'dev' } });
+    assert.deepEqual(paired.answer, { id: 2, result: { proof: PairingCode.proofOf(code, paired.nonce, hostKey), user: 'dev' } });
     assert.match(JSON.stringify(client.pair(name, '/tmp/app_c', keyC).answer), /No pairing code is kept for this key/);
     assert.equal(client.logIn(name, hostKey, '/tmp/app_a').status, 0);
   });

@@ -7,10 +7,9 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { PortCheck } from '../../portCheck.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
 import { SetupProblem } from '../../setupProblem.ts';
-import { SshPidFile } from '../../sshPidFile.ts';
+import { SshServer } from '../../ssh-server/sshServer.ts';
 import { HostServerSetup } from '../hostServerSetup.ts';
 import { SystemdService } from './systemdService.ts';
 
@@ -21,6 +20,7 @@ export class SshHostSetup extends HostServerSetup {
   readonly name = 'This host';
 
   private readonly service = new SystemdService('floqix.service');
+  private readonly sshServer = new SshServer(ServerSettings.DATA);
   private readonly command: string;
   private readonly build: string;
   private asked = 0;
@@ -41,8 +41,8 @@ export class SshHostSetup extends HostServerSetup {
     const unit = this.unitOn(port);
     const before = this.service.isRunning() ? this.service.unit() : undefined;
     const isUpToDate = before === unit;
-    const hasPort = isUpToDate ? SshPidFile.exists(ServerSettings.DATA) : SshHostSetup.portOf(before) === port;
-    if (!hasPort && !(await PortCheck.isFree(port))) throw HostServerSetup.portInUse(port);
+    const hasPort = isUpToDate ? this.sshServer.isListening() : SshHostSetup.portOf(before) === port;
+    if (!hasPort && !(await SshServer.canListenOn(port))) throw HostServerSetup.portInUse(port);
     if (isUpToDate) return;
     console.log(before === undefined ? 'Starting the Floqix server, now and each time this host boots…' : 'Restarting the Floqix server…');
     this.service.install(unit);
@@ -71,7 +71,7 @@ export class SshHostSetup extends HostServerSetup {
   async authorize(key: string, code?: string) {
     const env = { ...process.env, HOST_SERVER_SSH_PORT: String(this.asked), ...(code && { FLOQIX_PAIRING: code }) };
     const ran = spawnSync(this.command, ['authorize', key], { env, encoding: 'utf8' });
-    if (!SshPidFile.exists(ServerSettings.DATA) && !(await PortCheck.isFree(this.asked))) throw HostServerSetup.portInUse(this.asked);
+    if (!this.sshServer.isListening() && !(await SshServer.canListenOn(this.asked))) throw HostServerSetup.portInUse(this.asked);
     return { exitCode: ran.status ?? 1, stdout: ran.stdout ?? '', why: ran.error?.message ?? ran.stderr.trim() };
   }
 

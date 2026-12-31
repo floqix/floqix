@@ -1,8 +1,8 @@
-// Whether a port of this host is free for the SSH server to listen on.
+// A TCP port of this host, for the SSH server to listen on (see SshServer).
 import { once } from 'node:events';
 import net from 'node:net';
 
-export class PortCheck {
+export class TcpPort {
   // Whether nothing listens on port, on any of the host's addresses.
   static async isFree(port: number) {
     const server = net.createServer();

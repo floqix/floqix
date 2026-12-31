@@ -6,7 +6,7 @@ import type { BusEventStore } from '../busEventStore.ts';
 import { Connection } from './connection/connection.ts';
 import type { HostServerUpdate } from '../host-server-update/hostServerUpdate.ts';
 import type { HostHealth } from '../hostHealth.ts';
-import type { Pairing } from '../pairing.ts';
+import type { PairingCodes } from '../pairing-codes/pairingCodes.ts';
 import type { Processes } from '../processes/processes.ts';
 
 export class Server {
@@ -33,7 +33,7 @@ export class Server {
     socketPath: string,
     processes: Processes,
     log: (message: string) => void = () => {},
-    pairing?: Pairing,
+    pairing?: PairingCodes,
     kind = 'container',
     version = '',
     health?: HostHealth,

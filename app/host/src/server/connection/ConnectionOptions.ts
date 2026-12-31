@@ -1,7 +1,7 @@
 import type { BusEventStore } from '../../busEventStore.ts';
 import type { HostServerUpdate } from '../../host-server-update/hostServerUpdate.ts';
 import type { HostHealth } from '../../hostHealth.ts';
-import type { Pairing } from '../../pairing.ts';
+import type { PairingCodes } from '../../pairing-codes/pairingCodes.ts';
 
 // What a connection's server is, and what it has beside its processes (see Connection and
 // RequestHandlers).
@@ -11,7 +11,7 @@ export interface ConnectionOptions {
   // The server's version, or '' for one with none of its own, such as the app's own.
   version: string;
   // The pairing codes the app's commands left, when there are any to prove.
-  pairing?: Pairing;
+  pairing?: PairingCodes;
   // What checks the host's health, if the server does.
   health?: HostHealth;
   // What updates the server, if it updates itself.

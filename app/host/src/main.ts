@@ -14,7 +14,7 @@
 //                               code
 //   host-server authorize <key> authorizes an app's key on the SSH server, which setup
 //                               runs where the server does, keeps the pairing code setup hands
-//                               it in FLOQIX_PAIRING, if any (see pairing.ts), and prints
+//                               it in FLOQIX_PAIRING, if any (see pairingCodes.ts), and prints
 //                               the server's host key
 //   host-server install-service gives the systemd service that runs the server on an SSH host
 //                               the unit of the server's files, as the server updates itself

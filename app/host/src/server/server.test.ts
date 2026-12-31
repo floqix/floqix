@@ -19,13 +19,15 @@ import type { HostServerUpdate } from '../host-server-update/hostServerUpdate.ts
 import { MockHostServerUpdate } from '../host-server-update/mockHostServerUpdate.ts';
 import { HostHealth } from '../hostHealth.ts';
 import { MessageDispatcher } from '../messageDispatcher.ts';
-import { Pairing } from '../pairing.ts';
+import { PairingCodes } from '../pairing-codes/pairingCodes.ts';
+import { PairingCode } from '../pairing-codes/pairing-code/pairingCode.ts';
 import { Processes } from '../processes/processes.ts';
 import { Protocol } from '../protocol.ts';
 import type { Response } from '../interfaces/Response.ts';
 import { Refusal } from '../refusal.ts';
 import { RecordingConnection } from './recordingConnection.ts';
 import { Server } from './server.ts';
+import { TestHostKey } from '../ssh-server/testHostKey.ts';
 import { Testing } from '../testing.ts';
 
 const HAS_GIT = !spawnSync('git', ['--version']).error;
@@ -38,7 +40,7 @@ const HAS_GIT = !spawnSync('git', ['--version']).error;
 // ended, when the test ends.
 async function startServer(
   t: TestContext,
-  pairing?: Pairing,
+  pairing?: PairingCodes,
   kind?: string,
   version?: string,
   health?: HostHealth,
@@ -1122,20 +1124,18 @@ test('listens where a server that was killed left its socket file', async (t) =>
   assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '' } });
 });
 
-// An app's key, a pairing code its command left for it, the app's nonce, and the SSH
-// server's key, as pairing.test.ts has them.
+// An app's key, a pairing code its command left for it, and the app's nonce, as
+// pairingCodes.test.ts has them.
 const APP_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X floqix-app';
 const CODE = '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5';
 const NONCE = '00112233445566778899aabbccddeeff';
-const HOST_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHostKeyOfTheContainersOwnSshServerForTests';
 
 // A connection to a server of the test t's own that keeps CODE for APP_KEY, as host-server
 // authorize leaves it, which has said hello, as the app does first.
 async function greetedWithCode(t: TestContext) {
   const data = Testing.tempFolder();
-  fs.mkdirSync(path.join(data, 'ssh'));
-  fs.writeFileSync(path.join(data, 'ssh', 'host_ed25519_key.pub'), `${HOST_KEY} floqix-host\n`);
-  const pairing = new Pairing(data);
+  TestHostKey.writeTo(data);
+  const pairing = new PairingCodes(data);
   pairing.offer(APP_KEY, CODE);
   const app = await connectTo(t, await startServer(t, pairing));
   await app.request('hello', { protocol: Protocol.VERSION });
@@ -1150,7 +1150,7 @@ test('proves the pairing code an app’s command left for its key', async (t) =>
   const response = await app.request('pair', { key: APP_KEY, nonce: NONCE });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { proof: Pairing.proofOf(CODE, NONCE, HOST_KEY), user: os.userInfo().username } });
+  assert.deepEqual(response, { id: response.id, result: { proof: PairingCode.proofOf(CODE, NONCE, TestHostKey.TEXT), user: os.userInfo().username } });
 });
 
 test('proves a pairing code once', async (t) => {

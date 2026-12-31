@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import { once } from 'node:events';
 import os from 'node:os';
 import { test, type TestContext } from 'node:test';
-import { Pairing } from '../../../../../../../host/src/pairing.ts';
+import { PairingCode } from '../../../../../../../host/src/pairing-codes/pairing-code/pairingCode.ts';
 import type { PairingRequest } from '../../../../../lib/bridge.ts';
 import { TestHostServer } from '../../../../../lib/testHostServer.main.ts';
 import { PairingAttempt } from './pairingAttempt.main.ts';
@@ -156,12 +156,12 @@ test('takes a proof made with the code, for its nonce and the key ssh was shown,
 test("rejects a proof made for another key, with another code, or for another nonce, or that isn't one", () => {
   // Given
   const proofs: unknown[] = [
-    Pairing.proofOf(CODE, NONCE, OTHER_KEY),
-    Pairing.proofOf('ffeeddccbbaa99887766554433221100', NONCE, HOST_KEY),
-    Pairing.proofOf(CODE, 'ffeeddccbbaa99887766554433221100', HOST_KEY),
+    PairingCode.proofOf(CODE, NONCE, OTHER_KEY),
+    PairingCode.proofOf('ffeeddccbbaa99887766554433221100', NONCE, HOST_KEY),
+    PairingCode.proofOf(CODE, 'ffeeddccbbaa99887766554433221100', HOST_KEY),
     '',
     null,
-    Pairing.proofOf(CODE, NONCE, HOST_KEY).slice(1),
+    PairingCode.proofOf(CODE, NONCE, HOST_KEY).slice(1),
   ];
 
   // When

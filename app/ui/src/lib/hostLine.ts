@@ -20,7 +20,7 @@ export class HostLine {
 
   // The port that the app's own SSH server listens on, in a container and on an SSH host,
   // unless you give another, which a firewall must allow inbound connections on (see
-  // app/host/src/command-handlers/ssh.ts).
+  // app/host/src/ssh-server/sshServer.ts).
   static readonly DEFAULT_PORT = 2222;
 
   // What says to reach the app's container on the local machine, and what else has named

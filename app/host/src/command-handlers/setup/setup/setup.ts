@@ -1,16 +1,16 @@
 // host-server setup, which the app's command runs on a host (see "One model for containers
 // and SSH hosts" in CLAUDE.md, beside src/): it gets the host server running there, and
-// authorizes the app's key on its SSH server (see sshKeys.ts), with the one-time pairing code
+// authorizes the app's key on its SSH server (see SshServer), with the one-time pairing code
 // the command pipes it, which the app proves the host with the first time it connects (see
-// pairing.ts). The code comes in on stdin rather than as an argument, which anyone on a Linux
-// host could read as the command runs. Only getting the host server running differs between
-// the two kinds of host (see HostServerSetup).
+// pairingCodes.ts). The code comes in on stdin rather than as an argument, which anyone on a
+// Linux host could read as the command runs. Only getting the host server running differs
+// between the two kinds of host (see HostServerSetup).
 //
 // The commands of apps from before pairing pipe it no code. For them, setup prints the line
 // they take back, with the host's addresses, as before: FLOQIX_NAME, its hostname, which a
 // container can't see, and its public IP address.
 import { SetupProblem } from '../../../setupProblem.ts';
-import { SshKeys } from '../../../sshKeys.ts';
+import { AppKey } from '../../../app-key/appKey.ts';
 import { HostLine } from './hostLine.ts';
 import type { HostServerSetup } from '../../../host-server-setup/hostServerSetup.ts';
 import { SetupInput } from './setupInput.ts';
@@ -42,7 +42,7 @@ export class Setup {
   // command piped it (piped), if any, on the port it was given (env), host getting the host
   // server running.
   static async run(host: HostServerSetup, text: string, env: NodeJS.ProcessEnv, piped: string) {
-    const key = SshKeys.appKey(text);
+    const key = AppKey.of(text);
     if (!key) throw new SetupProblem('Give the app\'s key, as its command does: host-server setup "ssh-ed25519 AAAA… floqix-app".');
     const code = SetupInput.codeOf(piped);
     await host.start(SetupInput.portOf(env.FLOQIX_PORT));

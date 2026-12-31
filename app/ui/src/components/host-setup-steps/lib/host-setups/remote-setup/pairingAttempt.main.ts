@@ -2,14 +2,14 @@
 // Electron: one attempt at pairing with the host server that the app's command starts on a
 // remote host, in a container or on the host itself, over the app's first login to its SSH
 // server (see RemoteHost). It connects to the host server as the app does to any, and asks it
-// to prove the pairing code that the command piped it (see app/host/src/pairing.ts), for a
-// nonce of the attempt's own, with a proof tied to the host key the login was shown. It ends
-// with how that went: the host server proved the code (ProvedOutcome), the code expired
-// (CodeExpiredOutcome), or it dropped, was refused or failed, as any attempt at connecting
-// may (see ConnectFailure). What doesn't know the code counts as refused too, as when the
-// command hasn't run there yet.
+// to prove the pairing code that the command piped it (see
+// app/host/src/pairing-codes/pairingCodes.ts), for a nonce of the attempt's own, with a proof
+// tied to the host key the login was shown. It ends with how that went: the host server proved
+// the code (ProvedOutcome), the code expired (CodeExpiredOutcome), or it dropped, was refused
+// or failed, as any attempt at connecting may (see ConnectFailure). What doesn't know the code
+// counts as refused too, as when the command hasn't run there yet.
 import crypto from 'node:crypto';
-import { Pairing } from '../../../../../../../host/src/pairing.ts';
+import { PairingCode } from '../../../../../../../host/src/pairing-codes/pairing-code/pairingCode.ts';
 import type { PairingRequest } from '../../../../../lib/bridge.ts';
 import { HostServerConnection } from '../../../../../lib/hostServerConnection.main.ts';
 import { Ssh } from '../../../../../lib/ssh/ssh.main.ts';
@@ -57,10 +57,11 @@ export class PairingAttempt {
   }
 
   // Whether proof, as a host server sent it, is the proof of code for nonce and the host key
-  // hostKey (see Pairing.proofOf), compared in a time that doesn't tell how much of it matched.
+  // hostKey (see PairingCode.proofOf), compared in a time that doesn't tell how much of it
+  // matched.
   static proves(proof: unknown, code: string, nonce: string, hostKey: string) {
     if (typeof proof !== 'string') return false;
-    const expected = Buffer.from(Pairing.proofOf(code, nonce, hostKey));
+    const expected = Buffer.from(PairingCode.proofOf(code, nonce, hostKey));
     const given = Buffer.from(proof);
     return given.length === expected.length && crypto.timingSafeEqual(given, expected);
   }
