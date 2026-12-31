@@ -4,6 +4,7 @@
 // and sets the effort level that new sessions start at; the model and effort level that its
 // pickers show, which are those Claude works with; and its row of tools in the narrowest window
 // (see app/ui/src/components/claude-input/components/text-box/ and the notes in its folders).
+import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
 import type { Target } from './lib/app/interfaces/Target.ts';
@@ -49,8 +50,10 @@ const LAST_REMOVE = { selector: 'button', pattern: /^Remove /, within: TEXT_BOX,
 // The line over the text that says what dictation needs, or what went wrong.
 const DICTATION_NOTE = { selector: 'div[role="alert"], div[role="status"]', within: TEXT_BOX };
 
-// A menu that a picker in the row of tools has open.
+// A menu that a picker in the row of tools has open, or that fades out as it closes, and one
+// that's open.
 const MENU = { selector: '[role="menu"]' };
+const OPEN_MENU = { selector: '[role="menu"][data-state="open"]' };
 
 // The row at the foot of the model menu that unfolds the older models.
 const MORE_MODELS = { selector: '[role="menuitem"]', name: 'More models' };
@@ -514,6 +517,22 @@ test('/effort overrides the level that CLAUDE_CODE_EFFORT_LEVEL sets too', { tim
 
   // Then
   Screenshots.check({ 'text-box-effort-command-overrides': await app.screenshot() });
+});
+
+test('a click on a picker while its menu fades out opens the menu again', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await settledGarden(t);
+  await app.click({ name: 'Effort: Low' });
+  await app.waitUntilStill(MENU);
+  await app.slowAnimations();
+  await app.click(effortRow('Medium'));
+
+  // When
+  await app.click({ name: 'Effort: Medium' });
+  await app.find(OPEN_MENU);
+
+  // Then
+  assert.deepEqual(await app.texts({ name: 'Medium', within: { selector: '[aria-checked="true"]', within: OPEN_MENU } }), ['Medium']);
 });
 
 test('the default effort level for new sessions unfolds in the effort menu, with the one that Claude Code gives', { timeout: TIMEOUT }, async (t) => {
