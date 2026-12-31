@@ -23,8 +23,10 @@ export class ClaudeRun {
   // ClaudeSteps).
   private turnStartedAt: number;
   private stepsSoFar: Step[] = [];
-  // What claude waits on you to allow or deny, the oldest first (see SessionPermissions).
+  // What claude waits on you to allow or deny, the oldest first (see SessionPermissions), and the
+  // IDs of what it had your answer to.
   private permissions: PermissionRequest[] = [];
+  private readonly answered = new Set<string>();
   // Its answers that the chat's conversation hasn't been saved with yet, the first first.
   private readonly answers: Answer[];
   // Whether you've stopped what it's answering now, whose answer hasn't come yet, and whether
@@ -35,6 +37,8 @@ export class ClaudeRun {
   // of the line.
   private claude?: RunningClaude;
   private drop?: () => void;
+  // What to call once it's no longer at work, or waits on you, or no longer does (see onChange).
+  private changed = () => {};
 
   // A run with the ID id, for the chat in page: one that claude hasn't started on yet, or the
   // one it worked on when the app last quit, as it was kept (kept).
@@ -47,6 +51,12 @@ export class ClaudeRun {
     this.stopping = kept?.stopping ?? false;
   }
 
+  // Calls listener each time what claude waits on you for in it changes, and once it has had its
+  // last answer (see asks and atWork).
+  onChange(listener: () => void) {
+    this.changed = listener;
+  }
+
   // Whether its last answer is still to come.
   atWork() {
     return !this.finished;
@@ -55,6 +65,17 @@ export class ClaudeRun {
   // Whether claude waits on you in it, to allow or deny something, or to answer its questions.
   asks() {
     return !this.finished && this.permissions.length > 0;
+  }
+
+  // The IDs of what claude waits on you for in it, the oldest first: none once you've stopped it,
+  // as claude then drops what it asked.
+  asked() {
+    return this.asks() && !this.stopping ? this.permissions.map(({ id }) => id) : [];
+  }
+
+  // Whether claude has your answer to what it asked in it under the ID requestId.
+  hasAnswerTo(requestId: string) {
+    return this.answered.has(requestId);
   }
 
   // Whether you've stopped what it's answering now, whose answer hasn't come yet. One that
@@ -113,13 +134,13 @@ export class ClaudeRun {
   // Gives claude your answer (decision) to its permission request with the ID requestId, and
   // says whether claude still waited on it.
   answerPermission(requestId: string, decision: string) {
-    return this.claude?.answerPermission(requestId, decision) ?? false;
+    return this.took(requestId, this.claude?.answerPermission(requestId, decision));
   }
 
   // Gives claude your answer (reply) to the questions it asks in its request with the ID
   // requestId, and says whether claude still waited on it.
   answerQuestions(requestId: string, reply: QuestionsReply) {
-    return this.claude?.answerQuestions(requestId, reply) ?? false;
+    return this.took(requestId, this.claude?.answerQuestions(requestId, reply));
   }
 
   // It waits its turn, as claude works on another run: stopping it meanwhile drops it, which
@@ -158,6 +179,7 @@ export class ClaudeRun {
     this.permissions = permissions;
     const event: PermissionsRunEvent = { type: 'permissions', runId: this.id, permissions };
     this.page.tell(event);
+    this.changed();
   }
 
   // Tells the chat of the run as it is now, for the chat to take up as one of its own, such as
@@ -197,6 +219,14 @@ export class ClaudeRun {
     this.claude = undefined;
     this.drop = undefined;
     this.deliver(answer, true, at);
+    this.changed();
+  }
+
+  // Whether claude took your answer to what it asked under the ID requestId (taken, left out when
+  // no claude works on the run), which it keeps.
+  private took(requestId: string, taken = false) {
+    if (taken) this.answered.add(requestId);
+    return taken;
   }
 
   // Keeps an answer until the chat's conversation has been saved with it, and tells the chat.
