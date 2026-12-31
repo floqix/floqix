@@ -2,6 +2,7 @@ import type { LoadedSessions } from './LoadedSessions.ts';
 import type { SavedTabs } from './SavedTabs.ts';
 import type { Chat } from './Chat.ts';
 import type { ProjectAccess } from './ProjectAccess.ts';
+import type { SessionWait } from './SessionWait.ts';
 import type { Task } from './Task.ts';
 import type { TaskContents } from './TaskContents.ts';
 
@@ -13,8 +14,10 @@ export interface SessionsBridge {
   // The sessions as they were last saved, when any are (see LoadedSessions).
   load(): Promise<LoadedSessions>;
   // Saves the list of tabs and projects, which has the changes of Claude's tools up to the one
-  // numbered lastTaken in it.
-  saveTabs(tabs: SavedTabs, lastTaken: number): Promise<void>;
+  // numbered lastTaken in it. atWork has the IDs of the tabs whose sessions are at work now, which
+  // isn't saved, for the main process to know how many of a project's sessions run (see
+  // SessionStatePublisher).
+  saveTabs(tabs: SavedTabs, lastTaken: number, atWork: number[]): Promise<void>;
   // Saves the conversation of the tab with the ID id.
   saveChat(id: number, chat: Chat): Promise<void>;
   // Removes the conversation of the tab with the ID id.
@@ -31,4 +34,7 @@ export interface SessionsBridge {
   // Calls listener each time you let the sessions in one project read those in another, as
   // Claude asked you to in a chat. It returns a function that stops the calls.
   onAccessAllowed(listener: (access: ProjectAccess, number: number) => void): () => void;
+  // Calls listener with every session that waits its turn to run each time that changes (see
+  // ConcurrencyManager). It returns a function that stops the calls.
+  onWaits(listener: (waits: SessionWait[]) => void): () => void;
 }

@@ -1,13 +1,14 @@
 // Runs in the main process (see the top of main.ts): the part of attaching files to a
 // message that the page can't do itself (attachments.ts beside this file is the page's
 // part). The files are copied where Claude can read them, images go inside the message,
-// and the prompt names the copies (see messageContent). ClaudeInput.main.ts does this for
-// each message it sends or steers. An image pasted into the text box is saved to disk
-// first (see savePastedImage), for TextBox.main.ts.
+// and the prompt names the copies (see contentOf). MessageSending has this done for each
+// message you send or steer. An image pasted into the text box is saved to disk first (see
+// savePastedImage), for TextBox.main.ts.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
 import type { ImageBlock } from '../../../../lib/claude-client/interfaces/ImageBlock.main.ts';
 import { ImageKinds } from '../../../../lib/imageKinds.main.ts';
 import { NameCandidates } from '../../../../lib/nameCandidates.main.ts';
@@ -47,6 +48,15 @@ export class Attachments {
     const saved = path.join(folder, `image${ext}`);
     await fs.promises.writeFile(saved, bytes);
     return saved;
+  }
+
+  // What a message (prompt) with the files attached to it (their paths on disk) says to claude,
+  // once the files are copied for it (see stage): to the claude on the local machine, as
+  // messageContent puts it, or to one on a host (onHost), as hostMessageContent does. Rejects
+  // with what went wrong, such as a file that has gone.
+  static async contentOf(prompt: string, files: string[], onHost: boolean): Promise<MessageContent> {
+    const copies = await Attachments.stage(files);
+    return onHost ? Attachments.hostMessageContent(prompt, copies) : Attachments.messageContent(prompt, copies);
   }
 
   // Copies the files attached to a message (their paths on disk) into a new folder under
@@ -94,7 +104,7 @@ export class Attachments {
   // messageContent puts them. claude there can't read a file on the local machine, so the
   // images go without their paths, and a message with any other file, or with more images
   // than go inside one, is rejected, saying which files can't go.
-  static async hostMessageContent(prompt: string, copies: string[]) {
+  private static async hostMessageContent(prompt: string, copies: string[]) {
     const { images, others } = await Attachments.imagesAndOthers(copies);
     if (others.length > 0) {
       const names = others.map((copy) => path.basename(copy)).join(', ');

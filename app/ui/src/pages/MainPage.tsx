@@ -108,8 +108,6 @@ export function MainPage({ saved }: MainPageProps) {
           projectOf={sessions.projectOf}
           hostOf={sessions.hostOf}
           positionInLineOf={sessions.positionInLineOf}
-          onTabRunOrWait={sessions.runOrWait}
-          onTabLeaveLine={sessions.leaveLine}
           onTabStoppedWaiting={sessions.updateStoppedWaiting}
           onSaveProjectSettings={sessions.saveProjectSettings}
           taskPromptOf={sessions.taskPromptOf}

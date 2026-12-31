@@ -22,7 +22,7 @@ import { ChatRuns } from '../chat-runs/chatRuns.main.ts';
 import type { ClaudeRun } from '../chat-runs/claudeRun.main.ts';
 import type { ClaudeOptions } from '../interfaces/ClaudeOptions.main.ts';
 import type { HostClaudeRecord } from '../interfaces/HostClaudeRecord.main.ts';
-import type { SentMessage } from '../interfaces/SentMessage.main.ts';
+import type { SentMessage } from '../sent-message/sentMessage.main.ts';
 import { ClaudeStart } from './claude-start/claudeStart.main.ts';
 import type { ClaudeWorkplace } from './ClaudeWorkplace.main.ts';
 import { CustomizationsLookup } from './customizations-lookup/customizationsLookup.main.ts';

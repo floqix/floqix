@@ -11,7 +11,7 @@ import { SessionWords } from '../sessionWords.ts';
 export class SessionFields {
   // The states of a session that isn't done: Claude works in it, waits on you there, or will
   // once it's the session's turn.
-  private static readonly ACTIVE: SessionState[] = [SessionStates.ASKING, SessionStates.WAITING, SessionStates.WORKING];
+  private static readonly NOT_DONE: SessionState[] = [SessionStates.ASKING, SessionStates.WAITING, SessionStates.WORKING];
 
   // The ID that Claude knows the session with the ID sessionId by, such as S-12, as it knows
   // a task by T-12. The app shows it nowhere.
@@ -53,7 +53,7 @@ export class SessionFields {
   // The sessions with the most recently active first: those that aren't done, however long
   // ago their last message came, and then the rest by their last message or answer.
   static byActivity(sessions: Tab[]) {
-    const activeAt = (session: Tab) => (SessionFields.ACTIVE.includes(SessionStates.of(session)) ? Infinity : (SessionFields.lastMessageAt(session) ?? 0));
+    const activeAt = (session: Tab) => (SessionFields.NOT_DONE.includes(SessionStates.of(session)) ? Infinity : (SessionFields.lastMessageAt(session) ?? 0));
     return sessions.toSorted((a, b) => (activeAt(a) === activeAt(b) ? 0 : activeAt(b) - activeAt(a)));
   }
 

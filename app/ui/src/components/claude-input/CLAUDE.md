@@ -2,7 +2,7 @@
 
 A chat with Claude: the conversation, and the text box under it, which sits in the middle of the panel until the first message.
 
-- As the user asked, each message you send goes to Claude by way of the app's event bus, noted in "The app's event bus" in `src/lib/CLAUDE.md`.
+- As the user asked, what you send, a message or your answer to what Claude asks, goes to Claude by way of the app's event bus, noted in "The app's event bus" in `src/lib/CLAUDE.md`.
 - What comes of Claude's work reaches the chat as run events (`RunEvents` in `lib/run-events/`), and one can come before the chat has rendered with the one before it: right after a click or a key, Chromium puts off what the page has to do, React's renders among it, until it has drawn a frame, for up to 50 ms, but not what the main process tells the page. So where one needs to know what another has changed, it takes that from a ref that the other sets as it comes, such as `permissionsNow` in `ClaudeInput.tsx`, rather than from the last render. A commit that a subagent reported as you allowed one change once took the place of the next in the side panel.
 - When Claude is done and waits for you, it says so, for the notifications noted in `src/components/sidebar/CLAUDE.md`.
 - In a session on a task, the chat asks Claude to pick the task up while it's at To do, as a message of yours that goes after those queued, whether you've opened the chat or not (see `src/components/tasks-page/CLAUDE.md`).
@@ -26,7 +26,7 @@ As the user asked, whenever a session's work is cut off for a reason you didn't 
 
 ## While a session waits its turn
 
-As the user asked, a project can have a limit on its concurrent sessions (see `src/components/project-advanced-section/CLAUDE.md`). While as many of its sessions run as that allows, a session you send a message in waits its turn, and starts by itself once there's room, whether you've opened it or not. As the user asked, only a session that runs counts: one that's done, ran into a problem, or waits on you to allow something or to answer its questions, makes room. One whose command or subagent works on in the background still runs, unless Claude ran into a problem there.
+As the user asked, a project can have a limit on its concurrent sessions (see `src/components/project-advanced-section/CLAUDE.md`). While as many of its sessions run as that allows, a session you send a message in waits its turn, and starts by itself once there's room, whether you've opened it or not. As the user asked, only a session that runs counts: one that's done, ran into a problem, or waits on you to allow something or to answer its questions, makes room. One whose command or subagent works on in the background still runs, unless Claude ran into a problem there. Until a session's turn comes, what you sent it stays on the app's event bus, as they asked too (see "Which sessions are active" in `src/lib/CLAUDE.md`).
 
 - What you sent shows in the conversation as if Claude had it, over a row that says where the session is in line (see "WaitingRow" in `components/message-list/CLAUDE.md`). What you send after it is queued.
 - The line is first come, first served, but a session you've answered goes ahead of those with a message, as Claude is in the middle of its turn there. So your answer, such as Allow once, may wait too, and shows as given meanwhile. A denial goes at once, as it stops Claude.

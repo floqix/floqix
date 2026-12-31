@@ -96,11 +96,13 @@ jobs:
         run: npm run coverage
 
       # Electron needs a display on Linux even with its window hidden, and GitHub's
-      # runners have none, so xvfb-run gives it a virtual one.
+      # runners have none, so xvfb-run gives it a virtual one. Without -noreset, that would
+      # reset itself each time the last app open on it quits, and an app that starts just
+      # then would quit too, as it finds no display.
       - name: Test
         if: runner.os == 'Linux'
         working-directory: e2e
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" npm run coverage
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24 -noreset" npm run coverage
 
       - name: Upload the new screenshots
         if: failure()
@@ -176,12 +178,12 @@ jobs:
 
       # One file at a time, as the tests in each run side by side already. The daily run has
       # the hosts get the latest version of Claude Code, to find out what that breaks, and any
-      # other run the one that the tests were last changed for.
+      # other run the one that the tests were last changed for. The display is as above.
       - name: Test
         working-directory: e2e
         env:
           NEWEST_CLAUDE_CODE: ${{ github.event_name == 'schedule' }}
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" node --test --test-concurrency=1 --test-shard=${{ matrix.part }}/3 "remote-hosts/*.test.ts"
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24 -noreset" node --test --test-concurrency=1 --test-shard=${{ matrix.part }}/3 "remote-hosts/*.test.ts"
 
       # What the app showed when a test timed out. Its name doesn't start with e2e-, as
       # macos-needed takes what does for screenshots that changed.
