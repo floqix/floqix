@@ -17,7 +17,7 @@ import { Wait } from '../../../../../../host/src/test-helpers/wait.ts';
 import type { Host } from '../../../bridge.ts';
 import type { ClaudeCli } from '../../../claude-cli/claudeCli.main.ts';
 import { HostConnection } from '../host-connection/hostConnection.main.ts';
-import { HostProcessNames } from '../hostProcessNames.main.ts';
+import { HostProcessNames } from '../../hostProcessNames.main.ts';
 import { HostServerConnection } from '../../../hostServerConnection.main.ts';
 import { JsonLines } from '../../../jsonLines.main.ts';
 import { TestHostServer } from '../../../testHostServer.main.ts';

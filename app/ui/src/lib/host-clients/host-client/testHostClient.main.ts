@@ -6,7 +6,7 @@ import type { Host } from '../../bridge.ts';
 import { HostServerConnection, type ConnectCommand } from '../../hostServerConnection.main.ts';
 import { HostConnection } from './host-connection/hostConnection.main.ts';
 import { HostClient } from './hostClient.main.ts';
-import { HostProcessNames } from './hostProcessNames.main.ts';
+import { HostProcessNames } from '../hostProcessNames.main.ts';
 
 export class TestHostClient extends HostClient {
   // What the host can be: a container, unless a test has another, an SSH host, or the local

@@ -1,5 +1,5 @@
 // The claude, and the URL to go to.
-import type { MockHostClaude } from '../../mockHostClaude.main.ts';
+import type { MockHostClaude } from '../../mock-host-claude/mockHostClaude.main.ts';
 import { MockRequestInput, type MockClaudeRequestInput } from '../mockRequestInput.main.ts';
 
 export class VisitMockRequestInput extends MockRequestInput {

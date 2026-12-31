@@ -4,10 +4,10 @@
 // from before it could hand on the pages claude opens leaves links out of its answer.
 import type { ProcessEvent } from '../../../../../../../host/src/protocol/interfaces/ProcessEvent.ts';
 import type { MockHost } from '../../interfaces/MockHost.main.ts';
-import { MockClaudeAuth } from '../../mockClaudeAuth.main.ts';
-import { MockClaudeUsage } from '../../mockClaudeUsage.main.ts';
-import { MockCrashingClaude } from '../../mockCrashingClaude.main.ts';
-import type { MockHostClaude } from '../../mockHostClaude.main.ts';
+import { MockClaudeAuth } from '../../mock-host-claude/mockClaudeAuth.main.ts';
+import { MockClaudeUsage } from '../../mock-host-claude/mockClaudeUsage.main.ts';
+import { MockCrashingClaude } from '../../mock-host-claude/mockCrashingClaude.main.ts';
+import type { MockHostClaude } from '../../mock-host-claude/mockHostClaude.main.ts';
 import { MockRequestHandler } from '../mockRequestHandler.main.ts';
 import type { MockRequestInput } from '../mockRequestInput.main.ts';
 import { FailedStartMockRequestOutput } from './failedStartMockRequestOutput.main.ts';

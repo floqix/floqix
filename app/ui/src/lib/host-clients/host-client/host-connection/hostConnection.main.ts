@@ -18,7 +18,7 @@
 import type { Requests } from '../../../../../../host/src/protocol/interfaces/Requests.ts';
 import type { Method } from '../../../../../../host/src/protocol/protocol.ts';
 import type { Host, HostServerVersion } from '../../../bridge.ts';
-import type { HostProcessNames } from '../hostProcessNames.main.ts';
+import type { HostProcessNames } from '../../hostProcessNames.main.ts';
 import type { HostServerConnection } from '../../../hostServerConnection.main.ts';
 import { LocalMachine } from '../../../localMachine.ts';
 import type { HostProcess } from '../HostProcess.main.ts';

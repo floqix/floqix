@@ -1,6 +1,6 @@
 // Where the claude has got to, having just started, and whether it hands on the pages it opens
 // (handsLinksOn). It does what it was started for just after this has been sent.
-import type { MockHostClaude } from '../../mockHostClaude.main.ts';
+import type { MockHostClaude } from '../../mock-host-claude/mockHostClaude.main.ts';
 import { MockRequestOutput } from '../mockRequestOutput.main.ts';
 
 export class StartMockRequestOutput extends MockRequestOutput {

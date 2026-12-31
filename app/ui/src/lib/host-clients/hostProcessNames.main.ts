@@ -6,7 +6,7 @@
 // use the host too, and end any of its own that nothing runs any more (see HostConnection).
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { JsonFile } from '../../jsonFile.main.ts';
+import { JsonFile } from '../jsonFile.main.ts';
 
 export class HostProcessNames {
   // The file the mark is kept in, in the app's data folder.

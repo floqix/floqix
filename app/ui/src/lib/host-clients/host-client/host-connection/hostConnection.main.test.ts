@@ -7,7 +7,7 @@ import type { ProcessEvent } from '../../../../../../host/src/protocol/interface
 import { Wait } from '../../../../../../host/src/test-helpers/wait.ts';
 import type { Host } from '../../../bridge.ts';
 import { HostConnection } from './hostConnection.main.ts';
-import { HostProcessNames } from '../hostProcessNames.main.ts';
+import { HostProcessNames } from '../../hostProcessNames.main.ts';
 import { HostServerConnection } from '../../../hostServerConnection.main.ts';
 import type { HostProcess } from '../HostProcess.main.ts';
 import { TestHostServer } from '../../../testHostServer.main.ts';

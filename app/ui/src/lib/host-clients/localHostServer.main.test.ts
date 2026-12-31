@@ -9,7 +9,7 @@ import { TempFolder } from '../../../../host/src/test-helpers/tempFolder.ts';
 import { Wait } from '../../../../host/src/test-helpers/wait.ts';
 import { HostClaudeCli } from './host-client/host-claude-cli/hostClaudeCli.main.ts';
 import { HostConnection } from './host-client/host-connection/hostConnection.main.ts';
-import { HostProcessNames } from './host-client/hostProcessNames.main.ts';
+import { HostProcessNames } from './hostProcessNames.main.ts';
 import { HostServerConnection } from '../hostServerConnection.main.ts';
 import { LocalHostServer } from './localHostServer.main.ts';
 

@@ -5,7 +5,7 @@ import type { MockHost } from '../interfaces/MockHost.main.ts';
 import type { MockRequest } from '../interfaces/MockRequest.main.ts';
 import type { MockClaudeInstaller } from '../mockClaudeInstaller.main.ts';
 import { MockFloqixFolders } from '../mockFloqixFolders.main.ts';
-import type { MockHostClaude } from '../mockHostClaude.main.ts';
+import type { MockHostClaude } from '../mock-host-claude/mockHostClaude.main.ts';
 import { BusEventsMockRequestHandler } from './bus-events/busEventsMockRequestHandler.main.ts';
 import { CheckFolderMockRequestHandler } from './check-folder/checkFolderMockRequestHandler.main.ts';
 import { CopyToFloqixFolderMockRequestHandler } from './copy-to-floqix-folder/copyToFloqixFolderMockRequestHandler.main.ts';

@@ -33,7 +33,7 @@ import type { Host, HostServerVersion } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import { HostClient } from './host-client/hostClient.main.ts';
 import { HostConnection } from './host-client/host-connection/hostConnection.main.ts';
-import { HostProcessNames } from './host-client/hostProcessNames.main.ts';
+import { HostProcessNames } from './hostProcessNames.main.ts';
 import { NoTarget } from '../host-target/noTarget.ts';
 import { SshTarget } from '../host-target/sshTarget.ts';
 import { HostLine } from '../hostLine.ts';

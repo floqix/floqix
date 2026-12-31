@@ -16,7 +16,7 @@ import type { MockHost } from './interfaces/MockHost.main.ts';
 import type { MockRequest } from './interfaces/MockRequest.main.ts';
 import { MockRequestHandlers } from './mock-request-handlers/mockRequestHandlers.main.ts';
 import type { MockClaudeInstaller } from './mockClaudeInstaller.main.ts';
-import type { MockHostClaude } from './mockHostClaude.main.ts';
+import type { MockHostClaude } from './mock-host-claude/mockHostClaude.main.ts';
 
 export class MockHostServer {
   // Where the app writes its requests, where the answers come back, and the errors, as a
