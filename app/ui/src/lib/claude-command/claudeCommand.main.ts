@@ -66,10 +66,19 @@ export class ClaudeCommand {
   }
 
   // Runs one of Claude Code's commands, given its arguments (args), such as ['plugin', 'list'],
-  // which has ms to end, and resolves with what came of it. It runs in the folder cwd: by
-  // default your home folder, where claude finds your own settings, and no project's.
-  static run(args: string[], ms: number, cwd = os.homedir()): Promise<ClaudeCommandOutcome> {
-    return new ClaudeCommandRun(ClaudeCommand.spawn(args, { cwd }), ms).outcome();
+  // which has ms to end, and resolves with what came of it, and never rejects. It runs in the
+  // folder cwd: by default your home folder, where claude finds your own settings, and no
+  // project's.
+  //
+  // Of what can keep a program from starting, Node has the child process tell only a few, such as
+  // that it isn't there, and throws the rest, such as that claude.exe is in use while an update
+  // of it is being written.
+  static async run(args: string[], ms: number, cwd = os.homedir()): Promise<ClaudeCommandOutcome> {
+    try {
+      return await new ClaudeCommandRun(ClaudeCommand.spawn(args, { cwd }), ms).outcome();
+    } catch (error) {
+      return { stdout: '', said: '', error: error instanceof Error ? error : new Error(String(error)) };
+    }
   }
 
   // The claude that's installed, for the host server on the local machine to run (see

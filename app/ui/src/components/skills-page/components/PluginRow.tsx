@@ -1,10 +1,11 @@
 import { SyncLabel } from '@/components/skills-page/components/SyncLabel';
+import { CustomizationLines } from '@/components/skills-page/lib/customizationLines';
 import { PluginWords } from '@/components/skills-page/lib/plugin-words/pluginWords';
 import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
 import type { Plugin } from '@/lib/bridge';
 
 // A plugin in the Skills page's list, drawn as an MCP server's row (McpServerRow): its name, what
-// it's for under it (see PluginWords.line), and at its right whether Claude Code loads it (see
+// it's for under it (see CustomizationLines), and at its right whether Claude Code loads it (see
 // PluginWords.status), over how its copies in your projects are, for one that has any (copies; see
 // SyncLabel). As a skill's row doesn't, it doesn't say where the plugin comes from: its page does. A
 // click opens its page (onOpen).
@@ -30,7 +31,7 @@ export function PluginRow({ plugin, copies, onOpen }: PluginRowProps) {
     >
       <div className="min-w-0 flex-1">
         <p className={`truncate text-control font-medium ${plugin.enabled ? 'text-foreground' : 'text-muted-foreground'}`}>{plugin.name}</p>
-        <p className="truncate text-caption text-muted-foreground">{PluginWords.line(plugin)}</p>
+        <p className="truncate text-caption text-muted-foreground">{CustomizationLines.ofPlugin(plugin)}</p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         <span className={`text-caption ${PluginWords.failed(plugin) ? 'font-medium text-destructive' : 'text-passive'}`}>{PluginWords.status(plugin)}</span>

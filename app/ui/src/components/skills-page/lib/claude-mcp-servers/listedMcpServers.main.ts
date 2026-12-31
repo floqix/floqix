@@ -64,6 +64,11 @@ export class ListedMcpServers {
   // cut, as it can be a whole error log.
   private static readonly PROBLEM_MAX = 500;
 
+  // Whether the server called name is a claude.ai connector.
+  static isConnector(name: string) {
+    return name.startsWith(ListedMcpServers.CONNECTOR);
+  }
+
   // What a check came to (answer; see McpStatusAnswer), for the page: the servers claude
   // named, or why it couldn't say, in a sentence.
   static checked(answer: McpStatusAnswer): McpCheck {
@@ -96,7 +101,7 @@ export class ListedMcpServers {
     return [...names]
       .sort((a, b) => a.localeCompare(b))
       .map((name): McpServer => {
-        const connector = name.startsWith(ListedMcpServers.CONNECTOR);
+        const connector = ListedMcpServers.isConnector(name);
         return {
           name,
           status: 'removed',

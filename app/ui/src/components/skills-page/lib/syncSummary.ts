@@ -5,17 +5,19 @@ import type { ProjectCopy } from './ProjectCopy.ts';
 // How the copies of one thing you've added are, taken together, in a few words, for its row in the
 // list, and for the Projects tab of its page. It says what needs you first, such as "4 out of sync",
 // and how many are synced only once nothing does. While it may still find something that needs you,
-// as some of the copies are being checked, it says nothing, and so it does with no projects.
+// as some of the copies are being checked, it says nothing, and so it does with no projects. It
+// leaves out the projects you've turned it off in, and says that it's off once that's all of them.
 export class SyncSummary {
   // What it says, or '' for nothing, and the state whose icon and colour go with that.
   readonly words: string;
   readonly state: CopyState;
 
+  // The copies in the projects that it's on in.
   private readonly copies: ProjectCopy[];
 
   constructor(copies: ProjectCopy[]) {
-    this.copies = copies;
-    const { words, state } = this.verdict();
+    this.copies = copies.filter(({ state }) => state !== CopyStates.OFF);
+    const { words, state } = copies.length > 0 && this.copies.length === 0 ? SyncSummary.inOneState(CopyStates.OFF) : this.verdict();
     this.words = words;
     this.state = state;
   }

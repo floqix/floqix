@@ -9,21 +9,29 @@ import { Customization } from './customization.main.ts';
 
 export class PluginCustomization extends Customization {
   private readonly folder: string;
+  private readonly enabled: boolean;
 
-  // The plugin with the ID id, installed in folder.
-  constructor(id: string, folder: string) {
+  // The plugin with the ID id, installed in folder, and whether it's enabled in Claude Code.
+  constructor(id: string, folder: string, enabled = true) {
     super(CustomizationIds.ofPlugin(id), id);
     this.folder = folder;
+    this.enabled = enabled;
   }
 
   // Those of plugins that you've installed yourself, enabled or not: neither one built into
   // Claude Code, which has no folder, nor one your organization manages.
   static installedByYou(plugins: Plugin[]) {
-    return plugins.flatMap(({ id, folder, builtIn, scope }) => (folder === undefined || builtIn || scope === 'managed' ? [] : [new PluginCustomization(id, folder)]));
+    return plugins.flatMap(({ id, folder, enabled, builtIn, scope }) =>
+      folder === undefined || builtIn || scope === 'managed' ? [] : [new PluginCustomization(id, folder, enabled)],
+    );
   }
 
   isIn({ plugins }: FloqixFolderContents) {
     return plugins.includes(this.name);
+  }
+
+  override isEnabled() {
+    return this.enabled;
   }
 
   async copies(): Promise<CustomizationCopies> {

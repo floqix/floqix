@@ -4,7 +4,7 @@ import { McpServerScope } from '@/components/skills-page/lib/mcp-server-words/mc
 // with once removed.
 export class PluginMcpServerScope extends McpServerScope {
   readonly text = 'plugin';
-  readonly whereClaudeHasIt = 'Claude has it in every session, from a plugin installed in Claude Code.';
+  readonly whereClaudeHasIt = "Claude has it in your sessions, from a plugin installed in Claude Code, except in projects where you've turned that plugin off.";
 
   removalOutcome() {
     return `${super.removalOutcome()} It still comes with its plugin.`;

@@ -53,6 +53,19 @@ const PLUGIN = {
   'skills/hello/SKILL.md': '---\nname: hello\ndescription: A skill for the check.\n---\n\nSay hi.\n',
 };
 
+// A file of a copy that the app sends (see CopiedFile), and copies of a skill, a plugin with a skill
+// and an MCP server, for the .floqix folder of the project in /workspace; and what the app asks
+// claude for the MCP servers it has, which it answers without calling the model either.
+function fileOf(at: string, text: string) {
+  return { path: at, data: Buffer.from(text).toString('base64'), executable: false };
+}
+const COPIES = {
+  skills: [{ name: 'greet', files: [fileOf('SKILL.md', '---\nname: greet\ndescription: A copy for the check.\n---\n\nSay hi.\n')] }],
+  plugins: [{ name: 'review@acme', files: [fileOf('.claude-plugin/plugin.json', JSON.stringify({ name: 'review' })), fileOf('skills/critic/SKILL.md', '---\nname: critic\ndescription: A copy too.\n---\n\nSay no.\n')] }],
+  mcpServers: [{ name: 'notes', config: { command: 'node', args: ['--version'] } }],
+};
+const LIST_MCP_SERVERS = `${JSON.stringify({ type: 'control_request', request_id: 'servers', request: { subtype: 'mcp_status' } })}\n`;
+
 // The app's container on a host, as host-server setup creates it from the app's command
 // (see SetupCommand), and one from before, as the docker run in CLAUDE.md creates it, for
 // setup to recreate, each named after this run's. The check's own container logs in to them
@@ -206,6 +219,29 @@ async function main() {
     await app.close();
   });
 
+  await CheckStep.run('starts claude with the copies in its project’s .floqix folder, and deletes those the app says to', async () => {
+    const app = await container.connect();
+    const project = { folder: '/workspace', app: 'check' };
+    await app.request('copyToFloqixFolder', { ...project, ...COPIES });
+    await app.request('start', { process: 'copies', args: APP_ARGS, cwd: project.folder, copies: { ...project, projectId: 1, skills: ['greet'], plugins: ['review@acme'], mcpServers: ['notes'] } });
+    await app.request('write', { process: 'copies', input: 1, data: INITIALIZE });
+    await app.request('write', { process: 'copies', input: 2, data: LIST_MCP_SERVERS });
+    await app.until((events) => ProcessOutput.mcpServers(events).length > 0, 60000);
+    const has = [...ProcessOutput.commands(app.events), ...ProcessOutput.mcpServers(app.events)].filter((name) => ['greet', 'review:critic', 'notes'].includes(name));
+    assert.deepEqual(has.sort(), ['greet', 'notes', 'review:critic']);
+    // The plugin stays for as long as that claude runs.
+    const ids = ['skills/greet', 'plugins/review@acme', 'mcpServers/notes'];
+    await app.request('removeFromFloqixFolder', { ...project, ids });
+    assert.deepEqual(await app.request('floqixFolder', project), { skills: [], plugins: ['review@acme'], mcpServers: [] });
+    await app.request('end', { process: 'copies', input: 3 });
+    await app.untilEnded(60000);
+    await app.request('forget', { process: 'copies' });
+    assert.doesNotMatch(DockerCli.run(['exec', NAME, 'ls', '/var/lib/host-server']), /^copies\./m);
+    await app.request('removeFromFloqixFolder', { ...project, ids });
+    assert.deepEqual(await app.request('floqixFolder', project), { skills: [], plugins: [], mcpServers: [] });
+    await app.close();
+  });
+
   await CheckStep.run('has the app open claude’s sign-in page, and brings the browser back to claude', async () => {
     const app = await container.connect();
     const started = await app.request('start', { process: 'signing-in', args: ['auth', 'login'], cwd: '/workspace', links: true });
@@ -254,7 +290,7 @@ async function main() {
   await CheckStep.run('logs the app in over SSH with its key, to the host server alone', () => {
     const hello = client.logIn(SETUP_CONTAINER, hostKey, '/tmp/app_a');
     assert.equal(hello.status, 0, hello.stderr);
-    assert.deepEqual(JSON.parse(hello.stdout.split('\n')[0] ?? ''), { id: 1, result: { protocol: Protocol.VERSION, version: '', updatesItself: true } });
+    assert.deepEqual(JSON.parse(hello.stdout.split('\n')[0] ?? ''), { id: 1, result: { protocol: Protocol.VERSION, version: '', loadsCopies: true, updatesItself: true } });
     const command = client.logIn(SETUP_CONTAINER, hostKey, '/tmp/app_a', { command: ['id'], input: '' });
     assert.doesNotMatch(command.stdout, /uid=/);
     assert.match(command.stderr, /This is Floqix's container, not an SSH host/);

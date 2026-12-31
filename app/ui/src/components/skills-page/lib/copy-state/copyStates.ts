@@ -1,10 +1,10 @@
 import { CheckingCopyState } from './checkingCopyState.ts';
 import type { CopyState } from './copyState.ts';
-import { DifferentCopyState } from './differentCopyState.ts';
 import { EditedCopyState } from './editedCopyState.ts';
 import { FailedCopyState } from './failedCopyState.ts';
 import { MissingCopyState } from './missingCopyState.ts';
 import { NoFolderCopyState } from './noFolderCopyState.ts';
+import { OffCopyState } from './offCopyState.ts';
 import { OfflineCopyState } from './offlineCopyState.ts';
 import { OlderCopyState } from './olderCopyState.ts';
 import { OutdatedHostCopyState } from './outdatedHostCopyState.ts';
@@ -18,13 +18,13 @@ export class CopyStates {
   static readonly SYNCED: CopyState = new SyncedCopyState();
   static readonly OLDER: CopyState = new OlderCopyState();
   static readonly EDITED: CopyState = new EditedCopyState();
-  static readonly DIFFERENT: CopyState = new DifferentCopyState();
   static readonly MISSING: CopyState = new MissingCopyState();
   static readonly FAILED: CopyState = new FailedCopyState();
   static readonly UNCOPIABLE: CopyState = new UncopiableCopyState();
   static readonly OFFLINE: CopyState = new OfflineCopyState();
   static readonly OUTDATED_HOST: CopyState = new OutdatedHostCopyState();
   static readonly NO_FOLDER: CopyState = new NoFolderCopyState();
+  static readonly OFF: CopyState = new OffCopyState();
   static readonly CHECKING: CopyState = new CheckingCopyState();
   static readonly SYNCING: CopyState = new SyncingCopyState();
 
@@ -32,13 +32,13 @@ export class CopyStates {
     CopyStates.SYNCED,
     CopyStates.OLDER,
     CopyStates.EDITED,
-    CopyStates.DIFFERENT,
     CopyStates.MISSING,
     CopyStates.FAILED,
     CopyStates.UNCOPIABLE,
     CopyStates.OFFLINE,
     CopyStates.OUTDATED_HOST,
     CopyStates.NO_FOLDER,
+    CopyStates.OFF,
     CopyStates.CHECKING,
     CopyStates.SYNCING,
   ];

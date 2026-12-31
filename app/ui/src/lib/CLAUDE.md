@@ -34,19 +34,30 @@ As the user asked, the page's services are classes that `renderer.tsx` makes onc
 
 ## The app's event bus
 
-As the user asked, a message you send in a chat goes on the app's own event bus, and from there a subscriber dispatches it, to claude or to the event bus of the host its session is on. That bus is `AppEventBus.bus` (`appEventBus.main.ts`), one for the whole app. It's in the main process, as only that has a connection to every host. It's the host server's own `EventBus`, so how to publish and subscribe, and what an event's `retention` means, is in "The event bus" in `app/host/CLAUDE.md`, at the repository's root.
+As the user asked, what you send in a chat, a message or your answer to what Claude asks, goes on the app's own event bus at once, and stays there until its session is active. Then the session's reader reads it, and it's dispatched, to claude or to the event bus of the host its session is on. That bus is `AppEventBus.bus` (`appEventBus.main.ts`), one for the whole app. It's in the main process, as only that has a connection to every host. It's the host server's own `EventBus`, so how to publish, subscribe, read and acknowledge, and what an event's `retention` means, is in "The event bus" in `app/host/CLAUDE.md`, at the repository's root.
 
 How a message gets to Claude, all of it in `src/components/claude-input/lib/message-sender/`, behind `MessageSender`, which the chat's part of the main process sends one through:
 
-1. `MessageSender` checks the message, copies its files, and publishes a `MessageSentEvent`, or for one steered into the turn under way, a `MessageSteeredEvent`.
-2. `MessageDispatcher` subscribes to both, and hands the message to `TabClaudeManager` (`src/components/claude-input/lib/tab-claude-manager/`), which keeps every tab's claude (`TabClaude`) and has the chat's answer it, starting one when there's none.
-3. That claude runs on a host server, in the container, on the SSH host, or on the local machine, whose host server the app runs itself. So the message goes to that server, marked as one (`ClaudeCli.sendMessage`), which puts it on its own event bus, and a subscriber there has it written to claude (see "How a message gets to Claude" in `app/host/CLAUDE.md`).
+1. `MessageSender` checks the message and publishes a `MessageSentEvent`, which stays on the bus until it's acknowledged.
+2. `ConcurrencyManager` makes the session active, right away unless its project is at its limit (see "Which sessions are active"). The session's reader, its `SessionReader`, then reads the message, hands it to `MessageDispatcher` and acknowledges it.
+3. `MessageDispatcher` starts the message's run (`ChatRuns`, in `src/components/claude-input/lib/chat-runs/`), for Stop to find, copies its files, and hands the message to `TabClaudeManager` (`src/components/claude-input/lib/tab-claude-manager/`), which keeps every tab's claude (`TabClaude`) and has the chat's answer it, starting one when there's none.
+4. That claude runs on a host server, in the container, on the SSH host, or on the local machine, whose host server the app runs itself. So the message goes to that server, marked as one (`ClaudeCli.sendMessage`), which puts it on its own event bus, and a subscriber there has it written to claude (see "How a message gets to Claude" in `app/host/CLAUDE.md`).
 
-- An event never leaves the bus it's published on. When something is for a host, a subscriber here sends it to the host server, which publishes an event of its own.
-- A subscriber gets one event at a time, so what can take a while, such as copying a message's files, comes before the message is published. In the subscriber, it would hold up the messages of every other chat.
-- A message's run is kept (`ChatRuns`, in `src/components/claude-input/lib/chat-runs/`) before the message is published, so that Stop finds it at once, and the dispatcher then drops a message you've stopped.
+- An event is only ever on the bus it's published on. When something is for a host, the app sends it to the host server, which publishes an event of its own.
+- Your answer goes the same way, as an `AnswerGivenEvent`. A message goes on the bus whether you typed it or the app sent it for you, as it does for a task. One you've queued goes on it only once Claude is done with the message before it, as you can still edit, move or delete it until then.
+- A message steered into the turn under way only passes through the bus, as a `MessageSteeredEvent`, which `MessageDispatcher` subscribes to: its session is active already. A subscriber gets one event at a time, so the message's files are copied before it's published. In the subscriber, that would hold up every other chat.
+- Stop doesn't go on the bus. It goes straight to the claude that's at work, or takes your message off the bus while it's still there.
 - Every event that the bus receives is kept in a store of its own (`AppEventBus.store`), `bus-events.db` in the app's data folder, for the Performance page to list beside those of the hosts (see "The events it has received" in `app/host/CLAUDE.md`). `main.ts` sets the data folder only once it has imported all of the main process's code, so the store asks for it as it needs it.
-- Only messages go on the bus, whether you typed them or the app sent them for you, as it does for a task. A queued message goes on it once it's sent. Stop, and your answers to what Claude asks, don't: they go straight to the claude that's at work.
+
+### Which sessions are active
+
+As the user asked, each session has a reader (`SessionReader`) that may read what's on the bus for it only while the session is active, and a concurrency manager (`ConcurrencyManager`), which knows how many of a project's sessions may run, sets which are active. Once one is done or blocked, as when Claude waits on you there, the manager makes it inactive and the next in line active. That one's reader reads all that's on the bus for its session and acknowledges it. What you see of this is in "While a session waits its turn" in `src/components/claude-input/CLAUDE.md`.
+
+- The manager hears from the bus what you send a session and how its state changes, both of which are a `SessionEvent`. It then works out which sessions are active from how things are, not from the event, so one that comes late or twice changes nothing.
+- `SessionStatePublisher` publishes each session's state, `running`, `requires_action` or `idle`, which is the one the sidebar shows. It has it from the chat's runs and from the page, as only the page knows that a session goes straight on to the next message you've queued. A host server publishes a state too, on its own bus and as claude says it (see "A session's state" in `app/host/CLAUDE.md`), which leaves out what only the app knows.
+- Every message goes this way, whether its project has a limit or not. Without one, the session is active as soon as you send it something.
+- An answer that Claude doesn't go on with needs no turn, so it's read at once: a denial, which stops Claude, or one of several that it waits on.
+- The bus is in memory alone, so a message that waits on it is saved with its conversation too, and its chat sends it again when the app reopens. The manager keeps the session's place in line until it has.
 
 ## How each host is
 

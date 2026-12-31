@@ -1,6 +1,6 @@
 import type { FolderCheck, FolderChoice } from '../bridge.ts';
 
-// Finding a project's folder, for its Folder field in New project and Project settings (see
+// Finding a project's folder, for its Folder field in New project and on the project's page (see
 // ProjectFolderField.main.ts).
 export interface ProjectsBridge {
   // Opens the system's folder picker, in start when it's a folder, and resolves with the

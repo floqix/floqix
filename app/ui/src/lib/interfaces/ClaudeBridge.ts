@@ -16,7 +16,9 @@ import type { SlashCommandsLookup } from './SlashCommandsLookup.ts';
 // The claude CLI, which the main process runs for the page (see ClaudeInput.main.ts and
 // modelSettings.main.ts).
 export interface ClaudeBridge {
-  // Sends a prompt (see AskRequest). What comes of it comes as run events.
+  // Sends a prompt (see AskRequest). What comes of it comes as run events, once Claude starts on
+  // it: at once, or when it's the session's turn to run. Sent again until then, in the same run,
+  // it takes its own place.
   ask(request: AskRequest): Promise<SendResult>;
   // Steers a message into a run while claude works on it (see SteerRequest).
   steer(request: SteerRequest): Promise<SendResult>;
@@ -24,12 +26,18 @@ export interface ClaudeBridge {
   // Code. The answer then says it was stopped. Resolves with {} once claude has been
   // asked, or { error } when the run has ended.
   stop(runId: string): Promise<SendResult>;
-  // Answers what Claude waits on you to allow or deny (see PermissionAnswer). Resolves
-  // with {} once claude has the answer, or { error } when it no longer waits on it.
+  // Answers what Claude waits on you to allow or deny (see PermissionAnswer). Resolves with {}
+  // once claude has the answer, which can take until it's the session's turn to run, or { error }
+  // once claude no longer waits on it. Sent again meanwhile, it's the same answer.
   answerPermission(answer: PermissionAnswer): Promise<SendResult>;
-  // Answers the questions Claude asks you (see QuestionsAnswer). Resolves with {} once
-  // claude has the answer, or { error } when it no longer waits on it.
+  // Answers the questions Claude asks you (see QuestionsAnswer), as answerPermission does.
   answerQuestions(answer: QuestionsAnswer): Promise<SendResult>;
+  // Runs the session of the tab with the ID tabId now, while it waits its turn, though that
+  // takes its project past its limit on concurrent sessions.
+  startNow(tabId: number): Promise<void>;
+  // Takes back the prompt that the session of the tab with the ID tabId waits its turn with, so it
+  // never goes. Resolves with {}, or { error } when it's too late, as Claude works on it.
+  takeBack(tabId: number): Promise<SendResult>;
   // Stops a subagent of a run while it works (see StopAgentRequest). Resolves with {} once
   // claude has been asked, or { error } when the run has ended.
   stopAgent(request: StopAgentRequest): Promise<SendResult>;

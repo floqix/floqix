@@ -24,6 +24,33 @@ test('a chat is at work until its run has had its last answer', (t) => {
   assert.deepEqual([1, 2].map((tabId) => ChatRuns.atWork(tabId)), [false, true]);
 });
 
+test('claude waits on you in a chat while a request of its run does', (t) => {
+  // Given
+  const { run } = twoChats(t);
+
+  // When
+  run.showPermissions([{ id: 'r1', tool: 'Bash', question: 'Do you want to run this command?' }]);
+
+  // Then
+  assert.deepEqual([1, 2].map((tabId) => ChatRuns.asking(tabId)), [true, false]);
+});
+
+test('a listener hears of each chat whose runs change: as one starts, asks you something, ends, and is forgotten', (t) => {
+  // Given
+  const heard: number[] = [];
+  ChatRuns.onChange((tabId) => heard.push(tabId));
+  const { run, other } = twoChats(t);
+  const started = [...heard];
+
+  // When
+  run.showPermissions([{ id: 'r1', tool: 'Bash', question: 'Do you want to run this command?' }]);
+  other.end({ reply: 'Done.' });
+  ChatRuns.forgetTab(1);
+
+  // Then
+  assert.deepEqual([started, heard.slice(started.length)], [[1, 2], [1, 2, 1]]);
+});
+
 test('what has been said takes in the answers that the page has still to save', (t) => {
   // Given
   const { run } = twoChats(t);

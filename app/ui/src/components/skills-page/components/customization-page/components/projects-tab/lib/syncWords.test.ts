@@ -25,16 +25,16 @@ test('the button says how many projects it resyncs, or tries those that have all
   assert.deepEqual(labels, ['Resync 2 projects', 'Resync 1 project', 'Try again']);
 });
 
-test("the button that resyncs one copy names its project, and the host that it's on", () => {
+test("a copy's project goes by its name, and the host that it's on", () => {
   // Given
   const host = { id: 1, name: 'build-box', address: 'build-box' };
-  const copies = [copyIn('shop', OLDER), { ...copyIn('shop', FAILED, FULL), host }];
+  const copies = [copyIn('shop', OLDER), { ...copyIn('shop', OLDER), host }];
 
   // When
-  const names = copies.map(SyncWords.resyncOne);
+  const names = copies.map(SyncWords.nameOf);
 
   // Then
-  assert.deepEqual(names, ['Resync: shop', 'Try again: shop on build-box']);
+  assert.deepEqual(names, ['shop', 'shop on build-box']);
 });
 
 test('a resync that worked names the projects, up to three of them', () => {

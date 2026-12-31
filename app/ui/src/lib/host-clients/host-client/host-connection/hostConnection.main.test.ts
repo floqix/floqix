@@ -94,6 +94,46 @@ test("an attempt you ask for that fails shows as connecting, then offline, as th
   assert.deepEqual(told, ['connecting', 'offline']);
 });
 
+test('an attempt made now ends once the app has connected', async (t) => {
+  // Given
+  const { connection } = await hostConnection(t);
+
+  // When
+  await connection.tryNow();
+
+  // Then
+  assert.equal(connection.status(), 'connected');
+});
+
+test("an attempt made now ends once it has failed, as the host doesn't answer", async (t) => {
+  // Given
+  const connection = new HostConnection(HOST, () => Promise.reject(new Error('Nothing answered at build-box.')), OWN);
+  t.after(() => connection.close());
+
+  // When
+  await connection.tryNow();
+
+  // Then
+  assert.equal(connection.whyOffline(), 'Nothing answered at build-box.');
+});
+
+test('trying now waits for the attempt under way, rather than make another', async (t) => {
+  // Given
+  const attempts = [Promise.withResolvers<HostServerConnection>(), Promise.withResolvers<HostServerConnection>()];
+  const [first] = attempts;
+  const connection = new HostConnection(HOST, () => (attempts.shift() ?? first).promise, OWN);
+  t.after(() => connection.close());
+  connection.connect();
+
+  // When
+  const trying = connection.tryNow();
+  first.reject(new Error('Nothing answered at build-box.'));
+  await trying;
+
+  // Then
+  assert.equal(attempts.length, 1);
+});
+
 test('connects again by itself once the connection drops, as when the network goes', async (t) => {
   // Given
   const { server, connection, told } = await hostConnection(t);

@@ -2,6 +2,7 @@ import type { Empty } from './Empty.ts';
 import type { FileTexts } from './FileTexts.ts';
 import type { BusEventList } from './BusEventList.ts';
 import type { ClaudeProgram } from './ClaudeProgram.ts';
+import type { CopiesToLoad } from './CopiesToLoad.ts';
 import type { FloqixFolderContents } from './FloqixFolderContents.ts';
 import type { FolderCopy } from './FolderCopy.ts';
 import type { FoundCopies } from './FoundCopies.ts';
@@ -21,21 +22,26 @@ export interface Requests {
   // expects (kind): 'container', 'ssh-host' or 'local-machine' (see Protocol.HOST_KINDS),
   // which the server rejects when it runs on the other. It comes before any other request.
   // An app from before that leaves kind out, and a server from before that ignores it. The
-  // answer has the server's own version, and whether it can update itself (updatesItself,
-  // see update), which one that can't leaves out, as one from before that does.
-  hello: { params: { protocol: number; kind?: string }; result: { protocol: number; version?: string; updatesItself?: boolean } };
+  // answer has the server's own version, whether it can update itself (updatesItself, see
+  // update), and whether it starts claude with the copies in a project's .floqix folder
+  // (loadsCopies, see start). One that can't do either leaves that out, as one from before it
+  // does. The app leaves the folders alone on one that doesn't load copies, even if it can keep
+  // them, as version 1.11.0 does: a skill would seem to be there, and Claude wouldn't have it.
+  hello: { params: { protocol: number; kind?: string }; result: { protocol: number; version?: string; updatesItself?: boolean; loadsCopies?: boolean } };
   // Starts claude with args in the folder cwd, or without one, in the home folder of the
   // user the server runs as, as a new process with the given name. The connection gets its
   // events from the first on, as if it had attached. With links, each page that claude
   // opens in a browser comes as an event, for the app to open on the local machine, where
   // you are. With plugin, claude starts with the app's own plugin too, whose folder on the
   // local machine it can't reach: the text of each of the plugin's files, by its path in that
-  // folder. A server from before that leaves the plugin out, so Protocol.VERSION didn't
-  // change for it. On the local machine, the app also gives the claude to run (claude), its
-  // program and the environment it runs in, as the app finds them. A server anywhere else
-  // rejects that.
+  // folder. With copies, it starts with those in its project's .floqix folder that they name,
+  // but for any that aren't there, and a skill or an MCP server that claude has there anyway by
+  // that name (see FloqixFolder.argsToLoad). A server from before either ignores it, so
+  // Protocol.VERSION didn't change for them. On the local machine, the app also gives the claude
+  // to run (claude), its program and the environment it runs in, as the app finds them. A server
+  // anywhere else rejects that.
   start: {
-    params: { process: string; args: string[]; cwd?: string; links?: boolean; plugin?: FileTexts; claude?: ClaudeProgram };
+    params: { process: string; args: string[]; cwd?: string; links?: boolean; plugin?: FileTexts; copies?: CopiesToLoad; claude?: ClaudeProgram };
     result: StartedProcess;
   };
   // Installs Claude Code where the server runs, for the user it runs as, with Anthropic's own
@@ -94,20 +100,27 @@ export interface Requests {
   // is deleted (see Worktrees.remove). Answers once git is done.
   removeWorktree: { params: { folder: string }; result: Empty };
   // Makes the .floqix folder of the project in folder, an absolute path, unless it's there
-  // already, and answers with what it has copies of (see FloqixFolder). A server from before
-  // that rejects it as a method it doesn't have, so Protocol.VERSION didn't change for it, and
-  // the app then leaves the project without one.
-  floqixFolder: { params: { folder: string }; result: FloqixFolderContents };
+  // already, and answers with what it has copies of (see FloqixFolder), going by those that the app
+  // that asks has there, whose ID is app, here and in the three below (see CopyRecords). An app of
+  // version 1.11.0 gives none, and is answered with all that Floqix has written there. A server from
+  // before that rejects it as a method it doesn't have, so Protocol.VERSION didn't change for it. The
+  // app doesn't ask that one, nor any other that doesn't load copies (see hello), and leaves the
+  // project without the folder.
+  floqixFolder: { params: { folder: string; app?: string }; result: FloqixFolderContents };
   // Writes copies of skills, plugins and MCP servers in the .floqix folder of the project in
   // folder, an absolute path, each in place of the one there by its name. Answers once they're
   // written. A server that has floqixFolder has this too.
-  copyToFloqixFolder: { params: { folder: string; skills: FolderCopy[]; plugins: FolderCopy[]; mcpServers: McpServerCopy[] }; result: Empty };
+  copyToFloqixFolder: { params: { folder: string; app?: string; skills: FolderCopy[]; plugins: FolderCopy[]; mcpServers: McpServerCopy[] }; result: Empty };
+  // Deletes the copies in that folder whose IDs are in ids, as they've been turned off in the
+  // project, but for one that another app has there too, and for a plugin that a claude which still
+  // runs was started with (see FloqixFolder.remove), which the app asks for again later. A server that
+  // loads copies has this too (see hello).
+  removeFromFloqixFolder: { params: { folder: string; app: string; ids: string[] }; result: Empty };
   // How each copy in that folder whose ID is in ids is now, for the app to tell which are the same
   // as yours, or that the project's own folder isn't there (see FloqixFolder.copies). It only
-  // reads, so a project without the .floqix folder has no copies. A server from before that
-  // rejects it as a method it doesn't have, so Protocol.VERSION didn't change for it, and the app
-  // then says that the host needs updating.
-  floqixFolderCopies: { params: { folder: string; ids: string[] }; result: FoundCopies };
+  // reads, so a project without the .floqix folder has no copies. On a server that doesn't load
+  // copies (see hello), the app says that the host needs updating instead.
+  floqixFolderCopies: { params: { folder: string; app?: string; ids: string[] }; result: FoundCopies };
   // How the host is, as its health checks last found (see HostHealth), without a report while
   // they haven't found anything yet. The checks run over and over from the first time the
   // connection asks until it closes. With now, they run before this is answered, as something

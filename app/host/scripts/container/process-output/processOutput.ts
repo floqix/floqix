@@ -36,6 +36,11 @@ export class ProcessOutput {
     return ProcessOutput.messages(events).flatMap((message) => (message.response?.response?.commands ?? []).flatMap((command) => command.name ?? []));
   }
 
+  // The names of the MCP servers claude has, which it answers mcp_status with.
+  static mcpServers(events: ProcessEvent[]) {
+    return ProcessOutput.messages(events).flatMap((message) => (message.response?.response?.mcpServers ?? []).flatMap((server) => server.name ?? []));
+  }
+
   // The states claude said its session was in, in order.
   static states(events: ProcessEvent[]) {
     return ProcessOutput.messages(events).flatMap((message) => (message.subtype === 'session_state_changed' ? [message.state] : []));

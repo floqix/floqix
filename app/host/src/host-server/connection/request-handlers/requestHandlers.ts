@@ -26,6 +26,7 @@ import { OpenLinkRequestHandler } from './open-link/openLinkRequestHandler.ts';
 import { PairRequestHandler } from './pair/pairRequestHandler.ts';
 import { PreviewPageRequestHandler } from './preview-page/previewPageRequestHandler.ts';
 import { ReadTextFileRequestHandler } from './read-text-file/readTextFileRequestHandler.ts';
+import { RemoveFromFloqixFolderRequestHandler } from './remove-from-floqix-folder/removeFromFloqixFolderRequestHandler.ts';
 import { RemoveWorktreeRequestHandler } from './remove-worktree/removeWorktreeRequestHandler.ts';
 import type { RequestHandler } from './requestHandler.ts';
 import { RequestInput } from './requestInput.ts';
@@ -65,6 +66,7 @@ export class RequestHandlers {
       new RemoveWorktreeRequestHandler(),
       new FloqixFolderRequestHandler(),
       new CopyToFloqixFolderRequestHandler(),
+      new RemoveFromFloqixFolderRequestHandler(processes),
       new FloqixFolderCopiesRequestHandler(),
       new HealthRequestHandler(listener, health),
       new BusEventsRequestHandler(busEvents),

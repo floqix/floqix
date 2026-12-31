@@ -1,8 +1,7 @@
 // The events that an event bus has received, on disk, along with when each was removed from it,
 // for the app to list on its Performance page. The bus tells it of both itself (see EventBus).
-// It's no subscriber, as one that's handed an event that stays until it's consumed consumes it.
-// Each bus has a store of its own, the host server's and the app's (see AppEventBus in the app's
-// src/lib/).
+// It's no subscriber, as one isn't told when an event is removed. Each bus has a store of its
+// own, the host server's and the app's (see AppEventBus in the app's src/lib/).
 //
 // They're in an SQLite database in the data folder of the program whose bus it is, so they outlast
 // the program, and two can write to it at once, as two copies of the app can share a data folder.

@@ -14,7 +14,10 @@
 // background, to free the memory it holds, and it ends when it fails, and when its tab
 // is deleted (see end). The chat's next message then starts another, which goes on in
 // the same session, with the rules and folders you've allowed for it (see
-// SessionPermissions), as that claude knows nothing of what this one was allowed.
+// SessionPermissions), as that claude knows nothing of what this one was allowed. So does the next
+// message once what the session's project gives claude has changed, which claude takes only as it
+// starts, such as when you've turned a skill, an MCP server or a plugin on or off there (see
+// SessionCustomizations).
 //
 // What comes of each run goes to the page as it comes (see ClaudeRun, and ChatPage.tell):
 // - { type: 'step', runId, step } for each step Claude takes, as it takes it, and again
@@ -155,7 +158,9 @@ import type { ClaudeOptions } from '../../interfaces/ClaudeOptions.main.ts';
 import type { HostClaudeRecord } from '../../interfaces/HostClaudeRecord.main.ts';
 import type { HeldAnswer } from '../../interfaces/HeldAnswer.main.ts';
 import type { RunningClaude } from '../../interfaces/RunningClaude.main.ts';
-import type { SentMessage } from '../../interfaces/SentMessage.main.ts';
+import type { SentMessage } from '../../sent-message/sentMessage.main.ts';
+import type { SessionCustomizations } from '../../../../skills-page/lib/floqix-folders/session-customizations/sessionCustomizations.main.ts';
+import { SessionSettings } from '../sessionSettings.main.ts';
 import type { TabClaudeSetup } from '../TabClaudeSetup.main.ts';
 
 // A run waiting its turn (see take), with its message (content), the permission mode it goes
@@ -194,6 +199,8 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   private readonly cwd?: string;
   // The host the session is on, for a chat on a host (see the top of this file).
   private readonly host?: HostClient;
+  // What TabClaudeManager gave it, such as what it has of what you've added to Claude.
+  private readonly setup: TabClaudeSetup;
   // The app's own MCP server, which this claude starts with (see ClaudeStarter).
   private readonly appServer: AppMcpServer;
   // The claude that's installed, the one on the session's host, or the mock (see
@@ -278,6 +285,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     this.tabId = tabId;
     this.cwd = cwd;
     this.host = host;
+    this.setup = setup;
     this.appServer = new AppMcpServer(this.reportArtifact, {
       tabId,
       sessions: setup.sessions,
@@ -288,7 +296,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     this.cli =
       left && host
         ? host.takeUpClaude(left.progress)
-        : ClaudeStarter.start({ ...options, tabId, appServer: this.appServer, skillsFolder: setup.skillsFolder });
+        : ClaudeStarter.start({ ...options, tabId, appServer: this.appServer, skillsFolder: setup.skillsFolder, customizations: setup.customizations });
     this.claude = new ClaudeClient(this.cli, this, { takenUp: left !== undefined });
     const resumes = !left && (sessionId !== undefined || options.forkFrom !== undefined);
     const starting = (model?: string) => ModelSettings.applied(ClaudeStarter.startForModels(cwd, host, model));
@@ -314,9 +322,18 @@ export class TabClaude implements ClaudeListener, RunningClaude {
 
   // Whether it can take the chat's next message, which goes on in the session sessionId, in the
   // folder cwd, on host or on the local machine: it's still there, and works in that session
-  // and folder, there.
-  takes({ sessionId, cwd, host }: ClaudeOptions) {
-    return !this.ending && cwd === this.cwd && host === this.host && sessionId !== undefined && sessionId === this.session;
+  // and folder, there, with what its project gives it now (customizations). While it's at work,
+  // it takes the message all the same, as ending it would stop that.
+  takes({ sessionId, cwd, host }: ClaudeOptions, customizations?: SessionCustomizations) {
+    const isThere = !this.ending && cwd === this.cwd && host === this.host && sessionId !== undefined && sessionId === this.session;
+    return isThere && (this.hasSame(customizations) || this.busy());
+  }
+
+  // Whether it has what its session's project gives it now (customizations), or nothing of a
+  // project, for a session in none.
+  hasSame(customizations?: SessionCustomizations) {
+    const startedWith = this.startedWith();
+    return customizations ? customizations.isSameAs(startedWith) : startedWith === undefined;
   }
 
   // The slash commands it has, once it has said (see commandsChanged).
@@ -396,12 +413,11 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   }
 
   // Has claude, as it runs, load the skills installed in the chat's session again, from
-  // their links, and gives it their folders (folders) to read, in place of those it had
-  // (see SessionSkills in sessionSkills.main.ts). A claude on a host can't read them, as
-  // they're on the local machine.
-  reloadSkills(folders: string[]) {
+  // their links, and gives it the settings that go with them (see SessionSettings). A claude
+  // on a host can't read them, as they're on the local machine.
+  reloadSkills() {
     if (this.ending || this.host) return;
-    void SessionSkills.reload(this.claude, folders);
+    void SessionSkills.reload(this.claude, SessionSettings.whileRunning(this.setup));
   }
 
   // Ends it for good, as deleting its tab does: claude stops its turn and any command
@@ -612,6 +628,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
       hostId: this.host.host.id,
       cwd: this.cwd,
       progress,
+      customizations: this.startedWith(),
       session: this.session,
       mode: this.settings.mode(),
       pick: this.settings.pick(),
@@ -624,6 +641,14 @@ export class TabClaude implements ClaudeListener, RunningClaude {
       times: this.steps.times(),
       rateLimitAt: this.usageLimits.reportedAt(),
     };
+  }
+
+  // What it started with of what its session's project gives it, for one in a project (see hasSame).
+  // The app keeps it with its record, as what the project gives may have changed since for one that
+  // was left running when the app last quit.
+  private startedWith() {
+    const { left, customizations } = this.setup;
+    return left ? left.customizations : customizations?.kept();
   }
 
   // The runs waiting for claude, as its record keeps them, the one it's about to start on

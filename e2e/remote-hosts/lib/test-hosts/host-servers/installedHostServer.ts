@@ -45,6 +45,12 @@ export abstract class InstalledHostServer {
     await this.run(`mkdir -p ~/.claude && cat >~/.claude/settings.json <<'END'\n${JSON.stringify(settings)}\nEND`);
   }
 
+  // Adds an MCP server named name to Claude Code there, for every project of the user that it runs as,
+  // as they do in a terminal. No string in its config may have a single quote in it.
+  async addMcpServer(name: string, config: object) {
+    await this.run(`~/.local/bin/claude mcp add-json --scope user ${name} '${JSON.stringify(config)}'`);
+  }
+
   // Resolves once a claude there has saved text in its session's history, as it does with a
   // reply once all of it has come.
   async untilSaved(text: string) {

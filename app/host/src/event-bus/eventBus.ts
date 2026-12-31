@@ -10,8 +10,9 @@
 //
 // Each event says what removes it from the bus (see BusEvent.retention). Most only pass through:
 // one is gone once the last of its subscribers has handled it, or at once when it has none, and
-// whoever subscribes later doesn't get it. The others stay until a subscriber has consumed them
-// (see UnconsumedEvents). A store keeps a record of both (see BusEventStore).
+// whoever subscribes later doesn't get it. The others stay until they're acknowledged (see
+// UnacknowledgedEvents), so whoever one is for can read it when the time comes (read), and
+// only then have it removed (acknowledge). A store keeps a record of both (see BusEventStore).
 //
 // It's all on the program's own event loop, so a subscriber that has a lot to work out, rather
 // than something to wait for, does that in a process or thread of its own (see "The event bus"
@@ -19,20 +20,17 @@
 import type { BusEvent } from '../bus-events/busEvent.ts';
 import type { BusEventStore } from '../bus-event-store/busEventStore.ts';
 import { SubscriberQueue } from './subscriberQueue.ts';
-import { UnconsumedEvents } from './unconsumedEvents.ts';
+import { UnacknowledgedEvents } from './unacknowledgedEvents.ts';
 
-// A class of events to subscribe to: one kind, one that several kinds extend, or BusEvent, for
-// them all.
+// A class of events to subscribe to or read: one kind, one that several kinds extend, or BusEvent,
+// for them all.
 export type EventClass<E extends BusEvent> = abstract new (...args: never[]) => E;
 
 export class EventBus {
   // For each subscriber, what puts an event in its queue when it's one it subscribed to, and
   // resolves once the subscriber is done with it, or at once with any other.
   private readonly subscriptions = new Set<(event: BusEvent) => Promise<void>>();
-  private readonly unconsumed = new UnconsumedEvents(
-    (event) => void this.offer(event),
-    (event) => this.store?.removed(event),
-  );
+  private readonly unacknowledged = new UnacknowledgedEvents((event) => this.store?.removed(event));
   private readonly log: (message: string) => void;
   private readonly store?: BusEventStore;
 
@@ -45,25 +43,38 @@ export class EventBus {
 
   publish(event: BusEvent) {
     this.store?.received(event);
-    event.retention.keep(event, this.unconsumed);
+    event.retention.keep(event, this.unacknowledged);
     event.retention.removeOnceHandled(this.offer(event), () => this.store?.removed(event));
   }
 
   // Has handle called with each event of the class eventClass, or of one that extends it: first
-  // those that still stay until they're consumed, then those published from now on. They come one
-  // at a time: when handle returns a promise, the next waits for it to settle. Gives the function
-  // that unsubscribes, after which handle isn't called again.
+  // those that stay until they're acknowledged and still are, then those published from now on.
+  // They come one at a time: when handle returns a promise, the next waits for it to settle. Gives
+  // the function that unsubscribes, after which handle isn't called again.
   subscribe<E extends BusEvent>(eventClass: EventClass<E>, handle: (event: E) => void) {
-    const queue = new SubscriberQueue(handle, this.unconsumed, this.log);
+    const queue = new SubscriberQueue(handle, this.unacknowledged, this.log);
     const offer = async (event: BusEvent) => {
       if (event instanceof eventClass) await queue.add(event);
     };
     this.subscriptions.add(offer);
-    for (const event of this.unconsumed.list()) void offer(event);
+    for (const event of this.unacknowledged.list()) void offer(event);
     return () => {
       this.subscriptions.delete(offer);
       queue.end();
     };
+  }
+
+  // The events of the class eventClass, or of one that extends it, that stay on the bus until
+  // they're acknowledged and still are, in the order they were published. Reading them leaves them
+  // there.
+  read<E extends BusEvent>(eventClass: EventClass<E>) {
+    return this.unacknowledged.list().filter((event): event is E => event instanceof eventClass);
+  }
+
+  // Removes event from the bus, when it's one that stays until it's acknowledged: whoever it's for
+  // has read it, or it's for no one any more.
+  acknowledge(event: BusEvent) {
+    this.unacknowledged.acknowledge(event);
   }
 
   // Puts event in the queue of each subscriber to its class, and resolves once each is done with

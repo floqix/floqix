@@ -91,7 +91,7 @@ test('host-server connect joins the app to the server, which answers it', async 
 
   // Then
   const expected = [
-    { id: 1, result: { protocol: Protocol.VERSION, version: '', updatesItself: true } },
+    { id: 1, result: { protocol: Protocol.VERSION, version: '', loadsCopies: true, updatesItself: true } },
     { id: 2, result: { processes: [] } },
   ];
   assert.deepEqual(answers, expected);
@@ -210,7 +210,7 @@ test('host-server stdio answers the app over its own input and output', async (t
   await Wait.until(() => server.output().includes('\n'));
 
   // Then
-  assert.deepEqual(JSON.parse(server.output()), { id: 1, result: { protocol: Protocol.VERSION, version: '' } });
+  assert.deepEqual(JSON.parse(server.output()), { id: 1, result: { protocol: Protocol.VERSION, version: '', loadsCopies: true } });
 });
 
 test('host-server stdio answers what came in before its input ended, as an update that tries it out asks it', async () => {
@@ -222,7 +222,7 @@ test('host-server stdio answers what came in before its input ended, as an updat
   await server.ended();
 
   // Then
-  assert.deepEqual(JSON.parse(server.output()), { id: 1, result: { protocol: Protocol.VERSION, version: '' } });
+  assert.deepEqual(JSON.parse(server.output()), { id: 1, result: { protocol: Protocol.VERSION, version: '', loadsCopies: true } });
 });
 
 // Version 1.7.11 tries a newer one out with the data folder that it's using itself (see "Updating

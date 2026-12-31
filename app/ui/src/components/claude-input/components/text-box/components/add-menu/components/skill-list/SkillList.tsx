@@ -4,11 +4,7 @@ import type { SessionSkill } from '@/lib/bridge';
 import { SkillListEntries } from './lib/skillListEntries';
 import { SkillListHeading } from './lib/skillListHeading';
 import { SkillListSkill } from './lib/skillListSkill';
-
-// n skills, as "1 skill" or "120 skills".
-function skillCount(n: number) {
-  return `${n} skill${n === 1 ? '' : 's'}`;
-}
+import { SkillListWords } from './lib/skillListWords';
 
 // What picking a skill does (on, off), and what one that's picked is (picked).
 const INSTALL_WORDS = { on: 'Install', off: 'Uninstall', picked: 'Installed' };
@@ -16,12 +12,15 @@ const INSTALL_WORDS = { on: 'Install', off: 'Uninstall', picked: 'Installed' };
 // The add menu's list of the skills on the Skills page (library, undefined until it's
 // read, or failed), which installs one in the chat's session with a click: a search
 // field over it, with the focus, and Back to the menu's first rows (onBack); under it,
-// how many skills there are and Manage skills (onManage), which opens the Skills page.
+// how many skills there are and Manage skills (onManage), which opens the project's page
+// on its skills, or for a session in none, the Skills page. With no skills yet, it only
+// says where to add some, with Open Skills, which opens the Skills page (onOpenSkills).
 // Typing narrows the list; Up and Down move along it; Enter or a click installs the skill
 // or uninstalls it (onToggle), and the list stays open, so you can pick several; Escape
 // clears the search, then goes back. A skill installed shows a check (installed, the
-// session's skills by folder). One Claude has anyway, a personal skill or one of the
-// project's own (see SessionSkill), says Always on and can't be picked. recent is the
+// session's skills by folder). One Claude has anyway can't be picked (see SessionSkill):
+// in a project, one that's on there says On, unless it couldn't be copied there, and in
+// none, a personal skill or one in the session's folder says Always on. recent is the
 // skills installed lately in any session, by folder, the latest first.
 //
 // Its look: a 28px search field with the field's fill, and rows of 32px, the name in
@@ -37,9 +36,10 @@ interface SkillListProps {
   onToggle: (skill: SessionSkill) => void;
   onBack: () => void;
   onManage: () => void;
+  onOpenSkills: () => void;
 }
 
-export function SkillList({ library, failed, installed, recent, onToggle, onBack, onManage }: SkillListProps) {
+export function SkillList({ library, failed, installed, recent, onToggle, onBack, onManage, onOpenSkills }: SkillListProps) {
   const [query, setQuery] = useState('');
   const [installedAtOpen] = useState(installed);
   const [recentAtOpen] = useState(recent);
@@ -49,7 +49,7 @@ export function SkillList({ library, failed, installed, recent, onToggle, onBack
   // The rows for what's typed, with the session's and the recent skills as they were
   // when the list opened (see SkillListEntries.of).
   const entries = SkillListEntries.of(library ?? [], query, installedAtOpen, recentAtOpen);
-  const pickable = entries.filter((entry): entry is SkillListSkill => entry instanceof SkillListSkill && entry.isPickable());
+  const pickable = entries.filter((entry): entry is SkillListSkill => entry instanceof SkillListSkill && entry.isPickable(installed));
   const active = pickable.find((entry) => entry.key === activeKey) ?? pickable[0];
   const optionId = (key: string) => `${listId}-${entries.findIndex((entry) => entry.key === key)}`;
 
@@ -101,7 +101,7 @@ export function SkillList({ library, failed, installed, recent, onToggle, onBack
         </p>
         <button
           type="button"
-          onClick={onManage}
+          onClick={onOpenSkills}
           className="h-7 cursor-pointer rounded-md bg-secondary px-2.5 text-small text-secondary-foreground outline-none hover:bg-interactive-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           Open Skills
@@ -132,7 +132,7 @@ export function SkillList({ library, failed, installed, recent, onToggle, onBack
             aria-controls={listId}
             aria-activedescendant={active ? optionId(active.key) : undefined}
             aria-label="Search skills"
-            placeholder={library ? `Search ${skillCount(library.length)}` : 'Search skills'}
+            placeholder={library ? `Search ${SkillListWords.count(library.length)}` : 'Search skills'}
             value={query}
             onChange={(event) => handleQueryChange(event.target.value)}
             onKeyDown={handleKeyDown}
@@ -163,13 +163,12 @@ export function SkillList({ library, failed, installed, recent, onToggle, onBack
                   key={entry.key}
                   id={optionId(entry.key)}
                   skill={entry.skill}
+                  pickable={entry.isPickable(installed)}
                   installed={installed.includes(entry.skill.path)}
                   words={INSTALL_WORDS}
                   active={entry.key === active?.key}
                   onPick={() => handlePick(entry)}
-                  onPoint={() => {
-                    if (!entry.skill.always) setActiveKey(entry.key);
-                  }}
+                  onPoint={() => setActiveKey(entry.key)}
                 />
               )
             ),
@@ -180,7 +179,7 @@ export function SkillList({ library, failed, installed, recent, onToggle, onBack
       )}
       <div className="mt-1 flex items-center gap-2 border-t border-border px-2 pt-1.5 pb-0.5">
         <span className="min-w-0 flex-1 text-small text-pretty text-passive">
-          {library ? `${skillCount(library.length)} on the Skills page · Click to install or uninstall` : ''}
+          {library ? SkillListWords.summary(library) : ''}
         </span>
         <button
           type="button"
@@ -195,12 +194,14 @@ export function SkillList({ library, failed, installed, recent, onToggle, onBack
 }
 
 // A skill in the list: its name, and what it's for after it, truncated to fit. At its
-// right end, a check once it's installed, or Always on, for one Claude has anyway, which can't be picked; on the active row, what
-// Enter or a click does (words), such as Install or Uninstall, in its place. A click (onPick) picks it; pointing at it (onPoint) makes it the active
-// row.
+// right end, a check once it's installed; on the active row, what Enter or a click does
+// (words), such as Install or Uninstall, in its place; and on one that can't be picked, as
+// Claude has it anyway (pickable), On or Always on. A click (onPick) picks it; pointing at
+// it (onPoint) makes it the active row.
 interface SkillOptionProps {
   id: string;
   skill: SessionSkill;
+  pickable: boolean;
   installed: boolean;
   words: typeof INSTALL_WORDS;
   active: boolean;
@@ -208,10 +209,15 @@ interface SkillOptionProps {
   onPoint: () => void;
 }
 
-function SkillOption({ id, skill, installed, words, active, onPick, onPoint }: SkillOptionProps) {
-  const always = Boolean(skill.always);
+function SkillOption({ id, skill, pickable, installed, words, active, onPick, onPoint }: SkillOptionProps) {
   let end: ReactNode;
-  if (always) end = <span className="shrink-0 text-small text-passive">Always on</span>;
+  if (!pickable)
+    end = (
+      <span className="shrink-0 text-small text-passive">
+        {skill.isOnInProject ? 'On' : 'Always on'}
+        {skill.isOnInProject && <span className="sr-only"> in this project</span>}
+      </span>
+    );
   else if (active)
     end = (
       <span className="flex shrink-0 items-center gap-1 text-small text-muted-foreground">
@@ -226,10 +232,10 @@ function SkillOption({ id, skill, installed, words, active, onPick, onPoint }: S
       id={id}
       role="option"
       aria-selected={active}
-      aria-checked={always ? undefined : installed}
-      aria-disabled={always || undefined}
-      onClick={always ? undefined : onPick}
-      onPointerMove={onPoint}
+      aria-checked={pickable ? installed : undefined}
+      aria-disabled={!pickable || undefined}
+      onClick={pickable ? onPick : undefined}
+      onPointerMove={pickable ? onPoint : undefined}
       className={`flex h-8 min-w-0 shrink-0 cursor-default items-center gap-2 rounded-md px-2 text-control select-none ${active ? 'bg-interactive-hover' : ''}`}
     >
       <span className="flex min-w-0 flex-1 items-baseline gap-2">

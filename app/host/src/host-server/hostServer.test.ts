@@ -30,6 +30,9 @@ import { RecordingConnection } from './recordingConnection.ts';
 
 const HAS_GIT = !spawnSync('git', ['--version']).error;
 
+// The ID of the app whose .floqix folders the tests are about.
+const APP = 'this-app';
+
 // A host server for the test t, which runs the mock claude, and the mock of its installer, with
 // what options has. It's stopped, and its processes with it, when the test ends.
 function hostServer(t: TestContext, options: Partial<HostServerOptions> = {}) {
@@ -246,7 +249,7 @@ test('answers an app that expects the container, in the container', async (t) =>
   const response = await app.request('hello', { protocol: Protocol.VERSION, kind: 'container' });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '' } });
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '', loadsCopies: true } });
 });
 
 test('answers hello with the server’s protocol, after rejecting what came before it', async (t) => {
@@ -258,7 +261,7 @@ test('answers hello with the server’s protocol, after rejecting what came befo
   const response = await app.request('hello', { protocol: Protocol.VERSION });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '' } });
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '', loadsCopies: true } });
 });
 
 test('answers hello with the server’s own version', async (t) => {
@@ -269,7 +272,7 @@ test('answers hello with the server’s own version', async (t) => {
   const response = await app.request('hello', { protocol: Protocol.VERSION });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '1.6.7' } });
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '1.6.7', loadsCopies: true } });
 });
 
 test('says in its answer to hello that it can update itself, when it can', async (t) => {
@@ -280,7 +283,7 @@ test('says in its answer to hello that it can update itself, when it can', async
   const response = await app.request('hello', { protocol: Protocol.VERSION });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '1.6.7', updatesItself: true } });
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '1.6.7', loadsCopies: true, updatesItself: true } });
 });
 
 test('answers an app only once it has said hello with the server’s protocol', async (t) => {
@@ -330,6 +333,37 @@ test('starts claude with the plugin the app gives', async (t) => {
   // The mock claude prints how it was started, with its arguments, as its first line.
   const [started] = app.printed() as [{ args: string[] }];
   assert.equal(started.args[0], '--plugin-dir');
+});
+
+test('starts claude with the copies in its project’s .floqix folder that the app names', async (t) => {
+  // Given
+  const app = await greeted(t);
+  const folder = TempFolder.make();
+  const files = [{ path: 'SKILL.md', data: '', executable: false }];
+  // One that whoever runs the tests has no personal skill by the name of (see OwnCustomizations).
+  const skill = 'made-for-a-test-of-floqix';
+  await app.request('copyToFloqixFolder', { folder, app: APP, skills: [{ name: skill, files }], plugins: [], mcpServers: [] });
+
+  // When
+  await app.request('start', { process: 'chat', args: ['-p'], cwd: folder, copies: { folder, app: APP, projectId: 1, skills: [skill], plugins: [], mcpServers: [] } });
+  await app.untilPrinted(1);
+
+  // Then
+  // claude looks for skills in the .claude/skills of a folder that it's given with --add-dir, here first.
+  const [started] = app.printed() as [{ args: string[] }];
+  assert.deepEqual([started.args[0], fs.readdirSync(path.join(started.args[1], '.claude', 'skills'))], ['--add-dir', [skill]]);
+});
+
+test('rejects copies that aren’t named by strings', async (t) => {
+  // Given
+  const app = await greeted(t);
+  const copies = { folder: TempFolder.make(), app: APP, projectId: 1, skills: [7], plugins: [], mcpServers: [] };
+
+  // When
+  const response = await app.raw(JSON.stringify({ id: 14, method: 'start', params: { process: 'x', args: [], copies } }), 14);
+
+  // Then
+  assert.ok(rejected(response, /skills has to be an array of strings/), JSON.stringify(response));
 });
 
 test('rejects a plugin with a file outside its folder', async (t) => {
@@ -794,7 +828,7 @@ test('makes a project’s .floqix folder, and lists what it has copies of', asyn
   const folder = TempFolder.make();
 
   // When
-  const response = await app.request('floqixFolder', { folder });
+  const response = await app.request('floqixFolder', { folder, app: APP });
 
   // Then
   const expected = { response: { id: response.id, result: { skills: [], plugins: [], mcpServers: [] } }, made: ['.gitignore', 'CLAUDE.md'] };
@@ -809,11 +843,26 @@ test('writes copies of a skill, a plugin and an MCP server in a project’s .flo
   const copies = { skills: [{ name: 'deploy', files }], plugins: [{ name: 'review@acme', files }], mcpServers: [{ name: 'notes', config: { command: 'notes', args: ['--stdio'] } }] };
 
   // When
-  await app.request('copyToFloqixFolder', { folder, ...copies });
+  await app.request('copyToFloqixFolder', { folder, app: APP, ...copies });
 
   // Then
   const written = ['skills/deploy/SKILL.md', 'plugins/review@acme/SKILL.md', '.mcp.json'].map((file) => fs.readFileSync(path.join(folder, '.floqix', file), 'utf8'));
   assert.deepEqual(written, ['# Deploy', '# Deploy', `${JSON.stringify({ mcpServers: { notes: { command: 'notes', args: ['--stdio'] } } }, null, 2)}\n`]);
+});
+
+test('deletes copies from a project’s .floqix folder, but for a plugin that claude runs with there', async (t) => {
+  // Given
+  const app = await greeted(t);
+  const folder = TempFolder.make();
+  const files = [{ path: 'SKILL.md', data: '', executable: false }];
+  await app.request('copyToFloqixFolder', { folder, app: APP, skills: [{ name: 'deploy', files }], plugins: [{ name: 'lint@acme', files }], mcpServers: [] });
+  await app.request('start', { process: 'chat', args: [], cwd: folder, copies: { folder, app: APP, projectId: 1, skills: [], plugins: ['lint@acme'], mcpServers: [] } });
+
+  // When
+  await app.request('removeFromFloqixFolder', { folder, app: APP, ids: ['skills/deploy', 'plugins/lint@acme'] });
+
+  // Then
+  assert.deepEqual(await new FloqixFolder(folder, APP).prepare(), { skills: [], plugins: ['lint@acme'], mcpServers: [] });
 });
 
 test('says how each copy in a project’s .floqix folder is now', async (t) => {
@@ -821,15 +870,30 @@ test('says how each copy in a project’s .floqix folder is now', async (t) => {
   const app = await greeted(t);
   const folder = TempFolder.make();
   const config = { command: 'notes' };
-  await app.request('copyToFloqixFolder', { folder, skills: [], plugins: [], mcpServers: [{ name: 'notes', config }] });
+  await app.request('copyToFloqixFolder', { folder, app: APP, skills: [], plugins: [], mcpServers: [{ name: 'notes', config }] });
   fs.writeFileSync(path.join(folder, '.floqix', '.mcp.json'), JSON.stringify({ mcpServers: { notes: { command: 'mine' } } }));
 
   // When
-  const response = await app.request('floqixFolderCopies', { folder, ids: ['mcpServers/notes'] });
+  const response = await app.request('floqixFolderCopies', { folder, app: APP, ids: ['mcpServers/notes'] });
 
   // Then
-  const found = await new FloqixFolder(folder).copies(['mcpServers/notes']);
+  const found = await new FloqixFolder(folder, APP).copies(['mcpServers/notes']);
   assert.deepEqual({ response, edited: found.copies?.map((copy) => copy.edited) }, { response: { id: response.id, result: found }, edited: [true] });
+});
+
+test('keeps the copies of an app that gives no ID, as version 1.11.0 does not', async (t) => {
+  // Given
+  const app = await greeted(t);
+  const folder = TempFolder.make();
+  await app.request('copyToFloqixFolder', { folder, skills: [], plugins: [], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
+
+  // When
+  const [contents, found] = [await app.request('floqixFolder', { folder }), await app.request('floqixFolderCopies', { folder, ids: ['mcpServers/notes'] })];
+
+  // Then
+  const { copies } = await new FloqixFolder(folder).copies(['mcpServers/notes']);
+  const expected = [{ id: contents.id, result: { skills: [], plugins: [], mcpServers: ['notes'] } }, { id: found.id, result: { copies } }];
+  assert.deepEqual([contents, found], expected);
 });
 
 test('says why it couldn’t make a project’s .floqix folder', async (t) => {
@@ -837,7 +901,7 @@ test('says why it couldn’t make a project’s .floqix folder', async (t) => {
   const app = await greeted(t);
 
   // When
-  const response = await app.request('floqixFolder', { folder: path.join(TempFolder.make(), 'gone') });
+  const response = await app.request('floqixFolder', { folder: path.join(TempFolder.make(), 'gone'), app: APP });
 
   // Then
   assert.ok(rejected(response, /There's no folder at/), JSON.stringify(response));

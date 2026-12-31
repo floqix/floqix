@@ -96,6 +96,9 @@
       "github-markdown-css": "GitHub's Markdown styles, for Markdown file previews.",
       "katex": "Typesets math formulas.",
       "mermaid": "Draws diagrams from Mermaid code blocks."
+    },
+    "held back (overrides)": {
+      "@radix-ui/react-presence": "The part of Radix that keeps a menu, dialog or tooltip on the page while it fades out. From 1.1.16 on, one that was fading out as the app hid the page it was on, in React's <Activity>, comes back with that page, and a menu then takes the focus. So it's held at the version before, whatever version of radix-ui is installed. Take this out once a later version passes \"the + menu is gone once you come back to the chat from the page it opened\", in e2e/skills.test.ts."
     }
   },
   "devDependencies": {
@@ -132,7 +135,7 @@
     "lucide-react": "^1.96.0",
     "mermaid": "^13.0.0",
     "motion": "^15.0.3",
-    "radix-ui": "^1.9.1",
+    "radix-ui": "^1.10.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
@@ -151,5 +154,8 @@
   "dependencies": {
     "electron-updater": "^6.8.11",
     "onnxruntime-web": "^1.31.1"
+  },
+  "overrides": {
+    "@radix-ui/react-presence": "1.1.15"
   }
 }

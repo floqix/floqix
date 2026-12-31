@@ -61,7 +61,7 @@ export class MockHosts {
 
   // The mock hosts that have something wrong with them, or an older host server, by the name
   // that each has in its hostname: one from before the health checks, from before it said what
-  // each of them found, or from before it could keep a project's .floqix folder. Where claude
+  // each of them found, or from before claude there loaded a project's copies. Where claude
   // crashes, Claude Code is installed already.
   private static readonly VARIANTS = new Map<string, Partial<MockHost>>([
     ['full-disk', { problem: 'low-space' }],
@@ -102,7 +102,7 @@ export class MockHosts {
 
   // The host line says how to reach has been updated, by recreating its container or by its
   // host server itself, so it runs the latest version from now on, which says all that its
-  // health checks found and keeps the projects' .floqix folders, and its connections end, as
+  // health checks found and has claude load a project's copies, and its connections end, as
   // either ends them, for the app to connect again.
   static updated(line: string) {
     const host = MockHosts.hosts.get(line.trim());

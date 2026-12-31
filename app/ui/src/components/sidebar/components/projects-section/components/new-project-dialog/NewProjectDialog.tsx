@@ -40,36 +40,35 @@ const STEP_FADING_IN = 'flex min-h-0 flex-col animate-in fade-in-0 duration-150 
 // Hosts page opens it, it starts on which kind of host to add, or on the local machine's
 // project (toAddHost, onLocalMachine), with no step before it to go back to.
 //
-// The folder is its Folder field (ProjectFolderField), as Project settings has it: on the
+// The folder is its Folder field (ProjectFolderField), as the project's page has it: on the
 // local machine, typed in or picked with Browse…, which, while the name is empty, names the
 // project after the folder; on a container or SSH host, its absolute path there, typed in.
 // On a container or a host, the dialog is titled New project on it. In a container, the
 // folder starts as the home folder of claude's user there, as the user asked (see
-// ProjectFolders.initialFor). Under them, as Project settings has it, comes
-// Advanced, collapsed, with the limit on the project's concurrent sessions
-// (ProjectAdvancedSection), so a project can be made with all its settings can change. A
-// host Add a container or Add a host reaches goes to onAddHost at once, as the step says,
-// and is picked.
+// ProjectFolders.initialFor). Under them, as the project's page has it, comes Advanced,
+// collapsed, with the limit on the project's concurrent sessions (ProjectAdvancedSection),
+// so a project can be made with all its settings can change. A host Add a container or Add
+// a host reaches goes to onAddHost at once, as the step says, and is picked.
 //
-// Create project, or Enter in a field, checks there's a name, that the folder is there, as claude can't start in one that isn't, and that
-// the limit can be saved, and then hands the project to onCreate({ name, path, hostId,
-// maxConcurrentSessions }), path being the folder's absolute path, hostId the host's ID,
-// or none for the local machine, and maxConcurrentSessions the limit, or none; otherwise it
-// says under the field what's wrong, until that field changes, with Advanced expanded for
-// the limit and the cursor in the first field that's wrong. A step after where it runs has a back arrow
-// before its title, as a dialog over another has (see Dialog), which goes back to the step
-// you came from, as you left it, as Escape and a click outside do, and Back in Add a
-// container or Add a host. Opened on the name from a host's row, it goes back to where
-// the project runs. Once Add a container or Add a host has added one, that step has nothing
-// to go back to, so its arrow goes, and Escape closes the dialog; the project's step after
-// it still goes back to it. Cancel, the ✕, and Escape or a click outside on the first step
-// close it through onOpenChange(false), and setting up what hasn't been added stops with it.
-// Closing it, or going back a step, while it checks the folder creates nothing. The keyboard
-// goes to the first row or field of each step as it shows. Once it has handed over a
-// project, which starts with a session of its own (see Sessions), focus goes to that
-// session's text box as it closes, as the user asked, rather than back to the + that opened
-// it; when it closes without one after it has added a host, focus goes to focusOnHostAdded,
-// that host's row in the sidebar.
+// Create project, or Enter in a field, checks there's a name, that the folder is there, as
+// claude can't start in one that isn't, and that the limit can be saved, and then hands
+// the project to onCreate({ name, path, hostId, maxConcurrentSessions }), path being the
+// folder's absolute path, hostId the host's ID, or none for the local machine, and
+// maxConcurrentSessions the limit, or none; otherwise it says under the field what's
+// wrong, until that field changes, with Advanced expanded for the limit and the cursor in
+// the first field that's wrong. A step after where it runs has a back arrow before its
+// title, as a dialog over another has (see Dialog), which goes back to the step you came
+// from, as you left it, as Escape and a click outside do, and Back in Add a container or
+// Add a host. Opened on the name from a host's row, it goes back to where the project
+// runs. Once Add a container or Add a host has added one, that step has nothing to go back
+// to, so its arrow goes, and Escape closes the dialog; the project's step after it still
+// goes back to it. Cancel, the ✕, and Escape or a click outside on the first step close it
+// through onOpenChange(false), and setting up what hasn't been added stops with it.
+// Closing it, or going back a step, while it checks the folder creates nothing. The
+// keyboard goes to the first row or field of each step as it shows. Once it has handed
+// over a project, the project's page opens (see Sessions) and takes the focus as the
+// dialog closes, rather than the + that opened it; when it closes without one after it has
+// added a host, focus goes to focusOnHostAdded, that host's row in the sidebar.
 //
 // It is the app's dialog (Dialog), 560px wide, titled New project, or for the steps that
 // add a host, Add a container or host, then Add a container or Add a host. The fields are
@@ -105,9 +104,6 @@ export function NewProjectDialog({ open, hosts, initialHostId, toAddHost = false
   // Whether Create project found a limit it can't save, until it changes.
   const [limitWrong, setLimitWrong] = useState(false);
   const [checking, setChecking] = useState(false);
-  // Whether it has handed over a project, which sends focus to the project's first
-  // session as it closes (see above).
-  const [created, setCreated] = useState(false);
   // The host Add a container or Add a host added while it was open, if any, which focus
   // goes to should it close without a project.
   const [addedHostId, setAddedHostId] = useState<number>();
@@ -137,7 +133,6 @@ export function NewProjectDialog({ open, hosts, initialHostId, toAddHost = false
     setAdvancedOpen(false);
     setLimitWrong(false);
     setChecking(false);
-    setCreated(false);
     setAddedHostId(undefined);
   }, [open]);
 
@@ -269,7 +264,6 @@ export function NewProjectDialog({ open, hosts, initialHostId, toAddHost = false
     const wrong = !limit.canSave();
     if (!next.name && !next.folder && !wrong) {
       setProblems(next);
-      setCreated(true);
       const maxConcurrentSessions = limit.limit();
       onCreate({ name: trimmed, path, ...(host && { hostId: host.id }), ...(maxConcurrentSessions !== undefined && { maxConcurrentSessions }) });
       return;
@@ -301,8 +295,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, toAddHost = false
       back={goesBack}
       onCloseBoth={close}
       focusOnOpen={firstOfStep()}
-      focusPromptOnClose={created}
-      focusOnClose={addedHostId !== undefined && !created ? focusOnHostAdded : undefined}
+      focusOnClose={addedHostId === undefined ? undefined : focusOnHostAdded}
     >
       {(step === NewProjectSteps.MACHINE || step === NewProjectSteps.KIND) && (
         <div key={step.key} className={stepLook}>

@@ -24,7 +24,7 @@ import { SelectedRowInView } from './lib/selectedRowInView';
 // it's unread, an answer having come that you haven't opened (unseen). A session shows
 // its error whether it's read or not, until Claude works in it again (see
 // StatusIndicator). positionInLineOf(tab) says where a session that waits its turn to run
-// is in its project's line (see ConcurrencyLimit), and its row then says how long the
+// is in its project's line (see ProjectLine), and its row then says how long the
 // message it waits with has. One that works on a task has when Claude last started on it
 // (taskStartedAt), for which its row lights up. The tab of a fork with a worktree has the
 // folder it works in there, and deleting it removes the worktree, as its row says before it

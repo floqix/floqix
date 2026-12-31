@@ -6,6 +6,7 @@ export interface ClaudeMessage {
   message?: { content?: unknown };
   // What it says its session's state is, in session_state_changed.
   state?: string;
-  // Its answer to a request, such as initialize, with the slash commands it has.
-  response?: { response?: { commands?: { name?: string }[] } };
+  // Its answer to a request: to initialize, with the slash commands it has, and to mcp_status,
+  // with its MCP servers.
+  response?: { response?: { commands?: { name?: string }[]; mcpServers?: { name?: string }[] } };
 }

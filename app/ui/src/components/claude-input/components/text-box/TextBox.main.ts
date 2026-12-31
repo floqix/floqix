@@ -50,7 +50,7 @@ Bridge.handle('speech:transcribe', async (_event, samples) => speechRecognizer.t
 Bridge.handle('claude:slash-commands', async (_event, tabId, folder, hostId) => {
   const host = hostId === undefined ? undefined : HostClients.of(hostId);
   if (hostId !== undefined && !host) return {};
-  return TabClaudeManager.commandsOf(tabId, folder, host);
+  return TabClaudeManager.commandsOf(tabId, { cwd: folder, host });
 });
 
 // The model and effort level Claude Code's settings give, and the models claude offers, where

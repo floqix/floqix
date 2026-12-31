@@ -3,6 +3,7 @@ import { HostsPanelPage } from './hostsPanelPage.ts';
 import { NewTaskPanelPage } from './newTaskPanelPage.ts';
 import type { PanelPage } from './panelPage.ts';
 import { PerformancePanelPage } from './performancePanelPage.ts';
+import { ProjectPanelPage } from './projectPanelPage.ts';
 import { ProjectsPanelPage } from './projectsPanelPage.ts';
 import { SettingsPanelPage } from './settingsPanelPage.ts';
 import { SkillsPanelPage } from './skillsPanelPage.ts';
@@ -21,7 +22,10 @@ export class PanelPages {
   static readonly TASK: PanelPage = new TaskPanelPage();
   static readonly NEW_TASK: PanelPage = new NewTaskPanelPage();
   static readonly HOSTS: PanelPage = new HostsPanelPage();
+  static readonly PROJECT: PanelPage = new ProjectPanelPage();
 
+  // Those that sessionStorage keeps by their name. The projects' pages open are kept apart (see
+  // KeptPage), as each is over one of these.
   private static readonly ALL = [
     PanelPages.CHAT,
     PanelPages.SKILLS,

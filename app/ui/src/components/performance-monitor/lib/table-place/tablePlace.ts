@@ -4,7 +4,8 @@ import { RowPlace } from './rowPlace';
 // Keeps the rows of the Events tab's table that you read where they are as others come in over them
 // or change height, as when the panel beside the table narrows it: the event you have open, as long
 // as it's in sight, or else the first row in sight, once you've scrolled past the table's first.
-// Until then, new ones push the others down. A row you open or close stays where it is too.
+// Until then, new ones push all the others down, the open one too, so the table's heading stays in
+// sight, with the Refresh that brought them in. A row you open or close stays where it is too.
 export class TablePlace {
   // The table's rows, each an event's (see EventRow), and the one that's open, whose button says so.
   private static readonly ROWS = '[data-event]';
@@ -19,7 +20,8 @@ export class TablePlace {
   // open.
   static useTablePlace(events: readonly unknown[], openId?: string) {
     const [place] = useState(() => new TablePlace());
-    useLayoutEffect(() => place.keep(), [place, events, openId]);
+    useLayoutEffect(() => place.eventsChanged(), [place, events]);
+    useLayoutEffect(() => place.keep(), [place, openId]);
     return place;
   }
 
@@ -44,6 +46,14 @@ export class TablePlace {
   // until now still does.
   hold(row = this.openRow()) {
     if (this.scroller && row && RowPlace.isInSight(row, this.scroller)) this.held = new RowPlace(this.scroller, row);
+  }
+
+  // The table lists other events: puts the row that stays back where it was, unless you haven't
+  // scrolled past the table's first row, where new ones come in.
+  private eventsChanged() {
+    const first = this.scroller?.querySelector(TablePlace.ROWS);
+    if (this.scroller && first && RowPlace.topOf(first, this.scroller) >= 0) this.held = undefined;
+    this.keep();
   }
 
   // The table has changed: puts the row that stays back where it was.

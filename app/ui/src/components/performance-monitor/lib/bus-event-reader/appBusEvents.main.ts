@@ -17,7 +17,7 @@ export class AppBusEvents extends BusEvents {
   }
 
   problems() {
-    return this.failure === undefined ? [] : [`Couldn't read the events on the app's event bus: ${this.failure}`];
+    return this.failure === undefined ? [] : [BusEvents.couldntRead("the app's event bus", this.failure)];
   }
 
   async refresh(limit: number) {

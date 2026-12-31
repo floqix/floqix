@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import type { SessionSkill } from '../../../../../../../../../lib/bridge.ts';
 import { SkillListEntries } from './skillListEntries.ts';
 import type { SkillListEntry } from './skillListEntry.ts';
+import { SkillListSkill } from './skillListSkill.ts';
 
 function skill(name: string, description = ''): SessionSkill {
   return { path: `/skills/${name}`, name, description };
@@ -112,6 +113,66 @@ test("lists the session's skills, then the recent ones, then all A to Z, then th
     'heading:Always on',
     'Always on:/skills/house-style',
   ]);
+});
+
+test('in a project, lists the skills that are off there to install, then those that are on', () => {
+  // Given
+  const library: SessionSkill[] = SKILLS.map((each) => ({ ...each, isOnInProject: each.name !== 'review' && each.name !== 'code-review' }));
+
+  // When
+  const entries = SkillListEntries.of(library, '', [], ['/skills/review', '/skills/pdf-forms']);
+
+  // Then
+  assert.deepEqual(keys(entries), [
+    'heading:Recently used',
+    'Recently used:/skills/review',
+    'heading:Off in this project',
+    'Off in this project:/skills/code-review',
+    'Off in this project:/skills/review',
+    'heading:On in this project',
+    'On in this project:/skills/pdf-extract',
+    'On in this project:/skills/pdf-forms',
+    'On in this project:/skills/preview-pdf',
+    'On in this project:/skills/xlsx-sheets',
+  ]);
+});
+
+test("in a project, lists the skills that are on there but couldn't be copied to install too, between the two", () => {
+  // Given
+  const library: SessionSkill[] = [
+    { ...skill('review'), isOnInProject: false },
+    { ...skill('pdf-forms'), isOnInProject: true },
+    { ...skill('preview-pdf'), isOnInProject: true, isCopyMissing: true },
+  ];
+
+  // When
+  const entries = SkillListEntries.of(library, '', [], ['/skills/preview-pdf', '/skills/pdf-forms']);
+
+  // Then
+  assert.deepEqual(keys(entries), [
+    'heading:Recently used',
+    'Recently used:/skills/preview-pdf',
+    'heading:Off in this project',
+    'Off in this project:/skills/review',
+    'heading:Not copied to this project',
+    'Not copied to this project:/skills/preview-pdf',
+    'heading:On in this project',
+    'On in this project:/skills/pdf-forms',
+  ]);
+});
+
+test("a skill that Claude has anyway can be picked only among the session's, to uninstall it", () => {
+  // Given
+  const library: SessionSkill[] = [
+    { ...skill('pdf-forms'), isOnInProject: true },
+    { ...skill('review'), isOnInProject: true },
+  ];
+
+  // When
+  const pickable = SkillListEntries.of(library, 'e', ['/skills/review'], []).filter((entry) => entry instanceof SkillListSkill && entry.isPickable(['/skills/review']));
+
+  // Then
+  assert.deepEqual(keys(pickable), ['found:/skills/review']);
 });
 
 test("leaves the session's skills out of the recent ones", () => {

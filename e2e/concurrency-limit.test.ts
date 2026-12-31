@@ -5,6 +5,7 @@
 // and your answer to what Claude asks waits its turn too (see "While a session waits its
 // turn" in app/ui/src/components/claude-input/CLAUDE.md). Setting the limit, in the project's
 // settings, is in projects.test.ts.
+import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -23,7 +24,7 @@ const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
 // The project's Folder field in its settings, found by its example, as it holds an absolute
 // path, which differs from one run to the next.
-const FOLDER = { selector: '[role="dialog"] input', pattern: /my-project$/ };
+const FOLDER = { selector: 'main input', pattern: /my-project$/ };
 
 // A turn in which Claude runs the tests, which take a minute, and one that's over in twelve
 // seconds, so that another session is in line by then even where the app is slow, as on
@@ -105,6 +106,21 @@ test("pointing at a waiting session's hourglass says where it is in line, and wh
   Screenshots.check({ 'limit-tooltip': await app.screenshot({ pointing: true, crops: [{ component: 'status-indicator', name: 'working-and-waiting-pointed-at', of: [sessionRow('Watering rota'), sessionRow('Herb bed'), { selector: '[data-side]', pattern: /^2nd in line/ }] }, { component: 'sidebar/components/session-list/components/sidebar-tab', name: 'waiting-its-turn-tooltip', of: [sessionRow('Herb bed'), { selector: '[data-radix-popper-content-wrapper]' }] }, { component: 'sidebar/components/session-list/components/sidebar-tab', name: 'delete-button', of: [{ name: 'Delete session', within: sessionRow('Herb bed') }] }] }) });
 });
 
+test('a message stays on the event bus while its session waits its turn', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await waiting(t);
+
+  // When
+  await app.click({ selector: 'button', name: 'Performance' });
+  await app.click({ selector: '[role="tab"]', pattern: /^Events/ });
+  await app.find({ selector: 'tr', pattern: /^MessageSentEvent/ });
+  const messages = await app.texts({ selector: 'tr', pattern: /^MessageSentEvent/ });
+
+  // Then
+  // Harvest supper's, which waits its turn, over Watering rota's, which Claude works on.
+  assert.deepEqual(messages.map((row) => row.includes('On the bus')), [true, false]);
+});
+
 test('a waiting session goes by itself once the one that runs is done', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await waiting(t, ANSWERING);
@@ -128,9 +144,12 @@ test('Start now runs a waiting session at once, past the limit', { timeout: TIME
   Screenshots.check({ 'limit-started': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
 
-test("Change limit, where a session waits, opens the project's settings on the limit", { timeout: TIMEOUT }, async (t) => {
+test("Change limit, where a session waits, opens the project's settings on the limit, with Save in view", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await waiting(t);
+  // So low that the page has to scroll to Save, past the folder's path under the project's name, which
+  // a mask would have to cover.
+  await app.resize(800, 556);
 
   // When
   await app.click({ name: 'Change limit' });
@@ -149,6 +168,9 @@ test('raising the limit starts the session that waits', { timeout: TIMEOUT }, as
 
   // When
   await app.press('Enter');
+  await app.find({ name: 'Saved' });
+  // Back to the session's chat.
+  await app.press('Escape');
   await app.find({ pattern: /^Run the tests/ });
 
   // Then

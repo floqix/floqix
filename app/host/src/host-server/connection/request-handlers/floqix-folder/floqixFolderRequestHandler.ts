@@ -11,7 +11,7 @@ export class FloqixFolderRequestHandler extends RequestHandler {
   }
 
   handle(given: RequestInput) {
-    const input = new FloqixFolderRequestInput(given);
-    return new FloqixFolderRequestOutput(new FloqixFolder(input.folder).prepare());
+    const { folder, app } = new FloqixFolderRequestInput(given);
+    return new FloqixFolderRequestOutput(new FloqixFolder(folder, app).prepare());
   }
 }

@@ -7,8 +7,8 @@
 // in Claude Code, as the mock claude has them, with those built into Claude Code folded
 // away, a plugin's page, one that failed to load, disabling one, and uninstalling one; that
 // none of the tabs lists what a project has of its own; the page in the narrowest window;
-// and the + menu under a chat's text box, which installs a skill from the page in the chat's
-// session (see app/ui/src/components/skills-page/ and
+// and the + menu under a chat's text box, which opens the page, and installs a skill from it
+// in the chat's session (see app/ui/src/components/skills-page/ and
 // app/ui/src/components/claude-input/components/text-box/components/add-menu/). resync.test.ts
 // has the copies of each in your projects, which the same page shows.
 import assert from 'node:assert/strict';
@@ -679,6 +679,26 @@ test("the + menu's Skills says to add some while the Skills page has none", { ti
 
   // Then
   Screenshots.check({ 'skills-menu-empty': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/add-menu/components/skill-list', name: 'empty', of: [MENU] }] }) });
+});
+
+test('the + menu is gone once you come back to the chat from the page it opened', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp();
+  await app.waitForFocus({ name: 'Prompt' });
+  await app.click({ name: 'Add files or skills' });
+  await app.click({ selector: '[role="menuitem"]', pattern: /^Skills/ });
+  await app.find({ selector: 'button', name: 'Open Skills' });
+  // The page then opens while the menu is still fading out.
+  await app.slowAnimations();
+  await app.click({ selector: 'button', name: 'Open Skills' });
+  await app.find({ selector: 'h1', name: 'Skills' });
+
+  // When
+  await app.click({ selector: 'nav button', pattern: /^Session 1/ });
+  await app.find({ name: 'Prompt' });
+
+  // Then
+  assert.deepEqual(await app.texts(MENU), []);
 });
 
 test("the + menu's Skills lists the Skills page's skills, to install in the chat's session", { timeout: TIMEOUT }, async (t) => {

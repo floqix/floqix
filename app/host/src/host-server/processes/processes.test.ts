@@ -9,6 +9,7 @@ import { SessionStateChangedEvent } from '../../bus-events/sessionStateChangedEv
 import { MockClaudeCli } from '../../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { RealClaudeCli } from '../../claude-cli/realClaudeCli.ts';
 import { MockClaudeInstaller } from '../../claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
+import { FloqixFolder } from '../../floqix-folder/floqixFolder.ts';
 import { EventLog } from './event-log/eventLog.ts';
 import { RecordingEventBus } from './recordingEventBus.ts';
 import { RecordingListener } from '../../test-helpers/recordingListener.ts';
@@ -166,13 +167,21 @@ function filesIn(folder: string) {
   );
 }
 
-// The process 'done', which has a plugin, followed by listener, which the app has tried to
-// forget while it runs, which is rejected (see "won’t forget a process that runs"), and then
-// has ended the input of.
-function toForget(t: TestContext) {
+// The copies of a plugin and an MCP server in the .floqix folder of a project, for claude to load.
+async function copiesInProject() {
+  const [folder, app] = [TempFolder.make(), 'this-app'];
+  const files = [{ path: 'README.md', data: '', executable: false }];
+  await new FloqixFolder(folder, app).write({ skills: [], plugins: [{ name: 'lint@acme', files }], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
+  return { folder, app, projectId: 1, skills: [], plugins: ['lint@acme'], mcpServers: ['notes'] };
+}
+
+// The process 'done', which has a plugin and an MCP server of its project's, followed by
+// listener, which the app has tried to forget while it runs, which is rejected (see "won’t forget
+// a process that runs"), and then has ended the input of.
+async function toForget(t: TestContext) {
   const { dataDir, processes } = mockClaudeProcesses(t);
   const listener = new RecordingListener();
-  processes.start('done', [], TempFolder.make(), listener, { plugin: PLUGIN });
+  processes.start('done', [], TempFolder.make(), listener, { plugin: PLUGIN, copies: await copiesInProject() });
   ignoringRejection(() => processes.forget('done'));
   processes.end('done', 1);
   return { dataDir, processes, listener };
@@ -382,6 +391,56 @@ test('keeps each file of the plugin where the app says it is', (t) => {
 
   // Then
   assert.deepEqual(filesIn(path.join(dataDir, 'chat.plugin')), PLUGIN);
+});
+
+test('starts claude with the copies the app names, before the app’s own arguments', async (t) => {
+  // Given
+  const { dataDir, processes } = mockClaudeProcesses(t);
+  const copies = await copiesInProject();
+  const listener = new RecordingListener();
+
+  // When
+  processes.start('chat', ['--mcp-config', 'the app’s'], copies.folder, listener, { copies });
+  await listener.untilPrinted(1);
+
+  // Then
+  const [started] = listener.printed() as [{ args: string[] }];
+  const plugin = path.join(copies.folder, '.floqix', 'plugins', 'lint@acme');
+  assert.deepEqual(started.args, ['--plugin-dir', plugin, '--mcp-config', path.join(dataDir, 'chat.mcp'), '--mcp-config', 'the app’s']);
+});
+
+test('starts claude without the copies when it can’t load them', async (t) => {
+  // Given
+  const { processes } = mockClaudeProcesses(t);
+  const folder = TempFolder.make();
+  fs.symlinkSync(TempFolder.make(), path.join(folder, '.floqix'), 'junction');
+  const listener = new RecordingListener();
+
+  // When
+  processes.start('chat', ['-p'], folder, listener, { copies: { folder, app: 'this-app', projectId: 1, skills: ['deploy'], plugins: [], mcpServers: [] } });
+  await listener.untilPrinted(1);
+
+  // Then
+  const [started] = listener.printed() as [{ args: string[] }];
+  assert.deepEqual(started.args, ['-p']);
+});
+
+test('knows which plugins of a project a claude that runs was started with', async (t) => {
+  // Given
+  const { processes } = mockClaudeProcesses(t);
+  const copies = await copiesInProject();
+  const [ending, elsewhere] = [new RecordingListener(), await copiesInProject()];
+  processes.start('ended', [], copies.folder, ending, { copies: { ...copies, plugins: ['critic@acme'] } });
+  processes.start('running', [], copies.folder, new RecordingListener(), { copies });
+  processes.start('elsewhere', [], elsewhere.folder, new RecordingListener(), { copies: { ...elsewhere, plugins: ['other@acme'] } });
+  processes.end('ended', 1);
+  await ending.untilEnded();
+
+  // When
+  const inUse = processes.pluginsInUse(`${copies.folder}${path.sep}`);
+
+  // Then
+  assert.deepEqual(inUse, ['lint@acme']);
 });
 
 test('says as it starts a process that the app opens its links', (t) => {
@@ -829,7 +888,7 @@ test('won’t forget a process that runs', (t) => {
 
 test('forgets a process that has ended', async (t) => {
   // Given
-  const { processes, listener } = toForget(t);
+  const { processes, listener } = await toForget(t);
 
   // When
   await listener.untilEnded();
@@ -841,7 +900,7 @@ test('forgets a process that has ended', async (t) => {
 
 test('deletes the files of a process it forgets', async (t) => {
   // Given
-  const { dataDir, processes, listener } = toForget(t);
+  const { dataDir, processes, listener } = await toForget(t);
 
   // When
   await listener.untilEnded();
@@ -853,7 +912,7 @@ test('deletes the files of a process it forgets', async (t) => {
 
 test('knows no process it has forgotten', async (t) => {
   // Given
-  const { processes, listener } = toForget(t);
+  const { processes, listener } = await toForget(t);
 
   // When
   await listener.untilEnded();
@@ -866,7 +925,7 @@ test('knows no process it has forgotten', async (t) => {
 
 test('numbers the events of a process from 1 when its name is used again', async (t) => {
   // Given
-  const { processes, listener } = toForget(t);
+  const { processes, listener } = await toForget(t);
 
   // When
   await listener.untilEnded();

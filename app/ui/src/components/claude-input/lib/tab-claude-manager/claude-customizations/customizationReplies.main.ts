@@ -2,7 +2,8 @@
 // Electron: what Claude would have in a session on a task (see TaskCustomizations), read
 // from what a claude started in the task's project's folder says (see ClaudeCustomizations).
 // Nothing promises the shape of what it says, so each field is checked before use.
-import type { ProjectMcpServer, ProjectPlugin, SlashCommand, TaskCustomizations } from '../../../../../lib/bridge.ts';
+import type { ProjectMcpServer, ProjectPlugin, TaskCustomizations } from '../../../../../lib/bridge.ts';
+import { FloqixFolder } from '../../../../../../../host/src/floqix-folder/floqixFolder.ts';
 import type { ClaudeMcpServer } from '../../../../../lib/claude-client/interfaces/ClaudeMcpServer.main.ts';
 import { McpServerConfig } from '../../../../../lib/mcpServerConfig.main.ts';
 import type { InitializeReply } from '../../../../../lib/claude-client/interfaces/InitializeReply.main.ts';
@@ -10,10 +11,15 @@ import type { PluginsReply } from '../../../../../lib/claude-client/interfaces/P
 import type { SettingsReply } from '../../../../../lib/claude-client/interfaces/SettingsReply.main.ts';
 import { SlashCommandReplies } from '../slashCommandReplies.main.ts';
 import type { JsonObject } from '../../../../../lib/interfaces/JsonObject.ts';
+import type { LookupReplies } from './LookupReplies.main.ts';
 
 export class CustomizationReplies {
-  // Where claude says a skill in the project's own .claude/skills comes from.
+  // Where claude says a skill in the project's own .claude/skills comes from, and so does a copy of
+  // yours in the project's .floqix folder.
   private static readonly PROJECT_SKILL = 'project';
+
+  // What the name of such a copy starts with where claude has another skill of its name.
+  private static readonly COPY = `${FloqixFolder.NAME}:`;
 
   // The settings that hold for the project, as claude names them: its own, in
   // .claude/settings.json, and yours for it alone, in .claude/settings.local.json.
@@ -37,13 +43,16 @@ export class CustomizationReplies {
       .map(([id]) => id);
   }
 
-  // What Claude has, from what claude says as it initializes (start), of its settings
-  // (settings), of its MCP servers (reported) and of the plugins that loaded (loaded).
-  static customizations(start: InitializeReply, settings?: SettingsReply, reported?: ClaudeMcpServer[], loaded?: PluginsReply): TaskCustomizations {
+  // What Claude has, from what claude says as it initializes (start) and of the rest (replies).
+  // isCopied says whether claude has a skill, by its folder's name, from a copy of yours in the
+  // project (see SessionCustomizations.isCopied), which isn't the project's own.
+  static customizations(start: InitializeReply, isCopied: (name: string) => boolean, { settings, mcpServers: reported, loaded }: LookupReplies = {}): TaskCustomizations {
     const skills = SlashCommandReplies.skillsOf(start.commands);
     const plugins = CustomizationReplies.projectPlugins(CustomizationReplies.enabledPlugins(settings), loaded);
     const mcpServers = CustomizationReplies.projectMcpServers(reported ?? [], plugins);
-    return { skills, project: { skills: CustomizationReplies.projectSkills(start, skills, plugins), mcpServers, plugins } };
+    const own = CustomizationReplies.ownSkills(start, isCopied);
+    const projectSkills = skills.filter(({ name }) => own.has(name) || CustomizationReplies.isOfPlugin(name, plugins));
+    return { skills, project: { skills: CustomizationReplies.byName(projectSkills), mcpServers, plugins } };
   }
 
   // The plugins that loaded, of those with the IDs enabled.
@@ -54,11 +63,16 @@ export class CustomizationReplies {
     return CustomizationReplies.byName(plugins);
   }
 
-  // The skills, of those Claude has (skills), that are in the project's .claude/skills or
-  // come with one of its plugins.
-  private static projectSkills(start: InitializeReply, skills: SlashCommand[], plugins: ProjectPlugin[]) {
-    const own = new Set(CustomizationReplies.objectsIn(start.commands).flatMap(({ name, source }) => (source === CustomizationReplies.PROJECT_SKILL ? [name] : [])));
-    return CustomizationReplies.byName(skills.filter(({ name }) => own.has(name) || CustomizationReplies.isOfPlugin(name, plugins)));
+  // The names of the skills in the project's own .claude/skills, of those that claude says it has
+  // as it initializes (start). A skill whose SKILL.md names it otherwise than its folder has its
+  // folder's name among its aliases.
+  private static ownSkills(start: InitializeReply, isCopied: (name: string) => boolean) {
+    const inProject = CustomizationReplies.objectsIn(start.commands).filter(({ source }) => source === CustomizationReplies.PROJECT_SKILL);
+    const own = inProject.filter(({ name, aliases }) => {
+      const names = [name, ...(Array.isArray(aliases) ? aliases : [])].filter((each) => typeof each === 'string');
+      return !names.some((each) => each.startsWith(CustomizationReplies.COPY) || isCopied(each));
+    });
+    return new Set(own.map(({ name }) => name));
   }
 
   // The MCP servers claude reports (reported) that are the project's or come with one of its

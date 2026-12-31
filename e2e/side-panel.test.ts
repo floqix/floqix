@@ -477,6 +477,22 @@ test("in a window too narrow for both, the side panel's button opens it in the c
   Screenshots.check({ 'side-panel-narrow': await app.screenshot({ crops: [{ component: 'claude-input/components/chat-side-panel', name: 'over-the-chat', of: [SIDE_PANEL] }] }) });
 });
 
+test("the side panel opens in the chat's place in a session that you open for the first time since the app started, too", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  const tabs = [{ id: 1, title: 'Plant the beds' }, { id: 2, title: 'Water the beds' }];
+  folders.sessions({ tabs, selectedId: 1, nextId: 3 });
+  const app = await folders.startApp();
+  await app.click({ selector: '[data-tab-select]', name: 'Water the beds' });
+
+  // When
+  await app.click({ name: 'Open side panel' });
+  await panel(app, true);
+
+  // Then
+  assert.equal((await app.find(SIDE_PANEL)).width, (await app.find({ selector: 'main' })).width);
+});
+
 test("in a window too narrow for both, a commit Claude reports leaves the side panel closed", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp({ claude: [FIX] });

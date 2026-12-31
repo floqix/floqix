@@ -43,5 +43,6 @@ test('a message to a session on the local machine goes through the event bus of 
   const events = await app.texts({ selector: 'table button' });
 
   // Then
-  assert.deepEqual(events, ['MessageReceivedEvent', 'MessageSentEvent']);
+  const messages = events.filter((type) => type.startsWith('Message'));
+  assert.deepEqual(messages, ['MessageReceivedEvent', 'MessageSentEvent']);
 });

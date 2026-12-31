@@ -3,25 +3,21 @@ import { McpServerScopes } from '@/components/skills-page/lib/mcp-server-words/m
 import { McpServerStatuses } from '@/components/skills-page/lib/mcp-server-status/mcpServerStatuses';
 import { McpTransports } from '@/components/skills-page/lib/mcp-server-words/mcp-transport/mcpTransports';
 
-// What the Skills page says of an MCP server, in words: on its row, what it runs or is
-// for, and its tools or what stops it; on its page, what its state means, where
-// Claude has it and how it runs; in the dialog that asks before it's removed, what
-// removing it does, by where it comes from (see RealClaudeMcpServers in
-// lib/claude-mcp-servers/real-claude-mcp-servers/); and on the lines that fold away the
-// removed and the system MCP servers, how many there are.
+// What the Skills page says of an MCP server, in words: on its row, its tools or what stops
+// it; on its page, what its state means, where Claude has it and how it runs; in the dialog
+// that asks before it's removed, what removing it does, by where it comes from (see
+// RealClaudeMcpServers in lib/claude-mcp-servers/real-claude-mcp-servers/); and on the lines
+// that fold away the removed and the system MCP servers, how many there are.
 export class McpServerWords {
+  // What stands in place of your servers, here and on a project's page, while claude is first asked
+  // which it has, which takes a few seconds.
+  static readonly ASKING = 'Asking Claude Code which MCP servers it has…';
+
   // What the removed servers are, said over them once they're unfolded.
   static readonly REMOVED = "Your Claude Code settings block them, so Claude doesn't have them in any session.";
 
   // What the system MCP servers are, said over them once they're unfolded.
   static readonly SYSTEM = 'They come with Floqix, and Claude has them in every session.';
-
-  // The line under a server's name on its row: what it's for, when the app knows, as for
-  // a system MCP server; or else what it runs, its command or its URL; or else where
-  // it comes from.
-  static line(server: McpServer) {
-    return server.description || server.runs || server.place;
-  }
 
   // What a server's row says at its right: how many tools it gives Claude once connected,
   // or what stops it.

@@ -1,7 +1,7 @@
 import { CollapseChevron } from '@/components/common/CollapseChevron';
-import type { CustomizationsState } from '../../../lib/customizations-state/customizationsState';
-import { LoadingCustomizations } from '../../../lib/customizations-state/loadingCustomizations';
-import { ReadCustomizations } from '../../../lib/customizations-state/readCustomizations';
+import type { CustomizationsState } from '@/lib/customization-store/customizationsState';
+import { LoadingCustomizations } from '@/lib/customization-store/loadingCustomizations';
+import { ReadCustomizations } from '@/lib/customization-store/readCustomizations';
 import { CustomizationWords } from '../lib/customizationWords';
 
 // The line beside a task's project that says how many skills, MCP servers and plugins the

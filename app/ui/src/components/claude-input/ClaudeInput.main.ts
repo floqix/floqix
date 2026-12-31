@@ -20,43 +20,42 @@ SessionStore.onChatSaved(ChatRuns.forgetSaved);
 SessionStore.onChatSaved((tabId, chat) => TabClaudeManager.installSkills(tabId, chat?.skills));
 
 // Deleting a tab, or a project with it, ends the tab's claude (see TabClaudeManager.forget), and its
-// runs are forgotten.
+// runs are forgotten, with what you've sent that its session hasn't read.
 SessionStore.onChatDeleted((tabId) => {
   TabClaudeManager.forget(tabId);
   ChatRuns.forgetTab(tabId);
+  MessageSender.forget(tabId);
 });
 
 // Sends Claude a message, one that starts a run, and one steered into the run under way.
 Bridge.handle('claude:ask', (event, request) => MessageSender.ask(new RealChatPage(event.sender, request.tabId), request));
 Bridge.handle('claude:steer', (_event, request) => MessageSender.steer(request));
 
-// Stops what the run with the ID runId is answering (see interrupt in TabClaude), and
-// resolves with {} once claude has been asked, or with { error } when the run has
-// ended. A run that hasn't started claude yet ends without starting it.
-Bridge.handle('claude:stop', (_event, runId) => (ChatRuns.get(runId)?.stop() ? {} : { error: 'Claude had already finished.' }));
+// Stops what the run with the ID runId is answering (see MessageSender.stop).
+Bridge.handle('claude:stop', (_event, runId) => MessageSender.stop(runId));
 
 // Gives claude your answer (decision) to its permission request with the ID requestId
-// in the run with the ID runId (see answerPermission in TabClaude), and resolves with {}
-// once it's on its way, or with { error } when claude no longer waits on it: it has
-// dropped it, as when you stopped Claude, or the run has ended.
-Bridge.handle('claude:answer-permission', (_event, { runId, requestId, decision }) => {
-  if (!PageInput.isDecision(decision)) return { error: `The app doesn't know the answer "${decision}".` };
-  const answered = ChatRuns.get(runId)?.answerPermission(requestId, decision) ?? false;
-  return answered ? {} : { error: 'Claude no longer waits on this.' };
+// in the run with the ID runId (see MessageSender.answerPermission, and answerPermission in
+// TabClaude).
+Bridge.handle('claude:answer-permission', async (_event, answer) => {
+  if (!PageInput.isDecision(answer.decision)) return { error: `The app doesn't know the answer "${answer.decision}".` };
+  return MessageSender.answerPermission(answer);
 });
 
 // Gives claude your answer to the questions it asks in its request with the ID requestId
-// in the run with the ID runId (see answerQuestions in TabClaude): what you picked or
-// typed for each question, or a reply of your own in place of them, checked first, as the
-// page can't be trusted (see AskedQuestions.replyOf). Resolves with {} once it's on its
-// way, or with { error } when claude no longer waits on it. Skipping them is denying
-// the request ('claude:answer-permission').
-Bridge.handle('claude:answer-questions', (_event, { runId, requestId, answers, reply }) => {
+// in the run with the ID runId (see MessageSender.answerQuestions, and answerQuestions in
+// TabClaude): what you picked or typed for each question, or a reply of your own in place of
+// them, checked first, as the page can't be trusted (see AskedQuestions.replyOf). Skipping them
+// is denying the request ('claude:answer-permission').
+Bridge.handle('claude:answer-questions', async (_event, { runId, requestId, answers, reply }) => {
   const checked = AskedQuestions.replyOf(answers, reply);
-  if (!checked) return { error: "The app couldn't read your answer." };
-  const answered = ChatRuns.get(runId)?.answerQuestions(requestId, checked) ?? false;
-  return answered ? {} : { error: 'Claude no longer waits on this.' };
+  return checked ? MessageSender.answerQuestions(runId, requestId, checked) : { error: "The app couldn't read your answer." };
 });
+
+// Runs the session of the tab with the ID tabId now, while it waits its turn, or takes back the
+// message it waits with.
+Bridge.handle('claude:start-now', (_event, tabId) => MessageSender.startNow(tabId));
+Bridge.handle('claude:take-back', (_event, tabId) => MessageSender.takeBack(tabId));
 
 // Stops a subagent of the run with the ID runId, by its task's ID (taskId), for Stop
 // agent on its card, and resolves with {} once the chat's claude has been asked, or with
@@ -105,7 +104,7 @@ Bridge.handle('claude:preview-rollback', async (_event, { sessionId, messageId, 
 
 // Rolls the chat of the tab with the ID tabId back (see RollbackRequest in
 // src/lib/bridge.ts), and resolves with {} once the page can drop the turn and what came
-// after it, or with { error } when nothing was rolled back. Not while Claude works. The
+// after it, or with { error } when nothing was rolled back. Not while Claude works, or is about to. The
 // tab's claude ends first, with any command or subagent it runs in the background, so
 // nothing it does later lands in the conversation rolled back or changes the files
 // restored (see TabClaude.exit); the chat's next message starts another, on the
@@ -114,7 +113,7 @@ Bridge.handle('claude:preview-rollback', async (_event, { sessionId, messageId, 
 // answers rolled back.
 Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, cwd, restoreFiles }) => {
   if (!SessionStore.isTabId(tabId)) return { error: "The app couldn't tell which session to roll back." };
-  if (ChatRuns.atWork(tabId)) {
+  if (ChatRuns.atWork(tabId) || MessageSender.hasUnread(tabId)) {
     return { error: 'Claude is working. Stop it before rolling back.' };
   }
   if (restoreFiles) {
@@ -150,7 +149,8 @@ Bridge.handle('claude:replay-runs', (event, tabId) => {
 });
 
 // The IDs of the tabs with a run the main process still keeps, one still working or
-// one whose last answer hasn't been saved with the tab's conversation yet, and of those
+// one whose last answer hasn't been saved with the tab's conversation yet, of those with a
+// message that Claude hasn't begun on (see MessageSender.unreadTabs), and of those
 // whose claude has other work under way, such as a command in the background (see
 // TabClaude.busy): the chats Claude still works on, which a page that reloads takes up
 // rather than says the app was closed on (see SessionStore.load). The first time a page
@@ -159,5 +159,5 @@ Bridge.handle('claude:replay-runs', (event, tabId) => {
 // them.
 Bridge.handle('claude:running-tabs', (event) => {
   TabClaudeManager.takeUpLeft((tabId) => new RealChatPage(event.sender, tabId));
-  return [...new Set([...ChatRuns.tabIds(), ...TabClaudeManager.busyTabs()])];
+  return [...new Set([...ChatRuns.tabIds(), ...MessageSender.unreadTabs(), ...TabClaudeManager.busyTabs()])];
 });

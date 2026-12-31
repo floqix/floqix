@@ -4,13 +4,13 @@ import { FileDrop } from '@/components/common/lib/fileDrop';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import type { Project } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
+import { CustomizationStore } from '@/lib/customization-store/customizationStore';
 import { TaskFields } from '@/lib/task-fields/taskFields';
 import { AddImagesButton } from './components/AddImagesButton';
 import { DescriptionEditor } from './components/description-editor/DescriptionEditor';
 import { ProjectField } from './components/project-field/ProjectField';
 import { SkillList } from './components/SkillList';
 import { TaskImageTile } from './components/task-image-tile/TaskImageTile';
-import { CustomizationStore } from './lib/customizationStore';
 import { DescriptionCursor } from './lib/descriptionCursor';
 import { SkillReferences } from './lib/skill-references/skillReferences';
 import { SkillReveal } from './lib/skillReveal';
@@ -85,7 +85,7 @@ export function TaskEditor({ label, text, images, projects, projectId, startsInD
   const [dragging, setDragging] = useState(false);
   const [reveal, setReveal] = useState<SkillReveal>();
   const project = projects.find((each) => each.id === projectId);
-  const customizations = CustomizationStore.useCustomizationStore(project?.path, project?.hostId);
+  const customizations = CustomizationStore.useCustomizationStore(project);
   const whereLabel = project ? `in ${project.name}` : 'outside a project';
   const references = SkillReferences.in(text.description(), customizations.knownSkills());
 

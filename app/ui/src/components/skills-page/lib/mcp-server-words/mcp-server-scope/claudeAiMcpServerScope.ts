@@ -4,7 +4,7 @@ import { McpServerScope } from '@/components/skills-page/lib/mcp-server-words/mc
 // removed.
 export class ClaudeAiMcpServerScope extends McpServerScope {
   readonly text = 'claude.ai';
-  readonly whereClaudeHasIt = 'Claude has it in every session, as a connector on your claude.ai account.';
+  readonly whereClaudeHasIt = "Claude has it in your sessions, as a connector on your claude.ai account, except in projects where you've turned it off.";
 
   removalOutcome() {
     return `${super.removalOutcome()} It stays a connector on your claude.ai account, which you can remove on claude.ai.`;

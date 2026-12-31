@@ -10,8 +10,9 @@ export interface BusEventsReading {
   // How many events there are in all, and how many of them are still on a bus.
   count: number;
   onBus: number;
-  // Why the app's own events couldn't be read, or a host's, though the app is connected to it, or
-  // the local machine's.
+  // Why some events may be missing, in a sentence or more: which containers and SSH hosts the app
+  // couldn't reach, and why the app's own events, the local machine's or those of a host that it's
+  // connected to couldn't be read.
   problem?: string;
   // Tells this reading from any other, for the page to say which one it has.
   revision: string;

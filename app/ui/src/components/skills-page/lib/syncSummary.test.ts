@@ -5,7 +5,7 @@ import type { CopyState } from './copy-state/copyState.ts';
 import { CopyStates } from './copy-state/copyStates.ts';
 import { SyncSummary } from './syncSummary.ts';
 
-const { SYNCED, OLDER, EDITED, FAILED, UNCOPIABLE, OFFLINE, OUTDATED_HOST, NO_FOLDER, CHECKING, SYNCING } = CopyStates;
+const { SYNCED, OLDER, EDITED, FAILED, UNCOPIABLE, OFFLINE, OUTDATED_HOST, NO_FOLDER, OFF, CHECKING, SYNCING } = CopyStates;
 
 // The summary of a copy in a project of its own for each of states.
 function summaryOf(...states: CopyState[]) {
@@ -72,6 +72,22 @@ test("where none can be told, it says why, or only that they can't be when there
     ['Offline', OFFLINE, false],
     ['Folder not found', NO_FOLDER, false],
     ["Can't check", OUTDATED_HOST, false],
+  ]);
+});
+
+test("it passes over the projects that it's off in, unless that's all of them", () => {
+  // Given
+  const summaries = [summaryOf(SYNCED, OFF, SYNCED), summaryOf(OFF, OLDER), summaryOf(OFFLINE, OFF), summaryOf(OFF, OFF)];
+
+  // When
+  const said = verdicts(summaries);
+
+  // Then
+  assert.deepEqual(said, [
+    ['Synced', SYNCED, false],
+    ['1 out of sync', OLDER, true],
+    ['Offline', OFFLINE, false],
+    ['Off', OFF, false],
   ]);
 });
 

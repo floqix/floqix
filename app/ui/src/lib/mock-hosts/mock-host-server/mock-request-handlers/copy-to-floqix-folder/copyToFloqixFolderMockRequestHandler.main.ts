@@ -16,7 +16,7 @@ export class CopyToFloqixFolderMockRequestHandler extends MockRequestHandler {
   }
 
   isMatch(given: MockRequestInput): given is MockRequestInput {
-    return given.method === 'copyToFloqixFolder' && !this.host.old && !this.host.withoutCopies;
+    return given.method === 'copyToFloqixFolder' && !this.host.old;
   }
 
   handle({ params: { folder = '', skills = [], plugins = [], mcpServers = [] } }: MockRequestInput) {

@@ -32,8 +32,8 @@ const busEventReader = new BusEventReader(AppEventBus.store, HostClients.all);
 
 Bridge.handle('performance:traffic', () => Bridge.traffic());
 
-Bridge.handle('performance:read-bus-events', async (_event, limit, seen) => {
-  const reading = await busEventReader.read(limit, seen);
+Bridge.handle('performance:read-bus-events', async (_event, request) => {
+  const reading = await busEventReader.read(request);
   return reading ? { reading } : {};
 });
 

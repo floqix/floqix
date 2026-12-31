@@ -1,8 +1,9 @@
 // Runs in the main process (see the top of main.ts): which copy of the app this is, the one
-// you work in or a separate one, and what tells the two apart: its data folder and its
-// window's title.
+// you work in or a separate one, and what tells the two apart: its data folder, its window's
+// title and its ID.
 import { app, type BrowserWindow } from 'electron';
 import { DataFolder } from './dataFolder.main.ts';
+import { InstanceId } from './instanceId.main.ts';
 
 export class AppInstance {
   // --instance=<name> runs a separate copy of the app, called <name>, beside the one you
@@ -16,11 +17,21 @@ export class AppInstance {
   // run-floqix skill), is kept, so a check never touches the copy's own folder.
   private static readonly NAME = AppInstance.instanceName();
 
+  // Its ID, once that has been asked for.
+  private static instanceId?: string;
+
   // Gives Electron the data folder, the app's or the copy's, moved over from the app's name
   // before it was Floqix on the first start after the rename (see DataFolder).
   static setDataFolder() {
     if (app.commandLine.hasSwitch('user-data-dir')) return;
     app.setPath('userData', DataFolder.take(app.getPath('appData'), app.name, AppInstance.NAME));
+  }
+
+  // The ID that tells this copy from every other (see InstanceId), such as in a project's .floqix
+  // folder, which the apps on several machines may use (see CopyRecords in app/host/src/floqix-folder/).
+  static id() {
+    AppInstance.instanceId ??= InstanceId.inFolder(app.getPath('userData'));
+    return AppInstance.instanceId;
   }
 
   // Has win's title end with the copy's name, after the title the page gives it.

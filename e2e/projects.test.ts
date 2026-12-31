@@ -1,9 +1,9 @@
 // The projects in the sidebar: New project, which adds one with an empty session, a
 // project's menu, which renames and deletes it, its + and chevron, and how it shows the
 // sessions in it that are unread (see app/ui/src/components/sidebar/components/
-// projects-section/ and the notes in its folders); and its settings, which its menu opens,
-// with its folder and the limit on its concurrent sessions (see
-// app/ui/src/components/project-settings-dialog/).
+// projects-section/ and the notes in its folders); and its settings, on the page of its own that its
+// menu opens, with its name, its folder and the limit on its concurrent sessions (see
+// app/ui/src/components/project-page/). project-page.test.ts has the rest of that page.
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -20,17 +20,29 @@ const PROJECTS_SECTION = { selector: 'section[aria-label="Projects"]' };
 // The menu that is open, such as a project's ⋮ menu.
 const MENU = { selector: '[role="menu"]' };
 
-// The dialog that is open, such as the project's settings or the one that asks before deleting it.
+// The dialog that is open, such as New project's or the one that asks before deleting a project.
 const DIALOG = { selector: '[role="dialog"]' };
+
+// Garden's own page, which Project settings opens, the name at its top, and what its open tab shows,
+// such as its settings.
+const PAGE = { selector: 'main section[aria-label="Garden"]' };
+const HEADING = { selector: 'main h1' };
+const TAB_PANEL = { selector: 'main [role="tabpanel"]' };
 
 // The + and ⋮ at the end of Garden's row in the sidebar.
 const GARDEN_ACTIONS = { selector: 'span:has(> [aria-label="New session in Garden"])' };
 
-// Advanced at the foot of a project's dialog: its line, and the limit on concurrent sessions under it while expanded.
-const ADVANCED = { selector: '[role="dialog"] div:has(> button[aria-expanded])' };
+// Advanced, at the foot of New project and of a project's settings: its line, and the limit on
+// concurrent sessions under it while expanded. The chat's text box, behind the dialog, has menus of
+// its own.
+const ADVANCED = { selector: ':is([role="dialog"], [role="tabpanel"]) form div:has(> button[aria-expanded])' };
 
-// The Folder field in a project's dialog: its label, the path, Browse… where there is one, and its hint or what is wrong.
-const FOLDER_FIELD = { selector: '[role="dialog"] div:has(> label)', pattern: /^Folder/ };
+// The Folder field in both: its label, the path, Browse… where there is one, and its hint or what is
+// wrong.
+const FOLDER_FIELD = { selector: 'form div:has(> label)', pattern: /^Folder/ };
+
+// The project's name, in its settings.
+const NAME = { selector: 'main input', name: 'My project' };
 
 // The limit on a project's concurrent sessions: its name, its radio buttons and what the one
 // selected does, or what's wrong.
@@ -39,12 +51,10 @@ const LIMIT = { selector: 'div:has(> [role="radiogroup"])' };
 // Its radio buttons: Unlimited, and At most with its number.
 const LIMIT_RADIOS = { selector: '[role="radiogroup"]' };
 
-// The fields and buttons of a project's settings, under the dialog's title.
-const SETTINGS_FORM = { selector: '[role="dialog"] form' };
-
-// The project's Folder field in its settings, found by its example, as it holds an absolute
-// path, which differs from one run to the next.
-const FOLDER = { selector: '[role="dialog"] input', pattern: /my-project$/ };
+// The project's Folder field in its settings, found by its example, as it holds an absolute path,
+// which differs from one run to the next, and that path under the project's name, after the host's.
+const FOLDER = { selector: 'main input', pattern: /my-project$/ };
+const FOLDER_LINE = { selector: 'main header p > span:last-child', pattern: /floqix-e2e-/ };
 
 // A session's row in the sidebar, by its title, which the time since its last message,
 // such as "now", follows once it has one.
@@ -87,14 +97,17 @@ async function folderSkillOf(app: App, title: string) {
   return skill.split(' ')[0];
 }
 
-// Saves folder as the folder of app's project Garden, in its settings.
+// Saves folder as the folder of app's project Garden, in its settings, and goes back to the session.
 async function saveGardenFolder(app: App, folder: string) {
   await openGardenSettings(app);
-  // From the name, which has the focus, to the folder, all of which Tab selects.
+  // From the name to the folder, all of which Tab selects.
+  await app.click(NAME);
   await app.press('Tab');
   await app.type(folder);
   await app.click({ name: 'Save' });
-  await app.waitUntilGone({ selector: '[role="dialog"]' });
+  await app.find({ name: 'Saved' });
+  await app.press('Escape');
+  await app.waitUntilGone(HEADING);
 }
 
 // Opens the menu of app's project Garden.
@@ -103,11 +116,12 @@ async function openGardenMenu(app: App) {
   await app.click({ name: 'Project actions for Garden' });
 }
 
-// Opens the settings of app's project Garden, from its menu.
+// Opens the settings of app's project Garden, on the page that its menu opens on its skills.
 async function openGardenSettings(app: App) {
   await openGardenMenu(app);
   await app.click({ selector: '[role="menuitem"]', pattern: /^Project settings/ });
-  await app.find({ selector: '[role="dialog"]', pattern: /^Project settings/ });
+  await app.find({ ...HEADING, name: 'Garden' });
+  await app.click({ selector: 'main [role="tab"]', name: 'Settings' });
 }
 
 test("Local machine, on New project's first step, goes on to the project's name and folder", { timeout: TIMEOUT }, async (t) => {
@@ -120,7 +134,7 @@ test("Local machine, on New project's first step, goes on to the project's name 
   await app.find({ name: 'Create project' });
 
   // Then
-  Screenshots.check({ 'projects-new': await app.screenshot({ crops: [{ component: 'sidebar/components/projects-section/components/new-project-dialog', name: 'local-machine', of: [DIALOG] }, { component: 'project-folder-field', name: 'folder-empty', of: [FOLDER_FIELD] }] }) });
+  Screenshots.check({ 'projects-new': await app.screenshot({ crops: [{ component: 'sidebar/components/projects-section/components/new-project-dialog', name: 'local-machine', of: [DIALOG] }, { component: 'project-folder-field', name: 'folder-empty', of: [FOLDER_FIELD] }, { component: 'common/dialog', name: 'form', of: [DIALOG] }] }) });
 });
 
 test("Advanced in New project has the limit on the project's concurrent sessions, Unlimited until you set one", { timeout: TIMEOUT }, async (t) => {
@@ -169,7 +183,7 @@ test('New project says so when no folder is at the path typed in', { timeout: TI
   Screenshots.check({ 'projects-no-folder': await app.screenshot({ crops: [{ component: 'sidebar/components/projects-section/components/new-project-dialog', name: 'folder-missing', of: [DIALOG] }, { component: 'project-folder-field', name: 'folder-path-not-found', of: [FOLDER_FIELD] }] }) });
 });
 
-test('Create project adds the project, with an empty session in it, ready for a message', { timeout: TIMEOUT }, async (t) => {
+test('Create project adds the project, with an empty session in it, and opens its page, which says where to add skills', { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = AppFolders.make(t);
   const folder = folders.repository('garden', { 'notes.txt': 'The community garden opened in April.\n' });
@@ -184,9 +198,17 @@ test('Create project adds the project, with an empty session in it, ready for a 
   // When
   await app.click({ selector: 'button', name: 'Create project' });
   await app.find({ name: 'Toggle Garden sessions' });
+  // There's no Claude Code to ask for its MCP servers and its plugins.
+  await app.waitForCount({ pattern: /^Claude Code isn't installed/, within: TAB_PANEL }, 2);
 
   // Then
-  Screenshots.check({ 'projects-created': await app.screenshot() });
+  const crops = [
+    { component: 'project-page', name: 'no-skills', of: [PAGE] },
+    { component: 'project-page/components/project-skills-tab', name: 'empty', of: [TAB_PANEL] },
+    { component: 'project-page/components/project-skills-tab', name: 'no-skills', of: [{ selector: 'div:has(> button)', pattern: /^No skills yet/ }] },
+    { component: 'project-page/components/project-skills-tab', name: 'switch-section-said', of: [{ selector: 'section', pattern: /^Plugins/, within: TAB_PANEL }] },
+  ];
+  Screenshots.check({ 'projects-created': await app.screenshot({ mask: [FOLDER_LINE], crops }) });
 });
 
 test("a project's menu offers Rename, Project settings and Delete project", { timeout: TIMEOUT }, async (t) => {
@@ -230,7 +252,7 @@ test("Rename in a project's menu renames it in place", { timeout: TIMEOUT }, asy
   Screenshots.check({ 'projects-renamed': await app.screenshot() });
 });
 
-test("Project settings in a project's menu opens its settings, with Advanced collapsed", { timeout: TIMEOUT }, async (t) => {
+test("Settings, on a project's page, has its name and its folder, with Advanced collapsed", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await garden(t);
 
@@ -238,7 +260,29 @@ test("Project settings in a project's menu opens its settings, with Advanced col
   await openGardenSettings(app);
 
   // Then
-  Screenshots.check({ 'projects-settings': await app.screenshot({ mask: [FOLDER], crops: [{ component: 'project-actions', name: 'project-settings-open', of: [DIALOG] }, { component: 'project-settings-dialog', name: 'advanced-collapsed', of: [DIALOG] }, { component: 'project-advanced-section', name: 'collapsed', of: [ADVANCED] }, { component: 'project-folder-field', name: 'folder-local', of: [FOLDER_FIELD] }, { component: 'common/dialog', name: 'form', of: [DIALOG] }, { component: 'project-settings-dialog/components/project-settings-form', name: 'advanced-collapsed', of: [SETTINGS_FORM] }] }) });
+  const crops = [
+    { component: 'project-page', name: 'settings', of: [PAGE] },
+    { component: 'project-page', name: 'project-settings-tab-advanced-collapsed', of: [TAB_PANEL] },
+    { component: 'project-advanced-section', name: 'collapsed', of: [ADVANCED] },
+    { component: 'project-folder-field', name: 'folder-local', of: [FOLDER_FIELD] },
+  ];
+  Screenshots.check({ 'projects-settings': await app.screenshot({ mask: [FOLDER_LINE, FOLDER], crops }) });
+});
+
+test("Save, in a project's settings, keeps its new name, which shows wherever the project does, and says so", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await garden(t);
+  await openGardenSettings(app);
+  await app.click(NAME);
+  await app.press('End');
+  await app.type(' by the river');
+
+  // When
+  await app.press('Enter');
+  await app.find({ name: 'Saved' });
+
+  // Then
+  Screenshots.check({ 'projects-settings-saved': await app.screenshot({ mask: [FOLDER_LINE, FOLDER], crops: [{ component: 'project-page', name: 'project-settings-tab-saved', of: [TAB_PANEL] }] }) });
 });
 
 test("Advanced in a project's settings has the limit on its concurrent sessions, which typing a number sets", { timeout: TIMEOUT }, async (t) => {
@@ -250,9 +294,17 @@ test("Advanced in a project's settings has the limit on its concurrent sessions,
   // When
   await app.click({ name: 'Max concurrent sessions' });
   await app.type('2');
+  // High enough for all of it.
+  await app.resize(800, 720);
 
   // Then
-  Screenshots.check({ 'projects-settings-limit': await app.screenshot({ mask: [FOLDER], crops: [{ component: 'project-settings-dialog', name: 'limit-typed', of: [DIALOG] }, { component: 'project-advanced-section', name: 'at-most', of: [ADVANCED] }, { component: 'project-advanced-section/components/limit-radio-group', name: 'at-most', of: [LIMIT] }, { component: 'common', name: 'radio-item', of: [LIMIT_RADIOS] }] }) });
+  const crops = [
+    { component: 'project-page', name: 'project-settings-tab-limit-typed', of: [TAB_PANEL] },
+    { component: 'project-advanced-section', name: 'at-most', of: [ADVANCED] },
+    { component: 'project-advanced-section/components/limit-radio-group', name: 'at-most', of: [LIMIT] },
+    { component: 'common', name: 'radio-item', of: [LIMIT_RADIOS] },
+  ];
+  Screenshots.check({ 'projects-settings-limit': await app.screenshot({ mask: [FOLDER_LINE, FOLDER], crops }) });
 });
 
 test("once it's saved, a project's limit shows beside Advanced in its settings", { timeout: TIMEOUT }, async (t) => {
@@ -263,14 +315,20 @@ test("once it's saved, a project's limit shows beside Advanced in its settings",
   await app.click({ name: 'Max concurrent sessions' });
   await app.type('2');
   await app.click({ name: 'Save' });
-  await app.waitUntilGone({ selector: '[role="dialog"]' });
+  await app.find({ name: 'Saved' });
+  await app.press('Escape');
+  await app.waitUntilGone(HEADING);
 
   // When
   await openGardenSettings(app);
   await app.find({ name: 'Max 2 concurrent sessions' });
 
   // Then
-  Screenshots.check({ 'projects-settings-limited': await app.screenshot({ mask: [FOLDER], crops: [{ component: 'project-settings-dialog', name: 'limit-saved', of: [DIALOG] }, { component: 'project-advanced-section', name: 'collapsed-with-limit', of: [ADVANCED] }] }) });
+  const crops = [
+    { component: 'project-page', name: 'project-settings-tab-limit-saved', of: [TAB_PANEL] },
+    { component: 'project-advanced-section', name: 'collapsed-with-limit', of: [ADVANCED] },
+  ];
+  Screenshots.check({ 'projects-settings-limited': await app.screenshot({ mask: [FOLDER_LINE, FOLDER], crops }) });
 });
 
 test("Save asks for the limit's number when there's none", { timeout: TIMEOUT }, async (t) => {
@@ -284,15 +342,24 @@ test("Save asks for the limit's number when there's none", { timeout: TIMEOUT },
   // When
   await app.click({ name: 'Save' });
   await app.find({ name: 'Enter a number, 1 or more.' });
+  // High enough for all of it.
+  await app.resize(800, 720);
 
   // Then
-  Screenshots.check({ 'projects-settings-no-number': await app.screenshot({ mask: [FOLDER], crops: [{ component: 'project-settings-dialog', name: 'no-number', of: [DIALOG] }, { component: 'project-advanced-section', name: 'no-number', of: [ADVANCED] }, { component: 'project-advanced-section/components/limit-radio-group', name: 'no-number', of: [LIMIT] }] }) });
+  const crops = [
+    { component: 'project-page', name: 'project-settings-tab-no-number', of: [TAB_PANEL] },
+    { component: 'project-advanced-section', name: 'no-number', of: [ADVANCED] },
+    { component: 'project-advanced-section/components/limit-radio-group', name: 'no-number', of: [LIMIT] },
+  ];
+  Screenshots.check({ 'projects-settings-no-number': await app.screenshot({ mask: [FOLDER_LINE, FOLDER], crops }) });
 });
 
-test("Save in a project's settings says so when its new folder isn't there", { timeout: TIMEOUT }, async (t) => {
+test("Save in a project's settings says so when it has no name, and when its new folder isn't there", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await garden(t);
   await openGardenSettings(app);
+  await app.click(NAME, { count: 2 });
+  await app.press('Backspace');
   await app.click(FOLDER);
   await app.press('End');
   await app.type('/gone');
@@ -300,9 +367,14 @@ test("Save in a project's settings says so when its new folder isn't there", { t
   // When
   await app.click({ name: 'Save' });
   await app.find({ name: "There's no folder at that path." });
+  await app.find({ name: 'Give the project a name.' });
 
   // Then
-  Screenshots.check({ 'projects-settings-folder-gone': await app.screenshot({ mask: [FOLDER], crops: [{ component: 'project-settings-dialog', name: 'folder-not-there', of: [DIALOG] }, { component: 'project-folder-field', name: 'folder-not-there', of: [FOLDER_FIELD] }] }) });
+  const crops = [
+    { component: 'project-page', name: 'project-settings-tab-name-and-folder-wrong', of: [TAB_PANEL] },
+    { component: 'project-folder-field', name: 'folder-not-there', of: [FOLDER_FIELD] },
+  ];
+  Screenshots.check({ 'projects-settings-folder-gone': await app.screenshot({ mask: [FOLDER_LINE, FOLDER], crops }) });
 });
 
 test("a project's new folder is for the session you haven't used yet, while the one with a conversation keeps working in the folder it had", { timeout: TIMEOUT }, async (t) => {

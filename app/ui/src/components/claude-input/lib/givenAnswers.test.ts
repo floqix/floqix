@@ -48,23 +48,12 @@ test('the card of a request goes once its answer is held, and stays while an ans
   assert.deepEqual(asked, [EDIT]);
 });
 
-test("the card of a held answer doesn't come back while the answer is on its way", () => {
-  // Given
-  const answers = new GivenAnswers().holding(allowing(COMMAND)).sending([COMMAND.id]);
-
-  // When
-  const asked = answers.toAsk([COMMAND]);
-
-  // Then
-  assert.deepEqual(asked, []);
-});
-
-test("an answer waits for the session's turn until it goes", () => {
+test('an answer waits until claude has it', () => {
   // Given
   const held = new GivenAnswers().holding(allowing(COMMAND)).holding(allowing(EDIT));
 
   // When
-  const waiting = held.sending([COMMAND.id]).waiting([COMMAND, EDIT]);
+  const waiting = held.taken(COMMAND.id).waiting([COMMAND, EDIT]);
 
   // Then
   assert.deepEqual(waiting, [allowing(EDIT)]);
@@ -115,20 +104,20 @@ test('a call you allowed stays under way while the answer is held', () => {
   assert.deepEqual(steps, [ASKING]);
 });
 
-test('an answer that is on its way is not kept, so it never goes twice', () => {
+test('the chat keeps the answers held, but not those that claude has or that go straight to it', () => {
   // Given
-  const answers = new GivenAnswers().holding(allowing(COMMAND)).holding(replying(EDIT));
+  const answers = new GivenAnswers().holding(allowing(COMMAND)).holding(replying(EDIT)).sending([QUESTION.id]);
 
   // When
-  const unsent = answers.sending([COMMAND.id]).unsent();
+  const kept = answers.taken(COMMAND.id).toKeep();
 
   // Then
-  assert.deepEqual(unsent, [replying(EDIT)]);
+  assert.deepEqual(kept, [replying(EDIT)]);
 });
 
 test('an answer that could not go is yours to give again', () => {
   // Given
-  const answers = new GivenAnswers().holding(allowing(COMMAND)).sending([COMMAND.id]);
+  const answers = new GivenAnswers().holding(allowing(COMMAND));
 
   // When
   const asked = answers.notSent(COMMAND.id, 'Claude is offline.').toAsk([COMMAND]);
@@ -168,48 +157,37 @@ test("why an answer couldn't go is said until you answer again, or claude drops 
   );
 });
 
-test('what you wrote in a held answer is undelivered once claude has dropped the request', () => {
+test('what you wrote in a held answer is still there once claude has dropped the request, for the queue', () => {
   // Given
-  const answers = new GivenAnswers().holding(replying(COMMAND)).holding(allowing(EDIT));
+  const answers = new GivenAnswers().holding(replying(COMMAND)).holding(allowing(EDIT)).withoutGone([]);
 
   // When
-  const undelivered = answers.undelivered([]);
+  const written = [COMMAND, EDIT].map(({ id }) => answers.messageOf(id));
 
   // Then
-  assert.deepEqual(undelivered, [REPLY]);
+  assert.deepEqual(written, [REPLY, undefined]);
 });
 
-test('what you wrote in an answer claude has is delivered', () => {
-  // Given
-  const answers = new GivenAnswers().holding(replying(COMMAND)).sending([COMMAND.id]);
-
-  // When
-  const undelivered = answers.undelivered([]);
-
-  // Then
-  assert.deepEqual(undelivered, []);
-});
-
-test('what you wrote is undelivered only once, when it went back to the text box first', () => {
+test("what you wrote doesn't go to the queue as well once it's back in the text box", () => {
   // Given
   const answers = new GivenAnswers().holding(replying(COMMAND));
 
   // When
-  const undelivered = answers.withoutMessages().undelivered([]);
+  const written = answers.withoutMessages().messageOf(COMMAND.id);
 
   // Then
-  assert.deepEqual(undelivered, []);
+  assert.equal(written, undefined);
 });
 
-test('an answer goes once claude has dropped its request, and the others stay', () => {
+test('an answer that goes straight to claude is on its way until its request has gone', () => {
   // Given
-  const answers = new GivenAnswers().holding(allowing(COMMAND)).holding(allowing(EDIT));
+  const answers = new GivenAnswers().sending([COMMAND.id, EDIT.id]);
 
   // When
   const left = answers.withoutGone([EDIT]);
 
   // Then
-  assert.deepEqual(left.unsent(), [allowing(EDIT)]);
+  assert.deepEqual([COMMAND, EDIT].map(({ id }) => left.isOnItsWay(id)), [false, true]);
 });
 
 test('while claude waits on every request, the answers stay the same ones', () => {

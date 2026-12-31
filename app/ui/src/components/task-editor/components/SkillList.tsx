@@ -1,8 +1,8 @@
 import { BookOpen, DangerTriangle } from '@mynaui/icons-react';
-import type { CustomizationStore } from '../lib/customizationStore';
-import { LoadingCustomizations } from '../lib/customizations-state/loadingCustomizations';
-import { ReadCustomizations } from '../lib/customizations-state/readCustomizations';
-import { UnreadableCustomizations } from '../lib/customizations-state/unreadableCustomizations';
+import type { CustomizationStore } from '@/lib/customization-store/customizationStore';
+import { LoadingCustomizations } from '@/lib/customization-store/loadingCustomizations';
+import { ReadCustomizations } from '@/lib/customization-store/readCustomizations';
+import { UnreadableCustomizations } from '@/lib/customization-store/unreadableCustomizations';
 import type { SkillReference } from '../lib/interfaces/SkillReference';
 
 // The skills a task's description names, under it, as the user picked from a design

@@ -103,10 +103,15 @@ export class CheckedCopies {
     if (this.dueAgain.delete(projectId)) await this.check(projectId);
   }
 
+  // An answer says nothing of what's off in the project, which has no copy there. So what was said of
+  // it before is dropped: once you turn it on again, nothing is known of it until there's one.
   private async ask(projectId: number) {
-    if (this.followed.ids.length === 0) return;
+    const { ids } = this.followed;
+    if (ids.length === 0) return;
     try {
-      for (const copy of await this.bridge.checkCopies(this.followed.ids, projectId)) this.said.set(CheckedCopies.keyOf(copy.id, projectId), copy);
+      const copies = await this.bridge.checkCopies(ids, projectId);
+      for (const id of ids) this.said.delete(CheckedCopies.keyOf(id, projectId));
+      for (const copy of copies) this.said.set(CheckedCopies.keyOf(copy.id, projectId), copy);
       this.changes.notify();
     } catch (error) {
       console.error("Couldn't check a project's copies:", error);

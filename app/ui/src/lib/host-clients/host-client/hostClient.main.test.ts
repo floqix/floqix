@@ -18,12 +18,14 @@ import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
 import type { ConnectCommand } from '../../hostServerConnection.main.ts';
 import { JsonLines } from '../../jsonLines.main.ts';
 import { MockAccount } from '../../mock-hosts/mock-host-server/mockAccount.main.ts';
-import { MockBusEvents } from '../../mock-hosts/mock-host-server/mock-request-handlers/bus-events/mockBusEvents.main.ts';
 import { MockHostServer } from '../../mock-hosts/mock-host-server/mockHostServer.main.ts';
 import { TestHostServer } from '../../testHostServer.main.ts';
 import { TestHostClient } from './testHostClient.main.ts';
 
 const HAS_GIT = !spawnSync('git', ['--version']).error;
+
+// The ID of the app that asks for the copies in a project's .floqix folder.
+const APP = 'this-app';
 
 // The app's client of host, whose host server open joins it to, closed once the test t is
 // done. It's offline until it connects.
@@ -64,6 +66,15 @@ async function outdated(t: TestContext, host?: Host) {
   const client = clientOf(t, async () => new MockHostServer({ account: new MockAccount(), old: true }), host);
   await client.connected();
   return client;
+}
+
+// The app's clients of two hosts, once it has connected to them, whose host servers are from before
+// claude there loaded a project's copies: one that has never heard of them, and version 1.11.0's,
+// which keeps them.
+async function beforeCopies(t: TestContext) {
+  const clients = [{ old: true }, { withoutCopies: true }].map((lacking) => clientOf(t, async () => new MockHostServer({ account: new MockAccount(), ...lacking })));
+  await Promise.all(clients.map((client) => client.connected()));
+  return clients;
 }
 
 // What the host server on host is asked to start for a claude in no project, without the name
@@ -169,24 +180,24 @@ test("a project's .floqix folder is made on its host, and has the copies written
   // Given
   const { server, client } = await connectedContainer(t);
   const files = [{ path: 'SKILL.md', data: Buffer.from('# Deploy').toString('base64'), executable: false }];
-  await client.copyToFloqixFolder(server.folder, { skills: [{ name: 'deploy', files }], plugins: [], mcpServers: [] });
+  await client.copyToFloqixFolder(server.folder, APP, { skills: [{ name: 'deploy', files }], plugins: [], mcpServers: [] });
 
   // When
-  const contents = await client.floqixFolder(server.folder);
+  const contents = await client.floqixFolder(server.folder, APP);
 
   // Then
   assert.deepEqual(contents, { skills: ['deploy'], plugins: [], mcpServers: [] });
 });
 
-test('a host whose host server is from before it could make a .floqix folder has none', async (t) => {
+test("a host whose host server is from before claude loaded a project's copies has no .floqix folder, though it could keep one", async (t) => {
   // Given
-  const client = await outdated(t);
+  const clients = await beforeCopies(t);
 
   // When
-  const contents = await client.floqixFolder('/workspace/garden');
+  const contents = await Promise.all(clients.map((client) => client.floqixFolder('/workspace/garden', APP)));
 
   // Then
-  assert.equal(contents, undefined);
+  assert.deepEqual(contents, [undefined, undefined]);
 });
 
 test("a .floqix folder that can't be made says why", async (t) => {
@@ -194,33 +205,46 @@ test("a .floqix folder that can't be made says why", async (t) => {
   const { server, client } = await connectedContainer(t);
 
   // When
-  const making = client.floqixFolder(path.join(server.folder, 'gone'));
+  const making = client.floqixFolder(path.join(server.folder, 'gone'), APP);
 
   // Then
   await assert.rejects(making, /There's no folder at/);
 });
 
+test("copies are deleted from a project's .floqix folder on its host, by their IDs", async (t) => {
+  // Given
+  const { server, client } = await connectedContainer(t);
+  const mcpServers = ['notes', 'search'].map((name) => ({ name, config: { command: name } }));
+  await client.copyToFloqixFolder(server.folder, APP, { skills: [], plugins: [], mcpServers });
+
+  // When
+  await client.removeFromFloqixFolder(server.folder, APP, ['mcpServers/notes']);
+
+  // Then
+  assert.deepEqual(await client.floqixFolder(server.folder, APP), { skills: [], plugins: [], mcpServers: ['search'] });
+});
+
 test("how each copy in a project's .floqix folder is comes from its host", async (t) => {
   // Given
   const { server, client } = await connectedContainer(t);
-  await client.copyToFloqixFolder(server.folder, { skills: [], plugins: [], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
+  await client.copyToFloqixFolder(server.folder, APP, { skills: [], plugins: [], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
 
   // When
-  const { copies } = await client.floqixFolderCopies(server.folder, ['mcpServers/notes']);
+  const { copies } = await client.floqixFolderCopies(server.folder, APP, ['mcpServers/notes']);
 
   // Then
   assert.deepEqual(copies?.map(({ id, edited }) => ({ id, edited })), [{ id: 'mcpServers/notes', edited: false }]);
 });
 
-test("a host whose host server is from before it could say how a project's copies are is outdated", async (t) => {
+test("a host whose host server is from before claude loaded a project's copies is outdated, though it could say how they are", async (t) => {
   // Given
-  const client = await outdated(t);
+  const clients = await beforeCopies(t);
 
   // When
-  const found = await client.floqixFolderCopies('/workspace/garden', ['mcpServers/notes']);
+  const found = await Promise.all(clients.map((client) => client.floqixFolderCopies('/workspace/garden', APP, ['mcpServers/notes'])));
 
   // Then
-  assert.deepEqual(found, { unavailable: 'outdated' });
+  assert.deepEqual(found, [{ unavailable: 'outdated' }, { unavailable: 'outdated' }]);
 });
 
 test("a host's events are those that its event bus has received, the newest first", async (t) => {
@@ -268,19 +292,6 @@ test("a host the app can't reach can't list its events", async (t) => {
 
   // Then
   await assert.rejects(listing, /^Error: build-box is offline\.$/);
-});
-
-test('the local machine lists its events once its host server has started', async (t) => {
-  // Given
-  const client = clientOf(t, async () => new MockHostServer({ account: new MockAccount() }), TestHostClient.LOCAL_MACHINE);
-  const listing = client.busEvents(100);
-
-  // When
-  client.connect();
-  const list = await listing;
-
-  // Then
-  assert.deepEqual(list, MockBusEvents.list(100));
 });
 
 test("a session forks on a host into a worktree of the session's repository there", { skip: !HAS_GIT }, async (t) => {

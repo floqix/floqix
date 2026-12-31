@@ -386,6 +386,7 @@ test("a chat's card says why it couldn't install Claude Code in the container, w
   await app.click({ name: 'My project' });
   await app.type('Site');
   await app.click({ selector: 'button', name: 'Create project' });
+  await app.click({ selector: 'main button', name: 'New session' });
   await app.send('How does the site build?');
 
   // When

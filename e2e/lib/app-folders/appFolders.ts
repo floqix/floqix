@@ -78,6 +78,12 @@ export class AppFolders {
     return file;
   }
 
+  // Deletes the folder at parts, from the root of these folders, with all that's in it, as you could
+  // while the app runs.
+  remove(...parts: string[]) {
+    fs.rmSync(path.join(this.root, ...parts), { recursive: true });
+  }
+
   // Makes a link at parts, from the root of these folders, to the folder to, an absolute path, as
   // a repository can have one: on Windows a junction, which takes no administrator.
   link(parts: string[], to: string) {
@@ -88,13 +94,18 @@ export class AppFolders {
 
   // What the files in the folder at parts hold, from the root of these folders, and in the
   // folders in it: each file's text by its path there, as repository takes them, or none while
-  // the folder isn't there.
+  // the folder isn't there. The app can be at work there, so when one has gone by the time it's
+  // read, they're all read again.
   files(...parts: string[]): FilesByPath {
     const folder = path.join(this.root, ...parts);
-    if (!fs.existsSync(folder)) return {};
-    const files = fs.readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
-    const paths = files.map((file) => path.join(file.parentPath, file.name));
-    return Object.fromEntries(paths.map((file) => [path.relative(folder, file).split(path.sep).join('/'), fs.readFileSync(file, 'utf8')]));
+    while (fs.existsSync(folder)) {
+      try {
+        return AppFolders.filesIn(folder);
+      } catch (error) {
+        if (!AppFolders.isOfOneGone(error)) throw error;
+      }
+    }
+    return {};
   }
 
   // A project's folder named name, holding files, each by its path in the folder, and a
@@ -148,5 +159,19 @@ export class AppFolders {
   private delete() {
     fs.rmSync(this.root, { recursive: true, force: true });
     return true;
+  }
+
+  // What files gives, for folder, an absolute path. Throws when one of them goes meanwhile.
+  private static filesIn(folder: string): FilesByPath {
+    const files = fs.readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
+    const paths = files.map((file) => path.join(file.parentPath, file.name));
+    return Object.fromEntries(paths.map((file) => [path.relative(folder, file).split(path.sep).join('/'), fs.readFileSync(file, 'utf8')]));
+  }
+
+  // Whether error came of reading a file or a folder that wasn't there any more. Of one that's just
+  // being deleted, Windows says that it can't be read (EPERM), so this looks whether it's gone.
+  private static isOfOneGone(error: unknown) {
+    if (!(error instanceof Error) || !('code' in error) || !('path' in error)) return false;
+    return error.code === 'ENOENT' || !fs.existsSync(String(error.path));
   }
 }

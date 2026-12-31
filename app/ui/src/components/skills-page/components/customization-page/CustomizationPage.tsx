@@ -3,7 +3,7 @@ import { ChevronLeft } from '@mynaui/icons-react';
 import { Tabs } from 'radix-ui';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { TabStyles } from '@/components/common/lib/tabStyles';
-import { CopyStateIcon } from '@/components/skills-page/components/CopyStateIcon';
+import { CopyStateIcon } from '@/components/CopyStateIcon';
 import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
 import { SyncSummary } from '@/components/skills-page/lib/syncSummary';
 import { ColumnArea } from '@/lib/columnArea';

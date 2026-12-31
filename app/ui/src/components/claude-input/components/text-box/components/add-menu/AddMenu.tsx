@@ -20,12 +20,16 @@ import { SkillLibrary } from './lib/skillLibrary';
 // The session's skills (skills, by folder, in the order they were installed) go to
 // onSkillsChange as you install and uninstall them. Once it has any, a pill after the +
 // says how many (SkillsPill), and opens the list. The list is read for the folder the
-// session works in (folder; see SessionSkill), as the chat opens and again as the menu
-// opens or the pill is pointed at, so the list shows what the Skills page has now. Its
-// Manage skills opens the Skills page (onOpenSkills).
+// session works in (folder), and the project it's in, by its ID (projectId; see
+// SessionSkill), as the chat opens and again as the menu opens or the pill is pointed at,
+// so the list shows what the Skills page has now. Its Manage skills opens the page of the
+// project the session is in, where you turn them on or off for all of its sessions
+// (onOpenProjectSkills), or for a session in none, the Skills page (onOpenSkills), as Open Skills
+// does while there are no skills yet.
 //
-// A session in a container or on an SSH host (host) can't have the local machine's skills,
-// as Claude there can't reach their folders, so there Skills is disabled and the pill hidden.
+// A skill can't be installed in a session in a container or on an SSH host (host), as Claude
+// there can't reach its folder, but has the copies of those that are on in the project. So there,
+// Skills opens the project's page at once, and the pill is hidden.
 //
 // The menu sits on the text box, 6px above its top edge, as wide as it and lined up
 // with its left edge, whatever width the window takes while it's open (see
@@ -35,15 +39,17 @@ import { SkillLibrary } from './lib/skillLibrary';
 // Enter or a click chooses one, and Escape or a click outside closes it, as with any menu;
 // in the list, Escape goes back to the rows first (see SkillList).
 interface AddMenuProps {
+  projectId?: number;
   folder?: string;
   host?: Host;
   skills: string[];
   onAttach: (files: File[]) => void;
   onSkillsChange: (skills: string[]) => void;
+  onOpenProjectSkills?: () => void;
   onOpenSkills: () => void;
 }
 
-export function AddMenu({ folder, host, skills, onAttach, onSkillsChange, onOpenSkills }: AddMenuProps) {
+export function AddMenu({ projectId, folder, host, skills, onAttach, onSkillsChange, onOpenProjectSkills, onOpenSkills }: AddMenuProps) {
   const pickerRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -53,7 +59,7 @@ export function AddMenu({ folder, host, skills, onAttach, onSkillsChange, onOpen
   const placement = MenuPlacement.useMenuPlacement(triggerRef, open);
   const onHost = host !== undefined;
   // The skills on the Skills page (see SkillLibrary).
-  const library = SkillLibrary.useSkillLibrary(onHost, folder);
+  const library = SkillLibrary.useSkillLibrary({ projectId, folder, hostId: host?.id });
 
   // Opens the menu, on its first rows or on the list (onList), with the skills read again.
   function openOn(onList: boolean) {
@@ -93,6 +99,12 @@ export function AddMenu({ folder, host, skills, onAttach, onSkillsChange, onOpen
 
   function handleManage() {
     setOpen(false);
+    if (onOpenProjectSkills) onOpenProjectSkills();
+    else onOpenSkills();
+  }
+
+  function handleOpenSkills() {
+    setOpen(false);
     onOpenSkills();
   }
 
@@ -120,7 +132,7 @@ export function AddMenu({ folder, host, skills, onAttach, onSkillsChange, onOpen
                   Add
                 </DropdownMenu.Label>
                 <FilesItem onPick={handlePickFiles} />
-                <SkillsItem installed={skills.length} onHost={onHost} onOpen={() => setListsSkills(true)} />
+                <SkillsItem installed={skills.length} onHost={onHost} onOpen={() => setListsSkills(true)} onOpenProject={handleManage} />
               </>
             ) : (
               <SkillList
@@ -131,6 +143,7 @@ export function AddMenu({ folder, host, skills, onAttach, onSkillsChange, onOpen
                 onToggle={handleToggle}
                 onBack={() => setListsSkills(false)}
                 onManage={handleManage}
+                onOpenSkills={handleOpenSkills}
               />
             )}
           </DropdownMenu.Content>

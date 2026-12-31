@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: the folder a project on a container or SSH host works in, as New project and
-// Project settings take it: its absolute path on the host, typed in, as the app can't browse
+// Electron: the folder a project on a container or SSH host works in, as New project and the
+// project's page take it: its absolute path on the host, typed in, as the app can't browse
 // the host's folders yet.
 // Claude can't start in a folder that isn't there, so the host is asked whether it is (see
 // HostClient).

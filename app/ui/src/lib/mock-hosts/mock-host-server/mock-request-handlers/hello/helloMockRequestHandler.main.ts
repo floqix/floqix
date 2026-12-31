@@ -1,5 +1,6 @@
 // Answers hello, with the version of the protocol the app speaks, the host's version, and
-// whether it can update itself, which one that can't leaves out.
+// whether claude there loads a project's copies, and it can update itself, each of which one that
+// can't leaves out.
 import { Protocol } from '../../../../../../../host/src/protocol/protocol.ts';
 import type { MockHost } from '../../interfaces/MockHost.main.ts';
 import { MockRequestHandler } from '../mockRequestHandler.main.ts';
@@ -19,7 +20,9 @@ export class HelloMockRequestHandler extends MockRequestHandler {
   }
 
   handle() {
-    const result = { protocol: Protocol.VERSION, version: this.host.version ?? '' };
-    return new MockRequestOutput({ result: this.host.update ? { ...result, updatesItself: true } : result });
+    const { version = '', old, withoutCopies, update } = this.host;
+    return new MockRequestOutput({
+      result: { protocol: Protocol.VERSION, version, ...(!old && !withoutCopies && { loadsCopies: true }), ...(update && { updatesItself: true }) },
+    });
   }
 }

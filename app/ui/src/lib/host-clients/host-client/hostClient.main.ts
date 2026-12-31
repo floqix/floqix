@@ -14,6 +14,7 @@
 // reach it now (status), so each answer takes a while, or is why there's none. And its host
 // server may be from before it could do what's asked, which each method here says what comes
 // of.
+import type { CopiesToLoad } from '../../../../../host/src/protocol/interfaces/CopiesToLoad.ts';
 import type { CustomizationCopies } from '../../../../../host/src/protocol/interfaces/CustomizationCopies.ts';
 import type { FoundCopies } from '../../../../../host/src/protocol/interfaces/FoundCopies.ts';
 import type { TextFile } from '../../../../../host/src/protocol/interfaces/TextFile.ts';
@@ -91,6 +92,12 @@ export class HostClient implements HostConnectionStatus {
     this.connection.connect(asked);
   }
 
+  // Tries to reach the host now, as you asked for it, unless the app can already, and resolves
+  // once the attempt has ended, whether or not it got there (see status).
+  tryNow() {
+    return this.connection.tryNow();
+  }
+
   // How long nothing has come from the host, in ms, though the app is connected to it, or 0
   // while it isn't.
   silentFor() {
@@ -162,34 +169,40 @@ export class HostClient implements HostConnectionStatus {
   }
 
   // What the .floqix folder of the project in folder there, an absolute path, has copies of (see
-  // FloqixFolder in app/host/src/floqix-folder/), once it's made, unless it was there already.
-  // It's undefined when the host server is from before it could make one. Rejects when the folder
-  // can't be made, and while the app can't reach the host.
-  async floqixFolder(folder: string) {
-    try {
-      return await this.connection.request('floqixFolder', { folder });
-    } catch (error) {
-      if (HostServerConnection.lacksMethod(error)) return undefined;
-      throw error;
-    }
+  // FloqixFolder in app/host/src/floqix-folder/), once it's made, unless it was there already. In
+  // this and the three below, the copies are those of the app whose ID is app (see AppInstance.id).
+  // It's undefined when the host server is from before copies (see isBeforeCopies). Rejects when the
+  // folder can't be made, and while the app can't reach the host.
+  async floqixFolder(folder: string, app: string) {
+    if (this.isBeforeCopies()) return undefined;
+    return this.connection.request('floqixFolder', { folder, app });
   }
 
   // Writes copies in that folder, each in place of the one there by its name. Rejects when they
   // can't be written.
-  async copyToFloqixFolder(folder: string, copies: CustomizationCopies) {
-    await this.connection.request('copyToFloqixFolder', { folder, ...copies });
+  async copyToFloqixFolder(folder: string, app: string, copies: CustomizationCopies) {
+    await this.connection.request('copyToFloqixFolder', { folder, app, ...copies });
+  }
+
+  // Deletes the copies in that folder whose IDs are in ids (see FloqixFolder.remove), but for a
+  // plugin that a claude which still runs there was started with. Rejects when they can't be deleted.
+  async removeFromFloqixFolder(folder: string, app: string, ids: string[]) {
+    await this.connection.request('removeFromFloqixFolder', { folder, app, ids });
   }
 
   // How each copy in that folder whose ID is in ids is now, or why that can't be told, as
-  // FloqixFolder gives it, or 'outdated' when the host server is from before it could say. Rejects
-  // when the copies can't be read, and while the app can't reach the host.
-  async floqixFolderCopies(folder: string, ids: string[]): Promise<FoundCopies> {
-    try {
-      return await this.connection.request('floqixFolderCopies', { folder, ids });
-    } catch (error) {
-      if (HostServerConnection.lacksMethod(error)) return { unavailable: 'outdated' };
-      throw error;
-    }
+  // FloqixFolder gives it, or 'outdated' when the host server is from before copies (see
+  // isBeforeCopies). Rejects when the copies can't be read, and while the app can't reach the host.
+  async floqixFolderCopies(folder: string, app: string, ids: string[]): Promise<FoundCopies> {
+    if (this.isBeforeCopies()) return { unavailable: 'outdated' };
+    return this.connection.request('floqixFolderCopies', { folder, app, ids });
+  }
+
+  // Whether the host server that the app is connected to is from before claude there loaded the
+  // copies in a project's .floqix folder. Version 1.11.0's keeps the copies all the same, but to go by
+  // them would be to say that Claude has a skill there when it hasn't.
+  private isBeforeCopies() {
+    return this.status() === 'connected' && !this.connection.loadsCopies();
   }
 
   // What the health checks there found as they last ran, or undefined while they haven't yet;
@@ -203,11 +216,9 @@ export class HostClient implements HostConnectionStatus {
 
   // The newest events that the event bus there has received, up to limit of them, or undefined
   // when there's no newer list than the one whose revision is seen, nor any at all where the host
-  // server is from before it stored them. The local machine's is asked once it has started, as the
-  // app starts it itself. Rejects when any other can't be asked, as while the app can't reach the
-  // host, and when it can't say.
+  // server is from before it stored them. Rejects while the app can't reach the host, and when the
+  // host server can't say.
   async busEvents(limit: number, seen?: string) {
-    if (this.isLocal()) await this.connection.untilConnected();
     try {
       return (await this.connection.request('busEvents', { limit, seen })).list;
     } catch (error) {
@@ -220,10 +231,17 @@ export class HostClient implements HostConnectionStatus {
   // or without one, where a claude that's in no project works (see ownFolder). purpose says
   // what it's for in the name of its process, such as tab3 for the chat of tab 3, in letters
   // and digits. With links, the app is handed each page it opens in a browser, and with
-  // plugin, it has the app's own plugin, whose files these are (see AppPlugin).
-  startClaude(purpose: string, args: string[], { cwd = this.ownFolder(), links, plugin }: { cwd?: string; links?: boolean; plugin?: FileTexts } = {}) {
+  // plugin, it has the app's own plugin, whose files these are (see AppPlugin). With copies, it
+  // has the copies in its project's .floqix folder that copies resolves with, which claude waits
+  // for each time the app is about to start it. A host server from before it could load them
+  // starts claude without.
+  startClaude(
+    purpose: string,
+    args: string[],
+    { cwd = this.ownFolder(), links, plugin, copies }: { cwd?: string; links?: boolean; plugin?: FileTexts; copies?: () => Promise<CopiesToLoad> } = {},
+  ) {
     const claude = this.isLocal() ? ClaudeCommand.forHostServer() : undefined;
-    return new HostClaudeCli(this.connection, this.connection.newProcessName(purpose), args, cwd, { links, plugin, claude });
+    return new HostClaudeCli(this.connection, this.connection.newProcessName(purpose), args, cwd, { links, plugin, copies, claude });
   }
 
   // Takes up the claude that the app left running there when it last quit, which had got as
