@@ -1,5 +1,6 @@
-// The app's command that sets a host up (see src/command-handlers/setup/setup/setup.ts), as
-// the image's check (check.ts, beside this file) runs it.
+// The app's command that sets a host up (see
+// src/command-handlers/setup/setupCommandHandler.ts), as the image's check (check.ts, beside
+// this file) runs it.
 import { spawnSync } from 'node:child_process';
 
 export class SetupCommand {

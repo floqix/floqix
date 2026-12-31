@@ -4,7 +4,7 @@
 // pairing codes that apps' commands left, dispatches the messages to Claude that come in,
 // checks its host's health for the apps that ask, stores the events that its event bus receives,
 // and updates itself when an app asks, which stops it in the same way.
-// What it does as it starts on one kind of host alone is in startup/.
+// What it does as it starts on one kind of host alone, a setting turns on (see ServerSettings).
 import { BusEventStore } from '../../busEventStore.ts';
 import { EventBus } from '../../event-bus/eventBus.ts';
 import { RealHealthChecks } from '../../health-checks/real-health-checks/realHealthChecks.ts';
@@ -17,7 +17,7 @@ import { Server } from '../../server/server.ts';
 import { ServerLog } from '../../serverLog.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
 import { ClaudeUpdate } from '../../startup/container/claudeUpdate.ts';
-import { LoginEnvironment } from '../../startup/ssh-host/loginEnvironment.ts';
+import { SshHost } from '../../host/ssh-host/sshHost.ts';
 import { SshServer } from '../../ssh-server/sshServer.ts';
 import { StopSignals } from '../stopSignals.ts';
 import { CommandHandler } from '../commandHandler.ts';
@@ -31,7 +31,7 @@ export class ServeCommandHandler extends CommandHandler {
 
   async handle() {
     const { SOCKET, DATA, BROWSER, KIND, VERSION, ARCHIVE, LOGIN, UPDATE_CLAUDE } = ServerSettings;
-    if (LOGIN) await LoginEnvironment.enter();
+    if (LOGIN) await SshHost.enterLoginEnvironment();
     const busEvents = new BusEventStore(() => DATA, ServerLog.write);
     const eventBus = new EventBus(ServerLog.write, busEvents);
     const processes = new Processes({ dataDir: DATA, browser: BROWSER, eventBus, log: ServerLog.write });

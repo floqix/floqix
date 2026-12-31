@@ -49,7 +49,7 @@ export class ServerSettings {
   static readonly ARCHIVE = process.env.HOST_SERVER_ARCHIVE || 'https://floqix.com/host-server.tar.gz';
 
   // Whether claude and its programs run with the environment of a terminal of the user's
-  // (see LoginEnvironment).
+  // (see SshHost.enterLoginEnvironment).
   static readonly LOGIN = Boolean(process.env.HOST_SERVER_LOGIN);
 
   // Whether the server updates Claude Code as it starts (see ClaudeUpdate), as in the

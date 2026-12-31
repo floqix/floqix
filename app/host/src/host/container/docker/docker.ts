@@ -1,11 +1,11 @@
 // Docker, asked through its socket, as the docker command asks it, for host-server setup
-// (see setup.ts), which runs with the socket: the calls of Docker's API that setup makes,
+// (see AppContainer), which runs with the socket: the calls of Docker's API that setup makes,
 // each named for what it does. A call that Docker refuses fails with what Docker said, for
 // the person who ran setup.
 import { DockerFrames } from './dockerFrames.ts';
 import { DockerSocket } from './dockerSocket.ts';
-import type { Container } from '../Container.ts';
-import { SetupProblem } from '../../../setupProblem.ts';
+import type { Container } from '../interfaces/Container.ts';
+import { SetupProblem } from '../../setupProblem.ts';
 import { TriesLeft } from './triesLeft.ts';
 
 export class Docker {

@@ -22,7 +22,7 @@ export class Docker {
 
   // The container's volumes, after its name, and where each goes in it, as the host's
   // setup creates them (see AppContainer.VOLUMES in
-  // app/host/src/host-server-setup/container/appContainer.ts), so a container the app started
+  // app/host/src/host/container/appContainer.ts), so a container the app started
   // and one a command did keep the same things.
   private static readonly VOLUMES = [
     ['home', '/home/claude'],

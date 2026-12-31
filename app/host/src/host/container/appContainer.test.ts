@@ -4,8 +4,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AppContainer } from './appContainer.ts';
-import type { Container } from './Container.ts';
-import { SetupProblem } from '../../setupProblem.ts';
+import type { Container } from './interfaces/Container.ts';
+import { SetupProblem } from '../setupProblem.ts';
 import { Testing } from '../../testing.ts';
 
 const ID = 'a'.repeat(64);

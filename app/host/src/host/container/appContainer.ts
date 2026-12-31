@@ -1,13 +1,16 @@
-// The app's container on a host, as host-server setup starts it, or recreates it from a newer
-// image, through Docker: what Docker creates it with, and whether the one there before can
-// stay as it is.
-import type { Container } from './Container.ts';
-import { Docker } from './docker/docker.ts';
-import { HostServerSetup } from '../hostServerSetup.ts';
-import { SetupProblem } from '../../setupProblem.ts';
+// The app's container on a host, floqix unless it's given another name, in which Docker runs the
+// host server. host-server setup sets it up (see Host) from a container of its own (see
+// SetupContainer), through Docker: it starts it, or recreates it from a newer image, unless the
+// one there before can stay as it is, and authorizes the app's key in it.
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
+import { Host } from '../host.ts';
+import type { SetupOptions } from '../interfaces/SetupOptions.ts';
+import { SetupProblem } from '../setupProblem.ts';
+import { Docker } from './docker/docker.ts';
+import type { Container } from './interfaces/Container.ts';
+import { SetupContainer } from './setupContainer.ts';
 
-export class AppContainer {
+export class AppContainer extends Host {
   // The container's volumes, after its name, and where each goes in it, as the docker run
   // in CLAUDE.md has them: the claude user's home folder, so nothing kept there is lost
   // when the container is recreated, with Claude Code's own folder in it, in a volume of
@@ -23,6 +26,19 @@ export class AppContainer {
   // The port inside the container, as Docker names it.
   private static readonly PORT_KEY = `${ServerSettings.SSH_PORT}/tcp`;
 
+  readonly name: string;
+
+  // What Docker calls it, and its ID, once startServer has started it.
+  private readonly containerName: string;
+  private id = '';
+
+  // The container that FLOQIX_CONTAINER (text) names (see nameOf).
+  constructor(text?: string) {
+    super();
+    this.containerName = AppContainer.nameOf(text);
+    this.name = `The ${this.containerName} container`;
+  }
+
   // The container's name, from FLOQIX_CONTAINER (text): floqix unless it's given, and one
   // that Docker would take, which its volumes' names start with.
   static nameOf(text?: string) {
@@ -31,41 +47,55 @@ export class AppContainer {
     return text;
   }
 
-  // Starts the container, named name, with the server on port: the one there already, if it
-  // can stay as it is (see reusable), or else a new one from setup's own image, self's, in
-  // its place (see replace). Gives the container's ID.
-  static async start(name: string, self: Container, port: number) {
-    const existing = await Docker.containerNamed(name);
-    if (existing && AppContainer.reusable(existing, self.Image, port)) {
+  // Starts the container with the server on port: the one there already, if it can stay as it
+  // is (see reusable), or else a new one, from the image setup runs from, in its place (see
+  // replace).
+  protected async startServer(port: number) {
+    const setup = await SetupContainer.inspect();
+    if (!setup) throw new SetupProblem("Run this with docker run, as the app's command does, so it can find its own image.");
+    const existing = await Docker.containerNamed(this.containerName);
+    if (existing && AppContainer.reusable(existing, setup.Image, port)) {
       if (!existing.State.Running) await Docker.start(existing.Id);
-      return existing.Id;
+      this.id = existing.Id;
+    } else {
+      this.id = await this.replace(setup.Config.Image, port, existing);
     }
-    return AppContainer.replace(name, self.Config.Image, port, existing);
   }
 
-  // Starts the app's container, named name, from image, with the server on port, in place
-  // of existing, the one there before, if there was one, which stops first, so a newer
-  // image takes over its volumes and its port. The new container is created under a name
-  // of Docker's choosing, and takes name once it has started with the port published;
-  // when it can't, it's removed, and existing starts again, as it was. Gives the new
-  // container's ID.
-  private static async replace(name: string, image: string, port: number, existing?: Container) {
+  protected authorize({ key, code }: SetupOptions) {
+    return Docker.exec(this.id, ['host-server', 'authorize', key], code ? [`FLOQIX_PAIRING=${code}`] : []);
+  }
+
+  // The port it's published on. A container kept as it was may have started while its port
+  // was in use, and then has none.
+  protected async sshPort(port: number) {
+    const published = AppContainer.publishedOn(await Docker.inspect(this.id));
+    if (!published) throw SetupProblem.portInUse(port);
+    return published;
+  }
+
+  // Starts a new container from image, with the server on port, in place of existing, the one
+  // there before, if there was one, which stops first, so a newer image takes over its volumes
+  // and its port. The new container is created under a name of Docker's choosing, and takes
+  // this one's once it has started with the port published; when it can't, it's removed, and
+  // existing starts again, as it was. Gives the new container's ID.
+  private async replace(image: string, port: number, existing?: Container) {
     const old = existing && { container: existing, imageEnv: await Docker.imageEnv(existing.Image) };
     if (existing) {
-      console.log(`Recreating the ${name} container from ${image}, with the volumes it had…`);
+      console.log(`Recreating the ${this.containerName} container from ${image}, with the volumes it had…`);
       await Docker.stop(existing.Id);
     } else {
-      console.log(`Starting the ${name} container, from ${image}…`);
+      console.log(`Starting the ${this.containerName} container, from ${image}…`);
     }
-    const created = await Docker.create(AppContainer.settings(name, image, port, old));
+    const created = await Docker.create(AppContainer.settings(this.containerName, image, port, old));
     const why = await Docker.tryStart(created);
     if (why !== undefined || !AppContainer.publishedOn(await Docker.inspect(created))) {
       await Docker.tryRemove(created);
       if (existing?.State.Running) await Docker.tryStart(existing.Id);
-      throw AppContainer.notStarted(name, port, why ?? 'port is already allocated');
+      throw this.notStarted(port, why ?? 'port is already allocated');
     }
     if (existing) await Docker.remove(existing.Id);
-    await Docker.rename(created, name);
+    await Docker.rename(created, this.containerName);
     return created;
   }
 
@@ -114,14 +144,14 @@ export class AppContainer {
   // The port on the host that container's server is published on, or undefined when it has none,
   // as when it isn't running, or when Docker started it without the port, which it does
   // when the port is one it gave another container of its own choosing, rather than fail.
-  static publishedOn(container: Container) {
+  private static publishedOn(container: Container) {
     return Number(container.NetworkSettings.Ports?.[AppContainer.PORT_KEY]?.[0]?.HostPort) || undefined;
   }
 
-  // What to do when Docker couldn't start the app's container, named name, with its server
-  // on port, for the reason it gave (why): the port is in use, or else what Docker said.
-  private static notStarted(name: string, port: number, why: string) {
-    if (/already allocated|already in use|not available|only one usage/i.test(why)) return HostServerSetup.portInUse(port);
-    return new SetupProblem(`Docker couldn't start the ${name} container: ${why}`);
+  // What to do when Docker couldn't start the container with its server on port, for the reason
+  // it gave (why): the port is in use, or else what Docker said.
+  private notStarted(port: number, why: string) {
+    if (/already allocated|already in use|not available|only one usage/i.test(why)) return SetupProblem.portInUse(port);
+    return new SetupProblem(`Docker couldn't start the ${this.containerName} container: ${why}`);
   }
 }
