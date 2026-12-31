@@ -37,7 +37,7 @@ Each file is about one step, from the address you enter to a session that Claude
 - `claude-install.test.ts`: installing Claude Code.
 - `claude-sign-in.test.ts`: signing Claude in.
 - `sessions.test.ts`: a session on a host that goes wrong while Claude works there, or before your next message.
-- `model-and-effort.test.ts`: the model and effort level that a chat's pickers show, which have to be those that claude there asks its server for: as Claude Code's settings on the host give them, once you've picked others or typed /model and /effort, for a message queued behind /effort too, and once the settings have changed while the app was closed.
+- `model-and-effort.test.ts`: the model and effort level that a chat's pickers show, which have to be those that claude there asks its server for: as Claude Code's settings on the host give them, once you've picked others or typed /model and /effort, while `CLAUDE_CODE_EFFORT_LEVEL` sets the level there too, for a message queued behind /effort, and once the settings have changed while the app was closed.
 - `changes.test.ts`: a change that Claude asks to make to a file there, which the chat compares with the file before you allow it.
 - `floqix-folder.test.ts`: the `.floqix` folder of a project there, with its copies of what you've added on the local machine, and Resync on the Skills page, once one has changed on either machine.
 - `host-server-update.test.ts`: updating the host server on a host from the app's Hosts page.

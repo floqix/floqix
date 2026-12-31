@@ -32,6 +32,9 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `narrowest-row-wrapped.png`: the row of tools in the narrowest window, full, with the agents and commands pills and the usage limit, its words left out and wrapped onto a second line.
 - `nothing-heard.png`: the note after a dictation in which nothing was said.
 - `permission-modes-open.png`: the permission mode picker's menu, open on Manual.
+- `picker-fold-folded.png`: PickerFold at the foot of the model menu: More models, folded.
+- `picker-fold-over-scrolled-rows.png`: PickerFold at the foot of the effort menu in the smallest window, with the default effort level at its end, and the levels scrolling under it.
+- `picker-fold-unfolded.png`: PickerFold with the older models unfolded under More models.
 - `send-button-nothing-to-send.png`: SendButton: grey, with nothing in the box to send.
 - `send-button-ready.png`: SendButton: dark, with something to send.
 - `send-button-stop.png`: SendButton: Stop, while Claude works and the box is empty.
@@ -82,3 +85,9 @@ Once the conversation has started a subagent, a small round button after the con
 Once the conversation has run a command in the background, a pill after the agents pill, in its look, that says how many commands are running, "1 command", after a square that's green while one runs, red once one failed, and grey otherwise. Pointing at it says the state. Clicking it opens the chat's commands dialog (see `../commands-dialog/CLAUDE.md`).
 
 - As the user asked, the square is the size of the agents pill's dot, so the two pills read apart by shape and alike by colour.
+
+## PickerFold: the row at the foot of the model and effort menus
+
+The last row of each: More models, which unfolds the older models under it, and Default for new sessions, with the default effort level at its end, which unfolds the levels to pick it from (see `components/effort-picker/CLAUDE.md`). Clicking it again folds them.
+
+- It stays in sight at the menu's foot when the window is too low for the whole menu, and the rows above it scroll under it. A menu has no scrollbar, so nothing says that it goes on, and neither of a new session's fits in the window's default size on macOS and Linux, which left this row out of sight there.

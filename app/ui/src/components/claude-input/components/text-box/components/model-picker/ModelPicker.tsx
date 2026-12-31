@@ -2,10 +2,9 @@ import { useState } from 'react';
 import { DropdownMenu } from 'radix-ui';
 import { Check } from 'lucide-react';
 import { NextMessagePicks } from '@/components/claude-input/lib/next-message-picks/nextMessagePicks';
-import { CollapseChevron } from '@/components/common/CollapseChevron';
-import { MenuStyles } from '@/components/common/lib/menuStyles';
 import type { ChatModels } from '../../lib/chatModels';
 import { PickerStyles } from '../../lib/pickerStyles';
+import { PickerFold } from '../PickerFold';
 import { PickerMenu } from '../picker-menu/PickerMenu';
 
 // The value of the Default row, which leaves the model to Claude Code's settings: claude's
@@ -25,7 +24,8 @@ const DEFAULT = 'default';
 // Default, which follows Claude Code's settings as the chat did before anything was picked,
 // then the current models claude offers, each with what it's for, and a check on the one in
 // use; then, past a hairline, More models, which opens the older ones in place, each on one
-// line, and folds them again. The menu opens with them open while one of them is picked.
+// line, and folds them again (see PickerFold). The menu opens with them open while one of them
+// is picked.
 // The models are claude's own list, where the chat's claude works (see ModelSettings in
 // modelSettings.main.ts), so one shows up as soon as Claude Code offers it; until claude
 // has said, as where it isn't installed, the picker shows nothing.
@@ -50,10 +50,7 @@ export function ModelPicker({ models, onChange }: ModelPickerProps) {
     onChange(picked);
   }
 
-  // More models opens or folds the older models, and keeps the menu open, as it picks
-  // nothing.
-  function handleMoreSelect(event: Event) {
-    event.preventDefault();
+  function handleOlderToggle() {
     setOlderOpen(!olderShown);
   }
 
@@ -83,25 +80,18 @@ export function ModelPicker({ models, onChange }: ModelPickerProps) {
         ))}
       </DropdownMenu.RadioGroup>
       {models.older().length > 0 && (
-        <>
-          <DropdownMenu.Separator className={MenuStyles.SEPARATOR} />
-          <DropdownMenu.Item onSelect={handleMoreSelect} aria-expanded={olderShown} className={PickerStyles.FOLD_ROW}>
-            <span className="min-w-0 flex-1">More models</span>
-            <CollapseChevron open={olderShown} animated />
-          </DropdownMenu.Item>
-          {olderShown && (
-            <DropdownMenu.RadioGroup value={model ?? DEFAULT} onValueChange={handleValueChange} className="flex flex-col gap-px">
-              {models.older().map((choice) => (
-                <DropdownMenu.RadioItem key={choice.value} value={choice.value} textValue={choice.name} className={PickerStyles.ROW_LINE}>
-                  <span className={`min-w-0 flex-1 ${PickerStyles.NAME}`}>{choice.name}</span>
-                  <DropdownMenu.ItemIndicator className="shrink-0">
-                    <Check size={14} strokeWidth={1.5} aria-hidden="true" className="text-foreground" />
-                  </DropdownMenu.ItemIndicator>
-                </DropdownMenu.RadioItem>
-              ))}
-            </DropdownMenu.RadioGroup>
-          )}
-        </>
+        <PickerFold label="More models" open={olderShown} onToggle={handleOlderToggle}>
+          <DropdownMenu.RadioGroup value={model ?? DEFAULT} onValueChange={handleValueChange} className="flex flex-col gap-px">
+            {models.older().map((choice) => (
+              <DropdownMenu.RadioItem key={choice.value} value={choice.value} textValue={choice.name} className={PickerStyles.ROW_LINE}>
+                <span className={`min-w-0 flex-1 ${PickerStyles.NAME}`}>{choice.name}</span>
+                <DropdownMenu.ItemIndicator className="shrink-0">
+                  <Check size={14} strokeWidth={1.5} aria-hidden="true" className="text-foreground" />
+                </DropdownMenu.ItemIndicator>
+              </DropdownMenu.RadioItem>
+            ))}
+          </DropdownMenu.RadioGroup>
+        </PickerFold>
       )}
     </PickerMenu>
   );
