@@ -1,13 +1,13 @@
-// Runs in the main process (see the top of main.ts): the numbering of a claude run's
-// answers, which gives each its ID as it comes (see ClaudeRun). It needs nothing of Electron's,
-// so the test beside it can load it.
-export class AnswerNumbering {
+// Runs in the main process (see the top of main.ts): the IDs that a claude run's answers get,
+// one after another as they come (see ClaudeRun). It needs nothing of Electron's, so the test
+// beside it can load it.
+export class AnswerIds {
   private readonly runId: string;
   // How many of the run's answers have their ID.
   private numbered: number;
 
-  // The numbering of the answers of the run with the ID runId, the first numbered of which
-  // have their ID already, as in a run the app takes up when it opens again.
+  // Those of the answers of the run with the ID runId, the first numbered of which have theirs
+  // already, as in a run the app takes up when it opens again.
   constructor(runId: string, numbered = 0) {
     this.runId = runId;
     this.numbered = numbered;
