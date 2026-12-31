@@ -9,7 +9,6 @@ import type { NamedTask } from './interfaces/NamedTask.ts';
 import type { ConversationNow } from './interfaces/ConversationNow.main.ts';
 import { SavedProjectAccess } from './savedProjectAccess.main.ts';
 import { SavedTasks } from './savedTasks.main.ts';
-import { SessionTask } from './sessionTask.main.ts';
 
 export class MockSavedTabs {
   // The sessions' IDs.
@@ -93,18 +92,6 @@ export class MockSavedTabs {
   // Every task, as any session has them.
   savedTasks() {
     return new SavedTasks(() => this.saved, this.saveTaskChanges, this.saveNewTask, this.saveWithoutTasks);
-  }
-
-  // The task that the session whose ID is tabId works on, or undefined for none.
-  taskOf(tabId: number) {
-    return SessionTask.of(tabId, this.savedTasks());
-  }
-
-  // T-12, as the session on it has it.
-  sessionTask() {
-    const task = this.taskOf(MockSavedTabs.ON_TASK);
-    if (!task) throw new Error('The session works on no task.');
-    return task;
   }
 
   // The status of each task, in turn.

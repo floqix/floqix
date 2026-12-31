@@ -6,11 +6,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { MockSavedTabs } from '../mockSavedTabs.main.ts';
+import { SessionTask } from './sessionTask.main.ts';
 import { GetTaskTool } from './getTaskTool.main.ts';
 
 // The tool in a session that works on T-12, or on no task, among the tasks in sessions.
 function toolOnTask(sessions: MockSavedTabs) {
-  return new GetTaskTool(sessions.savedTasks(), sessions.sessionTask());
+  return new GetTaskTool(sessions.savedTasks(), SessionTask.of(MockSavedTabs.ON_TASK, sessions.savedTasks()));
 }
 function toolOnNoTask(sessions: MockSavedTabs) {
   return new GetTaskTool(sessions.savedTasks());

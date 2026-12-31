@@ -36,7 +36,6 @@ import type { Artifact, McpTool } from '../bridge.ts';
 import type { JsonRpcMessage } from '../claude-client/interfaces/JsonRpcMessage.main.ts';
 import type { SavedProjectAccess } from '../savedProjectAccess.main.ts';
 import type { SavedTasks } from '../savedTasks.main.ts';
-import type { SessionTask } from '../sessionTask.main.ts';
 import type { AppMcpTool } from './interfaces/AppMcpTool.main.ts';
 import { CreateTaskTool } from './createTaskTool.main.ts';
 import { DeleteTasksTool } from './delete-tasks-tool/deleteTasksTool.main.ts';
@@ -49,6 +48,7 @@ import { McpMessageInput } from './mcp-message-handlers/mcpMessageInput.main.ts'
 import { ReadSessionTool } from './read-session-tool/readSessionTool.main.ts';
 import { ReportArtifactTool } from './report-artifact-tool/reportArtifactTool.main.ts';
 import { RequestAccessTool } from './request-access-tool/requestAccessTool.main.ts';
+import { SessionTask } from './sessionTask.main.ts';
 import { SetTaskStatusTool } from './setTaskStatusTool.main.ts';
 import { UpdateTaskTool } from './update-task-tool/updateTaskTool.main.ts';
 
@@ -123,8 +123,8 @@ export class AppMcpServer {
   // The server for the session whose ID is tabId, among all of sessions, which hands report
   // each artifact Claude reports in it, lets Claude read the sessions that it may (access), and
   // gives Claude the tools for the tasks on the Tasks page (tasks), which are for the one the
-  // session works on (task) unless Claude names another, and the instructions for that one, when
-  // it works on one, and for a session on a host, when it's on one (onHost).
+  // session works on unless Claude names another, and the instructions for that one, when it
+  // works on one, and for a session on a host, when it's on one (onHost).
   constructor(
     report: (artifact: Artifact) => void,
     {
@@ -132,10 +132,10 @@ export class AppMcpServer {
       sessions,
       access,
       tasks,
-      task,
       onHost = false,
-    }: { tabId: number; sessions: AllSessions; access: SavedProjectAccess; tasks: SavedTasks; task?: SessionTask; onHost?: boolean },
+    }: { tabId: number; sessions: AllSessions; access: SavedProjectAccess; tasks: SavedTasks; onHost?: boolean },
   ) {
+    const task = SessionTask.of(tabId, tasks);
     this.tools = [
       new ReportArtifactTool(report),
       new ListSessionsTool(sessions, tabId),

@@ -40,7 +40,7 @@ function onNoTask() {
 }
 function onTask() {
   const saved = new MockSavedTabs();
-  return { tabId: MockSavedTabs.ON_TASK, sessions: saved.allSessions(), access: saved.projectAccess(), tasks: saved.savedTasks(), task: saved.sessionTask() };
+  return { tabId: MockSavedTabs.ON_TASK, sessions: saved.allSessions(), access: saved.projectAccess(), tasks: saved.savedTasks() };
 }
 
 // The answer to message, sent under the name server, from the server of session, or of one

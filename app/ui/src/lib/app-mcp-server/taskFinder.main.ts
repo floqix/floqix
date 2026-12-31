@@ -3,7 +3,7 @@
 // (see GetTaskTool, SetTaskStatusTool and UpdateTaskTool): any task on the Tasks page by its
 // ID, in any session, or in a session working on a task, that one without its ID.
 import type { SavedTasks } from '../savedTasks.main.ts';
-import { SessionTask } from '../sessionTask.main.ts';
+import { SessionTask } from './sessionTask.main.ts';
 import { ListTasksTool } from './listTasksTool.main.ts';
 
 export class TaskFinder {
