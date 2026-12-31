@@ -38,10 +38,10 @@ import { SendButton } from './components/SendButton';
 import { SlashMenu } from './components/slash-menu/SlashMenu';
 import { UsageLimitIndicator } from './components/usage-limit-indicator/UsageLimitIndicator';
 import { ArgumentHint } from './lib/argumentHint';
+import { FittedRow } from './lib/fittedRow';
 import { LastSentMessage } from './lib/lastSentMessage';
 import { MessageFiles } from './lib/messageFiles';
 import { PermissionPromptFocus } from './lib/permissionPromptFocus';
-import { RowFit } from './lib/rowFit';
 import { SendKeys } from './lib/sendKeys';
 import { SlashCommandList } from './lib/slashCommandList';
 import { SlashMenuState } from './lib/slash-menu-state/slashMenuState';
@@ -262,9 +262,9 @@ export function TextBox({
   onOpenUsage,
 }: TextBoxProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  // The row under the text, which leaves out what it hasn't room for (see RowFit).
+  // The row under the text, which leaves out what it hasn't room for (see FittedRow).
   const rowRef = useRef<HTMLDivElement>(null);
-  RowFit.useRowFit(rowRef, textareaRef);
+  FittedRow.useFittedRow(rowRef, textareaRef);
   const asking = permissions.length > 0;
   // Once nothing waits on you, the box is back, and so is the cursor in it, as it is once
   // the session is no longer in line, or nothing covers the box (see PermissionPromptFocus).
@@ -603,7 +603,7 @@ export function TextBox({
             the + and 2px on the context meter, the pills, the model and effort pickers and
             the usage-limit indicator, then, at its end, the permission mode picker, the
             microphone and the send button, 6px apart. As it runs out of room, it leaves
-            out what can best go (see RowFit), and when that isn't enough, its end wraps
+            out what can best go (see FittedRow), and when that isn't enough, its end wraps
             onto a line of its own, 4px under the tools. It's a container, so what's in it
             sits closer in a narrow one (see PickerButton). The send button stays disabled
             while there's nothing to send, or while a steer is on its way; as Stop, while

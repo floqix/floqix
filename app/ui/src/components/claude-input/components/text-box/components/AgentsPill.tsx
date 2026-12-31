@@ -22,7 +22,7 @@ const DOTS: SummaryStateChoices<string> = {
 // are at work, "2 agents", or "0 agents" once none is, in the chat's grey 11px text, 4px
 // apart. It's 18px tall and fully round, 8px in at the sides, on a quiet grey that darkens
 // while pointed at, 6px after what's before it (4px, and the row's 2px gap). In a row
-// that's out of room, it says only "2" after the dot (see RowFit), and in one under 28rem
+// that's out of room, it says only "2" after the dot (see FittedRow), and in one under 28rem
 // wide, it's 6px in at the sides. Pointing at it says their state, and a screen reader
 // hears the count with it. Keyboard focus shows a 2px grey outline 2px out.
 interface AgentsPillProps {

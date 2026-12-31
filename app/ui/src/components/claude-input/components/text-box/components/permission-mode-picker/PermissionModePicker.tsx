@@ -25,7 +25,7 @@ const PERMISSION_MODES: PermissionModeOption[] = [AUTO_MODE, MANUAL_MODE, ACCEPT
 // darkens the name. The chevron turns over while the menu is open. There is no
 // focus ring. In a narrow row, it has less room at its sides, as the pickers beside it do
 // (see PickerButton), and in one that's out of room, no chevron, and then no name, as the
-// mode's icon stands for it (see RowFit) and its tooltip says it.
+// mode's icon stands for it (see FittedRow) and its tooltip says it.
 //
 // The menu opens 6px above the button, lined up with its right edge: a white panel
 // 320px wide with 10px corners, a faint edge and a soft shadow. It fades in from 98%
