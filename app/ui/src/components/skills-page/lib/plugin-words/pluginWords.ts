@@ -1,5 +1,5 @@
 import type { Plugin, PluginContents } from '@/lib/bridge';
-import { CopiedIds } from '@/components/skills-page/lib/copiedIds';
+import { CopiedIds } from '@/lib/copiedIds';
 import { PluginScopes } from '@/components/skills-page/lib/plugin-words/plugin-scope/pluginScopes';
 
 // What the Skills page says of a plugin, in words: on its row, whether it's enabled,

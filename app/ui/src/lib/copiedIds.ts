@@ -1,4 +1,4 @@
-import type { McpServer, Plugin, Skill } from '../../../lib/bridge.ts';
+import type { McpServer, Plugin, Skill } from './bridge.ts';
 import { CustomizationIds } from './customizationIds.ts';
 
 // Which of what the Skills page lists Floqix copies to your projects, as FloqixFolders picks it:

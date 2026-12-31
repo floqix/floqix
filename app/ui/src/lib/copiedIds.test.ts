@@ -2,9 +2,9 @@
 // runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { McpServer, Plugin, Skill } from '../../../lib/bridge.ts';
+import type { McpServer, Plugin, Skill } from './bridge.ts';
 import { CopiedIds } from './copiedIds.ts';
-import { PluginCustomization } from './floqix-folders/customization/pluginCustomization.main.ts';
+import { PluginCustomization } from '../components/skills-page/lib/floqix-folders/customization/pluginCustomization.main.ts';
 
 // A skill of yours, but for what skill says of it.
 function skillOf(skill: Partial<Skill>): Skill {

@@ -28,7 +28,7 @@ import type { HostClient } from '../../../../lib/host-clients/host-client/hostCl
 import { ProjectSwitches } from '../../../../lib/projectSwitches.ts';
 import type { CopyState } from '../../../../lib/copy-state/copyState.ts';
 import { CopyStates } from '../../../../lib/copy-state/copyStates.ts';
-import { CustomizationIds } from '../customizationIds.ts';
+import { CustomizationIds } from '../../../../lib/customizationIds.ts';
 import type { Customization } from './customization/customization.main.ts';
 
 export class ProjectFloqixFolder {

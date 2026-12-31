@@ -1,7 +1,7 @@
 // Tests for the IDs of what you've added (customizationIds.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FloqixFolder } from '../../../../../host/src/floqix-folder/floqixFolder.ts';
+import { FloqixFolder } from '../../../host/src/floqix-folder/floqixFolder.ts';
 import { CustomizationIds } from './customizationIds.ts';
 
 test("each ID is the one that a project's .floqix folder has the copy by", () => {

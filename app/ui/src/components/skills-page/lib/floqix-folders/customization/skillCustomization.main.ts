@@ -4,7 +4,7 @@ import path from 'node:path';
 import { FloqixFolder } from '../../../../../../../host/src/floqix-folder/floqixFolder.ts';
 import type { CustomizationCopies } from '../../../../../../../host/src/protocol/interfaces/CustomizationCopies.ts';
 import type { FloqixFolderContents } from '../../../../../../../host/src/protocol/interfaces/FloqixFolderContents.ts';
-import { CustomizationIds } from '../../customizationIds.ts';
+import { CustomizationIds } from '../../../../../lib/customizationIds.ts';
 import { Customization } from './customization.main.ts';
 
 export class SkillCustomization extends Customization {

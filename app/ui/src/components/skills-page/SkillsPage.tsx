@@ -19,7 +19,7 @@ import { SkillRow } from './components/SkillRow';
 import { SkillsPageTabs } from './components/SkillsPageTabs';
 import { SystemSkills } from './components/SystemSkills';
 import { UninstallPluginDialog } from './components/UninstallPluginDialog';
-import { CopiedIds } from './lib/copiedIds';
+import { CopiedIds } from '../../lib/copiedIds';
 import { CustomizationCopies } from './lib/customizationCopies';
 import { CustomizationTabs } from './lib/customization-tab/customizationTabs';
 import { ListFocus } from './lib/listFocus';

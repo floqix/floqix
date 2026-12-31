@@ -14,7 +14,7 @@
 import path from 'node:path';
 import { ProjectSwitches } from '../../../../../lib/projectSwitches.ts';
 import { ClaudeMcpServers } from '../../claude-mcp-servers/claudeMcpServers.main.ts';
-import { CustomizationIds } from '../../customizationIds.ts';
+import { CustomizationIds } from '../../../../../lib/customizationIds.ts';
 import type { KeptCustomizations } from './interfaces/KeptCustomizations.main.ts';
 import type { SessionCustomizationsOptions } from './interfaces/SessionCustomizationsOptions.main.ts';
 import type { SessionCopies } from './sessionCopies.main.ts';

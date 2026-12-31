@@ -1,5 +1,5 @@
 import type { McpServer, Plugin, Skill } from '../../../lib/bridge.ts';
-import { CopiedIds } from './copiedIds.ts';
+import { CopiedIds } from '../../../lib/copiedIds.ts';
 import type { ProjectCopies } from '../../../lib/project-copies/projectCopies.ts';
 import { SkillWords } from './skillWords.ts';
 

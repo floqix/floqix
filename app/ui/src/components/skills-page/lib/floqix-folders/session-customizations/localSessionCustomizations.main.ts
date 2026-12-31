@@ -7,7 +7,7 @@ import path from 'node:path';
 import { ProjectScope } from '../../../../../../../host/src/project-scope/projectScope.ts';
 import { SkillFolders } from '../../../../../lib/skill-folders/skillFolders.main.ts';
 import type { ClaudeMcpServers } from '../../claude-mcp-servers/claudeMcpServers.main.ts';
-import { CustomizationIds } from '../../customizationIds.ts';
+import { CustomizationIds } from '../../../../../lib/customizationIds.ts';
 import { SessionCustomizations } from './sessionCustomizations.main.ts';
 import type { SessionCustomizationsOptions } from './interfaces/SessionCustomizationsOptions.main.ts';
 

@@ -10,7 +10,7 @@
 // the chat's next message, another starts (see isSameAs, and TabClaudeManager.ask).
 import timers from 'node:timers/promises';
 import type { CopiesToLoad } from '../../../../../../../host/src/protocol/interfaces/CopiesToLoad.ts';
-import { CustomizationIds } from '../../customizationIds.ts';
+import { CustomizationIds } from '../../../../../lib/customizationIds.ts';
 import type { AddedCustomizations } from '../addedCustomizations.main.ts';
 import type { KeptProject } from '../KeptProject.main.ts';
 import type { LoadedCopies } from './interfaces/LoadedCopies.main.ts';

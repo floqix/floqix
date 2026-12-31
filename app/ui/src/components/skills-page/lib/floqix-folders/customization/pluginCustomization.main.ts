@@ -4,7 +4,7 @@ import { FloqixFolder } from '../../../../../../../host/src/floqix-folder/floqix
 import type { CustomizationCopies } from '../../../../../../../host/src/protocol/interfaces/CustomizationCopies.ts';
 import type { FloqixFolderContents } from '../../../../../../../host/src/protocol/interfaces/FloqixFolderContents.ts';
 import type { Plugin } from '../../../../../lib/bridge.ts';
-import { CustomizationIds } from '../../customizationIds.ts';
+import { CustomizationIds } from '../../../../../lib/customizationIds.ts';
 import { Customization } from './customization.main.ts';
 
 export class PluginCustomization extends Customization {

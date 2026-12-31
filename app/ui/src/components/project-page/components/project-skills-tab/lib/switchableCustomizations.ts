@@ -1,8 +1,8 @@
 // What you've added to Claude, as a project's page lists it, with a switch for each (see
 // SwitchableCustomization). The tests run it in Node, which finds our files by their paths, with .ts.
 import type { McpServer, Plugin, Skill } from '../../../../../lib/bridge.ts';
-import { CopiedIds } from '../../../../skills-page/lib/copiedIds.ts';
-import { CustomizationIds } from '../../../../skills-page/lib/customizationIds.ts';
+import { CopiedIds } from '../../../../../lib/copiedIds.ts';
+import { CustomizationIds } from '../../../../../lib/customizationIds.ts';
 import { CustomizationLines } from '../../../../skills-page/lib/customizationLines.ts';
 import type { SwitchableCustomization } from './SwitchableCustomization.ts';
 

@@ -1,4 +1,4 @@
-import type { FloqixFolderContents } from '../../../../../host/src/protocol/interfaces/FloqixFolderContents.ts';
+import type { FloqixFolderContents } from '../../../host/src/protocol/interfaces/FloqixFolderContents.ts';
 
 // The IDs of what you've added to Claude that Floqix copies to your projects (see FloqixFolders):
 // each its kind and what its copies are called, such as skills/deploy. A project's .floqix folder
