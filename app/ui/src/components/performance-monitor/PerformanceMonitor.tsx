@@ -19,7 +19,7 @@ import { ProcessesSection } from './components/ProcessesSection';
 import { RendersSection } from './components/renders-section/RendersSection';
 import { SetupSection } from './components/SetupSection';
 import { TypingSection } from './components/TypingSection';
-import { BusEventReadings } from './lib/busEventReadings';
+import { BusEventReadings } from './lib/bus-event-readings/busEventReadings';
 import { MonitorReadings } from './lib/monitorReadings';
 import { MonitorTones } from './lib/monitorTones';
 import { FigureFormat } from '@/lib/figureFormat';
@@ -47,10 +47,10 @@ import { TablePlace } from './lib/table-place/tablePlace';
 // - Setup, how the app runs, now:
 //   - Setup: how the app runs, such as from the dev server or with DevTools open.
 //   - Page: how many DOM elements, chats and animations the page has, and its memory.
-// - Events, every event that the event bus has received (see EventsSection), read while the
-//   tab is open (see BusEventReadings). The one you click opens in a panel beside the table
-//   (EventPanel), until you click it again or close the panel, and in a window too narrow
-//   for both, over the page, as a host's does on the Hosts page.
+// - Events, every event that the event bus has received (see EventsSection), read as the tab
+//   opens and then only as you press Refresh (see BusEventReadings). The one you click opens in
+//   a panel beside the table (EventPanel), until you click it again or close the panel, and in
+//   a window too narrow for both, over the page, as a host's does on the Hosts page.
 // What the page measured counts from when it loaded, or from when you clear it, so you
 // can clear it, use the app, such as type in a chat, and come back to see what was slow
 // then. Clear leaves the events as they are, so it isn't there on their tab. The chats'
