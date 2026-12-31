@@ -10,10 +10,9 @@ import type { QuestionsReply } from '../../../../../lib/bridge.ts';
 import { PermissionOffers } from './permissionOffers.main.ts';
 
 export class PermissionAnswers {
-  // What claude tells Claude when you deny a call, in Claude Code's own words, which it
-  // also uses as it stops Claude there.
+  // What claude tells Claude when you deny a call.
   private static readonly DENIED =
-    "The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and wait for the user to tell you how to proceed.";
+    "The user denied this tool call, so it didn't run and nothing changed. Stop here, and wait for the user to say what to do next.";
 
   // Your answer (decision) to claude's request (ask), as claude takes it:
   // - 'allow': the call goes ahead as Claude made it.
@@ -22,8 +21,8 @@ export class PermissionAnswers {
   //   rest of the session is grant's.
   // - 'allow-always': it goes ahead, and claude applies what it offered with it, or allows
   //   it just this once when it offered nothing.
-  // - 'deny': claude tells Claude you didn't want the call, as Claude Code does, and stops
-  //   it there, as No does in Claude Code, ending its turn.
+  // - 'deny': claude tells Claude that you denied the call, and stops it there, ending its
+  //   turn.
   static answer(ask: ToolPermissionAsk, decision: string): PermissionResult {
     if (decision === 'deny') {
       const deny: DenyPermissionResult = { behavior: 'deny', message: PermissionAnswers.DENIED, interrupt: true };

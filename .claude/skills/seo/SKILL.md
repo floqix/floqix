@@ -42,7 +42,7 @@ Before writing any title, description or heading, look at the words people actua
 
 - **Category words**, the ones assistants build their lists from: "Claude Code GUI", "desktop app for Claude Code", "Claude Code desktop", "agent orchestrator", "parallel agents", "multiple Claude Code sessions", "agentic IDE", "coding agent manager", "Claude Code session manager".
 - **The problem it solves**: "run several Claude Code sessions at once", "Claude Code in git worktrees", "approve Claude Code edits with a diff", "roll back Claude Code", "see Claude Code subagents".
-- **Comparisons**, which people search and assistants answer constantly: "Claude Code desktop vs …", "alternatives to …". Anthropic's own desktop app was rebuilt around parallel sessions in April 2026, so it's the product that Floqix is compared with most often.
+- **Comparisons**, which people search and assistants answer constantly: "Claude Code desktop vs …", "alternatives to …".
 
 To check a phrase, search it in Google and in an assistant, and see what comes back. The pages that rank, and the lists that assistants give, show what wording and kind of page the query expects (a listicle, a GitHub repository, a product page). Don't invent search volumes. If a number matters, say it needs a keyword tool the user has.
 
@@ -64,7 +64,7 @@ Technical work, which is done once and then checked:
 
 Words on the page:
 
-- **What they say of Floqix** comes from the `product_features` skill, which has what sets it apart from the other apps for Claude Code. Nearly all of those run many sessions side by side, so such words tell a searcher what kind of app it is, but can't be all that a title or a description says.
+- **What they say of Floqix** comes from the `product_features` skill, which has what sets it apart. That it runs many sessions side by side tells a searcher what kind of app it is, but can't be all that a title or a description says.
 - **`<title>`** (about 50–60 characters) and **`<h1>`** name the category in the searcher's words as well as the brand. "Floqix · Claude Code, side by side" is the brand line. A title such as "Floqix: a desktop app to run Claude Code sessions side by side" also matches "Claude Code desktop app". Changing the hero's `<h1>` is a design decision, so leave it unless the user agrees: the `<title>` and the description can carry the search words by themselves.
 - **Meta description** (about 150–160 characters): what it is, who it's for, that it's free and open source.
 - **Questions**: the page's "Questions" section should answer the questions people ask assistants, in their words, each answer starting with a direct sentence: "Is there a GUI for Claude Code?", "How do I run several Claude Code sessions at once?", "How is Floqix different from Claude Code's own desktop app?" Assistants quote short, direct answers. Every answer has to be true today (see "Keeping it true" in `site/CLAUDE.md`).
@@ -73,7 +73,7 @@ Words on the page:
 Adding pages: one page can rank for its brand and a few phrases. Ranking for many more phrases takes pages written for them. Each of these is a real page only if the user wants it, and only with true, first-hand content:
 
 - a docs or "getting started" page per major feature (worktrees and forks, permission prompts, subagents, SSH hosts and containers);
-- a comparison page ("Floqix and Claude Code's desktop app") that's fair, dated, and says where the other is better;
+- a comparison page that's fair, dated, and says where the other is better;
 - a changelog page that mirrors the releases, which gives the site fresh dates.
 
 The site has no build step (see `site/CLAUDE.md`), so a new page is another HTML file sharing `styles.css`. Add each to the sitemap, in `Sitemap` in `site/scripts/releaseNotes.mjs`, and link it from the home page.
@@ -99,7 +99,7 @@ This is most of what puts a product in an assistant's list. The studies agree: l
 - **Comparisons and roundups**: articles like "best Claude Code GUIs in 2026" (dev.to, Medium, blogs). Ask their authors to consider Floqix, with a one-paragraph factual description. Don't ask for a particular ranking.
 - **Launch posts**: Show HN once the app is usable by anyone ("Show HN: Floqix – run Claude Code locally, in Docker, or over SSH"), with a first comment from the user saying who made it, why, and what isn't done yet. Plain words, no marketing language. Then the subreddits about Claude and Claude Code, such as r/ClaudeAI, each by its own rules, then Product Hunt if the user wants. A post that does well brings links, stars and mentions, all of which feed both kinds of search.
 - **Directories**: places that list developer tools or Claude Code tools (AlternativeTo, the awesome-list aggregators, MCP and agent tool directories), filled in with the same description everywhere.
-- **Consistency**: use the same one-line description everywhere, so that assistants find one clear statement of what Floqix is. Today it's "A desktop app that runs as many Claude Code sessions as you like, side by side, and asks before any of them edits a file or runs a command." That names only what most such apps do, so "Page by page" in the `product_features` skill has one to propose in its place, everywhere at once.
+- **Consistency**: use the same one-line description everywhere, so that assistants find one clear statement of what Floqix is. Today it's "A desktop app that runs as many Claude Code sessions as you like, side by side, and asks before any of them edits a file or runs a command." That says nothing of where sessions run, so "Page by page" in the `product_features` skill has one to propose in its place, everywhere at once.
 
 ## Measuring
 

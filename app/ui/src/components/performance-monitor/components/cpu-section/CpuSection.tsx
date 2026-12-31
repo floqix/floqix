@@ -8,8 +8,8 @@ import { GraphTones } from './lib/graph-tone/graphTones';
 // heading with how many it has and their model, in two graphs side by side, over the
 // readings so far (readings, the oldest first, and room for slots of them): the whole
 // system's, and the app's, all its processes' and each claude's it started, with what
-// runs under it, as Task Manager counts them (see ProcessRows.appCpu), each as a
-// share of all the cores. They stack in one column in a narrow panel.
+// runs under it (see ProcessRows.appCpu), each as a share of all the cores. They stack in
+// one column in a narrow panel.
 //
 // The system's graph is orange and the app's near-black.
 interface CpuSectionProps {

@@ -1,6 +1,6 @@
 import type { ToolStep } from '@/lib/bridge';
 
-// What came of a step, in the words the extension has under the step's title.
+// What came of a step, in the few words that go under the step's title.
 export class StepSummary {
   // How many files a search found, or how many lines it printed.
   static ofSearch(tool: string, result: string) {

@@ -17,10 +17,10 @@ const MAX_LENGTH = 100;
 // there, such as a tab's time.
 //
 // The selected name is in the light selection blue (selection), 25% of the working
-// blue, its letters staying near-black, as a Mac shows a selection, rather than in
-// Windows' solid blue with white letters, as the user picked in a design review. And a
-// name too long for the field stays at its start, where the field would scroll to the
-// end of what's selected and the name would jump left as the field opened.
+// blue, its letters staying near-black, rather than in the system's solid blue with
+// white letters, as the user picked in a design review. And a name too long for the
+// field stays at its start, where the field would scroll to the end of what's selected
+// and the name would jump left as the field opened.
 interface RenameFieldProps {
   currentName: string;
   roomAtEnd?: boolean;

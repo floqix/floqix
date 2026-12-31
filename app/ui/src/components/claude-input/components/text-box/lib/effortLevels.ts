@@ -7,7 +7,7 @@ import type { EffortLevel } from './interfaces/EffortLevel.ts';
 // one picked isn't one it has.
 export class EffortLevels {
   // Every level, low to high, by the names claude's --effort takes, each with its name as
-  // Claude Code's own UI gives it and what it's for.
+  // the picker shows it and what it's for.
   static readonly ALL: EffortLevel[] = [
     { value: 'low', name: 'Low', description: 'Quickest, for simple tasks' },
     { value: 'medium', name: 'Medium', description: "Balanced, and the current models' own default" },

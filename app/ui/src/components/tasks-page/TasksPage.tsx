@@ -27,13 +27,13 @@ import { TaskRows } from './lib/taskRows';
 
 // The Tasks page, which the sidebar's Tasks row opens in the chat's place, as the user
 // picked from a design review: the tasks (tasks) in a table, a task to a row and a field
-// to a column, as Jira's list and GitHub Projects' table lay out work items (TaskRow):
-// its ID, its name, which opens its page (onOpenTask), its project (from projects), its
-// status, with Start until it has one, and its priority, each changed in its cell
-// (onChangeTasks), a button that opens the session that works on it, if one does
-// (sessionOf, onOpenSession), which may be waiting its turn (positionInLineOf), and a ⋮
-// whose menu opens its page too, marks it as done or deletes it (onDeleteTasks). As Claude
-// starts on a task, its row lights up together with that of its session in the sidebar.
+// to a column (TaskRow): its ID, its name, which opens its page (onOpenTask), its project
+// (from projects), its status, with Start until it has one, and its priority, each changed
+// in its cell (onChangeTasks), a button that opens the session that works on it, if one
+// does (sessionOf, onOpenSession), which may be waiting its turn (positionInLineOf), and a
+// ⋮ whose menu opens its page too, marks it as done or deletes it (onDeleteTasks). As
+// Claude starts on a task, its row lights up together with that of its session in the
+// sidebar.
 // The rows are in the order you drag them into (ReorderList, onMoveTask). A click on a
 // column header sorts them by it instead, and dragging the edge between two resizes their
 // columns (ColumnHeaders); Group by puts the rows under their status or their project

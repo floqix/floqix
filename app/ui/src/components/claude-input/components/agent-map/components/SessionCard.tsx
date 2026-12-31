@@ -1,7 +1,5 @@
-// The conversation's card, over the chat's map of its subagents (see AgentMap), as the
-// Claude Code extension for VS Code draws its session's card, as the user asked. Our own
-// code, written to work as the extension's card does, in the app's dialog, with its
-// colours and text styles.
+// The conversation's card, over the chat's map of its subagents (see AgentMap), in the
+// app's dialog, with its colours and text styles.
 
 import type { createRef } from 'react';
 import { AgentDot } from '@/components/claude-input/components/AgentDot';
@@ -29,7 +27,7 @@ interface SessionCardProps {
 
 export function SessionCard({ open, session, subagents, returnFocusTo, onBack, onClose }: SessionCardProps) {
   const count = subagents.length;
-  // How many are in each state, in the extension's order.
+  // How many are in each state, in the order AgentStates lists them.
   const counts = AgentStates.ALL.map((state) => ({ state, count: subagents.filter((subagent) => subagent.state === state).length }));
 
   function handleOpenChange(next: boolean) {
