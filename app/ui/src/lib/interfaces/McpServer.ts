@@ -19,7 +19,7 @@ import type { McpTool } from './McpTool.ts';
 // as a connector (claude.ai); a plugin (plugin); your organization's managed settings
 // (managed); somewhere else (other); or the app itself (system), whose servers, its system
 // MCP servers, come with the app (see SystemMcpServers in
-// skills-page/lib/systemMcpServers.main.ts). The page reads it as an McpServerScope (see
+// src/lib/systemMcpServers.main.ts). The page reads it as an McpServerScope (see
 // src/lib/mcp-server-words/mcp-server-scope/).
 //
 // transport: a program Claude Code starts on the local machine (stdio), a URL on the web

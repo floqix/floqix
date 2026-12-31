@@ -15,7 +15,7 @@ import os from 'node:os';
 import type { McpServer, McpServerChange } from '../../../../../lib/bridge.ts';
 import { ChildProcessClaudeCli } from '../../../../../lib/claude-cli/childProcessClaudeCli.main.ts';
 import { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
-import { SystemMcpServers } from '../../systemMcpServers.main.ts';
+import { SystemMcpServers } from '../../../../../lib/systemMcpServers.main.ts';
 import { ClaudeMcpServers } from '../claudeMcpServers.main.ts';
 import { DeniedMcpServers } from './denied-mcp-servers/deniedMcpServers.main.ts';
 import { ReportedMcpServers } from './reportedMcpServers.main.ts';

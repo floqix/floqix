@@ -58,8 +58,8 @@ export class AppMcpServer {
   static readonly NAME = 'floqix';
 
   // What the server is for, as the Skills page says it under its name, where it lists the
-  // app's own MCP servers (see SystemMcpServers in skills-page's
-  // lib/systemMcpServers.main.ts), with the tools it gives Claude.
+  // app's own MCP servers (see SystemMcpServers in src/lib/systemMcpServers.main.ts), with the
+  // tools it gives Claude.
   static readonly DESCRIPTION =
     "Lets Claude show you what it made in a session, in the side panel beside the chat: each commit it makes, each pull request it opens, and each page it makes for you to look at, such as a mockup. It also lets Claude list your sessions, wherever they run, and read what was said in those in its own project, and once you've allowed it, in another. And it lets Claude list the tasks on your Tasks page, read and change each one, set its status, and create new ones, which wait there until you start them. It asks you before Claude deletes any.";
   static readonly TOOLS: McpTool[] = [

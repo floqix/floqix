@@ -5,8 +5,8 @@
 // floqix, which gives Claude the tools to report what it made in the chat, to list and read
 // your sessions, and to work with your tasks (see AppMcpServer in
 // src/lib/app-mcp-server/appMcpServer.main.ts).
-import type { McpServer } from '../../../lib/bridge.ts';
-import { AppMcpServer } from '../../../lib/app-mcp-server/appMcpServer.main.ts';
+import type { McpServer } from './bridge.ts';
+import { AppMcpServer } from './app-mcp-server/appMcpServer.main.ts';
 
 export class SystemMcpServers {
   // What the Skills page calls where a system MCP server is, over its name on its page,

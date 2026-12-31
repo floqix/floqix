@@ -15,7 +15,7 @@ import { Desktop } from '../../lib/desktop.main.ts';
 import { Customizations } from './lib/customizations.main.ts';
 import { Skills } from '../../lib/skills/skills.main.ts';
 import { SkillsInSession } from './lib/skills-in-session/skillsInSession.main.ts';
-import { SystemMcpServers } from './lib/systemMcpServers.main.ts';
+import { SystemMcpServers } from '../../lib/systemMcpServers.main.ts';
 
 // Whether something the page sent is a folder's absolute path.
 function isFolder(value: unknown): value is string {
