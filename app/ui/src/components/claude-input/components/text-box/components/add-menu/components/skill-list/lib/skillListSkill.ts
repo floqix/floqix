@@ -19,6 +19,6 @@ export class SkillListSkill extends SkillListEntry {
 
   // Whether Claude has skill in the session without its being installed there.
   static isThereAnyway(skill: SessionSkill) {
-    return Boolean(skill.isOnInProject || skill.always);
+    return Boolean((skill.isOnInProject && !skill.isCopyMissing) || skill.always);
   }
 }

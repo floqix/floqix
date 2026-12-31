@@ -125,6 +125,14 @@ class SkillSession {
     return makeSkill(path.join(this.root, 'library', SKILL));
   }
 
+  // Makes the skill somewhere else, with a link that leads out of its folder, so that Floqix copies it
+  // to no project.
+  uncopiableSkill() {
+    const skill = this.otherSkill();
+    fs.symlinkSync(this.root, path.join(skill, 'data'), 'junction');
+    return skill;
+  }
+
   // The names that claude lists the skill in folder by, which is in your list, as it starts as the
   // app starts it, with what has its ID in off turned off in the project, and with the skills in
   // installed installed in the session.
@@ -184,6 +192,23 @@ test("claude has a skill that's on in the project from its copy there", { timeou
 
   // When
   const names = await session.skillNames(skill, [], []);
+
+  // Then
+  assert.deepEqual(names, [SKILL]);
+});
+
+test("claude has a skill that's on in the project, but couldn't be copied there, in a session it's installed in", { timeout: 90_000 }, async (t) => {
+  // Given
+  if (!(await TestClaudeProcess.isInstalled())) {
+    t.skip('claude is not installed');
+    return;
+  }
+  t.mock.method(console, 'error', () => {});
+  const session = new SkillSession(t);
+  const skill = session.uncopiableSkill();
+
+  // When
+  const names = await session.skillNames(skill, [], [skill]);
 
   // Then
   assert.deepEqual(names, [SKILL]);

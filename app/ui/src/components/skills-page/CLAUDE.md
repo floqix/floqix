@@ -88,7 +88,7 @@ What comes of that:
 - A skill goes by its folder's name. So where you have a personal skill of that name, which may be a link to it, or another copy, Claude has that one rather than the project's copy while the skill's on, and neither while it's off.
 - An MCP server that's off is off by its name, so one that you've added in Claude Code for that project alone goes with it.
 - On a host, what you've set up there yourself stays, whatever the switches say, and Claude has it rather than the copy of yours by that name, as an MCP server set up there is made for that host. The exception is a plugin with the ID of one of yours.
-- A skill installed in a session from the + menu is there even when it's off in the project, and only once when it's on.
+- A skill installed in a session from the + menu is there even when it's off in the project, and only once when it's on. The menu offers one that's on too when it couldn't be copied to the project, as Claude has it there no other way.
 - Settings that turn a skill off only hide it from Claude and from the slash menu: it can still read the folder, as it can any other.
 - claude 2.1.357 did each of these. It also takes such settings while it runs, on top of those it started with, which is how a skill you install in a session reaches it at once.
 

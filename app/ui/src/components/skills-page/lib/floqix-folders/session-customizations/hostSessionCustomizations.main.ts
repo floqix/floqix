@@ -6,6 +6,11 @@
 import { SessionCustomizations } from './sessionCustomizations.main.ts';
 
 export class HostSessionCustomizations extends SessionCustomizations {
+  // What Claude Code finds there, the app doesn't know.
+  protected findsSkill() {
+    return false;
+  }
+
   protected hasSkill() {
     return false;
   }

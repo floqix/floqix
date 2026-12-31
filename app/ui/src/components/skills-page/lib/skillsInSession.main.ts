@@ -11,11 +11,11 @@ export class SkillsInSession {
     return skills.filter((skill) => !skill.missing).map(({ path: folder, name, description }) => ({ path: folder, name, description, ...SkillsInSession.presence(folder, options) }));
   }
 
-  // Whether Claude has the skill in folder in the session anyway, in a project by its switches
-  // alone, as one that's off there is hidden from Claude even when it's a personal skill (see
-  // SessionCustomizations.settings).
+  // Whether Claude has the skill in folder in the session anyway. In a project, that goes by its
+  // switches, as one that's off there is hidden from Claude even when it's a personal skill (see
+  // SessionCustomizations.settings), and by whether one that's on could be copied there.
   private static presence(folder: string, { folder: sessionFolder, customizations }: SkillsInSessionOptions) {
-    if (customizations) return { isOnInProject: customizations.isOn(folder) };
+    if (customizations) return { isOnInProject: customizations.isOn(folder), ...(customizations.isCopyMissing(folder) && { isCopyMissing: true }) };
     const always = sessionFolder === undefined ? undefined : SkillFolders.alwaysOnIn(folder, sessionFolder);
     return always ? { always } : {};
   }

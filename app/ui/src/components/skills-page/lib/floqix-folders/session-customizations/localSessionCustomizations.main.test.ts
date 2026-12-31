@@ -22,6 +22,14 @@ function writeSkill(skills: string, name: string) {
   return skill;
 }
 
+// Writes a skill called name, in a folder of the test's own, that Floqix copies to no project, as it
+// has a link that leads out of its folder, and gives its folder.
+function writeUncopiable(name: string) {
+  const skill = writeSkill(Testing.tempFolder(), name);
+  fs.symlinkSync(Testing.tempFolder(), path.join(skill, 'data'), 'junction');
+  return skill;
+}
+
 // What the claude of a session in project has with what has its ID in off turned off there, and with
 // the skills in skillFolders in your list. Your MCP servers are the mock's: github, sentry and
 // notes-db, and the connector claude.ai Linear.
@@ -135,6 +143,36 @@ test('of two skills whose folders have one name, the one that the project has no
 
   // Then
   assert.deepEqual(settings, {});
+});
+
+test("a skill that's on, but couldn't be copied, is still there when it is installed in the session", async (t) => {
+  // Given
+  t.mock.method(console, 'error', () => {});
+  const model = writeUncopiable('model');
+  const all = customizations([], [model]);
+  await all.copies();
+
+  // When
+  const settings = all.settings(new Map([['7:model', model]]));
+
+  // Then
+  assert.deepEqual(settings, {});
+});
+
+test("claude lacks the copy of a skill that's on and couldn't be copied, unless there's another by its name, a personal one or the project's own", async (t) => {
+  // Given
+  t.mock.method(console, 'error', () => {});
+  const project = Testing.tempFolder();
+  writeSkill(path.join(project, '.claude', 'skills'), 'lint');
+  const skills = [...['model', 'deploy', 'lint', 'draw'].map(writeUncopiable), writeSkill(Testing.tempFolder(), 'pdf')];
+  const all = customizations(['skills/draw'], skills, project);
+  await all.copies();
+
+  // When
+  const missing = skills.filter((skill) => all.isCopyMissing(skill)).map((skill) => path.basename(skill));
+
+  // Then
+  assert.deepEqual(missing, ['model']);
 });
 
 test("a plugin that's off is disabled", () => {

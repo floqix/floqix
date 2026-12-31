@@ -80,11 +80,25 @@ export abstract class SessionCustomizations {
     return this.switches.isOn(CustomizationIds.ofSkill(folder));
   }
 
-  // Whether claude has a skill whose folder is called name from its copy in the project.
+  // Whether the skill in folder is on in the project, but couldn't be copied there, as when it's too
+  // large, and Claude Code finds none of its name by itself either, so that claude has it only where
+  // it's installed in the session.
+  isCopyMissing(folder: string) {
+    const id = CustomizationIds.ofSkill(folder);
+    return this.switches.isOn(id) && this.sessionCopies.lacks(id) && !this.findsSkill(path.basename(folder));
+  }
+
+  // Whether claude has a skill whose folder is called name from its copy in the project. It hasn't
+  // where Claude Code finds one of that name by itself: claude has that one, and the copy isn't loaded
+  // (see OwnCustomizations).
   isCopied(name: string) {
     const id = CustomizationIds.ofSkill(name);
-    return this.switches.isOn(id) && this.skillFolders.some((folder) => CustomizationIds.ofSkill(folder) === id);
+    const isInList = this.skillFolders.some((folder) => CustomizationIds.ofSkill(folder) === id);
+    return isInList && this.switches.isOn(id) && !this.sessionCopies.lacks(id) && !this.findsSkill(name);
   }
+
+  // Whether Claude Code finds a skill whose folder is called name there by itself, yours or not.
+  protected abstract findsSkill(name: string): boolean;
 
   // Whether claude has a skill of yours, whose folder is called name, without its copy.
   protected abstract hasSkill(name: string): boolean;

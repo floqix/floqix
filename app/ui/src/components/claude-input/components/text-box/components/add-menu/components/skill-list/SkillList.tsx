@@ -19,9 +19,9 @@ const INSTALL_WORDS = { on: 'Install', off: 'Uninstall', picked: 'Installed' };
 // or uninstalls it (onToggle), and the list stays open, so you can pick several; Escape
 // clears the search, then goes back. A skill installed shows a check (installed, the
 // session's skills by folder). One Claude has anyway can't be picked (see SessionSkill):
-// in a project, one that's on there says On, and in none, a personal skill or one in the
-// session's folder says Always on. recent is the skills installed lately in any session,
-// by folder, the latest first.
+// in a project, one that's on there says On, unless it couldn't be copied there, and in
+// none, a personal skill or one in the session's folder says Always on. recent is the
+// skills installed lately in any session, by folder, the latest first.
 //
 // Its look: a 28px search field with the field's fill, and rows of 32px, the name in
 // near-black with what it's for after it in grey on the same line, and on the row under

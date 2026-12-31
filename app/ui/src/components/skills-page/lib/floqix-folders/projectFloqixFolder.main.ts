@@ -44,6 +44,8 @@ export class ProjectFloqixFolder {
   private last: Promise<unknown> = Promise.resolve();
   // Whether it was found to be Floqix's own as it was last prepared, once that's known (see isOwn).
   private own?: boolean;
+  // The IDs of what couldn't be copied there, and that has no copy there from before (see lacksCopy).
+  private readonly uncopied = new Set<string>();
   // The IDs of the copies to write anew, whether the folder has them or not, until they have been.
   private readonly toRenew = new Set<string>();
   // Whether all the copies that the folder has are to be written anew, until the app has seen which
@@ -80,6 +82,13 @@ export class ProjectFloqixFolder {
     return this.own;
   }
 
+  // Whether the folder has no copy of what has the ID id because it couldn't be copied, as when a
+  // skill is too large, or Floqix can't use the folder. What's still to be copied there doesn't count,
+  // as its copy is about to come.
+  lacksCopy(id: string) {
+    return this.own === false || this.uncopied.has(id);
+  }
+
   // Whether the app has written one of the copies whose IDs are in ids after the time since, a
   // Date.now() time.
   hasWritten(ids: string[], since: number) {
@@ -114,7 +123,8 @@ export class ProjectFloqixFolder {
   copy(customizations: Customization[]) {
     return this.next(async () => {
       for (const { id } of customizations) this.toRenew.add(id);
-      if (await this.prepare()) await this.copyAll(customizations);
+      const contents = await this.prepare();
+      if (contents) await this.copyAll(customizations, contents);
     });
   }
 
@@ -143,17 +153,21 @@ export class ProjectFloqixFolder {
     if (this.isFromBefore) for (const id of CustomizationIds.of(contents)) this.toRenew.add(id);
     this.isFromBefore = false;
     await this.deleteOff(contents);
-    await this.copyAll(customizations.filter((customization) => !customization.isIn(contents) || this.toRenew.has(customization.id)));
+    const due = customizations.filter((customization) => !customization.isIn(contents) || this.toRenew.has(customization.id));
+    await this.copyAll(due, contents);
   }
 
-  // Copies those of customizations that are on, and logs each that couldn't be, unless the app can
-  // no longer reach the host, as what's still to be copied there is once it can.
-  private async copyAll(customizations: Customization[]) {
+  // Copies those of customizations that are on to the folder, which had contents before, and logs each
+  // that couldn't be, unless the app can no longer reach the host, as what's still to be copied there
+  // is once it can.
+  private async copyAll(customizations: Customization[], contents: FloqixFolderContents) {
     for (const customization of customizations) {
       if (!this.switches.isOn(customization.id)) continue;
       const { problem } = await this.put(customization);
       if (!this.isReachable()) return;
-      if (problem) console.error(`Couldn't copy ${customization.name} to ${FloqixFolder.NAME} in ${this.project}: ${problem}`);
+      if (!problem) continue;
+      if (!customization.isIn(contents)) this.uncopied.add(customization.id);
+      console.error(`Couldn't copy ${customization.name} to ${FloqixFolder.NAME} in ${this.project}: ${problem}`);
     }
   }
 
@@ -207,6 +221,7 @@ export class ProjectFloqixFolder {
     }
     this.problems.delete(id);
     this.toRenew.delete(id);
+    this.uncopied.delete(id);
     const now = Date.now();
     this.writtenAt.set(id, now);
     this.syncedAt.set(id, now);

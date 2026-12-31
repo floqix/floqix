@@ -558,6 +558,27 @@ test("the + menu's Skills, in a session in a project, lists the skills that are 
   Screenshots.check({ 'project-skills-menu': await app.screenshot({ crops: [{ component: LIST_CROPS, name: 'some-off-in-project', of: [MENU] }] }) });
 });
 
+test("the + menu's Skills lists a skill that's on in the session's project, but couldn't be copied there, to install", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  listSkills(folders);
+  // More than Floqix copies.
+  folders.writeBytes(['library', 'compost', 'recipes.bin'], Buffer.alloc(21 * 1024 * 1024));
+  addProject(folders, { name: PROJECT, path: folders.folder(PROJECT) });
+  const app = await folders.startApp({ summingClaude: true });
+  // They're copied one after another, in the list's order, which ends with this one.
+  await new ProjectCopies(folders, PROJECT).made('skills/seeds');
+  await app.waitForFocus({ name: 'Prompt' });
+  await app.click({ name: 'Add files or skills' });
+
+  // When
+  await app.click({ selector: '[role="menuitem"]', pattern: /^Skills/ });
+  await app.find({ selector: '[role="option"]', pattern: /^compost.*Install$/ });
+
+  // Then
+  Screenshots.check({ 'project-skills-menu-not-copied': await app.screenshot({ crops: [{ component: LIST_CROPS, name: 'not-copied-to-project', of: [MENU] }] }) });
+});
+
 test("the + menu's Skills says that there's none to install while every skill is on in the session's project", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await garden(t);

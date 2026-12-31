@@ -25,10 +25,9 @@ export class LocalSessionCustomizations extends SessionCustomizations {
     this.personal = personal;
   }
 
-  // It hasn't where Claude Code finds a skill by that name there by itself, the project's own or your
-  // personal one: claude has that one, and the copy isn't loaded (see OwnCustomizations).
-  override isCopied(name: string) {
-    return super.isCopied(name) && !this.scope.hasSkill(name) && !this.isPersonal(name);
+  // The project's own, or your personal one.
+  protected findsSkill(name: string) {
+    return this.scope.hasSkill(name) || this.isPersonal(name);
   }
 
   // A personal skill counts by its name alone, as the one in your list can be what a link there leads

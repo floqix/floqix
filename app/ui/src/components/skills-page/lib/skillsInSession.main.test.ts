@@ -1,6 +1,7 @@
 // Tests for the skills in your list as the + menu lists them for a chat's session
 // (skillsInSession.main.ts).
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { Testing } from '../../../../../host/src/testing.ts';
@@ -46,6 +47,24 @@ test('in a project, Claude has the skills that are on there alone, even of those
     { path: seedData, name: 'seed-data', description: '', isOnInProject: false },
     { path: pdf, name: 'pdf', description: '', isOnInProject: true },
   ]);
+});
+
+test("in a project, a skill that's on there but couldn't be copied says that its copy is missing", async (t) => {
+  // Given
+  t.mock.method(console, 'error', () => {});
+  const project = Testing.tempFolder();
+  const model = path.join(Testing.tempFolder(), 'model');
+  fs.mkdirSync(model);
+  fs.writeFileSync(path.join(model, 'SKILL.md'), '');
+  fs.symlinkSync(Testing.tempFolder(), path.join(model, 'data'), 'junction');
+  const customizations = TestSessionCustomizations.local(project, [model], []);
+  await customizations.copies();
+
+  // When
+  const listed = SkillsInSession.of([skill(model)], { folder: project, customizations });
+
+  // Then
+  assert.deepEqual(listed, [{ path: model, name: 'model', description: '', isOnInProject: true, isCopyMissing: true }]);
 });
 
 test('in a project on a host, too, Claude has the skills that are on there', () => {

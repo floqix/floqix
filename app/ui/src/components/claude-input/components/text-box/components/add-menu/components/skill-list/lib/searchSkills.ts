@@ -15,19 +15,23 @@ export class SearchSkills {
   // nothing typed: the skills the session had when the list opened (installedAtOpen, by
   // folder), so a click doesn't move rows about under the pointer; then the ones
   // installed lately in any session (recentAtOpen), five at most; then every skill to
-  // install, A to Z; and last the ones Claude has in the session anyway: in a project,
-  // those on there, and in none, your personal skills and those in the session's folder.
-  // Each group but the search's comes under its heading.
+  // install, A to Z, in a project those off there, then those on there that couldn't be
+  // copied; and last the ones Claude has in the session anyway: in a project, those on
+  // there, and in none, your personal skills and those in the session's folder. Each group
+  // but the search's comes under its heading.
   static entries(library: SessionSkill[], query: string, installedAtOpen: string[], recentAtOpen: string[]): SkillListEntry[] {
     if (query.trim()) return SearchSkills.search(library, query).map((skill) => new SkillListSkill(`found:${skill.path}`, skill));
     const inProject = SkillListWords.isInProject(library);
     const installable = library.filter((skill) => !SkillListSkill.isThereAnyway(skill));
+    const uncopied = installable.filter((skill) => skill.isCopyMissing);
+    const others = installable.filter((skill) => !skill.isCopyMissing);
     const thereAnyway = library.filter(SkillListSkill.isThereAnyway);
     const pick = (paths: string[], skills: SessionSkill[]) => paths.flatMap((path) => skills.filter((skill) => skill.path === path));
     return [
       ...SearchSkills.group('In this session', pick(installedAtOpen, library)),
       ...SearchSkills.group('Recently used', pick(recentAtOpen.filter((path) => !installedAtOpen.includes(path)), installable).slice(0, SearchSkills.RECENT)),
-      ...SearchSkills.group(inProject ? 'Off in this project' : 'All skills', SearchSkills.sortedByName(installable)),
+      ...SearchSkills.group(inProject ? 'Off in this project' : 'All skills', SearchSkills.sortedByName(others)),
+      ...SearchSkills.group('Not copied to this project', SearchSkills.sortedByName(uncopied)),
       ...SearchSkills.group(inProject ? 'On in this project' : 'Always on', SearchSkills.sortedByName(thereAnyway)),
     ];
   }

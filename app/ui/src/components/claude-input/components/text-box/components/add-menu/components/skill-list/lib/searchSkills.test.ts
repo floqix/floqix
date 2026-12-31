@@ -137,6 +137,30 @@ test('in a project, lists the skills that are off there to install, then those t
   ]);
 });
 
+test("in a project, lists the skills that are on there but couldn't be copied to install too, between the two", () => {
+  // Given
+  const library: SessionSkill[] = [
+    { ...skill('review'), isOnInProject: false },
+    { ...skill('pdf-forms'), isOnInProject: true },
+    { ...skill('preview-pdf'), isOnInProject: true, isCopyMissing: true },
+  ];
+
+  // When
+  const entries = SearchSkills.entries(library, '', [], ['/skills/preview-pdf', '/skills/pdf-forms']);
+
+  // Then
+  assert.deepEqual(keys(entries), [
+    'heading:Recently used',
+    'Recently used:/skills/preview-pdf',
+    'heading:Off in this project',
+    'Off in this project:/skills/review',
+    'heading:Not copied to this project',
+    'Not copied to this project:/skills/preview-pdf',
+    'heading:On in this project',
+    'On in this project:/skills/pdf-forms',
+  ]);
+});
+
 test("a skill that Claude has anyway can be picked only among the session's, to uninstall it", () => {
   // Given
   const library: SessionSkill[] = [

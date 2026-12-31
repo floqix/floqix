@@ -328,6 +328,67 @@ test("a folder on a host is still Floqix's own while the app can't reach the hos
   assert.equal(folder.isOwn(), true);
 });
 
+test("a folder lacks the copy of what couldn't be copied, but not of what's still to be", async (t) => {
+  // Given
+  errorsOf(t);
+  const folder = folderOf(Testing.tempFolder());
+  const [deploy, secrets] = ['deploy', 'secrets'].map((name) => skillFolder(name));
+  fs.symlinkSync(Testing.tempFolder(), path.join(secrets, 'keys'), 'junction');
+
+  // When
+  await folder.fill([deploy, secrets].map((skill) => new SkillCustomization(skill)));
+
+  // Then
+  const lacks = ['deploy', 'secrets', 'pdf'].map((name) => folder.lacksCopy(`skills/${name}`));
+  assert.deepEqual(lacks, [false, true, false]);
+});
+
+test("a folder no longer lacks the copy of what couldn't be copied once it has been", async (t) => {
+  // Given
+  errorsOf(t);
+  const folder = folderOf(Testing.tempFolder());
+  const secrets = skillFolder('secrets');
+  const link = path.join(secrets, 'keys');
+  fs.symlinkSync(Testing.tempFolder(), link, 'junction');
+  await folder.fill([new SkillCustomization(secrets)]);
+  fs.unlinkSync(link);
+
+  // When
+  await folder.resync(new SkillCustomization(secrets));
+
+  // Then
+  assert.equal(folder.lacksCopy('skills/secrets'), false);
+});
+
+test("a folder doesn't lack the copy of what can't be copied anew, as the one from before stays", async (t) => {
+  // Given
+  errorsOf(t);
+  const folder = folderOf(Testing.tempFolder());
+  const deploy = skillFolder('deploy');
+  await folder.fill([new SkillCustomization(deploy)]);
+  fs.symlinkSync(Testing.tempFolder(), path.join(deploy, 'keys'), 'junction');
+
+  // When
+  await folder.copy([new SkillCustomization(deploy)]);
+
+  // Then
+  assert.equal(folder.lacksCopy('skills/deploy'), false);
+});
+
+test('a folder that Floqix cannot use lacks every copy', async (t) => {
+  // Given
+  errorsOf(t);
+  const project = Testing.tempFolder();
+  linkSkills(project);
+  const folder = folderOf(project);
+
+  // When
+  await folder.fill([new SkillCustomization(skillFolder('deploy'))]);
+
+  // Then
+  assert.equal(folder.lacksCopy('skills/deploy'), true);
+});
+
 test('a folder says whether one of some copies has been written since a time', async (t) => {
   // Given
   stopTimeAt(t, 1000);

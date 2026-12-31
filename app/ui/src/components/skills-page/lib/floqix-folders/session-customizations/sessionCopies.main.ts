@@ -41,6 +41,12 @@ export class SessionCopies {
     return toLoad;
   }
 
+  // Whether claude has no copy of what has the ID id to load, as it couldn't be copied to the project
+  // (see ProjectFloqixFolder.lacksCopy).
+  lacks(id: string) {
+    return this.project.folder.lacksCopy(id);
+  }
+
   // Those that claude was given to load, or undefined while it waits for them.
   loaded() {
     return this.given;
