@@ -15,8 +15,9 @@ import { Wait } from '../wait.ts';
 // AppFolders), with what it prints kept, for when the test fails.
 export class AppProcess {
   private static readonly UI = path.join(import.meta.dirname, '..', '..', '..', '..', 'app', 'ui');
-  // How long the app may take to quit once its window has closed.
-  private static readonly QUIT_MS = 30_000;
+  // How long the app may take to quit once its window has closed. It takes about a second, but
+  // Electron has taken nearly a minute to end while several sessions ran their tests at once.
+  private static readonly QUIT_MS = 120_000;
 
   // The process's ID, which names the file of its page's coverage (see AppCoverage).
   readonly pid?: number;
