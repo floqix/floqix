@@ -1,4 +1,4 @@
-import { McpServerStatus } from '@/components/skills-page/lib/mcp-server-status/mcpServerStatus';
+import { McpServerStatus } from '@/lib/mcp-server-status/mcpServerStatus';
 
 // An MCP server disabled in Claude Code's settings.
 export class DisabledMcpServerStatus extends McpServerStatus {

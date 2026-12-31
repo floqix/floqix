@@ -1,4 +1,4 @@
-import { McpServerScope } from '@/components/skills-page/lib/mcp-server-words/mcp-server-scope/mcpServerScope';
+import { McpServerScope } from '@/lib/mcp-server-words/mcp-server-scope/mcpServerScope';
 
 // An MCP server in your own Claude Code settings, for every folder, which removing it takes
 // it out of.

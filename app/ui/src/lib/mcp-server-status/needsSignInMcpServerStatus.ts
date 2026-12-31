@@ -1,5 +1,5 @@
 import type { McpServer } from '@/lib/bridge';
-import { McpServerStatus } from '@/components/skills-page/lib/mcp-server-status/mcpServerStatus';
+import { McpServerStatus } from '@/lib/mcp-server-status/mcpServerStatus';
 
 // An MCP server that waits for you to sign in: on claude.ai for a connector there, or
 // else through /mcp in Claude Code.

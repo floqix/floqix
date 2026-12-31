@@ -1,8 +1,8 @@
-import type { McpTransport } from '@/components/skills-page/lib/mcp-server-words/mcp-transport/mcpTransport';
-import { StdioMcpTransport } from '@/components/skills-page/lib/mcp-server-words/mcp-transport/stdioMcpTransport';
-import { WebMcpTransport } from '@/components/skills-page/lib/mcp-server-words/mcp-transport/webMcpTransport';
-import { ClaudeAiMcpTransport } from '@/components/skills-page/lib/mcp-server-words/mcp-transport/claudeAiMcpTransport';
-import { AppMcpTransport } from '@/components/skills-page/lib/mcp-server-words/mcp-transport/appMcpTransport';
+import type { McpTransport } from '@/lib/mcp-server-words/mcp-transport/mcpTransport';
+import { StdioMcpTransport } from '@/lib/mcp-server-words/mcp-transport/stdioMcpTransport';
+import { WebMcpTransport } from '@/lib/mcp-server-words/mcp-transport/webMcpTransport';
+import { ClaudeAiMcpTransport } from '@/lib/mcp-server-words/mcp-transport/claudeAiMcpTransport';
+import { AppMcpTransport } from '@/lib/mcp-server-words/mcp-transport/appMcpTransport';
 
 // Every McpTransport, in order, and the one an McpServer's transport names.
 export class McpTransports {

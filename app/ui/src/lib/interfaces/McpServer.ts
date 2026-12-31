@@ -13,19 +13,19 @@ import type { McpTool } from './McpTool.ts';
 // in Claude Code's settings (disabled). Or, for one removed on the Skills page that Claude
 // Code's settings now block, such as a claude.ai connector, removed (see RealClaudeMcpServers
 // in skills-page/lib/claude-mcp-servers/real-claude-mcp-servers/). The page reads it
-// as an McpServerStatus (see skills-page/lib/mcp-server-status/).
+// as an McpServerStatus (see src/lib/mcp-server-status/).
 //
 // scope: your own Claude Code settings, for every folder (user); your claude.ai account,
 // as a connector (claude.ai); a plugin (plugin); your organization's managed settings
 // (managed); somewhere else (other); or the app itself (system), whose servers, its system
 // MCP servers, come with the app (see SystemMcpServers in
 // skills-page/lib/systemMcpServers.main.ts). The page reads it as an McpServerScope (see
-// skills-page/lib/mcp-server-words/mcp-server-scope/).
+// src/lib/mcp-server-words/mcp-server-scope/).
 //
 // transport: a program Claude Code starts on the local machine (stdio), a URL on the web
 // (web), a connector on your claude.ai account (claude.ai), or the app itself, which
 // answers claude's messages for it (app). The page reads it as an McpTransport (see
-// skills-page/lib/mcp-server-words/mcp-transport/).
+// src/lib/mcp-server-words/mcp-transport/).
 export interface McpServer {
   name: string;
   status: string;

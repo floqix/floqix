@@ -1,4 +1,4 @@
-import { McpTransport } from '@/components/skills-page/lib/mcp-server-words/mcp-transport/mcpTransport';
+import { McpTransport } from '@/lib/mcp-server-words/mcp-transport/mcpTransport';
 
 // An MCP server that Claude Code reaches at a URL on the web.
 export class WebMcpTransport extends McpTransport {

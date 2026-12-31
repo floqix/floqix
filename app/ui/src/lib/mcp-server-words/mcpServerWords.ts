@@ -1,7 +1,7 @@
 import type { McpServer } from '@/lib/bridge';
-import { McpServerScopes } from '@/components/skills-page/lib/mcp-server-words/mcp-server-scope/mcpServerScopes';
-import { McpServerStatuses } from '@/components/skills-page/lib/mcp-server-status/mcpServerStatuses';
-import { McpTransports } from '@/components/skills-page/lib/mcp-server-words/mcp-transport/mcpTransports';
+import { McpServerScopes } from '@/lib/mcp-server-words/mcp-server-scope/mcpServerScopes';
+import { McpServerStatuses } from '@/lib/mcp-server-status/mcpServerStatuses';
+import { McpTransports } from '@/lib/mcp-server-words/mcp-transport/mcpTransports';
 
 // What the Skills page says of an MCP server, in words: on its row, its tools or what stops
 // it; on its page, what its state means, where Claude has it and how it runs; in the dialog

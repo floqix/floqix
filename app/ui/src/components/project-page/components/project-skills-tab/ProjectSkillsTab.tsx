@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { ProjectCopies } from '@/lib/project-copies/projectCopies';
 import { McpServerLists } from '@/lib/mcp-server-lists/mcpServerLists';
-import { McpServerWords } from '@/components/skills-page/lib/mcp-server-words/mcpServerWords';
+import { McpServerWords } from '@/lib/mcp-server-words/mcpServerWords';
 import { PluginLists } from '@/components/skills-page/lib/pluginLists';
 import { PluginWords } from '@/components/skills-page/lib/plugin-words/pluginWords';
 import { SkillLists } from '@/lib/skillLists';

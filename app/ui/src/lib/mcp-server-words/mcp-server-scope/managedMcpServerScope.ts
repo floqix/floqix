@@ -1,4 +1,4 @@
-import { McpServerScope } from '@/components/skills-page/lib/mcp-server-words/mcp-server-scope/mcpServerScope';
+import { McpServerScope } from '@/lib/mcp-server-words/mcp-server-scope/mcpServerScope';
 
 // An MCP server in your organization's managed settings, where it stays once removed.
 export class ManagedMcpServerScope extends McpServerScope {

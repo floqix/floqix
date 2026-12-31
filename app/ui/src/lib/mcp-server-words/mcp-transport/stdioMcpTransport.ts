@@ -1,4 +1,4 @@
-import { McpTransport } from '@/components/skills-page/lib/mcp-server-words/mcp-transport/mcpTransport';
+import { McpTransport } from '@/lib/mcp-server-words/mcp-transport/mcpTransport';
 
 // An MCP server that Claude Code starts on the local machine, as a program.
 export class StdioMcpTransport extends McpTransport {

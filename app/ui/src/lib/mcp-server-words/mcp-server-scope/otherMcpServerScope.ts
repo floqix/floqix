@@ -1,4 +1,4 @@
-import { McpServerScope } from '@/components/skills-page/lib/mcp-server-words/mcp-server-scope/mcpServerScope';
+import { McpServerScope } from '@/lib/mcp-server-words/mcp-server-scope/mcpServerScope';
 
 // An MCP server from somewhere else, from a scope of Claude Code's that the page doesn't
 // know.

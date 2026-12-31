@@ -1,5 +1,5 @@
 import type { McpServer } from '@/lib/bridge';
-import { McpServerStatus } from '@/components/skills-page/lib/mcp-server-status/mcpServerStatus';
+import { McpServerStatus } from '@/lib/mcp-server-status/mcpServerStatus';
 
 // An MCP server Claude Code is connected to.
 export class ConnectedMcpServerStatus extends McpServerStatus {

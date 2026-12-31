@@ -1,4 +1,4 @@
-import { McpTransport } from '@/components/skills-page/lib/mcp-server-words/mcp-transport/mcpTransport';
+import { McpTransport } from '@/lib/mcp-server-words/mcp-transport/mcpTransport';
 
 // An MCP server that the app itself is, which answers claude's messages for it, as the
 // Agent SDK runs an app's own tools.

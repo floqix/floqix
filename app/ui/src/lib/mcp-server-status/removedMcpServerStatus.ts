@@ -1,5 +1,5 @@
 import type { McpServer } from '@/lib/bridge';
-import { McpServerStatus } from '@/components/skills-page/lib/mcp-server-status/mcpServerStatus';
+import { McpServerStatus } from '@/lib/mcp-server-status/mcpServerStatus';
 
 // An MCP server removed on the Skills page, which Claude Code's settings now block (see
 // RealClaudeMcpServers in lib/claude-mcp-servers/real-claude-mcp-servers/).

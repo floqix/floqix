@@ -1,4 +1,4 @@
-import { McpServerScope } from '@/components/skills-page/lib/mcp-server-words/mcp-server-scope/mcpServerScope';
+import { McpServerScope } from '@/lib/mcp-server-words/mcp-server-scope/mcpServerScope';
 
 // An MCP server that comes with a plugin installed in Claude Code, which it still comes
 // with once removed.
