@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
-import { SteerMessage } from '@/components/claude-input/components/text-box/lib/steerMessage';
+import { RunningTurn } from '@/components/claude-input/components/text-box/lib/runningTurn';
 import { ChangeNotifier } from '@/lib/changeNotifier';
 
 // The queued messages on their way into Claude's turn, by ID, and why steering one
@@ -10,7 +10,7 @@ type Steers = { underWay: Set<string>; errors: Map<string, string> };
 // What a message takes once it's on its way: it, with when it went (at).
 type OnSteered = (message: QueuedMessage & { at: number }) => void;
 
-// Steering queued messages into the turn Claude is working on (see SteerMessage.send), for
+// Steering queued messages into the turn Claude is working on (see RunningTurn.steer), for
 // the queue over the text box (see QueuedMessages): which are on their way, and why
 // steering one failed, which shows under it until Claude's turn ends, when the queued
 // messages go next, so it no longer matters. A message on its way keeps its place until
@@ -65,7 +65,7 @@ export class QueueSteering {
     const errors = new Map(this.now.errors);
     errors.delete(id);
     this.change({ underWay: new Set(this.now.underWay).add(id), errors });
-    const { error } = await SteerMessage.send(runId, message, onSteered);
+    const { error } = await RunningTurn.steer(runId, message, onSteered);
     const underWay = new Set(this.now.underWay);
     underWay.delete(id);
     this.change({ underWay, errors: error ? new Map(this.now.errors).set(id, error) : this.now.errors });

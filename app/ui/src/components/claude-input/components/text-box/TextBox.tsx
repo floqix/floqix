@@ -31,7 +31,7 @@ import { ClaudeModels } from './services/claudeModels';
 import { PermissionModePicker } from './components/permission-mode-picker/PermissionModePicker';
 import { PermissionPrompt } from './components/permission-prompt/PermissionPrompt';
 import { QueuedMessages } from './components/queued-messages/QueuedMessages';
-import { SteerMessage } from './lib/steerMessage';
+import { RunningTurn } from './lib/runningTurn';
 import { RecordingBar } from './components/recording-bar/RecordingBar';
 import { SendButton } from './components/SendButton';
 import { SlashMenu } from './components/slash-menu/SlashMenu';
@@ -45,7 +45,7 @@ import { SendKeys } from './lib/sendKeys';
 import { SlashCommandList } from './lib/slashCommandList';
 import { SlashMenuState } from './lib/slashMenuState';
 import { TextBoxContents } from './lib/textBoxContents';
-import { WordInsertion } from './lib/word-insertion/wordInsertion';
+import { DictatedWords } from './lib/dictated-words/dictatedWords';
 
 // What the empty box says while you dictate, by what the microphone is doing (see
 // Dictation), or nothing when it says what it always does.
@@ -84,7 +84,7 @@ const DICTATION_HINTS: DictationPhaseChoices<string> = {
 // button stops that.
 //
 // Ctrl/Cmd+Enter, or a click on the button with Ctrl/Cmd held, steers what you've typed
-// into the turn Claude is working on (the run with the ID runId; see SteerMessage.send)
+// into the turn Claude is working on (the run with the ID runId; see RunningTurn.steer)
 // instead of queueing it: holding Ctrl/Cmd turns the button's arrow into a steer arrow.
 // The box empties once the message is on its way; if it can't go, the message stays, for
 // Enter to send. In the empty box, Ctrl/Cmd+Enter steers the next queued message (see
@@ -131,7 +131,7 @@ const DICTATION_HINTS: DictationPhaseChoices<string> = {
 // (see RecordingBar), the text can't change, and no edit of a queued message can begin or
 // end, so what you say goes in the text you began in. The bar's ✓, or Enter, inserts
 // everything you said, at the cursor or in place of the text you've selected (see
-// WordInsertion), and sends nothing; its ✕, or Escape anywhere in the chat (see
+// DictatedWords), and sends nothing; its ✕, or Escape anywhere in the chat (see
 // ClaudeInput), cancels it. What the microphone needs first, or what went wrong, shows
 // over the text (see DictationNote).
 //
@@ -288,7 +288,7 @@ export function TextBox({
   const slashListId = useId();
   // What you dictate, which goes in the box once you finish.
   Dictation.useSpokenWords(dictation, !asking && !covered, (words) => {
-    if (textareaRef.current) WordInsertion.insert(textareaRef.current, words);
+    if (textareaRef.current) new DictatedWords(words).insertInto(textareaRef.current);
   });
   const dictating = dictation.isOn();
   const dictationNote = dictation.note();
@@ -325,7 +325,7 @@ export function TextBox({
     const steeredDraft = draft;
     const steeredFiles = files;
     setSteering(true);
-    const result = await SteerMessage.send(runId, { id: crypto.randomUUID(), text, files: MessageFiles.asSent(files) }, onSteered);
+    const result = await RunningTurn.steer(runId, { id: crypto.randomUUID(), text, files: MessageFiles.asSent(files) }, onSteered);
     setSteering(false);
     textareaRef.current?.focus();
     if (result.error) return;
