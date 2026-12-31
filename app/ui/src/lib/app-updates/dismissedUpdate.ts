@@ -1,4 +1,4 @@
-import { VersionNumbers } from './versionNumbers.ts';
+import { VersionNumbers } from '../versionNumbers.ts';
 
 // The version the update banner stays closed for: the one you closed it on with its ✕,
 // or the one you went back from in Settings (see RecentVersions). As the user asked, the

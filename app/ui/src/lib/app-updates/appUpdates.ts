@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { AppRelease, UpdateStatus } from '../bridge';
 import { ChangeNotifier } from '../changeNotifier';
 import { VersionNumbers } from '../versionNumbers';
+import { DismissedUpdate } from './dismissedUpdate';
 
 // What the app knows about its updates (status), left out until the main process first
 // answers, and whether a look the component asked for is under way (checking).
@@ -14,6 +15,9 @@ type Known = { status?: UpdateStatus; checking: boolean };
 // component, made for it by useAppUpdates.
 export class AppUpdates {
   private known: Known = { checking: false };
+  // The version the update banner stays closed for, if any, as it was when this was made
+  // or last had it stay closed for one.
+  private dismissed = DismissedUpdate.version();
   private readonly changes = new ChangeNotifier();
 
   // What the app knows about its updates, for the component that calls it, made once for
@@ -47,6 +51,25 @@ export class AppUpdates {
     } finally {
       this.change({ checking: false });
     }
+  }
+
+  // The version the update banner stays closed for, or nothing when it stays closed for
+  // none (see DismissedUpdate).
+  dismissedVersion() {
+    return this.dismissed;
+  }
+
+  // Whether the update banner stays closed for release.
+  isDismissed(release: AppRelease) {
+    return DismissedUpdate.hides(release.version, this.dismissed);
+  }
+
+  // Has the update banner stay closed for version, even after the app restarts, until a
+  // newer one is out.
+  dismiss(version: string) {
+    DismissedUpdate.remember(version);
+    this.dismissed = DismissedUpdate.version();
+    this.changes.notify();
   }
 
   // Whether Update and Go back install release in place of the version running, as this
