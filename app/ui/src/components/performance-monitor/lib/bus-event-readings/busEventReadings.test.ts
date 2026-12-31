@@ -343,6 +343,27 @@ test('counts the events that came in as older ones were read only with the next 
   assert.deepEqual([before, readings.count(), readings.refreshed()], [450, 453, '3 new events']);
 });
 
+test('lists as many older ones as you asked for while it refreshed', async (t) => {
+  // Given
+  let count = 1000;
+  const readings = readingsOf(t, async ({ limit }) => ({ reading: reading(count, limit) }));
+  await open(t, readings);
+  count = 1003;
+  readings.refresh();
+  readings.showOlder();
+  await answered();
+  readings.showOlder();
+  await answered();
+
+  // When
+  t.mock.timers.tick(REFRESHING_MS);
+  await answered();
+
+  // Then
+  const listed = readings.listed().map(({ id }) => id);
+  assert.deepEqual([listed.length, listed.at(0), listed.at(-1)], [300, '0-1003', '0-704']);
+});
+
 test("says why the events couldn't be read", async (t) => {
   // Given
   const readings = readingsOf(t, fails);

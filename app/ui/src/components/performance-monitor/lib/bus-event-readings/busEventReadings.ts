@@ -144,6 +144,8 @@ export class BusEventReadings {
     else this.fail(answer.reason);
     this.change({ refreshing: false });
     if (pressed) this.say(answer.status === 'fulfilled' ? BusEventReadings.cameIn(had, this.count()) : "Couldn't refresh");
+    // You may have asked for older ones meanwhile, further back than this reading goes.
+    if (this.events.isShort()) void this.readOlder(this.events.limit());
   }
 
   // Reads older events, up to limit in all, and twice as many while that isn't enough, as when more
