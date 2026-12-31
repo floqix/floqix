@@ -16,6 +16,10 @@
 // An SSH host has the app's own server in ~/.floqix, which is a project's too when it works in
 // the home folder. So nothing here replaces or deletes anything in it but the copies and the links
 // to them.
+//
+// What's asked of one project's folder is done one thing at a time (see FolderLocks), as another
+// app that's connected to the host can ask at the same time. Only argsToLoad doesn't wait its turn,
+// as claude starts at once: it does all it does in one step, which nothing else can come between.
 import { lstatSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -32,6 +36,7 @@ import type { CopyRecord } from './CopyRecord.ts';
 import { CopyRecords } from './copyRecords.ts';
 import { FolderCopies } from './folderCopies.ts';
 import { FolderFiles } from './folderFiles.ts';
+import { FolderLocks } from './folderLocks.ts';
 import { McpServerCopies } from './mcpServerCopies.ts';
 import { OwnSkills } from './ownSkills.ts';
 import { Replacement } from './replacement.ts';
@@ -91,54 +96,29 @@ It holds copies of your skills, plugins and MCP servers.
   }
 
   // Makes the folder, unless it's there already, and gives what it has copies of.
-  async prepare(): Promise<FloqixFolderContents> {
-    await this.make();
-    const [skills, plugins, mcpServers] = await Promise.all([this.skills.names(), this.plugins.names(), this.mcpServers.names()]);
-    return { skills, plugins, mcpServers };
+  prepare() {
+    return FolderLocks.withLock(this.project, () => this.makeAndList());
   }
 
   // Each copy in the folder whose ID is in ids, as it is now, none while there's no folder, as this
   // only reads; or that the project's own folder isn't there. The app asks for those that it shows,
   // as reading every plugin's files, in every project, can take seconds.
-  async copies(ids: string[]): Promise<FoundCopies> {
-    if (!(await this.hasProject())) return { unavailable: 'no-folder' };
-    await this.checkOwn();
-    const records = await this.records.read();
-    const found = await Promise.all([this.skills.found(ids), this.plugins.found(ids), this.mcpServers.found(ids)]);
-    return { copies: found.flat().map((copy) => FloqixFolder.withRecord(copy, records.get(copy.id))) };
+  copies(ids: string[]) {
+    return FolderLocks.withLock(this.project, () => this.find(ids));
   }
 
   // Writes copies in the folder, which is made first, each in place of the one there by its
   // name, and records that it has.
-  async write(copies: CustomizationCopies) {
-    await this.make();
-    try {
-      for (const skill of copies.skills) await this.skills.write(skill);
-      for (const plugin of copies.plugins) await this.plugins.write(plugin);
-      if (copies.mcpServers.length > 0) await this.mcpServers.write(copies.mcpServers);
-      await this.records.add(FloqixFolder.hashesOf(copies));
-    } catch (error) {
-      throw WriteProblem.of(error);
-    }
+  write(copies: CustomizationCopies) {
+    return FolderLocks.withLock(this.project, () => this.makeAndWrite(copies));
   }
 
   // Deletes the copies whose IDs are in ids, with their records, as they've been turned off in the
-  // project, and makes nothing where there are none. It leaves the plugins called pluginsInUse, as a
-  // claude that has loaded one still runs what's in it, such as its hooks.
-  async remove(ids: string[], pluginsInUse: string[] = []) {
-    await this.checkOwn();
-    const inUse = pluginsInUse.map(CopyIds.ofPlugin);
-    const toRemove = ids.filter((id) => !inUse.includes(id));
-    try {
-      // First, as they can hold a token.
-      await this.mcpServers.remove(toRemove);
-      this.links.remove(toRemove);
-      await this.skills.remove(toRemove);
-      await this.plugins.remove(toRemove);
-      await this.records.remove(toRemove);
-    } catch (error) {
-      throw WriteProblem.of(error);
-    }
+  // project, and makes nothing where there are none. It leaves the plugins that pluginsInUse names
+  // once it's this one's turn, as a claude that has loaded one still runs what's in it, such as its
+  // hooks.
+  remove(ids: string[], pluginsInUse: () => string[] = () => []) {
+    return FolderLocks.withLock(this.project, () => this.removeUnused(ids, pluginsInUse));
   }
 
   // The arguments that have a claude that runs in the environment env load the copies called what
@@ -161,6 +141,52 @@ It holds copies of your skills, plugins and MCP servers.
       ...this.plugins.foldersOf(plugins).flatMap((folder) => ['--plugin-dir', folder]),
       ...(this.mcpServers.writeConfig(mcpServers, mcpConfig) ? ['--mcp-config', mcpConfig] : []),
     ];
+  }
+
+  // What prepare does.
+  private async makeAndList(): Promise<FloqixFolderContents> {
+    await this.make();
+    const [skills, plugins, mcpServers] = await Promise.all([this.skills.names(), this.plugins.names(), this.mcpServers.names()]);
+    return { skills, plugins, mcpServers };
+  }
+
+  // What copies does.
+  private async find(ids: string[]): Promise<FoundCopies> {
+    if (!(await this.hasProject())) return { unavailable: 'no-folder' };
+    await this.checkOwn();
+    const records = await this.records.read();
+    const found = await Promise.all([this.skills.found(ids), this.plugins.found(ids), this.mcpServers.found(ids)]);
+    return { copies: found.flat().map((copy) => FloqixFolder.withRecord(copy, records.get(copy.id))) };
+  }
+
+  // What write does.
+  private async makeAndWrite(copies: CustomizationCopies) {
+    await this.make();
+    try {
+      for (const skill of copies.skills) await this.skills.write(skill);
+      for (const plugin of copies.plugins) await this.plugins.write(plugin);
+      if (copies.mcpServers.length > 0) await this.mcpServers.write(copies.mcpServers);
+      await this.records.add(FloqixFolder.hashesOf(copies));
+    } catch (error) {
+      throw WriteProblem.of(error);
+    }
+  }
+
+  // What remove does.
+  private async removeUnused(ids: string[], pluginsInUse: () => string[]) {
+    await this.checkOwn();
+    const inUse = pluginsInUse().map(CopyIds.ofPlugin);
+    const toRemove = ids.filter((id) => !inUse.includes(id));
+    try {
+      // First, as they can hold a token.
+      await this.mcpServers.remove(toRemove);
+      this.links.remove(toRemove);
+      await this.skills.remove(toRemove);
+      await this.plugins.remove(toRemove);
+      await this.records.remove(toRemove);
+    } catch (error) {
+      throw WriteProblem.of(error);
+    }
   }
 
   // A copy found in the folder, with what its record says of it, where it has one.

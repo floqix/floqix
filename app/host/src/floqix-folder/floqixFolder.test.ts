@@ -104,6 +104,25 @@ test('several apps can have one folder made at the same time', async () => {
   assert.deepEqual(made, made.map(() => empty));
 });
 
+test('copies written at the same time are all there, by whichever path the project is reached', async () => {
+  // Given
+  const project = Testing.tempFolder();
+  const alsoProject = path.join(Testing.tempFolder(), 'linked');
+  link(alsoProject, project);
+
+  // When
+  await Promise.all([
+    writeMcpServers(project, { name: 'notes', config: { command: 'notes' } }),
+    writeMcpServers(alsoProject, { name: 'wiki', config: { command: 'wiki' } }),
+    writeSkills(project, { name: 'deploy', files: [file('SKILL.md')] }),
+    writeSkills(alsoProject, { name: 'deploy', files: [file('SKILL.md')] }),
+  ]);
+
+  // Then
+  const contents = await new FloqixFolder(project).prepare();
+  assert.deepEqual(contents, { skills: ['deploy'], plugins: [], mcpServers: ['notes', 'wiki'] });
+});
+
 test('the copies in a folder are listed by name', async () => {
   // Given
   const project = Testing.tempFolder();
@@ -499,10 +518,26 @@ test('a plugin that is in use stays, with its record', async () => {
   const { folder } = await filled();
 
   // When
-  await folder.remove(['plugins/lint@acme', 'plugins/critic@acme'], ['lint@acme']);
+  await folder.remove(['plugins/lint@acme', 'plugins/critic@acme'], () => ['lint@acme']);
 
   // Then
   assert.deepEqual(edited(await folder.copies(['plugins/lint@acme', 'plugins/critic@acme'])), { 'plugins/lint@acme': false });
+});
+
+test('copies that are removed while others are written go, and the others are there', async () => {
+  // Given
+  const project = Testing.tempFolder();
+  const servers = (kind: string) => ['notes', 'wiki', 'files', 'mail'].map((name) => ({ name: `${kind}-${name}`, config: { command: name } }));
+  await writeMcpServers(project, ...servers('old'));
+
+  // When
+  await Promise.all([
+    ...servers('old').map(({ name }) => new FloqixFolder(project).remove([`mcpServers/${name}`])),
+    ...servers('new').map((server) => writeMcpServers(project, server)),
+  ]);
+
+  // Then
+  assert.deepEqual((await new FloqixFolder(project).prepare()).mcpServers, ['new-files', 'new-mail', 'new-notes', 'new-wiki']);
 });
 
 test('removing copies from a project without the folder makes nothing', async () => {

@@ -21,6 +21,6 @@ export class RemoveFromFloqixFolderRequestHandler extends RequestHandler {
 
   handle(given: RequestInput) {
     const { folder, ids } = new RemoveFromFloqixFolderRequestInput(given);
-    return new RemoveFromFloqixFolderRequestOutput(new FloqixFolder(folder).remove(ids, this.processes.pluginsInUse(folder)).then(() => ({})));
+    return new RemoveFromFloqixFolderRequestOutput(new FloqixFolder(folder).remove(ids, () => this.processes.pluginsInUse(folder)).then(() => ({})));
   }
 }

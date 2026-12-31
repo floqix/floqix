@@ -138,6 +138,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `copyRecords.ts`: what was last written as each copy, and when, in its `copies.json`.
   - `writeProblem.ts`: why the system wouldn't write a file there, in plain words.
   - `replacement.ts`: putting a file or a folder where another was, whole.
+  - `folderLocks.ts`: doing one thing at a time in a folder, whoever asks for it.
 - `folderPaths.ts`: which paths in a folder the app may name, so that nothing is written outside it.
 - `sshKeys.ts`: the SSH server's host key, and the apps' keys it authorizes.
 - `sshPidFile.ts`: the SSH server's PID file, which is there while it listens on its port.
@@ -225,7 +226,8 @@ As the user asked, every project has a `.floqix` folder, with copies of the skil
 - The app tells whether a copy is the same as the user's own by a hash of what it holds (`CopyHash`), which it works out for theirs and the server for the copy, with the same code. The record in `copies.json` tells why one isn't: when the copy no longer has the hash it was written with, it was changed in the project, and otherwise theirs has changed since. A copy written before there was a record has none, so the app says only that it's out of sync.
 - What's no part of a skill or a plugin isn't copied, nor in the hash, as the copy would otherwise be out of sync each time it changes (`FolderFiles`). That's a repository's `.git`; the `.floqix` folder of a skill that's a project too, with its own copies, and in its `.claude` folder the worktrees and `settings.local.json`; what Claude Code keeps in an installed plugin's folder, `.in_use`, with a file for each session that has the plugin loaded, and `.orphaned_at`, once another version is installed; and `.DS_Store`, `Thumbs.db`, `desktop.ini` and `__pycache__`. The hash also leaves out whether a file is executable, as every file is on a Windows drive in WSL.
 - Nothing but the copies, their record, the links to them, the note and the `.gitignore` is ever replaced or deleted in it. On an SSH host, the server itself is in `~/.floqix` (see "On an SSH host"), which is the project's folder too when it works in the home folder. So give a new kind of copy a name that isn't `bin`, `data`, `node` or `server`.
-- A copy that's interrupted is never there by halves, so the app sees that it's missing the next time it looks, and writes it again. What it had got to can stay beside it, as a folder whose name starts with `.partial-`.
+- A copy that's interrupted is never there by halves, so the app sees that it's missing the next time it looks, and writes it again. What it had got to can stay beside it, as a folder whose name starts with `.partial-`. When a new copy can't be put in place of an old one, as on Windows while a program has a file of the old one open, the old one stays.
+- What's asked of a folder is done one thing at a time (`FolderLocks`). Two apps connected to one host can ask at once, and each would otherwise write `.mcp.json` and `copies.json` without what the other was adding or removing.
 
 ### What claude loads from it
 

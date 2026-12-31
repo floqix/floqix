@@ -22,19 +22,23 @@ export class Replacement {
   private static readonly NOTHING_THERE = ['ENOENT'];
 
   // Has make make a file or a folder at the path it's given, and puts it at place, in place of
-  // what's there, if anything.
+  // what's there, if anything, which stays when the new one can't be put there.
   static async at(place: string, make: (to: string) => Promise<void>) {
     await Replacement.beside(place, async (partial) => {
       const made = path.join(partial, 'new');
+      const old = path.join(partial, 'old');
       await make(made);
-      await Replacement.takeAway(place, path.join(partial, 'old'));
-      await Replacement.move(made, place);
+      await Replacement.moveIfThere(place, old);
+      await Replacement.move(made, place).catch(async (error: unknown) => {
+        await Replacement.moveIfThere(old, place).catch(() => {});
+        throw error;
+      });
     });
   }
 
   // Deletes what's at place, if anything.
   static async remove(place: string) {
-    await Replacement.beside(place, (partial) => Replacement.takeAway(place, path.join(partial, 'old')));
+    await Replacement.beside(place, (partial) => Replacement.moveIfThere(place, path.join(partial, 'old')));
   }
 
   // Has work done with a folder of its own beside place (partial), which goes once it's done, with
@@ -48,11 +52,11 @@ export class Replacement {
     }
   }
 
-  // Moves what's at place to to, a link that leads nowhere too. There may be nothing there, or no
-  // longer, as when two apps that are connected to one host replace it at the same time.
-  private static async takeAway(place: string, to: string) {
+  // Moves what's at from to to, a link that leads nowhere too. There may be nothing there, or no
+  // longer, as when two copies of the app on one machine replace it at the same time.
+  private static async moveIfThere(from: string, to: string) {
     try {
-      await Replacement.move(place, to);
+      await Replacement.move(from, to);
     } catch (error) {
       if (!Replacement.hasCode(error, Replacement.NOTHING_THERE)) throw error;
     }
