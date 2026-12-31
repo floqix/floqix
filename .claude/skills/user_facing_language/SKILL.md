@@ -116,10 +116,11 @@ Claude Code's own words, as the app runs it.
 | checkpoint | | The copy of the files that a rollback restores. |
 | restore | put back | What a rollback does with the files: "Claude couldn't restore the files". On the Skills page, Put back is what undoes removing an MCP server. |
 | queue, steer, stop | | What you do with a message while Claude works, and how you end the turn. |
-| session state: running, requires action, idle, exited | status | What goes on in a session, as the host server publishes it on the event bus. The first three are claude's own names. |
+| session state: running, requires action, idle, exited | status | What goes on in a session, as the host server publishes it on its event bus, and the app on its own, which has no exited. The first three are claude's own names. |
 | concurrent sessions | parallel sessions, sessions at once | Sessions that run at the same time. |
 | concurrency limit; Unlimited | cap, quota, session limit | How many of a project's sessions may run at the same time, "Max 3 concurrent sessions", and what it says while there's no limit. |
 | wait its turn; next in line, 2nd in line | queued, pending, blocked | What a session does while as many of its project's run as may, and where it is then. The queue is a session's messages. |
+| session reader; active; concurrency manager, in the code and the notes | consumer, listener; running, enabled; scheduler | What reads the messages and answers you send a session from the app's event bus, whether it may, and what sets which sessions are active: `SessionReader`, `isActive()` and `ConcurrencyManager`. The app shows only that a session waits its turn. |
 | usage limit, usage credits | quota, extra usage | What a Claude plan allows, and what pays past it. |
 | skill, plugin, MCP server, connector | | A connector is an MCP server added to a claude.ai account. |
 | customizations, in code alone | capabilities, extensions, tools | The skills, MCP servers and plugins that a task's project gives Claude, or that you've added for all your projects, taken together. What the app shows names the three. |
@@ -228,7 +229,7 @@ Electron's, Chromium's and web.dev's words, as the app runs on the first two and
 | sequence number | | An event's place in the order it was sent. |
 | event bus | message broker, event queue | What parts of a program publish events on, for others to subscribe to. The app has one, and so does each host server: say whose, "the app's event bus". A message broker, such as RabbitMQ, is a program of its own. |
 | publish, subscribe, unsubscribe; publisher, subscriber | emit, fire, listen; producer, consumer | What the parts of the app or the host server do with the events on its event bus, and what they are to it. |
-| dispatch; dispatcher | forward, route, deliver | What a subscriber does with each message on the event bus, which it hands to the claude it's for: `MessageDispatcher`. |
+| dispatch; dispatcher | forward, route, deliver | Hand each message that has been on the event bus to the claude it's for: `MessageDispatcher`. |
 | retention: none, until acknowledged | lifetime, persistence, durability | What removes an event from the event bus: all its subscribers having handled it, or someone having acknowledged it. |
 | read; acknowledge | consume, process; confirm, delete, pop | Get an event that stays on the event bus, which leaves it there, and say that it has been taken, which removes it. Who does is whoever it was for. |
 | event store | event log, history | Where the app and each host server keep every event that their event bus has received, those it has removed too. |
@@ -275,7 +276,8 @@ These hold even where another word is more usual:
 - **System** skills, for those the app comes with.
 - **Out of sync** and **resync**, for the copies of what you've added in your projects.
 - **Early development**, for the whole app (see "Early development" in the repository's `CLAUDE.md`).
-- **Dispatch**, for what a subscriber does with each message on the event bus.
+- **Dispatch**, for handing each message that has been on the event bus to the claude it's for.
+- **Active**, for a session whose reader may read what's on the event bus for it, and **concurrency manager**, for what sets which are.
 - **Metadata**, for the details that only an event's type has, rather than data or payload.
 - **Agents**, in the agents pill and the agent map, for what are subagents everywhere else.
 
