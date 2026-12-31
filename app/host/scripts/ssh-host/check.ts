@@ -38,7 +38,7 @@ const REMOVE_SKILL = JSON.stringify({ id: 2, method: 'removeFromFloqixFolder', p
 
 // What a host server at version, of which this checkout's has none, answers hello.
 function helloFrom(version = '') {
-  return { id: 1, result: { protocol: Protocol.VERSION, version, updatesItself: true } };
+  return { id: 1, result: { protocol: Protocol.VERSION, version, loadsCopies: true, updatesItself: true } };
 }
 
 function newCode() {

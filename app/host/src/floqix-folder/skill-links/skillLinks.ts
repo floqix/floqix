@@ -17,8 +17,9 @@ export class SkillLinks {
   readonly folder: string;
   private readonly app: string;
 
-  // The links in the .floqix folder at root, for the app whose ID is app.
-  constructor(root: string, app: string) {
+  // The links in the .floqix folder at root, for the app whose ID is app, which one from before it gave
+  // its ID never has any made for.
+  constructor(root: string, app = '') {
     this.folder = path.join(root, 'links');
     this.app = app;
   }

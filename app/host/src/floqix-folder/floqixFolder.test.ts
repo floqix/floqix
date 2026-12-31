@@ -229,6 +229,48 @@ test("an app that comes to another's folder, and writes copies of its own there,
   assert.deepEqual(contents, { skills: [], plugins: ['lint@acme'], mcpServers: ['notes'] });
 });
 
+test('an app that gives no ID, as version 1.11.0 does not, has all that Floqix wrote there', async () => {
+  // Given
+  const project = Testing.tempFolder();
+  const before = new FloqixFolder(project);
+  await before.write({ skills: [], plugins: [], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
+  await writeSkills(project, { name: 'deploy', files: [file('SKILL.md')] });
+
+  // When
+  const contents = await before.prepare();
+
+  // Then
+  assert.deepEqual(contents, { skills: ['deploy'], plugins: [], mcpServers: ['notes'] });
+});
+
+test("a copy that an app without an ID wrote is no other app's, so that one deletes it as it removes its own", async () => {
+  // Given
+  const project = Testing.tempFolder();
+  const deploy = { skills: [{ name: 'deploy', files: [file('SKILL.md')] }], plugins: [], mcpServers: [] };
+  await new FloqixFolder(project).write(deploy);
+  const listed = await folderOf(project).prepare();
+  await folderOf(project).write(deploy);
+
+  // When
+  await folderOf(project).remove(['skills/deploy']);
+
+  // Then
+  const left = { listed: listed.skills, skills: fs.readdirSync(path.join(project, '.floqix', 'skills')), records: JSON.parse(read(project, 'copies.json')) };
+  assert.deepEqual(left, { listed: [], skills: [], records: {} });
+});
+
+test("a copy that an app without an ID writes anew stays the other app's", async () => {
+  // Given
+  const project = Testing.tempFolder();
+  await writeSkills(project, { name: 'deploy', files: [file('SKILL.md', 'Theirs')] });
+
+  // When
+  await new FloqixFolder(project).write({ skills: [{ name: 'deploy', files: [file('SKILL.md', 'Anew')] }], plugins: [], mcpServers: [] });
+
+  // Then
+  assert.deepEqual(edited(await folderOf(project).copies(['skills/deploy'])), { 'skills/deploy': false });
+});
+
 test("a record that doesn't read as one, or doesn't say which apps have the copy, counts for no app", async () => {
   // Given
   const written = { hash: 'abc', writtenAt: '2026-12-01T09:41:00.000Z' };

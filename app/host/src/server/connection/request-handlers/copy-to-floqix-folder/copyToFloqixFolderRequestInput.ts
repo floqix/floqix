@@ -1,4 +1,4 @@
-// The project's folder, the ID of the app that asks, and the copies to write there.
+// The project's folder, the ID of the app that asks, when it gives one, and the copies to write there.
 import type { CustomizationCopies } from '../../../../interfaces/CustomizationCopies.ts';
 import type { FolderCopy } from '../../../../interfaces/FolderCopy.ts';
 import { RequestInput } from '../requestInput.ts';
@@ -6,13 +6,13 @@ import type { RequestParams } from '../requestParams.ts';
 
 export class CopyToFloqixFolderRequestInput extends RequestInput {
   readonly folder: string;
-  readonly app: string;
+  readonly app?: string;
   readonly copies: CustomizationCopies;
 
   constructor(given: RequestInput) {
     super(given.method, given.params);
     this.folder = given.params.folder();
-    this.app = given.params.text('app');
+    this.app = given.params.textIfAny('app');
     this.copies = {
       skills: given.params.each('skills').map(CopyToFloqixFolderRequestInput.folderCopy),
       plugins: given.params.each('plugins').map(CopyToFloqixFolderRequestInput.folderCopy),

@@ -75,8 +75,8 @@ It holds copies of your skills, plugins and MCP servers.
   private readonly records: CopyRecords;
 
   // The .floqix folder of the project in the folder project, an absolute path, for the app whose ID
-  // is app.
-  constructor(project: string, app: string) {
+  // is app, or for one from before it gave its ID (see CopyRecords).
+  constructor(project: string, app?: string) {
     this.project = project;
     this.root = path.join(project, FloqixFolder.NAME);
     this.skills = new FolderCopies(path.join(this.root, 'skills'), CopyIds.ofSkill);

@@ -275,7 +275,7 @@ test('answers an app that expects the container, in the container', async (t) =>
   const response = await app.request('hello', { protocol: Protocol.VERSION, kind: 'container' });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '' } });
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '', loadsCopies: true } });
 });
 
 test('answers hello with the server’s protocol, after rejecting what came before it', async (t) => {
@@ -287,7 +287,7 @@ test('answers hello with the server’s protocol, after rejecting what came befo
   const response = await app.request('hello', { protocol: Protocol.VERSION });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '' } });
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '', loadsCopies: true } });
 });
 
 test('answers hello with the server’s own version', async (t) => {
@@ -298,7 +298,7 @@ test('answers hello with the server’s own version', async (t) => {
   const response = await app.request('hello', { protocol: Protocol.VERSION });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '1.6.7' } });
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '1.6.7', loadsCopies: true } });
 });
 
 test('says in its answer to hello that it can update itself, when it can', async (t) => {
@@ -309,7 +309,7 @@ test('says in its answer to hello that it can update itself, when it can', async
   const response = await app.request('hello', { protocol: Protocol.VERSION });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '1.6.7', updatesItself: true } });
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '1.6.7', loadsCopies: true, updatesItself: true } });
 });
 
 test('answers an app only once it has said hello with the server’s protocol', async (t) => {
@@ -908,6 +908,21 @@ test('says how each copy in a project’s .floqix folder is now', async (t) => {
   assert.deepEqual({ response, edited: found.copies?.map((copy) => copy.edited) }, { response: { id: response.id, result: found }, edited: [true] });
 });
 
+test('keeps the copies of an app that gives no ID, as version 1.11.0 does not', async (t) => {
+  // Given
+  const app = await greeted(t);
+  const folder = Testing.tempFolder();
+  await app.request('copyToFloqixFolder', { folder, skills: [], plugins: [], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
+
+  // When
+  const [contents, found] = [await app.request('floqixFolder', { folder }), await app.request('floqixFolderCopies', { folder, ids: ['mcpServers/notes'] })];
+
+  // Then
+  const { copies } = await new FloqixFolder(folder).copies(['mcpServers/notes']);
+  const expected = [{ id: contents.id, result: { skills: [], plugins: [], mcpServers: ['notes'] } }, { id: found.id, result: { copies } }];
+  assert.deepEqual([contents, found], expected);
+});
+
 test('says why it couldn’t make a project’s .floqix folder', async (t) => {
   // Given
   const app = await greeted(t);
@@ -1168,7 +1183,7 @@ test('listens where a server that was killed left its socket file', async (t) =>
   const response = await app.request('hello', { protocol: Protocol.VERSION });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '' } });
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '', loadsCopies: true } });
 });
 
 // An app's key, a pairing code its command left for it, the app's nonce, and the SSH

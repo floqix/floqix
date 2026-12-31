@@ -12,6 +12,10 @@
 // else's machine can bring their folder along, with their copies and the records of them, which Claude
 // would take for yours. Several apps can have one copy, as yours on two machines that share an SSH host
 // do. Each then goes by what any of them wrote there last, and the copy stays until none has it.
+//
+// An app of version 1.11.0 gives no ID, and the records it wrote name no app. So a copy that it alone
+// wrote counts for nothing to any other app, which writes its own in that one's place. Where the host
+// server is newer than the app, it still goes by every record there, as it did before.
 import { readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -26,10 +30,11 @@ export class CopyRecords {
   private static readonly MODE = 0o600;
 
   private readonly file: string;
-  private readonly app: string;
+  private readonly app?: string;
 
-  // The records of the copies in the .floqix folder at folder, for the app whose ID is app.
-  constructor(folder: string, app: string) {
+  // The records of the copies in the .floqix folder at folder, for the app whose ID is app, or for one
+  // that gives none.
+  constructor(folder: string, app?: string) {
     this.file = path.join(folder, CopyRecords.FILE);
     this.app = app;
   }
@@ -58,7 +63,8 @@ export class CopyRecords {
   async add(hashes: Map<string, string>) {
     const records = await this.all();
     const writtenAt = new Date().toISOString();
-    for (const [id, hash] of hashes) records.set(id, { hash, writtenAt, apps: [...this.others(records.get(id)), this.app] });
+    const own = this.app === undefined ? [] : [this.app];
+    for (const [id, hash] of hashes) records.set(id, { hash, writtenAt, apps: [...this.others(records.get(id)), ...own] });
     await this.write(records);
   }
 
@@ -74,14 +80,16 @@ export class CopyRecords {
     await this.write(records);
   }
 
-  // Those of records that name the app.
+  // Those of records that name the app, or all of them for one that gives no ID.
   private ofApp(records: Map<string, CopyRecord>) {
-    return new Map([...records].filter(([, { apps }]) => apps.includes(this.app)));
+    const { app } = this;
+    if (app === undefined) return records;
+    return new Map([...records].filter(([, { apps = [] }]) => apps.includes(app)));
   }
 
   // The other apps that record names, or none without a record.
   private others(record?: CopyRecord) {
-    return record?.apps.filter((app) => app !== this.app) ?? [];
+    return (record?.apps ?? []).filter((app) => app !== this.app);
   }
 
   // The record of each copy there, whichever apps have it, by the copy's ID.
@@ -106,8 +114,9 @@ export class CopyRecords {
   }
 
   private static isRecord(value: unknown): value is CopyRecord {
-    if (typeof value !== 'object' || value === null || !('hash' in value) || !('writtenAt' in value) || !('apps' in value)) return false;
-    const { hash, writtenAt, apps } = value;
+    if (typeof value !== 'object' || value === null || !('hash' in value) || !('writtenAt' in value)) return false;
+    const { hash, writtenAt } = value;
+    const apps = 'apps' in value ? value.apps : [];
     const isWritten = typeof hash === 'string' && typeof writtenAt === 'string' && !Number.isNaN(Date.parse(writtenAt));
     return isWritten && Array.isArray(apps) && apps.every((app) => typeof app === 'string');
   }
