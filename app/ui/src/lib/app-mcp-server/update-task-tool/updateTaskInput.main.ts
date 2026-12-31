@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: what Claude asks UpdateTaskTool to change of a task, as it gave it, checked, and
-// what that changes of the task as it is.
+// Electron: what Claude calls UpdateTaskTool with: what to change of a task, as it gave it,
+// checked, and what that changes of the task as it is.
 import type { Task } from '../../bridge.ts';
 import type { ClaudeTaskChanges } from '../../../services/session-store/savedTasks.main.ts';
 import { TaskPriorities } from '../../task-priority/taskPriorities.ts';
@@ -9,7 +9,7 @@ import { SetTaskStatusTool } from '../setTaskStatusTool.main.ts';
 import { TaskName } from '../taskName.main.ts';
 import { ToolInput } from '../toolInput.main.ts';
 
-export class TaskUpdate {
+export class UpdateTaskInput {
   // The priorities Claude may give, by the names the Tasks page shows.
   static readonly PRIORITIES = TaskPriorities.ALL.map(({ label }) => label);
 
@@ -20,8 +20,7 @@ export class TaskUpdate {
   private readonly project?: string;
   private readonly projects: ProjectFinder;
 
-  // The update that input asks for, the tool's arguments as Claude wrote them, which names a
-  // project that projects finds.
+  // The tool's arguments as Claude wrote them (input), which name a project that projects finds.
   constructor(input: unknown, projects: ProjectFinder) {
     const given = new ToolInput(input);
     const name = given.textOrEmpty('name');
@@ -37,7 +36,7 @@ export class TaskUpdate {
     if ([this.name, this.description, this.priority, this.project].every((field) => field === undefined)) {
       return `Give what to change: name, description, priority or project. ${SetTaskStatusTool.NAME} sets a task's status.`;
     }
-    if (this.priority !== undefined && !this.priorityValue()) return `priority must be one of ${TaskUpdate.PRIORITIES.join(', ')}.`;
+    if (this.priority !== undefined && !this.priorityValue()) return `priority must be one of ${UpdateTaskInput.PRIORITIES.join(', ')}.`;
     if (this.project !== undefined && !this.projects.find(this.project)) return this.projects.notFound(this.project);
     return this.name?.problem();
   }

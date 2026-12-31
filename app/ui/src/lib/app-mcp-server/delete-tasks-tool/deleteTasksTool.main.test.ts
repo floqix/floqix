@@ -1,5 +1,5 @@
 // Tests for the tool that the Claude of any session deletes tasks with
-// (deleteTasksTool.main.ts), and what the chat asks you then (taskDeletion.main.ts). npm test
+// (deleteTasksTool.main.ts), and what the chat asks you then (deletionRequest.main.ts). npm test
 // runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
