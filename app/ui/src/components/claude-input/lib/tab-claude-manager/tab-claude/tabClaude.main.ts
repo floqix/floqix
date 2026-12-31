@@ -46,7 +46,7 @@
 //   with when, which is kept for a chat that starts over too (see ReportedArtifacts in
 //   reportedArtifacts.main.ts).
 //
-// Until it answers, more messages can be steered into a run (see MessageSending.steer).
+// Until it answers, more messages can be steered into a run (see MessageSender.steer).
 // claude takes one in while it works, at its next step, and answers
 // it with the rest. One that comes as claude is already writing its answer gets an answer
 // of its own right after: then the earlier answer isn't final, and also has untaken, the

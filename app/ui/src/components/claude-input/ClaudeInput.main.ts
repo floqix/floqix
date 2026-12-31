@@ -7,7 +7,7 @@ import { SessionFolder } from './lib/sessionFolder.main.ts';
 import { AskedQuestions } from './lib/askedQuestions.main.ts';
 import { RealChatPage } from './lib/chat-page/realChatPage.main.ts';
 import { ChatRuns } from './lib/chat-runs/chatRuns.main.ts';
-import { MessageSending } from './lib/message-sending/messageSending.main.ts';
+import { MessageSender } from './lib/message-sender/messageSender.main.ts';
 import { PageInput } from './lib/pageInput.main.ts';
 import { RewindFiles } from './lib/rewind-files/rewindFiles.main.ts';
 import { TabClaudeManager } from './lib/tab-claude-manager/tabClaudeManager.main.ts';
@@ -27,8 +27,8 @@ SessionStore.onChatDeleted((tabId) => {
 });
 
 // Sends Claude a message, one that starts a run, and one steered into the run under way.
-Bridge.handle('claude:ask', (event, request) => MessageSending.ask(new RealChatPage(event.sender, request.tabId), request));
-Bridge.handle('claude:steer', (_event, request) => MessageSending.steer(request));
+Bridge.handle('claude:ask', (event, request) => MessageSender.ask(new RealChatPage(event.sender, request.tabId), request));
+Bridge.handle('claude:steer', (_event, request) => MessageSender.steer(request));
 
 // Stops what the run with the ID runId is answering (see interrupt in TabClaude), and
 // resolves with {} once claude has been asked, or with { error } when the run has

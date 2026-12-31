@@ -5,7 +5,7 @@ import type { SteerableMessage } from './interfaces/SteerableMessage';
 // next step. QueuedMessages steers queued messages with it, and TextBox what you've typed.
 export class SteerMessage {
   // Steers a message ({ id, text, files }) into the claude run with the ID runId, the
-  // turn Claude is working on (see MessageSending in messageSending.main.ts), and once
+  // turn Claude is working on (see MessageSender in messageSender.main.ts), and once
   // it's on its way hands it to onSteered, with when it went (at, a Date.now() time).
   // Resolves with {} or, when it couldn't go, such as when Claude finished first, { error
   // }.

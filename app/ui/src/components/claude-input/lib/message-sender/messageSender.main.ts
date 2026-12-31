@@ -1,5 +1,5 @@
-// Runs in the main process (see the top of main.ts): sending Claude the messages of a chat,
-// one that starts a run, and one steered into the run under way. It checks each and copies its
+// Runs in the main process (see the top of main.ts): sends Claude the messages of a chat, one
+// that starts a run, and one steered into the run under way. It checks each and copies its
 // files, and then publishes it on the app's event bus (see AppEventBus), for MessageDispatcher
 // to hand to the claude the chat works with (see "The app's event bus" in CLAUDE.md, in
 // src/lib/).
@@ -19,25 +19,25 @@ import { PermissionModes } from '../permission-mode/permissionModes.ts';
 import { PageInput } from '../pageInput.main.ts';
 import { SessionFolder } from '../sessionFolder.main.ts';
 import { TabClaudeManager } from '../tab-claude-manager/tabClaudeManager.main.ts';
-import { AskRequestCheck } from './askRequestCheck.main.ts';
+import { AskRequests } from './askRequests.main.ts';
 import { ForkNote } from './forkNote.main.ts';
 
 // Hands each message published here to the claude of its chat.
 import './messageDispatcher.main.ts';
 
-export class MessageSending {
+export class MessageSender {
   // What the page is told of a message that came too late to steer.
   private static readonly TOO_LATE: SendResult = { error: "Claude finished before the message could join its turn, so it's sent next instead." };
 
   // Has the claude of the chat in page answer a message (request; see AskRequest), in a run with
   // the page's ID for it (see ChatRuns), which is there from the start, for you to stop, and
   // returns {} with the message on its way, or { error } when the page asked for it in a way
-  // that can't be one (see AskRequestCheck). What comes of it goes to the page, as TabClaude
+  // that can't be one (see AskRequests). What comes of it goes to the page, as TabClaude
   // says.
   static ask(page: ChatPage, request: AskRequest): SendResult {
-    const problem = AskRequestCheck.problemWith(request);
+    const problem = AskRequests.problemWith(request);
     if (problem) return { error: problem };
-    void MessageSending.send(ChatRuns.start(page, request.runId), request);
+    void MessageSender.send(ChatRuns.start(page, request.runId), request);
     return {};
   }
 
@@ -56,7 +56,7 @@ export class MessageSending {
   // machine, so only images go with its messages (see Attachments.hostMessageContent).
   private static async send(run: ClaudeRun, request: AskRequest) {
     const { runId, prompt, permissionMode, files = [] } = request;
-    // What a page may leave out (see AskRequestCheck): a session that isn't in a project has no
+    // What a page may leave out (see AskRequests): a session that isn't in a project has no
     // folder, and its claude starts where the app did.
     const cwd = request.cwd ?? undefined;
     const sessionId = request.sessionId ?? undefined;
@@ -74,7 +74,7 @@ export class MessageSending {
     if (problem) return fail(problem);
     let content: MessageContent;
     try {
-      content = await MessageSending.messageContent(prompt, files, host !== undefined);
+      content = await MessageSender.messageContent(prompt, files, host !== undefined);
       // A fork's first message tells its Claude where it works now (see
       // ForkNote).
       if (forkFrom && !sessionId) content = ForkNote.withNote(content, prompt, ForkNote.of(request.formerFolders ?? [], cwd));
@@ -92,19 +92,19 @@ export class MessageSending {
   // the run has ended, or a file couldn't be attached.
   static async steer({ runId, messageId, prompt, files = [] }: SteerRequest): Promise<SendResult> {
     const run = ChatRuns.get(runId);
-    if (!run?.canSteer()) return MessageSending.TOO_LATE;
+    if (!run?.canSteer()) return MessageSender.TOO_LATE;
     if (!PageInput.isId(messageId)) return { error: "The app couldn't tell which message to steer." };
     if (!Attachments.filesAreValid(files)) return { error: "The app couldn't tell which files were attached." };
     let content: MessageContent;
     try {
-      content = await MessageSending.messageContent(prompt, files, TabClaudeManager.of(run.page.tabId)?.onHost() ?? false);
+      content = await MessageSender.messageContent(prompt, files, TabClaudeManager.of(run.page.tabId)?.onHost() ?? false);
     } catch (error) {
       // What messageContent rejects with is always an Error.
       return { error: (error as Error).message };
     }
     const steered = new MessageSteeredEvent(runId, messageId, content);
     AppEventBus.bus.publish(steered);
-    return (await steered.joined.promise) ? {} : MessageSending.TOO_LATE;
+    return (await steered.joined.promise) ? {} : MessageSender.TOO_LATE;
   }
 
   // What a message (prompt) with the files attached to it (their paths on disk) says to

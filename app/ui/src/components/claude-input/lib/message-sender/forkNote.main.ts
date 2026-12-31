@@ -1,5 +1,5 @@
 // Runs in the main process (see the top of main.ts): what a fork's Claude is told, with the
-// fork's first message (see MessageSending), about the folder it works in. It needs nothing
+// fork's first message (see MessageSender), about the folder it works in. It needs nothing
 // of Electron's, so the tests beside it can load it.
 import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
 import { ContentBlocks } from '../contentBlocks.main.ts';

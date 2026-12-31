@@ -1,5 +1,5 @@
-// Runs in the main process (see the top of main.ts): checks a prompt the page sends (see
-// AskRequest), as the page can't be trusted, before it starts a run.
+// Runs in the main process (see the top of main.ts): the prompts the page sends (see
+// AskRequest), each checked before it starts a run, as the page can't be trusted.
 import path from 'node:path';
 import type { AskRequest } from '../../../../lib/bridge.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
@@ -8,7 +8,7 @@ import { ChatRuns } from '../chat-runs/chatRuns.main.ts';
 import { ModelPicks } from '../modelPicks.main.ts';
 import { PageInput } from '../pageInput.main.ts';
 
-export class AskRequestCheck {
+export class AskRequests {
   // Why the app can't start a run for request, or undefined when it can. What a page may
   // leave out can be missing: forkFrom from a session that isn't a fork waiting for its first
   // message, formerFolders from one that isn't a fork in a worktree of its own, hostId from one
@@ -20,7 +20,7 @@ export class AskRequestCheck {
     if (forkFrom != null && !PageInput.isForkPoint(forkFrom)) return "The app couldn't tell where the session was forked from.";
     const unknownPick = ModelPicks.problemWith(pick ?? ModelPicks.NONE);
     if (unknownPick) return unknownPick;
-    if (!AskRequestCheck.areFolders(formerFolders ?? [])) return "The app couldn't tell which folders the session was forked from.";
+    if (!AskRequests.areFolders(formerFolders ?? [])) return "The app couldn't tell which folders the session was forked from.";
     if (hostId != null && !HostClients.of(hostId)) return "The app can't reach the container or host this session is on.";
     return undefined;
   }

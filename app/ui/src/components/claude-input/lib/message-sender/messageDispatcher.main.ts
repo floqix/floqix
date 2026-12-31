@@ -2,7 +2,7 @@
 // from the app's event bus (see AppEventBus) to the claude the chat works with (see TabClaude):
 // one on the local machine, or one on a host. Both run on a host server, which the message goes
 // to next, onto an event bus of the server's own (see "The app's event bus" in CLAUDE.md, in
-// src/lib/). It subscribes once MessageSending imports it.
+// src/lib/). It subscribes once MessageSender imports it.
 import { AppEventBus } from '../../../../lib/appEventBus.main.ts';
 import { MessageSentEvent } from './bus-events/messageSentEvent.main.ts';
 import { MessageSteeredEvent } from './bus-events/messageSteeredEvent.main.ts';

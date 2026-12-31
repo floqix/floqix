@@ -35,9 +35,9 @@ As the user asked, the page's services are classes that `renderer.tsx` makes onc
 
 As the user asked, a message you send in a chat goes on the app's own event bus, and from there a subscriber dispatches it, to claude or to the event bus of the host its session is on. That bus is `AppEventBus.bus` (`appEventBus.main.ts`), one for the whole app. It's in the main process, as only that has a connection to every host. It's the host server's own `EventBus`, so how to publish and subscribe, and what an event's `retention` means, is in "The event bus" in `app/host/CLAUDE.md`, at the repository's root.
 
-How a message gets to Claude, all of it in `src/components/claude-input/lib/message-sending/`, behind `MessageSending`, which the chat's part of the main process sends one through:
+How a message gets to Claude, all of it in `src/components/claude-input/lib/message-sender/`, behind `MessageSender`, which the chat's part of the main process sends one through:
 
-1. `MessageSending` checks the message, copies its files, and publishes a `MessageSentEvent`, or for one steered into the turn under way, a `MessageSteeredEvent`.
+1. `MessageSender` checks the message, copies its files, and publishes a `MessageSentEvent`, or for one steered into the turn under way, a `MessageSteeredEvent`.
 2. `MessageDispatcher` subscribes to both, and hands the message to `TabClaudeManager` (`src/components/claude-input/lib/tab-claude-manager/`), which keeps every tab's claude (`TabClaude`) and has the chat's answer it, starting one when there's none.
 3. That claude runs on a host server, in the container, on the SSH host, or on the local machine, whose host server the app runs itself. So the message goes to that server, marked as one (`ClaudeCli.sendMessage`), which puts it on its own event bus, and a subscriber there has it written to claude (see "How a message gets to Claude" in `app/host/CLAUDE.md`).
 
