@@ -53,6 +53,17 @@ function stopTimeAt(t: TestContext, now: number) {
   t.mock.timers.enable({ apis: ['Date'], now });
 }
 
+// Has the app lose its connection to the host that client is the app's client of, whose host server is
+// server, and get it back once what meanwhile does is done.
+async function whileOffline(t: TestContext, server: TestHostServer, client: TestHostClient, meanwhile: () => Promise<void>) {
+  const { mock } = t.mock.method(server, 'connectCommand', () => Promise.reject(new Error('No route to host')));
+  await server.dropConnections();
+  await Testing.waitFor(() => client.status() !== 'connected');
+  await meanwhile();
+  mock.restore();
+  await client.connected();
+}
+
 // Has nothing be written where the .floqix folder of project keeps its skills, as Floqix writes
 // nothing through a link, which a repository from elsewhere can have there.
 function linkSkills(project: string) {
@@ -122,6 +133,21 @@ test('a skill added anew replaces the copy by its name', async () => {
   assert.equal(read(project, 'skills', 'deploy', 'SKILL.md'), 'After');
 });
 
+test("a skill added anew isn't copied again as it changes after that", async () => {
+  // Given
+  const project = Testing.tempFolder();
+  const folder = folderOf(project);
+  const skill = skillFolder('deploy', 'Before');
+  await folder.copy([new SkillCustomization(skill)]);
+  fs.writeFileSync(path.join(skill, 'SKILL.md'), 'After');
+
+  // When
+  await folder.fill([new SkillCustomization(skill)]);
+
+  // Then
+  assert.equal(read(project, 'skills', 'deploy', 'SKILL.md'), 'Before');
+});
+
 test('copies asked for at once are written one after another, so none is lost', async () => {
   // Given
   const project = Testing.tempFolder();
@@ -160,6 +186,36 @@ test("a folder that has copies from before is refilled with yours as they are no
   // Then
   const skills = fs.readdirSync(path.join(project, '.floqix', 'skills')).map((name) => [name, read(project, 'skills', name, 'SKILL.md')]);
   assert.deepEqual(skills, [['deploy', 'After']]);
+});
+
+test("a folder that has been refilled isn't again as what's copied there changes", async () => {
+  // Given
+  const project = Testing.tempFolder();
+  const skill = skillFolder('deploy', 'Before');
+  await folderOf(project).fill([new SkillCustomization(skill)]);
+  const folder = folderOf(project);
+  await folder.refill([new SkillCustomization(skill)]);
+  fs.writeFileSync(path.join(skill, 'SKILL.md'), 'After');
+
+  // When
+  await folder.fill([new SkillCustomization(skill)]);
+
+  // Then
+  assert.equal(read(project, 'skills', 'deploy', 'SKILL.md'), 'Before');
+});
+
+test('a plugin that has a copy from before, and that Claude Code lists only once the folder has been refilled, is copied anew too', async () => {
+  // Given
+  const project = Testing.tempFolder();
+  await folderOf(project).fill([new PluginCustomization('review@acme', skillFolder('review', 'Before'))]);
+  const folder = folderOf(project);
+  await folder.refill([]);
+
+  // When
+  await folder.fill([new PluginCustomization('review@acme', skillFolder('review', 'After'))]);
+
+  // Then
+  assert.equal(read(project, 'plugins', 'review@acme', 'SKILL.md'), 'After');
 });
 
 test("what's off in a project isn't copied there, whether it was added before or after", async () => {
@@ -359,6 +415,50 @@ test("a project on a host the app can't reach is left as it is, with nothing log
 
   // Then
   assert.deepEqual({ made: fs.readdirSync(project), errors: errors() }, { made: [], errors: [] });
+});
+
+test("what's to be copied anew while the app can't reach a project's host is once it can, and the rest stays as it was", async (t) => {
+  // Given
+  const server = await TestHostServer.start();
+  t.after(() => server.stop());
+  const client = clientOf(t, () => server.connectCommand());
+  await client.connected();
+  const folder = folderOf(server.folder, client);
+  const skills = ['deploy', 'review', 'pdf'].map((name) => skillFolder(name, 'Before'));
+  const [deploy, review, pdf] = skills.map((skill) => new SkillCustomization(skill));
+  await folder.fill([deploy, review, pdf]);
+  await whileOffline(t, server, client, async () => {
+    for (const skill of skills) fs.writeFileSync(path.join(skill, 'SKILL.md'), 'After');
+    await folder.copy([deploy]);
+    folder.switchTo(new ProjectSwitches(['skills/review']));
+    await folder.fill([deploy, review, pdf]);
+    folder.switchTo(new ProjectSwitches());
+  });
+
+  // When
+  await folder.fill([deploy, review, pdf]);
+
+  // Then
+  const copies = ['deploy', 'review', 'pdf'].map((name) => read(server.folder, 'skills', name, 'SKILL.md'));
+  assert.deepEqual(copies, ['After', 'After', 'Before']);
+});
+
+test("a folder that has copies from before is refilled once the app can reach its project's host", async (t) => {
+  // Given
+  const server = await TestHostServer.start();
+  t.after(() => server.stop());
+  const client = clientOf(t, () => server.connectCommand());
+  await client.connected();
+  await folderOf(server.folder, client).fill([new SkillCustomization(skillFolder('deploy', 'Before'))]);
+  const folder = folderOf(server.folder, client);
+  const yours = [new SkillCustomization(skillFolder('deploy', 'After'))];
+  await whileOffline(t, server, client, () => folder.refill(yours));
+
+  // When
+  await folder.fill(yours);
+
+  // Then
+  assert.equal(read(server.folder, 'skills', 'deploy', 'SKILL.md'), 'After');
 });
 
 test('a project on a host whose host server is from before it could make the folder gets none, with nothing logged', async (t) => {

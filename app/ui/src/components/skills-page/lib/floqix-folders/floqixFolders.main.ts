@@ -16,7 +16,9 @@
 //
 // The app keeps no record of what it has copied where: each folder says what it has, and gets
 // what it lacks. So what couldn't be copied, as while a host was offline, is copied later, what
-// couldn't be deleted goes then too, and a copy that's deleted by hand comes back.
+// couldn't be deleted goes then too, and a copy that's deleted by hand comes back. Only what was to
+// take the place of a copy that's there is remembered, for as long as the app runs (see
+// ProjectFloqixFolder).
 //
 // The claude of a session in a project has what's on there: it starts with the copies, and with
 // what turns off the rest (see forClaudeIn).

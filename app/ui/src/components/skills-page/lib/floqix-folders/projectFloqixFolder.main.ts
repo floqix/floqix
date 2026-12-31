@@ -8,6 +8,10 @@
 // deleted there as the folder is next filled (fill). A claude that starts in the project loads copies
 // from it (see SessionCopies).
 //
+// A copy stays as it is, but for one to write anew (toRenew): of a skill just added to your list, of
+// what you've turned on again, and all that a folder has from before you added the project in it. One
+// that can't be written then, as while the app can't reach the host, is as the folder is next filled.
+//
 // It does one thing at a time, in the order asked, so no two are ever writing the same copy, and
 // none is read while it's written. A copy that Floqix makes there by itself and can't is logged,
 // and the rest go on. One you resync says what came of it.
@@ -40,6 +44,11 @@ export class ProjectFloqixFolder {
   private last: Promise<unknown> = Promise.resolve();
   // Whether it was found to be Floqix's own as it was last prepared, once that's known (see isOwn).
   private own?: boolean;
+  // The IDs of the copies to write anew, whether the folder has them or not, until they have been.
+  private readonly toRenew = new Set<string>();
+  // Whether all the copies that the folder has are to be written anew, until the app has seen which
+  // they are.
+  private isFromBefore = false;
   // When each copy was last synced, as last seen, a Date.now() time, by the copy's ID.
   private readonly syncedAt = new Map<string, number>();
   // When the app last wrote each copy, a Date.now() time, by the copy's ID, as when it was last synced
@@ -80,35 +89,31 @@ export class ProjectFloqixFolder {
   // Goes by switches from now on, and says whether that changes what the folder should have.
   switchTo(switches: ProjectSwitches) {
     const isChanged = !switches.isSameAs(this.switches);
+    for (const id of this.switches.customizationsOff()) if (switches.isOn(id)) this.toRenew.add(id);
     this.switches = switches;
     return isChanged;
   }
 
-  // Copies those of customizations that the folder has no copy of yet, deletes the copies of what's
-  // off, and resolves once that's done. The folder is made first when it isn't there.
+  // Copies those of customizations that the folder has no copy of yet, or has one to write anew of,
+  // deletes the copies of what's off, and resolves once that's done. The folder is made first when it
+  // isn't there.
   fill(customizations: Customization[]) {
-    return this.next(async () => {
-      const contents = await this.prepare();
-      if (!contents) return;
-      await this.deleteOff(contents);
-      await this.copyAll(customizations.filter((customization) => !customization.isIn(contents)));
-    });
+    return this.next(() => this.fillNow(customizations));
   }
 
-  // Copies all of customizations that are on, each in place of any copy there by its name, deletes
-  // the copies of what's off, and resolves once that's done.
+  // Fills the folder in the same way, but writes all the copies that it has already anew, as those are
+  // from before.
   refill(customizations: Customization[]) {
-    return this.next(async () => {
-      const contents = await this.prepare();
-      if (!contents) return;
-      await this.deleteOff(contents);
-      await this.copyAll(customizations);
+    return this.next(() => {
+      this.isFromBefore = true;
+      return this.fillNow(customizations);
     });
   }
 
   // Copies all of customizations that are on, each in place of any copy there by its name.
   copy(customizations: Customization[]) {
     return this.next(async () => {
+      for (const { id } of customizations) this.toRenew.add(id);
       if (await this.prepare()) await this.copyAll(customizations);
     });
   }
@@ -131,8 +136,18 @@ export class ProjectFloqixFolder {
     return done;
   }
 
+  // What fill does.
+  private async fillNow(customizations: Customization[]) {
+    const contents = await this.prepare();
+    if (!contents) return;
+    if (this.isFromBefore) for (const id of CustomizationIds.of(contents)) this.toRenew.add(id);
+    this.isFromBefore = false;
+    await this.deleteOff(contents);
+    await this.copyAll(customizations.filter((customization) => !customization.isIn(contents) || this.toRenew.has(customization.id)));
+  }
+
   // Copies those of customizations that are on, and logs each that couldn't be, unless the app can
-  // no longer reach the host, as what's missing there is copied once it can.
+  // no longer reach the host, as what's still to be copied there is once it can.
   private async copyAll(customizations: Customization[]) {
     for (const customization of customizations) {
       if (!this.switches.isOn(customization.id)) continue;
@@ -191,6 +206,7 @@ export class ProjectFloqixFolder {
       return this.copyIn(CopyStates.FAILED, id, this.problems.get(id));
     }
     this.problems.delete(id);
+    this.toRenew.delete(id);
     const now = Date.now();
     this.writtenAt.set(id, now);
     this.syncedAt.set(id, now);
