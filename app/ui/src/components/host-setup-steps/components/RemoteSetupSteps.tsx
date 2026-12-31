@@ -1,5 +1,5 @@
 import type { HostSetupView } from '@/components/host-setup-steps/lib/HostSetupView';
-import { AppKey } from '@/lib/appKey';
+import { AppKey } from '@/lib/ssh-client/appKey';
 import { HostLine } from '@/lib/hostLine';
 import { WaitingWords } from '../lib/waitingWords';
 import { CommandBox } from '@/components/CommandBox';

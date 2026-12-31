@@ -14,7 +14,7 @@ As the user asked, the code for each of these is in one folder, behind one publi
 
 - What the app has a host do: `HostClients`, in `host-clients/`, gives the `HostClient` of a container, an SSH host or the local machine, which has a method for each thing, such as `previewPage`, `makeWorktree` and `startClaude`. Behind it are the connection to the host, reconnecting, the host server's protocol, and joining it through Docker (`LocalContainer`) or SSH (`SshClient`).
 - The app's container on the local machine, which Docker runs: `LocalContainer`, in `local-container/`, which sets it up, updates it and connects to it. Behind it are the `docker` command, and downloading the container's image.
-- Logging in to a container on a remote host or to an SSH host: `SshClient`, in `ssh-client/`. Behind it are the system's `ssh` and its options, the app's key, and the host keys the app trusts.
+- Logging in to a container on a remote host or to an SSH host: `SshClient`, in `ssh-client/`. Behind it are the system's `ssh` and its options, the app's key, and the host keys the app trusts. The page has that key's public half from `AppKey`, in the same folder.
 - What the app has claude do: `ClaudeClient`, in `claude-client/`, has a method for each thing, such as `sendMessage`, `interrupt` and `setModel`, and tells its listener what claude does. Behind it are the messages in JSON that the two send each other. `OneOffClaude`, in `oneOffClaude.main.ts`, starts a claude for a single question.
 - Whether a session would work on a host: `HostHealths`, in `host-healths/` (see "How each host is").
 - Signing Claude in on a host, with Claude Code installed there first: `HostSignIns`, in `host-sign-ins/`.
