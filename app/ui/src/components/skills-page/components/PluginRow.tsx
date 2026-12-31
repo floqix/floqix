@@ -1,6 +1,6 @@
 import { SyncLabel } from '@/components/skills-page/components/SyncLabel';
 import { CustomizationLines } from '@/lib/customizationLines';
-import { PluginWords } from '@/components/skills-page/lib/plugin-words/pluginWords';
+import { PluginWords } from '@/lib/plugin-words/pluginWords';
 import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
 import type { Plugin } from '@/lib/bridge';
 

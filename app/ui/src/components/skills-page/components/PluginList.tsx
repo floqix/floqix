@@ -4,7 +4,7 @@ import { BuiltInPlugins } from '@/components/skills-page/components/BuiltInPlugi
 import { PluginRow } from '@/components/skills-page/components/PluginRow';
 import type { CustomizationCopies } from '@/components/skills-page/lib/customizationCopies';
 import { PluginLists } from '@/lib/pluginLists';
-import { PluginWords } from '@/components/skills-page/lib/plugin-words/pluginWords';
+import { PluginWords } from '@/lib/plugin-words/pluginWords';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 
 // What the tab says when you've installed none.

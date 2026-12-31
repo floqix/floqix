@@ -1,4 +1,4 @@
-import { PluginScope } from '@/components/skills-page/lib/plugin-words/plugin-scope/pluginScope';
+import { PluginScope } from '@/lib/plugin-words/plugin-scope/pluginScope';
 
 // A plugin your own Claude Code settings install, for every folder.
 export class UserPluginScope extends PluginScope {

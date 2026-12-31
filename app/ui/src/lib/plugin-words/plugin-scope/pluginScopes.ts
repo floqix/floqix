@@ -1,7 +1,7 @@
-import type { PluginScope } from '@/components/skills-page/lib/plugin-words/plugin-scope/pluginScope';
-import { UserPluginScope } from '@/components/skills-page/lib/plugin-words/plugin-scope/userPluginScope';
-import { ProjectPluginScope } from '@/components/skills-page/lib/plugin-words/plugin-scope/projectPluginScope';
-import { ManagedPluginScope } from '@/components/skills-page/lib/plugin-words/plugin-scope/managedPluginScope';
+import type { PluginScope } from '@/lib/plugin-words/plugin-scope/pluginScope';
+import { UserPluginScope } from '@/lib/plugin-words/plugin-scope/userPluginScope';
+import { ProjectPluginScope } from '@/lib/plugin-words/plugin-scope/projectPluginScope';
+import { ManagedPluginScope } from '@/lib/plugin-words/plugin-scope/managedPluginScope';
 
 // Every PluginScope, in order, and the one a Plugin's scope names.
 export class PluginScopes {

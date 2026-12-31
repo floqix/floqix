@@ -4,7 +4,7 @@ import { ProjectCopies } from '@/lib/project-copies/projectCopies';
 import { McpServerLists } from '@/lib/mcp-server-lists/mcpServerLists';
 import { McpServerWords } from '@/lib/mcp-server-words/mcpServerWords';
 import { PluginLists } from '@/lib/pluginLists';
-import { PluginWords } from '@/components/skills-page/lib/plugin-words/pluginWords';
+import { PluginWords } from '@/lib/plugin-words/pluginWords';
 import { SkillLists } from '@/lib/skillLists';
 import { SyncWords } from '@/lib/syncWords';
 import { WindowFocus } from '@/lib/windowFocus';
