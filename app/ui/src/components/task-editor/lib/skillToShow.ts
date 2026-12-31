@@ -3,7 +3,7 @@
 // asks (see SkillList), or the button on the card of one of the project's skills (see
 // SkillPill): the description puts the cursor on it, which opens its card, or adds it when
 // the description doesn't name it yet.
-export class SkillReveal {
+export class SkillToShow {
   readonly name: string;
   readonly at: number;
 

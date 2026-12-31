@@ -10,9 +10,9 @@ import type { SkillReference } from '../lib/interfaces/SkillReference';
 // (see ProjectField), then a pill for each, once each, in the order the description names
 // them (references): a skill the task's project has with a book, and a typo or a name it
 // has no skill for with an amber warning triangle and a dashed edge. Clicking one puts the
-// cursor on it in the description, which opens its card there (onReveal). While the skills
-// are being read, or can't be (customizations), it says so in the pills' place, with Try
-// again, and with none named, how to name one.
+// cursor on it in the description, which opens its card there (onShowSkill). While the
+// skills are being read, or can't be (customizations), it says so in the pills' place, with
+// Try again, and with none named, how to name one.
 //
 // Its look: a row that wraps, 8px under a hairline, Named skills in 12px medium grey, and
 // pills 24px tall and fully round, with 12px text and 12px icons, 6px apart.
@@ -20,12 +20,12 @@ interface SkillListProps {
   customizations: CustomizationStore;
   references: SkillReference[];
   whereLabel: string;
-  onReveal: (name: string) => void;
+  onShowSkill: (name: string) => void;
 }
 
 const PILL = 'flex h-6 max-w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-full border px-2 text-small outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
-export function SkillList({ customizations, references, whereLabel, onReveal }: SkillListProps) {
+export function SkillList({ customizations, references, whereLabel, onShowSkill }: SkillListProps) {
   const list = customizations.state();
   const named = references.filter((reference, index) => references.findIndex((each) => each.name.toLowerCase() === reference.name.toLowerCase()) === index);
 
@@ -48,7 +48,7 @@ export function SkillList({ customizations, references, whereLabel, onReveal }: 
             key={reference.name}
             type="button"
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => onReveal(reference.name)}
+            onClick={() => onShowSkill(reference.name)}
             className={`${PILL} ${reference.skill ? 'border-border bg-card text-foreground' : 'border-dashed border-border-strong bg-transparent text-muted-foreground'}`}
           >
             {reference.skill ? (
