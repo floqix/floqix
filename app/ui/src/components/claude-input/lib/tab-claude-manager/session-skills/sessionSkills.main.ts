@@ -19,6 +19,7 @@
 // started with, and while it runs, as the links change (see SessionSettings).
 import fs from 'node:fs';
 import path from 'node:path';
+import { Deletion } from '../../../../../../../host/src/deletion.ts';
 import type { SkillReloadingClaude } from './SkillReloadingClaude.main.ts';
 import { NameCandidates } from '../../../../../lib/nameCandidates.main.ts';
 import { SkillFolders } from '../../../../../lib/skill-folders/skillFolders.main.ts';
@@ -111,18 +112,10 @@ export class SessionSkills {
   // deleted is left, as while a claude still watches the links.
   static remove(chatFolder: string) {
     SessionSkills.synced.delete(chatFolder);
-    const links = SessionSkills.linksFolder(chatFolder);
-    for (const name of SessionSkills.linksIn(links).keys()) {
-      try {
-        fs.unlinkSync(path.join(links, name));
-      } catch {
-        // Left, and so is the folder it's in.
-      }
-    }
     try {
-      fs.rmSync(chatFolder, { recursive: true, force: true });
+      Deletion.at(chatFolder);
     } catch {
-      // Left.
+      // Left, with what it has left.
     }
   }
 

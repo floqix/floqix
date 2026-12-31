@@ -234,6 +234,23 @@ test("turning a skill off deletes its copy in the project's folder, and leaves t
   assert.deepEqual(left.toSorted(), ['skills/rota/SKILL.md', 'skills/seeds/SKILL.md']);
 });
 
+test("turning a skill off deletes the link that Claude loads it through, and leaves the folder that leads to", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app, folders } = await garden(t);
+  const copies = new ProjectCopies(folders, PROJECT);
+  await copies.made(COMPOST);
+  // To your own folder, not the copy, which goes too.
+  copies.link('compost', folders.folder('library', 'compost'));
+  await openPage(app);
+
+  // When
+  await app.click(switchOf('compost'));
+  await copies.gone(COMPOST);
+
+  // Then
+  assert.deepEqual(folders.files('library', 'compost'), { 'SKILL.md': skillFile('compost', SKILLS.get('compost') ?? '') });
+});
+
 test("turning a skill on copies it to the project's folder, as it is now", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app, folders } = await garden(t, [COMPOST]);

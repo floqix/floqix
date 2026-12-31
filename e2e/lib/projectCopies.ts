@@ -54,6 +54,12 @@ export class ProjectCopies {
     this.folders.write([this.project, ProjectCopies.FOLDER, ...file.split('/')], text);
   }
 
+  // Makes a link called name where claude loads the copies of skills through, to the folder to, an
+  // absolute path. The app makes those to the copies only as a claude starts (see files).
+  link(name: string, to: string) {
+    this.folders.link([this.project, ProjectCopies.FOLDER, ...ProjectCopies.LINKS.split('/').filter(Boolean), name], to);
+  }
+
   // Has the copy with the ID id, once it's made, have been last synced at the time at, a
   // Date.now() time by the app's clock.
   setSyncedAt(id: string, at: number) {

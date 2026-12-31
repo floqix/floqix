@@ -14,6 +14,7 @@
 // network, there's a copy in its place.
 import fs from 'node:fs';
 import path from 'node:path';
+import { Deletion } from '../deletion.ts';
 import { CopyIds } from './copyIds.ts';
 
 export class SkillLinks {
@@ -69,8 +70,8 @@ export class SkillLinks {
     }
   }
 
-  // Deletes the link called name, and not what it leads to.
+  // Deletes the link called name, or the copy in its place, and not what a link leads to.
   private delete(name: string) {
-    fs.rmSync(path.join(this.folder, name), { recursive: true, force: true });
+    Deletion.at(path.join(this.folder, name));
   }
 }

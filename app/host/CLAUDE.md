@@ -143,6 +143,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `replacement.ts`: putting a file or a folder where another was, whole.
   - `folderLocks.ts`: doing one thing at a time in a folder, whoever asks for it.
 - `folderPaths.ts`: which paths in a folder the app may name, so that nothing is written outside it.
+- `deletion.ts`: deleting a folder that can have links in it, and not what they lead to (see "On the local machine").
 - `sshKeys.ts`: the SSH server's host key, and the apps' keys it authorizes.
 - `sshPidFile.ts`: the SSH server's PID file, which is there while it listens on its port.
 - `portCheck.ts`: whether a port of the host is free for the SSH server.
@@ -379,6 +380,7 @@ As the user asked, the host server runs claude for the sessions on the local mac
 
 - It ends with the app, with every claude it runs, as the user chose: they want the shared code, not sessions that go on once the app has closed. It does so as its stdin closes, which it does however the app ends, and on Windows too, which has no signal that a program can act on before it ends. So it keeps its records of them only for as long as it runs, in a temporary folder. What outlasts it, the events that its event bus has received, goes in the folder that the app gives it (`HOST_SERVER_DATA`), `host-server/` in the app's own data folder.
 - It runs on the app's own Electron, as plain Node, so it has to run on that version of Node, and on Windows and macOS too, where the rest of this folder never runs: keep what depends on Linux out of `stdio` and what it uses.
+- Never delete a folder that can have a link in it, such as one in a project, with `fs.rmSync` and `recursive`: on Windows, in Electron 45's Node, that empties the folder that a junction leads to, such as the user's own skill, and leaves a junction that leads nowhere, without an error. `Deletion.at` (`src/deletion.ts`) and `fs.promises.rm` delete only the link. That holds for the app's main process too, and nodejs.org's Node does it right, so the tests don't show it. To run some on Electron's Node, set `ELECTRON_RUN_AS_NODE=1` and start Electron with `--test --test-isolation=none <file>`.
 - Each `start` says which claude to run and its whole environment (`claude`), as the app finds them, and each `health` which to check. On a host, the server finds claude itself, and rejects one that's given.
 - `start` and `attach` give the ID of each claude's process (`pid`), for the app to measure its CPU and memory usage.
 

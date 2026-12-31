@@ -78,6 +78,19 @@ test('a link takes the place of what else has its name', () => {
   assert.deepEqual(found(linksFolder), { deploy: 'deploy', review: 'review' });
 });
 
+test('a link that leads nowhere, as once the project has been moved, is replaced', () => {
+  // Given
+  const { root, copies, linksFolder } = copiesOf('deploy');
+  fs.mkdirSync(linksFolder, { recursive: true });
+  fs.symlinkSync(path.join(root, 'moved', 'skills', 'deploy'), path.join(linksFolder, 'deploy'), 'junction');
+
+  // When
+  new SkillLinks(root).set(copies);
+
+  // Then
+  assert.deepEqual(found(linksFolder), { deploy: 'deploy' });
+});
+
 test('with nothing to link, no folder is made for the links', () => {
   // Given
   const { root } = copiesOf('deploy');
