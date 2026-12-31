@@ -28,7 +28,7 @@ import { PluginLists } from './lib/pluginLists';
 import { ProjectCopies } from './lib/project-copies/projectCopies';
 import { SkillLists } from './lib/skillLists';
 import { SkillWords } from './lib/skillWords';
-import { WindowFocus } from './lib/windowFocus';
+import { WindowFocus } from '../../lib/windowFocus';
 
 // The Skills page, which the sidebar's Skills row opens in the panel, in the chat's
 // place, with tabs across the top of its list, as the user picked from a design review

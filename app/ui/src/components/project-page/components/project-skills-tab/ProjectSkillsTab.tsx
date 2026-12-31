@@ -7,7 +7,7 @@ import { PluginLists } from '@/components/skills-page/lib/pluginLists';
 import { PluginWords } from '@/components/skills-page/lib/plugin-words/pluginWords';
 import { SkillLists } from '@/components/skills-page/lib/skillLists';
 import { SyncWords } from '@/components/skills-page/components/customization-page/components/projects-tab/lib/syncWords';
-import { WindowFocus } from '@/components/skills-page/lib/windowFocus';
+import { WindowFocus } from '@/lib/windowFocus';
 import type { Host, Project } from '@/lib/bridge';
 import { CustomizationStore } from '@/lib/customization-store/customizationStore';
 import { ReadCustomizations } from '@/lib/customization-store/readCustomizations';
