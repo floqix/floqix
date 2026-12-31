@@ -4,10 +4,10 @@
 // system skills. It also searches a folder for skills to add to your list.
 import path from 'node:path';
 import { app } from 'electron';
-import { AppPlugin } from '../../../../lib/appPlugin.main.ts';
-import type { Skill, SkillSearch } from '../../../../lib/bridge.ts';
-import { Desktop } from '../../../../lib/desktop.main.ts';
-import { SkillFolders } from '../../../../lib/skill-folders/skillFolders.main.ts';
+import { AppPlugin } from '../appPlugin.main.ts';
+import type { Skill, SkillSearch } from '../bridge.ts';
+import { Desktop } from '../desktop.main.ts';
+import { SkillFolders } from '../skill-folders/skillFolders.main.ts';
 import { SavedSkills } from './savedSkills.main.ts';
 import { SkillFinder } from './skill-finder/skillFinder.main.ts';
 

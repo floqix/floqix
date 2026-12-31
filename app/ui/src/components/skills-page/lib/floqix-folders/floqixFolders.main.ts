@@ -32,7 +32,7 @@ import type { ClaudeMcpServers } from '../claude-mcp-servers/claudeMcpServers.ma
 import type { ClaudePlugins } from '../claude-plugins/claudePlugins.main.ts';
 import { CopyStates } from '../../../../lib/copy-state/copyStates.ts';
 import { CustomizationIds } from '../../../../lib/customizationIds.ts';
-import { Skills } from '../skills/skills.main.ts';
+import { Skills } from '../../../../lib/skills/skills.main.ts';
 import { SkillCustomization } from './customization/skillCustomization.main.ts';
 import { AddedCustomizations } from './addedCustomizations.main.ts';
 import { AddedFolders } from './addedFolders.main.ts';

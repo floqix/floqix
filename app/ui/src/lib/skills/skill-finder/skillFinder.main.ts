@@ -3,9 +3,9 @@
 // Electron.
 import fs from 'node:fs';
 import path from 'node:path';
-import { FloqixFolder } from '../../../../../../../host/src/floqix-folder/floqixFolder.ts';
-import type { FoundSkill, SkillSearch } from '../../../../../lib/bridge.ts';
-import { SkillFolders } from '../../../../../lib/skill-folders/skillFolders.main.ts';
+import { FloqixFolder } from '../../../../../host/src/floqix-folder/floqixFolder.ts';
+import type { FoundSkill, SkillSearch } from '../../bridge.ts';
+import { SkillFolders } from '../../skill-folders/skillFolders.main.ts';
 import { SearchLimit } from './searchLimit.main.ts';
 
 export class SkillFinder {

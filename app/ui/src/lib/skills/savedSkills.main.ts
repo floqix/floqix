@@ -2,7 +2,7 @@
 // their folders, as the app keeps it.
 import path from 'node:path';
 import { app } from 'electron';
-import { JsonFile } from '../../../../lib/jsonFile.main.ts';
+import { JsonFile } from '../jsonFile.main.ts';
 
 export class SavedSkills {
   // The skills' folders as the list was last saved, or none when it never was or can't be
