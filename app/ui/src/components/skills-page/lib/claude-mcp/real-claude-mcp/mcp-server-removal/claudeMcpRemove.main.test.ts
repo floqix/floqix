@@ -38,10 +38,10 @@ test('claude is asked to remove the server from the settings by its name, after 
   const name = '-notes';
 
   // When
-  const args = ClaudeMcpRemove.args(name, 'local');
+  const args = ClaudeMcpRemove.args(name);
 
   // Then
-  assert.deepEqual(args, ['mcp', 'remove', '--scope', 'local', '--', '-notes']);
+  assert.deepEqual(args, ['mcp', 'remove', '--scope', 'user', '--', '-notes']);
 });
 
 test('a server in your user settings is taken out of them', { timeout: TIMEOUT }, async (t) => {
@@ -54,7 +54,7 @@ test('a server in your user settings is taken out of them', { timeout: TIMEOUT }
   await addServer('notes', folder);
 
   // When
-  const change = await ClaudeMcpRemove.run('notes', 'user', folder);
+  const change = await ClaudeMcpRemove.run('notes', folder);
 
   // Then
   assert.deepEqual(change, {});
@@ -69,7 +69,7 @@ test("a server that isn't in the settings isn't removed, and claude says so", { 
   const folder = ownClaudeSettings(t);
 
   // When
-  const change = await ClaudeMcpRemove.run('notes', 'user', folder);
+  const change = await ClaudeMcpRemove.run('notes', folder);
 
   // Then
   assert.match(change.problem ?? '', /No MCP server named "notes"/);

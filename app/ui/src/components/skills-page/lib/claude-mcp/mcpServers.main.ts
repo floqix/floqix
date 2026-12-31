@@ -3,15 +3,16 @@
 // (see McpServer in src/lib/bridge.ts), from what claude reported when the app asked it
 // (see McpStatusCheck in mcpStatusCheck.main.ts): each server's name, whether Claude Code
 // connects to it, where it comes from, what it runs and its tools, in the page's words,
-// A to Z; or, when claude couldn't say, why not. And the servers removed on the page that
-// Claude Code's settings now block, which claude doesn't report, by their names.
+// A to Z; or, when claude couldn't say, why not. As the user asked, a server set for one
+// folder, rather than for every folder, is left out. And the servers removed on the page
+// that Claude Code's settings now block, which claude doesn't report, by their names.
 import type { McpCheck, McpServer } from '../../../../lib/bridge.ts';
 import type { ClaudeMcpServer } from '../../../../lib/claude-client/interfaces/ClaudeMcpServer.main.ts';
 import { McpServerConfig } from '../../../../lib/mcpServerConfig.main.ts';
 import type { McpStatusAnswer } from './McpStatusAnswer.main.ts';
 
 // Where a server comes from, in the page's words (see McpServers.SCOPES).
-type Source = { scope: string; place: string; configScope?: string };
+type Source = { scope: string; place: string };
 
 export class McpServers {
   // Claude Code's states for a server, by what the page calls each: connected; waiting
@@ -25,20 +26,20 @@ export class McpServers {
   ]);
 
   // Claude Code's scopes, which say where a server comes from, by what the page calls
-  // each and where it says the server is. A server in your settings, for every folder
-  // (user) or for the folder claude works in (local), is yours; one in that folder's
-  // .mcp.json (project) is that folder's, and claude works in your home folder (see
-  // SkillsPage.main.ts). Each of those three is in Claude Code's settings, under the same
-  // name as claude mcp remove takes (configScope).
+  // each and where it says the server is: your own settings, for every folder (user); your
+  // claude.ai account; a plugin; or your organization's managed settings.
   private static readonly SCOPES = new Map<string, Source>([
-    ['user', { scope: 'user', place: 'User scope', configScope: 'user' }],
-    ['local', { scope: 'local', place: 'Local scope', configScope: 'local' }],
-    ['project', { scope: 'project', place: 'Your home folder', configScope: 'project' }],
+    ['user', { scope: 'user', place: 'User scope' }],
     ['claudeai', { scope: 'claude.ai', place: 'claude.ai' }],
     ['plugin', { scope: 'plugin', place: 'A plugin' }],
     ['enterprise', { scope: 'managed', place: 'Managed by your organization' }],
     ['managed', { scope: 'managed', place: 'Managed by your organization' }],
   ]);
+
+  // Claude Code's scopes for a server set for one folder: in your settings for that folder
+  // (local), or in the folder's .mcp.json, which the folders inside it have too (project).
+  // claude reports your home folder's, as it's asked there (see RealClaudeMcp).
+  private static readonly ONE_FOLDER_SCOPES = new Set<unknown>(['local', 'project']);
 
   // Where a server comes from when Claude Code names a scope the page doesn't know.
   private static readonly OTHER: Source = { scope: 'other', place: 'Claude Code' };
@@ -77,10 +78,11 @@ export class McpServers {
     return { problem: `Claude Code exited before it said which MCP servers it has${said ? `: ${said}` : `, with code ${String(problem.code)}.`}` };
   }
 
-  // The servers claude reported (report), each as the page lists it, by name; a report
-  // with no name is left out.
+  // The servers claude reported (report), each as the page lists it, by name. One set for
+  // one folder is left out (see ONE_FOLDER_SCOPES), and so is a report with no name.
   static fromReport(report: ClaudeMcpServer[]): McpServer[] {
     return report
+      .filter((server) => !McpServers.ONE_FOLDER_SCOPES.has(server.scope))
       .map(McpServers.serverOf)
       .filter((server) => server !== undefined)
       .sort((a, b) => a.name.localeCompare(b.name));
@@ -114,14 +116,13 @@ export class McpServers {
     if (typeof server.name !== 'string' || !server.name) return undefined;
     const known = typeof server.status === 'string' ? McpServers.STATUSES.get(server.status) : undefined;
     const problem = McpServers.problemOf(server, known);
-    const { scope, place, configScope } = (typeof server.scope === 'string' && McpServers.SCOPES.get(server.scope)) || McpServers.OTHER;
+    const { scope, place } = (typeof server.scope === 'string' && McpServers.SCOPES.get(server.scope)) || McpServers.OTHER;
     return {
       name: server.name,
       status: known ?? 'failed',
       ...(problem && { problem }),
       scope,
       place,
-      ...(configScope && { configScope }),
       transport: McpServers.transportOf(server.config),
       runs: McpServerConfig.runs(server.config),
       tools: McpServers.toolsOf(server.tools),

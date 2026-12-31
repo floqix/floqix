@@ -1,9 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the app's client of one host, the local machine too, with a method for each thing
 // the app asks of it: the page of a preview Claude made there, what a file that Claude asks to
-// write holds, a worktree for a fork, a project's skills, a project's .floqix folder, what its
-// event bus has received, claude itself, for a chat to work with, and the update of its host
-// server. HostClients has the client of each host the app knows.
+// write holds, a worktree for a fork, a project's .floqix folder, what its event bus has
+// received, claude itself, for a chat to work with, and the update of its host server.
+// HostClients has the client of each host the app knows.
 //
 // How any of this gets there and back is behind it, in this folder, so what asks knows
 // nothing of it: the connection to the host server there, which the app keeps, and makes
@@ -15,7 +15,6 @@
 // server may be from before it could do what's asked, which each method here says what comes
 // of.
 import type { CustomizationCopies } from '../../../../../host/src/interfaces/CustomizationCopies.ts';
-import type { ProjectSkill } from '../../../../../host/src/interfaces/ProjectSkill.ts';
 import type { TextFile } from '../../../../../host/src/interfaces/TextFile.ts';
 import type { HostUpdateResult, MadeWorktree, PreviewPage } from '../../bridge.ts';
 import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
@@ -159,12 +158,6 @@ export class HostClient implements HostConnectionStatus {
   async removeWorktree(folder: string) {
     await this.connection.untilConnected();
     await this.connection.request('removeWorktree', { folder });
-  }
-
-  // The skills in the .claude/skills of the project in folder there, A to Z. Rejects when it
-  // can't be asked, as while the app can't reach it, or can't say.
-  async projectSkills(folder: string): Promise<ProjectSkill[]> {
-    return (await this.connection.request('projectSkills', { folder })).skills;
   }
 
   // What the .floqix folder of the project in folder there, an absolute path, has copies of (see

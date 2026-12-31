@@ -165,20 +165,6 @@ test("a file on a host the app can't reach is offline", async (t) => {
   assert.deepEqual(file, { unavailable: 'offline' });
 });
 
-test("a project's skills are read on its host", async (t) => {
-  // Given
-  const { server, client } = await connectedContainer(t);
-  const skill = path.join(server.folder, '.claude', 'skills', 'weed');
-  fs.mkdirSync(skill, { recursive: true });
-  fs.writeFileSync(path.join(skill, 'SKILL.md'), 'Pull the weeds.\n');
-
-  // When
-  const skills = await client.projectSkills(server.folder);
-
-  // Then
-  assert.deepEqual(skills, [{ folder: skill, text: 'Pull the weeds.\n', files: [] }]);
-});
-
 test("a project's .floqix folder is made on its host, and has the copies written there", async (t) => {
   // Given
   const { server, client } = await connectedContainer(t);

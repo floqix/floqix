@@ -114,7 +114,6 @@ expose('skills', {
   showInFolder: invoke('skills:show-in-folder'),
   forSession: invoke('skills:for-session'),
   forTask: invoke('skills:for-task'),
-  loadProjectSkills: invoke('skills:load-project-skills'),
   checkMcpServers: invoke('skills:check-mcp-servers'),
   loadSystemMcpServers: invoke('skills:load-system-mcp-servers'),
   loadRemovedMcpServers: invoke('skills:load-removed-mcp-servers'),

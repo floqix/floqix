@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, type KeyboardEvent, type RefCallback } from 'react';
 import { ChevronLeft } from '@mynaui/icons-react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
-import type { Host, Project, Skill } from '@/lib/bridge';
+import type { Skill } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { InstructionSections } from '../../lib/instructionSections';
 import { SkillActions } from '../SkillActions';
@@ -11,10 +11,10 @@ import { SkillOutline } from './components/SkillOutline';
 
 // A skill's page, which Read SKILL.md, or a section, in its details (SkillDetails) opens in
 // the Skills page's place, as the user picked from a design review, so its instructions
-// have the room to be read: what it is (where it is, as its details say it: Personal,
-// "Project skill in" a project, Comes with Floqix or its folder), its name as the page's
-// heading, its description, Show in folder and Remove (see SkillActions), and what it's
-// made of (SkillFacts); then its instructions, drawn from their Markdown
+// have the room to be read: where it is, as its details say it (Personal, the project or
+// the folder it's in, or Comes with Floqix), its name as the page's heading, its
+// description, Show in folder and Remove (see SkillActions), and what it's made of
+// (SkillFacts); then its instructions, drawn from their Markdown
 // (SkillInstructions), with their outline (SkillOutline) beside them where there's room,
 // which scrolls to a section. It opens at a section with startAt, a section's id, and
 // otherwise at its top. Skills, over it, or Escape, goes back to the Skills page as you
@@ -31,13 +31,12 @@ import { SkillOutline } from './components/SkillOutline';
 // the facts sit over the hairline, and there's no outline.
 interface SkillPageProps {
   skill: Skill;
-  project?: { project: Project; host?: Host };
   startAt?: string;
   onBack: () => void;
   onRemove: () => void;
 }
 
-export function SkillPage({ skill, project, startAt, onBack, onRemove }: SkillPageProps) {
+export function SkillPage({ skill, startAt, onBack, onRemove }: SkillPageProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const sections = InstructionSections.of(skill.instructions);
@@ -48,7 +47,6 @@ export function SkillPage({ skill, project, startAt, onBack, onRemove }: SkillPa
     scrollerRef.current = element;
     return ColumnArea.ref(element);
   }, []);
-  const label = project ? `Project skill in ${project.project.name}` : skill.place;
 
   useEffect(() => {
     backRef.current?.focus({ preventScroll: true });
@@ -97,19 +95,19 @@ export function SkillPage({ skill, project, startAt, onBack, onRemove }: SkillPa
             <article className="flex min-w-0 flex-1 flex-col gap-5">
               <header className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <p className="truncate text-small font-medium text-muted-foreground">{label}</p>
+                  <p className="truncate text-small font-medium text-muted-foreground">{skill.place}</p>
                   <h1 className="text-heading wrap-anywhere text-foreground">{skill.name}</h1>
                 </div>
                 {skill.description && <p className="text-reply text-muted-foreground">{skill.description}</p>}
                 <div className="flex flex-wrap items-center gap-1">
-                  <SkillActions skill={skill} project={project} onRemove={onRemove} />
+                  <SkillActions skill={skill} onRemove={onRemove} />
                 </div>
               </header>
               <div className="@min-[44rem]:hidden">
                 <SkillFacts skill={skill} />
               </div>
               <div className="h-px bg-divider" />
-              <SkillInstructions sections={sections} folder={project?.host ? undefined : skill.path} />
+              <SkillInstructions sections={sections} folder={skill.path} />
             </article>
             <aside className="hidden w-56 shrink-0 @min-[44rem]:block">
               <div className="sticky top-0 flex flex-col gap-6 pt-1">

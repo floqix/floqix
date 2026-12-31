@@ -34,18 +34,14 @@ export class McpServerWords {
     return McpServerStatuses.of(server.status).meaning(server);
   }
 
-  // What the dialog asks before server is removed: from Claude Code, for one that stays
-  // where it comes from, such as a connector on your claude.ai account.
+  // What the dialog asks before server is removed, by where it comes from.
   static removalQuestion(server: McpServer) {
-    return server.configScope ? `Remove ${server.name}?` : `Remove ${server.name} from Claude Code?`;
+    return McpServerScopes.of(server.scope).removalQuestion(server.name);
   }
 
   // What follows from removing server, said under the question, by where it comes from.
   static removalOutcome(server: McpServer) {
-    const everywhere = 'in Floqix and in a terminal';
-    if (server.configScope === 'project') return `This removes it from the .mcp.json in your home folder, so Claude won't have it in sessions there, ${everywhere}. To have it again, add it with claude mcp add.`;
-    if (server.configScope) return `This removes it from your Claude Code settings, so Claude won't have it in any session, ${everywhere}. To have it again, add it with claude mcp add.`;
-    return McpServerScopes.of(server.scope).removalOutcome(`Your Claude Code settings will block it, so Claude won't have it in any session, ${everywhere}.`);
+    return McpServerScopes.of(server.scope).removalOutcome();
   }
 
   // Where Claude has a server, by where it comes from.

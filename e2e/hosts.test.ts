@@ -6,9 +6,9 @@
 // connects to it, installs Claude Code in it and signs Claude in; the project in it that New
 // project goes on to; a chat in a container, which installs Claude Code and signs Claude in
 // when they aren't yet, and a fork of it; a project in a container the app can't reach, in
-// the sidebar and in its chat; the project's own skills on the Skills page, and Skills
-// disabled in the + menu there; and Add a host, from the SSH host tile, the same page as Add a container's
-// for a Linux host, and the project there that it goes on to (see
+// the sidebar and in its chat; Skills disabled in the + menu there; and Add a host, from the
+// SSH host tile, the same page as Add a container's for a Linux host, and the project there
+// that it goes on to (see
 // app/ui/src/components/sidebar/components/projects-section/ and the notes in its folders).
 // The sidebar's Hosts row opens the Hosts page, which lists the local machine and every
 // host, with the sessions on each, and how each is: Healthy; Unhealthy, while something there
@@ -140,14 +140,14 @@ const TURN = new Turn().thinking().reply(REPLY).lines;
 const WORKING_TURN = new Turn().thinking().wait(TIMEOUT).reply(REPLY).lines;
 
 // How a test starts the app: as AppOptions say, with the events of held held back until
-// the test has them happen, with each mock host on hostVersion of the host server until
-// it's updated, rather than the latest, and in folders, with what the test put there, rather
-// than in empty ones.
-type HostOptions = AppOptions & { held?: OutsideEvent[]; hostVersion?: string; folders?: AppFolders };
+// the test has them happen, and with each mock host on hostVersion of the host server until
+// it's updated, rather than the latest.
+type HostOptions = AppOptions & { held?: OutsideEvent[]; hostVersion?: string };
 
 // An app started with mocks of hosts, unless options give other args, and with options,
 // such as a mock claude; and what happens outside it.
-async function hostsOn(t: TestContext, { held = [], hostVersion, folders = AppFolders.make(t), ...options }: HostOptions = {}) {
+async function hostsOn(t: TestContext, { held = [], hostVersion, ...options }: HostOptions = {}) {
+  const folders = AppFolders.make(t);
   const events = new HeldEvents(folders, held);
   const args = hostVersion ? [...events.args, `--mock-host-version=${hostVersion}`] : events.args;
   const app = await folders.startApp({ args, ...options });
@@ -1215,41 +1215,6 @@ test('a session in a container forks into a new one there, right under it', { ti
 
   // Then
   Screenshots.check({ 'hosts-forked': await app.screenshot() });
-});
-
-test("the Skills page lists the skills in a container project's own .claude/skills, each ending with its project's name", { timeout: TIMEOUT }, async (t) => {
-  // Given
-  const app = await signedInSession(t);
-
-  // When
-  await app.click({ selector: 'button', name: 'Skills' });
-  await app.find({ selector: 'button', pattern: /^db-migrations/ });
-
-  // Then
-  Screenshots.check({ 'hosts-project-skills': await app.screenshot() });
-});
-
-test("a project skill with the name of one of yours says that Claude Code loads yours, but not one in a container, which hasn't yours", { timeout: TIMEOUT }, async (t) => {
-  // Given
-  const folders = AppFolders.make(t);
-  const skill = ['.claude', 'skills', 'db-migrations'];
-  for (const place of ['home', 'garden']) folders.write([place, ...skill, 'SKILL.md'], '---\nname: db-migrations\ndescription: Writes a migration.\n---\n');
-  folders.write(['data', 'skills.json'], JSON.stringify({ skills: [folders.folder('home', ...skill)] }));
-  folders.sessions({ tabs: [{ id: 1, title: 'Session 1' }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Garden', path: folders.folder('garden'), open: true }], nextProjectId: 2 });
-  const app = await signedInSession(t, { folders });
-  await app.resize(1100, 600);
-  await app.click({ selector: 'button', name: 'Skills' });
-
-  // When
-  await app.click({ selector: 'button', pattern: /^db-migrations .*Garden/ });
-  await app.find({ name: 'Project skill in Garden' });
-  const [onLocalMachine] = await app.texts({ selector: 'aside', name: 'db-migrations' });
-  await app.click({ selector: 'button', pattern: /^db-migrations .*Site/ });
-  await app.find({ name: 'Project skill in Site' });
-  const [inContainer] = await app.texts({ selector: 'aside', name: 'db-migrations' });
-
-  // Then
-  assert.deepEqual([onLocalMachine, inContainer].map((details) => details.includes('Claude Code loads yours in its place')), [true, false]);
 });
 
 test("Skills in the + menu of a session in a container is disabled, as it's only for sessions on the local machine", { timeout: TIMEOUT }, async (t) => {

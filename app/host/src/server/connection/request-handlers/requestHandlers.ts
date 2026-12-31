@@ -24,7 +24,6 @@ import { MakeWorktreeRequestHandler } from './make-worktree/makeWorktreeRequestH
 import { OpenLinkRequestHandler } from './open-link/openLinkRequestHandler.ts';
 import { PairRequestHandler } from './pair/pairRequestHandler.ts';
 import { PreviewPageRequestHandler } from './preview-page/previewPageRequestHandler.ts';
-import { ProjectSkillsRequestHandler } from './project-skills/projectSkillsRequestHandler.ts';
 import { ReadTextFileRequestHandler } from './read-text-file/readTextFileRequestHandler.ts';
 import { RemoveWorktreeRequestHandler } from './remove-worktree/removeWorktreeRequestHandler.ts';
 import type { RequestHandler } from './requestHandler.ts';
@@ -63,7 +62,6 @@ export class RequestHandlers {
       new ReadTextFileRequestHandler(),
       new MakeWorktreeRequestHandler(),
       new RemoveWorktreeRequestHandler(),
-      new ProjectSkillsRequestHandler(),
       new FloqixFolderRequestHandler(),
       new CopyToFloqixFolderRequestHandler(),
       new HealthRequestHandler(listener, health),
