@@ -4,7 +4,7 @@ import { PageButtons } from '@/components/common/lib/pageButtons';
 import { DetailSection } from '@/components/skills-page/components/DetailSection';
 import { UnavailableRemoveButton } from '@/components/skills-page/components/UnavailableRemoveButton';
 import { McpServerStatuses } from '@/components/skills-page/lib/mcp-server-status/mcpServerStatuses';
-import { McpServerWords } from '@/components/skills-page/lib/mcpServerWords';
+import { McpServerWords } from '@/components/skills-page/lib/mcp-server-words/mcpServerWords';
 import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
 import type { McpServer, McpServerChange } from '@/lib/bridge';
 import { CustomizationPage } from './customization-page/CustomizationPage';

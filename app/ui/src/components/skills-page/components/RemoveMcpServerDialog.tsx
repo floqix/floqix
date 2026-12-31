@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import type { McpServer, McpServerChange } from '@/lib/bridge';
-import { McpServerWords } from '@/components/skills-page/lib/mcpServerWords';
+import { McpServerWords } from '@/components/skills-page/lib/mcp-server-words/mcpServerWords';
 
 // The dialog that asks before an MCP server (server) is removed from Claude Code, while
 // open, as a skill's Remove asks: what removing it does, which depends on where it comes

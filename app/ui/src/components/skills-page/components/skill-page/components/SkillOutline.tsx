@@ -1,4 +1,4 @@
-import type { InstructionSection } from '@/components/skills-page/lib/InstructionSection';
+import type { InstructionSection } from '@/components/skills-page/components/skill-page/lib/InstructionSection';
 
 // The ## headings of a skill's instructions (sections), under "On this page", each a
 // button that scrolls the page to its section (onPick, with its id).

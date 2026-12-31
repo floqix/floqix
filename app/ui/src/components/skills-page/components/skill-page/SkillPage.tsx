@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
 import type { Skill } from '@/lib/bridge';
-import { InstructionSections } from '../../lib/instructionSections';
+import { InstructionSections } from './lib/instructionSections';
 import { CustomizationPage } from '../customization-page/CustomizationPage';
 import { SkillActions } from './components/SkillActions';
 import { SkillFacts } from './components/SkillFacts';

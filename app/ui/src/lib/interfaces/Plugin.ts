@@ -16,7 +16,7 @@ import type { PluginContents } from './PluginContents.ts';
 // scope, as claude plugin enable, disable and uninstall take it (their --scope): your own,
 // for every folder (user); those of the project in your home folder (project), which are
 // your own too; or your organization's managed settings (managed), which Floqix can't
-// change. The page reads it as a PluginScope (see skills-page/lib/plugin-scope/).
+// change. The page reads it as a PluginScope (see skills-page/lib/plugin-words/plugin-scope/).
 export interface Plugin {
   id: string;
   name: string;

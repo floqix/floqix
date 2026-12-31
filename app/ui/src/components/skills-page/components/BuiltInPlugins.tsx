@@ -2,7 +2,7 @@ import { CollapseChevron } from '@/components/common/CollapseChevron';
 import type { Plugin } from '@/lib/bridge';
 import { PluginRow } from '@/components/skills-page/components/PluginRow';
 import { PluginLists } from '@/components/skills-page/lib/pluginLists';
-import { PluginWords } from '@/components/skills-page/lib/pluginWords';
+import { PluginWords } from '@/components/skills-page/lib/plugin-words/pluginWords';
 
 // The plugins built into Claude Code, folded away at the end of the Plugins tab's list,
 // after yours, as the system skills are (see SystemSkills), under a quiet line that says

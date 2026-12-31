@@ -1,5 +1,5 @@
 import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
-import { SyncWords } from '@/components/skills-page/lib/syncWords';
+import { SyncWords } from '@/components/skills-page/components/customization-page/components/projects-tab/lib/syncWords';
 
 // The button that copies yours to one project again (copy, onResync), at the end of its row: Resync,
 // or Try again where that failed the last time. Screen readers hear which project it's for, and

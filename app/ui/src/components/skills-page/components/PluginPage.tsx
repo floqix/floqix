@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ToggleLeft, ToggleRight, Trash } from '@mynaui/icons-react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { DetailSection } from '@/components/skills-page/components/DetailSection';
-import { PluginWords } from '@/components/skills-page/lib/pluginWords';
+import { PluginWords } from '@/components/skills-page/lib/plugin-words/pluginWords';
 import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
 import type { Plugin, PluginChange } from '@/lib/bridge';
 import { CustomizationPage } from './customization-page/CustomizationPage';

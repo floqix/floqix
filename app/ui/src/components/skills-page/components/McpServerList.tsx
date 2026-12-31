@@ -4,7 +4,7 @@ import { McpServerFold } from '@/components/skills-page/components/McpServerFold
 import { McpServerRow } from '@/components/skills-page/components/McpServerRow';
 import type { CustomizationCopies } from '@/components/skills-page/lib/customizationCopies';
 import { McpServerLists } from '@/components/skills-page/lib/mcpServerLists';
-import { McpServerWords } from '@/components/skills-page/lib/mcpServerWords';
+import { McpServerWords } from '@/components/skills-page/lib/mcp-server-words/mcpServerWords';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 
 // What the tab says while it has no list of yours: while claude is first asked, which

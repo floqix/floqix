@@ -20,12 +20,12 @@ import type { McpTool } from './McpTool.ts';
 // (managed); somewhere else (other); or the app itself (system), whose servers, its system
 // MCP servers, come with the app (see SystemMcpServers in
 // skills-page/lib/systemMcpServers.main.ts). The page reads it as an McpServerScope (see
-// skills-page/lib/mcp-server-scope/).
+// skills-page/lib/mcp-server-words/mcp-server-scope/).
 //
 // transport: a program Claude Code starts on the local machine (stdio), a URL on the web
 // (web), a connector on your claude.ai account (claude.ai), or the app itself, which
 // answers claude's messages for it (app). The page reads it as an McpTransport (see
-// skills-page/lib/mcp-transport/).
+// skills-page/lib/mcp-server-words/mcp-transport/).
 export interface McpServer {
   name: string;
   status: string;

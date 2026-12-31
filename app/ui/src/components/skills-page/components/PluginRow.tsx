@@ -1,5 +1,5 @@
 import { SyncLabel } from '@/components/skills-page/components/SyncLabel';
-import { PluginWords } from '@/components/skills-page/lib/pluginWords';
+import { PluginWords } from '@/components/skills-page/lib/plugin-words/pluginWords';
 import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
 import type { Plugin } from '@/lib/bridge';
 

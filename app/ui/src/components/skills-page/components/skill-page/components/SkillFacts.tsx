@@ -1,4 +1,4 @@
-import { InstructionSections } from '@/components/skills-page/lib/instructionSections';
+import { InstructionSections } from '@/components/skills-page/components/skill-page/lib/instructionSections';
 import type { Skill } from '@/lib/bridge';
 
 // What a skill is made of (skill), on its page, as rows of a label and what it is: how long its
