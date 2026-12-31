@@ -9,7 +9,7 @@ import type { Project, Tab, Task } from '@/lib/bridge';
 import type { TaskContents } from '@/lib/interfaces/TaskContents';
 import { ConcurrencyLimitWords } from '@/lib/concurrencyLimitWords';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
-import { TaskFields } from '@/lib/taskFields';
+import { TaskFields } from '@/lib/task-fields/taskFields';
 import { ToDoNote } from '@/lib/toDoNote';
 import { FieldCells } from './components/field-cells/FieldCells';
 import { OpenSessionButton } from './components/open-session-button/OpenSessionButton';

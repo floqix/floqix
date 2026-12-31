@@ -21,7 +21,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { SkillReloadingClaude } from './SkillReloadingClaude.main.ts';
-import { NameCandidates } from '../../../../../lib/nameCandidates.main.ts';
+import { NameCandidates } from '../../nameCandidates.main.ts';
 import { SkillFolders } from '../../../../../lib/skill-folders/skillFolders.main.ts';
 
 export class SessionSkills {

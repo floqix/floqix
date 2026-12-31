@@ -1,5 +1,5 @@
 import type { Project, Task } from '../../../lib/bridge.ts';
-import { TaskFields } from '../../../lib/taskFields.ts';
+import { TaskFields } from '../../../lib/task-fields/taskFields.ts';
 import { HeadedTaskGroup } from './headedTaskGroup.ts';
 
 // The rows of the tasks in one project (projectId), or in none, under No project, where

@@ -3,7 +3,7 @@
 // with each of the tasks under it, and what your Allow does. It's about the tasks it was made
 // with, whatever you've changed of them by the time you answer.
 import type { Task } from '../../bridge.ts';
-import { TaskFields } from '../../taskFields.ts';
+import { TaskFields } from '../../task-fields/taskFields.ts';
 import type { ToolPermission } from '../interfaces/ToolPermission.main.ts';
 
 export class DeletionRequest implements ToolPermission {

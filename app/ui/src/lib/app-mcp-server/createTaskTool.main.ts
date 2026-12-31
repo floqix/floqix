@@ -7,7 +7,7 @@
 // (see createdBy in Task).
 import type { AllSessions } from '../allSessions.main.ts';
 import type { SavedTasks } from '../../services/session-store/savedTasks.main.ts';
-import { TaskFields } from '../taskFields.ts';
+import { TaskFields } from '../task-fields/taskFields.ts';
 import { TaskStatuses } from '../task-status/taskStatuses.ts';
 import type { AppMcpTool } from './interfaces/AppMcpTool.main.ts';
 import { ProjectFinder } from './projectFinder.main.ts';

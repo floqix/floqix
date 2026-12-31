@@ -1,4 +1,4 @@
-import type { TaskAuthor } from '../bridge.ts';
+import type { TaskAuthor } from '../../bridge.ts';
 
 // Claude's part in what a task says, when it isn't in your words alone (see
 // TaskFields.claudesPart): it created the task (CreatedByClaude), or changed what one of

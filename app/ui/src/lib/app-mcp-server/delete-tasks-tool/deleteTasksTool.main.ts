@@ -5,7 +5,7 @@
 // Tasks page asks you once for all the rows you've selected.
 import type { Task } from '../../bridge.ts';
 import type { SavedTasks } from '../../../services/session-store/savedTasks.main.ts';
-import { TaskFields } from '../../taskFields.ts';
+import { TaskFields } from '../../task-fields/taskFields.ts';
 import type { AppMcpTool } from '../interfaces/AppMcpTool.main.ts';
 import type { AskedPermission } from '../interfaces/AskedPermission.main.ts';
 import { ListTasksTool } from '../listTasksTool.main.ts';

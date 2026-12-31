@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { ImageBlock } from '../../../../lib/claude-client/interfaces/ImageBlock.main.ts';
 import { ImageKinds } from '../../../../lib/imageKinds.main.ts';
-import { NameCandidates } from '../../../../lib/nameCandidates.main.ts';
+import { NameCandidates } from '../nameCandidates.main.ts';
 import { ImageRoom } from './imageRoom.main.ts';
 
 export class Attachments {

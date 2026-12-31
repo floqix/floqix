@@ -4,7 +4,7 @@ import { StatusIcon } from '@/components/tasks-page/components/StatusIcon';
 import { StatusMenu } from '@/components/tasks-page/components/StatusMenu';
 import type { Task } from '@/lib/bridge';
 import { TaskStatuses } from '@/lib/task-status/taskStatuses';
-import { TaskFields } from '@/lib/taskFields';
+import { TaskFields } from '@/lib/task-fields/taskFields';
 import { ToDoNote } from '@/lib/toDoNote';
 
 // The Status cell of a task's row (task): the task's status, which a click changes from a

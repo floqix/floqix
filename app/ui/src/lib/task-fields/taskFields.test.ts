@@ -1,7 +1,7 @@
 // Tests for how a task's fields read (taskFields.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Task } from './bridge.ts';
+import type { Task } from '../bridge.ts';
 import { ChangedByClaude } from './claudes-part/changedByClaude.ts';
 import { CreatedByClaude } from './claudes-part/createdByClaude.ts';
 import { TaskFields } from './taskFields.ts';

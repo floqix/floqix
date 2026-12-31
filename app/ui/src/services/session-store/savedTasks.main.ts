@@ -8,7 +8,7 @@ import type { SessionStore } from './sessionStore.main.ts';
 import type { ClaudeTaskDraft, SavedTabs, Task, TaskAuthor } from '../../lib/bridge.ts';
 import type { ClaudeTaskFields } from '../../lib/interfaces/ClaudeTaskFields.ts';
 import type { TaskContents } from '../../lib/interfaces/TaskContents.ts';
-import { TaskFields } from '../../lib/taskFields.ts';
+import { TaskFields } from '../../lib/task-fields/taskFields.ts';
 
 // What changes of a task: each of its fields that does, as it is from then on, with
 // projectId there but undefined for a task moved to no project; and what Claude may change

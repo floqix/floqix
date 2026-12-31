@@ -122,7 +122,7 @@ import { LocalMachine } from '@/lib/localMachine';
 import type { PanelPage } from '@/lib/panel-pages/panelPage';
 import { PanelPages } from '@/lib/panel-pages/panelPages';
 import { ServiceContext } from '@/lib/serviceContext';
-import { TaskFields } from '@/lib/taskFields';
+import { TaskFields } from '@/lib/task-fields/taskFields';
 import type { SettingsTab } from '@/lib/settings-tabs/settingsTab';
 import { SettingsPageTabs } from '@/lib/settings-tabs/settingsPageTabs';
 import { ClaudeConversation } from './claudeConversation';

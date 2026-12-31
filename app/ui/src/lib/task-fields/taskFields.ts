@@ -1,4 +1,4 @@
-import type { Project, SavedTask, Task } from './bridge.ts';
+import type { Project, SavedTask, Task } from '../bridge.ts';
 import { ChangedByClaude } from './claudes-part/changedByClaude.ts';
 import { CreatedByClaude } from './claudes-part/createdByClaude.ts';
 

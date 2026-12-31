@@ -16,7 +16,7 @@ import { TasksPage } from '@/components/tasks-page/TasksPage';
 import type { Chat, Host, HostAddress, MessagePicks, PermissionRequest, Project, ProjectFolderSettings, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
 import type { CentreHomeStyle } from '@/lib/interfaces/CentreHomeStyle';
 import type { TaskContents } from '@/lib/interfaces/TaskContents';
-import { TaskFields } from '@/lib/taskFields';
+import { TaskFields } from '@/lib/task-fields/taskFields';
 import type { PanelPage } from '@/lib/panel-pages/panelPage';
 import { PanelPages } from '@/lib/panel-pages/panelPages';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';

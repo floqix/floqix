@@ -5,7 +5,7 @@
 import type { AllSessions } from '../../allSessions.main.ts';
 import { AgeWords } from '../../ageWords.ts';
 import type { Tab } from '../../bridge.ts';
-import { TaskFields } from '../../taskFields.ts';
+import { TaskFields } from '../../task-fields/taskFields.ts';
 import { MachineWords } from '../machineWords.main.ts';
 import type { ProjectSessions } from '../projectSessions.main.ts';
 import { SessionFields } from '../sessionFields.main.ts';

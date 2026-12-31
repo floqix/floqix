@@ -8,7 +8,7 @@ import type { Task } from '../bridge.ts';
 import { ImageKinds } from '../imageKinds.main.ts';
 import type { SavedTasks } from '../../services/session-store/savedTasks.main.ts';
 import type { SessionTask } from './sessionTask.main.ts';
-import { TaskFields } from '../taskFields.ts';
+import { TaskFields } from '../task-fields/taskFields.ts';
 import { TaskPriorities } from '../task-priority/taskPriorities.ts';
 import { TaskStatuses } from '../task-status/taskStatuses.ts';
 import type { AppMcpTool } from './interfaces/AppMcpTool.main.ts';

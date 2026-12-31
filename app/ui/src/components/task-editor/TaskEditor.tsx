@@ -4,7 +4,7 @@ import { FileDrop } from '@/components/common/lib/fileDrop';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import type { Project } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
-import { TaskFields } from '@/lib/taskFields';
+import { TaskFields } from '@/lib/task-fields/taskFields';
 import { AddImagesButton } from './components/AddImagesButton';
 import { DescriptionEditor } from './components/description-editor/DescriptionEditor';
 import { ProjectField } from './components/project-field/ProjectField';

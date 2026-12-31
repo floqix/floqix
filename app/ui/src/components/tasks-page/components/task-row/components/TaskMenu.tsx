@@ -8,7 +8,7 @@ import { MenuFocus } from '@/components/common/lib/menuFocus';
 import { MenuStyles } from '@/components/common/lib/menuStyles';
 import type { Task } from '@/lib/bridge';
 import type { TaskContents } from '@/lib/interfaces/TaskContents';
-import { TaskFields } from '@/lib/taskFields';
+import { TaskFields } from '@/lib/task-fields/taskFields';
 
 // The ⋮ at the end of a task's row and the menu it opens, as the user picked from a design
 // review: Edit, which opens the task's page (onOpen); Mark as done, or Mark as not done

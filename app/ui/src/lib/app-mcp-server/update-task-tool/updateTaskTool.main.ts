@@ -10,7 +10,7 @@ import type { AllSessions } from '../../allSessions.main.ts';
 import type { Task } from '../../bridge.ts';
 import type { ClaudeTaskChanges, SavedTasks } from '../../../services/session-store/savedTasks.main.ts';
 import type { SessionTask } from '../sessionTask.main.ts';
-import { TaskFields } from '../../taskFields.ts';
+import { TaskFields } from '../../task-fields/taskFields.ts';
 import { TaskPriorities } from '../../task-priority/taskPriorities.ts';
 import { DeleteTasksTool } from '../delete-tasks-tool/deleteTasksTool.main.ts';
 import { GetTaskTool } from '../getTaskTool.main.ts';

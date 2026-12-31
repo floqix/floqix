@@ -6,7 +6,7 @@ import { ProjectMenu } from '@/components/tasks-page/components/ProjectMenu';
 import type { Project, Task } from '@/lib/bridge';
 import type { TaskContents } from '@/lib/interfaces/TaskContents';
 import { TaskPriorities } from '@/lib/task-priority/taskPriorities';
-import { TaskFields } from '@/lib/taskFields';
+import { TaskFields } from '@/lib/task-fields/taskFields';
 import { StatusCell } from './components/StatusCell';
 
 // The cells of a task's row (TaskRow) that hold its fields: its project (from projects), its
