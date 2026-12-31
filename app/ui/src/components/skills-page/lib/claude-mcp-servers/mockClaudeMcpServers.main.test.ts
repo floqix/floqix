@@ -1,35 +1,35 @@
-// Tests for the mock claude's MCP servers (mockClaudeMcp.main.ts), as they're
+// Tests for the mock claude's MCP servers (mockClaudeMcpServers.main.ts), as they're
 // removed and put back, and of which of them the app copies to your projects.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { McpServer } from '../../../../lib/bridge.ts';
-import { MockClaudeMcp } from './mockClaudeMcp.main.ts';
+import { MockClaudeMcpServers } from './mockClaudeMcpServers.main.ts';
 
 // The servers the mock answers it has, as the page lists them.
-async function servers(mock: MockClaudeMcp): Promise<McpServer[]> {
+async function servers(mock: MockClaudeMcpServers): Promise<McpServer[]> {
   return (await mock.check()).servers ?? [];
 }
 
 // The mock's server named name, as the page lists it.
-async function listed(mock: MockClaudeMcp, name: string) {
+async function listed(mock: MockClaudeMcpServers, name: string) {
   const server = (await servers(mock)).find((each) => each.name === name);
   if (!server) throw new Error(`The mock has no server named ${name}.`);
   return server;
 }
 
 // The names of the servers the mock answers it has.
-async function names(mock: MockClaudeMcp) {
+async function names(mock: MockClaudeMcpServers) {
   return (await servers(mock)).map((server) => server.name);
 }
 
 // The names of the servers the mock lists as removed.
-function removedNames(mock: MockClaudeMcp) {
+function removedNames(mock: MockClaudeMcpServers) {
   return mock.removed().map((server) => server.name);
 }
 
 test("a server removed from the mock's settings is gone from its answer, and not listed as removed", async () => {
   // Given
-  const mock = new MockClaudeMcp();
+  const mock = new MockClaudeMcpServers();
 
   // When
   await mock.remove(await listed(mock, 'github'));
@@ -40,7 +40,7 @@ test("a server removed from the mock's settings is gone from its answer, and not
 
 test('a connector removed from the mock is listed as removed, to put back', async () => {
   // Given
-  const mock = new MockClaudeMcp();
+  const mock = new MockClaudeMcpServers();
 
   // When
   await mock.remove(await listed(mock, 'claude.ai Linear'));
@@ -51,7 +51,7 @@ test('a connector removed from the mock is listed as removed, to put back', asyn
 
 test("the servers you've added are those in your settings, but for one removed there", async () => {
   // Given
-  const mock = new MockClaudeMcp();
+  const mock = new MockClaudeMcpServers();
   await mock.remove(await listed(mock, 'github'));
 
   // When
@@ -66,7 +66,7 @@ test("the servers you've added are those in your settings, but for one removed t
 
 test('a connector put back is in the answer again', async () => {
   // Given
-  const mock = new MockClaudeMcp();
+  const mock = new MockClaudeMcpServers();
   await mock.remove(await listed(mock, 'claude.ai Linear'));
 
   // When

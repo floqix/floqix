@@ -3,7 +3,7 @@
 // deniedMcpServers list, which Claude Code reads in every session on the local machine (see
 // ClaudeSettingsFile): it loads no server named there. The Skills page blocks a server there that it can't
 // take out of where it comes from, such as a connector on your claude.ai account, and
-// stops blocking it to put it back (see McpServerRemoval). Only the list changes, and of
+// stops blocking it to put it back (see RealClaudeMcpServers). Only the list changes, and of
 // it only the entries that name a server (serverName), as others name a command or a URL:
 // the rest of the settings are written back as they were.
 import type { ClaudeCodeSettings } from './ClaudeCodeSettings.main.ts';
@@ -13,11 +13,19 @@ export class DeniedMcpServers {
   // The list's key in the settings.
   private static readonly KEY = 'deniedMcpServers';
 
-  // The names of the servers the settings in file block, each once, as written; none when
-  // the file isn't there or can't be read as settings.
-  static names(file: string): string[] {
+  // The settings file that has the list.
+  private readonly file: string;
+
+  // Those that the settings in file block, your own unless another is given, as the tests do.
+  constructor(file = ClaudeSettingsFile.path()) {
+    this.file = file;
+  }
+
+  // The names of the servers blocked, each once, as written; none when the file isn't there or
+  // can't be read as settings.
+  names(): string[] {
     try {
-      const names = DeniedMcpServers.entries(ClaudeSettingsFile.read(file))
+      const names = DeniedMcpServers.entries(ClaudeSettingsFile.read(this.file))
         .map((entry) => DeniedMcpServers.nameIn(entry))
         .filter((name) => name !== undefined);
       return [...new Set(names)];
@@ -26,25 +34,25 @@ export class DeniedMcpServers {
     }
   }
 
-  // Has the settings in file block the server named name, unless they block it already,
-  // making the file when there's none. Throws an error that says why, in a sentence, when
-  // the file can't be read as settings, and then leaves it as it is.
-  static add(file: string, name: string) {
-    const settings = ClaudeSettingsFile.read(file);
+  // Has the settings block the server named name, unless they block it already, making the
+  // file when there's none. Throws an error that says why, in a sentence, when the file can't be
+  // read as settings, and then leaves it as it is.
+  add(name: string) {
+    const settings = ClaudeSettingsFile.read(this.file);
     const entries = DeniedMcpServers.entries(settings);
     if (entries.some((entry) => DeniedMcpServers.nameIn(entry) === name)) return;
-    ClaudeSettingsFile.write(file, { ...settings, [DeniedMcpServers.KEY]: [...entries, { serverName: name }] });
+    ClaudeSettingsFile.write(this.file, { ...settings, [DeniedMcpServers.KEY]: [...entries, { serverName: name }] });
   }
 
-  // Has the settings in file stop blocking the server named name, taking the list out of
-  // them once it's empty. Throws as add does.
-  static remove(file: string, name: string) {
-    const settings = ClaudeSettingsFile.read(file);
+  // Has the settings stop blocking the server named name, taking the list out of them once it's
+  // empty. Throws as add does.
+  remove(name: string) {
+    const settings = ClaudeSettingsFile.read(this.file);
     const entries = DeniedMcpServers.entries(settings);
     const kept = entries.filter((entry) => DeniedMcpServers.nameIn(entry) !== name);
     if (kept.length === entries.length) return;
     const others = Object.fromEntries(Object.entries(settings).filter(([key]) => key !== DeniedMcpServers.KEY));
-    ClaudeSettingsFile.write(file, kept.length > 0 ? { ...settings, [DeniedMcpServers.KEY]: kept } : others);
+    ClaudeSettingsFile.write(this.file, kept.length > 0 ? { ...settings, [DeniedMcpServers.KEY]: kept } : others);
   }
 
   // The list in settings, or none when it isn't there. Throws when it's there but isn't a

@@ -1,5 +1,5 @@
 // An MCP server as claude reports it in its answer to mcp_status, which the Skills page (see
-// McpServers in mcpServers.main.ts) and a task's page (see CustomizationReplies in
+// ListedMcpServers in listedMcpServers.main.ts) and a task's page (see CustomizationReplies in
 // customizationReplies.main.ts) read: its name; its state (status), such as connected,
 // needs-auth or failed, with why it failed (error); where it comes from (scope), such as
 // user or claudeai; how claude reaches it (config): what kind of server it is (type), such

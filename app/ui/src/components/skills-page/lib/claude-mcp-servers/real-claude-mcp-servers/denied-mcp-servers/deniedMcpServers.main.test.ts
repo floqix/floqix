@@ -27,7 +27,7 @@ test('blocking a server adds it to the list, keeping the rest of the settings as
   const file = settingsFile(t, JSON.stringify({ env: { EFFORT: 'max' }, model: 'opus' }));
 
   // When
-  DeniedMcpServers.add(file, 'claude.ai Gmail');
+  new DeniedMcpServers(file).add('claude.ai Gmail');
 
   // Then
   assert.deepEqual(settingsIn(file), { env: { EFFORT: 'max' }, model: 'opus', deniedMcpServers: [{ serverName: 'claude.ai Gmail' }] });
@@ -38,7 +38,7 @@ test('blocking a server makes the settings file when there is none', (t) => {
   const file = settingsFile(t);
 
   // When
-  DeniedMcpServers.add(file, 'claude.ai Gmail');
+  new DeniedMcpServers(file).add('claude.ai Gmail');
 
   // Then
   assert.equal(fs.readFileSync(file, 'utf8'), '{\n  "deniedMcpServers": [\n    {\n      "serverName": "claude.ai Gmail"\n    }\n  ]\n}\n');
@@ -49,7 +49,7 @@ test('blocking a server the settings block already leaves the list as it was', (
   const file = settingsFile(t, JSON.stringify({ deniedMcpServers: [{ serverName: 'claude.ai Gmail' }] }));
 
   // When
-  DeniedMcpServers.add(file, 'claude.ai Gmail');
+  new DeniedMcpServers(file).add('claude.ai Gmail');
 
   // Then
   assert.deepEqual(settingsIn(file), { deniedMcpServers: [{ serverName: 'claude.ai Gmail' }] });
@@ -60,7 +60,7 @@ test('putting a server back takes it off the list, and the list out of the setti
   const file = settingsFile(t, JSON.stringify({ model: 'opus', deniedMcpServers: [{ serverName: 'claude.ai Gmail' }] }));
 
   // When
-  DeniedMcpServers.remove(file, 'claude.ai Gmail');
+  new DeniedMcpServers(file).remove('claude.ai Gmail');
 
   // Then
   assert.deepEqual(settingsIn(file), { model: 'opus' });
@@ -72,7 +72,7 @@ test('putting a server back keeps the entries for other servers, and those namin
   const file = settingsFile(t, JSON.stringify({ deniedMcpServers: entries }));
 
   // When
-  DeniedMcpServers.remove(file, 'claude.ai Gmail');
+  new DeniedMcpServers(file).remove('claude.ai Gmail');
 
   // Then
   assert.deepEqual(settingsIn(file), { deniedMcpServers: [{ serverUrl: 'https://mcp.example.com/*' }, { serverName: 'claude.ai Linear' }] });
@@ -83,7 +83,7 @@ test("settings whose list isn't a list aren't changed, saying why", (t) => {
   const file = settingsFile(t, JSON.stringify({ deniedMcpServers: 'claude.ai Gmail' }));
 
   // When
-  const adding = () => DeniedMcpServers.add(file, 'claude.ai Linear');
+  const adding = () => new DeniedMcpServers(file).add('claude.ai Linear');
 
   // Then
   assert.throws(adding, /deniedMcpServers in your Claude Code settings isn't a list/);
@@ -95,7 +95,7 @@ test('the names blocked are those the entries name, each once, leaving out a com
   const file = settingsFile(t, JSON.stringify({ deniedMcpServers: entries }));
 
   // When
-  const names = DeniedMcpServers.names(file);
+  const names = new DeniedMcpServers(file).names();
 
   // Then
   assert.deepEqual(names, ['claude.ai Gmail', 'notes-db']);
@@ -106,7 +106,7 @@ test("no names are blocked when the settings can't be read", (t) => {
   const file = settingsFile(t, 'not JSON');
 
   // When
-  const names = DeniedMcpServers.names(file);
+  const names = new DeniedMcpServers(file).names();
 
   // Then
   assert.deepEqual(names, []);

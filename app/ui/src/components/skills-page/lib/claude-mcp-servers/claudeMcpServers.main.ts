@@ -1,20 +1,20 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: what the Skills page has Claude Code do with its MCP servers: say which it has,
-// remove one, and put one back; and those you've added to it, which the app copies to your
-// projects (see FloqixFolders). RealClaudeMcp has the claude that's installed do it, and
-// MockClaudeMcp does it on servers of its own, for --mock-claude and the tests.
+// Electron: Claude Code's MCP servers, for the Skills page: which it has, removing one, and
+// putting one back; and those you've added to it, which the app copies to your projects (see
+// FloqixFolders). RealClaudeMcpServers has those of the claude that's installed, and
+// MockClaudeMcpServers has servers of its own, for --mock-claude and the tests.
 import type { McpServerCopy } from '../../../../../../host/src/protocol/interfaces/McpServerCopy.ts';
 import type { McpCheck, McpServer, McpServerChange } from '../../../../lib/bridge.ts';
-import { McpServers } from './mcpServers.main.ts';
+import { ListedMcpServers } from './listedMcpServers.main.ts';
 import type { McpStatusAnswer } from './McpStatusAnswer.main.ts';
 
-export abstract class ClaudeMcp {
+export abstract class ClaudeMcpServers {
   // The check of the MCP servers under way, which a page that asks meanwhile shares, rather
   // than having Claude Code asked again.
   private underWay?: Promise<McpCheck>;
 
   // Which MCP servers Claude has in every session, and how each is, as the page lists them
-  // (see McpServers).
+  // (see ListedMcpServers).
   check() {
     this.underWay ??= this.checked().finally(() => {
       this.underWay = undefined;
@@ -25,7 +25,7 @@ export abstract class ClaudeMcp {
   // The MCP servers removed that Claude Code now blocks, which it no longer says it has,
   // A to Z.
   removed() {
-    return McpServers.removed(this.blockedNames());
+    return ListedMcpServers.removed(this.blockedNames());
   }
 
   // The MCP servers you've added to Claude Code for every folder, each with its config as your
@@ -52,6 +52,6 @@ export abstract class ClaudeMcp {
   protected abstract inYourSettings(): McpServerCopy[];
 
   private async checked() {
-    return McpServers.checked(await this.ask());
+    return ListedMcpServers.checked(await this.ask());
   }
 }

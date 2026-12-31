@@ -1,17 +1,18 @@
-// Tests for asking claude which MCP servers it has (mcpStatusCheck.main.ts), first with one that
-// answers as the test says, and then with the claude that's installed, which says without calling
-// the model. Each of those tests starts it with only the servers it gives it
-// (--strict-mcp-config), never this machine's own, and is skipped where claude isn't installed.
+// Tests for asking claude which MCP servers it has (reportedMcpServers.main.ts), first with
+// one that answers as the test says, and then with the claude that's installed, which says
+// without calling the model. Each of those tests starts it with only the servers it gives it
+// (--strict-mcp-config), never this machine's own, and is skipped where claude isn't
+// installed.
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import { test } from 'node:test';
-import { ChildProcessClaudeCli } from '../../../../lib/claude-cli/childProcessClaudeCli.main.ts';
-import { ClaudeClient } from '../../../../lib/claude-client/claudeClient.main.ts';
-import type { ClaudeMcpServer } from '../../../../lib/claude-client/interfaces/ClaudeMcpServer.main.ts';
-import { RecordingClaudeCli } from '../../../../lib/claude-client/recordingClaudeCli.main.ts';
-import { TestClaudeProcess } from '../../../../lib/claude-client/testClaudeProcess.main.ts';
-import type { McpStatusAnswer } from './McpStatusAnswer.main.ts';
-import { McpStatusCheck } from './mcpStatusCheck.main.ts';
+import { ChildProcessClaudeCli } from '../../../../../lib/claude-cli/childProcessClaudeCli.main.ts';
+import { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
+import type { ClaudeMcpServer } from '../../../../../lib/claude-client/interfaces/ClaudeMcpServer.main.ts';
+import { RecordingClaudeCli } from '../../../../../lib/claude-client/recordingClaudeCli.main.ts';
+import { TestClaudeProcess } from '../../../../../lib/claude-client/testClaudeProcess.main.ts';
+import type { McpStatusAnswer } from '../McpStatusAnswer.main.ts';
+import { ReportedMcpServers } from './reportedMcpServers.main.ts';
 
 // How long a test waits for claude: it connects to a server on the local machine in a
 // second or two.
@@ -66,7 +67,7 @@ test('claude is asked again until it names a server and is done connecting to ea
   const cli = new ReportingClaudeCli([], [{ name: 'notes', status: 'pending' }], [{ name: 'notes', status: 'connected' }]);
 
   // When
-  const answer = await McpStatusCheck.run(cli, CHECK_MS);
+  const answer = await ReportedMcpServers.read(cli, CHECK_MS);
 
   // Then
   assert.deepEqual(answer, { servers: [{ name: 'notes', status: 'connected' }], settled: true });
@@ -77,7 +78,7 @@ test('a server that never answers is still connecting once claude has had its ti
   const cli = new ReportingClaudeCli([{ name: 'faraway', status: 'pending' }]);
 
   // When
-  const answer = await McpStatusCheck.run(cli, 1000);
+  const answer = await ReportedMcpServers.read(cli, 1000);
 
   // Then
   assert.deepEqual(answer, { servers: [{ name: 'faraway', status: 'pending' }], settled: false });
@@ -88,7 +89,7 @@ test('a claude that never names its servers is late', async () => {
   const cli = new ReportingClaudeCli();
 
   // When
-  const answer = await McpStatusCheck.run(cli, 100);
+  const answer = await ReportedMcpServers.read(cli, 100);
 
   // Then
   assert.deepEqual(answer, { servers: [], settled: false, problem: { late: true } });
@@ -103,7 +104,7 @@ test('claude names a server once it has connected to it, with its tools', { time
   const cli = claudeWithOnly('tiny', TINY_SERVER);
 
   // When
-  const answer = await McpStatusCheck.run(cli, CHECK_MS);
+  const answer = await ReportedMcpServers.read(cli, CHECK_MS);
 
   // Then
   const tiny = reported(answer).find((server) => server.name === 'tiny');
@@ -122,7 +123,7 @@ test('claude names a server it couldn\'t start as failed, once it has given up o
   const cli = claudeWithOnly('broken', 'process.exit(1)');
 
   // When
-  const answer = await McpStatusCheck.run(cli, CHECK_MS);
+  const answer = await ReportedMcpServers.read(cli, CHECK_MS);
 
   // Then
   assert.deepEqual(

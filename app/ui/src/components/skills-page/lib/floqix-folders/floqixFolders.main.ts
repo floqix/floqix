@@ -19,7 +19,7 @@ import { app } from 'electron';
 import type { CheckedCopy } from '../../../../lib/bridge.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
 import { SessionStore } from '../../../../services/session-store/sessionStore.main.ts';
-import type { ClaudeMcp } from '../claude-mcp/claudeMcp.main.ts';
+import type { ClaudeMcpServers } from '../claude-mcp-servers/claudeMcpServers.main.ts';
 import type { ClaudePlugins } from '../claude-plugins/claudePlugins.main.ts';
 import { CopyStates } from '../copy-state/copyStates.ts';
 import { CustomizationIds } from '../customizationIds.ts';
@@ -37,7 +37,7 @@ export class FloqixFolders {
   private static readonly FIRST_MS = 10_000;
 
   private readonly plugins: ListedPlugins;
-  private readonly claudeMcp: ClaudeMcp;
+  private readonly mcpServers: ClaudeMcpServers;
   // Each project's folder, by where the project is (see keep), and by the project's ID.
   private folders = new Map<string, ProjectFloqixFolder>();
   private projects = new Map<number, ProjectFloqixFolder>();
@@ -47,11 +47,11 @@ export class FloqixFolders {
   private readonly copiedListeners: ((projectId: number) => void)[] = [];
 
   // The folders of the projects that the page reads or saves from now on, with the plugins and
-  // the MCP servers that claudePlugins and claudeMcp have. HostClients, imported above, hears of
+  // the MCP servers that claudePlugins and mcpServers have. HostClients, imported above, hears of
   // the page's hosts first, so a project's host has its client by the time the project is here.
-  constructor(claudePlugins: ClaudePlugins, claudeMcp: ClaudeMcp) {
+  constructor(claudePlugins: ClaudePlugins, mcpServers: ClaudeMcpServers) {
     this.plugins = new ListedPlugins(claudePlugins);
-    this.claudeMcp = claudeMcp;
+    this.mcpServers = mcpServers;
     SessionStore.onTabs((tabs) => this.keep(tabs));
     HostClients.onClient((client) =>
       client.onStatus((status) => {
@@ -155,7 +155,7 @@ export class FloqixFolders {
   // you added later, is copied.
   private async readCustomizations(): Promise<Customization[]> {
     const skills = (await Skills.inList()).filter((skill) => !skill.missing).map((skill) => new SkillCustomization(skill.path));
-    const mcpServers = this.claudeMcp.added().map((server) => new McpServerCustomization(server));
+    const mcpServers = this.mcpServers.added().map((server) => new McpServerCustomization(server));
     const all = [...skills, ...PluginCustomization.installedByYou(this.plugins.last()), ...mcpServers];
     return [...new Map(all.map((each) => [each.id, each])).values()];
   }

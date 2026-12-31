@@ -1,8 +1,8 @@
 // Tests for the MCP servers the Skills page lists, from claude's answer to mcp_status
-// (mcpServers.main.ts). Each report is as claude gives one.
+// (listedMcpServers.main.ts). Each report is as claude gives one.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { McpServers } from './mcpServers.main.ts';
+import { ListedMcpServers } from './listedMcpServers.main.ts';
 
 test('a server claude starts shows its command, an argument with a space in quotes, and its tools', () => {
   // Given
@@ -17,7 +17,7 @@ test('a server claude starts shows its command, an argument with a space in quot
   ];
 
   // When
-  const servers = McpServers.fromReport(report);
+  const servers = ListedMcpServers.fromReport(report);
 
   // Then
   const expected = [
@@ -48,7 +48,7 @@ test('a claude.ai connector waiting for you to sign in needs a sign-in, at its U
   ];
 
   // When
-  const servers = McpServers.fromReport(report);
+  const servers = ListedMcpServers.fromReport(report);
 
   // Then
   const expected = [
@@ -70,7 +70,7 @@ test("a server that failed keeps why, in claude's words", () => {
   const report = [{ name: 'faraway', status: 'failed', error: 'ECONNREFUSED: Unable to connect.', scope: 'user', config: { type: 'http', url: 'http://127.0.0.1:9/mcp' } }];
 
   // When
-  const [server] = McpServers.fromReport(report);
+  const [server] = ListedMcpServers.fromReport(report);
 
   // Then
   assert.deepEqual({ status: server?.status, problem: server?.problem, transport: server?.transport }, { status: 'failed', problem: 'ECONNREFUSED: Unable to connect.', transport: 'web' });
@@ -84,7 +84,7 @@ test('a server still connecting, or disabled, says so', () => {
   ];
 
   // When
-  const servers = McpServers.fromReport(report);
+  const servers = ListedMcpServers.fromReport(report);
 
   // Then
   assert.deepEqual(
@@ -98,7 +98,7 @@ test("a state the page doesn't know is taken as failed, saying what claude calle
   const report = [{ name: 'odd', status: 'sleeping', scope: 'user', config: { type: 'stdio', command: 'odd' } }];
 
   // When
-  const [server] = McpServers.fromReport(report);
+  const [server] = ListedMcpServers.fromReport(report);
 
   // Then
   assert.deepEqual({ status: server?.status, problem: server?.problem }, { status: 'failed', problem: "Claude Code says it's sleeping." });
@@ -109,7 +109,7 @@ test("where a server comes from is Claude Code's when the page doesn't know its 
   const report = [{ name: 'given', status: 'connected', scope: 'dynamic', config: { type: 'stdio', command: 'given' } }];
 
   // When
-  const [server] = McpServers.fromReport(report);
+  const [server] = ListedMcpServers.fromReport(report);
 
   // Then
   assert.deepEqual({ scope: server?.scope, place: server?.place }, { scope: 'other', place: 'Claude Code' });
@@ -124,7 +124,7 @@ test("a server set for one folder is left out, in your settings for that folder 
   ];
 
   // When
-  const servers = McpServers.fromReport(report);
+  const servers = ListedMcpServers.fromReport(report);
 
   // Then
   assert.deepEqual(
@@ -138,7 +138,7 @@ test("the servers Claude Code's settings block are listed as removed, A to Z, a 
   const names = ['notes-db', 'claude.ai Gmail'];
 
   // When
-  const servers = McpServers.removed(names);
+  const servers = ListedMcpServers.removed(names);
 
   // Then
   const expected = [
@@ -157,7 +157,7 @@ test('the servers are listed A to Z, and a report with no name is left out', () 
   ];
 
   // When
-  const servers = McpServers.fromReport(report);
+  const servers = ListedMcpServers.fromReport(report);
 
   // Then
   assert.deepEqual(
@@ -171,7 +171,7 @@ test("a check where claude isn't installed says so", () => {
   const error: NodeJS.ErrnoException = Object.assign(new Error('spawn claude ENOENT'), { code: 'ENOENT' });
 
   // When
-  const check = McpServers.checked({ servers: [], settled: false, problem: { error } });
+  const check = ListedMcpServers.checked({ servers: [], settled: false, problem: { error } });
 
   // Then
   assert.deepEqual(check, { problem: "Claude Code isn't installed, so Floqix can't ask it for its MCP servers." });
@@ -182,7 +182,7 @@ test('a check where claude ends before it says gives what it said on stderr', ()
   const answer = { servers: [], settled: false, problem: { code: 1, stderr: 'Invalid API key\n', failure: undefined } };
 
   // When
-  const check = McpServers.checked(answer);
+  const check = ListedMcpServers.checked(answer);
 
   // Then
   assert.deepEqual(check, { problem: 'Claude Code exited before it said which MCP servers it has: Invalid API key' });
@@ -193,7 +193,7 @@ test('a check where claude never answers says it ran out of time', () => {
   const answer = { servers: [], settled: false, problem: { late: true as const } };
 
   // When
-  const check = McpServers.checked(answer);
+  const check = ListedMcpServers.checked(answer);
 
   // Then
   assert.deepEqual(check, { problem: "Claude Code didn't say which MCP servers it has in time." });

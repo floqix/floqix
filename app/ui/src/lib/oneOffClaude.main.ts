@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: a claude started only for a question or two that it answers without calling the
 // model, such as which models it offers (see ModelSettings) or which MCP servers it has (see
-// McpStatusCheck), or to restore files to how they were (see FileCheckpoints). It's let end
+// ReportedMcpServers), or to restore files to how they were (see FileCheckpoints). It's let end
 // once it has answered, and given up on once it has had its time.
 import type { ClaudeCli } from './claude-cli/claudeCli.main.ts';
 import { ClaudeClient } from './claude-client/claudeClient.main.ts';

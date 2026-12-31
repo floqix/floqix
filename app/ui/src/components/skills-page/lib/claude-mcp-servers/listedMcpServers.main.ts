@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the MCP servers Claude has in every session, as the Skills page lists them
 // (see McpServer in src/lib/bridge.ts), from what claude reported when the app asked it
-// (see McpStatusCheck in mcpStatusCheck.main.ts): each server's name, whether Claude Code
+// (see ReportedMcpServers in reportedMcpServers.main.ts): each server's name, whether Claude Code
 // connects to it, where it comes from, what it runs and its tools, in the page's words,
 // A to Z; or, when claude couldn't say, why not. As the user asked, a server set for one
 // folder, rather than for every folder, is left out. And the servers removed on the page
@@ -11,10 +11,10 @@ import type { ClaudeMcpServer } from '../../../../lib/claude-client/interfaces/C
 import { McpServerConfig } from '../../../../lib/mcpServerConfig.main.ts';
 import type { McpStatusAnswer } from './McpStatusAnswer.main.ts';
 
-// Where a server comes from, in the page's words (see McpServers.SCOPES).
+// Where a server comes from, in the page's words (see ListedMcpServers.SCOPES).
 type Source = { scope: string; place: string };
 
-export class McpServers {
+export class ListedMcpServers {
   // Claude Code's states for a server, by what the page calls each: connected; waiting
   // for you to sign in; failed; still connecting; or disabled.
   private static readonly STATUSES = new Map([
@@ -38,7 +38,7 @@ export class McpServers {
 
   // Claude Code's scopes for a server set for one folder: in your settings for that folder
   // (local), or in the folder's .mcp.json, which the folders inside it have too (project).
-  // claude reports your home folder's, as it's asked there (see RealClaudeMcp).
+  // claude reports your home folder's, as it's asked there (see RealClaudeMcpServers).
   private static readonly ONE_FOLDER_SCOPES = new Set<unknown>(['local', 'project']);
 
   // Where a server comes from when Claude Code names a scope the page doesn't know.
@@ -68,7 +68,7 @@ export class McpServers {
   // named, or why it couldn't say, in a sentence.
   static checked(answer: McpStatusAnswer): McpCheck {
     const { problem } = answer;
-    if (!problem) return { servers: McpServers.fromReport(answer.servers) };
+    if (!problem) return { servers: ListedMcpServers.fromReport(answer.servers) };
     if (problem.late) return { problem: "Claude Code didn't say which MCP servers it has in time." };
     if (problem.error?.code === 'ENOENT') {
       return { problem: "Claude Code isn't installed, so Floqix can't ask it for its MCP servers." };
@@ -82,8 +82,8 @@ export class McpServers {
   // one folder is left out (see ONE_FOLDER_SCOPES), and so is a report with no name.
   static fromReport(report: ClaudeMcpServer[]): McpServer[] {
     return report
-      .filter((server) => !McpServers.ONE_FOLDER_SCOPES.has(server.scope))
-      .map(McpServers.serverOf)
+      .filter((server) => !ListedMcpServers.ONE_FOLDER_SCOPES.has(server.scope))
+      .map(ListedMcpServers.serverOf)
       .filter((server) => server !== undefined)
       .sort((a, b) => a.name.localeCompare(b.name));
   }
@@ -96,12 +96,12 @@ export class McpServers {
     return [...names]
       .sort((a, b) => a.localeCompare(b))
       .map((name): McpServer => {
-        const connector = name.startsWith(McpServers.CONNECTOR);
+        const connector = name.startsWith(ListedMcpServers.CONNECTOR);
         return {
           name,
           status: 'removed',
           scope: connector ? 'claude.ai' : 'other',
-          place: connector ? 'claude.ai' : McpServers.OTHER.place,
+          place: connector ? 'claude.ai' : ListedMcpServers.OTHER.place,
           transport: connector ? 'claude.ai' : 'web',
           runs: '',
           tools: [],
@@ -114,18 +114,18 @@ export class McpServers {
   // called it.
   private static serverOf(server: ClaudeMcpServer) {
     if (typeof server.name !== 'string' || !server.name) return undefined;
-    const known = typeof server.status === 'string' ? McpServers.STATUSES.get(server.status) : undefined;
-    const problem = McpServers.problemOf(server, known);
-    const { scope, place } = (typeof server.scope === 'string' && McpServers.SCOPES.get(server.scope)) || McpServers.OTHER;
+    const known = typeof server.status === 'string' ? ListedMcpServers.STATUSES.get(server.status) : undefined;
+    const problem = ListedMcpServers.problemOf(server, known);
+    const { scope, place } = (typeof server.scope === 'string' && ListedMcpServers.SCOPES.get(server.scope)) || ListedMcpServers.OTHER;
     return {
       name: server.name,
       status: known ?? 'failed',
       ...(problem && { problem }),
       scope,
       place,
-      transport: McpServers.transportOf(server.config),
+      transport: ListedMcpServers.transportOf(server.config),
       runs: McpServerConfig.runs(server.config),
-      tools: McpServers.toolsOf(server.tools),
+      tools: ListedMcpServers.toolsOf(server.tools),
     };
   }
 
@@ -134,7 +134,7 @@ export class McpServers {
   private static problemOf(server: ClaudeMcpServer, known?: string) {
     if (typeof server.error === 'string' && server.error.trim()) {
       const error = server.error.trim();
-      return error.length > McpServers.PROBLEM_MAX ? `${error.slice(0, McpServers.PROBLEM_MAX - 1)}…` : error;
+      return error.length > ListedMcpServers.PROBLEM_MAX ? `${error.slice(0, ListedMcpServers.PROBLEM_MAX - 1)}…` : error;
     }
     if (known === undefined) return `Claude Code says it's ${typeof server.status === 'string' ? server.status : 'in no state it names'}.`;
     return undefined;
@@ -143,7 +143,7 @@ export class McpServers {
   // How claude reaches a server, by its config: its kind, or, when claude names none, a
   // program when it has a command and the web otherwise.
   private static transportOf(config: ClaudeMcpServer['config']) {
-    const named = typeof config?.type === 'string' ? McpServers.TRANSPORTS.get(config.type) : undefined;
+    const named = typeof config?.type === 'string' ? ListedMcpServers.TRANSPORTS.get(config.type) : undefined;
     return named ?? (typeof config?.command === 'string' ? 'stdio' : 'web');
   }
 

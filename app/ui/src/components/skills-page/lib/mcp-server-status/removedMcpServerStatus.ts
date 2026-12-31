@@ -2,7 +2,7 @@ import type { McpServer } from '@/lib/bridge';
 import { McpServerStatus } from '@/components/skills-page/lib/mcp-server-status/mcpServerStatus';
 
 // An MCP server removed on the Skills page, which Claude Code's settings now block (see
-// McpServerRemoval in lib/claude-mcp/real-claude-mcp/mcp-server-removal/).
+// RealClaudeMcpServers in lib/claude-mcp-servers/real-claude-mcp-servers/).
 export class RemovedMcpServerStatus extends McpServerStatus {
   readonly text = 'removed';
   readonly tone = 'text-passive';

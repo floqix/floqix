@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the plugins of the claude that's installed, through its claude plugin
 // commands (see ClaudeCommand.run), run in your home folder, as those for its MCP servers
-// are (see RealClaudeMcp).
+// are (see RealClaudeMcpServers).
 import type { PluginContents } from '../../../../lib/bridge.ts';
 import { ClaudeCommand } from '../../../../lib/claude-command/claudeCommand.main.ts';
 import { ClaudePlugins } from './claudePlugins.main.ts';

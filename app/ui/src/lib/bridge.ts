@@ -193,7 +193,7 @@ export type { TaskCustomizations } from './interfaces/TaskCustomizations.ts';
 export type { TaskCustomizationsLookup } from './interfaces/TaskCustomizationsLookup.ts';
 
 
-// ---- MCP servers, on the Skills page (see skills-page/lib/claude-mcp/) ----------
+// ---- MCP servers, on the Skills page (see skills-page/lib/claude-mcp-servers/) --
 
 export type { McpServer } from './interfaces/McpServer.ts';
 export type { McpTool } from './interfaces/McpTool.ts';

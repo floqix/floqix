@@ -3,7 +3,7 @@
 // searching a folder for more (see Skills), with the system's folder picker; for its MCP
 // servers tab, the MCP servers Claude has, which claude says, those that come with the app,
 // its system MCP servers, and those removed there that Claude Code's settings now block, with
-// removing one and putting one back (see ClaudeMcp); and, for its Plugins tab, the plugins
+// removing one and putting one back (see ClaudeMcpServers); and, for its Plugins tab, the plugins
 // installed in Claude Code, with enabling, disabling and uninstalling one (see
 // ClaudePlugins). The + menu under a chat's text box asks for the list of skills too, to
 // install skills from it in the chat's session (see SkillList). The skills you add, and your
@@ -13,9 +13,9 @@ import path from 'node:path';
 import { app } from 'electron';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { Desktop } from '../../lib/desktop.main.ts';
-import type { ClaudeMcp } from './lib/claude-mcp/claudeMcp.main.ts';
-import { MockClaudeMcp } from './lib/claude-mcp/mockClaudeMcp.main.ts';
-import { RealClaudeMcp } from './lib/claude-mcp/real-claude-mcp/realClaudeMcp.main.ts';
+import type { ClaudeMcpServers } from './lib/claude-mcp-servers/claudeMcpServers.main.ts';
+import { MockClaudeMcpServers } from './lib/claude-mcp-servers/mockClaudeMcpServers.main.ts';
+import { RealClaudeMcpServers } from './lib/claude-mcp-servers/real-claude-mcp-servers/realClaudeMcpServers.main.ts';
 import type { ClaudePlugins } from './lib/claude-plugins/claudePlugins.main.ts';
 import { MockClaudePlugins } from './lib/claude-plugins/mockClaudePlugins.main.ts';
 import { RealClaudePlugins } from './lib/claude-plugins/realClaudePlugins.main.ts';
@@ -25,16 +25,16 @@ import { SystemMcpServers } from './lib/systemMcpServers.main.ts';
 
 // --mock-claude has the app work with a mock claude, which calls no model (see
 // TabClaude in claude-input's lib/tab-claude-manager/tab-claude/tabClaude.main.ts), and which has MCP
-// servers and plugins of its own (see MockClaudeMcp and MockClaudePlugins), so the MCP
+// servers and plugins of its own (see MockClaudeMcpServers and MockClaudePlugins), so the MCP
 // servers and Plugins tabs can be tried and checked at no cost, and their servers removed
 // and put back, and plugins enabled, disabled and uninstalled, without touching Claude
 // Code's settings.
 const MOCK_CLAUDE = app.commandLine.hasSwitch('mock-claude');
-const CLAUDE_MCP: ClaudeMcp = MOCK_CLAUDE ? new MockClaudeMcp() : new RealClaudeMcp();
+const CLAUDE_MCP_SERVERS: ClaudeMcpServers = MOCK_CLAUDE ? new MockClaudeMcpServers() : new RealClaudeMcpServers();
 const CLAUDE_PLUGINS: ClaudePlugins = MOCK_CLAUDE ? new MockClaudePlugins() : new RealClaudePlugins();
 
 // Each project's .floqix folder, from the moment the page reads its projects.
-const FLOQIX_FOLDERS = new FloqixFolders(CLAUDE_PLUGINS, CLAUDE_MCP);
+const FLOQIX_FOLDERS = new FloqixFolders(CLAUDE_PLUGINS, CLAUDE_MCP_SERVERS);
 
 // Whether something the page sent is a folder's absolute path.
 function isFolder(value: unknown): value is string {
@@ -64,8 +64,8 @@ Bridge.handle('skills:search', async (_event, folder) =>
 );
 
 // Asks claude which MCP servers Claude has in every session, and how each is, as the
-// page opens (see ClaudeMcp).
-Bridge.handle('skills:check-mcp-servers', () => CLAUDE_MCP.check());
+// page opens (see ClaudeMcpServers).
+Bridge.handle('skills:check-mcp-servers', () => CLAUDE_MCP_SERVERS.check());
 
 // The MCP servers that come with the app, its system MCP servers, which every chat's
 // claude starts with (see SystemMcpServers).
@@ -73,20 +73,20 @@ Bridge.handle('skills:load-system-mcp-servers', () => SystemMcpServers.list());
 
 // The MCP servers removed on the page that your Claude Code settings now block, which
 // claude no longer says it has, A to Z.
-Bridge.handle('skills:load-removed-mcp-servers', () => CLAUDE_MCP.removed());
+Bridge.handle('skills:load-removed-mcp-servers', () => CLAUDE_MCP_SERVERS.removed());
 
 // Removes the MCP server the page sends from Claude Code, for every session (see
-// McpServerRemoval). It's one the page was given; its name is still checked, as it goes
+// RealClaudeMcpServers). It's one the page was given; its name is still checked, as it goes
 // to claude or into your settings.
 Bridge.handle('skills:remove-mcp-server', async (_event, server) => {
   if (typeof server?.name !== 'string' || server.name === '') return { problem: "Floqix couldn't tell which MCP server to remove." };
-  return CLAUDE_MCP.remove(server);
+  return CLAUDE_MCP_SERVERS.remove(server);
 });
 
 // Has Claude Code load the removed MCP server the page names again.
 Bridge.handle('skills:put-back-mcp-server', async (_event, name) => {
   if (typeof name !== 'string' || name === '') return { problem: "Floqix couldn't tell which MCP server to put back." };
-  return CLAUDE_MCP.putBack(name);
+  return CLAUDE_MCP_SERVERS.putBack(name);
 });
 
 // Asks claude which plugins are installed in Claude Code, and whether each is enabled, as
