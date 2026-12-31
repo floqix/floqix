@@ -480,7 +480,7 @@ test('projects in a container and on an SSH host are resynced there too', { time
   Screenshots.check({ 'resync-on-hosts': await app.screenshot({ crops: [{ component: TAB_CROPS, name: 'all-synced', of: [PROJECTS_TAB] }] }) });
 });
 
-test('a project on a host whose host server is too old to say how its copies are says to update the host', { timeout: TIMEOUT }, async (t) => {
+test('a project on a host whose host server is from before Claude loaded copies says to update the host', { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = AppFolders.make(t);
   listSkills(folders, ['compost']);

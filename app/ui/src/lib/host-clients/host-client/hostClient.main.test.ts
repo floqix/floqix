@@ -68,6 +68,15 @@ async function outdated(t: TestContext, host?: Host) {
   return client;
 }
 
+// The app's clients of two hosts, once it has connected to them, whose host servers are from before
+// claude there loaded a project's copies: one that has never heard of them, and version 1.11.0's,
+// which keeps them.
+async function beforeCopies(t: TestContext) {
+  const clients = [{ old: true }, { withoutCopies: true }].map((lacking) => clientOf(t, async () => new MockHostServer({ account: new MockAccount(), ...lacking })));
+  await Promise.all(clients.map((client) => client.connected()));
+  return clients;
+}
+
 // What the host server on host is asked to start for a claude in no project, without the name
 // of its process there.
 async function startAsked(t: TestContext, host: Host) {
@@ -180,15 +189,15 @@ test("a project's .floqix folder is made on its host, and has the copies written
   assert.deepEqual(contents, { skills: ['deploy'], plugins: [], mcpServers: [] });
 });
 
-test('a host whose host server is from before it could make a .floqix folder has none', async (t) => {
+test("a host whose host server is from before claude loaded a project's copies has no .floqix folder, though it could keep one", async (t) => {
   // Given
-  const client = await outdated(t);
+  const clients = await beforeCopies(t);
 
   // When
-  const contents = await client.floqixFolder('/workspace/garden', APP);
+  const contents = await Promise.all(clients.map((client) => client.floqixFolder('/workspace/garden', APP)));
 
   // Then
-  assert.equal(contents, undefined);
+  assert.deepEqual(contents, [undefined, undefined]);
 });
 
 test("a .floqix folder that can't be made says why", async (t) => {
@@ -215,17 +224,6 @@ test("copies are deleted from a project's .floqix folder on its host, by their I
   assert.deepEqual(await client.floqixFolder(server.folder, APP), { skills: [], plugins: [], mcpServers: ['search'] });
 });
 
-test('a host whose host server is from before it could delete copies keeps them', async (t) => {
-  // Given
-  const client = await outdated(t);
-
-  // When
-  const removing = client.removeFromFloqixFolder('/workspace/garden', APP, ['mcpServers/notes']);
-
-  // Then
-  await assert.doesNotReject(removing);
-});
-
 test("how each copy in a project's .floqix folder is comes from its host", async (t) => {
   // Given
   const { server, client } = await connectedContainer(t);
@@ -238,15 +236,15 @@ test("how each copy in a project's .floqix folder is comes from its host", async
   assert.deepEqual(copies?.map(({ id, edited }) => ({ id, edited })), [{ id: 'mcpServers/notes', edited: false }]);
 });
 
-test("a host whose host server is from before it could say how a project's copies are is outdated", async (t) => {
+test("a host whose host server is from before claude loaded a project's copies is outdated, though it could say how they are", async (t) => {
   // Given
-  const client = await outdated(t);
+  const clients = await beforeCopies(t);
 
   // When
-  const found = await client.floqixFolderCopies('/workspace/garden', APP, ['mcpServers/notes']);
+  const found = await Promise.all(clients.map((client) => client.floqixFolderCopies('/workspace/garden', APP, ['mcpServers/notes'])));
 
   // Then
-  assert.deepEqual(found, { unavailable: 'outdated' });
+  assert.deepEqual(found, [{ unavailable: 'outdated' }, { unavailable: 'outdated' }]);
 });
 
 test("a host's events are those that its event bus has received, the newest first", async (t) => {

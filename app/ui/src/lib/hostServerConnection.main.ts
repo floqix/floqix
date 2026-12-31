@@ -6,8 +6,8 @@
 // (app/host/src/protocol.ts), a line of JSON each way: it sends the app's requests and
 // resolves each with its answer (request), and hands on the events of the processes the
 // connection follows as they come (onEvent). open says hello first, as the server takes
-// nothing else before it, and keeps the version the server answers with, and whether it can
-// update itself (said, updatesItself).
+// nothing else before it, and keeps what the server says of itself in its answer (said): its
+// version, whether it can update itself, and whether it loads a project's copies.
 //
 // The connection ends when the command does, as when the network drops or the container
 // stops, or when it's closed (close): a request still waiting for its answer then rejects
@@ -57,8 +57,7 @@ export class HostServerConnection {
   private errors = '';
   // Why the connection ended, once it has.
   private endedBecause?: string;
-  // The version the server answered hello with, or null for one from before servers said,
-  // and whether it said that it can update itself.
+  // What the server said of itself as it answered hello.
   private serverSaid: HostServerVersion = { updatesItself: false };
 
   private constructor(command: ConnectCommand) {
@@ -89,8 +88,8 @@ export class HostServerConnection {
     const late = setTimeout(() => connection.endWith("The host server didn't answer."), HostServerConnection.HELLO_MS);
     try {
       const known = Protocol.HOST_KINDS.find((each) => each === kind);
-      const { version, updatesItself } = await connection.request('hello', { protocol: Protocol.VERSION, ...(known !== undefined && { kind: known }) });
-      connection.serverSaid = { ...(version !== undefined && { version }), updatesItself: updatesItself ?? false };
+      const { version, updatesItself, loadsCopies } = await connection.request('hello', { protocol: Protocol.VERSION, ...(known !== undefined && { kind: known }) });
+      connection.serverSaid = { ...(version !== undefined && { version }), updatesItself: updatesItself ?? false, ...(loadsCopies && { loadsCopies }) };
       return connection;
     } catch (error) {
       connection.close();
@@ -120,8 +119,7 @@ export class HostServerConnection {
     return this.serverSaid.updatesItself;
   }
 
-  // The version of the host server, as it said in hello (see HostServerVersion), and whether it
-  // can update itself.
+  // What the host server said of itself in hello.
   said() {
     return this.serverSaid;
   }

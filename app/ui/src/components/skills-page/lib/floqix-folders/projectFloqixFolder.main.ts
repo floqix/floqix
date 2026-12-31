@@ -185,9 +185,9 @@ export class ProjectFloqixFolder {
   }
 
   // Makes the folder, unless it's there, and gives what it has copies of, or undefined when it
-  // couldn't be made, which is logged as with a copy, or the host's host server is from before it
-  // could make one. While the app can't reach the host, whether the folder is Floqix's own stays as
-  // it was last found.
+  // couldn't be made, which is logged as with a copy, or the host's host server is from before
+  // copies. While the app can't reach the host, whether the folder is Floqix's own stays as it was
+  // last found.
   private async prepare() {
     try {
       const contents = await (this.host ? this.host.floqixFolder(this.project, this.app) : this.local().prepare());

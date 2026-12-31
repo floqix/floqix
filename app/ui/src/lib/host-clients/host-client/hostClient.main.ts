@@ -171,15 +171,11 @@ export class HostClient implements HostConnectionStatus {
   // What the .floqix folder of the project in folder there, an absolute path, has copies of (see
   // FloqixFolder in app/host/src/floqix-folder/), once it's made, unless it was there already. In
   // this and the three below, the copies are those of the app whose ID is app (see AppInstance.id).
-  // It's undefined when the host server is from before it could make one. Rejects when the folder
-  // can't be made, and while the app can't reach the host.
+  // It's undefined when the host server is from before copies (see isBeforeCopies). Rejects when the
+  // folder can't be made, and while the app can't reach the host.
   async floqixFolder(folder: string, app: string) {
-    try {
-      return await this.connection.request('floqixFolder', { folder, app });
-    } catch (error) {
-      if (HostServerConnection.lacksMethod(error)) return undefined;
-      throw error;
-    }
+    if (this.isBeforeCopies()) return undefined;
+    return this.connection.request('floqixFolder', { folder, app });
   }
 
   // Writes copies in that folder, each in place of the one there by its name. Rejects when they
@@ -189,26 +185,24 @@ export class HostClient implements HostConnectionStatus {
   }
 
   // Deletes the copies in that folder whose IDs are in ids (see FloqixFolder.remove), but for a
-  // plugin that a claude which still runs there was started with. On a host server from before it
-  // could, they stay. Rejects when they can't be deleted.
+  // plugin that a claude which still runs there was started with. Rejects when they can't be deleted.
   async removeFromFloqixFolder(folder: string, app: string, ids: string[]) {
-    try {
-      await this.connection.request('removeFromFloqixFolder', { folder, app, ids });
-    } catch (error) {
-      if (!HostServerConnection.lacksMethod(error)) throw error;
-    }
+    await this.connection.request('removeFromFloqixFolder', { folder, app, ids });
   }
 
   // How each copy in that folder whose ID is in ids is now, or why that can't be told, as
-  // FloqixFolder gives it, or 'outdated' when the host server is from before it could say. Rejects
-  // when the copies can't be read, and while the app can't reach the host.
+  // FloqixFolder gives it, or 'outdated' when the host server is from before copies (see
+  // isBeforeCopies). Rejects when the copies can't be read, and while the app can't reach the host.
   async floqixFolderCopies(folder: string, app: string, ids: string[]): Promise<FoundCopies> {
-    try {
-      return await this.connection.request('floqixFolderCopies', { folder, app, ids });
-    } catch (error) {
-      if (HostServerConnection.lacksMethod(error)) return { unavailable: 'outdated' };
-      throw error;
-    }
+    if (this.isBeforeCopies()) return { unavailable: 'outdated' };
+    return this.connection.request('floqixFolderCopies', { folder, app, ids });
+  }
+
+  // Whether the host server that the app is connected to is from before claude there loaded the
+  // copies in a project's .floqix folder. Version 1.11.0's keeps the copies all the same, but to go by
+  // them would be to say that Claude has a skill there when it hasn't.
+  private isBeforeCopies() {
+    return this.status() === 'connected' && !this.connection.loadsCopies();
   }
 
   // What the health checks there found as they last ran, or undefined while they haven't yet;

@@ -16,7 +16,7 @@ export class RemoveFromFloqixFolderMockRequestHandler extends MockRequestHandler
   }
 
   isMatch(given: MockRequestInput): given is MockRequestInput {
-    return given.method === 'removeFromFloqixFolder' && !this.host.old && !this.host.withoutCopies;
+    return given.method === 'removeFromFloqixFolder' && !this.host.old;
   }
 
   handle({ params: { folder = '', ids = [] } }: MockRequestInput) {

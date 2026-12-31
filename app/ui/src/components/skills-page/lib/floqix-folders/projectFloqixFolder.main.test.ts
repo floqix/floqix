@@ -522,7 +522,7 @@ test("a folder that has copies from before is refilled once the app can reach it
   assert.equal(read(server.folder, 'skills', 'deploy', 'SKILL.md'), 'After');
 });
 
-test('a project on a host whose host server is from before it could make the folder gets none, with nothing logged', async (t) => {
+test('a project on a host whose host server is from before claude loaded copies gets none, with nothing logged', async (t) => {
   // Given
   const errors = errorsOf(t);
   const client = clientOf(t, async () => new MockHostServer({ account: new MockAccount(), old: true }));
@@ -692,7 +692,7 @@ test("a copy on a host the app can't reach any more says when it was last synced
   assert.deepEqual(checked, [{ id: 'skills/deploy', state: 'offline', syncedAt: 1_000_000 }]);
 });
 
-test("a host whose host server is from before it could tell says so for each copy", async (t) => {
+test("a host whose host server is from before claude loaded copies says so for each of them", async (t) => {
   // Given
   const client = clientOf(t, async () => new MockHostServer({ account: new MockAccount(), old: true }));
   await client.connected();
